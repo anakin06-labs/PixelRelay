@@ -1,0 +1,53 @@
+# Private working material: notes, findings, plans, raw logs, recordings,
+# anything captured from devices. Never tracked.
+private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+
+# Build output
+build/
+dist/
+out/
+bin/
+obj/
+target/
+*.egg-info/
+
+# Virtual environments and dependency folders
+.venv/
+venv/
+env/
+node_modules/
+__pycache__/
+*.pyc
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# Tool and editor folders
+.claude/
+.vscode/
+.idea/
+.vs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.gradle/
+
+# Logs and OS files
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store

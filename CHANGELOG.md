@@ -13,3 +13,8 @@ All notable changes to this project are documented here. The format follows
   that reports its version.
 - README describing the project, its parts and the scope of the first version.
 - MIT licence declared in the package metadata.
+- Emulator map: one data file (`src/pixelrelay/data/emulator_map.json`) of save
+  folders and file names for RetroArch, PPSSPP, ARMSX2, PokeDaisy, MinUI,
+  NextUI, KNULLI and MustardOS, with a JSON Schema, a loader and tests. Entries
+  were written from each project's own source or documentation and are not yet
+  tested on devices.

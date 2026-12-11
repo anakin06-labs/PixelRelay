@@ -1,0 +1,529 @@
+{
+  "schema_version": 1,
+  "systems": [
+    { "id": "gb", "name": "Game Boy", "rom_extensions": ["gb"] },
+    { "id": "gbc", "name": "Game Boy Color", "rom_extensions": ["gbc"] },
+    { "id": "gba", "name": "Game Boy Advance", "rom_extensions": ["gba"] },
+    { "id": "nes", "name": "Nintendo Entertainment System", "rom_extensions": ["nes"] },
+    { "id": "snes", "name": "Super Nintendo Entertainment System", "rom_extensions": ["sfc", "smc"] },
+    { "id": "genesis", "name": "Sega Genesis / Mega Drive", "rom_extensions": ["md", "gen", "bin"] },
+    { "id": "nds", "name": "Nintendo DS", "rom_extensions": ["nds"] },
+    { "id": "ps1", "name": "Sony PlayStation", "rom_extensions": ["chd", "cue", "pbp", "m3u"] },
+    { "id": "ps2", "name": "Sony PlayStation 2", "rom_extensions": ["iso", "chd"] },
+    { "id": "psp", "name": "Sony PlayStation Portable", "rom_extensions": ["iso", "cso"] }
+  ],
+  "emulators": [
+    {
+      "id": "retroarch",
+      "name": "RetroArch",
+      "kind": "emulator",
+      "homepage": "https://github.com/libretro/RetroArch",
+      "licence": "GPL-3.0",
+      "notes": "Checked against the v1.22.2 tag. The save folder is the savefile_directory setting; two sort settings add subfolders below it, content folder first, then core name. Some cores write their own save files with other extensions; those are not listed here.",
+      "layouts": [
+        {
+          "id": "retroarch-android-by-core",
+          "platform": "android",
+          "summary": "One folder per core, the default on builds from the RetroArch website.",
+          "default": true,
+          "settings": {
+            "sort_savefiles_enable": "true",
+            "sort_savefiles_by_content_enable": "false",
+            "savefiles_in_content_dir": "false"
+          },
+          "root_base": "shared-storage",
+          "save_root": "RetroArch/saves",
+          "root_configurable": true,
+          "path_pattern": "{core}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/frontend/drivers/platform_unix.c",
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/config.def.h",
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/configuration.c",
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/runloop.c"
+          ],
+          "notes": "{core} is the core's library name, for example mGBA. Save states go to RetroArch/states, outside this folder."
+        },
+        {
+          "id": "retroarch-android-flat",
+          "platform": "android",
+          "summary": "All saves in one folder, with both sort settings off.",
+          "default": false,
+          "settings": {
+            "sort_savefiles_enable": "false",
+            "sort_savefiles_by_content_enable": "false",
+            "savefiles_in_content_dir": "false"
+          },
+          "root_base": "shared-storage",
+          "save_root": "RetroArch/saves",
+          "root_configurable": true,
+          "path_pattern": "{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/runloop.c"
+          ]
+        },
+        {
+          "id": "retroarch-android-by-content",
+          "platform": "android",
+          "summary": "One folder per ROM folder.",
+          "default": false,
+          "settings": {
+            "sort_savefiles_enable": "false",
+            "sort_savefiles_by_content_enable": "true",
+            "savefiles_in_content_dir": "false"
+          },
+          "root_base": "shared-storage",
+          "save_root": "RetroArch/saves",
+          "root_configurable": true,
+          "path_pattern": "{content_dir}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/runloop.c"
+          ]
+        },
+        {
+          "id": "retroarch-android-by-content-and-core",
+          "platform": "android",
+          "summary": "One folder per ROM folder, then one per core.",
+          "default": false,
+          "settings": {
+            "sort_savefiles_enable": "true",
+            "sort_savefiles_by_content_enable": "true",
+            "savefiles_in_content_dir": "false"
+          },
+          "root_base": "shared-storage",
+          "save_root": "RetroArch/saves",
+          "root_configurable": true,
+          "path_pattern": "{content_dir}/{core}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/runloop.c"
+          ]
+        },
+        {
+          "id": "retroarch-android-play-store",
+          "platform": "android",
+          "summary": "Play Store builds start in the app's own folder, which other apps cannot read on Android 13+.",
+          "default": false,
+          "settings": {
+            "sort_savefiles_enable": "true",
+            "sort_savefiles_by_content_enable": "false",
+            "savefiles_in_content_dir": "false"
+          },
+          "root_base": "app-private",
+          "save_root": "files/RetroArch/saves",
+          "root_configurable": true,
+          "path_pattern": "{core}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/pkg/android/phoenix/src/com/retroarch/browser/mainmenu/MainMenuActivity.java",
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/frontend/drivers/platform_unix.c"
+          ],
+          "notes": "Not syncable as it stands. The user has to point savefile_directory at a shared-storage folder first."
+        }
+      ]
+    },
+    {
+      "id": "ppsspp",
+      "name": "PPSSPP",
+      "kind": "emulator",
+      "homepage": "https://www.ppsspp.org/",
+      "licence": "GPL-2.0-or-later",
+      "notes": "Each save is a folder named by the game: its game name field, normally the disc ID, followed by a save name the game chooses. Save states live in PSP/PPSSPP_STATE, outside the save folder.",
+      "layouts": [
+        {
+          "id": "ppsspp-android-app-private",
+          "platform": "android",
+          "summary": "Used when the folder prompt is skipped; other apps cannot read it on Android 13+.",
+          "default": true,
+          "root_base": "app-private",
+          "save_root": "files/PSP/SAVEDATA",
+          "root_configurable": true,
+          "path_pattern": "{game_id}{save_name}",
+          "save_kind": "folder",
+          "systems": ["psp"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://www.ppsspp.org/docs/getting-started/save-data-and-storage/",
+            "https://github.com/hrydgard/ppsspp/blob/master/UI/NativeApp.cpp",
+            "https://github.com/hrydgard/ppsspp/blob/master/Core/Dialog/SavedataParam.cpp"
+          ],
+          "notes": "Package org.ppsspp.ppsspp, or org.ppsspp.ppssppgold for Gold. Not syncable as it stands."
+        },
+        {
+          "id": "ppsspp-android-user-folder",
+          "platform": "android",
+          "summary": "Memory stick folder moved to shared storage in Settings, System, PSP Memory Stick.",
+          "default": false,
+          "settings": {
+            "Memory Stick folder": "Create or Choose a PSP folder"
+          },
+          "root_base": "user-folder",
+          "save_root": "PSP/SAVEDATA",
+          "root_configurable": true,
+          "path_pattern": "{game_id}{save_name}",
+          "save_kind": "folder",
+          "systems": ["psp"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://www.ppsspp.org/docs/getting-started/save-data-and-storage/",
+            "https://github.com/hrydgard/ppsspp/blob/master/UI/MemStickScreen.cpp",
+            "https://github.com/hrydgard/ppsspp/blob/master/Core/Dialog/SavedataParam.cpp"
+          ],
+          "notes": "Upstream does not state that other apps can read the chosen folder on Android 13+. Confirm on a device."
+        }
+      ]
+    },
+    {
+      "id": "armsx2",
+      "name": "ARMSX2",
+      "kind": "emulator",
+      "homepage": "https://armsx2.net/",
+      "licence": "GPL-3.0",
+      "notes": "Memory cards hold saves for many games, so two devices that both play between syncs will conflict on the whole card. Folder memory cards keep one folder per save and avoid that. Save states are in the sstates folder beside memcards.",
+      "layouts": [
+        {
+          "id": "armsx2-android-app-private",
+          "platform": "android",
+          "summary": "The Internal data location; other apps cannot read it on Android 13+.",
+          "default": true,
+          "root_base": "app-private",
+          "save_root": "files/memcards",
+          "root_configurable": true,
+          "path_pattern": "{card}.ps2",
+          "save_kind": "card",
+          "systems": ["ps2"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/ARMSX2/ARMSX2/blob/master/platforms/android/app/src/main/java/com/armsx2/runtime/MainActivityRuntime.kt",
+            "https://github.com/ARMSX2/ARMSX2/blob/master/pcsx2/SIO/Memcard/MemoryCardFile.cpp"
+          ],
+          "notes": "Package com.armsx2 in source, come.nanodata.armsx2 on the Play Store. Default cards are Mcd001 and Mcd002. Not syncable as it stands."
+        },
+        {
+          "id": "armsx2-android-user-folder-card",
+          "platform": "android",
+          "summary": "Memory card files in a data folder the user chose during setup.",
+          "default": false,
+          "settings": {
+            "Choose the app data location": "custom folder"
+          },
+          "root_base": "user-folder",
+          "save_root": "memcards",
+          "root_configurable": true,
+          "path_pattern": "{card}.ps2",
+          "save_kind": "card",
+          "systems": ["ps2"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://armsx2.net/docs/setup-armsx2",
+            "https://github.com/ARMSX2/ARMSX2/blob/master/pcsx2/SIO/Memcard/MemoryCardFile.cpp"
+          ]
+        },
+        {
+          "id": "armsx2-android-user-folder-folder-card",
+          "platform": "android",
+          "summary": "Folder memory card: one folder per save inside the card's folder.",
+          "default": false,
+          "settings": {
+            "Choose the app data location": "custom folder"
+          },
+          "root_base": "user-folder",
+          "save_root": "memcards",
+          "root_configurable": true,
+          "path_pattern": "{card}/{game_id}{save_name}",
+          "save_kind": "folder",
+          "systems": ["ps2"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/ARMSX2/ARMSX2/blob/master/pcsx2/SIO/Memcard/MemoryCardFolder.cpp",
+            "https://github.com/ARMSX2/ARMSX2/blob/master/platforms/android/app/src/main/java/com/armsx2/MemoryCardBackup.kt"
+          ],
+          "notes": "A folder is a card when it contains _pcsx2_superblock. The card folder also holds _pcsx2_index and _pcsx2_meta, which must sync with it. Whether the default folder card name ends in .ps2 is not confirmed."
+        }
+      ]
+    },
+    {
+      "id": "pokedaisy",
+      "name": "PokeDaisy",
+      "kind": "emulator",
+      "homepage": "https://pokedaisy.com/",
+      "licence": "GPL-3.0-or-later",
+      "notes": "Taken from the project's documentation; its source was not readable. Saves are named after the ROM with .sav or .srm. For a zipped ROM the name is the ROM inside the zip. Save states are in a separate states folder.",
+      "layouts": [
+        {
+          "id": "pokedaisy-android-app-private",
+          "platform": "android",
+          "summary": "The default saves folder; other apps cannot read it on Android 13+.",
+          "default": true,
+          "root_base": "app-private",
+          "save_root": "files/saves",
+          "root_configurable": true,
+          "path_pattern": "{rom_stem}.sav",
+          "save_kind": "file",
+          "systems": ["gb", "gbc", "gba", "nds"],
+          "exclude": ["pokedaisy-backups/**"],
+          "verification": "upstream-docs",
+          "sources": ["https://pokedaisy.com/docs/saves/"],
+          "notes": "Package com.pokedaisy.app. Not syncable as it stands."
+        },
+        {
+          "id": "pokedaisy-android-user-folder",
+          "platform": "android",
+          "summary": "Saves folder changed in Settings, Folders, Game Saves.",
+          "default": false,
+          "settings": {
+            "GAME SAVES": "CHANGE FOLDER"
+          },
+          "root_base": "user-folder",
+          "save_root": ".",
+          "root_configurable": true,
+          "path_pattern": "{rom_stem}.sav",
+          "save_kind": "file",
+          "systems": ["gb", "gbc", "gba", "nds"],
+          "exclude": ["pokedaisy-backups/**"],
+          "verification": "upstream-docs",
+          "sources": ["https://pokedaisy.com/docs/saves/"],
+          "notes": "Only the top level of the folder is searched. Changing the folder does not move existing saves."
+        }
+      ]
+    },
+    {
+      "id": "minui",
+      "name": "MinUI",
+      "kind": "firmware",
+      "homepage": "https://github.com/shauninman/MinUI",
+      "licence": "unknown",
+      "notes": "The repository has no licence file. The system folder is the text in the last pair of brackets of the ROM folder name, so 'Game Boy Advance (GBA)' gives GBA; the folders listed are the stock ones. The SD card is /mnt/sdcard on the Anbernic RG35XX Plus family and /mnt/SDCARD on TrimUI devices. A multi-disc game with an .m3u file is saved under the .m3u name. Clock data sits beside the save as an .rtc file. Save states are in .userdata, outside the Saves folder.",
+      "layouts": [
+        {
+          "id": "minui-default",
+          "platform": "linux",
+          "summary": "Full ROM file name, extension included, plus .sav.",
+          "default": true,
+          "root_base": "sd-card",
+          "save_root": "Saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_name}.sav",
+          "save_kind": "file",
+          "system_folders": {
+            "gb": "GB",
+            "gbc": "GBC",
+            "gba": "GBA",
+            "nes": "FC",
+            "snes": "SFC",
+            "genesis": "MD",
+            "ps1": "PS"
+          },
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/shauninman/MinUI/blob/main/workspace/all/minarch/minarch.c",
+            "https://github.com/shauninman/MinUI/blob/main/workspace/all/common/utils.c",
+            "https://github.com/shauninman/MinUI/tree/main/skeleton/BASE/Roms"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nextui",
+      "name": "NextUI",
+      "kind": "firmware",
+      "homepage": "https://github.com/LoveRetro/NextUI",
+      "licence": "PolyForm-Noncommercial-1.0.0",
+      "notes": "A MinUI fork with the same Saves folder and system folder rule. The Save format setting in the Settings app changes the file name. The SD card is /mnt/SDCARD on every supported platform, including Anbernic H700 devices. With the extracted-file-name setting on, a zipped ROM is saved under the name of the file inside the zip. Clock data sits beside the save as an .rtc file. Save states are in .userdata, outside the Saves folder.",
+      "layouts": [
+        {
+          "id": "nextui-minui-format",
+          "platform": "linux",
+          "summary": "Full ROM file name, extension included, plus .sav.",
+          "default": true,
+          "settings": { "Save format": "MinUI (default)" },
+          "root_base": "sd-card",
+          "save_root": "Saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_name}.sav",
+          "save_kind": "file",
+          "system_folders": {
+            "gb": "GB",
+            "gbc": "GBC",
+            "gba": "GBA",
+            "nes": "FC",
+            "snes": "SFC",
+            "genesis": "MD",
+            "ps1": "PS"
+          },
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/minarch/ma_saves.c",
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/minarch/ma_core.c",
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/common/config.h",
+            "https://github.com/LoveRetro/NextUI/tree/main/skeleton/BASE/Roms"
+          ]
+        },
+        {
+          "id": "nextui-retroarch-uncompressed",
+          "platform": "linux",
+          "summary": "RetroArch naming with plain file contents.",
+          "default": false,
+          "settings": { "Save format": "Retroarch (uncompressed)" },
+          "root_base": "sd-card",
+          "save_root": "Saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_stem}.srm",
+          "save_kind": "file",
+          "system_folders": {
+            "gb": "GB",
+            "gbc": "GBC",
+            "gba": "GBA",
+            "nes": "FC",
+            "snes": "SFC",
+            "genesis": "MD",
+            "ps1": "PS"
+          },
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/minarch/ma_saves.c",
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/settings/settings.cpp"
+          ],
+          "notes": "The extension is dropped only when it is two to four characters long."
+        },
+        {
+          "id": "nextui-retroarch-compressed",
+          "platform": "linux",
+          "summary": "RetroArch naming with compressed file contents.",
+          "default": false,
+          "settings": { "Save format": "Retroarch (compressed)" },
+          "root_base": "sd-card",
+          "save_root": "Saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_stem}.srm",
+          "save_kind": "file",
+          "system_folders": {
+            "gb": "GB",
+            "gbc": "GBC",
+            "gba": "GBA",
+            "nes": "FC",
+            "snes": "SFC",
+            "genesis": "MD",
+            "ps1": "PS"
+          },
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/minarch/ma_saves.c",
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/settings/settings.cpp"
+          ],
+          "notes": "The file is compressed, so its hash differs from the same save written uncompressed by another emulator."
+        },
+        {
+          "id": "nextui-generic",
+          "platform": "linux",
+          "summary": "ROM file name without its extension, plus .sav.",
+          "default": false,
+          "settings": { "Save format": "Generic" },
+          "root_base": "sd-card",
+          "save_root": "Saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_stem}.sav",
+          "save_kind": "file",
+          "system_folders": {
+            "gb": "GB",
+            "gbc": "GBC",
+            "gba": "GBA",
+            "nes": "FC",
+            "snes": "SFC",
+            "genesis": "MD",
+            "ps1": "PS"
+          },
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/minarch/ma_saves.c",
+            "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/settings/settings.cpp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knulli",
+      "name": "KNULLI",
+      "kind": "firmware",
+      "homepage": "https://knulli.org/",
+      "licence": "GPL-2.0-or-later",
+      "notes": "A Batocera-based firmware; the licence is the one in the repository's COPYING file. On a PC the saves folder is at the root of the SHARE partition, or of the second card when two are used. Save states are written to the same folders as saves, so they are excluded by name. Syncthing ships with the firmware.",
+      "layouts": [
+        {
+          "id": "knulli-default",
+          "platform": "linux",
+          "summary": "One folder per system, with RetroArch's per-core sorting turned off.",
+          "default": true,
+          "root_base": "absolute",
+          "save_root": "/userdata/saves",
+          "root_configurable": false,
+          "path_pattern": "{system_folder}/{rom_stem}.srm",
+          "save_kind": "file",
+          "system_folders": {
+            "gba": "gba",
+            "snes": "snes"
+          },
+          "exclude": ["**/*.state*"],
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/knulli-cfw/distribution",
+            "https://knulli.org/play/add-games/game-storage/",
+            "https://knulli.org/configure/syncthing/"
+          ],
+          "notes": "The folder path and the per-system rule are read from source. The .srm name is assumed from RetroArch and not stated upstream. Only two system folder names are listed; the rest need checking on a device, as do standalone emulators."
+        }
+      ]
+    },
+    {
+      "id": "muos",
+      "name": "MustardOS",
+      "kind": "firmware",
+      "homepage": "https://muos.dev/",
+      "licence": "GPL-3.0",
+      "notes": "Also written muOS. Checked against release 2606.0, which keeps two save layouts side by side: RetroArch and the firmware's own Pickles player. Neither is marked as the default here because upstream does not say which a fresh install uses. Standalone emulators have their own folders under MUOS/save. Syncthing ships with the firmware.",
+      "layouts": [
+        {
+          "id": "muos-retroarch",
+          "platform": "linux",
+          "summary": "RetroArch saves, one folder per core.",
+          "default": false,
+          "root_base": "sd-card",
+          "save_root": "MUOS/save/file",
+          "root_configurable": false,
+          "path_pattern": "{core}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-docs",
+          "sources": [
+            "https://muos.dev/installation/retroarch-to-pickles",
+            "https://muos.dev/web/syncthing"
+          ],
+          "notes": "The per-core folder is documented. The core folder's exact name and the .srm file name are assumed from RetroArch. Save states are in MUOS/save/state."
+        },
+        {
+          "id": "muos-pickles",
+          "platform": "linux",
+          "summary": "Pickles saves, one folder per core and then per ROM folder.",
+          "default": false,
+          "root_base": "sd-card",
+          "save_root": "MUOS/pickles/sram",
+          "root_configurable": false,
+          "path_pattern": "{core}/{content_dir}/{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/MustardOS/frontend",
+            "https://muos.dev/release/current/2606_0"
+          ],
+          "notes": "{core} is the core file name without _libretro.so, for example mgba; its letter case on disk is not confirmed. {content_dir} is the ROM's folder relative to the ROMS folder and can be several levels deep. Clock data sits beside the save as an .rtc file. Save states are in MUOS/pickles/state."
+        }
+      ]
+    }
+  ]
+}

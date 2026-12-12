@@ -4,6 +4,11 @@ plugins {
 }
 
 android {
+    // Several libraries ship the same licence notes at the same path; keep one copy of each.
+    packaging {
+        resources.pickFirsts += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+    }
+
     namespace = "io.github.anakin06labs.pixelrelay.app"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
@@ -36,4 +41,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // Debug builds only: the Wireless debugging experiment (BridgeTest.kt). Apache-2.0.
+    debugImplementation("com.flyfishxu:kadb:2.1.5")
 }

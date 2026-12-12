@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // One library the Wireless debugging experiment depends on is published only here.
+        maven("https://jitpack.io") { content { includeGroup("com.github.Flyfish233") } }
     }
 }
 

@@ -148,6 +148,10 @@ class Engine(private val context: Context) {
         fun hasAllFilesAccess(): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
 
+        /** The version set in app/build.gradle.kts, the one place it is written down. */
+        fun appVersion(context: Context): String =
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+
         fun deviceIdentifier(context: Context): String =
             "pixelrelay-" + Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
     }

@@ -214,7 +214,7 @@ private fun ConnectPage(engine: Engine, refresh: Int, changed: () -> Unit, advan
                 scope.launch {
                     try {
                         val start = withContext(Dispatchers.IO) {
-                            RommClient(address).startPairing(Engine.deviceIdentifier(context), android.os.Build.MODEL, "0.1.0")
+                            RommClient(address).startPairing(Engine.deviceIdentifier(context), android.os.Build.MODEL, Engine.appVersion(context))
                         }
                         store.serverUrl = address.trim().trimEnd('/')
                         pairing = start

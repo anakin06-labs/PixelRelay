@@ -7,7 +7,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- PixelRelay is now an Android app that backs up saves to a RomM server you
+  host yourself. The earlier plan, a Windows program that set up Syncthing
+  between devices, is dropped. The Python code from that plan stays in the
+  repository as a reference and is not part of the app.
+- The README is rewritten for the app: what it does, what it does not do yet,
+  and how to build, install and run it.
+- The app's version now lives in one place, `versionName` in
+  `android/app/build.gradle.kts`.
+
 ### Added
+
+- Android app, backup only: finds RetroArch `.srm` saves, including on an SD
+  card and in per-core folders, matches each to a game on the server by name
+  and core, and uploads a copy. It never changes a save on the device.
+- Pairing with RomM by a code approved on the server, so no password is typed
+  into or stored by the app. Written against RomM 5.5.2.
+- Version history on the device: every version of a save is stored before it
+  is judged or uploaded.
+- Held changes: a save that is wiped, much smaller, or almost completely
+  rewritten in one step is not uploaded until the user chooses to back it up
+  or keep the previous backup. A first backup is never held, and a file with
+  no data in it is ignored.
+- A save the server already holds, for example from another device, counts as
+  backed up and is not uploaded twice.
+- Background backup every 15 minutes, and a "Back up now" button.
+- Five-page setup (welcome, connect, permissions, saves folder, summary) and a
+  home screen with counts of saves that are safe, held, or have no game on the
+  server.
+- Pixel-art look in dark grey, orange and white, with drawn pixel icons, laid
+  out for 4:3, 16:9 and portrait screens.
+- Bundled Silkscreen, VT323 and Press Start 2P typefaces under the SIL Open
+  Font License.
+
+- Debug builds only: an experiment (`android/app/src/debug`) that pairs the app
+  with the device's own Wireless debugging, to read and write emulator folders
+  that Android hides from ordinary apps. It is not part of release builds. It
+  uses the Kadb library (Apache-2.0), one of whose dependencies is fetched from
+  JitPack.
+
+### Added earlier, in the Python prototype
 
 - Python package scaffold for the PixelRelay Hub with a `pixelrelay` command
   that reports its version.

@@ -30,3 +30,9 @@ All notable changes to this project are documented here. The format follows
   beside the ROMs.
 - Layout detection: recognises saves kept on a removable SD card, and uses the
   core to settle a game name that exists under more than one system.
+- Hub save record: keeps every version of every save, decides by lineage and
+  never by file time whether a device's change becomes current, and holds for
+  the user any change that clashes with another device, returns to an older
+  save, or looks like a restart. Decisions are rechecked before they are
+  applied, old versions can be restored, and per-game rules can be remembered
+  and cleared.

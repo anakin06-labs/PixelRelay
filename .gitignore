@@ -51,3 +51,10 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Android / Gradle
+.kotlin/
+local.properties
+*.apk
+*.aab
+captures/

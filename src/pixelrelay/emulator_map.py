@@ -40,6 +40,7 @@ class System:
     id: str
     name: str
     rom_extensions: tuple[str, ...]
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ class Emulator:
     licence: str
     layouts: tuple[Layout, ...]
     notes: str = ""
+    config_files: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def default_layout(self, platform: str) -> Layout | None:
         for layout in self.layouts:
@@ -105,6 +107,32 @@ class Emulator:
 class EmulatorMap:
     systems: dict[str, System]
     emulators: dict[str, Emulator]
+    cores: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def system_for_folder(self, folder_name: str) -> str | None:
+        """Return the system a ROM or save folder name refers to, if it is known.
+
+        'Game Boy Advance (GBA)' is tried first by the text in its last pair of
+        brackets, then as a whole. Case, spaces and punctuation are ignored.
+        """
+        candidates = []
+        if folder_name.rstrip().endswith(")") and "(" in folder_name:
+            candidates.append(folder_name[folder_name.rindex("(") + 1 :].rstrip().rstrip(")"))
+            candidates.append(folder_name[: folder_name.rindex("(")])
+        candidates.append(folder_name)
+        for candidate in candidates:
+            key = "".join(ch for ch in candidate.lower() if ch.isalnum())
+            if not key:
+                continue
+            for system in self.systems.values():
+                if key == system.id or key in system.aliases:
+                    return system.id
+        return None
+
+    def systems_for_extension(self, extension: str) -> list[str]:
+        """Return every system that uses a ROM file extension."""
+        extension = extension.lower().lstrip(".")
+        return [s.id for s in self.systems.values() if extension in s.rom_extensions]
 
     def layout(self, layout_id: str) -> Layout:
         for emulator in self.emulators.values():
@@ -132,6 +160,23 @@ def find_problems(raw: dict[str, Any]) -> list[str]:
     for duplicate in _duplicates(system_ids):
         problems.append(f"system id '{duplicate}' is used more than once")
     known_systems = set(system_ids)
+
+    alias_owner: dict[str, str] = {}
+    for system in raw["systems"]:
+        for alias in system.get("aliases", []):
+            if alias in alias_owner and alias_owner[alias] != system["id"]:
+                problems.append(
+                    f"alias '{alias}' is claimed by both '{alias_owner[alias]}' and '{system['id']}'"
+                )
+            alias_owner[alias] = system["id"]
+
+    core_names = [core["name"] for core in raw.get("cores", [])]
+    for duplicate in _duplicates(core_names):
+        problems.append(f"core '{duplicate}' is listed more than once")
+    for core in raw.get("cores", []):
+        for system_id in core["systems"]:
+            if system_id not in known_systems:
+                problems.append(f"core '{core['name']}': unknown system '{system_id}'")
 
     emulator_ids = [emulator["id"] for emulator in raw["emulators"]]
     for duplicate in _duplicates(emulator_ids):
@@ -199,7 +244,12 @@ def parse(raw: dict[str, Any]) -> EmulatorMap:
         raise EmulatorMapError("; ".join(problems))
 
     systems = {
-        item["id"]: System(item["id"], item["name"], tuple(item["rom_extensions"]))
+        item["id"]: System(
+            item["id"],
+            item["name"],
+            tuple(item["rom_extensions"]),
+            tuple(item.get("aliases", ())),
+        )
         for item in raw["systems"]
     }
     emulators = {}
@@ -234,8 +284,13 @@ def parse(raw: dict[str, Any]) -> EmulatorMap:
             licence=item["licence"],
             layouts=layouts,
             notes=item.get("notes", ""),
+            config_files={
+                platform: tuple(paths)
+                for platform, paths in item.get("config_files", {}).items()
+            },
         )
-    return EmulatorMap(systems=systems, emulators=emulators)
+    cores = {item["name"]: tuple(item["systems"]) for item in raw.get("cores", [])}
+    return EmulatorMap(systems=systems, emulators=emulators, cores=cores)
 
 
 def load() -> EmulatorMap:

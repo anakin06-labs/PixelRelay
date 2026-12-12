@@ -1,16 +1,199 @@
 {
   "schema_version": 1,
   "systems": [
-    { "id": "gb", "name": "Game Boy", "rom_extensions": ["gb"] },
-    { "id": "gbc", "name": "Game Boy Color", "rom_extensions": ["gbc"] },
-    { "id": "gba", "name": "Game Boy Advance", "rom_extensions": ["gba"] },
-    { "id": "nes", "name": "Nintendo Entertainment System", "rom_extensions": ["nes"] },
-    { "id": "snes", "name": "Super Nintendo Entertainment System", "rom_extensions": ["sfc", "smc"] },
-    { "id": "genesis", "name": "Sega Genesis / Mega Drive", "rom_extensions": ["md", "gen", "bin"] },
-    { "id": "nds", "name": "Nintendo DS", "rom_extensions": ["nds"] },
-    { "id": "ps1", "name": "Sony PlayStation", "rom_extensions": ["chd", "cue", "pbp", "m3u"] },
-    { "id": "ps2", "name": "Sony PlayStation 2", "rom_extensions": ["iso", "chd"] },
-    { "id": "psp", "name": "Sony PlayStation Portable", "rom_extensions": ["iso", "cso"] }
+    {
+      "id": "gb",
+      "name": "Game Boy",
+      "rom_extensions": [
+        "gb"
+      ],
+      "aliases": [
+        "gb",
+        "gameboy",
+        "dmg",
+        "sgb",
+        "supergameboy"
+      ]
+    },
+    {
+      "id": "gbc",
+      "name": "Game Boy Color",
+      "rom_extensions": [
+        "gbc"
+      ],
+      "aliases": [
+        "gbc",
+        "gameboycolor"
+      ]
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance",
+      "rom_extensions": [
+        "gba"
+      ],
+      "aliases": [
+        "gba",
+        "gameboyadvance",
+        "mgba"
+      ]
+    },
+    {
+      "id": "nes",
+      "name": "Nintendo Entertainment System",
+      "rom_extensions": [
+        "nes"
+      ],
+      "aliases": [
+        "nes",
+        "fc",
+        "famicom",
+        "nintendoentertainmentsystem"
+      ]
+    },
+    {
+      "id": "snes",
+      "name": "Super Nintendo Entertainment System",
+      "rom_extensions": [
+        "sfc",
+        "smc"
+      ],
+      "aliases": [
+        "snes",
+        "sfc",
+        "supa",
+        "superfamicom",
+        "supernintendo",
+        "supernes",
+        "supernintendoentertainmentsystem"
+      ]
+    },
+    {
+      "id": "genesis",
+      "name": "Sega Genesis / Mega Drive",
+      "rom_extensions": [
+        "md",
+        "gen",
+        "bin"
+      ],
+      "aliases": [
+        "genesis",
+        "megadrive",
+        "md",
+        "gen",
+        "segagenesis",
+        "segamegadrive"
+      ]
+    },
+    {
+      "id": "nds",
+      "name": "Nintendo DS",
+      "rom_extensions": [
+        "nds"
+      ],
+      "aliases": [
+        "nds",
+        "ds",
+        "nintendods"
+      ]
+    },
+    {
+      "id": "ps1",
+      "name": "Sony PlayStation",
+      "rom_extensions": [
+        "chd",
+        "cue",
+        "pbp",
+        "m3u"
+      ],
+      "aliases": [
+        "ps1",
+        "psx",
+        "ps",
+        "psone",
+        "playstation",
+        "sonyplaystation"
+      ]
+    },
+    {
+      "id": "ps2",
+      "name": "Sony PlayStation 2",
+      "rom_extensions": [
+        "iso",
+        "chd"
+      ],
+      "aliases": [
+        "ps2",
+        "playstation2",
+        "sonyplaystation2"
+      ]
+    },
+    {
+      "id": "psp",
+      "name": "Sony PlayStation Portable",
+      "rom_extensions": [
+        "iso",
+        "cso"
+      ],
+      "aliases": [
+        "psp",
+        "playstationportable",
+        "sonypsp"
+      ]
+    }
+  ],
+  "cores": [
+    {
+      "name": "mGBA",
+      "systems": [
+        "gba",
+        "gb",
+        "gbc"
+      ]
+    },
+    {
+      "name": "Gambatte",
+      "systems": [
+        "gb",
+        "gbc"
+      ]
+    },
+    {
+      "name": "Mesen",
+      "systems": [
+        "nes"
+      ]
+    },
+    {
+      "name": "Snes9x",
+      "systems": [
+        "snes"
+      ]
+    },
+    {
+      "name": "Genesis Plus GX",
+      "systems": [
+        "genesis"
+      ]
+    },
+    {
+      "name": "PicoDrive",
+      "systems": [
+        "genesis"
+      ]
+    },
+    {
+      "name": "Beetle PSX",
+      "systems": [
+        "ps1"
+      ]
+    },
+    {
+      "name": "PPSSPP",
+      "systems": [
+        "psp"
+      ]
+    }
   ],
   "emulators": [
     {
@@ -19,7 +202,7 @@
       "kind": "emulator",
       "homepage": "https://github.com/libretro/RetroArch",
       "licence": "GPL-3.0",
-      "notes": "Checked against the v1.22.2 tag. The save folder is the savefile_directory setting; two sort settings add subfolders below it, content folder first, then core name. Some cores write their own save files with other extensions; those are not listed here.",
+      "notes": "Checked against the v1.22.2 tag. The save folder is the savefile_directory setting; two sort settings add subfolders below it, content folder first, then core name. Some cores write their own save files with other extensions; those are not listed here. The config file locations are candidates still to be confirmed on a device.",
       "layouts": [
         {
           "id": "retroarch-android-by-core",
@@ -126,8 +309,36 @@
             "https://github.com/libretro/RetroArch/blob/v1.22.2/frontend/drivers/platform_unix.c"
           ],
           "notes": "Not syncable as it stands. The user has to point savefile_directory at a shared-storage folder first."
+        },
+        {
+          "id": "retroarch-android-in-content-dir",
+          "platform": "android",
+          "summary": "Saves written beside the ROMs.",
+          "default": false,
+          "settings": {
+            "savefiles_in_content_dir": "true"
+          },
+          "root_base": "rom-folder",
+          "save_root": ".",
+          "root_configurable": true,
+          "path_pattern": "{rom_stem}.srm",
+          "save_kind": "file",
+          "verification": "upstream-source",
+          "sources": [
+            "https://github.com/libretro/RetroArch/blob/v1.22.2/runloop.c"
+          ],
+          "notes": "The two sort settings still add subfolders below the ROM folder when they are on."
         }
-      ]
+      ],
+      "config_files": {
+        "android": [
+          "/storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg",
+          "/storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg",
+          "/storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg",
+          "/storage/emulated/0/RetroArch/retroarch.cfg",
+          "/storage/emulated/0/RetroArch/config/retroarch.cfg"
+        ]
+      }
     },
     {
       "id": "ppsspp",
@@ -147,7 +358,9 @@
           "root_configurable": true,
           "path_pattern": "{game_id}{save_name}",
           "save_kind": "folder",
-          "systems": ["psp"],
+          "systems": [
+            "psp"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://www.ppsspp.org/docs/getting-started/save-data-and-storage/",
@@ -169,7 +382,9 @@
           "root_configurable": true,
           "path_pattern": "{game_id}{save_name}",
           "save_kind": "folder",
-          "systems": ["psp"],
+          "systems": [
+            "psp"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://www.ppsspp.org/docs/getting-started/save-data-and-storage/",
@@ -198,7 +413,9 @@
           "root_configurable": true,
           "path_pattern": "{card}.ps2",
           "save_kind": "card",
-          "systems": ["ps2"],
+          "systems": [
+            "ps2"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://github.com/ARMSX2/ARMSX2/blob/master/platforms/android/app/src/main/java/com/armsx2/runtime/MainActivityRuntime.kt",
@@ -219,7 +436,9 @@
           "root_configurable": true,
           "path_pattern": "{card}.ps2",
           "save_kind": "card",
-          "systems": ["ps2"],
+          "systems": [
+            "ps2"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://armsx2.net/docs/setup-armsx2",
@@ -239,7 +458,9 @@
           "root_configurable": true,
           "path_pattern": "{card}/{game_id}{save_name}",
           "save_kind": "folder",
-          "systems": ["ps2"],
+          "systems": [
+            "ps2"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://github.com/ARMSX2/ARMSX2/blob/master/pcsx2/SIO/Memcard/MemoryCardFolder.cpp",
@@ -267,10 +488,19 @@
           "root_configurable": true,
           "path_pattern": "{rom_stem}.sav",
           "save_kind": "file",
-          "systems": ["gb", "gbc", "gba", "nds"],
-          "exclude": ["pokedaisy-backups/**"],
+          "systems": [
+            "gb",
+            "gbc",
+            "gba",
+            "nds"
+          ],
+          "exclude": [
+            "pokedaisy-backups/**"
+          ],
           "verification": "upstream-docs",
-          "sources": ["https://pokedaisy.com/docs/saves/"],
+          "sources": [
+            "https://pokedaisy.com/docs/saves/"
+          ],
           "notes": "Package com.pokedaisy.app. Not syncable as it stands."
         },
         {
@@ -286,10 +516,19 @@
           "root_configurable": true,
           "path_pattern": "{rom_stem}.sav",
           "save_kind": "file",
-          "systems": ["gb", "gbc", "gba", "nds"],
-          "exclude": ["pokedaisy-backups/**"],
+          "systems": [
+            "gb",
+            "gbc",
+            "gba",
+            "nds"
+          ],
+          "exclude": [
+            "pokedaisy-backups/**"
+          ],
           "verification": "upstream-docs",
-          "sources": ["https://pokedaisy.com/docs/saves/"],
+          "sources": [
+            "https://pokedaisy.com/docs/saves/"
+          ],
           "notes": "Only the top level of the folder is searched. Changing the folder does not move existing saves."
         }
       ]
@@ -343,7 +582,9 @@
           "platform": "linux",
           "summary": "Full ROM file name, extension included, plus .sav.",
           "default": true,
-          "settings": { "Save format": "MinUI (default)" },
+          "settings": {
+            "Save format": "MinUI (default)"
+          },
           "root_base": "sd-card",
           "save_root": "Saves",
           "root_configurable": false,
@@ -371,7 +612,9 @@
           "platform": "linux",
           "summary": "RetroArch naming with plain file contents.",
           "default": false,
-          "settings": { "Save format": "Retroarch (uncompressed)" },
+          "settings": {
+            "Save format": "Retroarch (uncompressed)"
+          },
           "root_base": "sd-card",
           "save_root": "Saves",
           "root_configurable": false,
@@ -398,7 +641,9 @@
           "platform": "linux",
           "summary": "RetroArch naming with compressed file contents.",
           "default": false,
-          "settings": { "Save format": "Retroarch (compressed)" },
+          "settings": {
+            "Save format": "Retroarch (compressed)"
+          },
           "root_base": "sd-card",
           "save_root": "Saves",
           "root_configurable": false,
@@ -425,7 +670,9 @@
           "platform": "linux",
           "summary": "ROM file name without its extension, plus .sav.",
           "default": false,
-          "settings": { "Save format": "Generic" },
+          "settings": {
+            "Save format": "Generic"
+          },
           "root_base": "sd-card",
           "save_root": "Saves",
           "root_configurable": false,
@@ -446,7 +693,12 @@
             "https://github.com/LoveRetro/NextUI/blob/main/workspace/all/settings/settings.cpp"
           ]
         }
-      ]
+      ],
+      "config_files": {
+        "linux": [
+          ".userdata/shared/minuisettings.txt"
+        ]
+      }
     },
     {
       "id": "knulli",
@@ -470,7 +722,9 @@
             "gba": "gba",
             "snes": "snes"
           },
-          "exclude": ["**/*.state*"],
+          "exclude": [
+            "**/*.state*"
+          ],
           "verification": "upstream-source",
           "sources": [
             "https://github.com/knulli-cfw/distribution",

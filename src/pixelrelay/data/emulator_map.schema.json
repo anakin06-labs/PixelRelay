@@ -5,34 +5,78 @@
   "description": "Where emulators and handheld firmwares keep in-game saves, and how the files are named. Save states are out of scope.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "systems", "emulators"],
+  "required": [
+    "schema_version",
+    "systems",
+    "emulators"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": {
+      "const": 1
+    },
     "systems": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/system" }
+      "items": {
+        "$ref": "#/$defs/system"
+      }
     },
     "emulators": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/emulator" }
+      "items": {
+        "$ref": "#/$defs/emulator"
+      }
+    },
+    "cores": {
+      "description": "libretro cores by the name RetroArch uses for their save folder, with the systems each can run. Only systems listed in this file are named, so a core may run more than is shown.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/core"
+      }
     }
   },
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "url": { "type": "string", "pattern": "^https://" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
     "system": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "rom_extensions"],
+      "required": [
+        "id",
+        "name",
+        "rom_extensions"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string", "minLength": 1 },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
         "rom_extensions": {
           "description": "Lower-case ROM file extensions without the dot.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^[a-z0-9]+$" },
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "uniqueItems": true
+        },
+        "aliases": {
+          "description": "Folder names and tags that mean this system, lower-case letters and digits only. A folder name is compared after dropping case, spaces and punctuation.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
           "uniqueItems": true
         }
       }
@@ -40,25 +84,64 @@
     "emulator": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "kind", "homepage", "licence", "layouts"],
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "homepage",
+        "licence",
+        "layouts"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string", "minLength": 1 },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
         "kind": {
           "description": "emulator: an app the user installs. firmware: a handheld operating system with its own save layout.",
-          "enum": ["emulator", "firmware"]
+          "enum": [
+            "emulator",
+            "firmware"
+          ]
         },
-        "homepage": { "$ref": "#/$defs/url" },
+        "homepage": {
+          "$ref": "#/$defs/url"
+        },
         "licence": {
           "description": "SPDX identifier as stated upstream, or 'unknown'.",
           "type": "string",
           "minLength": 1
         },
-        "notes": { "type": "string" },
+        "notes": {
+          "type": "string"
+        },
+        "config_files": {
+          "description": "Per platform, the places to look for the emulator's settings file, most likely first. Paths that do not start with a slash are relative to the SD card.",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "android",
+              "linux"
+            ]
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "layouts": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/layout" }
+          "items": {
+            "$ref": "#/$defs/layout"
+          }
         }
       }
     },
@@ -80,9 +163,19 @@
         "sources"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "platform": { "enum": ["android", "linux"] },
-        "summary": { "type": "string", "minLength": 1 },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "platform": {
+          "enum": [
+            "android",
+            "linux"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
         "default": {
           "description": "True for the layout a fresh install uses on this platform.",
           "type": "boolean"
@@ -90,11 +183,20 @@
         "settings": {
           "description": "The emulator's own setting names and the values that select this layout.",
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "root_base": {
-          "description": "What save_root is relative to. shared-storage: Android's shared internal storage. app-private: Android/data/<package>, which other apps cannot read on Android 13+. sd-card: the root of the handheld's SD card. user-folder: a folder the user picks in the emulator's settings. absolute: a full path on the device.",
-          "enum": ["shared-storage", "app-private", "sd-card", "user-folder", "absolute"]
+          "description": "What save_root is relative to. shared-storage: Android's shared internal storage. app-private: Android/data/<package>, which other apps cannot read on Android 13+. sd-card: the root of the handheld's SD card. user-folder: a folder the user picks in the emulator's settings. rom-folder: the folder holding the ROM. absolute: a full path on the device.",
+          "enum": [
+            "shared-storage",
+            "app-private",
+            "sd-card",
+            "user-folder",
+            "rom-folder",
+            "absolute"
+          ]
         },
         "save_root": {
           "description": "Folder that holds the saves, using forward slashes. A single dot means root_base itself.",
@@ -112,41 +214,88 @@
         },
         "save_kind": {
           "description": "file: one file per game. folder: one folder per game. card: one memory card file shared by many games.",
-          "enum": ["file", "folder", "card"]
+          "enum": [
+            "file",
+            "folder",
+            "card"
+          ]
         },
         "systems": {
           "description": "Systems this layout applies to. Leave out when it applies to every system the emulator runs.",
           "type": "array",
-          "items": { "$ref": "#/$defs/id" },
+          "items": {
+            "$ref": "#/$defs/id"
+          },
           "uniqueItems": true
         },
         "system_folders": {
           "description": "System id to the folder name this layout uses for it.",
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/id" },
-          "additionalProperties": { "type": "string", "minLength": 1 }
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "exclude": {
           "description": "Glob patterns under save_root that must not be synced, such as save states.",
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "verification": {
           "description": "upstream-source: read from the project's code. upstream-docs: stated in its official documentation. unverified: not yet confirmed upstream. Nothing is device-tested until tested_on lists a device.",
-          "enum": ["upstream-source", "upstream-docs", "unverified"]
+          "enum": [
+            "upstream-source",
+            "upstream-docs",
+            "unverified"
+          ]
         },
         "sources": {
           "description": "Upstream URLs the entry was checked against.",
           "type": "array",
-          "items": { "$ref": "#/$defs/url" },
+          "items": {
+            "$ref": "#/$defs/url"
+          },
           "uniqueItems": true
         },
         "tested_on": {
           "description": "Devices the layout was confirmed on, by model name only.",
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "notes": { "type": "string" }
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "core": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "systems"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "systems": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        }
       }
     }
   }

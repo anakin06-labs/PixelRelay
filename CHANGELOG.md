@@ -18,3 +18,15 @@ All notable changes to this project are documented here. The format follows
   NextUI, KNULLI and MustardOS, with a JSON Schema, a loader and tests. Entries
   were written from each project's own source or documentation and are not yet
   tested on devices.
+- Conflict detection: finds Syncthing conflict copies of saves and compares
+  them with the kept file by content hash, never by file time. It reports only
+  and changes no files.
+- Layout detection: reads RetroArch's and NextUI's settings files and folders to
+  work out how a device lays out its saves, maps ROM folder names to systems
+  through an alias table, and resolves a save's system from its game. It asks a
+  question only when the device cannot settle a point.
+- Emulator map: system aliases, settings file locations, a table of libretro
+  cores and the systems they run, and a RetroArch layout for saves written
+  beside the ROMs.
+- Layout detection: recognises saves kept on a removable SD card, and uses the
+  core to settle a game name that exists under more than one system.

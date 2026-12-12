@@ -9,7 +9,8 @@ import java.io.File
  *
  * Arguments: `<server url> <work dir> pair` to start pairing and wait for approval,
  * `<server url> <work dir> preview <saves dir>` to show what would match, or
- * `<server url> <work dir> backup <saves dir>` to upload.
+ * `<server url> <work dir> backup <saves dir>` to upload, or
+ * `<server url> <work dir> sync <saves dir> [keepMine|takeTheirs|delete <key>]` to act as a second device.
  *
  * The token is kept in `<work dir>/token.txt`. Keep the work dir out of version control.
  */
@@ -63,8 +64,57 @@ fun main(args: Array<String>) {
         return
     }
 
-    val ledger = BackupLedger(File(work, "ledger"), quietMillis = 0)
     val device = deviceFile.takeIf { it.isFile }?.readText()?.trim()
+
+    if (args[2] == "card") {
+        // Acts as a second device with a PS2 memory card file on this PC. Writes go to the file given.
+        val cardFile = saves
+        val games = platforms.filter { it.folder == "ps2" }.flatMap(client::cardGames)
+        println("Card games on the server: " + games.joinToString { "${it.rom.nameNoExtension} (${it.saveTarget})" })
+        val store = object : CardFile {
+            override val path = cardFile.path
+            override fun stat() = cardFile.takeIf { it.isFile }?.let { it.length() to it.lastModified() }
+            override fun read() = cardFile.readBytes()
+            override fun write(data: ByteArray) = SyncRunner.writeSafely(cardFile, data)
+            override fun keepUndo(data: ByteArray) = File(cardFile.path + ".undo").writeBytes(data)
+            override fun emulatorRunning() = false
+        }
+        val cardServer = object : CardServer {
+            override fun current(game: CardGame) = client.channelSave(game)
+            override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = client.pushCard(game, card, expected, device)
+            override fun unit(save: ChannelSave) = client.downloadSave(save.saveId, null)
+            override fun merge(save: ChannelSave, card: ByteArray) = client.mergeIntoCard(save, card, device)
+        }
+        val runner = CardSyncRunner(BackupLedger(File(work, args.getOrElse(4) { "card-ledger" }), quietMillis = 0), games, cardServer, quietMillis = 0, log = { println("  log: $it") })
+        runner.run(store).forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }
+        return
+    }
+
+    if (args[2] == "sync") {
+        // Acts as a second device: the same two-way sync the app runs, on a folder on this PC.
+        val server = object : SaveServer {
+            override fun currentSaves() = client.currentSaves()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) =
+                client.uploadSave(rom.id, fileName, data, core, device, overwrite)
+            override fun download(save: RemoteSave) = client.downloadSave(save.id, device)
+            override fun deleteAll(romId: Long) = client.deleteSavesOf(romId)
+        }
+        val runner = SyncRunner(BackupLedger(File(work, "sync-ledger"), quietMillis = 0), roms, server, log = { println("  log: $it") })
+        when (args.getOrNull(4)) {
+            null -> Unit
+            "keepMine" -> println(runner.keepMine(args[5], saves))
+            "takeTheirs" -> println(runner.takeTheirs(args[5], saves))
+            "delete" -> println(runner.deleteEverywhere(args[5]))
+            else -> error("unknown decision")
+        }
+        val statuses = runner.run(saves)
+        statuses.groupBy { it.state }.forEach { (state, items) -> println("$state: ${items.size}") }
+        statuses.filter { it.state !in setOf(GameState.IN_SYNC, GameState.NO_GAME, GameState.EMPTY) }
+            .forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }
+        return
+    }
+
+    val ledger = BackupLedger(File(work, "ledger"), quietMillis = 0)
     val runner = BackupRunner(ledger, matcher) { rom, save, data ->
         client.uploadSave(rom.id, save.file.name, data, save.folder, device)
     }

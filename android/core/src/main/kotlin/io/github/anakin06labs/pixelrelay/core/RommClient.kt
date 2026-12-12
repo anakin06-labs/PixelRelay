@@ -75,6 +75,18 @@ sealed interface PairingStatus {
 
 data class RemotePlatform(val id: Long, val folder: String, val name: String, val romCount: Long)
 
+/** What the server holds for one game. */
+data class RemoteSave(
+    val id: Long,
+    val romId: Long,
+    /** The server's hash of the content, lower-case MD5. */
+    val md5: String,
+    val updatedAt: String,
+    val fileName: String,
+    val sizeBytes: Long,
+    val fromDeviceId: String?,
+)
+
 sealed interface UploadResult {
     data class Stored(val saveId: Long) : UploadResult
 
@@ -164,14 +176,117 @@ class RommClient(
         return roms
     }
 
+    // ---- games that share a memory card ----
+
+    /**
+     * The games of one platform whose saves live on a shared memory card, with the save-folder code the
+     * server read from each disc. A game the server could not read a code from is left out.
+     */
+    fun cardGames(platform: RemotePlatform): List<CardGame> {
+        val page = parse(
+            get("/api/roms?platform_ids=${platform.id}&limit=1000&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false"),
+        ).jsonObject
+        val items = page["items"] as? JsonArray ?: return emptyList()
+        return items.map { it.jsonObject }.mapNotNull { item ->
+            val target = item["save_target"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val id = item.long("id")
+            // The list leaves a game's files out, so each is asked for.
+            val files = parse(get("/api/roms/$id")).jsonObject["files"] as? JsonArray
+            val fileId = files?.firstOrNull()?.jsonObject?.long("id") ?: return@mapNotNull null
+            CardGame(RemoteRom(id, platform.folder, item.string("fs_name_no_ext")), target, fileId)
+        }
+    }
+
+    /** The server's current save for a card game, or null when it has none. */
+    fun channelSave(game: CardGame): ChannelSave? {
+        val channels = parse(get("/api/channels?rom_file_id=${game.fileId}")).jsonArray.map { it.jsonObject }
+        val channel = channels.firstOrNull { it["is_own"]?.jsonPrimitive?.contentOrNull == "true" } ?: channels.firstOrNull() ?: return null
+        return channelSaveOf(channel.string("id"), channel["current"] as? JsonObject ?: return null)
+    }
+
+    private fun channelSaveOf(channelId: String, snapshot: JsonObject): ChannelSave? {
+        val save = snapshot["save"] as? JsonObject ?: return null
+        return ChannelSave(
+            channelId = snapshot["channel_id"]?.jsonPrimitive?.contentOrNull ?: channelId,
+            snapshotId = snapshot.long("id"),
+            saveId = save.long("id"),
+            md5 = save.string("content_hash").lowercase(),
+            fromDevice = (snapshot["device"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull,
+        )
+    }
+
+    /**
+     * Sends a whole memory card as one game's save; the server keeps only that game's part. Returns
+     * null when the server's save was not the one [expected], in which case the server sets what was
+     * sent aside and its current save stays.
+     */
+    fun pushCard(game: CardGame, card: ByteArray, expected: ChannelSave?, deviceId: String?): ChannelSave? {
+        val manifest = buildJsonObject {
+            put("rom_file_id", game.fileId)
+            if (expected == null) {
+                put("label", CHANNEL_LABEL)
+                put("expected_current_id", null as Long?)
+            } else {
+                put("channel_id", expected.channelId)
+                put("expected_current_id", expected.snapshotId)
+            }
+            put("save", buildJsonObject { put("hash", md5(card)); put("shape", "SINGLE"); put("format", "native") })
+            put("emulator", CARD_EMULATOR)
+        }
+        val boundary = "PixelRelay" + md5(card).take(16)
+        val body = ByteArrayOutputStream().apply {
+            write("--$boundary\r\nContent-Disposition: form-data; name=\"manifest\"\r\nContent-Type: application/json\r\n\r\n".toByteArray())
+            write(manifest.toString().toByteArray())
+            write("\r\n--$boundary\r\nContent-Disposition: form-data; name=\"save\"; filename=\"card.ps2\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            write(card)
+            write("\r\n--$boundary--\r\n".toByteArray())
+        }.toByteArray()
+        val query = deviceId?.let { "?device_id=${encode(it)}" }.orEmpty()
+        val response = transport.send(
+            "POST", "$base/api/snapshots$query",
+            authHeaders() + ("Content-Type" to "multipart/form-data; boundary=$boundary"), body,
+        )
+        return when (response.code) {
+            200, 201 -> channelSaveOf(expected?.channelId.orEmpty(), parse(response).jsonObject) ?: throw RommException(0, "the server stored the card but did not describe its save")
+            409 -> null
+            else -> throw failure(response)
+        }
+    }
+
+    /** Returns [card] with one game's saves replaced by the server's, every other game untouched. */
+    fun mergeIntoCard(save: ChannelSave, card: ByteArray, deviceId: String?): ByteArray {
+        val boundary = "PixelRelay" + md5(card).take(16)
+        val body = ByteArrayOutputStream().apply {
+            write("--$boundary\r\nContent-Disposition: form-data; name=\"container\"; filename=\"card.ps2\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            write(card)
+            write("\r\n--$boundary--\r\n".toByteArray())
+        }.toByteArray()
+        val query = "core=$CARD_LAYOUT&container_path=${encode(CARD_PATH)}" + deviceId?.let { "&device_id=${encode(it)}" }.orEmpty()
+        val response = transport.send(
+            "POST", "$base/api/saves/${save.saveId}/content?$query",
+            (authHeaders() - "Accept") + ("Content-Type" to "multipart/form-data; boundary=$boundary"), body,
+        )
+        if (response.code != 200) throw failure(response)
+        return response.body
+    }
+
     /**
      * Uploads one save. It goes into the "autosave" slot, where the server keeps
      * each upload as its own version, and is never sent with `overwrite`, so a
      * copy changed by another device is reported as a conflict, not replaced.
      */
-    fun uploadSave(romId: Long, fileName: String, data: ByteArray, core: String?, deviceId: String?): UploadResult {
+    fun uploadSave(
+        romId: Long,
+        fileName: String,
+        data: ByteArray,
+        core: String?,
+        deviceId: String?,
+        /** Replace the server's current save even though another device changed it. Only ever set by the user's choice. */
+        overwrite: Boolean = false,
+    ): UploadResult {
         val query = buildString {
             append("rom_id=$romId&emulator=retroarch&slot=$SLOT&content_hash=${md5(data)}")
+            if (overwrite) append("&overwrite=true")
             if (core != null) append("&core=${encode(core)}")
             if (deviceId != null) append("&device_id=${encode(deviceId)}")
         }
@@ -198,9 +313,10 @@ class RommClient(
     }
 
     /**
-     * The id of a save the server already holds for this ROM with exactly these bytes, if there is one.
-     * When another device uploaded the same save first, the server refuses ours as a conflict even though
-     * nothing differs; that save is already safe.
+     * The id of the server's current save for this ROM, when it has exactly these bytes. When another
+     * device uploaded the same save first, the server refuses ours as a conflict even though nothing
+     * differs; that save is already safe. An older version with these bytes does not count: the server
+     * has moved on, and this device is behind.
      */
     private fun storedCopyOf(romId: Long, contentHash: String): Long? {
         val body = try {
@@ -209,10 +325,63 @@ class RommClient(
             return null
         }
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return null
-        return saves.map { it.jsonObject }
-            .firstOrNull { it["content_hash"]?.jsonPrimitive?.contentOrNull.equals(contentHash, ignoreCase = true) }
+        val current = saves.map { it.jsonObject }
+            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+            .maxByOrNull { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+            ?: return null
+        return current.takeIf { it["content_hash"]?.jsonPrimitive?.contentOrNull.equals(contentHash, ignoreCase = true) }
             ?.long("id")
     }
+
+    /** The server's current save for each game, by ROM id: the newest one in this app's slot. */
+    fun currentSaves(): Map<Long, RemoteSave> {
+        val body = parse(get("/api/saves"))
+        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyMap()
+        return saves.map { it.jsonObject }
+            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+            .mapNotNull { save ->
+                val hash = save["content_hash"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                RemoteSave(
+                    id = save.long("id"),
+                    romId = save.long("rom_id"),
+                    md5 = hash.lowercase(),
+                    updatedAt = save["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    fileName = save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+                    fromDeviceId = save["origin_device_id"]?.jsonPrimitive?.contentOrNull,
+                )
+            }
+            .groupBy { it.romId }
+            .mapValues { (_, versions) -> versions.maxBy { it.updatedAt } }
+    }
+
+    /** Fetches a save's bytes. With [deviceId] the server records that this device now has it. */
+    fun downloadSave(saveId: Long, deviceId: String?): ByteArray {
+        val query = deviceId?.let { "?device_id=${encode(it)}" }.orEmpty()
+        val response = transport.send("GET", "$base/api/saves/$saveId/content$query", authHeaders() - "Accept", null)
+        if (response.code != 200) throw failure(response)
+        return response.body
+    }
+
+    /** Removes every version of a game's save in this app's slot. Only ever called on the user's explicit, confirmed choice. */
+    fun deleteSavesOf(romId: Long) {
+        val body = parse(get("/api/saves?rom_id=$romId"))
+        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return
+        val ids = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }.map { it.long("id") }
+        if (ids.isNotEmpty()) deleteSaves(ids)
+    }
+
+    /** Removes saves from the server for good. */
+    fun deleteSaves(saveIds: List<Long>) {
+        val body = buildJsonObject { put("saves", buildJsonArray { saveIds.forEach { add(JsonPrimitive(it)) } }) }
+        postJson("/api/saves/delete", body, authorised = true, expected = setOf(200, 204))
+    }
+
+    /** The names devices paired with this account gave themselves, by device id, for saying where a save came from. */
+    fun deviceNames(): Map<String, String> = runCatching {
+        parse(get("/api/devices")).jsonArray.map { it.jsonObject }
+            .associate { it.string("id") to (it["name"]?.jsonPrimitive?.contentOrNull ?: "another device") }
+    }.getOrDefault(emptyMap())
 
     private fun get(path: String): HttpResponse =
         transport.send("GET", base + path, authHeaders(), null).also { if (it.code != 200) throw failure(it) }
@@ -256,6 +425,12 @@ class RommClient(
     companion object {
         const val CLIENT_NAME = "PixelRelay"
         const val SLOT = "autosave"
+
+        /** The server's names for standalone PS2 emulators' card layout, and the label of the save line this app keeps. */
+        const val CARD_LAYOUT = "pcsx2_standalone"
+        const val CARD_PATH = "memcards/Mcd001.ps2"
+        const val CARD_EMULATOR = "pcsx2"
+        const val CHANNEL_LABEL = "Main"
 
         /** Only what a backup needs: read the library, read and write saves, manage this device. */
         val SCOPES = listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write")

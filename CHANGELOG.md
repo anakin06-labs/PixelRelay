@@ -9,44 +9,74 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- PixelRelay is now an Android app that backs up saves to a RomM server you
-  host yourself. The earlier plan, a Windows program that set up Syncthing
-  between devices, is dropped. The Python code from that plan stays in the
-  repository as a reference and is not part of the app.
-- The README is rewritten for the app: what it does, what it does not do yet,
-  and how to build, install and run it.
+- PixelRelay is now an Android app that syncs emulator saves between handhelds
+  through a RomM server you host yourself. The earlier plan, a Windows program
+  that set up Syncthing between devices, is dropped. The Python code from that
+  plan stays in the repository as a reference and is not part of the app.
+- The README is rewritten for the app: what it does, what it does not do, what
+  is not proven yet, and how to build, install and run it.
 - The app's version now lives in one place, `versionName` in
   `android/app/build.gradle.kts`.
+- A save is followed by its game, not by where its file sits, so changing a
+  RetroArch folder setting or core does not make a save look new.
+- "Almost completely rewritten" is measured over the bytes that hold data, so
+  a new game started over a small save in a large, mostly empty file is caught.
+- A game of the same name on a system the save's core cannot run is no longer
+  matched.
+- Only a few versions of each save are kept on the device (five), never
+  dropping the one the server holds or one waiting for a decision.
 
 ### Added
 
-- Android app, backup only: finds RetroArch `.srm` saves, including on an SD
-  card and in per-core folders, matches each to a game on the server by name
-  and core, and uploads a copy. It never changes a save on the device.
+- Two-way sync for RetroArch `.srm` saves. For each game the app compares the
+  save on the device, the save on the server and what the two last agreed on:
+  it sends when only the device changed, fetches when only the server changed,
+  and holds for the user when both changed. Nothing asks for confirmation when
+  the change is clean. File times never decide which save is newer.
+- Saves are found on internal storage or an SD card, up to three folders deep,
+  and matched to a game on the server by name and core.
+- Held changes: a save that is wiped, much smaller, almost completely
+  rewritten, or back at an earlier version is not sent until the user chooses.
+  A first upload is never held, and a file with no data in it is ignored.
+- A save that disappears from a folder that is still there is asked about
+  once: bring it back, leave it off this device, or delete it everywhere (two
+  taps). A missing folder or SD card is an error, never a set of deletions.
+- A newer save is written beside the old one, checked, then moved into place,
+  with the version it replaces kept first. It is not written while the
+  emulator is on screen, when the user has allowed the app to know that.
+- PlayStation 2 memory cards in ARMSX2 and AetherSX2. The app reads the card
+  to tell which game changed, sends the card to RomM, which keeps that game's
+  saves, and has RomM put one game back into a card. The returned card is
+  refused unless the game is on it and every other game is unchanged. The card
+  is replaced only while the emulator is not running, and one copy of the card
+  as it was is kept.
+- Protected saves: a one-time pairing with the device's own Wireless
+  debugging, entered from a notification, lets the app reach emulator folders
+  Android hides from other apps. It reconnects by itself after a restart.
 - Pairing with RomM by a code approved on the server, so no password is typed
   into or stored by the app. Written against RomM 5.5.2.
-- Version history on the device: every version of a save is stored before it
-  is judged or uploaded.
-- Held changes: a save that is wiped, much smaller, or almost completely
-  rewritten in one step is not uploaded until the user chooses to back it up
-  or keep the previous backup. A first backup is never held, and a file with
-  no data in it is ignored.
-- A save the server already holds, for example from another device, counts as
-  backed up and is not uploaded twice.
-- Background backup every 15 minutes, and a "Back up now" button.
-- Five-page setup (welcome, connect, permissions, saves folder, summary) and a
-  home screen with counts of saves that are safe, held, or have no game on the
-  server.
-- Pixel-art look in dark grey, orange and white, with drawn pixel icons, laid
-  out for 4:3, 16:9 and portrait screens.
+- A background service with one silent notification ("Sync now", "Pause"). It
+  syncs shortly after a save file changes, when the screen turns on, when a
+  network appears, and when another PixelRelay on the network announces a
+  change.
+- Pause for the whole device or for one emulator. Changes are still recorded.
+- Saves are recorded on the device when the server cannot be reached, using a
+  game list kept from the last time it could, and sent later.
+- Setup in five pages (welcome, connect, permissions, your emulators, summary)
+  with a tile for every emulator found, saying plainly whether its saves can
+  be synced.
+- Home screen with cards for saves that need the user, counts, emulator tiles
+  and pause switches; a games list; a page per game with its earlier versions
+  and "Put back"; an activity log in plain words; settings.
+- A two-second "synced" note over other apps when allowed, an ordinary toast
+  when not. It is never shown over a game.
+- Pixel-art look in dark grey, orange and white, with drawn pixel icons and an
+  app icon, laid out for 4:3, 16:9 and portrait screens.
 - Bundled Silkscreen, VT323 and Press Start 2P typefaces under the SIL Open
-  Font License.
-
-- Debug builds only: an experiment (`android/app/src/debug`) that pairs the app
-  with the device's own Wireless debugging, to read and write emulator folders
-  that Android hides from ordinary apps. It is not part of release builds. It
-  uses the Kadb library (Apache-2.0), one of whose dependencies is fetched from
-  JitPack.
+  Font License. Uses the Kadb library (Apache-2.0); one of its dependencies is
+  fetched from JitPack.
+- Debug builds only: hooks to open a setup page or screen directly, and the
+  original Wireless debugging experiment.
 
 ### Added earlier, in the Python prototype
 

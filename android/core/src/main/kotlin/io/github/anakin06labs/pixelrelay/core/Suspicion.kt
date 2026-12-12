@@ -11,7 +11,10 @@ data class SuspicionSettings(
     val blankShare: Double = 0.98,
     /** A save "shrank" when it is smaller than this share of the previous size. */
     val shrinkShare: Double = 0.5,
-    /** Smaller saves are not checked for rewriting; they change wholesale in normal play. */
+    /**
+     * Saves holding fewer bytes of real data than this are not checked for rewriting: so little data
+     * changes wholesale in normal play.
+     */
     val minCheckedSize: Int = 512,
 )
 
@@ -34,11 +37,11 @@ object Suspicion {
         if (new.isNotEmpty() && (wiped || nowMostlyBlank)) {
             reasons += "the save is now almost entirely blank"
         }
-        if (minOf(previous.size, new.size) >= settings.minCheckedSize) {
-            val share = changedShare(previous, new)
-            if (share >= settings.rewrittenShare) {
-                reasons += "${(share * 100).toInt()}% of the save changed in one step"
-            }
+        // Measured over the bytes that hold data, not the whole file: a small save inside a large,
+        // mostly empty file would otherwise never look rewritten.
+        val (share, dataBytes) = rewritten(previous, new)
+        if (dataBytes >= settings.minCheckedSize && share >= settings.rewrittenShare) {
+            reasons += "${(share * 100).toInt()}% of the save's data changed in one step"
         }
         return reasons
     }
@@ -51,6 +54,25 @@ object Suspicion {
 
     fun blankShare(data: ByteArray): Double =
         data.count { it == 0.toByte() || it == 0xFF.toByte() }.toDouble() / data.size
+
+    /**
+     * How much of the save's real data differs, and how many bytes of real data there are. A position
+     * counts when either version holds something other than filler there.
+     */
+    fun rewritten(previous: ByteArray, new: ByteArray): Pair<Double, Int> {
+        var data = 0
+        var differing = 0
+        for (i in 0 until maxOf(previous.size, new.size)) {
+            val a = previous.getOrNull(i)
+            val b = new.getOrNull(i)
+            if ((a == null || isFiller(a)) && (b == null || isFiller(b))) continue
+            data++
+            if (a != b) differing++
+        }
+        return (if (data == 0) 0.0 else differing.toDouble() / data) to data
+    }
+
+    private fun isFiller(byte: Byte) = byte == 0.toByte() || byte == 0xFF.toByte()
 
     fun changedShare(previous: ByteArray, new: ByteArray): Double {
         val shared = minOf(previous.size, new.size)

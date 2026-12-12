@@ -23,9 +23,11 @@ data class LocalSave(
     val folder: String?,
     /** File name without `.srm`. RetroArch names a save after its game. */
     val stem: String,
-    /** Path below the saves folder, with forward slashes. Identifies the save on this device. */
+    /** Path below the saves folder, with forward slashes. Says where the save is on this device. */
     val relativePath: String,
     val file: File,
+    /** Every folder between the saves folder and the file, outermost first. One of them may be the core. */
+    val folders: List<String> = listOfNotNull(folder),
 ) {
     val sizeBytes: Long get() = file.length()
     val lastModifiedMillis: Long get() = file.lastModified()
@@ -36,6 +38,8 @@ data class ScanResult(
     val saves: List<LocalSave>,
     /** Things in the saves folder that are not `.srm` files, by relative path. Not backed up in this version. */
     val skipped: List<String>,
+    /** True when the saves folder itself could not be found or read, for example with the SD card out. */
+    val rootMissing: Boolean = false,
 )
 
 /**
@@ -43,41 +47,37 @@ data class ScanResult(
  *
  * RetroArch's settings file sits in `Android/data`, which other apps cannot
  * read on Android 13, so the layout is worked out from what the folder holds.
+ * RetroArch can sort saves by core, by the ROM's folder, or both, so saves are
+ * looked for up to three folders down.
  */
 object SaveScanner {
     private const val SAVE_EXTENSION = ".srm"
+    private const val MAX_DEPTH = 3
 
     fun scan(savesRoot: File): ScanResult {
+        val top = savesRoot.takeIf { it.isDirectory }?.listFiles()
+            ?: return ScanResult(SaveLayout.EMPTY, emptyList(), emptyList(), rootMissing = true)
         val saves = mutableListOf<LocalSave>()
         val skipped = mutableListOf<String>()
-        var flat = 0
-        var sorted = 0
 
-        val top = savesRoot.listFiles()?.sortedBy { it.name } ?: emptyList()
-        for (entry in top) {
-            if (entry.isFile) {
-                if (isSave(entry)) {
-                    saves += LocalSave(null, stemOf(entry), entry.name, entry)
-                    flat++
-                } else {
-                    skipped += entry.name
-                }
-                continue
-            }
-            val children = entry.listFiles()?.sortedBy { it.name } ?: emptyList()
-            for (child in children) {
-                val relative = "${entry.name}/${child.name}"
-                if (child.isFile && isSave(child)) {
-                    saves += LocalSave(entry.name, stemOf(child), relative, child)
-                    sorted++
-                } else {
-                    skipped += relative
+        fun walk(entries: List<File>, folders: List<String>) {
+            for (entry in entries.sortedBy { it.name }) {
+                val relative = (folders + entry.name).joinToString("/")
+                when {
+                    entry.isFile && isSave(entry) ->
+                        saves += LocalSave(folders.lastOrNull(), stemOf(entry), relative, entry, folders)
+                    entry.isDirectory && folders.size < MAX_DEPTH ->
+                        walk(entry.listFiles()?.toList().orEmpty(), folders + entry.name)
+                    else -> skipped += relative
                 }
             }
         }
+        walk(top.toList(), emptyList())
 
+        val flat = saves.count { it.folders.isEmpty() }
+        val sorted = saves.size - flat
         val layout = when {
-            flat == 0 && sorted == 0 -> SaveLayout.EMPTY
+            saves.isEmpty() -> SaveLayout.EMPTY
             flat == 0 -> SaveLayout.BY_CORE
             sorted == 0 -> SaveLayout.FLAT
             else -> SaveLayout.MIXED

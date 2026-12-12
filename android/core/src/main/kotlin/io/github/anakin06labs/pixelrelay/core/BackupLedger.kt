@@ -41,21 +41,64 @@ data class SaveRecord(
     var held: HeldChange? = null,
     /** Hashes the user chose not to back up. They stay in history and are not asked about again. */
     val declined: MutableList<String> = mutableListOf(),
+    /** Every hash the server has confirmed, oldest first. A save that returns to one of these went backwards. */
+    val uploadedHashes: MutableList<String> = mutableListOf(),
+    /** A version chosen for upload that the server has not confirmed yet, so a failed upload is retried. */
+    var pending: String? = null,
+    /** Where the save was last found below the saves folder. A game's save can move when settings change. */
+    var sourcePath: String? = null,
+    /** The server's hash (MD5) of the save when this device and the server last agreed. */
+    var syncedMd5: String? = null,
+    /** Both this device and the server changed the save; waiting for the user to pick one. */
+    var conflict: Conflict? = null,
+    /** When the save was first found missing from a folder that was still there. Null while it is present. */
+    var goneSinceMillis: Long? = null,
+    /** The user chose to keep this game's save off this device. It is not sent or fetched until resumed. */
+    var leftOff: Boolean = false,
+    /** The game's name, for showing a save that is no longer on the device. */
+    var title: String? = null,
 )
 
 @Serializable
-private data class LedgerState(val saves: MutableMap<String, SaveRecord> = mutableMapOf())
+data class Conflict(
+    /** Hash of this device's version, as kept in history. */
+    val localHash: String,
+    val serverSaveId: Long,
+    val serverMd5: String,
+    val reason: String,
+    val sinceMillis: Long,
+)
+
+/** A settled copy of a save file, already stored in history. */
+class Captured(val hash: String, val data: ByteArray, val isNew: Boolean)
+
+/** One look at a file whose time cannot be trusted, kept so a second identical look can confirm it is quiet. */
+@Serializable
+data class Look(val sizeBytes: Long, val modifiedMillis: Long, val firstSeenAtMillis: Long)
+
+@Serializable
+private data class LedgerState(
+    val saves: MutableMap<String, SaveRecord> = mutableMapOf(),
+    val looks: MutableMap<String, Look> = mutableMapOf(),
+)
 
 /**
  * The device's own record of every save version it has seen, and of what the
  * server has.
  *
  * Rules:
- * - Every version is copied into [directory] before anything else happens, and
- *   nothing here ever deletes one.
+ * - A version is copied into [directory] before anything else happens to it.
+ *   Only the newest few are kept; one the server holds or one waiting for a
+ *   decision is never dropped.
  * - A save is never changed on the device.
  * - File time is used only to tell whether a file is still being written. It
- *   never decides whether a save is newer or better.
+ *   never decides whether a save is newer or better. A file time ahead of the
+ *   device clock is not trusted at all: the file is quiet once two looks, a
+ *   quiet period apart, find it unchanged.
+ * - A save is followed by its game, not by where the file sits, so moving it
+ *   does not make it look new.
+ * - A save that goes back to a version already backed up is a step backwards
+ *   and is held, never uploaded as progress.
  * - A change that looks like a restart is held until the user decides.
  */
 class BackupLedger(
@@ -63,17 +106,26 @@ class BackupLedger(
     private val settings: SuspicionSettings = SuspicionSettings(),
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** How many versions of each save are kept on the device. */
+    private val maxVersions: Int = 5,
 ) {
     private val stateFile = File(directory, "ledger.json")
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
     private val state: LedgerState =
         if (stateFile.isFile) json.decodeFromString(LedgerState.serializer(), stateFile.readText()) else LedgerState()
 
-    /** Looks at a save file and decides what to do with it. [key] identifies the save on this device. */
+    /**
+     * Looks at a save file and decides what to do with it. [key] identifies the game's save on this
+     * device; [sourcePath] is where the file was found, remembered for showing to the user.
+     */
     @Synchronized
-    fun consider(key: String, file: File): Decision {
-        if (clock() - file.lastModified() < quietMillis) return Decision.Wait
+    fun consider(key: String, file: File, sourcePath: String? = null): Decision {
+        val size = file.length()
+        val modified = file.lastModified()
+        if (!quiet(key, size, modified)) return Decision.Wait
         val data = file.readBytes()
+        // The file changed while it was being read: this copy may be half old and half new.
+        if (file.length() != size || file.lastModified() != modified) return Decision.Wait
         val hash = sha256(data)
         // A file with no data in it, for a game never backed up, is not a save yet. Nothing is recorded.
         if (state.saves[key]?.uploadedHash == null && Suspicion.hasNoData(data)) {
@@ -81,15 +133,20 @@ class BackupLedger(
             return Decision.Nothing
         }
         val record = state.saves.getOrPut(key) { SaveRecord() }
+        if (sourcePath != null) record.sourcePath = sourcePath
 
-        if (record.versions.none { it.hash == hash }) {
-            versionFile(key, hash).apply { parentFile.mkdirs() }.let { replaceFile(it, data) }
-            record.versions += SaveVersion(hash, data.size.toLong(), clock())
-        }
+        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data)
 
         val decision = when {
             hash == record.uploadedHash || hash in record.declined -> Decision.Nothing
             record.held?.hash == hash && record.uploadedHash != null -> Decision.Nothing
+            // Chosen for upload on an earlier run that did not reach the server: try again.
+            hash == record.pending -> Decision.Upload(hash)
+            hash in record.uploadedHashes -> {
+                val reasons = listOf("the save went back to an earlier version that was already backed up")
+                record.held = HeldChange(hash, reasons, clock())
+                Decision.Hold(hash, reasons)
+            }
             else -> {
                 // With no earlier backup there is nothing the upload could replace, so nothing to hold.
                 val previous = record.uploadedHash
@@ -97,6 +154,7 @@ class BackupLedger(
                 else Suspicion.reasons(readVersion(key, previous), data, settings)
                 if (reasons.isEmpty()) {
                     record.held = null
+                    record.pending = hash
                     Decision.Upload(hash)
                 } else {
                     record.held = HeldChange(hash, reasons, clock())
@@ -108,14 +166,117 @@ class BackupLedger(
         return decision
     }
 
+    /**
+     * Reads a save once it has stopped changing and stores it in history, without deciding anything.
+     * Returns null while the file is still being written.
+     */
+    @Synchronized
+    fun capture(key: String, file: File, sourcePath: String? = null, title: String? = null): Captured? {
+        val size = file.length()
+        val modified = file.lastModified()
+        if (!quiet(key, size, modified)) return null
+        val data = file.readBytes()
+        if (file.length() != size || file.lastModified() != modified) return null
+        val record = state.saves.getOrPut(key) { SaveRecord() }
+        if (sourcePath != null) record.sourcePath = sourcePath
+        if (title != null) record.title = title
+        val hash = sha256(data)
+        val isNew = record.versions.none { it.hash == hash }
+        if (isNew) storeVersion(record, key, hash, data)
+        persist()
+        return Captured(hash, data, isNew)
+    }
+
+    /** Adds bytes that did not come from this device's file, such as a save fetched from the server. */
+    @Synchronized
+    fun addVersion(key: String, data: ByteArray): String {
+        val record = state.saves.getOrPut(key) { SaveRecord() }
+        val hash = sha256(data)
+        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data)
+        persist()
+        return hash
+    }
+
+    /** Changes a save's record and writes the ledger. Creates the record when there is none. */
+    @Synchronized
+    fun edit(key: String, change: (SaveRecord) -> Unit) {
+        change(state.saves.getOrPut(key) { SaveRecord() })
+        persist()
+    }
+
+    /** Every recorded save, by key. */
+    @Synchronized
+    fun records(): Map<String, SaveRecord> = state.saves.toMap()
+
+    private fun storeVersion(record: SaveRecord, key: String, hash: String, data: ByteArray) {
+        versionFile(key, hash).apply { parentFile.mkdirs() }.let { replaceFile(it, data) }
+        record.versions += SaveVersion(hash, data.size.toLong(), clock())
+        // History is bounded: the oldest versions go first, but never one the server holds, one waiting
+        // for a decision, or the newest few.
+        val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash)
+        while (record.versions.size > maxVersions) {
+            val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
+            record.versions.remove(drop)
+            versionFile(key, drop.hash).delete()
+        }
+    }
+
     /** Records that the server now has this version. */
     @Synchronized
     fun markUploaded(key: String, hash: String) {
         val record = requireRecord(key)
         require(record.versions.any { it.hash == hash }) { "that version is not in this save's history" }
         record.uploadedHash = hash
+        record.uploadedHashes.remove(hash)
+        record.uploadedHashes += hash
+        record.pending = null
         if (record.held?.hash == hash) record.held = null
         persist()
+    }
+
+    /**
+     * Moves a save's record and history from [oldKey] to [newKey], when nothing is recorded under the
+     * new key yet. Used once for records made when saves were still identified by their path.
+     */
+    @Synchronized
+    fun adopt(oldKey: String, newKey: String) {
+        if (oldKey == newKey || newKey in state.saves) return
+        val record = state.saves.remove(oldKey) ?: return
+        state.saves[newKey] = record
+        val from = historyFolder(oldKey)
+        if (from.isDirectory) {
+            historyFolder(newKey).parentFile.mkdirs()
+            Files.move(from.toPath(), historyFolder(newKey).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        persist()
+    }
+
+    /** Where the save recorded under [key] was last found. */
+    @Synchronized
+    fun sourcePath(key: String): String? = state.saves[key]?.sourcePath
+
+    /** True once any save has been recorded, so an empty saves folder can be told from a first run. */
+    @Synchronized
+    fun hasRecords(): Boolean = state.saves.isNotEmpty()
+
+    /**
+     * True when the file has stopped changing. A file time in the past is believed; one ahead of the
+     * device clock (a clock that was wrong, or a game with its own clock) is not, and the file then
+     * counts as quiet only when a second look, a quiet period after the first, finds it unchanged.
+     */
+    private fun quiet(key: String, size: Long, modified: Long): Boolean {
+        val now = clock()
+        if (modified <= now) {
+            state.looks.remove(key)
+            return now - modified >= quietMillis
+        }
+        val earlier = state.looks[key]
+        if (earlier == null || earlier.sizeBytes != size || earlier.modifiedMillis != modified) {
+            state.looks[key] = Look(size, modified, now)
+            persist()
+            return false
+        }
+        return now - earlier.firstSeenAtMillis >= quietMillis
     }
 
     /** The user looked at a held change and wants it backed up. Returns the hash to upload. */
@@ -153,7 +314,9 @@ class BackupLedger(
     private fun requireRecord(key: String) =
         requireNotNull(state.saves[key]) { "no save is tracked for $key" }
 
-    private fun versionFile(key: String, hash: String) = File(File(directory, "history/${sha256(key.toByteArray()).take(16)}"), hash)
+    private fun historyFolder(key: String) = File(directory, "history/${sha256(key.toByteArray()).take(16)}")
+
+    private fun versionFile(key: String, hash: String) = File(historyFolder(key), hash)
 
     private fun persist() {
         directory.mkdirs()

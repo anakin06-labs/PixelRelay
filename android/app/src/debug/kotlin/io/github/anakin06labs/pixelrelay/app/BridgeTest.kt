@@ -46,6 +46,8 @@ class BridgeTestReceiver : BroadcastReceiver() {
                     "grant" -> Bridge.grant(app, port)
                     "reenable" -> Bridge.reenable(app)
                     "off" -> Bridge.wirelessOff(app)
+                    // Shows the "synced" note as the app would, to check how it looks over another app.
+                    "pill" -> Feedback.show(app, intent.getStringExtra("text") ?: "Minish Cap synced", intent.getBooleanExtra("attention", false))
                     "stranger" -> {
                         // Connect with a brand-new identity the device has never approved.
                         KadbCert.configure(store = OkioFilePrivateKeyStore(File(app.cacheDir, "stranger-${System.currentTimeMillis()}.pem").absolutePath.toPath()))

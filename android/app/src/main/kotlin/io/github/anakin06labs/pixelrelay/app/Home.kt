@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,15 +25,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.anakin06labs.pixelrelay.core.LocalSave
-import io.github.anakin06labs.pixelrelay.core.MatchResult
-import io.github.anakin06labs.pixelrelay.core.SaveScanner
+import io.github.anakin06labs.pixelrelay.core.GameState
+import io.github.anakin06labs.pixelrelay.core.GameStatus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.text.DateFormat
 import java.util.Date
+
+/** Runs engine work off the screen's thread. */
+fun CoroutineScope.background(work: () -> Unit) = launch(Dispatchers.IO) { work() }
+
+fun timeText(millis: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
 
 @Composable
 private fun StatTile(icon: PxIcon, value: Int, label: String, color: Color, modifier: Modifier, inline: Boolean = false) {
@@ -46,50 +50,124 @@ private fun StatTile(icon: PxIcon, value: Int, label: String, color: Color, modi
     }
 }
 
-/** The everyday screen: one status bar, three counts, and anything that needs a decision. */
+/** A save that is waiting for the user, with the choices that fit what happened to it. */
 @Composable
-fun HomeScreen(engine: Engine, refresh: Int, changed: () -> Unit) {
+fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean) {
+    val scope = rememberCoroutineScope()
+    var confirmDelete by remember(status.key) { mutableStateOf(false) }
+    val key = status.key
+    PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PixelIcon(PxIcon.Alert, 20.dp, Px.Accent)
+            Text(status.title, style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f))
+            PixelTag(
+                when (status.state) {
+                    GameState.HELD -> "Held"
+                    GameState.CONFLICT -> "Two versions"
+                    else -> "Missing"
+                },
+                Px.Accent,
+            )
+        }
+        Text(status.detail, color = Px.Ink, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            when (status.state) {
+                GameState.HELD -> "Nothing has been sent. Other games keep syncing."
+                GameState.CONFLICT -> "Both versions are kept whichever you choose. Other games keep syncing."
+                else -> "Nothing has been deleted or restored. Other games keep syncing."
+            },
+            color = Px.Dim, style = MaterialTheme.typography.bodySmall,
+        )
+        val onCard = status.platform == "ps2"
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onCard) {
+                // Games on a shared memory card: the server's copy is put back by the server, into the card.
+                when (status.state) {
+                    GameState.HELD -> {
+                        PixelButton("Put the server's save back", { scope.background { engine.decideCard { runner, card -> runner.takeServers(key, card) } } }, enabled = !busy, icon = PxIcon.Left)
+                        PixelButton("Send this one", { scope.background { engine.decideCard { runner, card -> runner.sendMine(key, card) } } }, enabled = !busy, primary = false, icon = PxIcon.Upload)
+                        PixelButton("Leave both as they are", { scope.background { engine.decideCard { runner, _ -> runner.keepEarlier(key); null }; engine.sync() } }, enabled = !busy, primary = false)
+                    }
+                    GameState.CONFLICT -> {
+                        PixelButton("Keep this device's", { scope.background { engine.decideCard { runner, card -> runner.sendMine(key, card) } } }, enabled = !busy, icon = PxIcon.Upload)
+                        PixelButton("Use the server's", { scope.background { engine.decideCard { runner, card -> runner.takeServers(key, card) } } }, enabled = !busy, primary = false, icon = PxIcon.Server)
+                    }
+                    else -> {
+                        PixelButton("Bring it back", { scope.background { engine.decideCard { runner, card -> runner.takeServers(key, card) } } }, enabled = !busy, icon = PxIcon.Server)
+                        PixelButton("Leave it off this device", { scope.background { engine.decideCard { runner, _ -> runner.leaveOff(key); null }; engine.sync() } }, enabled = !busy, primary = false)
+                    }
+                }
+            } else when (status.state) {
+                GameState.HELD -> {
+                    PixelButton("Put the earlier save back", { scope.background { engine.decide { runner, root -> runner.restoreEarlier(key, root) } } }, enabled = !busy, icon = PxIcon.Left)
+                    PixelButton("Send this one", { scope.background { engine.decide { runner, root -> runner.sendHeld(key, root) } } }, enabled = !busy, primary = false, icon = PxIcon.Upload)
+                    PixelButton("Leave both as they are", { scope.background { engine.decide { runner, _ -> runner.keepEarlier(key); null }; engine.sync() } }, enabled = !busy, primary = false)
+                }
+                GameState.CONFLICT -> {
+                    PixelButton("Keep this device's", { scope.background { engine.decide { runner, root -> runner.keepMine(key, root) } } }, enabled = !busy, icon = PxIcon.Upload)
+                    PixelButton("Use the server's", { scope.background { engine.decide { runner, root -> runner.takeTheirs(key, root) } } }, enabled = !busy, primary = false, icon = PxIcon.Server)
+                }
+                else -> {
+                    PixelButton("Bring it back", { scope.background { engine.decide { runner, root -> runner.bringBack(key, root) } } }, enabled = !busy, icon = PxIcon.Server)
+                    PixelButton("Leave it off this device", { scope.background { engine.decide { runner, _ -> runner.leaveOff(key); null }; engine.sync() } }, enabled = !busy, primary = false)
+                    PixelButton(
+                        if (confirmDelete) "Tap again: delete for good" else "Delete everywhere",
+                        {
+                            if (!confirmDelete) confirmDelete = true
+                            else scope.background { engine.decide { runner, _ -> runner.deleteEverywhere(key) } }
+                        },
+                        enabled = !busy, primary = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The everyday screen: how things stand, anything that needs the user, and the emulators with their pause switches. */
+@Composable
+fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snapshot by engine.snapshot.collectAsState()
     val store = engine.store
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var preview by remember { mutableStateOf<List<Pair<LocalSave, MatchResult>>?>(null) }
-    val held = remember(refresh, busy) { engine.ledger.held() }
-    val counts = remember(refresh, busy) { store.lastCounts }
+    var pausedAll by remember { mutableStateOf(store.pausedAll) }
+    var pausedRetroArch by remember { mutableStateOf(store.paused(Engine.RETROARCH)) }
+    val installed = remember { Emulators.installed(context) }
 
-    LaunchedEffect(Unit) { BackupWorker.schedule(context) }
+    LaunchedEffect(Unit) { SyncService.ensureRunning(context) }
 
-    val backUp = {
-        busy = true
-        message = null
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) { engine.backUp() }
-            } catch (error: Exception) {
-                message = "Backup failed: ${error.message}"
-            }
-            busy = false
-            changed()
-        }
-        Unit
-    }
+    val inSync = snapshot.count(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)
+    val synced = setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)
+    val cardStatuses = snapshot.statuses.filter { it.platform == "ps2" }
+    val fileSynced = snapshot.statuses.count { it.platform != "ps2" && it.state in synced }
+    val paired = remember(snapshot) { ProtectedAccess.paired(context) }
+    val noGame = snapshot.count(GameState.NO_GAME)
+    val waiting = snapshot.needUser
 
     FitToScreen { wide -> Column(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val status: @Composable () -> Unit = {
-            val last = store.lastRunMillis
             Text(
                 when {
-                    busy -> "Backing up…"
-                    last == 0L -> "No backup has run yet"
-                    else -> "Last backup " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last))
+                    snapshot.running -> "Syncing…"
+                    pausedAll -> "Paused on this device"
+                    snapshot.lastRunMillis == 0L -> "Not synced yet"
+                    else -> "Last synced " + timeText(snapshot.lastRunMillis)
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Px.Dim,
+                style = MaterialTheme.typography.bodyMedium, color = if (pausedAll) Px.Accent else Px.Dim,
             )
+        }
+        val syncNow = { scope.background { engine.sync() }; Unit }
+        val pauseSwitch: @Composable () -> Unit = {
+            PixelSwitch(!pausedAll, { on ->
+                pausedAll = !on
+                store.pausedAll = !on
+                engine.activity.add(if (on) "Sync resumed on this device." else "Sync paused on this device.")
+                scope.background { engine.sync() }
+            }, onLabel = "SYNC ON", offLabel = "PAUSED")
         }
         val bar = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(14.dp)
         if (wide) {
@@ -99,102 +177,117 @@ fun HomeScreen(engine: Engine, refresh: Int, changed: () -> Unit) {
                     Text("PIXELRELAY", fontFamily = ArcadeFont, fontSize = 18.sp, color = Px.Ink)
                     status()
                 }
-                PixelButton("Back up now", backUp, enabled = !busy, icon = PxIcon.Upload)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(PxIcon.Check, counts[0], "Safe on server", Px.Ink, Modifier.weight(1f))
-                StatTile(PxIcon.Alert, held.size, "Need your decision", if (held.isEmpty()) Px.Dim else Px.Accent, Modifier.weight(1f))
-                StatTile(PxIcon.Question, counts[2], "No game on server", Px.Dim, Modifier.weight(1f))
+                pauseSwitch()
+                PixelButton("Sync now", syncNow, enabled = !snapshot.running, icon = PxIcon.Upload)
             }
         } else {
-            // Portrait: the button drops under the title and the three counts stack.
             Column(bar, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     PixelLogo(44.dp)
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("PIXELRELAY", fontFamily = ArcadeFont, fontSize = 16.sp, color = Px.Ink)
                         status()
                     }
+                    pauseSwitch()
                 }
-                PixelButton("Back up now", backUp, Modifier.fillMaxWidth(), enabled = !busy, icon = PxIcon.Upload)
+                PixelButton("Sync now", syncNow, Modifier.fillMaxWidth(), enabled = !snapshot.running, icon = PxIcon.Upload)
             }
-            StatTile(PxIcon.Check, counts[0], "Safe on server", Px.Ink, Modifier.fillMaxWidth(), inline = true)
-            StatTile(PxIcon.Alert, held.size, "Need your decision", if (held.isEmpty()) Px.Dim else Px.Accent, Modifier.fillMaxWidth(), inline = true)
-            StatTile(PxIcon.Question, counts[2], "No game on server", Px.Dim, Modifier.fillMaxWidth(), inline = true)
         }
-        if (counts[3] > 0) {
-            Text("${counts[3]} saves could not be sent last time. They will be tried again.", color = Px.Bad, style = MaterialTheme.typography.bodyMedium)
-        }
-        message?.let { Text(it, color = Px.Bad, style = MaterialTheme.typography.bodyMedium) }
 
-        if (held.isNotEmpty()) {
+        snapshot.problem?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PixelIcon(PxIcon.Alert, 18.dp, Px.Accent)
-                Text("NEEDS YOUR DECISION", style = MaterialTheme.typography.titleMedium, color = Px.Accent)
+                Text(it, color = Px.Accent, style = MaterialTheme.typography.bodyMedium)
             }
-            val saves = remember(refresh, busy) {
-                SaveScanner.scan(File(requireNotNull(store.savesFolder))).saves.associateBy { it.relativePath }
+        }
+
+        if (waiting.isNotEmpty()) {
+            Text("NEEDS YOU", style = MaterialTheme.typography.titleMedium, color = Px.Accent)
+            for (item in waiting) AttentionCard(engine, item, snapshot.running)
+        }
+
+        if (wide) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatTile(PxIcon.Check, inSync, "In sync", Px.Ink, Modifier.weight(1f))
+                StatTile(PxIcon.Alert, waiting.size, "Need you", if (waiting.isEmpty()) Px.Dim else Px.Accent, Modifier.weight(1f))
+                StatTile(PxIcon.Question, noGame, "No game on server", Px.Dim, Modifier.weight(1f))
             }
-            for ((key, change) in held) {
-                val save = saves[key] ?: continue
-                val record = engine.ledger.record(key)
-                val previousSize = record?.versions?.firstOrNull { it.hash == record.uploadedHash }?.sizeBytes
-                val newSize = record?.versions?.firstOrNull { it.hash == change.hash }?.sizeBytes
-                PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
-                    Text(save.stem, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                    Text("Held because ${change.reasons.joinToString("; ")}.", color = Px.Ink, style = MaterialTheme.typography.bodyMedium)
-                    Text("Backed-up save: ${previousSize ?: "none"} bytes. This save: ${newSize ?: "?"} bytes.", color = Px.Dim, style = MaterialTheme.typography.bodyMedium)
-                    Text("Nothing on this device changes either way.", color = Px.Dim, style = MaterialTheme.typography.bodySmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PixelButton("Back it up anyway", {
-                            busy = true
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { engine.approve(save, change.hash) }
-                                } catch (error: Exception) {
-                                    message = "Could not back it up: ${error.message}"
-                                }
-                                busy = false
-                                changed()
-                            }
-                        }, enabled = !busy)
-                        PixelButton("Keep previous backup", { engine.decline(save, change.hash); changed() }, enabled = !busy, primary = false)
-                    }
-                }
-            }
+        } else {
+            StatTile(PxIcon.Check, inSync, "In sync", Px.Ink, Modifier.fillMaxWidth(), inline = true)
+            StatTile(PxIcon.Alert, waiting.size, "Need you", if (waiting.isEmpty()) Px.Dim else Px.Accent, Modifier.fillMaxWidth(), inline = true)
+            StatTile(PxIcon.Question, noGame, "No game on server", Px.Dim, Modifier.fillMaxWidth(), inline = true)
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PixelButton("Check matches", icon = PxIcon.Search, primary = false, enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        preview = withContext(Dispatchers.IO) { engine.preview(engine.fetchRoms()) }
-                    } catch (error: Exception) {
-                        message = "Could not check: ${error.message}"
-                    }
-                    busy = false
-                }
-            })
-            PixelButton("Setup", { store.setupDone = false; changed() }, primary = false, icon = PxIcon.Gear)
+            PixelButton("Games", { open("games") }, primary = false, icon = PxIcon.Search)
+            PixelButton("Activity", { open("activity") }, primary = false, icon = PxIcon.Bell)
+            PixelButton("Settings", { open("settings") }, primary = false, icon = PxIcon.Gear)
         }
 
-        preview?.let { rows ->
-            val matched = rows.count { it.second is MatchResult.Matched }
-            PixelCard(Modifier.fillMaxWidth()) {
-                Text("MATCHES", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                Text("$matched of ${rows.size} saves match a game on the server.", color = Px.Ink, style = MaterialTheme.typography.bodyMedium)
-                for ((save, result) in rows.filter { it.second !is MatchResult.Matched }) {
-                    val why = when (result) {
-                        is MatchResult.Ambiguous -> result.reason
-                        is MatchResult.Unmatched -> result.reason
-                        is MatchResult.Matched -> ""
+        Text("EMULATORS", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+        val retroArch = installed.firstOrNull { it.emulator.id == Engine.RETROARCH }
+        EmulatorTile(
+            retroArch, retroArch?.label ?: "RetroArch", "Many systems",
+            {
+                PixelSwitch(!pausedRetroArch, { on ->
+                    pausedRetroArch = !on
+                    store.setPaused(Engine.RETROARCH, !on)
+                    engine.activity.add(if (on) "RetroArch sync resumed." else "RetroArch sync paused.")
+                    scope.background { engine.sync() }
+                }, onLabel = "SYNC ON", offLabel = "PAUSED")
+            },
+            Modifier.fillMaxWidth(),
+        ) {
+            Text(store.savesFolder.orEmpty(), style = TechText, color = Px.Ink)
+            Text(
+                if (pausedRetroArch || pausedAll) "Paused. Changes are still recorded on this device, and nothing is sent or fetched."
+                else "$fileSynced saves in sync" + (if (noGame > 0) ", $noGame with no game on the server" else "") + ".",
+                style = MaterialTheme.typography.bodySmall, color = if (pausedRetroArch || pausedAll) Px.Accent else Px.Dim,
+            )
+        }
+        for (found in installed.filter { it.emulator.id != Engine.RETROARCH }) {
+            val id = found.emulator.id
+            if (id in Engine.CARD_EMULATORS) {
+                var pausedHere by remember(id) { mutableStateOf(store.paused(id)) }
+                EmulatorTile(
+                    found, found.label, found.emulator.systems,
+                    {
+                        if (paired) PixelSwitch(!pausedHere, { on ->
+                            pausedHere = !on
+                            store.setPaused(id, !on)
+                            engine.activity.add(if (on) "${found.label} sync resumed." else "${found.label} sync paused.")
+                            scope.background { engine.sync() }
+                        }, onLabel = "SYNC ON", offLabel = "PAUSED")
+                        else PixelTag("Pair to sync", Px.Accent, PxIcon.Key)
+                    },
+                    Modifier.fillMaxWidth(),
+                ) {
+                    if (!paired) {
+                        Text("Its memory card is in a folder Android hides from other apps. A one-time pairing lets PixelRelay sync it.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                        PixelButton("Set up protected saves", { open("pairing") }, icon = PxIcon.Key)
+                    } else {
+                        cardStatuses.firstOrNull()?.path?.let { Text(it, style = TechText, color = Px.Ink) }
+                        Text(
+                            when {
+                                pausedHere || pausedAll -> "Paused. Nothing is sent or fetched."
+                                cardStatuses.isEmpty() -> "Memory card saves sync for games that are in your RomM library. None found yet."
+                                else -> "${cardStatuses.count { it.state in synced }} of ${cardStatuses.size} games on the memory card in sync. Save states are not synced."
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = if (pausedHere || pausedAll) Px.Accent else Px.Dim,
+                        )
+                        PixelButton("Protected saves", { open("pairing") }, primary = false, icon = PxIcon.Key)
                     }
-                    Text("${save.relativePath}: $why", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                }
+            } else {
+                val protected = found.emulator.support == Support.PROTECTED
+                EmulatorTile(found, found.label, found.emulator.systems, { PixelTag(if (protected) "Protected" else "Not yet", Px.Dim) }, Modifier.fillMaxWidth()) {
+                    Text(
+                        if (protected) "Its saves are in a folder Android hides from other apps. Not synced in this version."
+                        else "Not synced in this version.",
+                        style = MaterialTheme.typography.bodySmall, color = Px.Dim,
+                    )
                 }
             }
         }
-
-        Text("${store.serverUrl}\n${store.savesFolder}", style = TechText, color = Px.Dim)
     } }
 }

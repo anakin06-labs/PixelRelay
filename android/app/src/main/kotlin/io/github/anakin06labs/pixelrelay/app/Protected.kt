@@ -1,0 +1,371 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.os.IBinder
+import android.provider.Settings
+import com.flyfishxu.kadb.Kadb
+import com.flyfishxu.kadb.cert.KadbCert
+import com.flyfishxu.kadb.cert.OkioFilePrivateKeyStore
+import io.github.anakin06labs.pixelrelay.core.CardFile
+import io.github.anakin06labs.pixelrelay.core.SyncRunner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toPath
+import java.io.File
+import java.net.NetworkInterface
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/**
+ * Access to emulator folders that Android hides from ordinary apps (`Android/data/<emulator>`).
+ *
+ * The app pairs once with the device's own Wireless debugging, using the six-digit code Android
+ * shows. From then on it can open a debugging connection to the device itself and read or write those
+ * folders, with no cable, no computer and no other app.
+ *
+ * What the user is told, and what this does:
+ * - Pairing gives this app the same reach as a computer with USB debugging. The app uses it only to
+ *   read and write emulator save folders.
+ * - After each restart, the first connection needs Wi-Fi for a few seconds. The app then opens a
+ *   debugging port that works without Wi-Fi and switches Wireless debugging off again.
+ * - That port only stays open while Android's "USB debugging" setting is on. If the user has it off,
+ *   the app leaves it off and reaches protected saves over Wireless debugging only, which needs Wi-Fi.
+ * - A device that has never been approved gets Android's "Allow USB debugging?" prompt, never access.
+ */
+object ProtectedAccess {
+    private const val LOOPBACK = "127.0.0.1"
+    private const val LOCAL_PORT = 5555
+    private const val KEY_FILE = "bridge-key.pem"
+    private val lock = Any()
+    @Volatile private var configured = false
+
+    private fun configure(context: Context) {
+        if (configured) return
+        KadbCert.configure(store = OkioFilePrivateKeyStore(File(context.noBackupFilesDir, KEY_FILE).absolutePath.toPath()))
+        configured = true
+    }
+
+    /** True once the device has approved this app's key and the app can manage Wireless debugging by itself. */
+    fun paired(context: Context): Boolean =
+        File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context)
+
+    private fun canChangeSettings(context: Context) =
+        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    private fun global(context: Context, name: String) = Settings.Global.getInt(context.contentResolver, name, 0)
+
+    fun developerOptionsOn(context: Context) = global(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1
+    fun wirelessDebuggingOn(context: Context) = global(context, "adb_wifi_enabled") == 1
+    fun usbDebuggingOn(context: Context) = global(context, Settings.Global.ADB_ENABLED) == 1
+
+    private fun alive(port: Int): Boolean = runCatching {
+        Kadb.create(LOOPBACK, port, 1_500, 4_000).use { it.shell("echo ok").output.trim() == "ok" }
+    }.getOrDefault(false)
+
+    /**
+     * Runs [work] with a debugging connection to this device, or returns null when none can be made
+     * right now (not paired, or no Wi-Fi since the last restart). Wireless debugging is switched back
+     * off afterwards if this call switched it on.
+     */
+    fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = synchronized(lock) {
+        if (!paired(context)) return null
+        configure(context)
+        if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
+        val wasOn = wirelessDebuggingOn(context)
+        try {
+            if (!wasOn) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
+            var port: Int? = null
+            repeat(6) { if (port == null) { Thread.sleep(1_200); port = wirelessPort(context) } }
+            val found = port ?: return null
+            // With USB debugging on, ask for a port that keeps working without Wi-Fi until the next restart.
+            if (usbDebuggingOn(context)) {
+                runCatching { Kadb.create(LOOPBACK, found, 4_000, 5_000).use { it.open("tcpip:$LOCAL_PORT").close() } }
+                repeat(6) { if (!alive(LOCAL_PORT)) Thread.sleep(1_200) }
+                if (alive(LOCAL_PORT)) {
+                    if (!wasOn) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0)
+                    return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
+                }
+            }
+            val again = wirelessPort(context) ?: found
+            Kadb.create(LOOPBACK, again, 4_000, 60_000).use(work)
+        } catch (error: Exception) {
+            null
+        } finally {
+            if (!wasOn) runCatching { Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0) }
+        }
+    }
+
+    /** Pairs with the code Android is showing, then grants this app what it needs to manage the connection itself. */
+    fun pair(context: Context, code: String): String? {
+        configure(context)
+        val pairingPort = findPort(context, "_adb-tls-pairing._tcp") ?: return "The pairing code dialog is not open. Open it in Wireless debugging and try again."
+        try {
+            runBlocking { Kadb.pair(LOOPBACK, pairingPort, code, "PixelRelay") }
+        } catch (error: Exception) {
+            return "Android did not accept that code. Check it and try again."
+        }
+        var port: Int? = null
+        repeat(6) { if (port == null) { Thread.sleep(1_000); port = wirelessPort(context) } }
+        val found = port ?: return "Paired, but the connection could not be opened. Is Wireless debugging still on?"
+        return try {
+            Kadb.create(LOOPBACK, found, 4_000, 20_000).use { adb ->
+                adb.shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+            }
+            if (!canChangeSettings(context)) return "Paired, but Android did not allow the app to manage the connection."
+            // Android forgets a debugging approval that goes unused for a week unless this is set.
+            runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 0) }
+            null
+        } catch (error: Exception) {
+            "Paired, but the connection failed: ${error.message}"
+        }
+    }
+
+    /** Forgets the pairing on this side. The entry under "Paired devices" in Wireless debugging is the user's to remove. */
+    fun forget(context: Context) {
+        File(context.noBackupFilesDir, KEY_FILE).delete()
+        configured = false
+    }
+
+    private fun wirelessPort(context: Context): Int? {
+        findPort(context, "_adb-tls-connect._tcp", 2_000)?.let { return it }
+        return runCatching {
+            val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+            (get.invoke(null, "service.adb.tls.port") as String).toIntOrNull()?.takeIf { it > 0 }
+        }.getOrNull()
+    }
+
+    /** Finds this device's own debugging port of the given kind, ignoring other devices on the network. */
+    fun findPort(context: Context, type: String, timeoutMs: Long = 4_000): Int? {
+        val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+        val own = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.map { it.hostAddress }
+        val done = CountDownLatch(1)
+        var port: Int? = null
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) {}
+            override fun onDiscoveryStopped(serviceType: String) {}
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { done.countDown() }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) {}
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                @Suppress("DEPRECATION")
+                nsd.resolveService(serviceInfo, object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {}
+                    override fun onServiceResolved(info: NsdServiceInfo) {
+                        @Suppress("DEPRECATION")
+                        if (info.host?.hostAddress in own) { port = info.port; done.countDown() }
+                    }
+                })
+            }
+        }
+        runCatching { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { return null }
+        done.await(timeoutMs, TimeUnit.MILLISECONDS)
+        runCatching { nsd.stopServiceDiscovery(listener) }
+        return port
+    }
+}
+
+/** A memory card inside a protected emulator folder, reached through [ProtectedAccess]. */
+class ProtectedCard(private val context: Context, private val packageName: String) : CardFile {
+    private var found: String? = null
+    private val undoFile = File(context.filesDir, "undo/$packageName-card.ps2")
+
+    /** The first memory card the emulator keeps, on internal storage or an SD card. */
+    private fun locate(adb: Kadb): String? {
+        found?.let { return it }
+        val list = adb.shell(
+            "find /storage/emulated/0/Android/data/$packageName /storage/*/Android/data/$packageName " +
+                "-maxdepth 4 -type f -iname '*.ps2' 2>/dev/null | sort",
+        ).output.lines().filter { it.isNotBlank() }.distinct()
+        // The card in slot 1 is the first by name; a second card is not synced by this version.
+        return list.firstOrNull { it.substringAfterLast('/').lowercase().startsWith("mcd001") } ?: list.firstOrNull()
+    }
+
+    override val path: String get() = found ?: "$packageName memory card"
+
+    val reachable: Boolean get() = stat() != null
+
+    override fun stat(): Pair<Long, Long>? = ProtectedAccess.withDevice(context) { adb ->
+        val card = locate(adb) ?: return@withDevice null
+        found = card
+        val parts = adb.shell("stat -c '%s %Y' '$card'").output.trim().split(' ')
+        if (parts.size != 2) null else (parts[0].toLongOrNull() ?: return@withDevice null) to (parts[1].toLongOrNull() ?: return@withDevice null) * 1000
+    }
+
+    override fun read(): ByteArray = ProtectedAccess.withDevice(context) { adb ->
+        val card = locate(adb) ?: error("the memory card cannot be found")
+        val copy = File(context.cacheDir, "card-read.tmp")
+        try {
+            adb.pull(copy, card)
+            copy.readBytes()
+        } finally {
+            copy.delete()
+        }
+    } ?: error("the emulator's folder cannot be reached right now")
+
+    override fun write(data: ByteArray) {
+        ProtectedAccess.withDevice(context) { adb ->
+            val card = locate(adb) ?: error("the memory card cannot be found")
+            val staged = "$card.pixelrelay-new"
+            val local = File(context.cacheDir, "card-write.tmp")
+            try {
+                local.writeBytes(data)
+                adb.push(local, staged)
+                // The copy on the device is checked before it replaces the card.
+                val size = adb.shell("stat -c '%s' '$staged'").output.trim().toLongOrNull()
+                val sum = adb.shell("md5sum '$staged'").output.substringBefore(' ').trim()
+                val expected = java.security.MessageDigest.getInstance("MD5").digest(data).joinToString("") { "%02x".format(it) }
+                if (size != data.size.toLong() || sum != expected) {
+                    adb.shell("rm -f '$staged'")
+                    error("the copy of the card on the device did not match")
+                }
+                check(adb.shell("mv '$staged' '$card'").exitCode == 0) { "the card could not be replaced" }
+            } finally {
+                local.delete()
+            }
+        } ?: error("the emulator's folder cannot be reached right now")
+    }
+
+    override fun keepUndo(data: ByteArray) = SyncRunner.writeSafely(undoFile, data)
+
+    override fun emulatorRunning(): Boolean =
+        ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.isNotBlank() } ?: true
+}
+
+/**
+ * Walks the one-time pairing through from a notification, because Android's pairing code is only
+ * valid while its dialog stays on screen, and the user cannot be in two apps at once. The service
+ * waits for the dialog to open, then asks for the code in a notification reply.
+ */
+class PairingService : Service() {
+    sealed interface Stage {
+        data object Idle : Stage
+        data object WaitingForDialog : Stage
+        data object CodeNeeded : Stage
+        data object Working : Stage
+        data object Done : Stage
+        data class Failed(val reason: String) : Stage
+    }
+
+    @Volatile private var running = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_CODE -> {
+                val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_CODE)?.filter(Char::isDigit)?.toString().orEmpty()
+                submit(code)
+            }
+            ACTION_CANCEL -> finish(Stage.Idle)
+            else -> begin()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun begin() {
+        if (running) return
+        running = true
+        set(Stage.WaitingForDialog)
+        startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        thread(name = "pixelrelay-pairing") {
+            val deadline = System.currentTimeMillis() + 10 * 60_000
+            while (running && stage.value == Stage.WaitingForDialog && System.currentTimeMillis() < deadline) {
+                if (ProtectedAccess.findPort(this, "_adb-tls-pairing._tcp", 2_500) != null) set(Stage.CodeNeeded)
+            }
+            if (running && stage.value == Stage.WaitingForDialog) finish(Stage.Failed("The pairing code dialog was not opened in time."))
+        }
+    }
+
+    private fun submit(code: String) {
+        if (code.length != 6) return set(Stage.CodeNeeded)
+        set(Stage.Working)
+        thread(name = "pixelrelay-pairing-code") {
+            val problem = ProtectedAccess.pair(this, code)
+            if (problem == null) {
+                Engine.get(this).activity.add("Paired with this device for protected emulator saves.")
+                finish(Stage.Done)
+                Engine.get(this).sync()
+            } else if (problem.startsWith("Android did not accept")) {
+                set(Stage.CodeNeeded)
+            } else {
+                finish(Stage.Failed(problem))
+            }
+        }
+    }
+
+    private fun set(next: Stage) {
+        state.value = next
+        if (running) getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+    }
+
+    private fun finish(last: Stage) {
+        state.value = last
+        running = false
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        stopForeground(STOP_FOREGROUND_DETACH)
+        if (last == Stage.Idle || last == Stage.Done) getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        stopSelf()
+    }
+
+    private fun notification(): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pairing", NotificationManager.IMPORTANCE_HIGH))
+        val text = when (val now = state.value) {
+            Stage.Idle, Stage.WaitingForDialog -> "In Wireless debugging, tap \"Pair device with pairing code\"."
+            Stage.CodeNeeded -> "Type the six-digit code Android is showing."
+            Stage.Working -> "Pairing…"
+            Stage.Done -> "Paired."
+            is Stage.Failed -> now.reason
+        }
+        val builder = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_pixelrelay)
+            .setContentTitle("PixelRelay pairing")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setOngoing(state.value !is Stage.Failed)
+        if (state.value == Stage.CodeNeeded) {
+            val reply = PendingIntent.getService(
+                this, 1, Intent(this, PairingService::class.java).setAction(ACTION_CODE),
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val input = RemoteInput.Builder(KEY_CODE).setLabel("Six-digit code").build()
+            builder.addAction(Notification.Action.Builder(null, "Enter code", reply).addRemoteInput(input).build())
+        }
+        val cancel = PendingIntent.getService(this, 2, Intent(this, PairingService::class.java).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE)
+        if (state.value != Stage.Done) builder.addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+        return builder.build()
+    }
+
+    companion object {
+        private const val CHANNEL = "pairing"
+        private const val NOTIFICATION = 2
+        private const val KEY_CODE = "code"
+        private const val ACTION_CODE = "io.github.anakin06labs.pixelrelay.PAIR_CODE"
+        private const val ACTION_CANCEL = "io.github.anakin06labs.pixelrelay.PAIR_CANCEL"
+
+        private val state = MutableStateFlow<Stage>(Stage.Idle)
+        val stage: StateFlow<Stage> get() = state
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, PairingService::class.java))
+        }
+
+        fun cancel(context: Context) {
+            runCatching { context.startService(Intent(context, PairingService::class.java).setAction(ACTION_CANCEL)) }
+        }
+    }
+}

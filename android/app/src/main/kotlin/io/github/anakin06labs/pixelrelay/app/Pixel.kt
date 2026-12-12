@@ -217,6 +217,25 @@ fun PixelCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @C
     )
 }
 
+/** An on/off switch in the same blocky style. Works with a gamepad: it takes focus and toggles on press. */
+@Composable
+fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, onLabel: String = "ON", offLabel: String = "OFF") {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Row(
+        modifier
+            .pixelPanel(if (on) Px.Accent else Px.PanelHi, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 4.dp else 3.dp)
+            .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
+        Box(Modifier.size(18.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 2.dp))
+        if (!on) Text(offLabel, color = Px.Dim, fontFamily = HeadFont, fontSize = 10.sp, modifier = Modifier.padding(end = 4.dp))
+    }
+}
+
 /** A small flat label, such as DONE or NEEDED, with an optional icon. */
 @Composable
 fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {

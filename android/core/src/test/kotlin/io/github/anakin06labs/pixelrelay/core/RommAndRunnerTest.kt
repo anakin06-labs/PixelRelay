@@ -104,12 +104,20 @@ class RommClientSameCopyTest {
     @Test
     fun `a refused upload is stored when the server already holds the same bytes`() {
         val data = byteArrayOf(1, 2, 3)
-        fun client(hashOnServer: String) = RommClient("http://romm.test:8080", "rmm_abc", FakeServer {
+        fun client(older: String, current: String) = RommClient("http://romm.test:8080", "rmm_abc", FakeServer {
             if (it.method == "POST") reply(409, """{"detail":"slot changed"}""")
-            else reply(200, """[{"id":7,"content_hash":"other"},{"id":8,"content_hash":"$hashOnServer"}]""")
+            else reply(
+                200,
+                """[{"id":7,"slot":"autosave","updated_at":"2026-01-01T00:00:00+00:00","content_hash":"$older"},
+                    {"id":8,"slot":"autosave","updated_at":"2026-02-01T00:00:00+00:00","content_hash":"$current"},
+                    {"id":9,"slot":"other","updated_at":"2026-03-01T00:00:00+00:00","content_hash":"$older"}]""",
+            )
         })
-        assertEquals(UploadResult.Stored(8), client(RommClient.md5(data)).uploadSave(9, "Game.srm", data, null, null))
-        assertEquals(UploadResult.Conflict("slot changed"), client("different").uploadSave(9, "Game.srm", data, null, null))
+        val mine = RommClient.md5(data)
+        assertEquals(UploadResult.Stored(8), client("x", mine).uploadSave(9, "Game.srm", data, null, null))
+        // The server has moved on to a newer save: holding an old version is not "already backed up".
+        assertEquals(UploadResult.Conflict("slot changed"), client(mine, "newer").uploadSave(9, "Game.srm", data, null, null))
+        assertEquals(UploadResult.Conflict("slot changed"), client("a", "b").uploadSave(9, "Game.srm", data, null, null))
     }
 }
 
@@ -157,7 +165,7 @@ class BackupRunnerTest {
         assertEquals(1, uploaded.size)
 
         val save = SaveScanner.scan(saves).saves.single()
-        val seen = ledger.held().getValue(save.relativePath).hash
+        val seen = ledger.held().getValue("rom:1").hash
         assertIs<SaveOutcome.Uploaded>(runner.uploadApproved(save, seen))
         assertTrue(uploaded.last().second.contentEquals(content(99)))
         assertTrue(file.readBytes().contentEquals(content(99)))

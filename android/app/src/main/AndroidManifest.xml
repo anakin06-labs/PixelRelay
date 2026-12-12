@@ -3,19 +3,60 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- RetroArch keeps saves in a folder of the user's choosing, often on an SD card.
-         All-files access lets the app read that folder. The app only reads it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Emulators keep saves in a folder of the user's choosing, often on an SD card.
+         All-files access lets the app read that folder, and write a newer save into it. -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- The sync service keeps running with one silent notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Optional, granted by the user in Settings: a two-second "synced" pill over other apps.
+         Without it the app uses an ordinary toast. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Lets devices on the same network hear each other's "a save changed" announcement. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Granted to the app over its own debugging connection after the one-time pairing, never by a
+         prompt. Lets it switch Wireless debugging on for a few seconds when it needs the connection. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Optional, granted by the user in Settings: lets the app wait until an emulator is off screen
+         before it writes a newer save. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- The emulators this app looks for, so it can show which are installed. -->
+    <queries>
+        <package android:name="com.retroarch" />
+        <package android:name="com.retroarch.aarch64" />
+        <package android:name="com.retroarch.ra32" />
+        <package android:name="com.armsx2" />
+        <package android:name="xyz.aethersx2.android" />
+        <package android:name="org.ppsspp.ppsspp" />
+        <package android:name="org.ppsspp.ppssppgold" />
+        <package android:name="org.dolphinemu.dolphinemu" />
+        <package android:name="org.azahar_emu.azahar" />
+        <package android:name="dev.eden.eden_emulator" />
+        <package android:name="com.github.stenzek.duckstation" />
+        <package android:name="me.magnum.melonds" />
+        <package android:name="com.pokedaisy.app" />
+        <package android:name="org.mupen64plusae.v3.fzurita" />
+        <package android:name="io.github.lime3ds.android" />
+        <package android:name="com.flycast.emulator" />
+    </queries>
 
     <!-- usesCleartextTraffic: a RomM server on a home network is usually plain http. -->
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:icon="@android:drawable/stat_notify_sync"
+        android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
@@ -27,5 +68,32 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".SyncService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps game save files in step with the user's own server" />
+        </service>
+
+        <service
+            android:name=".PairingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Walks the user through a one-time pairing with the device's Wireless debugging" />
+        </service>
+
+        <receiver
+            android:name=".StartupReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -1,6 +1,7 @@
 package io.github.anakin06labs.pixelrelay.core
 
 /** A ROM as the server knows it. */
+@kotlinx.serialization.Serializable
 data class RemoteRom(
     val id: Long,
     /** The server's folder name for the ROM's platform, such as `gba`. */
@@ -40,9 +41,18 @@ class Matcher(
             how = "a ROM has the same name apart from capitals and spacing"
         }
         if (found.isEmpty()) return MatchResult.Unmatched("no ROM on the server has this name")
-        if (found.size == 1) return MatchResult.Matched(found.single(), how)
 
-        val platforms = save.folder?.let { corePlatforms[it] }.orEmpty()
+        // The core is known when one of the save's folders is a core this app knows.
+        val core = save.folders.lastOrNull { it in corePlatforms }
+        val platforms = core?.let { corePlatforms.getValue(it) }.orEmpty()
+        if (found.size == 1) {
+            val only = found.single()
+            // A game of the same name on a system this core cannot run is a different game.
+            if (core != null && only.platform !in platforms) {
+                return MatchResult.Unmatched("the only ROM with this name is for ${only.platform}, which $core cannot run")
+            }
+            return MatchResult.Matched(only, how)
+        }
         val narrowed = found.filter { it.platform in platforms }
         if (narrowed.size == 1) {
             return MatchResult.Matched(

@@ -41,6 +41,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
-    // Debug builds only: the Wireless debugging experiment (BridgeTest.kt). Apache-2.0.
-    debugImplementation("com.flyfishxu:kadb:2.1.5")
+    // A debugging client, used to reach emulator folders Android hides from other apps. Apache-2.0.
+    implementation("com.flyfishxu:kadb:2.1.5")
 }

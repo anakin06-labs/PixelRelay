@@ -1,0 +1,190 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.FileObserver
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import io.github.anakin06labs.pixelrelay.core.GameState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Keeps saves in step while the app is not on screen. It runs quietly with one
+ * silent, ongoing notification and syncs:
+ * - shortly after a save file stops changing;
+ * - when the screen turns on, so a save from another device is in place before a game is opened;
+ * - when a network appears;
+ * - on a slow timer, as a fallback.
+ */
+class SyncService : Service() {
+    private val scope = CoroutineScope(Dispatchers.Default + Job())
+    private val worker = HandlerThread("pixelrelay-sync").apply { start() }
+    private val handler by lazy { Handler(worker.looper) }
+    private val engine by lazy { Engine.get(this) }
+    private var observer: FileObserver? = null
+    private var observedRoot: String? = null
+    private var nudges: Nudge.Listener? = null
+
+    private val syncNow = Runnable { engine.sync(); watchFolder() }
+
+    private val wake = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = request(0)
+    }
+
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = request(2_000)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForeground(NOTIFICATION, notification(this, engine.snapshot.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+        scope.launch {
+            engine.snapshot.collectLatest { snapshot ->
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
+            }
+        }
+        handler.postDelayed(object : Runnable {
+            override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
+        }, FALLBACK_MILLIS)
+        nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
+        watchFolder()
+        request(0)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_SYNC -> request(0)
+            ACTION_PAUSE -> { engine.store.pausedAll = true; engine.activity.add("Sync paused on this device."); request(0) }
+            ACTION_RESUME -> { engine.store.pausedAll = false; engine.activity.add("Sync resumed on this device."); request(0) }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(wake) }
+        runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
+        observer?.stopWatching()
+        nudges?.stop()
+        worker.quitSafely()
+        super.onDestroy()
+    }
+
+    /** Asks for a pass after [delayMillis]. Requests that pile up collapse into one. */
+    private fun request(delayMillis: Long) {
+        handler.removeCallbacks(syncNow)
+        handler.postDelayed(syncNow, delayMillis)
+    }
+
+    /** Watches the saves folder and every folder in it, so a pass follows soon after a game saves. */
+    private fun watchFolder() {
+        val root = engine.savesRoot?.takeIf { it.isDirectory } ?: return
+        val folders = root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList()
+        val signature = folders.joinToString("|") { it.path }
+        if (signature == observedRoot) return
+        observer?.stopWatching()
+        observedRoot = signature
+        observer = object : FileObserver(folders, CLOSE_WRITE or MOVED_TO or CREATE or DELETE) {
+            // The save must be left alone for a minute before it is read, so the pass comes just after that.
+            override fun onEvent(event: Int, path: String?) = request(QUIET_MILLIS)
+        }.also { it.startWatching() }
+    }
+
+    companion object {
+        private const val CHANNEL = "sync"
+        private const val ATTENTION_CHANNEL = "attention"
+        private const val NOTIFICATION = 1
+        private const val QUIET_MILLIS = 65_000L
+        private const val FALLBACK_MILLIS = 5 * 60_000L
+        const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
+        const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
+        const val ACTION_RESUME = "io.github.anakin06labs.pixelrelay.RESUME"
+
+        /** Starts the service if setup is complete. Safe to call often. */
+        fun ensureRunning(context: Context) {
+            val engine = Engine.get(context)
+            if (!engine.store.setupDone || !engine.store.ready) return
+            runCatching { context.startForegroundService(Intent(context, SyncService::class.java)) }
+            val request = PeriodicWorkRequestBuilder<KeepAliveWorker>(15, TimeUnit.MINUTES).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork("keep-alive", ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        fun send(context: Context, action: String) {
+            runCatching { context.startForegroundService(Intent(context, SyncService::class.java).setAction(action)) }
+        }
+
+        private fun service(context: Context, action: String, code: Int): PendingIntent = PendingIntent.getForegroundService(
+            context, code, Intent(context, SyncService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        /** The one ongoing notification: silent, says how things stand, and offers Sync now and Pause. */
+        fun notification(context: Context, snapshot: Snapshot): Notification {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Sync status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            manager.createNotificationChannel(NotificationChannel(ATTENTION_CHANNEL, "Saves that need you", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
+            val store = Engine.get(context).store
+            val waiting = snapshot.needUser.size
+            val text = when {
+                store.pausedAll -> "Paused on this device"
+                snapshot.running -> "Syncing…"
+                waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"
+                snapshot.problem != null -> snapshot.problem
+                else -> "${snapshot.count(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)} saves in sync"
+            }
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            return Notification.Builder(context, if (waiting > 0 && !store.pausedAll) ATTENTION_CHANNEL else CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_pixelrelay)
+                .setContentTitle("PixelRelay")
+                .setContentText(text)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setNumber(waiting)
+                .addAction(Notification.Action.Builder(null, "Sync now", service(context, ACTION_SYNC, 1)).build())
+                .addAction(
+                    if (store.pausedAll) Notification.Action.Builder(null, "Resume", service(context, ACTION_RESUME, 2)).build()
+                    else Notification.Action.Builder(null, "Pause", service(context, ACTION_PAUSE, 3)).build(),
+                )
+                .build()
+        }
+    }
+}
+
+/** Restarts the service after the device restarts or the app is updated. */
+class StartupReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = SyncService.ensureRunning(context)
+}
+
+/** A slow timer that brings the service back if Android stopped it, and syncs once in case it cannot start. */
+class KeepAliveWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        SyncService.ensureRunning(applicationContext)
+        Engine.get(applicationContext).sync()
+        return Result.success()
+    }
+}

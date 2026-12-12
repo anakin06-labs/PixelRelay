@@ -68,7 +68,7 @@ class SaveScannerTest {
             result.saves.map { it.folder to it.stem },
         )
         assertEquals("mGBA/Advance Game.srm", result.saves.last().relativePath)
-        assertEquals(listOf("Beetle PSX/Disc Game.ldci", "PPSSPP/PSP"), result.skipped)
+        assertEquals(listOf("Beetle PSX/Disc Game.ldci", "PPSSPP/PSP/SAVEDATA/X"), result.skipped)
     }
 
     @Test

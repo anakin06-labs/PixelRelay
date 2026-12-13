@@ -173,7 +173,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
             if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }
         }
         Text(
-            "PixelRelay ${Engine.appVersion(context)}. MIT licence. Fonts under the SIL Open Font License. Not affiliated with RomM, RetroArch or ARMSX2.",
+            "PixelRelay ${Engine.appVersion(context)}. Free software under the GNU GPL, version 3. Fonts under the SIL Open Font License. An unofficial companion: not affiliated with RomM or any emulator.",
             style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.padding(top = 8.dp),
         )
     }

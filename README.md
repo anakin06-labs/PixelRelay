@@ -15,7 +15,7 @@
   <img alt="Status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-FF7A00?style=flat-square">
   <img alt="Android 13 or newer" src="https://img.shields.io/badge/Android-13%2B-1A1A1A?style=flat-square">
   <img alt="RomM 5.5 or newer" src="https://img.shields.io/badge/RomM-5.5%2B-1A1A1A?style=flat-square">
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-1A1A1A?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL version 3 licence" src="https://img.shields.io/badge/licence-GPL--3.0-1A1A1A?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -26,8 +26,27 @@
   <a href="#build-from-source">Build</a>
 </p>
 
-<!-- BIO: placeholder. Replace the line below with the project bio. -->
-> _Bio goes here._
+> Hi, I'm Aniket, a senior QA engineer at a phone company and a retro handheld
+> collector in my spare time.
+>
+> I got tired of feeling anxious every time I started a game on one handheld,
+> knowing my progress was stuck there unless I moved the saves myself. I read
+> up on Syncthing, RomM and how other people manage their saves, and tried
+> front ends that sync saves for you. They work, but only inside their own
+> app, and I didn't want to be locked into one ecosystem. I wanted to keep the
+> setup I already like.
+>
+> Saves were only half of it. I also wanted one home for my ROM library, where
+> each handheld can carry a different set of games. No single tool did all of
+> this, so I built it for myself.
+>
+> Android comes first. Next I'm looking at Linux handhelds, because I don't
+> want to carry a big Android device everywhere, and small Wi-Fi handhelds
+> deserve the same.
+>
+> I designed PixelRelay, test every release on my own handhelds, and built it
+> with Claude as my coding partner. I work on it on weekends, so updates come
+> in batches.
 
 <p align="center">
   <img src="docs/img/screen-home.png" alt="PixelRelay's home screen: the game last played, the mascot playing it on a small television, and the games played lately" width="900">
@@ -42,9 +61,12 @@ You keep the launcher and the emulators you already use. PixelRelay is not a
 launcher, and it never sits on top of a game.
 
 > [!NOTE]
-> **Pre-alpha.** There is no release yet; you build the app yourself. It has
-> been tested on one handheld, against RomM 5.5.2. Read [Limits](#limits)
-> before you trust it with a save you care about.
+> **Pre-alpha, maintained on weekends.** There is no release yet; you build
+> the app yourself. It has been tested on one handheld, against RomM 5.5.2.
+> Read [Limits](#limits) before you trust it with a save you care about.
+>
+> PixelRelay is an independent, unofficial companion to RomM. It is not made
+> by, affiliated with or endorsed by the RomM project.
 
 ## Meet the disk
 
@@ -329,6 +351,8 @@ Know what this allows before you do it:
 - Pairing for protected saves, and connecting to RomM, as a first-time user
   meets them.
 - Behaviour after a long sleep.
+- Two of the mascot's moves since the new look: its cheer when a job is done,
+  and carrying a game at the screen's edge while the app is closed.
 - Following a server to a new address, and the warning shown when a newer
   save is waiting for a game that is open.
 
@@ -392,7 +416,11 @@ recorded in [CHANGELOG.md](CHANGELOG.md), and releases are tagged `vX.Y.Z`.
 
 ## Licence and credits
 
-PixelRelay is released under the [MIT License](LICENSE).
+PixelRelay is copyright © 2026 anakin06 and released under the
+[GNU General Public License, version 3](LICENSE). You may use it, change it
+and share it; if you share a changed version, its source must be shared under
+the same licence. Versions published before this change were under the MIT
+License, and stay so.
 
 The app bundles three typefaces under the
 [SIL Open Font License](https://openfontlicense.org), with their licence texts

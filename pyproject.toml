@@ -10,7 +10,7 @@ version = "0.1.0"
 description = "Self-hosted save sync for retro handhelds: a setup layer on RomM and Syncthing."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "anakin06" }]
 keywords = ["retro", "handheld", "save-sync", "syncthing", "emulation"]

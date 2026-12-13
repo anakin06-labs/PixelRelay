@@ -184,6 +184,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The licence is now the GNU General Public License, version 3. Versions
+  published before this change were under the MIT License, and stay so.
+
 - A new look. The dark theme is true black, for OLED screens, with glass
   panels over a soft glow that takes its colour from the game last played.
   Panels keep their dark outline and blocky side. All text is in pixel type.

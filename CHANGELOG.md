@@ -14,6 +14,19 @@ All notable changes to this project are documented here. The format follows
   device, so the save travels under names every device agrees on and lands in
   each device's own profile. A game's number is read from its file, or from
   the square brackets in its name.
+- melonDS (DS), Flycast (Dreamcast) and Gopher64 (N64). melonDS keeps a
+  `.sav` beside the game, or in its own folder when started from a front end;
+  both are looked at. Flycast's memory card for each game, and Gopher64's save
+  files, are told apart by a code read from the game file. Each was checked
+  with a save the emulator itself made, from free homebrew.
+- Citron is looked after as part of Eden's family: its saves are laid out the
+  same way, and its own setting for a moved saves folder is read.
+- A saves folder moved in Eden's own settings is followed: the app reads
+  where Eden says its saves are, and shows that place.
+- More emulators from the Obtainium Emulation Pack are recognised: NetherSX2
+  Turnip, Eden Duo, melonDS Nightly, WatermelonDS, Citron, Gopher64, Play!,
+  aPS3e, RPCSX, Vita3K, xemu and ScummVM. The forks sync with the emulator
+  they come from; the rest show as "Soon".
 - RetroArch cores that are a whole emulator in themselves: PPSSPP and
   Dolphin. They keep that emulator's own folders inside RetroArch's saves
   folder, which were not read before. Their saves are RetroArch's, apart from
@@ -169,6 +182,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- An emulator is shown under the installed app's own name. A fork such as
+  Eden Nightly or NetherSX2 is shown as itself, not under the name of the
+  emulator it comes from.
+- The switch that turns sync on or off for one save, or pauses one emulator,
+  reads "On", not "Sync", so it is not taken for a button that syncs.
 - A save is brought to a device only when the game's file is on that device.
   A save for a game the device does not have stays on RomM, and follows by
   itself once the game is there. With no games folder linked, every save is
@@ -183,6 +201,10 @@ All notable changes to this project are documented here. The format follows
   will not remove the save by itself; RomM keeps the current save as a backup.
 
 ### Fixed
+
+- A save could not be put back into an emulator's folder that lets nothing
+  new be made in it (Flycast's). It is now written into the save that is
+  already there; when there is none, the app says to start the game once.
 
 - A save put back into an emulator's hidden folder was left belonging to the
   unlock instead of the emulator, which on storage that keeps owners could

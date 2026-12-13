@@ -175,17 +175,22 @@ class PspSavesTest {
     fun `a switch save is filed under this device's own profile`() {
         val here = "0123456789ABCDEFFEDCBA9876543210"
         val there = "AAAAAAAAAAAAAAAABBBBBBBBBBBBBBBB"
-        val path = "nand/user/save/0000000000000000/$here/0100DCD01F306000/saveData.yc"
+        val path = "$here/0100DCD01F306000/saveData.yc"
         assertEquals("0100DCD01F306000/user/saveData.yc", SwitchSaves.shared(path, here))
         // Another profile's save is nobody's here; a save for the whole console is kept apart.
         assertNull(SwitchSaves.shared(path, there))
-        assertEquals("0100DCD01F306000/device/a/b.bin", SwitchSaves.shared("nand/user/save/0000000000000000/00000000000000000000000000000000/0100dcd01f306000/a/b.bin", here))
+        assertEquals("0100DCD01F306000/device/a/b.bin", SwitchSaves.shared("00000000000000000000000000000000/0100dcd01f306000/a/b.bin", here))
         // The same shared name lands in whichever profile the device has.
-        assertEquals("nand/user/save/0000000000000000/$there/0100DCD01F306000/saveData.yc", SwitchSaves.local("0100DCD01F306000/user/saveData.yc", there))
+        assertEquals("$there/0100DCD01F306000/saveData.yc", SwitchSaves.local("0100DCD01F306000/user/saveData.yc", there))
         assertNull(SwitchSaves.local("0100DCD01F306000/user/saveData.yc", null))
         assertEquals("0100DCD01F306000", SwitchSaves.keyOf("0100DCD01F306000/user/saveData.yc"))
         assertNull(SwitchSaves.keyOf("nand/system/whatever"))
-        assertEquals(here, SwitchSaves.profileIn(listOf(path, "nand/user/save/0000000000000000/00000000000000000000000000000000/0100DCD01F306000/x")))
+        // A folder the user set in the emulator's settings is read; one left as it came is not.
+        val settings = "[Paths]\nnand_directory\\default=false\nnand_directory=/storage/emulated/0/Android/data/x/files/nand\nsave_directory\\default=true\nsave_directory=\nPaths\\sdmc_directory=\"/storage/ABCD-1234/My Saves/\""
+        assertEquals("/storage/emulated/0/Android/data/x/files/nand", SwitchSaves.setting(settings, "nand_directory"))
+        assertNull(SwitchSaves.setting(settings, "save_directory"))
+        assertEquals("/storage/ABCD-1234/My Saves", SwitchSaves.setting(settings, "sdmc_directory"))
+        assertEquals(here, SwitchSaves.profileIn(listOf(path, "00000000000000000000000000000000/0100DCD01F306000/x")))
     }
 
     @Test
@@ -217,10 +222,11 @@ class PspSavesTest {
     fun `a mapped tree keeps saves under shared names`() {
         val folder = java.nio.file.Files.createTempDirectory("mapped").toFile()
         val user = "0123456789ABCDEFFEDCBA9876543210"
-        java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000").mkdirs()
-        java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000/saveData.yc").writeText("one")
-        java.io.File(folder, "nand/system").mkdirs(); java.io.File(folder, "nand/system/other.bin").writeText("no")
-        val tree = MappedTree(FileTree(folder), { SwitchSaves.shared(it, user) }, { SwitchSaves.local(it, user) })
+        val saves = java.io.File(folder, SwitchSaves.ROOT)
+        java.io.File(saves, "$user/0100DCD01F306000").mkdirs()
+        java.io.File(saves, "$user/0100DCD01F306000/saveData.yc").writeText("one")
+        java.io.File(saves, "stray.bin").writeText("no")
+        val tree = MappedTree(FileTree(saves), { SwitchSaves.shared(it, user) }, { SwitchSaves.local(it, user) })
         assertEquals(setOf("0100DCD01F306000/user/saveData.yc"), tree.files().keys)
         val staging = java.io.File(folder, "staging")
         val stage = BundleStaging(tree, staging, SaveRules.EXTENSION, SwitchSaves::keyOf)
@@ -230,8 +236,68 @@ class PspSavesTest {
         // A bundle from another device, changed, lands in this device's profile.
         bundle.writeBytes(SaveBundle.pack(mapOf("0100DCD01F306000/user/saveData.yc" to "two".toByteArray())))
         assertEquals(listOf(bundle.name), stage.unpack())
-        assertEquals("two", java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000/saveData.yc").readText())
-        assertEquals("no", java.io.File(folder, "nand/system/other.bin").readText())
+        assertEquals("two", java.io.File(saves, "$user/0100DCD01F306000/saveData.yc").readText())
+        assertEquals("no", java.io.File(saves, "stray.bin").readText())
         folder.deleteRecursively()
+    }
+
+    @Test
+    fun `the rules for melonDS, Flycast and Gopher64 name the game each save file is for`() {
+        assertEquals("Some Game (USA)", SaveRules.melonDs("roms/Some Game (USA).sav"))
+        assertEquals("Some Game (USA)", SaveRules.melonDs("app/Some Game (USA).sav"))
+        assertEquals("Deep", SaveRules.melonDs("roms/sub/Deep.SAV"))
+        assertNull(SaveRules.melonDs("roms/Some Game (USA).nds"))
+        assertNull(SaveRules.melonDs("Some Game (USA).sav"))
+        assertEquals("T-1234N", SaveRules.flycast("T-1234N_vmu_save_A1.bin"))
+        assertNull(SaveRules.flycast("vmu_save_A1.bin"))
+        assertNull(SaveRules.flycast("T-1234N_vmu_save_B1.bin"))
+        val hash = "AB".repeat(32)
+        assertEquals(hash, SaveRules.gopher64("SUPER GAME-${hash.lowercase()}.eep"))
+        assertEquals(hash, SaveRules.gopher64("-$hash.mpk"))
+        assertNull(SaveRules.gopher64("SUPER GAME-$hash.png"))
+        assertNull(SaveRules.gopher64("SUPER GAME.eep"))
+    }
+
+    @Test
+    fun `a dreamcast game's code and an n64 game's fingerprint are read from the game file`() {
+        val folder = java.nio.file.Files.createTempDirectory("ids").toFile()
+        val disc = ByteArray(3_000_000)
+        "SEGA SEGAKATANA ".toByteArray().copyInto(disc, 2_100_007)
+        "T-1234N   ".toByteArray().copyInto(disc, 2_100_007 + 0x40)
+        val cdi = java.io.File(folder, "game.cdi").apply { writeBytes(disc) }
+        assertEquals("T-1234N", GameIds.dreamcast(cdi))
+        java.io.File(folder, "track03.bin").writeBytes(disc.copyOfRange(2_100_007 - 16, 2_100_007 + 4096))
+        val gdi = java.io.File(folder, "game.gdi").apply { writeText("3\n1 0 4 2352 track01.bin 0\n2 756 0 2352 track02.raw 0\n3 45000 4 2352 track03.bin 0\n") }
+        assertEquals("T-1234N", GameIds.dreamcast(gdi))
+        // A code shorter than its field ends with a zero byte, not with spaces.
+        "DS-404REL\u0000".toByteArray().copyInto(disc, 2_100_007 + 0x40)
+        assertEquals("DS-404REL", GameIds.dreamcast(java.io.File(folder, "short.cdi").apply { writeBytes(disc) }))
+        assertNull(GameIds.dreamcast(java.io.File(folder, "none.cdi").apply { writeBytes(ByteArray(5000)) }))
+        // The same game in each of the three byte orders has one fingerprint.
+        val z64 = ByteArray(8192) { (it * 7).toByte() }; byteArrayOf(0x80.toByte(), 0x37, 0x12, 0x40).copyInto(z64)
+        val v64 = z64.copyOf().also { for (i in 0 until it.size step 2) { val t = it[i]; it[i] = it[i + 1]; it[i + 1] = t } }
+        val n64 = z64.copyOf().also { for (i in 0 until it.size step 4) { val a = it[i]; val b = it[i + 1]; it[i] = it[i + 3]; it[i + 1] = it[i + 2]; it[i + 2] = b; it[i + 3] = a } }
+        val want = java.security.MessageDigest.getInstance("SHA-256").digest(z64).joinToString("") { "%02X".format(it) }
+        assertEquals(want, GameIds.n64(java.io.File(folder, "a.z64").apply { writeBytes(z64) }))
+        assertEquals(want, GameIds.n64(java.io.File(folder, "a.v64").apply { writeBytes(v64) }))
+        assertEquals(want, GameIds.n64(java.io.File(folder, "a.n64").apply { writeBytes(n64) }))
+        folder.deleteRecursively()
+    }
+
+    @Test
+    fun `places joined as one tree keep their own names, and a moved saves folder is read from either emulator's settings`() {
+        val folder = java.nio.file.Files.createTempDirectory("joined").toFile()
+        val roms = java.io.File(folder, "nds").apply { mkdirs() }; val app = java.io.File(folder, "app").apply { mkdirs() }
+        java.io.File(roms, "One.sav").writeText("1"); java.io.File(roms, "One.nds").writeText("rom"); java.io.File(app, "Two.sav").writeText("2")
+        val tree = JoinedTree(linkedMapOf("roms" to FileTree(roms), "app" to FileTree(app)))
+        assertEquals(setOf("roms/One.sav", "roms/One.nds", "app/Two.sav"), tree.files().keys)
+        tree.write("app/One.sav", "x".toByteArray()); assertEquals("x", java.io.File(app, "One.sav").readText())
+        assertEquals("1", String(tree.read("roms/One.sav")))
+        val stage = BundleStaging(tree, java.io.File(folder, "staging"), SaveRules.EXTENSION, SaveRules::melonDs)
+        assertEquals(setOf("One", "Two"), stage.games().keys)
+        folder.deleteRecursively()
+        assertEquals("/storage/emulated/0/Saves/nand", SwitchSaves.movedTo("global_custom_save_path_enabled=true\nglobal_custom_save_path=/storage/emulated/0/Saves/nand"))
+        assertNull(SwitchSaves.movedTo("global_custom_save_path_enabled=false\nglobal_custom_save_path=/storage/emulated/0/Saves/nand"))
+        assertEquals("/a/b", SwitchSaves.movedTo("save_directory=/a/b"))
     }
 }

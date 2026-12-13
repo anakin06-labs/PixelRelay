@@ -131,7 +131,8 @@ class SyncService : Service() {
     private fun watchFolder() {
         // RetroArch's saves folder, and the saves folder of every other emulator whose saves are in reach
         // as plain files. A folder Android hides cannot be watched; those are caught by the regular look.
-        val others = SaveSources.all.mapNotNull { source -> (engine.treeOf(source) as? io.github.anakin06labs.pixelrelay.core.FileTree)?.let { java.io.File(it.path) } }
+        // Any emulator's saves folder that is an ordinary one, wherever it was found or moved to.
+        val others = SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path?.takeIf { "/Android/data/" !in it }?.let { java.io.File(it) } }
             .filter { it.isDirectory }.flatMap { it.walkTopDown().maxDepth(9).filter { folder -> folder.isDirectory }.take(600).toList() }
         val folders = engine.savesRoot?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
         if (folders.isEmpty()) return

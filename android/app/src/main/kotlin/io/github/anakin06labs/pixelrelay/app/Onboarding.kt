@@ -163,7 +163,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                                 for (found in picked) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         found.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(26.dp)) }
-                                        Text(found.emulator.name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                                        Text(found.label.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                                     }
                                     LinkCard(engine, found) { to -> if (to == "pairing") unlocking = true else if (to == "folders") folders = true else if (to == "server") index = last }
                                 }
@@ -279,7 +279,7 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
         ) {
             found.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(38.dp)) }
             Column(Modifier.weight(1f)) {
-                Text(found.emulator.name.uppercase(), style = MaterialTheme.typography.titleMedium, color = if (supported) Px.Ink else Px.Dim)
+                Text(found.label.uppercase(), style = MaterialTheme.typography.titleMedium, color = if (supported) Px.Ink else Px.Dim)
                 Text(found.emulator.systems, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             if (supported) Pick(on) else PixelTag("Soon", Px.Dim)

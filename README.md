@@ -40,7 +40,8 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
   saves are and which game each save file belongs to. A game's save files then
   travel as one file per game, with the same versions, clashes and restores as
   any save. So far: PPSSPP, Azahar (3DS), PokeDaisy, Dolphin (GameCube and
-  Wii) and Eden (Switch), with their forks, and RetroArch's own PPSSPP and
+  Wii), Eden (Switch), melonDS (DS), Flycast (Dreamcast) and Gopher64 (N64),
+  with their forks, and RetroArch's own PPSSPP and
   Dolphin cores. Each was checked with a real save before it was switched on;
   an emulator that has not been is shown as "Soon". Saves an emulator keeps in a folder Android hides are reached through
   the same one-time unlock as PS2. Each emulator's saves are kept apart from
@@ -102,12 +103,16 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
   brackets for Switch. Dolphin is read in its default arrangement, one file
   per save; a single memory card file is not. Wii saves and RetroArch's
   Dolphin core follow the same rule but have not met a real game yet. Eden's
-  saves are read from its own folder; a save folder moved elsewhere in Eden's
-  settings is not found.
+  saves are read from wherever Eden's own settings say they are. PPSSPP and
+  Azahar keep that choice where no other app can read it, so a folder moved
+  there is looked for in the usual places, and "Change" on the emulator's
+  page points the app at it.
 - The version history is on the device, inside the app's own storage. It is
   not a backup against losing the device or uninstalling the app.
 - Other emulators are recognised and shown, but not synced: Cemu, DuckStation,
-  melonDS and others.
+  Mupen64Plus and others. Flycast's shared memory cards are left alone; only
+  the card it keeps for each game is synced. A Dreamcast game kept as a
+  compressed image (`.chd`) cannot be matched to its save.
 - A save for a game that is not in your RomM library has nowhere to go and
   stays on the device until the game is uploaded.
 - Games made of several files (a `.cue` with its tracks, a folder) are listed

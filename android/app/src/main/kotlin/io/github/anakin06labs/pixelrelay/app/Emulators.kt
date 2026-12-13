@@ -101,6 +101,14 @@ object Emulators {
     /** True for an emulator whose saves this version of the app syncs. Every other one it recognises waits. */
     fun synced(id: String): Boolean = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS || SaveSources.under(id).isNotEmpty()
 
+    private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * What an emulator is called on this device: the installed app's own name. A fork is shown as itself,
+     * never under the name of the emulator it comes from. One that is not installed goes by its usual name.
+     */
+    fun nameOf(id: String): String = labels[id] ?: known.firstOrNull { it.id == id }?.name ?: id
+
     /** The known emulators that are installed, synced ones first. */
     fun installed(context: Context): List<InstalledEmulator> {
         val packages = context.packageManager
@@ -109,7 +117,7 @@ object Emulators {
                 runCatching {
                     val info = packages.getApplicationInfo(name, 0)
                     InstalledEmulator(
-                        emulator, name, packages.getApplicationLabel(info).toString(),
+                        emulator, name, packages.getApplicationLabel(info).toString().trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
                         runCatching { packages.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap() }.getOrNull(),
                     )
                 }.getOrNull()

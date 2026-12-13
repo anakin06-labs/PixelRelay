@@ -171,7 +171,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     style = MaterialTheme.typography.bodyMedium, color = Px.Ink,
                                 )
                                 Text(
-                                    Emulators.known.firstOrNull { it.id == (saves.getOrNull(which)?.let { engine.library.saveOwner(it) } ?: engine.library.owner(entry.system)) }?.name.orEmpty(),
+                                    (saves.getOrNull(which)?.let { engine.library.saveOwner(it) } ?: engine.library.owner(entry.system)).let { id -> if (Emulators.known.any { it.id == id }) Emulators.nameOf(id) else "" },
                                     style = MaterialTheme.typography.bodySmall, color = Px.Dim,
                                 )
                             }
@@ -191,7 +191,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     saves.forEachIndexed { index, _ ->
                                         // Kept by the same emulator: told apart by when each was last played.
                                         val played = runCatching { engine.ledger.record(saves[index].status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull()?.let { short(it) }?.takeIf { it.isNotEmpty() }
-                                        val emulator = Emulators.known.firstOrNull { it.id == owners[index] }?.name
+                                        val emulator = Emulators.nameOf(owners[index])
                                         val name = if (owners.distinct().size == saves.size && emulator != null) emulator else listOfNotNull(emulator ?: "Save", played ?: "${index + 1}").joinToString(" · ")
                                         PixelButton(name, { which = index }, primary = false, icon = if (index == which) PxIcon.Check else null)
                                     }
@@ -226,7 +226,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                               PixelSwitch(syncing, { on ->
                                                 // One press at a time: a second press while the first is still being carried out is ignored.
                                                 if (syncing == !off) { syncing = on; scope.background { engine.choose(status, if (on) Choice.RESUME else Choice.OFF) } }
-                                            }, onLabel = "SYNC", offLabel = "OFF")
+                                            }, onLabel = "ON", offLabel = "OFF")
                                             }
                                         }
                                     }

@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.FileTree
 import io.github.anakin06labs.pixelrelay.core.GameIds
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
+import io.github.anakin06labs.pixelrelay.core.JoinedTree
 import io.github.anakin06labs.pixelrelay.core.MappedTree
 import io.github.anakin06labs.pixelrelay.core.SwitchSaves
 import io.github.anakin06labs.pixelrelay.core.PspDisc
@@ -44,7 +45,7 @@ class SaveSource(
 ) {
     /** Every app this emulator may be installed as: itself and its forks, which keep saves the same way. */
     val packages: Set<String> get() = Emulators.known.firstOrNull { it.id == emulator }?.packages.orEmpty().toSet()
-    val name: String get() = Emulators.known.firstOrNull { it.id == emulator }?.name ?: emulator
+    val name: String get() = Emulators.nameOf(emulator)
 }
 
 object SaveSources {
@@ -64,6 +65,14 @@ object SaveSources {
         val saves = engine.savesRoot ?: return null
         return below.map { File(saves, it) }.firstOrNull { it.isDirectory }
             ?: File(saves, below.first()).takeIf { engine.library.owner(system) == Engine.RETROARCH }
+    }
+
+    private val kept = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Pair<String, String>>>()
+
+    /** Something read from an emulator's own settings, kept for a minute so a screen that looks often does not read it each time. */
+    private fun remembered(key: String, read: () -> Pair<String, String>): Pair<String, String> {
+        kept[key]?.takeIf { System.currentTimeMillis() - it.first < 60_000 }?.let { return it.second }
+        return read().also { kept[key] = System.currentTimeMillis() to it }
     }
 
     val all: List<SaveSource> = listOf(
@@ -102,14 +111,45 @@ object SaveSources {
             "eden", "eden", setOf("switch"), SaveRules.EXTENSION, SwitchSaves::keyOf,
             gameKey = { game -> file(game)?.let(GameIds::switch) }, protected = true,
         ) { engine ->
-            engine.protectedTree("dev.eden.eden_emulator", "files", listOf(SwitchSaves.ROOT, SwitchSaves.PROFILES))?.let { inner ->
-                // The profile is read once for each pass: from the emulator's own list, else from where its saves already are.
-                val profile by lazy {
-                    runCatching { SwitchSaves.profileOf(inner.read(SwitchSaves.PROFILES)) }.getOrNull() ?: SwitchSaves.profileIn(inner.files().keys)
+            engine.protectedTree("dev.eden.eden_emulator", "files", listOf("."))?.let { home ->
+                // Where the saves are is the emulator's to say: its settings file names the NAND folder, and
+                // the saves folder when the user moved that somewhere else. Reading it means reaching into
+                // the emulator's folder, so it is only done when the saves themselves are asked for.
+                DeferredTree({ (kept["eden:" + home.path]?.second?.second ?: (home.path + "/nand")) + "/" + SwitchSaves.ROOT }) {
+                    val (nand, saves) = remembered("eden:" + home.path) {
+                        val settings = runCatching { home.read(SwitchSaves.SETTINGS).decodeToString() }.getOrDefault("")
+                        val nand = SwitchSaves.setting(settings, "nand_directory") ?: (home.path + "/nand")
+                        nand to (SwitchSaves.movedTo(settings) ?: nand)
+                    }
+                    val inner = engine.treeAt(saves + "/" + SwitchSaves.ROOT) ?: return@DeferredTree null
+                    // The profile comes from the emulator's own list, else from where its saves already are.
+                    val profile by lazy {
+                        runCatching { SwitchSaves.profileOf(engine.treeAt(nand)!!.read(SwitchSaves.PROFILES)) }.getOrNull() ?: SwitchSaves.profileIn(inner.files().keys)
+                    }
+                    MappedTree(inner, { SwitchSaves.shared(it, profile) }, { SwitchSaves.local(it, profile) })
                 }
-                MappedTree(inner, { SwitchSaves.shared(it, profile) }, { SwitchSaves.local(it, profile) })
             }
         },
+        // melonDS: one `.sav` named after the game, beside the game or in melonDS's own folder.
+        SaveSource(
+            "melonds", "melonds", setOf("nds"), SaveRules.EXTENSION, SaveRules::melonDs,
+            gameKey = { game -> file(game)?.nameWithoutExtension }, protected = false,
+        ) { engine ->
+            val places = linkedMapOf<String, SaveTree>()
+            folder(engine, "melonds", beside(engine, "nds"))?.let { places["roms"] = FileTree(it) }
+            engine.protectedTree("me.magnum.melonds", "files/saves", listOf("."))?.let { places["app"] = it }
+            if (places.isEmpty()) null else JoinedTree(places)
+        },
+        // Flycast: a memory card of its own for each game, named by the game's code, in Flycast's own folder.
+        SaveSource(
+            "flycast", "flycast", setOf("dc"), SaveRules.EXTENSION, SaveRules::flycast,
+            gameKey = { game -> file(game)?.let(GameIds::dreamcast) }, protected = true,
+        ) { engine -> engine.protectedTree("com.flycast.emulator", "files/data", listOf(".")) },
+        // Gopher64: save files that end with the game's fingerprint, in Gopher64's own folder.
+        SaveSource(
+            "gopher64", "gopher64", setOf("n64"), SaveRules.EXTENSION, SaveRules::gopher64,
+            gameKey = { game -> file(game)?.let(GameIds::n64) }, protected = true,
+        ) { engine -> engine.protectedTree("io.github.gopher64.gopher64", "files/data/saves", listOf(".")) },
         // RetroArch's PPSSPP core is PPSSPP itself: it keeps PPSSPP's own folders, inside RetroArch's saves folder.
         SaveSource(
             "ppsspp-core", Engine.RETROARCH, setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
@@ -129,4 +169,19 @@ object SaveSources {
 
     /** The emulator a save's line belongs to. */
     fun emulatorOf(sourceId: String?): String? = of(sourceId)?.emulator
+}
+
+/**
+ * A tree whose place has to be looked up first, in a way that must not be done while drawing a screen.
+ * It is found when its files are first asked for, and found afresh each time they are listed, so a
+ * folder the user moves is followed. Until then it shows the place it was last found.
+ */
+class DeferredTree(private val lastKnown: () -> String, private val find: () -> SaveTree?) : SaveTree {
+    @Volatile private var found: SaveTree? = null
+    override val path: String get() = found?.path ?: lastKnown()
+    private fun tree(): SaveTree = find()?.also { found = it } ?: error("the emulator's folder cannot be reached right now")
+    override fun files(): Map<String, Long> = tree().files()
+    override fun read(path: String): ByteArray = (found ?: tree()).read(path)
+    override fun write(path: String, data: ByteArray) = (found ?: tree()).write(path, data)
+    override fun delete(path: String) = (found ?: tree()).delete(path)
 }

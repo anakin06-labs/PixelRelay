@@ -107,7 +107,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         else SettingLine(PxIcon.Server, "RomM", store.serverUrl.orEmpty(), if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
 
         Section("Emulators")
-        SettingLine(PxIcon.Pad, "Emulators", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.emulator.name }, null, "Change") { open("emulators") }
+        SettingLine(PxIcon.Pad, "Emulators", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.label }, null, "Change") { open("emulators") }
         SettingLine(PxIcon.Folder, "Games", engine.library.romsRoots.joinToString("\n") { it.path }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
         if (hasCardEmulator) {
             if (paired) SettingLine(PxIcon.Key, "Unlock", "", null, "Manage") { open("pairing") }

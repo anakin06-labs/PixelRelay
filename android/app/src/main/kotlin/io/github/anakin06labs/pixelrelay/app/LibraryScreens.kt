@@ -466,7 +466,7 @@ private fun EmulatorCard(engine: Engine, found: InstalledEmulator, mine: List<Ga
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             found.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(20.dp)) }
-            Text(found.emulator.name.uppercase(), style = MaterialTheme.typography.labelLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(found.label.uppercase(), style = MaterialTheme.typography.labelLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${mine.size} played", style = MaterialTheme.typography.bodyMedium, color = Px.Dim, modifier = Modifier.weight(1f))
@@ -718,7 +718,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
             found?.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-            Text((found?.emulator?.name ?: id).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text((found?.label ?: Emulators.nameOf(id)).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (snapshot.running && !paused) Mascot(Mood.WORKING, 26.dp)
             IconButton(PxIcon.Folder, { open("link|$id") }, dot = link != Link.READY)
             if (link == Link.READY && !snapshot.localOnly) PixelSwitch(!paused, { on ->
@@ -726,7 +726,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 store.setPaused(id, !on)
                 engine.activity.add(if (on) "${found?.label} sync resumed." else "${found?.label} sync paused.")
                 scope.background { engine.sync() }
-            }, onLabel = "SYNC", offLabel = "PAUSED")
+            }, onLabel = "ON", offLabel = "PAUSED")
         }
         if (found != null && link != Link.READY) {
             LinkCard(engine, found, open)
@@ -905,7 +905,7 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
             val tree by produceState<io.github.anakin06labs.pixelrelay.core.SaveTree?>(null, tick / 4, unlocked) { value = withContext(Dispatchers.IO) { engine.treeOf(source) } }
             val count = snapshot.statuses.count { it.source == source.id && it.path != null }
             when {
-                engine.stopped(source) -> LinkLine(false, "Saves", "", "${found.emulator.name} keeps its saves differently since its last update. They are left alone until PixelRelay is updated.", null, null)
+                engine.stopped(source) -> LinkLine(false, "Saves", "", "${found.label} keeps its saves differently since its last update. They are left alone until PixelRelay is updated.", null, null)
                 source.protected && !unlocked -> LinkLine(false, "Saves", "", "", null, "Unlock", primary = true) { open("pairing") }
                 tree != null -> LinkLine(true, "Saves", count.toString(), tree!!.path, if (source.protected) "Read" else if (store.text("src:$id") != null) "Picked" else "Found", if (source.protected) null else "Change") { picker.launch(null) }
                 source.protected -> LinkLine(false, "Saves", "0", "", null, "Open", primary = true) { Emulators.open(context, found.packageName) }
@@ -927,7 +927,7 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
 fun LinkScreen(engine: Engine, id: String, open: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val found = remember { Emulators.installed(context).firstOrNull { it.emulator.id == id } }
-    Page(found?.emulator?.name ?: id, back) {
+    Page(found?.label ?: Emulators.nameOf(id), back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (found != null) LinkCard(engine, found, open)
             // Saves whose game is nowhere, on this device or on RomM. They are not games, so they are listed
@@ -1022,7 +1022,7 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
     val context = LocalContext.current
     val installed = remember { Emulators.installed(context) }
     val bySystem = remember(side) { side.groupBy { it.system } }
-    val names = remember { Emulators.known.associate { it.id to it.name } }
+    val names = remember { Emulators.known.associate { it.id to Emulators.nameOf(it.id) } }
     // Every system there is on the side being looked at, so nothing seems to have gone missing:
     // Send lists every system with games on this device; Get, every system RomM has.
     val everySystem = remember(entries, sending, needed) {

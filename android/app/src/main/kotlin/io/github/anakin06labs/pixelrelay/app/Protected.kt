@@ -328,16 +328,27 @@ class ProtectedTree(private val context: Context, private val root: String, priv
 
     override fun write(path: String, data: ByteArray) = device { adb ->
         val target = "$root/$path"
-        val staged = "$target.pixelrelay-new"
         val local = File(context.cacheDir, "tree-write.tmp")
         try {
             local.writeBytes(data)
-            adb.shell("mkdir -p ${ProtectedAccess.quoted(target.substringBeforeLast('/'))}")
-            adb.push(local, staged)
-            // The copy on the device is checked before it takes the save's place.
-            val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
-            if (size != data.size.toLong()) { adb.shell("rm -f ${ProtectedAccess.quoted(staged)}"); error("the copy of the save on the device did not match") }
-            check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(target)}").exitCode == 0) { "the save could not be put in place" }
+            // The copy is made beside the save and swapped in one step, so a save is never half written.
+            val beside = runCatching {
+                val staged = "$target.pixelrelay-new"
+                adb.shell("mkdir -p ${ProtectedAccess.quoted(target.substringBeforeLast('/'))}")
+                adb.push(local, staged)
+                val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
+                if (size != data.size.toLong()) { adb.shell("rm -f ${ProtectedAccess.quoted(staged)}"); error("the copy of the save on the device did not match") }
+                check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(target)}").exitCode == 0) { "the save could not be put in place" }
+            }
+            if (beside.isFailure) {
+                // Some emulators let nothing new be made in their folder. A save that is already there can
+                // still be written into: the copy is made elsewhere, checked, then poured into the save's own file.
+                val staged = "/data/local/tmp/pixelrelay-write.new"
+                adb.push(local, staged)
+                val poured = adb.shell("[ -f ${ProtectedAccess.quoted(target)} ] && cat ${ProtectedAccess.quoted(staged)} > ${ProtectedAccess.quoted(target)}; echo \$?; rm -f ${ProtectedAccess.quoted(staged)}").output.trim().lines().firstOrNull()
+                val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(target)}").output.trim().toLongOrNull()
+                if (poured != "0" || size != data.size.toLong()) error("the emulator does not let a new save be made in its folder. Start the game once in the emulator, so it makes the save itself, then try again")
+            }
             ProtectedAccess.handBack(adb, target)
         } finally { local.delete() }
         Unit

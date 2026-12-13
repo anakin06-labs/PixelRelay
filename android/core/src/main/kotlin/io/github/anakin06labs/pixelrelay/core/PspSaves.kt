@@ -175,7 +175,7 @@ class FileTree(private val root: File) : SaveTree {
  * those names would land where no other device looks. [shared] gives a file the name every device agrees
  * on, or null for a file that is nobody's; [local] gives back where that name lives on this device.
  */
-class MappedTree(private val inner: SaveTree, private val shared: (String) -> String?, private val local: (String) -> String?) : SaveTree {
+class MappedTree(val inner: SaveTree, private val shared: (String) -> String?, private val local: (String) -> String?) : SaveTree {
     override val path: String get() = inner.path
     override fun files(): Map<String, Long> = inner.files().mapNotNull { (name, time) -> shared(name)?.let { it to time } }.toMap()
     private fun here(path: String) = local(path) ?: error("this device has nowhere to keep that save yet. Open the emulator once")
@@ -185,16 +185,49 @@ class MappedTree(private val inner: SaveTree, private val shared: (String) -> St
 }
 
 /**
+ * Several places as one tree, for an emulator that may keep a game's save in more than one: each place
+ * has a short name of its own, and a file's path starts with it. The names are the same on every
+ * device, so a save lands in the matching place wherever that is on the device it arrives at.
+ */
+class JoinedTree(private val places: Map<String, SaveTree>) : SaveTree {
+    override val path: String get() = places.values.first().path
+    override fun files(): Map<String, Long> = places.flatMap { (name, tree) -> tree.files().map { "$name/${it.key}" to it.value } }.toMap()
+    private fun <T> at(path: String, work: (SaveTree, String) -> T): T =
+        work(places[path.substringBefore('/')] ?: error("this device has nowhere to keep that save yet"), path.substringAfter('/'))
+    override fun read(path: String): ByteArray = at(path) { tree, rest -> tree.read(rest) }
+    override fun write(path: String, data: ByteArray) = at(path) { tree, rest -> tree.write(rest, data) }
+    override fun delete(path: String) = at(path) { tree, rest -> tree.delete(rest) }
+}
+
+/**
  * Switch emulators of the yuzu family (Eden and its kin). A game's save is the folder
- * `nand/user/save/0000000000000000/<profile>/<title>`, where the profile's 32 characters are made up on
- * each device. Saves a game keeps for the whole console sit under a profile of all zeros. Shared names
- * are `<title>/user/...` and `<title>/device/...`, so a save lands in this device's own profile.
+ * `<profile>/<title>` below [ROOT], where the profile's 32 characters are made up on each device. Saves
+ * a game keeps for the whole console sit under a profile of all zeros. Shared names are
+ * `<title>/user/...` and `<title>/device/...`, so a save lands in this device's own profile.
+ *
+ * [ROOT] sits in the emulator's "NAND" folder, or in the saves folder the user moved it to in the
+ * emulator's own settings: both are written, as plain paths, in the emulator's settings file.
  */
 object SwitchSaves {
-    const val ROOT = "nand/user/save/0000000000000000"
-    const val PROFILES = "nand/system/save/8000000000000010/su/avators/profiles.dat"
+    /** Where saves are, below the NAND folder or the user's own saves folder. Paths in a tree are below this. */
+    const val ROOT = "user/save/0000000000000000"
+    /** The list of profiles, below the NAND folder. */
+    const val PROFILES = "system/save/8000000000000010/su/avators/profiles.dat"
+    const val SETTINGS = "config/config.ini"
     private const val NOBODY = "00000000000000000000000000000000"
-    private val SAVE = Regex("^$ROOT/([0-9A-Fa-f]{32})/([0-9A-Fa-f]{16})/(.+)$")
+    private val SAVE = Regex("^([0-9A-Fa-f]{32})/([0-9A-Fa-f]{16})/(.+)$")
+
+    /**
+     * The folder saves are below, from the emulator's settings file, or null when nothing was moved.
+     * Eden names it `save_directory`; Citron names it `global_custom_save_path`, with a switch beside it.
+     */
+    fun movedTo(settings: String): String? = setting(settings, "save_directory")
+        ?: setting(settings, "global_custom_save_path")?.takeIf { settings.lineSequence().any { line -> line.trim().removePrefix("Paths\\") == "global_custom_save_path_enabled=true" } }
+
+    /** A folder the user set in the emulator's settings file, or null when it is left as it came. */
+    fun setting(settings: String, name: String): String? = settings.lineSequence()
+        .map { it.trim() }.firstOrNull { it.startsWith("$name=") || it.startsWith("Paths\\$name=") }
+        ?.substringAfter('=')?.trim()?.removeSurrounding("\"")?.trimEnd('/')?.takeIf { it.startsWith("/") }
     private val SHARED = Regex("^([0-9A-F]{16})/(user|device)/(.+)$")
 
     /** The profile saves are filed under: the first one in the emulator's own list of profiles. */
@@ -223,7 +256,7 @@ object SwitchSaves {
 
     fun local(path: String, profile: String?): String? {
         val (title, kind, rest) = SHARED.find(path)?.destructured ?: return null
-        return if (kind == "device") "$ROOT/$NOBODY/$title/$rest" else profile?.let { "$ROOT/$it/$title/$rest" }
+        return if (kind == "device") "$NOBODY/$title/$rest" else profile?.let { "$it/$title/$rest" }
     }
 
     /** Which game a shared name belongs to: its title's sixteen characters. */
@@ -341,6 +374,22 @@ object SaveRules {
     fun dolphin(path: String): String? = GCI.find(path)?.groupValues?.get(1)?.uppercase()
         ?: WII.find(path)?.groupValues?.get(1)?.let { hex -> runCatching { hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("") }.getOrNull() }?.uppercase()
 
+    private val VMU = Regex("^([^/]+)_vmu_save_A1\\.bin$")
+    private val N64 = Regex("^[^/]*-([0-9A-Fa-f]{64})\\.(?:eep|sra|fla|mpk|romsave)$")
+
+    /**
+     * melonDS: a game's save is one file named after the game file, ending `.sav`. It sits beside the
+     * game, or in melonDS's own folder when the game was started from a front end melonDS had not
+     * listed it for. Both places are looked at, each under a short name: the game is the file's own name.
+     */
+    fun melonDs(path: String): String? = path.substringAfter('/', "").takeIf { it.endsWith(".sav", ignoreCase = true) }?.substringAfterLast('/')?.dropLast(4)?.takeIf { it.isNotEmpty() }
+
+    /** Flycast: each game has its own memory card for the first slot, named by the game's code. Shared cards are left alone. */
+    fun flycast(path: String): String? = VMU.find(path)?.groupValues?.get(1)
+
+    /** Gopher64: a game's saves are files that end with the game file's own fingerprint. */
+    fun gopher64(path: String): String? = N64.find(path)?.groupValues?.get(1)?.uppercase()
+
     /** An emulator that keeps one save file per game, named after the game: the file's name is the game. */
     fun byName(path: String): String? = path.takeIf { '/' !in it && SaveScanner.SAVE_EXTENSIONS.any { end -> it.endsWith(end, ignoreCase = true) } }?.substringBeforeLast('.')
 
@@ -391,6 +440,51 @@ object GameIds {
         // A game's own number ends in 000; its update's in 800; its add-ons' sit just above.
         return if (found.endsWith("000")) found else found.take(13) + "000"
     }
+
+    /**
+     * A Dreamcast game's code, as Flycast names its memory card by: read from the disc's own first
+     * sector, wherever in the file that is. A `.gdi` is a list of track files, and the code is in one of
+     * those. A compressed image cannot be read this way.
+     */
+    fun dreamcast(file: File): String? = runCatching {
+        val sources = if (file.extension.equals("gdi", ignoreCase = true))
+            file.readLines().drop(1).mapNotNull { line -> Regex("\"([^\"]+)\"|(\\S+\\.(?:bin|iso|raw))", RegexOption.IGNORE_CASE).find(line)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } } }.map { File(file.parentFile, it) }
+        else listOf(file)
+        val mark = "SEGA SEGAKATANA ".toByteArray(Charsets.US_ASCII)
+        for (source in sources) {
+            if (!source.isFile) continue
+            source.inputStream().buffered(1 shl 16).use { stream ->
+                val block = ByteArray(1 shl 20); var carried = 0; var read = 0L
+                while (read < 1_600_000_000L) {
+                    val got = stream.read(block, carried, block.size - carried); if (got <= 0) break
+                    val size = carried + got
+                    var at = 0
+                    while (at + 0x4A <= size) {
+                        if (block[at] == mark[0] && mark.indices.all { block[at + it] == mark[it] }) {
+                            val code = String(block, at + 0x40, 10, Charsets.US_ASCII).substringBefore('\u0000').trim()
+                            if (code.isNotEmpty() && code.all { it.code in 33..126 }) return code.map { if (it in " /\\:*?|<>\"") '_' else it }.joinToString("")
+                        }
+                        at++
+                    }
+                    carried = minOf(size, 0x4A); block.copyInto(block, 0, size - carried, size); read += got
+                }
+            }
+        }
+        null
+    }.getOrNull()
+
+    /** An N64 game's fingerprint, as Gopher64 names its saves by: the SHA-256 of the game in its natural byte order. */
+    fun n64(file: File): String? = runCatching {
+        if (file.length() !in 4096..(128L shl 20)) return null
+        val data = file.readBytes()
+        when ((data[0].toInt() and 255 shl 24) or (data[1].toInt() and 255 shl 16) or (data[2].toInt() and 255 shl 8) or (data[3].toInt() and 255)) {
+            0x80371240.toInt() -> Unit
+            0x37804012 -> for (i in 0 until data.size - 1 step 2) { val t = data[i]; data[i] = data[i + 1]; data[i + 1] = t }
+            0x40123780 -> for (i in 0 until data.size - 3 step 4) { val a = data[i]; val b = data[i + 1]; data[i] = data[i + 3]; data[i + 1] = data[i + 2]; data[i + 2] = b; data[i + 3] = a }
+            else -> return null
+        }
+        java.security.MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02X".format(it) }
+    }.getOrNull()
 
     /** A GameCube or Wii game's four-character code: from a plain disc image, or from Dolphin's compressed ones. */
     fun dolphin(file: File): String? = runCatching {

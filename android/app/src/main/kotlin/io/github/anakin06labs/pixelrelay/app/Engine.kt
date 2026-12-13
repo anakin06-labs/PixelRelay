@@ -661,6 +661,14 @@ class Engine private constructor(private val context: Context) {
         return ProtectedTree(context, "/storage/emulated/0/Android/data/$installed/$below", folders)
     }
 
+    /**
+     * A folder as a save tree, wherever it is: inside an app's hidden data it is reached through the unlock,
+     * anywhere else it is an ordinary folder.
+     */
+    fun treeAt(path: String): io.github.anakin06labs.pixelrelay.core.SaveTree? =
+        if ("/Android/data/" in path) { if (ProtectedAccess.paired(context)) ProtectedTree(context, path, listOf(".")) else null }
+        else io.github.anakin06labs.pixelrelay.core.FileTree(File(path))
+
     /** Where an emulator's saves are, for showing. Null when they cannot be found. */
     fun treeOf(source: SaveSource): io.github.anakin06labs.pixelrelay.core.SaveTree? = runCatching { source.tree(this) }.getOrNull()
 
@@ -1000,7 +1008,8 @@ class Engine private constructor(private val context: Context) {
 
         fun onCard(platform: String?): Boolean = platform in CARD_PLATFORMS
         val RETROARCH_PACKAGES = setOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
-        val CARD_PACKAGES = setOf("com.armsx2", "xyz.aethersx2.android")
+        /** Every app a PS2 emulator this app looks after may be installed as. */
+        val CARD_PACKAGES: Set<String> get() = Emulators.known.filter { it.id in CARD_EMULATORS }.flatMap { it.packages }.toSet()
 
         @Volatile private var instance: Engine? = null
 

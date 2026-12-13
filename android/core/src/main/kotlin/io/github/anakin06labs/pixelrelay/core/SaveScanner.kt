@@ -55,7 +55,7 @@ object SaveScanner {
      * File endings a game's own save can have, the usual one first. Each is one file named after its
      * game. Files that only accompany a save (a clock beside it, for one) are not in the list.
      */
-    val SAVE_EXTENSIONS = listOf(".srm", ".sav", ".dsv", ".mcr", ".mcd", ".eep", ".sra", ".fla", ".mpk", ".brm", ".bkr", PspStaging.EXTENSION)
+    val SAVE_EXTENSIONS = listOf(".srm", ".sav", ".dsv", ".mcr", ".mcd", ".eep", ".sra", ".fla", ".mpk", ".brm", ".bkr", PspStaging.EXTENSION, SaveRules.EXTENSION)
     private const val MAX_DEPTH = 3
 
     /** The ending of a save's file name when it is one this app knows, else the usual one. */

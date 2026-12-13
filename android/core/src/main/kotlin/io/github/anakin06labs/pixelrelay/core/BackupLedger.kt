@@ -234,6 +234,14 @@ class BackupLedger(
 
     /** Changes a save's record and writes the ledger. Creates the record when there is none. */
     @Synchronized
+    /** Drops everything recorded about one save, and the versions kept of it. For a record that was filed wrongly. */
+    fun remove(key: String) {
+        if (state.saves.remove(key) == null) return
+        runCatching { historyFolder(key).deleteRecursively() }
+        persist()
+    }
+
+    @Synchronized
     fun edit(key: String, change: (SaveRecord) -> Unit) {
         change(state.saves.getOrPut(key) { SaveRecord() })
         persist()

@@ -9,6 +9,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- One way to look after any emulator outside RetroArch. An emulator is added
+  by describing it: where its saves are, which game each save file belongs to,
+  and how a game file says which game it is. Each game's save files are packed
+  into one bundle, and the ordinary save sync, with its versions, clashes and
+  restores, works on the bundles. PPSSPP now runs on this, and three more were
+  added through it: Azahar (3DS), PokeDaisy (a front end for Pokémon games of
+  any system) and Dolphin (GameCube and Wii).
+- Saves in a folder Android hides are read and written through the same unlock
+  the PS2 emulators use, for any emulator that keeps them there.
+- Each emulator's saves are recorded apart from every other's, on the device
+  and on RomM. The same game played in two emulators has two saves, and
+  neither emulator's pass sees or touches the other's.
 - RetroArch's save states are synced. Each slot of each game is its own item:
   a change on one device goes to the others, and when two devices changed the
   same slot the newer one wins, without asking. What a fetch replaces on the

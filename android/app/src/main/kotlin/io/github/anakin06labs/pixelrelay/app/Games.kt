@@ -336,7 +336,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                     if (why == null) when {
                                                         // A copy on this device is used when there is one: it needs no server.
                                                         local != null && !onCard && snapshot.localOnly -> engine.decideAlone { runner, root -> runner.restoreVersion(status.key, local, root) }
-                                                        local != null && !onCard -> engine.decide(status.platform) { runner, root -> runner.restoreVersion(status.key, local, root) }
+                                                        local != null && !onCard -> engine.decide(status.source) { runner, root -> runner.restoreVersion(status.key, local, root) }
                                                         row.server != null -> why = engine.restoreServerVersion(status, row.server)
                                                     }
                                                     // Long enough to be seen: the work itself often takes under a second.

@@ -293,6 +293,51 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
 }
 
 /**
+ * A folder inside an emulator's protected data, as a tree of save files, reached through [ProtectedAccess].
+ * Only the folders named in [below] are looked at; nothing else in the emulator's data is read or touched.
+ */
+class ProtectedTree(private val context: Context, private val root: String, private val below: List<String>) : io.github.anakin06labs.pixelrelay.core.SaveTree {
+    override val path: String get() = root
+
+    private fun <T> device(work: (Kadb) -> T): T = ProtectedAccess.withDevice(context, work) ?: error("the emulator's folder cannot be reached right now")
+
+    override fun files(): Map<String, Long> = device { adb ->
+        val listing = adb.shell(
+            "cd ${ProtectedAccess.quoted(root)} 2>/dev/null && for d in " + below.joinToString(" ") { ProtectedAccess.quoted(it) } +
+                "; do [ -d \"\$d\" ] && find \"\$d\" -type f -exec stat -c '%Y|%n' {} +; done 2>/dev/null",
+        ).output
+        listing.lines().mapNotNull { line ->
+            val at = line.indexOf('|').takeIf { it > 0 } ?: return@mapNotNull null
+            val name = line.substring(at + 1).removePrefix("./")
+            name.takeIf { it.isNotBlank() }?.let { it to (line.substring(0, at).toLongOrNull() ?: 0) * 1000 }
+        }.toMap()
+    }
+
+    override fun read(path: String): ByteArray = device { adb ->
+        val copy = File(context.cacheDir, "tree-read.tmp")
+        try { adb.pull(copy, "$root/$path"); copy.readBytes() } finally { copy.delete() }
+    }
+
+    override fun write(path: String, data: ByteArray) = device { adb ->
+        val target = "$root/$path"
+        val staged = "$target.pixelrelay-new"
+        val local = File(context.cacheDir, "tree-write.tmp")
+        try {
+            local.writeBytes(data)
+            adb.shell("mkdir -p ${ProtectedAccess.quoted(target.substringBeforeLast('/'))}")
+            adb.push(local, staged)
+            // The copy on the device is checked before it takes the save's place.
+            val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
+            if (size != data.size.toLong()) { adb.shell("rm -f ${ProtectedAccess.quoted(staged)}"); error("the copy of the save on the device did not match") }
+            check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(target)}").exitCode == 0) { "the save could not be put in place" }
+        } finally { local.delete() }
+        Unit
+    }
+
+    override fun delete(path: String) { device { adb -> adb.shell("rm -f ${ProtectedAccess.quoted("$root/$path")}") } }
+}
+
+/**
  * Walks the one-time pairing through from a notification, because Android's pairing code is only
  * valid while its dialog stays on screen, and the user cannot be in two apps at once. The service
  * waits for the dialog to open, then asks for the code in a notification reply.

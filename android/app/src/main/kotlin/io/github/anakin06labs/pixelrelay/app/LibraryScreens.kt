@@ -114,8 +114,12 @@ fun Engine.linkOf(context: Context, found: InstalledEmulator): Link {
             !store.flag("cardSeen:$id") -> Link.FIRST_RUN
             else -> Link.READY
         }
-        // PPSSPP's saves are folders in ordinary storage: linked once they are found. They sync through RomM only.
-        id == Engine.PPSSPP -> if (pspSavedata() == null) Link.FIRST_RUN else if (!store.paired) Link.NEEDS_ROMM else Link.READY
+        // Any other described emulator: linked once its saves are found. One whose saves sit in a hidden folder
+        // needs the unlock first. They sync through RomM only.
+        SaveSources.of(id) != null -> SaveSources.of(id)!!.let { source ->
+            if (source.protected && !ProtectedAccess.paired(context)) Link.UNLOCK
+            else if (treeOf(source) == null) Link.FIRST_RUN else if (!store.paired) Link.NEEDS_ROMM else Link.READY
+        }
         else -> Link.NOT_YET
     }
 }
@@ -884,19 +888,24 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
             LinkLine(false, "States", "Soon", "", null, null)
             if (unlocked) LinkLine(true, "Unlock", "", "", null, "Manage") { open("pairing") }
-        } else if (id == Engine.PPSSPP) {
-            // PPSSPP keeps each game's save as folders named after the game's code, in one place.
-            val pspPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                uri?.let(Emulators::pathOf)?.takeIf { File(it).isDirectory }?.let { store.setText("psp:savedata", it); tick++ }
+        } else if (SaveSources.of(id) != null) {
+            // Any described emulator: where its saves are, and how many games have one.
+            val source = SaveSources.of(id)!!
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let(Emulators::pathOf)?.takeIf { File(it).isDirectory }?.let { store.setText("src:$id", it); tick++ }
             }
-            val savedata = remember(tick) { engine.pspSavedata() }
-            val count = remember(savedata, tick) { savedata?.listFiles().orEmpty().filter { it.isDirectory && it.name.length >= 9 }.map { it.name.take(9) }.distinct().size }
-            if (savedata != null) LinkLine(true, "Saves", count.toString(), savedata.path, if (store.text("psp:savedata") == savedata.path) "Picked" else "Found", "Change") { pspPicker.launch(null) }
-            else LinkLine(false, "Saves", "0", "", null, "Pick", primary = true) { pspPicker.launch(null) }
+            val tree by produceState<io.github.anakin06labs.pixelrelay.core.SaveTree?>(null, tick / 4, unlocked) { value = withContext(Dispatchers.IO) { engine.treeOf(source) } }
+            val count = snapshot.statuses.count { it.source == id && it.path != null }
+            when {
+                source.protected && !unlocked -> LinkLine(false, "Saves", "", "", null, "Unlock", primary = true) { open("pairing") }
+                tree != null -> LinkLine(true, "Saves", count.toString(), tree!!.path, if (source.protected) "Read" else if (store.text("src:$id") != null) "Picked" else "Found", if (source.protected) null else "Change") { picker.launch(null) }
+                source.protected -> LinkLine(false, "Saves", "0", "", null, "Open", primary = true) { Emulators.open(context, found.packageName) }
+                else -> LinkLine(false, "Saves", "0", "", null, "Pick", primary = true) { picker.launch(null) }
+            }
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
             if (snapshot.localOnly) LinkLine(false, "RomM", "", "", null, "RomM", primary = true) { open("server") }
             LinkLine(false, "States", "Soon", "", null, null)
-            if (savedata == null) PixelButton("Open", { Emulators.open(context, found.packageName) }, primary = false, icon = PxIcon.Right, iconAfter = true)
+            if (source.protected && unlocked) LinkLine(true, "Unlock", "", "", null, "Manage") { open("pairing") }
         } else {
             LinkLine(false, "Saves", "Soon", "", null, null)
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }

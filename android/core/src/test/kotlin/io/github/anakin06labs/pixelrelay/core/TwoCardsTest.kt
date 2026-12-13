@@ -248,3 +248,35 @@ class ArrivingSavesTest {
         assertTrue(java.io.File(root, "Here Game.srm").isFile)
     }
 }
+
+/** The same game saved by two emulators on one device. */
+class TwoEmulatorsTest {
+    @Test
+    fun `each emulator's pass sees only its own records, and neither calls the other's save gone`() {
+        val rom = RemoteRom(5, "gba", "Shared Game")
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+        val sent = mutableListOf<String>()
+        fun server(line: String) = object : SaveServer {
+            val held = mutableMapOf<Long, RemoteSave>()
+            override fun currentSaves() = held.toMap()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult {
+                sent += "$line:$fileName"
+                held[rom.id] = RemoteSave(held.size + 1L, rom.id, RommClient.md5(data), "t", fileName, data.size.toLong(), "me")
+                return UploadResult.Stored(held.getValue(rom.id).id)
+            }
+            override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
+            override fun deleteAll(romId: Long) {}
+        }
+        val retroArch = Files.createTempDirectory("saves").toFile().also { java.io.File(it, "mGBA/Shared Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(200) { 1 }) } }
+        val other = Files.createTempDirectory("staging").toFile().also { java.io.File(it, "Shared Game.prsave").writeBytes(ByteArray(300) { 2 }) }
+        val first = server("retroarch"); val second = server("other")
+        fun passes() = SyncRunner(ledger, listOf(rom), first).run(retroArch) + SyncRunner(ledger, listOf(rom), second, emptyLayout = SaveLayout.FLAT, keyPrefix = "other:").run(other)
+        assertEquals(listOf(GameState.SENT, GameState.SENT), passes().map { it.state })
+        assertEquals(listOf("rom:5", "other:5"), passes().map { it.key })
+        assertEquals(listOf(GameState.IN_SYNC, GameState.IN_SYNC), passes().map { it.state })
+        assertEquals(listOf("retroarch:Shared Game.srm", "other:Shared Game.prsave"), sent)
+        // Each keeps its own versions, of its own save only.
+        assertEquals(1, ledger.record("rom:5")!!.versions.size)
+        assertEquals(1, ledger.record("other:5")!!.versions.size)
+    }
+}

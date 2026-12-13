@@ -53,6 +53,8 @@ data class GameStatus(
     val state: GameState,
     /** One plain sentence saying what happened or what is needed. */
     val detail: String,
+    /** The emulator the save is kept by, when that is one outside RetroArch and the memory-card emulators. */
+    val source: String? = null,
 ) {
     val needsUser: Boolean get() = state == GameState.HELD || state == GameState.CONFLICT || state == GameState.GONE
 }
@@ -120,6 +122,12 @@ class SyncRunner(
      * empty and the layout cannot be seen. Null when its settings could not be read.
      */
     private val emptyLayout: SaveLayout? = null,
+    /**
+     * What every record of this runner's saves is filed under, before the game's number. One emulator's
+     * saves are never mixed with another's: the same game played in two emulators has two saves, in two
+     * formats, and each emulator's pass sees and touches only its own records.
+     */
+    private val keyPrefix: String = "rom:",
 ) {
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
@@ -148,7 +156,9 @@ class SyncRunner(
     fun run(savesRoot: File, paused: Boolean = false): List<GameStatus> {
         val scan = SaveScanner.scan(savesRoot)
         if (scan.rootMissing) throw SavesFolderUnavailable("the saves folder cannot be found: ${savesRoot.path}")
-        if (scan.saves.isEmpty() && ledger.hasRecords()) {
+        // "It held saves before" is judged by this runner's own records: another emulator's saves say nothing about this folder.
+        val heldBefore = if (keyPrefix == "rom:") ledger.hasRecords() else ledger.records().any { (key, record) -> key.startsWith(keyPrefix) && record.sourcePath != null && !record.leftOff }
+        if (scan.saves.isEmpty() && heldBefore) {
             throw SavesFolderUnavailable("the saves folder has no saves in it any more: ${savesRoot.path}")
         }
         // Null means the server could not be reached; changes are then recorded and sent later.
@@ -207,7 +217,7 @@ class SyncRunner(
                     arriving(rom, save, savesRoot, scan)
                 } catch (error: Exception) {
                     log("${rom.nameNoExtension}: ${error.message ?: error.javaClass.simpleName}")
-                    GameStatus(keyFor(rom), rom.nameNoExtension, rom.platform, null, GameState.FAILED, error.message ?: error.javaClass.simpleName)
+                    GameStatus(keyOf(rom), rom.nameNoExtension, rom.platform, null, GameState.FAILED, error.message ?: error.javaClass.simpleName)
                 }
                 if (arrived != null) statuses += arrived
             }
@@ -246,7 +256,7 @@ class SyncRunner(
     // ---- one game, save present on the device ----
 
     private fun present(rom: RemoteRom, save: LocalSave, remote: Map<Long, RemoteSave>?, paused: Boolean): GameStatus {
-        val key = keyFor(rom)
+        val key = keyOf(rom)
         if (!planning) ledger.adopt(save.relativePath, key)
         fun status(state: GameState, detail: String) = GameStatus(key, rom.nameNoExtension, rom.platform, save.relativePath, state, detail)
 
@@ -354,7 +364,7 @@ class SyncRunner(
     // ---- one game, save on the server but never on this device ----
 
     private fun arriving(rom: RemoteRom, server: RemoteSave, savesRoot: File, scan: ScanResult): GameStatus? {
-        val key = keyFor(rom)
+        val key = keyOf(rom)
         fun status(state: GameState, detail: String, path: String? = null) =
             GameStatus(key, rom.nameNoExtension, rom.platform, path, state, detail)
         // Only when there is exactly one game of this name: with two, a file's owner cannot be told.
@@ -585,7 +595,7 @@ class SyncRunner(
         action()
     } catch (error: Exception) {
         log("${rom.nameNoExtension}: ${error.message ?: error.javaClass.simpleName}")
-        GameStatus(keyFor(rom), rom.nameNoExtension, rom.platform, path, GameState.FAILED, error.message ?: error.javaClass.simpleName)
+        GameStatus(keyOf(rom), rom.nameNoExtension, rom.platform, path, GameState.FAILED, error.message ?: error.javaClass.simpleName)
     }
 
     private fun statusOf(rom: RemoteRom, key: String, record: SaveRecord, state: GameState, detail: String) =
@@ -608,7 +618,9 @@ class SyncRunner(
         return LocalSave(folders.lastOrNull(), file.name.substringBeforeLast('.'), record.sourcePath!!, file, folders)
     }
 
-    private fun romOf(key: String): RemoteRom? = key.removePrefix("rom:").toLongOrNull()?.let(romsById::get)
+    private fun keyOf(rom: RemoteRom): String = keyPrefix + rom.id
+
+    private fun romOf(key: String): RemoteRom? = key.takeIf { it.startsWith(keyPrefix) }?.removePrefix(keyPrefix)?.toLongOrNull()?.let(romsById::get)
 
     /** The server hash the two sides last agreed on; worked out from history for records made before it was kept. */
     private fun baselineMd5(key: String, record: SaveRecord): String? = record.syncedMd5
@@ -616,7 +628,7 @@ class SyncRunner(
 
     private fun followedCopy(rom: RemoteRom, copies: List<LocalSave>): LocalSave? {
         if (copies.size == 1) return copies.single()
-        val known = ledger.sourcePath(keyFor(rom)) ?: copies.firstOrNull { ledger.record(it.relativePath) != null }?.relativePath
+        val known = ledger.sourcePath(keyOf(rom)) ?: copies.firstOrNull { ledger.record(it.relativePath) != null }?.relativePath
         return copies.firstOrNull { it.relativePath == known }
     }
 

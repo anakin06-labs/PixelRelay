@@ -78,6 +78,7 @@ class PspSavesTest {
         stage.pack { code -> if (code == "ULUS10025") "A Game (USA)" else code }
         val bundle = File(staging, "A Game (USA).psp")
         assertTrue(bundle.isFile && File(staging, "UCUS98618.psp").isFile)
+        assertEquals(setOf("ULUS10025", "UCUS98618"), stage.codes())
         assertEquals(setOf("ULUS10025SAVE000/DATA.BIN", "ULUS10025SYS/SYS.BIN"), SaveBundle.unpack(bundle.readBytes()).keys)
         // Nothing changed: nothing is unpacked, and the bundle is not rewritten.
         val stamp = bundle.lastModified()
@@ -94,5 +95,67 @@ class PspSavesTest {
         File(staging, "New Game.psp").writeBytes(SaveBundle.pack(mapOf("NPJH50459DATA/DATA.BIN" to ByteArray(8) { 4 })))
         stage.pack { it }
         assertTrue(File(savedata, "NPJH50459DATA/DATA.BIN").isFile || stage.unpack().contains("New Game.psp"))
+    }
+
+    @Test
+    fun `each emulator's rule says which game a save file belongs to, and leaves other files alone`() {
+        val zeros = "0".repeat(32)
+        assertEquals("0011c500", SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/title/00040000/0011C500/data/00000001/main"))
+        assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/extdata/00000000/000011C5/user/icon"))
+        assertEquals("GZLE", SaveRules.dolphin("GC/USA/Card A/01-GZLE-gczelda.gci"))
+        assertEquals("RMGE", SaveRules.dolphin("Wii/title/00010000/524d4745/data/GameData.bin"))
+        assertNull(SaveRules.dolphin("GC/USA/Card A/readme.txt"))
+        assertNull(SaveRules.dolphin("Wii/title/00010000/524d4745/content/title.tmd"))
+        assertEquals("Pokemon Unbound (v2.1.1.1)", SaveRules.byName("Pokemon Unbound (v2.1.1.1).sav"))
+        assertNull(SaveRules.byName("folder/Other.sav"))
+        // A game file says which game it is.
+        val rom3ds = Files.createTempFile("game", ".3ds").toFile().apply {
+            writeBytes(ByteArray(0x200).also { "NCSD".toByteArray().copyInto(it, 0x100); ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putLong(0x108, 0x000400000011C500L) })
+        }
+        assertEquals("0011c500", GameIds.n3ds(rom3ds))
+        val iso = Files.createTempFile("game", ".iso").toFile().apply { writeBytes(ByteArray(0x100).also { "GZLE01".toByteArray().copyInto(it) }) }
+        assertEquals("GZLE", GameIds.dolphin(iso))
+        val rvz = Files.createTempFile("game", ".rvz").toFile().apply { writeBytes(ByteArray(0x100).also { "RVZ".toByteArray().copyInto(it); it[3] = 1; "GQSE01".toByteArray().copyInto(it, 0x58) }) }
+        assertEquals("GQSE", GameIds.dolphin(rvz))
+    }
+
+    @Test
+    fun `a save that is one file among many is bundled and put back without touching its neighbours`() {
+        val zeros = "0".repeat(32)
+        val root = Files.createTempDirectory("sdmc").toFile()
+        val staging = Files.createTempDirectory("staging").toFile()
+        fun put(path: String, bytes: ByteArray) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes) }
+        val mine = "Nintendo 3DS/$zeros/$zeros/title/00040000/0011c500/data/00000001/main"
+        val other = "Nintendo 3DS/$zeros/$zeros/title/00040000/000edf00/data/00000001/main"
+        val extra = "Nintendo 3DS/$zeros/$zeros/extdata/00000000/000011C5/user/icon"
+        put(mine, ByteArray(40) { 1 }); put(other, ByteArray(40) { 2 }); put(extra, ByteArray(8) { 3 })
+        val stage = BundleStaging(FileTree(root), staging, SaveRules.EXTENSION, SaveRules::n3ds)
+        stage.pack { key -> if (key == "0011c500") "A 3DS Game" else key }
+        assertEquals(setOf(mine), SaveBundle.unpack(File(staging, "A 3DS Game.prsave").readBytes()).keys)
+        File(staging, "A 3DS Game.prsave").writeBytes(SaveBundle.pack(mapOf(mine.replace("/main", "/slot2") to ByteArray(40) { 9 })))
+        assertEquals(listOf("A 3DS Game.prsave"), stage.unpack())
+        assertTrue(!File(root, mine).exists() && File(root, mine.replace("/main", "/slot2")).isFile)
+        assertContentEquals(ByteArray(40) { 2 }, File(root, other).readBytes())
+        assertContentEquals(ByteArray(8) { 3 }, File(root, extra).readBytes())
+        // A bundle carrying another game's files, or files outside any game, is refused whole.
+        File(staging, "A 3DS Game.prsave").writeBytes(SaveBundle.pack(mapOf(mine to ByteArray(4), other to ByteArray(4))))
+        assertFailsWith<IllegalArgumentException> { stage.unpack() }
+        assertContentEquals(ByteArray(40) { 2 }, File(root, other).readBytes())
+    }
+
+    @Test
+    fun `a save that is one file at the top of its folder is bundled and put back`() {
+        val root = Files.createTempDirectory("saves").toFile()
+        val staging = Files.createTempDirectory("staging").toFile()
+        File(root, "Pocket Game (v1.0).sav").writeBytes(ByteArray(64) { 1 })
+        File(root, "notes.txt").writeBytes(ByteArray(4) { 7 })
+        val stage = BundleStaging(FileTree(root), staging, SaveRules.EXTENSION, SaveRules::byName)
+        stage.pack { it }
+        val bundle = File(staging, "Pocket Game (v1.0).prsave")
+        assertEquals(setOf("Pocket Game (v1.0).sav"), SaveBundle.unpack(bundle.readBytes()).keys)
+        bundle.writeBytes(SaveBundle.pack(mapOf("Pocket Game (v1.0).sav" to ByteArray(64) { 9 })))
+        assertEquals(listOf("Pocket Game (v1.0).prsave"), stage.unpack())
+        assertContentEquals(ByteArray(64) { 9 }, File(root, "Pocket Game (v1.0).sav").readBytes())
+        assertContentEquals(ByteArray(4) { 7 }, File(root, "notes.txt").readBytes())
     }
 }

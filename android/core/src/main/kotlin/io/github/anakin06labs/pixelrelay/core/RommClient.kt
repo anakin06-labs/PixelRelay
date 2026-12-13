@@ -158,6 +158,16 @@ class RommClient(
     private val token: String? = null,
     private val transport: HttpTransport = UrlConnectionTransport(),
 ) {
+    /**
+     * The line of saves this client reads and writes for each game. The server keeps one line per name:
+     * RetroArch's saves are in one, and each other emulator's in its own, so the same game saved by two
+     * emulators is two separate saves there, as it is on the device.
+     */
+    private var slot: String = SLOT
+
+    /** The same server and account, on another emulator's line of saves. */
+    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name }
+
     private val base = baseUrl.trim().trimEnd('/')
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -346,7 +356,7 @@ class RommClient(
         overwrite: Boolean = false,
     ): UploadResult {
         val query = buildString {
-            append("rom_id=$romId&emulator=retroarch&slot=$SLOT&content_hash=${md5(data)}")
+            append("rom_id=$romId&emulator=retroarch&slot=${encode(slot)}&content_hash=${md5(data)}")
             if (overwrite) append("&overwrite=true")
             if (core != null) append("&core=${encode(core)}")
             if (deviceId != null) append("&device_id=${encode(deviceId)}")
@@ -387,7 +397,7 @@ class RommClient(
         }
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return null
         val current = saves.map { it.jsonObject }
-            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
             .maxByOrNull { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() }
             ?: return null
         return current.takeIf { it["content_hash"]?.jsonPrimitive?.contentOrNull.equals(contentHash, ignoreCase = true) }
@@ -399,7 +409,7 @@ class RommClient(
         val body = parse(get("/api/saves"))
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyMap()
         return saves.map { it.jsonObject }
-            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
             .mapNotNull { save ->
                 val hash = save["content_hash"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 RemoteSave(
@@ -420,7 +430,7 @@ class RommClient(
     fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> {
         val body = parse(get("/api/saves?rom_id=$romId"))
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
-        val mine = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+        val mine = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
         // The list of devices shows a device only itself, so another device's name comes from the save's
         // own history on the server, which records who sent each version.
         // (The server's "is_own" on a device means it belongs to this account, not that it is this device.)
@@ -484,7 +494,7 @@ class RommClient(
     fun deleteSavesOf(romId: Long) {
         val body = parse(get("/api/saves?rom_id=$romId"))
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return
-        val ids = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }.map { it.long("id") }
+        val ids = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }.map { it.long("id") }
         if (ids.isEmpty()) return
         try {
             deleteSaves(ids)

@@ -89,10 +89,16 @@ object SaveBundle {
     fun pack(files: Map<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         for ((name, data) in files.toSortedMap()) {
-            val bytes = name.toByteArray(Charsets.UTF_8)
-            require(bytes.size in 1..100) { "a file in the save has a name too long to pack: $name" }
+            // A long path is split at a folder boundary: up to 155 bytes of folders, then up to 100 of the rest.
+            val full = name.toByteArray(Charsets.UTF_8)
+            val cut = if (full.size <= 100) -1 else name.indices.filter { name[it] == '/' }
+                .firstOrNull { name.substring(it + 1).toByteArray(Charsets.UTF_8).size <= 100 && name.substring(0, it).toByteArray(Charsets.UTF_8).size <= 155 }
+                ?: throw IllegalArgumentException("a file in the save has a name too long to pack: $name")
+            val bytes = (if (cut < 0) name else name.substring(cut + 1)).toByteArray(Charsets.UTF_8)
+            require(bytes.isNotEmpty()) { "a file in the save has no name" }
             val header = ByteArray(BLOCK)
             bytes.copyInto(header)
+            if (cut >= 0) name.substring(0, cut).toByteArray(Charsets.UTF_8).copyInto(header, 345)
             fun octal(value: Long, at: Int, width: Int) = value.toString(8).padStart(width - 1, '0').toByteArray().copyInto(header, at)
             octal(420, 100, 8); octal(0, 108, 8); octal(0, 116, 8)   // rw-r--r--, no owner
             octal(data.size.toLong(), 124, 12); octal(0, 136, 12)     // size; no time
@@ -116,11 +122,11 @@ object SaveBundle {
         while (at + BLOCK <= bundle.size) {
             if ((at until at + BLOCK).all { bundle[it].toInt() == 0 }) break
             fun text(from: Int, length: Int) = String(bundle, at + from, length, Charsets.UTF_8).substringBefore('\u0000')
-            val name = text(0, 100).replace('\\', '/')
+            val name = (text(345, 155).let { if (it.isEmpty()) "" else "$it/" } + text(0, 100)).replace('\\', '/')
             val size = text(124, 12).trim().toInt(8)
             require(at + BLOCK + size <= bundle.size) { "the save is cut short" }
             if (bundle[at + 156].toInt().toChar().let { it == '0' || it.code == 0 }) {
-                require(!name.startsWith("/") && name.split('/').none { it == ".." || it.isEmpty() } && '/' in name) { "the save holds a file it should not: $name" }
+                require(!name.startsWith("/") && name.split('/').none { it == ".." || it == "." || it.isEmpty() }) { "the save holds a file it should not: $name" }
                 files[name] = bundle.copyOfRange(at + BLOCK, at + BLOCK + size)
             }
             at += BLOCK + (size + BLOCK - 1) / BLOCK * BLOCK
@@ -130,74 +136,164 @@ object SaveBundle {
 }
 
 /**
- * Keeps PPSSPP's save folders and their bundles in step, on this device.
- *
- * PPSSPP keeps a game's save as one or more folders named after the game's code. Each game's folders
- * are packed into one bundle in a staging folder, named after the game; the ordinary save sync then
- * works on the bundles, and a bundle the sync replaced is unpacked back over the game's folders.
+ * The place an emulator keeps its saves, as a tree of files. It may be an ordinary folder, or one only
+ * reachable some other way; everything above this deals in paths below the tree's top, with forward slashes.
  */
-class PspStaging(private val savedata: File, private val staging: File) {
-    /** The bundle each game's folders were packed into on this pass, and what its bytes were then. */
+interface SaveTree {
+    /** For showing to the user. */
+    val path: String
+
+    /** Every file in the tree: its path, and when it was last changed. */
+    fun files(): Map<String, Long>
+
+    fun read(path: String): ByteArray
+
+    fun write(path: String, data: ByteArray)
+
+    fun delete(path: String)
+}
+
+/** A tree that is an ordinary folder. */
+class FileTree(private val root: File) : SaveTree {
+    override val path: String get() = root.path
+    override fun files(): Map<String, Long> = if (!root.isDirectory) emptyMap()
+    else root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.lastModified() }
+    override fun read(path: String): ByteArray = File(root, path).readBytes()
+    override fun write(path: String, data: ByteArray) = SyncRunner.writeSafely(File(root, path), data)
+    override fun delete(path: String) {
+        val file = File(root, path)
+        file.delete()
+        // A folder left empty by this is removed too, up to the tree's top.
+        var folder = file.parentFile
+        while (folder != null && folder != root && folder.listFiles()?.isEmpty() == true) { folder.delete(); folder = folder.parentFile }
+    }
+}
+
+/**
+ * Keeps an emulator's own save files and their bundles in step, on this device. This is the one way any
+ * emulator outside RetroArch is synced, whatever shape its saves have.
+ *
+ * Every file in the emulator's save tree belongs to one game, told by [keyOf] from the file's path (a
+ * game's code in a folder name, a title's number, the file's own name). Each game's files are packed
+ * into one bundle in a staging folder, named after the game; the ordinary save sync then works on the
+ * bundles, with its versions, clashes and restores; and a bundle the sync replaced is unpacked back over
+ * the game's files. A file [keyOf] does not claim is never touched.
+ */
+open class BundleStaging(
+    private val tree: SaveTree,
+    private val staging: File,
+    private val extension: String,
+    private val keyOf: (String) -> String?,
+) {
+    /** The bundle each game's files were packed into on this pass, and what its bytes were then. */
     private val packed = mutableMapOf<String, Pair<String, String>>()
 
-    /** The game codes that have save folders: the first nine characters of each folder's name. */
-    fun codes(): Map<String, List<String>> = savedata.listFiles().orEmpty().filter { it.isDirectory && it.name.length >= 9 }
-        .groupBy({ it.name.take(9).uppercase() }, { it.name })
+    /** The games that have saves, each with its files. */
+    fun games(): Map<String, List<String>> = tree.files().keys.mapNotNull { path -> keyOf(path)?.let { it to path } }.groupBy({ it.first }, { it.second })
 
     /**
-     * Packs every game's folders into its bundle, rewriting a bundle only when the save has changed.
-     * [nameOf] gives the bundle's name for a game code: the game's own name when it is known.
+     * Packs every game's files into its bundle, rewriting a bundle only when the save has changed.
+     * [nameOf] gives the bundle's name for a game's key: the game's own name when it is known.
      */
     fun pack(nameOf: (String) -> String) {
         staging.mkdirs()
         packed.clear()
-        for ((code, folders) in codes()) {
-            val files = SaveBundle.read(savedata, folders)
-            if (files.isEmpty()) continue
-            val bytes = SaveBundle.pack(files)
+        val times = tree.files()
+        for ((key, paths) in times.keys.mapNotNull { path -> keyOf(path)?.let { it to path } }.groupBy({ it.first }, { it.second })) {
+            val bytes = SaveBundle.pack(paths.associateWith(tree::read))
             val md5 = RommClient.md5(bytes)
-            val target = File(staging, nameOf(code) + EXTENSION)
+            val target = File(staging, nameOf(key).replace('/', '_') + extension)
             if (!target.isFile || RommClient.md5(target.readBytes()) != md5) SyncRunner.writeSafely(target, bytes)
             // The bundle is as old as the newest file in the save, so "still being written" is judged by the save itself.
-            val newest = folders.flatMap { File(savedata, it).walkTopDown().filter(File::isFile).map(File::lastModified).toList() }.maxOrNull() ?: 0
+            val newest = paths.maxOf { times.getValue(it) }
             if (newest > 0 && target.lastModified() != newest) target.setLastModified(newest)
-            packed[target.name] = code to md5
+            packed[target.name] = key to md5
         }
-        // A bundle whose folders have gone from the device is removed, so the sync sees the save as gone too.
-        for (stale in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(EXTENSION) && it.name !in packed }) {
+        // A bundle whose files have gone from the device is removed, so the sync sees the save as gone too.
+        for (stale in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(extension) && it.name !in packed }) {
             if (stale.name in known()) stale.delete()
         }
         remember(packed.keys)
     }
 
     /**
-     * Unpacks every bundle the sync changed or brought in since [pack], over the game's own folders.
+     * Unpacks every bundle the sync changed or brought in since [pack], over the game's own files.
      * Returns the names of the bundles unpacked.
      */
     fun unpack(): List<String> {
         val done = mutableListOf<String>()
-        for (bundle in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(EXTENSION) }) {
+        for (bundle in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(extension) }) {
             val before = packed[bundle.name]
             val bytes = bundle.readBytes()
             if (before != null && before.second == RommClient.md5(bytes)) continue
             val files = SaveBundle.unpack(bytes)
             if (files.isEmpty()) continue
-            // The folders this save is made of now replace the ones it was made of before, whole.
-            val code = before?.first ?: files.keys.first().substringBefore('/').take(9).uppercase()
-            for (old in codes()[code].orEmpty()) File(savedata, old).deleteRecursively()
-            for ((name, data) in files) SyncRunner.writeSafely(File(savedata, name), data)
+            // Only what belongs to one game, by this emulator's own rule, is ever written or removed.
+            val key = before?.first ?: files.keys.firstNotNullOfOrNull(keyOf) ?: continue
+            require(files.keys.all { keyOf(it) == key }) { "the save holds files that are not this game's" }
+            for (old in games()[key].orEmpty()) if (old !in files) tree.delete(old)
+            for ((name, data) in files) tree.write(name, data)
             done += bundle.name
         }
-        if (done.isNotEmpty()) remember(staging.listFiles().orEmpty().filter { it.name.endsWith(EXTENSION) }.map { it.name }.toSet())
+        if (done.isNotEmpty()) remember(staging.listFiles().orEmpty().filter { it.name.endsWith(extension) }.map { it.name }.toSet())
         return done
     }
 
     private val list = File(staging, ".bundles")
     private fun known(): Set<String> = runCatching { list.readLines().toSet() }.getOrDefault(emptySet())
     private fun remember(names: Set<String>) { runCatching { staging.mkdirs(); list.writeText(names.sorted().joinToString("\n")) } }
+}
+
+/** PPSSPP: a game's save is one or more folders whose names start with the game's nine-character code. */
+class PspStaging(savedata: File, staging: File) : BundleStaging(FileTree(savedata), staging, EXTENSION, ::keyOf) {
+    /** The game codes that have save folders. */
+    fun codes(): Set<String> = games().keys
 
     companion object {
-        /** The ending a bundle has. It is a tar archive, under a name the save scanner knows as a save. */
+        /** The ending a PPSSPP bundle has. It is a tar archive, under a name the save scanner knows as a save. */
         const val EXTENSION = ".psp"
+
+        fun keyOf(path: String): String? = path.substringBefore('/', "").takeIf { it.length >= 9 && '/' in path }?.take(9)?.uppercase()
     }
+}
+
+/** How each emulator outside RetroArch groups its save files by game, and how a game file says which game it is. */
+object SaveRules {
+    /** The ending every bundle has except PPSSPP's, which keeps the one it started with. */
+    const val EXTENSION = ".prsave"
+
+    private val N3DS = Regex("^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/title/00040000/([0-9a-f]{8})/data/.+", RegexOption.IGNORE_CASE)
+    private val GCI = Regex("^GC/(?:USA|EUR|JAP)/Card [AB]/[0-9A-Za-z]{2}-([0-9A-Za-z]{4})-.+\\.gci$")
+    private val WII = Regex("^Wii/title/00010000/([0-9a-f]{8})/data/.+", RegexOption.IGNORE_CASE)
+
+    /** Azahar and Citra: below `sdmc`, a game's save is the `data` folder under its title's number. */
+    fun n3ds(path: String): String? = N3DS.find(path)?.groupValues?.get(1)?.lowercase()
+
+    /** Dolphin: a GameCube game's saves are files carrying its four-character code; a Wii game's, a folder named by that code in hex. */
+    fun dolphin(path: String): String? = GCI.find(path)?.groupValues?.get(1)?.uppercase()
+        ?: WII.find(path)?.groupValues?.get(1)?.let { hex -> runCatching { hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("") }.getOrNull() }?.uppercase()
+
+    /** An emulator that keeps one save file per game, named after the game: the file's name is the game. */
+    fun byName(path: String): String? = path.takeIf { '/' !in it && SaveScanner.SAVE_EXTENSIONS.any { end -> it.endsWith(end, ignoreCase = true) } }?.substringBeforeLast('.')
+}
+
+/** Reads which game a game file is, from the file itself, for the systems whose saves are filed by a code. */
+object GameIds {
+    /** A 3DS game's title number, as the eight characters its save folder is named: from a `.3ds` or `.cci` file. */
+    fun n3ds(file: File): String? = runCatching {
+        RandomAccessFile(file, "r").use { rom ->
+            val head = ByteArray(0x110).also { rom.readFully(it) }
+            if (String(head, 0x100, 4, Charsets.US_ASCII) != "NCSD") return null
+            "%08x".format(ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN).getInt(0x108))
+        }
+    }.getOrNull()
+
+    /** A GameCube or Wii game's four-character code: from a plain disc image, or from Dolphin's compressed ones. */
+    fun dolphin(file: File): String? = runCatching {
+        RandomAccessFile(file, "r").use { rom ->
+            val head = ByteArray(0x60).also { rom.readFully(it) }
+            val at = if (String(head, 0, 3, Charsets.US_ASCII).let { it == "RVZ" || it == "WIA" }) 0x58 else 0
+            String(head, at, 4, Charsets.US_ASCII).takeIf { code -> code.all { it.isLetterOrDigit() } }?.uppercase()
+        }
+    }.getOrNull()
 }

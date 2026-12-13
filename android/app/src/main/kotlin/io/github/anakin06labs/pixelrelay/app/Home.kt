@@ -77,15 +77,15 @@ fun Engine.choose(status: GameStatus, choice: Choice) {
             Choice.DELETE -> Unit
         }
         else -> when (choice) {
-            Choice.PUT_BACK -> decide(status.platform) { runner, root -> runner.restoreEarlier(key, root) }
-            Choice.SEND -> decide(status.platform) { runner, root -> runner.sendHeld(key, root) }
-            Choice.LEAVE -> { decide(status.platform) { runner, _ -> runner.keepEarlier(key); null }; sync() }
-            Choice.MINE -> decide(status.platform) { runner, root -> runner.keepMine(key, root) }
-            Choice.THEIRS -> decide(status.platform) { runner, root -> runner.takeTheirs(key, root) }
-            Choice.BRING_BACK -> decide(status.platform) { runner, root -> runner.bringBack(key, root) }
-            Choice.OFF -> { decide(status.platform) { runner, _ -> runner.leaveOff(key); null }; sync() }
-            Choice.RESUME -> { decide(status.platform) { runner, _ -> runner.resume(key); null }; sync() }
-            Choice.DELETE -> decide(status.platform) { runner, _ -> runner.deleteEverywhere(key) }
+            Choice.PUT_BACK -> decide(status.source) { runner, root -> runner.restoreEarlier(key, root) }
+            Choice.SEND -> decide(status.source) { runner, root -> runner.sendHeld(key, root) }
+            Choice.LEAVE -> { decide(status.source) { runner, _ -> runner.keepEarlier(key); null }; sync() }
+            Choice.MINE -> decide(status.source) { runner, root -> runner.keepMine(key, root) }
+            Choice.THEIRS -> decide(status.source) { runner, root -> runner.takeTheirs(key, root) }
+            Choice.BRING_BACK -> decide(status.source) { runner, root -> runner.bringBack(key, root) }
+            Choice.OFF -> { decide(status.source) { runner, _ -> runner.leaveOff(key); null }; sync() }
+            Choice.RESUME -> { decide(status.source) { runner, _ -> runner.resume(key); null }; sync() }
+            Choice.DELETE -> decide(status.source) { runner, _ -> runner.deleteEverywhere(key) }
         }
     }
 }
@@ -213,7 +213,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                 val mineAt = remember(status) {
                     val folder = engine.store.savesFolder
                     val path = status.path
-                    if (Engine.onCard(status.platform) || path == null || (folder == null && !Engine.inFolders(status.platform))) null
+                    if (Engine.onCard(status.platform) || path == null || (folder == null && status.source == null)) null
                     else engine.fileOf(status)?.lastModified()?.takeIf { it > 0 }
                 }
                 // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.

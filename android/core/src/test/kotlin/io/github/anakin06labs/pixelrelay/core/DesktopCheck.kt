@@ -98,6 +98,7 @@ fun main(args: Array<String>) {
                 client.uploadSave(rom.id, fileName, data, core, device, overwrite)
             override fun download(save: RemoteSave) = client.downloadSave(save.id, device)
             override fun deleteAll(romId: Long) = client.deleteSavesOf(romId)
+            override fun holds(save: RemoteSave) { device?.let { client.confirmHolds(save.id, it, save.md5) } }
         }
         val runner = SyncRunner(BackupLedger(File(work, "sync-ledger"), quietMillis = 0), roms, server, log = { println("  log: $it") })
         when (args.getOrNull(4)) {

@@ -52,6 +52,20 @@ All notable changes to this project are documented here. The format follows
   are on this device only.
 - A save that changes for a game RomM does not have is announced: "saved here
   only. Not on RomM". Before, nothing was said, which read as a missed sync.
+- A device whose save already matched the server's can send its later changes.
+  RomM only lets a device replace a save it knows the device has seen; a device
+  that arrived with the same save was never noted, and every change it made
+  afterwards was refused and retried for ever. The device now tells RomM, and a
+  device already stuck this way recovers on its next pass.
+- The card for two saves that differ says what there is to choose by: whose
+  save each is, when it was made, which is newer, and their sizes when those
+  differ. After a choice it says what it is doing in place of greying its
+  buttons, and it says the other save is kept under Versions.
+- One mascot to a screen: on the home screen the header's own stands for the
+  cards below it.
+- The search for RomM covers the network's real size and gives a slow answer a
+  second, longer chance. A typed "localhost" is explained, and an address
+  typed without "http://" is accepted.
 - A restore is refused with "Close the game first" while RetroArch still has
   the game open, when that can be told.
 

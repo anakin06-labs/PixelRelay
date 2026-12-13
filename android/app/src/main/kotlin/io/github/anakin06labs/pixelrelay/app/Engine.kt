@@ -274,6 +274,7 @@ class Engine private constructor(private val context: Context) {
             override fun download(save: RemoteSave): ByteArray = romm.downloadSave(save.id, store.deviceId)
             override fun deleteAll(romId: Long) = romm.deleteSavesOf(romId)
             override fun pin(romId: Long, saveId: Long) { remember(romm.pinSave(romId, saveId) ?: error("its place in the history was not found")) }
+            override fun holds(save: RemoteSave) { store.deviceId?.let { romm.confirmHolds(save.id, it, save.md5) } }
         }
     }
 

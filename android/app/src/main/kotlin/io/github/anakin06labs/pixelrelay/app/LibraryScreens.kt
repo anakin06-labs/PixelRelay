@@ -382,7 +382,7 @@ private fun GameTile(engine: Engine, game: Game, modifier: Modifier = Modifier, 
 
 /** What is moving right now, or how the last batch ended. */
 @Composable
-fun TransferCard(engine: Engine, library: LibraryState) {
+fun TransferCard(engine: Engine, library: LibraryState, mascot: Boolean = true) {
     val all = library.transfers
     if (all.isEmpty() && library.message == null) return
     val now = library.active.firstOrNull { it.doneBytes > 0 } ?: library.active.firstOrNull()
@@ -398,7 +398,9 @@ fun TransferCard(engine: Engine, library: LibraryState) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             val upload = (now ?: all.firstOrNull())?.upload != false
             // Carrying while games move; a cheer when the batch ended well; the plain arrow when it did not.
-            if (now != null) Mascot(Mood.CARRY, 26.dp)
+            // One mascot to a screen: on the home screen the header's own does this.
+            if (!mascot) Unit
+            else if (now != null) Mascot(Mood.CARRY, 26.dp)
             else if (failed == 0 && library.message == null) Mascot(Mood.DONE, 26.dp)
             PixelIcon(if (upload) PxIcon.Upload else PxIcon.Download, 18.dp, Px.Ink)
             if (now != null) {
@@ -569,8 +571,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         LaunchedEffect(recent.isNotEmpty()) { grid.scrollToItem(0) }
         LazyVerticalGrid(GridCells.Adaptive(250.dp), Modifier.weight(1f).fillMaxWidth(), state = grid, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (snapshot.awaitingFirstSync) item(span = full) { FirstSyncCard(engine) }
-            items(snapshot.needUser, key = { "need:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { AttentionCard(engine, it, snapshot.running) }
-            if (library.transfers.isNotEmpty() || library.message != null) item(span = full) { TransferCard(engine, library) }
+            items(snapshot.needUser, key = { "need:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { AttentionCard(engine, it, snapshot.running, mascot = false) }
+            if (library.transfers.isNotEmpty() || library.message != null) item(span = full) { TransferCard(engine, library, mascot = false) }
             if (recent.isNotEmpty()) {
                 item(span = full) { Heading("Recently played") }
                 item(span = full) {

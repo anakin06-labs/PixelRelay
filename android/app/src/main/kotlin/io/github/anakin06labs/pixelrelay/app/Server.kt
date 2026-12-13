@@ -59,7 +59,15 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
         }
     }
     fun connect(url: String) {
-        val clean = url.trim().trimEnd('/')
+        // An address typed without "http://" is still an address.
+        val typed = url.trim().trimEnd('/')
+        val clean = if ("://" in typed) typed else "http://$typed"
+        val host = runCatching { java.net.URI(clean).host }.getOrNull().orEmpty().lowercase()
+        // "localhost" is this handheld, not the computer RomM runs on: said plainly, since it works in a browser on that computer.
+        if (host == "localhost" || host.startsWith("127.") || host == "::1" || host == "[::1]") {
+            message = "\"localhost\" means this device. Type the address of the computer RomM runs on, such as http://192.168.1.20:8080."
+            return
+        }
         busy = true
         message = null
         scope.launch {

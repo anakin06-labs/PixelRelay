@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,31 +108,53 @@ fun plain(status: GameStatus): String = when (status.state) {
 }
 
 private val THEIR_SIDE = Regex("from (.+?)(?:, sent (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}) UTC)?\\.\\s*$")
+private val SIZES = Regex("Here: (\\d+) bytes\\. On the server: (\\d+) bytes")
 
 /** The other device's name and when its save was sent, read from a conflict's detail. */
-private fun theirSide(detail: String): Pair<String, String?> {
-    val match = THEIR_SIDE.find(detail) ?: return "RomM" to null
+private fun theirSide(detail: String): Pair<String, Long?> {
+    val match = THEIR_SIDE.find(detail) ?: return "Another device" to null
     val sent = match.groupValues[2].takeIf { it.isNotBlank() }?.let {
-        runCatching {
-            java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-        }.getOrNull()
+        runCatching { java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
     }
-    val name = match.groupValues[1].let { if (it == "another device") "Other" else it }
-    return name to sent?.let { short(it) }
+    return match.groupValues[1].let { if (it == "another device") "Another device" else it } to sent
 }
 
-/** One side of a choice between two saves: whose it is, how old, and the button that keeps it. */
+/** "Today 11:47 PM" or "12 Dec 11:47 PM": a moment said the way a person would look for it. */
+private fun moment(millis: Long): String {
+    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+    val day = if (today.format(java.util.Date(millis)) == today.format(java.util.Date())) "Today" else java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(millis))
+    return day + " " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(millis))
+}
+
+private fun agoWords(millis: Long): String {
+    val minutes = (System.currentTimeMillis() - millis) / 60_000
+    return when {
+        minutes < 1 -> "just now"
+        minutes < 60 -> "$minutes min ago"
+        minutes < 1_440 -> "${minutes / 60} h ago"
+        else -> "${minutes / 1_440} d ago"
+    }
+}
+
+/**
+ * One side of a choice between two saves, with what there is to choose by: whose save it is, when it
+ * was made, which of the two is newer, and its size when the two differ. Then the button that keeps it.
+ */
 @Composable
-private fun Side(icon: PxIcon, name: String, age: String?, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Side(icon: PxIcon, name: String, verb: String, at: Long?, newer: Boolean, size: String?, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(10.dp),
+        modifier.pixelPanel(Px.Panel, border = if (newer) Px.Ink else Px.Edge, shadow = false, borderWidth = 2.dp).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The same height with the "Newer" tag or without it, so the lines below sit level on both sides.
+        Row(Modifier.heightIn(min = 34.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelIcon(icon, 18.dp, Px.Ink)
-            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink, maxLines = 1, modifier = Modifier.weight(1f))
-            Text(age.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (newer) PixelTag("Newer", Px.Ink)
         }
+        // When, in full and large enough to read: this is what the choice is made by.
+        Text(if (at != null) "$verb ${moment(at)}" else "$verb time not known", style = MaterialTheme.typography.bodyLarge, color = Px.Ink)
+        Text(listOfNotNull(at?.let(::agoWords), size).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
         PixelButton("Keep", onClick, Modifier.fillMaxWidth(), enabled = enabled)
     }
 }
@@ -148,16 +173,34 @@ private fun kind(status: GameStatus): String = when (status.state) {
 
 /** A save that is waiting for the user: its game, one word for what happened, and the choices that fit. */
 @Composable
-fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean) {
+fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boolean = true) {
     val scope = rememberCoroutineScope()
     val snapshot by engine.snapshot.collectAsState()
-    fun pick(choice: Choice) { scope.background { engine.choose(status, choice) } }
+    // What was chosen, from the press until it has been carried out: the card says what it is doing
+    // instead of only greying its buttons, which looked as if the press had been thrown away.
+    var doing by remember(status.key, status.state, status.detail) { mutableStateOf<String?>(null) }
+    fun pick(choice: Choice) {
+        doing = when (choice) {
+            Choice.MINE, Choice.SEND -> "Keeping this device's save"
+            Choice.THEIRS -> "Fetching the other save"
+            Choice.PUT_BACK, Choice.BRING_BACK -> "Putting the earlier save back"
+            else -> "Working"
+        }
+        scope.background { engine.choose(status, choice) }
+    }
     PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The mascot asks: this is the one place it is orange about something.
-            Mascot(Mood.ALERT, 30.dp)
+            // One mascot to a screen. Where the header already has it, a plain mark stands here.
+            if (mascot) Mascot(Mood.ALERT, 30.dp) else PixelIcon(PxIcon.Alert, 20.dp, Px.Accent)
             Text(shortTitle(status.title), style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
             Text(kind(status).uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Accent)
+        }
+        if (doing != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(doing!!, style = MaterialTheme.typography.bodyLarge, color = Px.Ink)
+                WorkingBar(Modifier.width(160.dp))
+            }
+            return@PixelCard
         }
         when (status.state) {
             GameState.HELD -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,17 +208,22 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean) {
                 PixelButton("Keep", { pick(if (snapshot.localOnly) Choice.LEAVE else Choice.SEND) }, enabled = !busy, primary = false, icon = PxIcon.Check)
             }
             GameState.CONFLICT -> {
-                val (theirName, theirAge) = remember(status.detail) { theirSide(status.detail) }
-                val mine = remember(status) {
+                val (theirName, theirAt) = remember(status.detail) { theirSide(status.detail) }
+                val mineAt = remember(status) {
                     val folder = engine.store.savesFolder
                     val path = status.path
                     if (Engine.onCard(status.platform) || folder == null || path == null) null
-                    else java.io.File(folder, path).lastModified().takeIf { it > 0 }?.let { short(it) }
+                    else java.io.File(folder, path).lastModified().takeIf { it > 0 }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Side(PxIcon.Pad, "This", mine, !busy, Modifier.weight(1f)) { pick(Choice.MINE) }
-                    Side(PxIcon.Server, theirName, theirAge, !busy, Modifier.weight(1f)) { pick(Choice.THEIRS) }
+                // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.
+                val sizes = remember(status.detail) { SIZES.find(status.detail)?.let { it.groupValues[1].toLong() to it.groupValues[2].toLong() }?.takeIf { it.first != it.second } }
+                Text("Both were changed since they last matched. Which one do you want to carry on with?", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                // The two sides are the same size whatever each holds: neither is made to look like the bigger choice.
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Side(PxIcon.Pad, "This device", "Saved", mineAt, mineAt != null && theirAt != null && mineAt > theirAt, sizes?.let { size(it.first) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.MINE) }
+                    Side(PxIcon.Server, theirName, "Sent", theirAt, mineAt != null && theirAt != null && theirAt > mineAt, sizes?.let { size(it.second) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.THEIRS) }
                 }
+                Text("The other one is not lost. It stays under Versions and can be put back.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PixelButton("Restore", { pick(Choice.BRING_BACK) }, enabled = !busy, icon = PxIcon.Left)
@@ -245,7 +293,6 @@ fun FirstSyncCard(engine: Engine) {
                 PixelButton("Retry", { attempt++ }, primary = false)
             }
             items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Mascot(Mood.WORKING, 34.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (starting) "Starting…" else "Comparing with RomM…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
                     // No known end, so a bar that keeps moving in place of one that fills.

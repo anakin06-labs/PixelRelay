@@ -166,3 +166,41 @@ class ByHandTest {
         assertEquals(setOf(1L, 3L), built.filter { !it.here }.mapNotNull { it.rom?.id }.toSet())
     }
 }
+
+/** A device that arrives with the same save the server has, and then plays on. */
+class JoinedWithSameSaveTest {
+    @Test
+    fun `a device whose save already matched the server's can still send its next change`() {
+        val root = Files.createTempDirectory("saves").toFile()
+        val file = java.io.File(root, "mGBA/Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(4096) { (it % 200 + 1).toByte() }) }
+        val rom = RemoteRom(7, "gba", "Game")
+        // A stand-in for the server's rule: a change is refused from a device it has no note of having the current save.
+        val server = object : SaveServer {
+            var current: RemoteSave? = RemoteSave(1, 7, RommClient.md5(file.readBytes()), "t", "Game.srm", 4096, "other")
+            val knows = mutableSetOf<Long>()
+            var told = 0
+            override fun currentSaves() = listOfNotNull(current).associateBy { it.romId }
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult {
+                val had = current
+                if (had != null && had.id !in knows && !overwrite) return UploadResult.Conflict("Slot has a newer save since your last sync")
+                val stored = RemoteSave((had?.id ?: 0) + 1, rom.id, RommClient.md5(data), "t", fileName, data.size.toLong(), "me")
+                current = stored; knows += stored.id
+                return UploadResult.Stored(stored.id)
+            }
+            override fun download(save: RemoteSave) = error("nothing should be fetched")
+            override fun deleteAll(romId: Long) {}
+            override fun holds(save: RemoteSave) { knows += save.id; told++ }
+        }
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+        fun pass() = SyncRunner(ledger, listOf(rom), server).run(root).single()
+        assertEquals(GameState.IN_SYNC, pass().state)
+        assertEquals(1, server.told)
+        file.writeBytes(file.readBytes().also { it[100] = 9 })
+        assertEquals(GameState.SENT, pass().state)
+        // A device already stuck from before the fix: the server forgets, the send is refused, the device says so and tries again.
+        server.knows.clear()
+        file.writeBytes(file.readBytes().also { it[101] = 9 })
+        assertEquals(GameState.SENT, pass().state)
+        assertEquals(2, server.told)
+    }
+}

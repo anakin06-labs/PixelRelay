@@ -501,6 +501,11 @@ class RommClient(
     }
 
     /** Pins or unpins one version in a channel's history. A pinned version is never pruned and is not counted against the limit. */
+    /** Records on the server that a device holds a save with these contents, without it having fetched the save. */
+    fun confirmHolds(saveId: Long, deviceId: String, md5: String) {
+        postJson("/api/saves/$saveId/downloaded", buildJsonObject { put("device_id", JsonPrimitive(deviceId)); put("content_hash", JsonPrimitive(md5)) }, authorised = true, expected = setOf(200, 201))
+    }
+
     fun pinSnapshot(snapshotId: Long, pinned: Boolean = true) {
         val response = send("PATCH", "/api/snapshots/$snapshotId", buildJsonObject { put("is_pinned", JsonPrimitive(pinned)) }, authorised = true)
         if (response.code !in setOf(200, 204)) throw failure(response)

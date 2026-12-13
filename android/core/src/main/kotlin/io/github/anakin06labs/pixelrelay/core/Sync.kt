@@ -75,6 +75,13 @@ interface SaveServer {
      * version out. The server offers no way to remove a copy, only to set one aside like this.
      */
     fun pin(romId: Long, saveId: Long) {}
+
+    /**
+     * Tells the server this device already holds [save], byte for byte, without having fetched it. The
+     * server only lets a device replace a save it knows the device has seen; a device that arrived with
+     * the same save would otherwise be refused every change it makes afterwards.
+     */
+    fun holds(save: RemoteSave) {}
 }
 
 /**
@@ -270,7 +277,11 @@ class SyncRunner(
             return send(rom, save, key, captured, overwrite = false, ::status)
         }
         if (localMd5 == server.md5) {
-            if (!planning && (record.syncedMd5 != server.md5 || record.uploadedHash != captured.hash)) settle(key, captured.hash, server.md5)
+            if (!planning && (record.syncedMd5 != server.md5 || record.uploadedHash != captured.hash)) {
+                settle(key, captured.hash, server.md5)
+                // Matched without fetching: the server is told, so it knows this device is up to date.
+                runCatching { this.server.holds(server) }.onFailure { log("${rom.nameNoExtension}: the server could not be told this device already has its save (${it.message ?: it.javaClass.simpleName})") }
+            }
             return status(GameState.IN_SYNC, "Up to date.")
         }
         if (blank && baseline == null) return fetch(rom, save.file, key, server, ::status) // an empty file is not progress
@@ -367,6 +378,11 @@ class SyncRunner(
     private fun send(
         rom: RemoteRom, save: LocalSave, key: String, captured: Captured, overwrite: Boolean,
         status: (GameState, String) -> GameStatus,
+    ): GameStatus = sendOnce(rom, save, key, captured, overwrite, again = false, status)
+
+    private fun sendOnce(
+        rom: RemoteRom, save: LocalSave, key: String, captured: Captured, overwrite: Boolean, again: Boolean,
+        status: (GameState, String) -> GameStatus,
     ): GameStatus {
         if (planning) return status(GameState.SENT, "Will be sent to the server.")
         // Content the server was sent before, sent again: this upload is a second copy of it.
@@ -381,8 +397,16 @@ class SyncRunner(
                 log("${rom.nameNoExtension}: sent to the server")
                 status(GameState.SENT, "Sent to the server.")
             }
-            is UploadResult.Conflict ->
+            is UploadResult.Conflict -> {
+                // Refused although the server's save is the one this device last agreed on: the server has no
+                // note that this device holds it. It is told, and the send is tried once more.
+                val current = if (again) null else runCatching { server.currentSaves()[rom.id] }.getOrNull()
+                val agreed = ledger.record(key)?.syncedMd5
+                if (current != null && agreed != null && current.md5 == agreed && runCatching { server.holds(current) }.isSuccess) {
+                    return sendOnce(rom, save, key, captured, overwrite, again = true, status)
+                }
                 status(GameState.WAITING_FOR_SERVER, "The server's save changed while this one was being sent. It will be looked at again on the next pass.")
+            }
         }
     }
 

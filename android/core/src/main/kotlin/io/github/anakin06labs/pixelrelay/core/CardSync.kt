@@ -89,42 +89,85 @@ class CardSyncRunner(
     @Volatile private var planning = false
 
     /** What a pass would do, without sending anything or touching the card. SENT and RECEIVED mean "would be". */
-    fun plan(card: CardFile): List<GameStatus> {
+    fun plan(card: CardFile): List<GameStatus> = plan(listOf(card))
+
+    fun plan(cards: List<CardFile>): List<GameStatus> {
         planning = true
         try {
-            return run(card)
+            return run(cards)
         } finally {
             planning = false
         }
     }
 
+    fun run(card: CardFile, paused: Boolean = false): List<GameStatus> = run(listOf(card), paused)
+
+    /** One card as it was read for a pass. */
+    private class Loaded(val card: CardFile, val before: Pair<Long, Long>, val bytes: ByteArray, val parsed: Ps2Card) {
+        val pulls = mutableListOf<Pull>()
+        fun holds(game: CardGame): Boolean = runCatching { parsed.foldersOf(game.saveTarget).isNotEmpty() }.getOrDefault(false)
+    }
+
     /**
+     * One pass over every memory card the emulator has in a slot, the first slot first. The cards are
+     * one set: a game is followed on the card that holds its saves, a save arriving for a game on no
+     * card goes to the first, and a save counts as gone only when it is on none of them.
+     *
      * @param paused record nothing new on the server and fetch nothing.
-     * @throws SavesFolderUnavailable when the card cannot be found.
+     * @throws SavesFolderUnavailable when the first card cannot be found.
      */
-    fun run(card: CardFile, paused: Boolean = false): List<GameStatus> {
-        val before = card.stat() ?: throw SavesFolderUnavailable("the memory card cannot be found: ${card.path}")
-        fun all(state: GameState, detail: String) = games.filter { ledger.record(keyFor(it)) != null }.map { status(it, card, state, detail) }
-        if (clock() - before.second in 0 until quietMillis) return all(GameState.WRITING, "The memory card is still being written.")
-        val bytes = card.read()
-        if (card.stat() != before) return all(GameState.WRITING, "The memory card is still being written.")
-        val parsed = Ps2Card(bytes)
+    fun run(cards: List<CardFile>, paused: Boolean = false): List<GameStatus> {
+        val first = cards.firstOrNull() ?: throw SavesFolderUnavailable("the memory card cannot be found")
+        val stats = cards.map { it to it.stat() }
+        if (stats.first().second == null) throw SavesFolderUnavailable("the memory card cannot be found: ${first.path}")
+        fun all(state: GameState, detail: String) = games.filter { ledger.record(keyFor(it)) != null }.map { status(it, first, state, detail) }
+        val writing = "The memory card is still being written."
+        // A card in a later slot that is not there is left out; the pass goes on with the rest.
+        val present = stats.mapNotNull { (card, stat) -> stat?.let { card to it } }
+        if (present.any { clock() - it.second.second in 0 until quietMillis }) return all(GameState.WRITING, writing)
+        val loaded = present.map { (card, before) ->
+            val bytes = card.read()
+            if (card.stat() != before) return all(GameState.WRITING, writing)
+            Loaded(card, before, bytes, Ps2Card(bytes))
+        }
 
         val statuses = mutableListOf<GameStatus>()
-        val pulls = mutableListOf<Pull>()
         for (game in games) {
-            statuses += try {
-                one(game, card, bytes, parsed, paused, pulls)
+            val recorded = ledger.record(keyFor(game))?.sourcePath
+            val holders = loaded.filter { it.holds(game) }
+            // Followed where its saves are; on two cards, where it was followed before; on none, where it was, else the first.
+            val home = holders.firstOrNull { it.card.path == recorded } ?: holders.firstOrNull()
+                ?: loaded.firstOrNull { it.card.path == recorded } ?: loaded.first()
+            val result = try {
+                one(game, home.card, home.bytes, home.parsed, paused, home.pulls)
             } catch (error: Exception) {
                 log("${game.rom.nameNoExtension}: ${error.message ?: error.javaClass.simpleName}")
-                status(game, card, GameState.FAILED, error.message ?: error.javaClass.simpleName)
+                status(game, home.card, GameState.FAILED, error.message ?: error.javaClass.simpleName)
             } ?: continue
+            val elsewhere = holders.filter { it !== home }.map { it.card.path.substringAfterLast('/') }
+            statuses += if (elsewhere.isEmpty()) result
+            else result.copy(detail = "${result.detail} Another save for this game is on ${elsewhere.joinToString()}; it stays on this device.")
         }
-        if (pulls.isNotEmpty() && !planning) {
-            val results = apply(pulls, card, bytes, parsed, before)
-            return statuses.map { results[it.key] ?: it }
+        if (planning) return statuses
+        var out: List<GameStatus> = statuses
+        for (one in loaded) {
+            if (one.pulls.isEmpty()) continue
+            val results = apply(one.pulls, one.card, one.bytes, one.parsed, one.before)
+            out = out.map { results[it.key] ?: it }
         }
-        return statuses
+        return out
+    }
+
+    /**
+     * The card a decision about one game is carried out on: the card holding its saves, the one it was
+     * followed on before when two hold them, else the first.
+     */
+    fun cardOf(key: String, cards: List<CardFile>): CardFile {
+        val game = byKey[key] ?: return cards.first()
+        if (cards.size == 1) return cards.first()
+        val recorded = ledger.record(key)?.sourcePath
+        val holders = cards.filter { card -> runCatching { Ps2Card(card.read()).foldersOf(game.saveTarget).isNotEmpty() }.getOrDefault(false) }
+        return holders.firstOrNull { it.path == recorded } ?: holders.firstOrNull() ?: cards.firstOrNull { it.path == recorded } ?: cards.first()
     }
 
     private fun one(game: CardGame, card: CardFile, bytes: ByteArray, parsed: Ps2Card, paused: Boolean, pulls: MutableList<Pull>): GameStatus? {

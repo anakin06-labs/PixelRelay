@@ -1,0 +1,154 @@
+package io.github.anakin06labs.pixelrelay.core
+
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private typealias CardSaves = Map<String, Map<String, ByteArray>>
+
+/** One device with a memory card in each slot, and the settings file that names them. */
+class TwoCardsTest {
+    private var now = 10_000_000L
+    private val burnout = CardGame(RemoteRom(1, "ps2", "Burnout"), "BASLUS-21242", 11)
+    private val gta = CardGame(RemoteRom(2, "ps2", "Vice City"), "BASLUS-20552", 12)
+
+    private fun saveOf(game: CardGame, seed: Int): CardSaves =
+        mapOf(game.saveTarget + "-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(4000) { ((seed * 31 + it * 7) % 251 + 1).toByte() }))
+
+    private fun parse(card: ByteArray): CardSaves = Ps2Card(card).folders().associate { it.name to it.files.toMap() }
+
+    private val server = object : CardServer {
+        val current = mutableMapOf<Long, Pair<ChannelSave, ByteArray>>()
+        private var nextId = 1L
+
+        override fun current(game: CardGame): ChannelSave? = current[game.rom.id]?.first
+
+        override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?): ChannelSave? {
+            if (current[game.rom.id]?.first?.snapshotId != expected?.snapshotId) return null
+            val unit = CardBuilder.card(parse(card).filterKeys { it.startsWith(game.saveTarget) })
+            val save = ChannelSave("ch${game.rom.id}", nextId++, nextId++, RommClient.md5(unit), "other")
+            current[game.rom.id] = save to unit
+            return save
+        }
+
+        override fun unit(save: ChannelSave): ByteArray = current.values.first { it.first.saveId == save.saveId }.second
+
+        override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
+            val theirs = parse(current.values.first { it.first.saveId == save.saveId }.second)
+            val target = theirs.keys.first().substringBefore("-X")
+            return CardBuilder.card(parse(card).filterKeys { !it.startsWith(target) } + theirs)
+        }
+    }
+
+    private inner class Card(override val path: String) : CardFile {
+        var bytes: ByteArray? = CardBuilder.card(emptyMap())
+        var modified = 0L
+        var writes = 0
+        override fun stat() = bytes?.let { it.size.toLong() to modified }
+        override fun read() = bytes!!
+        override fun write(data: ByteArray) { bytes = data; modified = now - 120_000; writes++ }
+        override fun keepUndo(data: ByteArray) {}
+        override fun emulatorRunning() = false
+        fun save(saves: CardSaves) { bytes = CardBuilder.card(saves); modified = now - 120_000 }
+        fun has(game: CardGame) = parse(bytes!!).keys.any { it.startsWith(game.saveTarget) }
+    }
+
+    private val one = Card("memcards/mcd001.ps2")
+    private val two = Card("memcards/mcd002.ps2")
+    private val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
+    private val runner = CardSyncRunner(ledger, listOf(burnout, gta), server, clock = { now })
+
+    private fun sync() = runner.run(listOf(one, two)).associateBy { it.title }
+
+    @Test
+    fun `a game on the second card is synced from the second card`() {
+        one.save(saveOf(burnout, 1))
+        two.save(saveOf(gta, 2))
+        val states = sync()
+        assertEquals(GameState.SENT, states.getValue("Burnout").state)
+        assertEquals(GameState.SENT, states.getValue("Vice City").state)
+        assertEquals("memcards/mcd002.ps2", states.getValue("Vice City").path)
+        assertEquals("memcards/mcd001.ps2", states.getValue("Burnout").path)
+        // What the server holds for each game came from the right card.
+        assertContentEquals(saveOf(gta, 2).values.single().getValue("data"), parse(server.unit(server.current(gta)!!)).values.single().getValue("data"))
+        assertEquals(GameState.IN_SYNC, sync().getValue("Vice City").state)
+    }
+
+    @Test
+    fun `a newer save arrives on the card its game is on, and the other card is not written`() {
+        one.save(saveOf(burnout, 1))
+        two.save(saveOf(gta, 2))
+        sync()
+        // Another device sends a newer Vice City.
+        server.push(gta, CardBuilder.card(saveOf(gta, 9)), server.current(gta))
+        assertEquals(GameState.RECEIVED, sync().getValue("Vice City").state)
+        assertContentEquals(saveOf(gta, 9).values.single().getValue("data"), parse(two.bytes!!).values.single().getValue("data"))
+        assertEquals(0, one.writes)
+        assertEquals(1, two.writes)
+        assertTrue(one.has(burnout) && !one.has(gta))
+    }
+
+    @Test
+    fun `a save for a game on neither card goes to the first card`() {
+        server.push(gta, CardBuilder.card(saveOf(gta, 4)), null)
+        one.save(saveOf(burnout, 1))
+        two.save(emptyMap())
+        assertEquals(GameState.RECEIVED, sync().getValue("Vice City").state)
+        assertTrue(one.has(gta))
+        assertEquals(0, two.writes)
+    }
+
+    @Test
+    fun `a game moved to the other card is not reported gone`() {
+        one.save(saveOf(burnout, 1) + saveOf(gta, 2))
+        two.save(emptyMap())
+        sync()
+        one.save(saveOf(burnout, 1))
+        two.save(saveOf(gta, 2))
+        val status = sync().getValue("Vice City")
+        assertEquals(GameState.IN_SYNC, status.state)
+        assertEquals("memcards/mcd002.ps2", status.path)
+    }
+
+    @Test
+    fun `a game on both cards is followed where it was before, and the other copy is mentioned`() {
+        one.save(saveOf(gta, 2))
+        two.save(emptyMap())
+        sync()
+        two.save(saveOf(gta, 7))
+        val status = sync().getValue("Vice City")
+        assertEquals(GameState.IN_SYNC, status.state)
+        assertEquals("memcards/mcd001.ps2", status.path)
+        assertTrue("mcd002.ps2" in status.detail)
+        assertEquals(one, runner.cardOf("rom:2", listOf(one, two)))
+    }
+
+    @Test
+    fun `a second card that is not there does not stop the first`() {
+        one.save(saveOf(burnout, 1))
+        two.bytes = null
+        assertEquals(GameState.SENT, sync().getValue("Burnout").state)
+    }
+
+    @Test
+    fun `the cards in the slots are read from the emulator's settings`() {
+        val files = listOf(
+            "/sd/Android/data/x/files/PCSX2-Android.ini",
+            "/sd/Android/data/x/files/memcard-backups/mcd001.ps2",
+            "/sd/Android/data/x/files/memcards/mcd001.ps2",
+            "/sd/Android/data/x/files/memcards/mcd002.ps2",
+            "/sd/Android/data/x/files/memcards/Spare.ps2",
+        )
+        val ini = "[Folders]\nMemoryCards = memcards\n\n[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = Spare.ps2\nSlot2_Enable = true\nSlot2_Filename = mcd002.ps2\nMultitap1_Slot2_Enable = false\n"
+        assertEquals(listOf("/sd/Android/data/x/files/memcards/Spare.ps2", "/sd/Android/data/x/files/memcards/mcd002.ps2"), CardSlots.pick(files, ini))
+        // Slot 2 switched off: one card.
+        assertEquals(listOf("/sd/Android/data/x/files/memcards/Spare.ps2"), CardSlots.pick(files, ini.replace("Slot2_Enable = true", "Slot2_Enable = false")))
+        // No settings: the usual names, never the backups folder.
+        assertEquals(listOf("/sd/Android/data/x/files/memcards/mcd001.ps2", "/sd/Android/data/x/files/memcards/mcd002.ps2"), CardSlots.pick(files, null))
+        assertEquals(emptyList(), CardSlots.pick(listOf("/sd/a.ini"), null))
+        assertNull(CardSlots.value(ini, "MemoryCards", "Slot3_Filename"))
+    }
+}

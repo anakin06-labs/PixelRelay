@@ -114,6 +114,20 @@ class SaveScannerTest {
 }
 
 class MatcherTest {
+    @Test
+    fun `a core that runs several systems matches each, whatever the server calls the system's folder`() {
+        val roms = listOf(RemoteRom(1, "megadrive", "Sonic"), RemoteRom(2, "sms", "Sonic"), RemoteRom(3, "gamegear", "Columns"), RemoteRom(4, "snes", "Columns"))
+        val matcher = Matcher(roms)
+        fun save(folder: String, stem: String) = LocalSave(folder, stem, "$folder/$stem.srm", File("$folder/$stem.srm"))
+        // One ROM of the name on a system the core runs, under a folder name that is not the usual one.
+        assertEquals(3L, assertIs<MatchResult.Matched>(matcher.match(save("genesis plus gx", "Columns"))).rom.id)
+        // Two ROMs of the name, both runnable by the core: nothing settles which.
+        assertIs<MatchResult.Ambiguous>(matcher.match(save("Genesis Plus GX", "Sonic")))
+        // A core that runs only one of them settles it.
+        assertEquals(1L, assertIs<MatchResult.Matched>(matcher.match(save("BlastEm", "Sonic"))).rom.id)
+        assertEquals(2L, assertIs<MatchResult.Matched>(matcher.match(save("Gearsystem", "Sonic"))).rom.id)
+    }
+
     private val roms = listOf(
         RemoteRom(1, "gba", "Advance Game (USA)"),
         RemoteRom(2, "gba", "Fighter (USA)"),

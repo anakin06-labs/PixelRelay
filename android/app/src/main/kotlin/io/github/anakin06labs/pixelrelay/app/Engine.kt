@@ -168,14 +168,28 @@ class Store(context: Context) {
     }
 }
 
+/** The places files can be on this device: shared storage, then every card or drive Android has mounted. */
+object Storage {
+    @Volatile private var app: Context? = null
+
+    fun init(context: Context) { app = context.applicationContext }
+
+    fun roots(): List<File> {
+        val home = Environment.getExternalStorageDirectory()
+        // Android's own list of what is mounted, whatever a card happens to be called.
+        val mounted = runCatching {
+            app?.getSystemService(android.os.storage.StorageManager::class.java)?.storageVolumes.orEmpty()
+                .filter { it.state == Environment.MEDIA_MOUNTED }.mapNotNull { it.directory }
+        }.getOrDefault(emptyList())
+        // And anything under /storage that looks like a card, for a device whose list leaves one out.
+        val named = File("/storage").listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) }
+        return (listOf(home) + mounted + named).distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.path) }
+    }
+}
+
 object Folders {
     /** Places RetroArch commonly keeps saves: shared storage, then each SD card. */
-    fun candidates(): List<File> {
-        val roots = mutableListOf(Environment.getExternalStorageDirectory())
-        File("/storage").listFiles()?.filter { it.isDirectory && it.name.matches(Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) }
-            ?.let(roots::addAll)
-        return roots.flatMap { listOf(File(it, "RetroArch/saves"), File(it, "saves")) }
-    }
+    fun candidates(): List<File> = Storage.roots().flatMap { listOf(File(it, "RetroArch/saves"), File(it, "saves")) }
 
     /**
      * The candidate holding the most save files. When none holds any, RetroArch's own saves folder if
@@ -206,6 +220,8 @@ data class Snapshot(
 
 /** Everything a sync pass needs, built from the stored settings. One per process. */
 class Engine private constructor(private val context: Context) {
+    init { Storage.init(context) }
+
     val store = Store(context)
     val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger")) }
     val activity = ActivityLog(File(context.filesDir, "activity.log"))
@@ -322,9 +338,12 @@ class Engine private constructor(private val context: Context) {
         if (!ProtectedAccess.paired(context)) null
         else Emulators.installed(context).firstOrNull { it.emulator.id in CARD_EMULATORS && chosen(it.emulator.id) }
 
+    /** The memory cards last seen in this emulator's slots, slot 1 first. */
+    fun cardPaths(emulatorId: String): List<String> = store.text("cards:$emulatorId").orEmpty().lines().filter { it.isNotBlank() }
+
     private fun cardGames(): List<CardGame> = try {
         val romm = client()
-        romm.platforms().filter { it.folder == "ps2" }.flatMap(romm::cardGames).also { runCatching { CardGameCache.write(cardGameCache, it) } }
+        romm.platforms().filter { it.folder in CARD_PLATFORMS }.flatMap(romm::cardGames).also { runCatching { CardGameCache.write(cardGameCache, it) } }
     } catch (error: Exception) {
         CardGameCache.read(cardGameCache).orEmpty()
     }
@@ -346,26 +365,29 @@ class Engine private constructor(private val context: Context) {
         val emulator = cardEmulator() ?: return emptyList<GameStatus>() to null
         val games = cardGames()
         if (games.isEmpty()) return emptyList<GameStatus>() to null
-        val card = ProtectedCard(context, emulator.packageName)
-        if (!card.reachable) {
-            return state.value.statuses.filter { it.platform == "ps2" } to
+        val cards = ProtectedCard.list(context, emulator.packageName)
+            ?: return state.value.statuses.filter { onCard(it.platform) } to
                 "${emulator.label} saves are waiting: its folder cannot be reached until this device has been on Wi-Fi once since it restarted."
-        }
-        // The emulator has made its memory card: it has been opened and used at least once.
+        // No card yet: the emulator has not been opened and used.
+        if (cards.isEmpty()) return emptyList<GameStatus>() to null
         store.setFlag("cardSeen:${emulator.emulator.id}", true)
+        store.setText("cards:${emulator.emulator.id}", cards.joinToString("\n") { it.path })
         val paused = store.pausedAll || store.paused(emulator.emulator.id)
         return try {
-            cardRunner(games).run(card, paused) to null
+            cardRunner(games).run(cards, paused) to null
         } catch (error: SavesFolderUnavailable) {
-            state.value.statuses.filter { it.platform == "ps2" } to "${emulator.label}: ${error.message}"
+            state.value.statuses.filter { onCard(it.platform) } to "${emulator.label}: ${error.message}"
         }
     }
 
     /** Applies one of the user's decisions about a memory-card game. */
-    fun decideCard(action: (CardSyncRunner, CardFile) -> GameStatus?) = synchronized(lock) {
+    fun decideCard(key: String? = null, action: (CardSyncRunner, CardFile) -> GameStatus?) = synchronized(lock) {
         val emulator = cardEmulator() ?: return@synchronized
+        val cards = ProtectedCard.list(context, emulator.packageName)?.takeIf { it.isNotEmpty() } ?: return@synchronized
         state.value = state.value.copy(running = true)
-        val result = runCatching { action(cardRunner(cardGames()), ProtectedCard(context, emulator.packageName)) }.getOrNull()
+        val runner = cardRunner(cardGames())
+        // A decision about one game is carried out on the card that game's saves are on.
+        val result = runCatching { action(runner, if (key == null) cards.first() else runner.cardOf(key, cards)) }.getOrNull()
         publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem)
     }
 
@@ -411,7 +433,7 @@ class Engine private constructor(private val context: Context) {
             if (!reached && !paused) problem = if (store.movedTo != null) "Server moved? Check Settings." else "Offline. Will sync later."
             statuses = (if (root == null) emptyList() else runner(roms).run(root, paused))
                 // Card games are synced by their own pass below, not as files.
-                .filterNot { it.platform == "ps2" } + state.value.statuses.filter { it.platform == "ps2" }
+                .filterNot { onCard(it.platform) } + state.value.statuses.filter { onCard(it.platform) }
         } catch (error: SavesFolderUnavailable) {
             problem = "Sync is paused because ${error.message}. Is the SD card in?"
         } catch (error: RommException) {
@@ -423,7 +445,7 @@ class Engine private constructor(private val context: Context) {
             activity.add("Could not sync: ${error.message ?: error.javaClass.simpleName}")
         }
         runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
-            statuses = statuses.filterNot { it.platform == "ps2" } + cards
+            statuses = statuses.filterNot { onCard(it.platform) } + cards
             if (problem == null) problem = cardProblem
         }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}") }
         if (problem != null && problem != store.lastProblem) activity.add(problem)
@@ -494,12 +516,12 @@ class Engine private constructor(private val context: Context) {
         settleFolderChange()
         val (list, reached) = roms()
         check(reached && runCatching { client().currentSaves(); true }.getOrDefault(false)) { "Your server cannot be reached right now." }
-        val files = if (root == null) emptyList() else runner(list).plan(root).filterNot { it.platform == "ps2" }
+        val files = if (root == null) emptyList() else runner(list).plan(root).filterNot { onCard(it.platform) }
         val cards = runCatching {
             val emulator = cardEmulator() ?: return@runCatching emptyList()
             val games = cardGames()
-            val card = ProtectedCard(context, emulator.packageName)
-            if (games.isEmpty() || !card.reachable) emptyList() else cardRunner(games).plan(card)
+            val cards = ProtectedCard.list(context, emulator.packageName).orEmpty()
+            if (games.isEmpty() || cards.isEmpty()) emptyList() else cardRunner(games).plan(cards)
         }.getOrDefault(emptyList())
         files + cards
     }
@@ -572,7 +594,7 @@ class Engine private constructor(private val context: Context) {
         if (!store.paired) return null
         return runCatching {
             val romm = client()
-            if (status.platform == "ps2") {
+            if (onCard(status.platform)) {
                 val game = cardGames().firstOrNull { CardSyncRunner.keyFor(it) == status.key } ?: return@runCatching emptyList()
                 romm.cardVersions(game, ownDeviceId = store.deviceId)
             } else {
@@ -588,12 +610,12 @@ class Engine private constructor(private val context: Context) {
      * kept first. Returns what went wrong, in a few words, or null when it was done.
      */
     fun restoreServerVersion(status: GameStatus, version: io.github.anakin06labs.pixelrelay.core.ServerVersion): String? {
-        if (status.platform == "ps2") {
+        if (onCard(status.platform)) {
             val channel = version.channelId ?: return "Not found on RomM"
             val snapshot = version.snapshotId ?: return "Not found on RomM"
             val save = ChannelSave(channel, snapshot, version.saveId, version.md5.orEmpty(), version.device)
             var result: GameStatus? = null
-            decideCard { runner, file -> runner.takeVersion(status.key, file, save).also { result = it } }
+            decideCard(status.key) { runner, file -> runner.takeVersion(status.key, file, save).also { result = it } }
             val done = result ?: return "The memory card could not be opened"
             return if (done.state == GameState.SENT) null else done.detail
         }
@@ -689,6 +711,11 @@ class Engine private constructor(private val context: Context) {
     companion object {
         const val RETROARCH = "retroarch"
         val CARD_EMULATORS = setOf("armsx2", "aethersx2")
+
+        /** Systems whose games share a memory card file. The one place that says so. */
+        val CARD_PLATFORMS = setOf("ps2")
+
+        fun onCard(platform: String?): Boolean = platform in CARD_PLATFORMS
         val RETROARCH_PACKAGES = setOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
 
         @Volatile private var instance: Engine? = null

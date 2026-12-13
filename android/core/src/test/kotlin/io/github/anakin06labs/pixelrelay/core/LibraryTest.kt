@@ -200,4 +200,30 @@ class LibraryTest {
         client.downloadRom(RemoteRom(9, "gba", "My Game", fileName = "My Game.gba"), out)
         assertEquals(3, out.size())
     }
+
+    @Test
+    fun `a playlist of discs is one game, and a games folder is found on each storage`() {
+        val internal = Files.createTempDirectory("internal").toFile()
+        val sd = Files.createTempDirectory("sd").toFile()
+        fun put(root: File, path: String, text: String = "x") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        put(internal, "ROMs/psx/Long Game (Disc 1).chd", "one")
+        put(internal, "ROMs/psx/Long Game (Disc 2).chd", "two!")
+        put(internal, "ROMs/psx/Long Game.m3u", "Long Game (Disc 1).chd\n# a note\nLong Game (Disc 2).chd\n")
+        put(internal, "ROMs/psx/Short Game.chd")
+        put(sd, "Games/gba/Pocket Game.gba")
+        put(sd, "Games/snes/Super Game.sfc")
+        val games = RomFolders.scan(File(internal, "ROMs"))
+        assertEquals(listOf("Long Game.m3u", "Short Game.chd"), games.map { it.fileName })
+        assertEquals(7L, games.first().sizeBytes)
+        assertEquals(false, games.first().singleFile)
+        assertEquals(listOf(File(sd, "Games"), File(internal, "ROMs")), RomFolders.detectAll(listOf(internal, sd)))
+        // A playlist that names one file changes nothing: the file is the game.
+        put(internal, "ROMs/psx/Short Game.m3u", "Short Game.chd\n")
+        assertEquals(listOf("Long Game.m3u", "Short Game.chd"), RomFolders.scan(File(internal, "ROMs")).map { it.fileName })
+        // A server holding the discs one by one is followed: the discs are listed, each tied to its own.
+        val split = LibraryBuilder.build(games, listOf(RemoteRom(1, "psx", "Long Game (Disc 1)", "Long Game (Disc 1).chd"), RemoteRom(2, "psx", "Long Game (Disc 2)", "Long Game (Disc 2).chd")))
+        assertEquals(listOf(1L, 2L), split.filter { it.here && it.onServer }.mapNotNull { it.rom?.id }.sorted())
+        // A server without them leaves the playlist as the one game.
+        assertEquals(listOf("Long Game", "Short Game"), LibraryBuilder.build(games, emptyList()).map { it.title }.sorted())
+    }
 }

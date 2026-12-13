@@ -596,7 +596,13 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     // Each section: its key, its name, its games (null for one that is seen but not synced yet).
     val sections: List<Triple<String, String, List<Game>?>> = when {
         place == "all" -> systems(mine)
-        card -> listOf(Triple("card1", "Card 1", mine), Triple("card2", "Card 2", null), Triple("states", "States", null))
+        card -> engine.cardPaths(id).let { paths ->
+            // One section per card in a slot; a game is on the card its save is on, and unplayed games are on the first.
+            if (paths.size < 2) listOf(Triple("card1", "Card 1", mine as List<Game>?))
+            else paths.mapIndexed { index, path ->
+                Triple("card${index + 1}", "Card ${index + 1}", mine.filter { game -> game.saves.any { it.first.status?.path == path } || (index == 0 && game.saves.none { it.first.status?.path in paths }) } as List<Game>?)
+            }
+        } + Triple("states", "States", null)
         place == "played" -> listOf(Triple("recent", "Recent", mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) as List<Game>?)) + systems(mine) + Triple("states", "States", null)
         else -> listOf(Triple("all", "All", mine as List<Game>?)) + systems(mine)
     }
@@ -772,10 +778,13 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
                 !unlocked -> LinkLine(false, "Card 1", "", "", null, "Unlock", primary = true) { open("pairing") }
                 snapshot.localOnly -> LinkLine(false, "Card 1", "", "", null, "RomM", primary = true) { open("server") }
                 !seen -> LinkLine(false, "Card 1", "0", "", null, "Open", primary = true) { Emulators.open(context, found.packageName) }
-                else -> LinkLine(true, "Card 1", snapshot.statuses.count { it.platform == "ps2" }.toString(), "Mcd001.ps2", "Read", null)
+                // Every card the emulator has in a slot, with the games whose saves are on it.
+                else -> engine.cardPaths(id).ifEmpty { listOf("") }.forEachIndexed { index, path ->
+                    val count = if (path.isEmpty()) snapshot.statuses.count { Engine.onCard(it.platform) } else snapshot.statuses.count { it.path == path }
+                    LinkLine(true, "Card ${index + 1}", count.toString(), path, "Read", null)
+                }
             }
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
-            LinkLine(false, "Card 2", "Soon", "", null, null)
             LinkLine(false, "States", "Soon", "", null, null)
             if (unlocked) LinkLine(true, "Unlock", "", "", null, "Manage") { open("pairing") }
         } else {

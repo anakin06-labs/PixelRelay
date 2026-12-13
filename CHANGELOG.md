@@ -23,6 +23,20 @@ All notable changes to this project are documented here. The format follows
 - Setup can be finished with a RetroArch that has not saved a game yet; its
   saves folder is found when it appears. With no emulator installed, setup says
   so instead of showing a bare "0".
+- ARMSX2's second memory card is synced. The cards in its slots are read from
+  the emulator's own settings; a game is followed on the card its saves are on,
+  a save arriving for a game on neither card goes to the first, and a save is
+  only reported gone when it is on neither. The emulator's page and its links
+  show each card with its games.
+- Many more RetroArch cores are known, so a core that runs several systems
+  (Genesis Plus GX with Master System and Game Gear, for one) matches each, and
+  a system is recognised whatever the server calls its folder.
+- A games folder is found on every storage, not only the fullest one, and
+  storage is taken from Android's own list of what is mounted.
+- A multi-disc game with a playlist (`.m3u`) is one game, and a save named
+  after one of its discs belongs to it. A server that lists the discs one by
+  one is followed instead.
+- A system RetroArch cannot run is no longer shown under RetroArch.
 - Each emulator's page lists games, not saves. One row chooses which games are
   shown: the ones played, all of them, or the ones not on RomM. A search box
   finds any of the emulator's games by name, and a long list has letters down

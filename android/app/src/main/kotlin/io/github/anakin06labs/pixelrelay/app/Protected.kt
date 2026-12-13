@@ -221,28 +221,30 @@ object ProtectedAccess {
 }
 
 /** A memory card inside a protected emulator folder, reached through [ProtectedAccess]. */
-class ProtectedCard(private val context: Context, private val packageName: String) : CardFile {
-    private var found: String? = null
-    private val undoFile = File(context.filesDir, "undo/$packageName-card.ps2")
+class ProtectedCard(private val context: Context, private val packageName: String, override val path: String) : CardFile {
+    private val undoFile = File(context.filesDir, "undo/$packageName-${path.substringAfterLast('/')}")
 
-    /** The first memory card the emulator keeps, on internal storage or an SD card. */
-    private fun locate(adb: Kadb): String? {
-        found?.let { return it }
-        val list = adb.shell(
-            "find /storage/emulated/0/Android/data/$packageName /storage/*/Android/data/$packageName " +
-                "-maxdepth 4 -type f -iname '*.ps2' 2>/dev/null | sort",
-        ).output.lines().filter { it.isNotBlank() }.distinct()
-        // The card in slot 1 is the first by name; a second card is not synced by this version.
-        return list.firstOrNull { it.substringAfterLast('/').lowercase().startsWith("mcd001") } ?: list.firstOrNull()
+    private fun locate(adb: Kadb): String? = path
+
+    companion object {
+        /**
+         * The memory cards the emulator has in its slots, slot 1 first, on internal storage or an SD
+         * card: read from the emulator's own settings when they are there, else told by the usual names.
+         * Empty when it has made no card yet; null when its folder cannot be reached right now.
+         */
+        fun list(context: Context, packageName: String): List<ProtectedCard>? = ProtectedAccess.withDevice(context) { adb ->
+            val files = adb.shell(
+                "find /storage/emulated/0/Android/data/$packageName /storage/*/Android/data/$packageName " +
+                    "-maxdepth 4 -type f \\( -iname '*.ps2' -o -iname 'PCSX2*.ini' \\) 2>/dev/null | sort",
+            ).output.lines().filter { it.isNotBlank() }.distinct()
+            val settings = files.firstOrNull { it.endsWith(".ini", ignoreCase = true) }
+                ?.let { runCatching { adb.shell("cat ${ProtectedAccess.quoted(it)}").output }.getOrNull() }
+            io.github.anakin06labs.pixelrelay.core.CardSlots.pick(files, settings).map { ProtectedCard(context, packageName, it) }
+        }
     }
-
-    override val path: String get() = found ?: "$packageName memory card"
-
-    val reachable: Boolean get() = stat() != null
 
     override fun stat(): Pair<Long, Long>? = ProtectedAccess.withDevice(context) { adb ->
         val card = locate(adb) ?: return@withDevice null
-        found = card
         val parts = adb.shell("stat -c '%s %Y' ${ProtectedAccess.quoted(card)}").output.trim().split(' ')
         if (parts.size != 2) null else (parts[0].toLongOrNull() ?: return@withDevice null) to (parts[1].toLongOrNull() ?: return@withDevice null) * 1000
     }

@@ -104,7 +104,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
         }
         if (entry == null) return@Column
         val game = entry.game ?: saves.firstNotNullOfOrNull { it.game }
-        val onCard = status?.platform == "ps2"
+        val onCard = Engine.onCard(status?.platform)
         val versions = runCatching { record?.versions.orEmpty().toList().asReversed() }.getOrDefault(emptyList())
         val at = versions.firstOrNull { it.hash == record?.uploadedHash }?.seenAtMillis ?: versions.firstOrNull()?.seenAtMillis ?: 0
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

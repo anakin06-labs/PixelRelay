@@ -325,7 +325,7 @@ class SyncRunner(
     private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult, ending: String): File? = when (scan.layout) {
         SaveLayout.FLAT -> File(savesRoot, "${rom.nameNoExtension}$ending")
         SaveLayout.BY_CORE -> scan.saves.mapNotNull { it.folders.singleOrNull() }.distinct()
-            .filter { rom.platform in corePlatforms[it].orEmpty() }
+            .filter { Systems.canon(rom.platform) in Matcher.platformsOf(it, corePlatforms).orEmpty().map(Systems::canon) }
             .singleOrNull()?.let { File(File(savesRoot, it), "${rom.nameNoExtension}$ending") }
         else -> null
     }

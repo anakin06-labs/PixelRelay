@@ -148,8 +148,7 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /** Storage roots: shared storage, then each SD card. */
-    private fun roots(): List<File> = listOf(Environment.getExternalStorageDirectory()) +
-        File("/storage").listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) }
+    private fun roots(): List<File> = Storage.roots()
 
     /** The games folder found by looking: one a front end names, or the folder with the most system folders in it. */
     fun detectFolder(): File? {
@@ -157,6 +156,14 @@ class Library(private val context: Context, private val engine: Engine) {
         val hints = roots().flatMap { root -> listOf(File(root, "ES-DE/settings/es_settings.xml"), File(root, ".emulationstation/es_settings.xml")) }
             .filter { it.isFile }.mapNotNull { runCatching { RomFolders.fromEsDe(it.readText(), home.path) }.getOrNull() }
         return RomFolders.detect(roots(), hints)
+    }
+
+    /** The games folder on each storage that has one, the fullest first. */
+    fun detectFolders(): List<File> {
+        val home = Environment.getExternalStorageDirectory()
+        val hints = roots().flatMap { root -> listOf(File(root, "ES-DE/settings/es_settings.xml"), File(root, ".emulationstation/es_settings.xml")) }
+            .filter { it.isFile }.mapNotNull { runCatching { RomFolders.fromEsDe(it.readText(), home.path) }.getOrNull() }
+        return RomFolders.detectAll(roots(), hints)
     }
 
     fun useFolder(path: String?) {
@@ -175,7 +182,10 @@ class Library(private val context: Context, private val engine: Engine) {
         worker.execute {
             // The first time, the games folder is found by looking; the user can change it or say there is none.
             if (store.romsFolder == null && !store.romsAsked && Engine.hasAllFilesAccess()) {
-                store.romsFolder = runCatching { detectFolder()?.path }.getOrNull()
+                // Games kept on internal storage and on a card are both linked: the fullest folder first.
+                val found = runCatching { detectFolders() }.getOrDefault(emptyList())
+                store.romsFolder = found.firstOrNull()?.path
+                if (found.size > 1) store.moreRoms = store.moreRoms + found.drop(1).map { it.path }
                 store.romsAsked = true
             }
             state.value = state.value.copy(loading = true, romsFolder = store.romsFolder)
@@ -221,10 +231,11 @@ class Library(private val context: Context, private val engine: Engine) {
         val keptFor = games.associate { game -> game.key to left.firstOrNull { links.saveRom(it.key) == game.key } }
         left -= keptFor.values.filterNotNull().toSet()
         for (game in games) {
-            val name = relax(game.title)
+            // A game that is a playlist of discs also answers to each disc's name: a save is named after the disc it was started from.
+            val names = setOf(relax(game.title)) + game.local?.discs.orEmpty().map { relax(it.stem) }
             val kept = keptFor[game.key]
-            val status = kept ?: left.firstOrNull { it.platform != null && Systems.canon(it.platform!!) == game.system && relax(it.title) == name }
-                ?: left.firstOrNull { it.platform == null && relax(it.title) == name && game.system in guess(it) }
+            val status = kept ?: left.firstOrNull { it.platform != null && Systems.canon(it.platform!!) == game.system && relax(it.title) in names }
+                ?: left.firstOrNull { it.platform == null && relax(it.title) in names && game.system in guess(it) }
             if (status != null) {
                 left -= status
                 // Remembered when the game's file is on this device: that is the ROM the save belongs to.
@@ -243,8 +254,8 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The systems a save with no game on the server could belong to, from the core folder it sits in. */
     private fun guess(status: GameStatus): Set<String> {
         val folders = status.path?.split('/')?.dropLast(1).orEmpty()
-        val core = folders.lastOrNull { it in Matcher.DEFAULT_CORE_PLATFORMS } ?: return ALL
-        return Matcher.DEFAULT_CORE_PLATFORMS.getValue(core).map(Systems::canon).toSet()
+        val core = folders.lastOrNull { Matcher.platformsOf(it) != null } ?: return ALL
+        return Matcher.platformsOf(core).orEmpty().map(Systems::canon).toSet()
     }
 
     /** The emulator a system's games are shown under: a chosen one that plays it, else RetroArch, else [OTHER]. */
@@ -255,12 +266,15 @@ class Library(private val context: Context, private val engine: Engine) {
         frontEnd[system]?.takeIf { it in installed }?.let { return it }
         Emulators.known.firstOrNull { system in it.plays && engine.chosen(it.id) }?.let { return it.id }
         Emulators.known.firstOrNull { system in it.plays && it.id in installed }?.let { return it.id }
-        return if (Engine.RETROARCH in installed) Engine.RETROARCH else OTHER
+        // RetroArch only for a system one of its cores runs; anything else waits under "other" for its own emulator.
+        return if (Engine.RETROARCH in installed && system in retroArchSystems) Engine.RETROARCH else OTHER
     }
+
+    private val retroArchSystems: Set<String> = Matcher.DEFAULT_CORE_PLATFORMS.values.flatten().map(Systems::canon).toSet() + OTHER_SAVES
 
     /** The emulator a save belongs to. This is known, not guessed: it is where the save was found. */
     fun saveOwner(entry: Entry): String =
-        if (entry.status?.platform == "ps2") Emulators.installed(context).firstOrNull { it.emulator.id in Engine.CARD_EMULATORS && engine.chosen(it.emulator.id) }?.emulator?.id ?: "armsx2"
+        if (Engine.onCard(entry.status?.platform)) Emulators.installed(context).firstOrNull { it.emulator.id in Engine.CARD_EMULATORS && engine.chosen(it.emulator.id) }?.emulator?.id ?: "armsx2"
         else Engine.RETROARCH
 
     // ---- moving games ----

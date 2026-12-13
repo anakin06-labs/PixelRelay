@@ -55,7 +55,7 @@ enum class Choice { PUT_BACK, SEND, LEAVE, MINE, THEIRS, BRING_BACK, OFF, RESUME
 fun Engine.choose(status: GameStatus, choice: Choice) {
     val key = status.key
     val local = snapshot.value.localOnly
-    val card = status.platform == "ps2"
+    val card = Engine.onCard(status.platform)
     when {
         local -> when (choice) {
             Choice.PUT_BACK -> decideAlone { runner, root -> runner.restoreEarlier(key, root) }
@@ -65,8 +65,8 @@ fun Engine.choose(status: GameStatus, choice: Choice) {
             else -> Unit
         }
         card -> when (choice) {
-            Choice.PUT_BACK, Choice.THEIRS, Choice.BRING_BACK -> decideCard { runner, file -> runner.takeServers(key, file) }
-            Choice.SEND, Choice.MINE -> decideCard { runner, file -> runner.sendMine(key, file) }
+            Choice.PUT_BACK, Choice.THEIRS, Choice.BRING_BACK -> decideCard(key) { runner, file -> runner.takeServers(key, file) }
+            Choice.SEND, Choice.MINE -> decideCard(key) { runner, file -> runner.sendMine(key, file) }
             Choice.LEAVE -> { decideCard { runner, _ -> runner.keepEarlier(key); null }; sync() }
             Choice.OFF -> { decideCard { runner, _ -> runner.leaveOff(key); null }; sync() }
             Choice.RESUME -> { decideCard { runner, _ -> runner.resume(key); null }; sync() }
@@ -167,7 +167,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean) {
                 val mine = remember(status) {
                     val folder = engine.store.savesFolder
                     val path = status.path
-                    if (status.platform == "ps2" || folder == null || path == null) null
+                    if (Engine.onCard(status.platform) || folder == null || path == null) null
                     else java.io.File(folder, path).lastModified().takeIf { it > 0 }?.let { short(it) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

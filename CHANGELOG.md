@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
 - A game's saves kept by different emulators are named for the emulator, not
   numbered.
 - A 3DS game's extra data travels with its save.
+- PokeDaisy's saves may be for any system: any file or folder in its saves
+  folder is taken as the save of the game it is named for.
 - Other emulators' save folders are watched, so a save made there is sent
   about a minute later with the app closed.
 - One way to look after any emulator outside RetroArch. An emulator is added

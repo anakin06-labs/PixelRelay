@@ -71,7 +71,7 @@ object SaveSources {
         // PokeDaisy: a front end for Pokémon games of any system. One save file per game, named after the game,
         // in its own protected folder; its games may be for any system, so its saves are matched by name alone.
         SaveSource(
-            "pokedaisy", setOf("com.pokedaisy.app"), null, SaveRules.EXTENSION, SaveRules::byName,
+            "pokedaisy", setOf("com.pokedaisy.app"), null, SaveRules.EXTENSION, SaveRules::namedForGame,
             gameKey = { null }, protected = true,
         ) { engine -> engine.protectedTree("com.pokedaisy.app", "files/saves", listOf(".")) },
     )

@@ -50,7 +50,7 @@ object Emulators {
         KnownEmulator("eden", "Eden", listOf("dev.eden.eden_emulator"), Support.PROTECTED, "Nintendo Switch", setOf("switch")),
         KnownEmulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), Support.LATER, "PlayStation", setOf("psx")),
         KnownEmulator("melonds", "melonDS", listOf("me.magnum.melonds"), Support.LATER, "Nintendo DS", setOf("nds")),
-        KnownEmulator("pokedaisy", "PokeDaisy", listOf("com.pokedaisy.app"), Support.PROTECTED, "Game Boy Advance hacks"),
+        KnownEmulator("pokedaisy", "PokeDaisy", listOf("com.pokedaisy.app"), Support.PROTECTED, "Pokémon games"),
         KnownEmulator("mupen64", "Mupen64Plus FZ", listOf("org.mupen64plusae.v3.fzurita"), Support.LATER, "Nintendo 64", setOf("n64")),
         KnownEmulator("flycast", "Flycast", listOf("com.flycast.emulator"), Support.LATER, "Dreamcast", setOf("dc")),
     )

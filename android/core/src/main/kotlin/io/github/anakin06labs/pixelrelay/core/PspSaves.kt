@@ -282,6 +282,17 @@ object SaveRules {
 
     /** An emulator that keeps one save file per game, named after the game: the file's name is the game. */
     fun byName(path: String): String? = path.takeIf { '/' !in it && SaveScanner.SAVE_EXTENSIONS.any { end -> it.endsWith(end, ignoreCase = true) } }?.substringBeforeLast('.')
+
+    /**
+     * A folder that holds nothing but saves, each named after its game, whatever the system: a file of any
+     * ending, or a folder of files, is the save of the game it is named for. For a front end that plays
+     * several systems, where a DS save is one file and a 3DS save may be a folder.
+     */
+    fun namedForGame(path: String): String? {
+        val first = path.substringBefore('/')
+        if (first.isEmpty() || first.startsWith(".")) return null
+        return if ('/' in path) first else first.substringBeforeLast('.', first).takeIf { it.isNotEmpty() }
+    }
 }
 
 /** Reads which game a game file is, from the file itself, for the systems whose saves are filed by a code. */

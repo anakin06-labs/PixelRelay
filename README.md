@@ -96,7 +96,9 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 - Emulators outside RetroArch and the PS2 ones sync only with RomM connected.
   A game's file must be one the app can read the game's code from: `.iso` for
   PSP, `.3ds` or `.cci` for 3DS, a disc image or `.rvz` for GameCube and Wii.
-  Dolphin's rule has not met a real save yet. A RetroArch save
+  Dolphin's rule follows Dolphin's own source (its default, one file per save
+  in `GC/<region>/Card A`), but has not met a real save yet; a single memory
+  card file is not read. A RetroArch save
   split over several files, or kept in a folder, is not synced.
 - The version history is on the device, inside the app's own storage. It is
   not a backup against losing the device or uninstalling the app.

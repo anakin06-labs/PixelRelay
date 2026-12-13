@@ -160,4 +160,14 @@ class PspSavesTest {
         assertContentEquals(ByteArray(64) { 9 }, File(root, "Pocket Game (v1.0).sav").readBytes())
         assertContentEquals(ByteArray(4) { 7 }, File(root, "notes.txt").readBytes())
     }
+
+    @Test
+    fun `in a folder of saves named after their games any file or folder is its game's save`() {
+        assertEquals("Pocket Game (v1.0)", SaveRules.namedForGame("Pocket Game (v1.0).sav"))
+        assertEquals("Pocket Game", SaveRules.namedForGame("Pocket Game.dsv"))
+        assertEquals("Pocket Game", SaveRules.namedForGame("Pocket Game.anything"))
+        assertEquals("Pocket Game 3D", SaveRules.namedForGame("Pocket Game 3D/data/00000001/main"))
+        assertNull(SaveRules.namedForGame(".nomedia"))
+        assertNull(SaveRules.namedForGame(".cache/x"))
+    }
 }

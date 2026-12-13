@@ -57,9 +57,9 @@ private enum class Step(val title: String, val subtitle: String, val icon: PxIco
     Server("RomM", "", PxIcon.Server),
 }
 
-/** True when at least one emulator is picked and, for RetroArch, its saves have been found. */
+/** True when at least one emulator is picked. One that has not saved a game yet is found later, by looking again. */
 fun anyEmulatorReady(engine: Engine): Boolean =
-    (engine.chosen(Engine.RETROARCH) && engine.store.savesFolder != null) || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
+    engine.chosen(Engine.RETROARCH) || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
 
 /**
  * First-run setup in five short pages: file access, the emulators to look after, where the games are,
@@ -73,14 +73,15 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     val picked = remember(refresh) { Emulators.installed(context).filter { engine.chosen(it.emulator.id) } }
     val ready = remember(refresh) { listOf(true, Engine.hasAllFilesAccess(), picked.isNotEmpty(), anyEmulatorReady(engine), true) }
     var index by rememberSaveable {
-        mutableIntStateOf(startPage?.coerceIn(0, last) ?: if (!Engine.hasAllFilesAccess() && store.savesFolder == null) 0 else (1..3).firstOrNull { !ready[it] } ?: 3)
+        mutableIntStateOf(startPage?.coerceIn(0, last) ?: if (store.flag("fromStart") || (!Engine.hasAllFilesAccess() && store.savesFolder == null)) 0 else (1..3).firstOrNull { !ready[it] } ?: 3)
     }
     var unlocking by rememberSaveable { mutableStateOf(false) }
     var folders by rememberSaveable { mutableStateOf(false) }
     val step = Step.entries[index]
     val finish = {
         store.setupDone = true
-        engine.activity.add(if (store.paired) "Setup finished." else "Setup finished. Saves are protected on this device.")
+        store.setFlag("fromStart", false)
+        engine.activity.add(if (store.paired || store.savesFolder == null) "Setup finished." else "Setup finished. Saves are protected on this device.")
         SyncService.ensureRunning(context)
         engine.library.refresh()
         changed()
@@ -217,7 +218,13 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
     val context = LocalContext.current
     val installed = remember(refresh) { Emulators.installed(context) }
     if (installed.isEmpty()) {
-        Text("0", color = Px.Dim, style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Mascot(Mood.ASLEEP, 56.dp)
+            Column {
+                Text("NO EMULATOR FOUND", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                Text("Install RetroArch or ARMSX2, then come back.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            }
+        }
         return
     }
     for (found in installed) {

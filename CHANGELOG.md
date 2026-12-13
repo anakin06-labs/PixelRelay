@@ -9,6 +9,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Settings has two ways to start again. "Start over" signs out of RomM,
+  forgets the emulators and folders picked, and opens setup at its first step;
+  the versions kept on the device stay. "Start over and clear data" also erases
+  everything the app has stored, undoes the unlock for hidden save folders, and
+  restarts the app as if newly installed. Neither touches a save file or a game.
+- Saves with endings other than `.srm` are recognised (`.sav`, `.dsv`, `.mcr`,
+  `.mcd`, `.eep`, `.sra`, `.fla`, `.mpk`, `.brm`, `.bkr`). A file of the same
+  name beside a game's `.srm` is treated as kept with it, not as a second save.
+- The unlock page asks for notifications as its own step, since the pairing
+  code is typed into one.
+- Background sync starts for a device that only has a memory-card emulator.
+- Setup can be finished with a RetroArch that has not saved a game yet; its
+  saves folder is found when it appears. With no emulator installed, setup says
+  so instead of showing a bare "0".
 - Each emulator's page lists games, not saves. One row chooses which games are
   shown: the ones played, all of them, or the ones not on RomM. A search box
   finds any of the emulator's games by name, and a long list has letters down

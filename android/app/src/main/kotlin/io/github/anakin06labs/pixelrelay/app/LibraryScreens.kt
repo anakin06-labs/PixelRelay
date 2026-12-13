@@ -738,7 +738,7 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
     val unlocked = remember(tick) { ProtectedAccess.paired(context) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val path = uri?.let(Emulators::pathOf)
-        if (path != null && SaveScanner.scan(File(path)).saves.isNotEmpty()) { engine.useSavesFolder(path); store.setText("src:saves", "picked"); tick++ }
+        if (path != null && File(path).isDirectory) { engine.useSavesFolder(path); store.setText("src:saves", "picked"); tick++ }
     }
     if (id == Engine.RETROARCH) LaunchedEffect(Unit) {
         // A folder found by looking is used straight away; it is shown, with Change beside it.

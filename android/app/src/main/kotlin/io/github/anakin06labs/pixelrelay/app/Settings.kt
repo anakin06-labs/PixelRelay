@@ -127,6 +127,21 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
 
         Section("More")
         SettingLine(PxIcon.Gear, "Setup", "", null, "Open") { store.setupDone = false; runSetup() }
+        var sure by remember { mutableStateOf("") }
+        LaunchedEffect(sure) { if (sure.isNotEmpty()) { delay(5_000); sure = "" } }
+        SettingLine(
+            PxIcon.Left, "Start over", "Signs out of RomM and runs setup again from the first step. Saves, games and kept versions stay.",
+            if (sure == "over") false else null, if (sure == "over") "Sure?" else "Reset",
+        ) {
+            if (sure != "over") sure = "over"
+            else { sure = ""; context.stopService(Intent(context, SyncService::class.java)); kotlin.concurrent.thread { engine.startOver(); context.mainExecutor.execute(runSetup) } }
+        }
+        SettingLine(
+            PxIcon.Alert, "Start over and clear data", "Also erases kept versions, links, activity and the unlock, then restarts. Save files and games stay.",
+            if (sure == "erase") false else null, if (sure == "erase") "Sure?" else "Erase",
+        ) {
+            if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }
+        }
         Text(
             "PixelRelay ${Engine.appVersion(context)}. MIT licence. Fonts under the SIL Open Font License. Not affiliated with RomM, RetroArch or ARMSX2.",
             style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.padding(top = 8.dp),
@@ -234,6 +249,13 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
     val wireless = remember(tick) { ProtectedAccess.wirelessDebuggingOn(context) }
     val usb = remember(tick) { ProtectedAccess.usbDebuggingOn(context) }
     val openDeveloper = { runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }; Unit }
+    // The code is typed into a notification, because Android's code dialog closes when another app is opened.
+    val notify = remember(tick) { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        tick++
+        // Refused before: Android no longer asks, so the app's own notification settings are opened.
+        if (!granted) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+    }
 
     Page("PS2 saves", back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,17 +298,18 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
                     runCatching { context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
                 }
                 StepLine("2", "Turn on Wireless debugging", wireless, "In Developer options. Needs Wi-Fi", "Open", openDeveloper)
+                StepLine("3", "Allow notifications", notify, "The code is typed into a PixelRelay notification", "Allow") { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
                 StepLine(
-                    "3", "Pair with the code", false,
+                    "4", "Pair with the code", false,
                     when (val now = stage) {
                         PairingService.Stage.WaitingForDialog -> "In Wireless debugging tap \"Pair device with pairing code\" and leave it open"
                         PairingService.Stage.CodeNeeded -> "Pull down notifications, tap \"Enter code\" on PixelRelay, type the 6 digits"
                         PairingService.Stage.Working -> "Pairing…"
                         is PairingService.Stage.Failed -> now.reason
-                        else -> if (developer && wireless) "Tap Start, then open the pairing code in Wireless debugging" else "Finish steps 1 and 2 first"
+                        else -> if (developer && wireless && notify) "Tap Start, then open the pairing code in Wireless debugging" else "Finish steps 1 to 3 first"
                     },
-                    if (waiting) "Cancel" else if (developer && wireless) "Start" else null,
-                ) { if (waiting) PairingService.cancel(context) else if (developer && wireless) PairingService.start(context) }
+                    if (waiting) "Cancel" else if (developer && wireless && notify) "Start" else null,
+                ) { if (waiting) PairingService.cancel(context) else if (developer && wireless && notify) PairingService.start(context) }
                 if (waiting) PixelButton("Open Developer options", openDeveloper, icon = PxIcon.Right, iconAfter = true)
             }
         }

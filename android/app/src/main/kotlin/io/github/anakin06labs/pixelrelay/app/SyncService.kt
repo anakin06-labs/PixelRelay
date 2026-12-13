@@ -143,7 +143,7 @@ class SyncService : Service() {
         /** Starts the service if setup is complete. Safe to call often. */
         fun ensureRunning(context: Context) {
             val engine = Engine.get(context)
-            if (!engine.store.setupDone || !engine.store.ready) return
+            if (!engine.store.setupDone) return
             runCatching { context.startForegroundService(Intent(context, SyncService::class.java)) }
             val request = PeriodicWorkRequestBuilder<KeepAliveWorker>(15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("keep-alive", ExistingPeriodicWorkPolicy.KEEP, request)

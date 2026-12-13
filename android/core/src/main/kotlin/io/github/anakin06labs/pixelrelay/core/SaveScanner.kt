@@ -21,7 +21,7 @@ enum class SaveLayout {
 data class LocalSave(
     /** The folder the save sits in, when saves are sorted into folders; a core name or a ROM folder name. */
     val folder: String?,
-    /** File name without `.srm`. RetroArch names a save after its game. */
+    /** File name without its ending. RetroArch names a save after its game. */
     val stem: String,
     /** Path below the saves folder, with forward slashes. Says where the save is on this device. */
     val relativePath: String,
@@ -36,7 +36,7 @@ data class LocalSave(
 data class ScanResult(
     val layout: SaveLayout,
     val saves: List<LocalSave>,
-    /** Things in the saves folder that are not `.srm` files, by relative path. Not backed up in this version. */
+    /** Things in the saves folder that are not save files this app knows, by relative path. Not backed up in this version. */
     val skipped: List<String>,
     /** True when the saves folder itself could not be found or read, for example with the SD card out. */
     val rootMissing: Boolean = false,
@@ -51,8 +51,15 @@ data class ScanResult(
  * looked for up to three folders down.
  */
 object SaveScanner {
-    private const val SAVE_EXTENSION = ".srm"
+    /**
+     * File endings a game's own save can have, the usual one first. Each is one file named after its
+     * game. Files that only accompany a save (a clock beside it, for one) are not in the list.
+     */
+    val SAVE_EXTENSIONS = listOf(".srm", ".sav", ".dsv", ".mcr", ".mcd", ".eep", ".sra", ".fla", ".mpk", ".brm", ".bkr")
     private const val MAX_DEPTH = 3
+
+    /** The ending of a save's file name when it is one this app knows, else the usual one. */
+    fun extensionOf(fileName: String): String = SAVE_EXTENSIONS.firstOrNull { fileName.endsWith(it, ignoreCase = true) } ?: SAVE_EXTENSIONS.first()
 
     fun scan(savesRoot: File): ScanResult {
         val top = savesRoot.takeIf { it.isDirectory }?.listFiles()
@@ -61,10 +68,12 @@ object SaveScanner {
         val skipped = mutableListOf<String>()
 
         fun walk(entries: List<File>, folders: List<String>) {
+            // Beside a game's usual save file, another file of the same name is something kept with it, not a second save.
+            val usual = entries.filter { it.isFile && it.name.endsWith(SAVE_EXTENSIONS.first(), ignoreCase = true) }.map { stemOf(it).lowercase() }.toSet()
             for (entry in entries.sortedBy { it.name }) {
                 val relative = (folders + entry.name).joinToString("/")
                 when {
-                    entry.isFile && isSave(entry) ->
+                    entry.isFile && isSave(entry) && (entry.name.endsWith(SAVE_EXTENSIONS.first(), ignoreCase = true) || stemOf(entry).lowercase() !in usual) ->
                         saves += LocalSave(folders.lastOrNull(), stemOf(entry), relative, entry, folders)
                     entry.isDirectory && folders.size < MAX_DEPTH ->
                         walk(entry.listFiles()?.toList().orEmpty(), folders + entry.name)
@@ -85,7 +94,7 @@ object SaveScanner {
         return ScanResult(layout, saves, skipped)
     }
 
-    private fun isSave(file: File) = file.name.endsWith(SAVE_EXTENSION, ignoreCase = true)
+    private fun isSave(file: File) = SAVE_EXTENSIONS.any { file.name.endsWith(it, ignoreCase = true) }
 
-    private fun stemOf(file: File) = file.name.dropLast(SAVE_EXTENSION.length)
+    private fun stemOf(file: File) = file.name.substringBeforeLast('.')
 }

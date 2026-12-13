@@ -306,7 +306,7 @@ class SyncRunner(
         // Only when there is exactly one game of this name: with two, a file's owner cannot be told.
         if (ledger.record(key)?.leftOff == true) return status(GameState.LEFT_OFF, "You chose to keep this game's save off this device.")
         if (nameCount[relaxed(rom.nameNoExtension)] != 1) return null
-        val target = placeFor(rom, savesRoot, scan)
+        val target = placeFor(rom, savesRoot, scan, SaveScanner.extensionOf(server.fileName))
             ?: return status(GameState.WAITING_FOR_EMULATOR, "A save is on the server. It will arrive after this game is opened once here, which shows where its saves go.")
         // A file already sits where this save would go and was not recognised as this game's. Never write over it.
         if (target.exists()) return null
@@ -322,11 +322,11 @@ class SyncRunner(
      * Where a game's save would be on this device, when that can be told without guessing: flat folders
      * take the game's name; folders sorted by core need exactly one existing core folder able to run it.
      */
-    private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult): File? = when (scan.layout) {
-        SaveLayout.FLAT -> File(savesRoot, "${rom.nameNoExtension}.srm")
+    private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult, ending: String): File? = when (scan.layout) {
+        SaveLayout.FLAT -> File(savesRoot, "${rom.nameNoExtension}$ending")
         SaveLayout.BY_CORE -> scan.saves.mapNotNull { it.folders.singleOrNull() }.distinct()
             .filter { rom.platform in corePlatforms[it].orEmpty() }
-            .singleOrNull()?.let { File(File(savesRoot, it), "${rom.nameNoExtension}.srm") }
+            .singleOrNull()?.let { File(File(savesRoot, it), "${rom.nameNoExtension}$ending") }
         else -> null
     }
 

@@ -72,6 +72,22 @@ class SaveScannerTest {
     }
 
     @Test
+    fun `saves with other endings are found, and a file kept beside the usual save is not a second save`() {
+        val root = tempDir()
+        write(root, "melonDS/Touch Game.sav")
+        write(root, "Beetle PSX/Disc Game.mcr")
+        write(root, "mGBA/Clock Game.srm")
+        write(root, "mGBA/Clock Game.sav")
+        write(root, "mGBA/Clock Game.rtc")
+        val result = SaveScanner.scan(root)
+        assertEquals(listOf("Beetle PSX/Disc Game.mcr", "mGBA/Clock Game.srm", "melonDS/Touch Game.sav"), result.saves.map { it.relativePath })
+        assertEquals(listOf("Disc Game", "Clock Game", "Touch Game"), result.saves.map { it.stem })
+        assertEquals(listOf("mGBA/Clock Game.rtc", "mGBA/Clock Game.sav"), result.skipped)
+        assertEquals(".mcr", SaveScanner.extensionOf("Disc Game.MCR"))
+        assertEquals(".srm", SaveScanner.extensionOf("anything.bin"))
+    }
+
+    @Test
     fun `saves in one flat folder are found without a folder`() {
         val root = tempDir()
         write(root, "Game.srm")

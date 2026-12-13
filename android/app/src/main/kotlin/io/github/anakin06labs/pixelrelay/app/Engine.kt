@@ -153,8 +153,19 @@ class Store(context: Context) {
 
     val paired: Boolean get() = serverUrl != null && token != null
 
-    /** Enough is set up for the app to protect saves, with or without a server. */
-    val ready: Boolean get() = savesFolder != null
+    /**
+     * Forgets everything setup decided: the emulators picked, the folders, every pause and hidden hint.
+     * What the app has recorded about saves is kept.
+     */
+    fun forgetSetup() {
+        val edit = prefs.edit()
+        for (key in prefs.all.keys) {
+            if (key.startsWith("chosen:") || key.startsWith("paused:") || key.startsWith("hidden:") || key.startsWith("cardSeen:") ||
+                key in setOf("saves", "previousFolder", "folderChanged", "roms", "romsMore", "romsAsked", "setupDone", "firstSyncDone", "pausedAll", "movedTo", "lastProblem", "serverPins", "ui:src:saves")
+            ) edit.remove(key)
+        }
+        edit.commit()
+    }
 }
 
 object Folders {
@@ -166,12 +177,16 @@ object Folders {
         return roots.flatMap { listOf(File(it, "RetroArch/saves"), File(it, "saves")) }
     }
 
-    /** The candidate holding the most save files, if any holds one. */
+    /**
+     * The candidate holding the most save files. When none holds any, RetroArch's own saves folder if
+     * it is there: a RetroArch that has not saved a game yet still has it.
+     */
     fun detect(): File? = candidates()
         .map { it to SaveScanner.scan(it).saves.size }
         .filter { it.second > 0 }
         .maxByOrNull { it.second }
         ?.first
+        ?: candidates().firstOrNull { it.isDirectory && it.parentFile?.name == "RetroArch" }
 }
 
 /** What the app knows after its latest pass, for every screen to show. */
@@ -359,6 +374,8 @@ class Engine private constructor(private val context: Context) {
      * Problems are recorded for the user to see, not thrown.
      */
     fun sync(reason: String = "") = synchronized(lock) {
+        // RetroArch was picked before it had made its saves folder: look again, now that it may have.
+        if (store.savesFolder == null && store.chosen(RETROARCH) == true && hasAllFilesAccess()) Folders.detect()?.let { useSavesFolder(it.path); activity.add("Found RetroArch's saves in ${it.path}.") }
         val root = savesRoot
         if (root == null && (!store.paired || cardEmulator() == null)) {
             // No emulator's saves to look at yet. The game library can still be shown.
@@ -623,6 +640,50 @@ class Engine private constructor(private val context: Context) {
         ledger.forgetServer()
         activity.add("Disconnected from the server. Saves stay protected on this device.")
         publish(emptyList(), null)
+    }
+
+    /**
+     * Signs out of RomM, forgets the emulators and folders that were picked, and leaves the app at the
+     * first page of setup. Save files, games and the versions kept on this device are not touched.
+     */
+    fun startOver() = synchronized(lock) {
+        // Versions pinned on RomM for a restore are let go of while this device may still ask.
+        if (store.paired) runCatching { client().let { romm -> store.pins.forEach { text -> text.split('|').getOrNull(1)?.toLongOrNull()?.let { romm.pinSnapshot(it, false) } } } }
+        store.token = null
+        store.deviceId = null
+        store.serverUrl = null
+        store.scopes = emptySet()
+        ledger.forgetServer()
+        store.forgetSetup()
+        store.setFlag("fromStart", true)
+        // What was remembered of the server's lists belongs to the account just signed out of.
+        romCache.delete(); cardGameCache.delete()
+        activity.add("Started over. Signed out of RomM; saves and their versions stay on this device.")
+        publish(emptyList(), null)
+    }
+
+    /**
+     * Starts over and also erases everything the app has stored: versions kept on this device, links
+     * between games and saves, the activity list, pictures, and the unlock for hidden save folders.
+     * Save files and games themselves are not touched. The app then restarts as if newly installed.
+     */
+    fun eraseEverything() {
+        synchronized(lock) {
+            if (store.paired) runCatching { client().let { romm -> store.pins.forEach { text -> text.split('|').getOrNull(1)?.toLongOrNull()?.let { romm.pinSnapshot(it, false) } } } }
+            runCatching { ProtectedAccess.forget(context) }
+            context.stopService(android.content.Intent(context, SyncService::class.java))
+            runCatching { androidx.work.WorkManager.getInstance(context).cancelAllWork() }
+            for (name in listOf("pixelrelay", "protected")) context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+            // Everything under the app's own folder except its code.
+            context.dataDir.listFiles().orEmpty().filter { it.name != "lib" }.forEach { it.deleteRecursively() }
+            context.externalCacheDir?.deleteRecursively()
+            // The one thing written afterwards: setup opens at its first page.
+            context.getSharedPreferences("pixelrelay", Context.MODE_PRIVATE).edit().putBoolean("fromStart", true).commit()
+        }
+        val again = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (again != null) context.startActivity(again)
+        Runtime.getRuntime().exit(0)
     }
 
     companion object {

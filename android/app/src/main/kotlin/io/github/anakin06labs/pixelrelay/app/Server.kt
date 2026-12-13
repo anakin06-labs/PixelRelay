@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -91,6 +92,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
                 PixelButton("Cancel", { pairing = null }, primary = false)
                 Text("Waiting…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                WorkingBar(Modifier.width(120.dp))
             }
         }
         LaunchedEffect(current.deviceCode) {
@@ -131,7 +133,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                     },
                     style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f),
                 )
-                if (!searching) PixelButton("Retry", { search() }, primary = false)
+                if (searching) WorkingBar(Modifier.width(120.dp)) else PixelButton("Retry", { search() }, primary = false)
             }
             for (server in found) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -153,7 +155,10 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
             PixelButton("Type", { typing = true }, primary = false)
         }
     }
-    if (busy) Text("Contacting RomM…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+    if (busy) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Contacting RomM…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+        WorkingBar(Modifier.width(120.dp))
+    }
     message?.let { Text(it, color = Px.Bad, style = MaterialTheme.typography.bodyMedium) }
 }
 

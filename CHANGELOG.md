@@ -36,6 +36,14 @@ All notable changes to this project are documented here. The format follows
   full-screen keyboard, which hid the page and did not keep up with deleting.
 - A saves folder taken while empty is given up for one that holds saves, when
   saves turn up somewhere else.
+- Anything under way shows how far along it is. Games being sent or fetched
+  have a bar that fills, on the transfers card, on the game's page and in the
+  home header. Work with no known end (a sync pass, looking for RomM, the
+  first comparison) has a bar that keeps moving.
+- A finished transfer says "Done" for a few seconds and then clears, so it no
+  longer looks like something still going on. One that failed stays.
+- A game whose file is gone from the device but whose save is still here can
+  be fetched again; before, it was never offered.
 - A restore is refused with "Close the game first" while RetroArch still has
   the game open, when that can be told.
 

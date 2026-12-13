@@ -60,7 +60,8 @@ class Entry(val system: String, val title: String, val game: LibraryGame?, val s
 
     /** A save whose game is nowhere to be found, on the device or the server. */
     val looseSave: Boolean get() = game == null && status?.state == GameState.NO_GAME
-    val onlyServer: Boolean get() = game != null && !game.here && game.onServer && status?.path == null
+    // A save here does not make the game here: a game whose file is gone from this device can be fetched again.
+    val onlyServer: Boolean get() = game != null && !game.here && game.onServer
 }
 
 /**
@@ -403,6 +404,12 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /** Stops after the game that is moving now; nothing half-sent is kept on either side. */
+/** Lets go of a batch that has finished with nothing wrong, so its "done" is not left standing on screen. */
+    fun clearFinished() {
+        val now = state.value
+        if (now.active.isEmpty() && now.transfers.none { it.error != null }) state.value = now.copy(transfers = emptyList())
+    }
+
     fun stopTransfers() {
         stop = true
         state.value = state.value.copy(transfers = state.value.transfers.map { if (!it.done && it.error == null && it.doneBytes == 0L) it.copy(error = "Stopped") else it })

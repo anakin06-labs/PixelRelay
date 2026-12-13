@@ -387,24 +387,32 @@ fun TransferCard(engine: Engine, library: LibraryState) {
     if (all.isEmpty() && library.message == null) return
     val now = library.active.firstOrNull { it.doneBytes > 0 } ?: library.active.firstOrNull()
     val failed = all.count { it.error != null }
-    Row(
+    // A batch that ended well says so for a few seconds and then goes. One that failed stays until it has been seen to.
+    LaunchedEffect(now == null, failed, library.message, all.size) {
+        if (now == null && failed == 0 && library.message == null && all.isNotEmpty()) { delay(6_000); engine.library.clearFinished() }
+    }
+    Column(
         Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.PanelHi).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        val upload = (now ?: all.firstOrNull())?.upload != false
-        // Carrying while games move; a cheer when the batch ended well; the plain arrow when it did not.
-        if (now != null) Mascot(Mood.CARRY, 26.dp)
-        else if (failed == 0 && library.message == null) Mascot(Mood.DONE, 26.dp)
-        PixelIcon(if (upload) PxIcon.Upload else PxIcon.Download, 18.dp, Px.Ink)
-        if (now != null) {
-            Text("${all.count { it.done } + 1}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-            Text(shortTitle(now.title), style = MaterialTheme.typography.bodyMedium, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("${now.percent}%", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-            PixelButton("Stop", { engine.library.stopTransfers() }, primary = false)
-        } else {
-            Text("${all.count { it.done }}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-            Text(library.message ?: if (failed > 0) "$failed failed" else "Done", style = MaterialTheme.typography.bodyMedium, color = if (failed > 0 || library.message != null) Px.Accent else Px.Dim, modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val upload = (now ?: all.firstOrNull())?.upload != false
+            // Carrying while games move; a cheer when the batch ended well; the plain arrow when it did not.
+            if (now != null) Mascot(Mood.CARRY, 26.dp)
+            else if (failed == 0 && library.message == null) Mascot(Mood.DONE, 26.dp)
+            PixelIcon(if (upload) PxIcon.Upload else PxIcon.Download, 18.dp, Px.Ink)
+            if (now != null) {
+                Text("${all.count { it.done } + 1}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                Text(shortTitle(now.title), style = MaterialTheme.typography.bodyMedium, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("${now.percent}%", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                PixelButton("Stop", { engine.library.stopTransfers() }, primary = false)
+            } else {
+                Text("${all.count { it.done }}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                Text(library.message ?: if (failed > 0) "$failed failed" else "Done", style = MaterialTheme.typography.bodyMedium, color = if (failed > 0 || library.message != null) Px.Accent else Px.Dim, modifier = Modifier.weight(1f))
+            }
         }
+        // How far the whole batch has come: the games finished, plus how much of the one moving now.
+        if (now != null && all.isNotEmpty()) PixelBar((all.count { it.done } + now.percent / 100f) / all.size, Modifier.fillMaxWidth())
     }
 }
 
@@ -507,7 +515,13 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 48.dp,
             )
             Text("PIXELRELAY", color = Px.Ink, fontFamily = HeadFont, fontSize = 26.sp, maxLines = 1)
-            Text(if (library.active.isNotEmpty()) "Moving" else word, style = MaterialTheme.typography.bodyMedium, color = if (tone == Tone.NEEDS) Px.Accent else Px.Dim, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(if (library.active.isNotEmpty()) "Moving" else word, style = MaterialTheme.typography.bodyMedium, color = if (tone == Tone.NEEDS) Px.Accent else Px.Dim, maxLines = 1)
+            // Something is under way: a bar that fills for games being moved, one that keeps moving for a sync pass.
+            val moving = library.active.firstOrNull()
+            Box(Modifier.weight(1f)) {
+                if (moving != null) PixelBar((library.transfers.count { it.done } + moving.percent / 100f) / library.transfers.size.coerceAtLeast(1), Modifier.width(110.dp))
+                else if (snapshot.running) WorkingBar(Modifier.width(110.dp))
+            }
             if (pausedAll) PixelButton("Resume", {
                 pausedAll = false; store.pausedAll = false
                 engine.activity.add("Sync resumed on this device.")

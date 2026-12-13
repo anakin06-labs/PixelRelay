@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -245,7 +246,11 @@ fun FirstSyncCard(engine: Engine) {
             }
             items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Mascot(Mood.WORKING, 34.dp)
-                Text(if (starting) "Starting…" else "Comparing with RomM…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (starting) "Starting…" else "Comparing with RomM…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                    // No known end, so a bar that keeps moving in place of one that fills.
+                    WorkingBar(Modifier.width(220.dp))
+                }
             }
             else -> {
                 val send = items.filter { it.state == GameState.SENT }

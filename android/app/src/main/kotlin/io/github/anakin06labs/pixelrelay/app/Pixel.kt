@@ -607,3 +607,22 @@ fun NativeTextBox(
         modifier = modifier,
     )
 }
+
+
+/**
+ * How far along something with a known end is: a track that fills from the left in blocks. White, like
+ * every other mark that says "this is going well"; orange is kept for what needs the user.
+ */
+@Composable
+fun PixelBar(fraction: Float, modifier: Modifier = Modifier) {
+    Canvas(modifier.height(14.dp).pixelPanel(Px.Bg, shadow = false, borderWidth = 2.dp)) {
+        val inset = 4.dp.toPx()
+        val cells = 24
+        val gap = 2.dp.toPx()
+        val cell = (size.width - inset * 2 - gap * (cells - 1)) / cells
+        val lit = (fraction.coerceIn(0f, 1f) * cells).let { if (fraction > 0f) maxOf(1, it.toInt()) else 0 }
+        for (i in 0 until cells) {
+            drawRect(if (i < lit) Px.Ink else Px.PanelHi, Offset(inset + i * (cell + gap), inset), Size(cell, size.height - inset * 2))
+        }
+    }
+}

@@ -394,6 +394,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     Mascot(Mood.CARRY, 24.dp)
+                    PixelBar(moving.percent / 100f, Modifier.width(120.dp))
                     Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 }
                 there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Get", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
@@ -411,6 +412,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     Mascot(Mood.CARRY, 24.dp)
+                    PixelBar(moving.percent / 100f, Modifier.width(120.dp))
                     Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 }
                 !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
@@ -439,6 +441,7 @@ private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         when {
             moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Mascot(Mood.CARRY, 24.dp)
+                PixelBar(moving.percent / 100f, Modifier.width(120.dp))
                 Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
             }
             toSend.isNotEmpty() && !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
@@ -563,11 +566,11 @@ private fun KeptTag(word: String, there: Boolean, tick: Boolean = false) {
 
 /** Work going on somewhere else, with no known end: a block that keeps crossing a track, one cell at a time. */
 @Composable
-private fun WorkingBar() {
+fun WorkingBar(modifier: Modifier = Modifier.fillMaxWidth()) {
     val cells = 10
     var at by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(90); at = (at + 1) % (cells + 4) } }
-    Row(Modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier.height(10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (cell in 0 until cells) {
             Box(Modifier.weight(1f).fillMaxHeight().background(if (cell in (at - 4) until at) Px.Accent else Px.PanelHi))
         }

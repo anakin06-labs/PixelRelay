@@ -204,3 +204,47 @@ class JoinedWithSameSaveTest {
         assertEquals(2, server.told)
     }
 }
+
+/** Which saves are brought to a device that has never saved in their game. */
+class ArrivingSavesTest {
+    private val wantedRom = RemoteRom(1, "gba", "Here Game")
+    private val otherRom = RemoteRom(2, "gba", "Elsewhere Game")
+
+    private fun server(vararg roms: RemoteRom) = object : SaveServer {
+        val fetched = mutableListOf<Long>()
+        override fun currentSaves() = roms.associate { it.id to RemoteSave(it.id * 10, it.id, RommClient.md5(byteArrayOf(1, 2, 3, 4)), "t", "${it.nameNoExtension}.srm", 4, "other") }
+        override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult = error("nothing should be sent")
+        override fun download(save: RemoteSave): ByteArray { fetched += save.romId; return byteArrayOf(1, 2, 3, 4) }
+        override fun deleteAll(romId: Long) {}
+    }
+
+    @Test
+    fun `a save arrives only for a game whose file is on this device`() {
+        val root = Files.createTempDirectory("saves").toFile()
+        java.io.File(root, "Seed.srm").writeBytes(ByteArray(64) { 7 })
+        val server = server(wantedRom, otherRom)
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+        val statuses = SyncRunner(ledger, listOf(wantedRom, otherRom), server, wanted = { it.id == 1L }).run(root)
+        assertEquals(listOf(1L), server.fetched)
+        assertTrue(java.io.File(root, "Here Game.srm").isFile)
+        assertTrue(!java.io.File(root, "Elsewhere Game.srm").exists())
+        // The one left on the server is not listed as anything: nothing is wrong and nothing is waiting on the user.
+        assertTrue(statuses.none { it.title == "Elsewhere Game" })
+        // Once its game is here, the next pass brings it.
+        SyncRunner(ledger, listOf(wantedRom, otherRom), server).run(root)
+        assertTrue(java.io.File(root, "Elsewhere Game.srm").isFile)
+    }
+
+    @Test
+    fun `an empty saves folder takes arriving saves when the emulator's own settings say how it is laid out`() {
+        val root = Files.createTempDirectory("saves").toFile()
+        val server = server(wantedRom)
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+        // Nothing to go by: the save waits.
+        assertEquals(GameState.WAITING_FOR_EMULATOR, SyncRunner(ledger, listOf(wantedRom), server).run(root).single().state)
+        assertTrue(server.fetched.isEmpty())
+        // The settings say every save goes in the one folder: it is put there.
+        assertEquals(GameState.RECEIVED, SyncRunner(ledger, listOf(wantedRom), server, emptyLayout = SaveLayout.FLAT).run(root).single().state)
+        assertTrue(java.io.File(root, "Here Game.srm").isFile)
+    }
+}

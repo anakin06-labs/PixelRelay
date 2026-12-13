@@ -109,6 +109,17 @@ class SyncRunner(
     private val log: (String) -> Unit = {},
     /** The name a device gave itself, by its id on the server, for saying where a save came from. */
     private val deviceName: (String) -> String? = { null },
+    /**
+     * Whether a save should be brought to this device for a game that has never been saved in here.
+     * A save for a game whose file is not on this device cannot be used here, so it is left on the server
+     * until the game is. With nothing to go by, every save is wanted.
+     */
+    private val wanted: (RemoteRom) -> Boolean = { true },
+    /**
+     * How the emulator lays out its saves folder, as its own settings say, for when the folder is still
+     * empty and the layout cannot be seen. Null when its settings could not be read.
+     */
+    private val emptyLayout: SaveLayout? = null,
 ) {
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
@@ -349,6 +360,8 @@ class SyncRunner(
         // Only when there is exactly one game of this name: with two, a file's owner cannot be told.
         if (ledger.record(key)?.leftOff == true) return status(GameState.LEFT_OFF, "You chose to keep this game's save off this device.")
         if (nameCount[relaxed(rom.nameNoExtension)] != 1) return null
+        // The game is not on this device: its save waits on the server until it is.
+        if (!wanted(rom)) return null
         val target = placeFor(rom, savesRoot, scan, SaveScanner.extensionOf(server.fileName))
             ?: return status(GameState.WAITING_FOR_EMULATOR, "A save is on the server. It will arrive after this game is opened once here, which shows where its saves go.")
         // A file already sits where this save would go and was not recognised as this game's. Never write over it.
@@ -365,7 +378,7 @@ class SyncRunner(
      * Where a game's save would be on this device, when that can be told without guessing: flat folders
      * take the game's name; folders sorted by core need exactly one existing core folder able to run it.
      */
-    private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult, ending: String): File? = when (scan.layout) {
+    private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult, ending: String): File? = when (scan.layout.takeIf { it != SaveLayout.EMPTY } ?: emptyLayout) {
         SaveLayout.FLAT -> File(savesRoot, "${rom.nameNoExtension}$ending")
         SaveLayout.BY_CORE -> scan.saves.mapNotNull { it.folders.singleOrNull() }.distinct()
             .filter { Systems.canon(rom.platform) in Matcher.platformsOf(it, corePlatforms).orEmpty().map(Systems::canon) }

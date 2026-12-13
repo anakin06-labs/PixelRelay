@@ -71,6 +71,9 @@ All notable changes to this project are documented here. The format follows
   "Checking" on screen for minutes.
 - The gamepad highlight is one colour everywhere: orange, drawn thick. A
   button that is itself orange is outlined in white.
+- A device whose saves folder is still empty takes arriving saves at once when
+  RetroArch's own settings say every save goes in the one folder. When they
+  cannot be read, the home screen says the saves are waiting and what to do.
 - A restore is refused with "Close the game first" while RetroArch still has
   the game open, when that can be told.
 
@@ -109,6 +112,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A save is brought to a device only when the game's file is on that device.
+  A save for a game the device does not have stays on RomM, and follows by
+  itself once the game is there. With no games folder linked, every save is
+  taken as before. The same holds for PS2 memory cards.
 - The unlock, RomM and first-sync screens say less, and every button on them
   is one word.
 - The home screen's header is its own band, with a larger app name. Its

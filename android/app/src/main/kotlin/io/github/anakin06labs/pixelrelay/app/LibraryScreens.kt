@@ -571,6 +571,20 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         LaunchedEffect(recent.isNotEmpty()) { grid.scrollToItem(0) }
         LazyVerticalGrid(GridCells.Adaptive(250.dp), Modifier.weight(1f).fillMaxWidth(), state = grid, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (snapshot.awaitingFirstSync) item(span = full) { FirstSyncCard(engine) }
+            // Saves held back because the app cannot yet see where this RetroArch keeps its saves: said once,
+            // with what to do, so a new device never looks as if sync were broken.
+            val held = snapshot.statuses.count { it.state == GameState.WAITING_FOR_EMULATOR && it.path == null && !Engine.onCard(it.platform) }
+            if (held > 0) item(span = full) {
+                PixelCard(Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Badge(PxIcon.Clock, Tone.QUIET, 26.dp)
+                        Text(
+                            (if (held == 1) "1 save is waiting on RomM. " else "$held saves are waiting on RomM. ") + "Open any game once in RetroArch and " + (if (held == 1) "it arrives." else "they arrive."),
+                            style = MaterialTheme.typography.bodyMedium, color = Px.Ink, modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
             items(snapshot.needUser, key = { "need:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { AttentionCard(engine, it, snapshot.running, mascot = false) }
             if (library.transfers.isNotEmpty() || library.message != null) item(span = full) { TransferCard(engine, library, mascot = false) }
             if (recent.isNotEmpty()) {

@@ -133,6 +133,10 @@ class Library(private val context: Context, private val engine: Engine) {
     @Volatile var retroArchStates: String? = null
         private set
 
+    /** How RetroArch lays out its saves folder, when its settings say so plainly. Used while the folder is still empty. */
+    @Volatile var retroArchLayout: io.github.anakin06labs.pixelrelay.core.SaveLayout? = null
+        private set
+
     private fun readRetroArch() {
         if (!ProtectedAccess.paired(context)) return
         val name = Emulators.installed(context).firstOrNull { it.emulator.id == Engine.RETROARCH }?.packageName ?: return
@@ -141,6 +145,11 @@ class Library(private val context: Context, private val engine: Engine) {
         }.getOrNull() ?: return
         retroArchSaves = RomFolders.retroArchSetting(cfg, "savefile_directory")
         retroArchStates = RomFolders.retroArchSetting(cfg, "savestate_directory")
+        // How RetroArch sorts saves into folders, by its own word. Only the plain case is taken from here:
+        // every save in the one folder. Sorted by core, the core's folder still has to be seen first.
+        val sorted = RomFolders.retroArchSetting(cfg, "sort_savefiles_enable")
+        val byContent = RomFolders.retroArchSetting(cfg, "sort_savefiles_by_content_enable")
+        retroArchLayout = if (sorted == "false" && byContent == "false") io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT else null
     }
 
     /** How the saves folder in use was arrived at: read from the emulator, found by looking, or picked by the user. */
@@ -416,6 +425,8 @@ class Library(private val context: Context, private val engine: Engine) {
                 }
             }
             if (got > 0) engine.activity.add(if (got == 1) "Fetched 1 game from RomM." else "Fetched $got games from RomM.")
+            // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
+            if (got > 0) { runCatching { refreshNow() }; engine.sync() }
             finish()
         }
     }

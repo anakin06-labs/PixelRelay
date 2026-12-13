@@ -81,6 +81,8 @@ class CardSyncRunner(
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    /** Whether a save should be put on the card for a game never saved here; see [SyncRunner]. */
+    private val wanted: (CardGame) -> Boolean = { true },
 ) {
     private val byKey = games.associateBy { keyFor(it) }
 
@@ -202,8 +204,10 @@ class CardSyncRunner(
         }
 
         if (local == null) {
-            // Never saved here. A save on the server is put on the card so the game is ready to continue.
+            // Never saved here. A save on the server is put on the card so the game is ready to continue,
+            // when the game itself is on this device.
             if (remote == null) return null
+            if (!wanted(game)) return null
             if (!parsed.formatted) return say(GameState.WAITING_FOR_EMULATOR, "A save is on the server. The memory card here is blank; it will arrive once the card has been used.")
             pulls += Pull(game, remote)
             return say(GameState.RECEIVED, "Updated from the server.")

@@ -295,6 +295,18 @@ class Engine private constructor(private val context: Context) {
     /** What this device is called: the name it has on the server, else its model. */
     fun thisDeviceName(): String = store.deviceId?.let { deviceNames[it] } ?: android.os.Build.MODEL
 
+    /**
+     * The games whose files are on this device, by the server's id for each. Null when that cannot be
+     * told (no games folder is linked, or it could not be read), and every arriving save is then taken.
+     */
+    private fun gamesHere(): Set<Long>? {
+        if (library.romsRoots.isEmpty()) return null
+        // The first pass after the app starts comes before the library has been read: it is read first.
+        if (library.flow.value.games.isEmpty()) runCatching { library.refreshNow() }
+        val games = library.flow.value.games.takeIf { it.isNotEmpty() } ?: return null
+        return games.filter { it.here }.mapNotNull { it.rom?.id }.toSet()
+    }
+
     private fun runner(roms: List<RemoteRom>): SyncRunner {
         if (deviceNames.isEmpty()) deviceNames = runCatching { client().deviceNames() }.getOrDefault(emptyMap())
         return SyncRunner(
@@ -302,6 +314,8 @@ class Engine private constructor(private val context: Context) {
             mayWrite = { !Foreground.mayBeRunning(context, RETROARCH_PACKAGES) },
             log = activity::add,
             deviceName = { id -> if (id == store.deviceId) "this device" else deviceNames[id] },
+            wanted = gamesHere()?.let { here -> { rom: RemoteRom -> rom.id in here } } ?: { true },
+            emptyLayout = library.retroArchLayout,
         )
     }
 
@@ -360,7 +374,8 @@ class Engine private constructor(private val context: Context) {
             override fun merge(save: ChannelSave, card: ByteArray) = romm.mergeIntoCard(save, card, store.deviceId)
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
-        return CardSyncRunner(ledger, games, server, log = activity::add)
+        val here = gamesHere()
+        return CardSyncRunner(ledger, games, server, log = activity::add, wanted = { game -> here == null || game.rom.id in here })
     }
 
     /** One pass over the PS2 memory card. Returns the games' statuses and a problem to show, if any. */

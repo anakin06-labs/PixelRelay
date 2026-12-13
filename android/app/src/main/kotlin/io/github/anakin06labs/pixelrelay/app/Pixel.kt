@@ -75,6 +75,13 @@ object Px {
     val Dim = Color(0xFFB0B0B0)
     val Accent = Color(0xFFFF7A00)
     val AccentSoft = Color(0xFFFFB066)
+
+    /**
+     * The outline of whatever a gamepad or keyboard is on. One colour everywhere, so the eye learns one
+     * thing to look for. The single exception is a button that is itself orange, where an orange outline
+     * could not be seen: that one is outlined in white.
+     */
+    val Focus = Accent
     /** Errors only. */
     val Bad = Color(0xFFFF4D2E)
 }
@@ -234,7 +241,7 @@ fun PixelButton(
             .offset(shift, shift)
             .pixelPanel(
                 fill,
-                border = if (focused) Px.Ink else Px.Edge,
+                border = if (focused) (if (fill == Px.Accent) Px.Ink else Px.Focus) else Px.Edge,
                 shadow = enabled && !pressed,
                 borderWidth = if (focused) 5.dp else 3.dp,
             )
@@ -274,7 +281,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
         val focused by source.collectIsFocusedAsState()
         Row(
             modifier.padding(end = 4.dp, bottom = 4.dp)
-                .pixelPanel(Px.Panel, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
                 .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -287,7 +294,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
     // Typing happens in Android's own box; it closes when Done is pressed or the box is left.
     var had by remember { mutableStateOf(false) }
     Row(
-        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Ink, shadow = false, borderWidth = 5.dp)
+        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Focus, shadow = false, borderWidth = 5.dp)
             .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -305,7 +312,7 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     val focused by source.collectIsFocusedAsState()
     Row(
         modifier
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Accent else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
             .defaultMinSize(minHeight = 46.dp)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -412,7 +419,7 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
         val on = current == id
         Column(
             modifier
-                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Accent else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Tab) { select(id) }
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

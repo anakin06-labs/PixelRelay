@@ -86,6 +86,8 @@ fun main(args: Array<String>) {
             override fun merge(save: ChannelSave, card: ByteArray) = client.mergeIntoCard(save, card, device)
         }
         val runner = CardSyncRunner(BackupLedger(File(work, args.getOrElse(4) { "card-ledger" }), quietMillis = 0), games, cardServer, quietMillis = 0, log = { println("  log: $it") })
+        // A decision, when one is given: `sendMine <key>` sends this card's save for a game as the current one.
+        if (args.getOrNull(5) == "sendMine") println("  decided: " + runner.sendMine(args[6], store).let { "${it.state} ${it.detail}" })
         runner.run(store).forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }
         return
     }

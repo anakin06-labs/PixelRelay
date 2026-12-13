@@ -148,7 +148,7 @@ fun IconButton(icon: PxIcon, onClick: () -> Unit, dot: Boolean = false, word: St
     val focused by source.collectIsFocusedAsState()
     Box(
         Modifier.padding(end = 4.dp, bottom = 4.dp).height(46.dp)
-            .pixelPanel(Px.PanelHi, border = if (focused) Px.Ink else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(Px.PanelHi, border = if (focused) Px.Focus else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -173,7 +173,7 @@ private fun SideLine(name: String, count: String, on: Boolean, alert: Boolean = 
     val focused by source.collectIsFocusedAsState()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Accent else if (on) Px.Edge else Px.Panel, shadow = false, borderWidth = 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else if (on) Px.Edge else Px.Panel, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
             .then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick) else Modifier)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -303,7 +303,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
     var box by remember { mutableStateOf<android.widget.EditText?>(null) }
     Row(
         modifier.padding(end = 4.dp, bottom = 4.dp).height(40.dp)
-            .pixelPanel(Px.Panel, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = 3.dp).padding(horizontal = 10.dp),
+            .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(PxIcon.Search, 16.dp, if (value.isEmpty()) Px.Dim else Px.Ink)
@@ -323,7 +323,7 @@ private fun PlaceToggle(icon: PxIcon, word: String, count: Int, on: Boolean, ale
     val focused by source.collectIsFocusedAsState()
     Row(
         Modifier.padding(end = 4.dp, bottom = 4.dp).height(40.dp)
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Accent else if (alert && !on) Px.Accent else Px.Edge, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else if (alert && !on) Px.Accent else Px.Edge, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -342,7 +342,7 @@ private fun GameTile(engine: Engine, game: Game, modifier: Modifier = Modifier, 
     val standing = game.standing
     Column(
         modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(Px.Panel, border = if (focused) Px.Ink else if (standing == Standing.NEEDS) Px.Accent else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(Px.Panel, border = if (focused) Px.Focus else if (standing == Standing.NEEDS) Px.Accent else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(5.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -434,7 +434,7 @@ private fun EmulatorCard(engine: Engine, found: InstalledEmulator, mine: List<Ga
     val local = mine.count { it.standing == Standing.LOCAL }
     Column(
         Modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(Px.Panel, border = if (focused) Px.Ink else if (needs > 0 || link != Link.READY) Px.Accent else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(Px.Panel, border = if (focused) Px.Focus else if (needs > 0 || link != Link.READY) Px.Accent else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(7.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -590,7 +590,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 val source = remember { MutableInteractionSource() }
                 val focused by source.collectIsFocusedAsState()
                 Column(
-                    Modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Bg, border = if (focused) Px.Ink else Px.PanelHi, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                    Modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Bg, border = if (focused) Px.Focus else Px.PanelHi, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                         .clickable(interactionSource = source, indication = null, role = Role.Button) { open("emulators") }.padding(7.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
@@ -921,7 +921,7 @@ private fun BigTab(icon: PxIcon, word: String, count: Int, on: Boolean, modifier
     val focused by source.collectIsFocusedAsState()
     Column(
         modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Accent else Px.Edge, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick),
     ) {
         Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1043,7 +1043,7 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
                         val source = remember { MutableInteractionSource() }
                         val focused by source.collectIsFocusedAsState()
                         Row(
-                            Modifier.fillMaxWidth().pixelPanel(Color.Transparent, border = if (focused) Px.Ink else Color.Transparent, shadow = false, borderWidth = 3.dp)
+                            Modifier.fillMaxWidth().pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Color.Transparent, shadow = false, borderWidth = 3.dp)
                                 .clickable(interactionSource = source, indication = null, enabled = can, role = Role.Checkbox) { engine.library.toggle(listOf(game.key), game.key !in picked) }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -1122,7 +1122,7 @@ fun MatchScreen(engine: Engine, key: String, back: () -> Unit) {
                 val current = game.rom!!.id == now
                 Row(
                     Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp)
-                        .pixelPanel(if (current) Px.PanelHi else Px.Panel, border = if (focused || current) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 4.dp else 2.dp)
+                        .pixelPanel(if (current) Px.PanelHi else Px.Panel, border = if (focused) Px.Focus else if (current) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 4.dp else 2.dp)
                         .clickable(interactionSource = source, indication = null, role = Role.Button) { choose(game.rom!!.id) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

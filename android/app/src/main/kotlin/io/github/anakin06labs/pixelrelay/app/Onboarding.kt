@@ -244,7 +244,7 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
         val focused by source.collectIsFocusedAsState()
         Row(
             Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)
-                .pixelPanel(Px.Panel, border = if (focused) Px.Ink else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, enabled = supported, role = Role.Checkbox) {
                     engine.store.setChosen(id, !on)
                     engine.activity.add(if (on) "${found.label} is no longer looked after." else "${found.label} picked.")

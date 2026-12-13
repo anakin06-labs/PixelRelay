@@ -66,6 +66,11 @@ All notable changes to this project are documented here. The format follows
 - The search for RomM covers the network's real size and gives a slow answer a
   second, longer chance. A typed "localhost" is explained, and an address
   typed without "http://" is accepted.
+- After an upload the app waits for the game to appear in RomM's list, not for
+  RomM's whole scan job, which goes on to look games up online and could hold
+  "Checking" on screen for minutes.
+- The gamepad highlight is one colour everywhere: orange, drawn thick. A
+  button that is itself orange is outlined in white.
 - A restore is refused with "Close the game first" while RetroArch still has
   the game open, when that can be told.
 

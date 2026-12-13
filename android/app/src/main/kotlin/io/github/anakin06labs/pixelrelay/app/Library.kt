@@ -327,6 +327,8 @@ class Library(private val context: Context, private val engine: Engine) {
         mover.execute {
             val client = engine.client()
             val touched = mutableSetOf<Long>()
+            // What was sent, by the system it went to: the wait afterwards is for these to show up there.
+            val arrived = mutableListOf<Pair<RemotePlatform, String>>()
             var sent = 0
             for (game in sendable) {
                 if (stop) break
@@ -334,6 +336,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     val platform = platformFor(client, game.system)
                     client.uploadRom(platform.id, File(game.local!!.path), { done -> update(game.key) { it.copy(doneBytes = done) } }, { stop })
                     touched += platform.id
+                    arrived += platform to game.local!!.fileName
                     sent++
                     // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
                     update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
@@ -353,12 +356,19 @@ class Library(private val context: Context, private val engine: Engine) {
             }
             if (sent > 0) {
                 engine.activity.add(if (sent == 1) "Sent 1 game to RomM." else "Sent $sent games to RomM.")
-                // The server lists a new file only after it has looked at the folder again.
-                runCatching {
-                    val task = client.startScan(touched.toList())
-                    val until = System.currentTimeMillis() + 5 * 60_000
-                    while (System.currentTimeMillis() < until && !client.taskEnded(task)) Thread.sleep(3_000)
-                }.onFailure { engine.activity.add("RomM has the files but did not rescan: ${it.message}. Run a scan in RomM.") }
+                // The server lists a new file only after it has looked at the folder again. What is waited for
+                // is the game appearing in its list, which takes seconds. The whole job is not waited for: it
+                // goes on to look every game up online, and can run for minutes after the list is right.
+                val task = runCatching { client.startScan(touched.toList()) }
+                    .onFailure { engine.activity.add("RomM has the files but did not rescan: ${it.message}. Run a scan in RomM.") }.getOrNull()
+                val until = System.currentTimeMillis() + 90_000
+                while (task != null && System.currentTimeMillis() < until) {
+                    Thread.sleep(2_500)
+                    val listed = runCatching {
+                        arrived.groupBy({ it.first }, { it.second }).all { (platform, names) -> client.roms(platform).map { it.fileName }.containsAll(names) }
+                    }.getOrDefault(false)
+                    if (listed || runCatching { client.taskEnded(task) }.getOrDefault(false)) break
+                }
             }
             // The library is read again first, so a game shows as on RomM in the same moment its transfer ends.
             runCatching { refreshNow() }

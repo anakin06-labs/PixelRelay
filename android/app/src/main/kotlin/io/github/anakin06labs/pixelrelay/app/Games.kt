@@ -62,9 +62,9 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.WRITING -> Triple(PxIcon.Clock, Px.Dim, "Saving")
     GameState.WAITING_FOR_EMULATOR -> Triple(PxIcon.Clock, Px.Dim, "Waiting")
     GameState.WAITING_FOR_SERVER -> Triple(PxIcon.Wifi, Px.Dim, "Waiting")
-    GameState.HELD -> Triple(PxIcon.Alert, Px.Accent, "Check")
-    GameState.CONFLICT -> Triple(PxIcon.Alert, Px.Accent, "Pick")
-    GameState.GONE -> Triple(PxIcon.Alert, Px.Accent, "Gone")
+    GameState.HELD -> Triple(PxIcon.Alert, Px.Need, "Check")
+    GameState.CONFLICT -> Triple(PxIcon.Alert, Px.Need, "Pick")
+    GameState.GONE -> Triple(PxIcon.Alert, Px.Need, "Gone")
     GameState.LEFT_OFF -> Triple(PxIcon.Pause, Px.Dim, "Off")
     GameState.PAUSED -> Triple(PxIcon.Pause, Px.Dim, "Paused")
     GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "Empty")
@@ -74,7 +74,12 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
 }
 
 /** Removes the region and revision notes from a file name: "Game (USA) (Rev 1)" reads as "Game". */
+/**
+ * A game's name as a person would say it: without the bracketed region and version, and with an article
+ * a file name put at the back ("Legend of Zelda, The - The Minish Cap") moved to the front again.
+ */
 fun shortTitle(title: String): String = title.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").trim().ifEmpty { title }
+    .replace(Regex("^(.+?), (The|A|An)(?= - |$)")) { it.groupValues[2] + " " + it.groupValues[1] }
 
 /**
  * One game: the unit of the app. The box art and name are the game; under them are its two parts,
@@ -244,7 +249,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                             ) {
                                 Badge(if (state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING) PxIcon.Clock else PxIcon.Save, Tone.QUIET, 26.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(if (state.slot == "auto") "AUTO" else "SLOT ${state.slot}", color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp)
+                                    Text(if (state.slot == "auto") "AUTO" else "SLOT ${state.slot}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
                                     Text(short(state.atMillis) + " · " + size(state.sizeBytes), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                                 }
                                 KeptTag("Local", state.path != null, tick = true)
@@ -283,7 +288,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 style = MaterialTheme.typography.bodySmall, color = Px.Dim,
                             )
                         }
-                        refused?.let { why -> item { Text(why, style = MaterialTheme.typography.bodyMedium, color = Px.Accent) } }
+                        refused?.let { why -> item { Text(why, style = MaterialTheme.typography.bodyMedium, color = Px.Need) } }
                         if (rows == null) item { Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         items(rows.orEmpty(), key = { it.id }) { row ->
             // The current version is always the outlined one. One a restore just made current is also named so, for a few seconds.
@@ -291,7 +296,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                             Row(
                                 // A row that changes place slides there, so the eye can follow it.
                                 Modifier.animateItem().fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)
-                                    .pixelPanel(if (row.current) Px.PanelHi else Px.Panel, border = if (row.current) Px.Ink else Px.Edge, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .pixelPanel(if (row.current) Px.PanelHi else Px.Panel, border = if (row.current) Px.Ink else Px.Rim, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Badge(if (row.current) PxIcon.Check else PxIcon.Clock, if (row.current) Tone.FINE else Tone.QUIET, 24.dp)
@@ -302,8 +307,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 }
                                 // Whether it is the save in use, and the one exception worth marking: it was made on another device.
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (row.current) Text(if (fresh) "RESTORED" else "CURRENT", color = Px.Ink, fontFamily = HeadFont, fontSize = 11.sp)
-                                    if (!row.own) Text("OTHER DEVICE", color = Px.Dim, fontFamily = HeadFont, fontSize = 10.sp)
+                                    if (row.current) Text(if (fresh) "RESTORED" else "CURRENT", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                                    if (!row.own) Text("OTHER DEVICE", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
                                 }
                                 // Where it is kept.
                                 if (!onCard) {
@@ -322,13 +327,13 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                         building == row.id -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Mascot(Mood.WORKING, 22.dp)
-                                                Text(if (onCard) "BUILDING" else "RESTORING", color = Px.Ink, fontFamily = HeadFont, fontSize = 10.sp)
+                                                Text(if (onCard) "BUILDING" else "RESTORING", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
                                             }
                                             WorkingBar()
                                         }
                                         building != null -> Unit
                                         // A card is rebuilt on RomM, so without RomM there is nothing to press.
-                                        onCard && !serverRead -> Text("OFFLINE", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                                        onCard && !serverRead -> Text("OFFLINE", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
                                         else -> PixelButton("Restore", {
                                             // A press while another restore is still being carried out does nothing.
                                             if (building == null) {
@@ -380,7 +385,7 @@ private fun PartLine(icon: PxIcon, tone: Tone, what: String, path: String?, tag:
         Badge(icon, tone, 26.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(what.uppercase(), color = if (tone == Tone.NEEDS) Px.Accent else Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                Text(what.uppercase(), color = if (tone == Tone.NEEDS) Px.Need else Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
                 // The kind of save, when it is not a plain file: it is looked after differently, and says so.
                 if (tag != null) KeptTag(tag, true)
             }
@@ -400,7 +405,7 @@ private fun PlaceLine(place: String, present: Boolean, what: String, note: Strin
         Badge(if (present) PxIcon.Check else PxIcon.Warn, if (present) Tone.FINE else Tone.SOFT, 26.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             // The place is said in words, above what is there, so no icon has to be decoded.
-            Text(place.uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+            Text(place.uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
             Text(what, style = if (present) TechText else MaterialTheme.typography.bodyMedium, color = if (present) Px.Ink else Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         }
@@ -423,7 +428,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
     Column {
         if (failed != null) Text(
             (if (failed.upload) "Could not be added to RomM: " else "Could not be fetched: ") + failed.why + ". " + (if (failed.upload) "Add" else "Get") + " tries again.",
-            style = MaterialTheme.typography.bodyMedium, color = Px.Accent, modifier = Modifier.padding(bottom = 6.dp),
+            style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(bottom = 6.dp),
         )
         PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Missing", null) {
             when {
@@ -466,7 +471,7 @@ private fun MovingMark(moving: Transfer) {
     if (moving.checking) {
         Mascot(Mood.WORKING, 24.dp)
         WorkingBar(Modifier.width(120.dp))
-        Text("CHECKING", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+        Text("CHECKING", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
     } else {
         Mascot(Mood.CARRY, 24.dp)
         PixelBar(moving.percent / 100f, Modifier.width(120.dp))
@@ -499,7 +504,7 @@ private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(if (disc.here && disc.onServer) PxIcon.Check else PxIcon.Warn, if (disc.here && disc.onServer) Tone.FINE else Tone.SOFT, 22.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text((Discs.label(disc.title) ?: "File").uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                Text((Discs.label(disc.title) ?: "File").uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
                 Text(disc.local?.fileName ?: disc.rom?.fileName?.ifEmpty { null } ?: disc.title, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             KeptTag("Local", disc.here, tick = true)
@@ -605,7 +610,7 @@ private fun KeptTag(word: String, there: Boolean, tick: Boolean = false) {
     ) {
         // A tick says a copy is there. With no copy the tick's space is kept empty, so the boxes stay one width and line up.
         if (tick) PixelIcon(PxIcon.Check, 12.dp, if (there) Px.Ink else androidx.compose.ui.graphics.Color.Transparent)
-        Text(word.uppercase(), color = color, fontFamily = HeadFont, fontSize = 10.sp)
+        Text(word.uppercase(), color = color, fontFamily = HeadFont, fontSize = 13.sp)
     }
 }
 

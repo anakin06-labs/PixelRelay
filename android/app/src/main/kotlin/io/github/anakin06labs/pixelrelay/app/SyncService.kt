@@ -84,6 +84,14 @@ class SyncService : Service() {
                 Feedback.peek(this@SyncService, snapshot.needUser.size, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
             }
         }
+        // Games being sent or fetched take minutes, and the user will have gone elsewhere: the mascot comes to the edge with its bar.
+        scope.launch {
+            engine.library.flow.collectLatest { library ->
+                val now = library.active.firstOrNull()
+                val fraction = if (now != null && !now.checking) (library.transfers.count { it.done } + now.percent / 100f) / library.transfers.size.coerceAtLeast(1) else null
+                Feedback.work(this@SyncService, now != null, fraction, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
+            }
+        }
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
         }, FALLBACK_MILLIS)

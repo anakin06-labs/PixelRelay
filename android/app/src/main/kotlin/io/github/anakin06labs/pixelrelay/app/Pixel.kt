@@ -65,25 +65,49 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 
-/** The app's small fixed palette: dark greys, one orange, and white. Everything on screen uses these. */
+/**
+ * The app's palette. Two themes, dark and light, and one accent colour the user picks; everything on
+ * screen uses these. The dark theme is true black, so an OLED screen is off wherever nothing is drawn,
+ * and its panels are glass: a faint see-through white over the glow behind them.
+ */
 object Px {
-    val Bg = Color(0xFF1A1A1A)
-    val Panel = Color(0xFF262626)
-    val PanelHi = Color(0xFF363636)
-    val Edge = Color(0xFF000000)
-    val Ink = Color(0xFFFFFFFF)
-    val Dim = Color(0xFFB0B0B0)
-    val Accent = Color(0xFFFF7A00)
-    val AccentSoft = Color(0xFFFFB066)
+    /** Dark or light. Read by everything drawn, so changing it redraws the app. */
+    var dark by mutableStateOf(true)
+    /** The accent the user chose. */
+    var picked by mutableStateOf(Color(0xFFFF7A00))
+    /** The colour that glows behind the glass on the left: taken from the cover of the game last played. */
+    var glow by mutableStateOf<Color?>(null)
+
+    val Bg get() = if (dark) Color(0xFF000000) else Color(0xFFECE7DD)
+    val Panel get() = if (dark) Color(0x1FFFFFFF) else Color(0x8CFFFFFF)
+    val PanelHi get() = if (dark) Color(0x33FFFFFF) else Color(0xC8FFFFFF)
+    /** The opposite of [Ink]: what is written on something filled with Ink. */
+    val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
+    val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
+    val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
+    /** The outline of a panel: dark on both themes, which is what makes a panel look chunky. */
+    val Rim get() = if (dark) Color(0xFF000000) else Color(0xB31B1A17)
+    val Accent get() = picked
+    /** What is written on something filled with the accent. */
+    val OnAccent get() = if (0.299f * picked.red + 0.587f * picked.green + 0.114f * picked.blue > 0.55f) Color(0xFF000000) else Color(0xFFFFFFFF)
 
     /**
-     * The outline of whatever a gamepad or keyboard is on. One colour everywhere, so the eye learns one
-     * thing to look for. The single exception is a button that is itself orange, where an orange outline
-     * could not be seen: that one is outlined in white.
+     * "This wants you". It is never the accent: the accent is decoration and the user may pick any colour
+     * for it, so the one mark that must not be missed has a colour of its own.
      */
-    val Focus = Accent
+    val Need get() = if (dark) Color(0xFFFFD23F) else Color(0xFFA85F00)
+    /** The fill of a mark that wants the user; what is drawn on it is black. */
+    val NeedFill = Color(0xFFFFD23F)
+    /** A soft warning: nothing is wrong and nothing is urgent, but it is not as it should be. */
+    val AccentSoft get() = if (dark) Color(0xFFE9D08A) else Color(0xFF8A6A1E)
+
+    /** The outline of whatever a gamepad or keyboard is on. One colour everywhere, so the eye learns one thing to look for. */
+    val Focus get() = Accent
     /** Errors only. */
     val Bad = Color(0xFFFF4D2E)
+
+    /** The accents offered in Settings. */
+    val Accents = listOf(0xFFFF7A00, 0xFFFF4D6D, 0xFFFFD23F, 0xFF3DDC97, 0xFF2EC4FF, 0xFF7B8CFF, 0xFFC77DFF, 0xFFFFFFFF).map { Color(it) }
 }
 
 /*
@@ -97,42 +121,42 @@ val HeadFont: FontFamily = FontFamily(
     Font(R.font.silkscreen_bold, FontWeight.Bold),
 )
 
-/** Sentences. */
-// A plain face: names, numbers and sentences have to be read at a glance, and a pixel face slows that down.
-val BodyFont: FontFamily = FontFamily.SansSerif
+/** Sentences, names and numbers: a terminal face, so the whole app is in pixel type. It is drawn larger than its size says, because it runs small. */
+val BodyFont: FontFamily = FontFamily(Font(R.font.vt323))
 
 /** The chunky arcade face, for the app's name, counts, the pairing code, addresses and paths. */
 val ArcadeFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
 
 /** For addresses, folder paths and codes, where every digit and letter must be unmistakable. */
-val TechText = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp)
+val TechText = TextStyle(fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 18.sp)
 
-val PixelColors = darkColorScheme(
-    primary = Px.Accent,
-    onPrimary = Px.Edge,
-    background = Px.Bg,
-    surface = Px.Bg,
-    surfaceVariant = Px.Panel,
-    onSurface = Px.Ink,
-    onSurfaceVariant = Px.Dim,
-    outline = Px.Dim,
-    error = Px.Bad,
-)
+/** Material's colours, for the few stock parts the app uses, following the theme. */
+@Composable
+fun pixelColors() = if (Px.dark) darkColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
+else androidx.compose.material3.lightColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
 
 private fun head(size: Int) = TextStyle(fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = (size * 1.3f).sp)
 // Joined letter pairs ("fi", "ff") are switched off: in a pixel font they read as smudges.
-private fun body(size: Int) = TextStyle(fontFamily = BodyFont, fontSize = size.sp, lineHeight = (size * 1.25f).sp)
+private fun body(size: Int) = TextStyle(fontFamily = BodyFont, fontSize = size.sp, lineHeight = size.sp)
 
+/*
+ * The whole app is set in three sizes of each face, and no others, so that the same kind of thing is the
+ * same size on every screen. Capitals: 13 for a small tag, 16 for a heading, a button and a row's name,
+ * 22 for a page's title. Sentences: 16 for a detail, 19 for ordinary text, 24 for a count. The capitals
+ * face has no small letters, so it reads smaller than its number: a heading at 16 stands a little taller
+ * than the sentence at 19 under it, which is the point. The arcade face is 18 for the app's name and a
+ * game's, and larger in one place only: the pairing code, which is read from across a room.
+ */
 val PixelType = Typography(
-    displaySmall = head(30),
-    headlineMedium = head(24),
-    headlineSmall = head(20),
-    titleLarge = head(18),
-    titleMedium = head(15),
-    labelLarge = head(13),
-    bodyLarge = body(18),
-    bodyMedium = body(16),
-    bodySmall = body(13),
+    displaySmall = head(22),
+    headlineMedium = head(22),
+    headlineSmall = head(22),
+    titleLarge = head(22),
+    titleMedium = head(16),
+    labelLarge = head(16),
+    bodyLarge = body(24),
+    bodyMedium = body(19),
+    bodySmall = body(16),
 )
 
 /**
@@ -152,14 +176,35 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
     }
 }
 
-/** A hard-edged panel: flat fill, solid border, and a blocky shadow with no blur. */
-fun Modifier.pixelPanel(fill: Color, border: Color = Px.Edge, shadow: Boolean = true, borderWidth: Dp = 3.dp): Modifier =
+/**
+ * A hard-edged panel: a fill, a solid border, and a blocky shadow with no blur, down and to the right,
+ * which is what makes it look like a slab standing off the page. A black shadow could not be seen on
+ * black, so a filled panel's shadow is the side of the slab: a darker cut of what it is filled with.
+ * It is drawn only where it shows, never under the glass itself.
+ */
+fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp): Modifier =
     drawBehind {
-        val drop = 4.dp.toPx()
-        if (shadow) drawRect(Color.Black.copy(alpha = 0.6f), topLeft = Offset(drop, drop), size = size)
+        if (shadow) {
+            val d = 5.dp.toPx()
+            val side = when {
+                fill.alpha > 0.9f -> Color(fill.red * 0.42f, fill.green * 0.42f, fill.blue * 0.42f)
+                Px.dark -> Color(0xFF000000)
+                else -> Color(0x991B1A17)
+            }
+            drawRect(side, Offset(size.width, d), Size(d, size.height))
+            drawRect(side, Offset(d, size.height), Size(size.width - d, d))
+        }
         drawRect(fill)
         val b = borderWidth.toPx()
-        drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
+        if (b > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
+        // A dark outline cannot be seen where the page behind is plain black, so glass also catches the
+        // light along its top and left, just inside the outline. That keeps its shape wherever it sits.
+        if (Px.dark && fill.alpha in 0.01f..0.9f) {
+            val t = 1.5.dp.toPx()
+            val light = Color(0x30FFFFFF)
+            drawRect(light, Offset(b, b), Size(size.width - b * 2, t))
+            drawRect(light, Offset(b, b + t), Size(t, size.height - b * 2 - t))
+        }
     }
 
 /** Small pictures drawn on a 9 by 9 grid, in one colour. */
@@ -231,7 +276,7 @@ fun PixelButton(
     }
     val ink = when {
         !enabled -> Px.Dim.copy(alpha = 0.5f)
-        primary -> Px.Edge
+        primary -> Px.OnAccent
         else -> Px.Ink
     }
     val shift = if (pressed) 3.dp else 0.dp
@@ -241,7 +286,7 @@ fun PixelButton(
             .offset(shift, shift)
             .pixelPanel(
                 fill,
-                border = if (focused) (if (fill == Px.Accent) Px.Ink else Px.Focus) else Px.Edge,
+                border = if (focused) (if (fill == Px.Accent) Px.Ink else Px.Focus) else Px.Rim,
                 shadow = enabled && !pressed,
                 borderWidth = if (focused) 5.dp else 3.dp,
             )
@@ -253,7 +298,7 @@ fun PixelButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null && !iconAfter) PixelIcon(icon, 18.dp, ink)
-        Text(text.uppercase(), color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 14.sp)
+        Text(text.uppercase(), color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 16.sp)
         if (icon != null && iconAfter) PixelIcon(icon, 18.dp, ink)
     }
 }
@@ -281,13 +326,13 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
         val focused by source.collectIsFocusedAsState()
         Row(
             modifier.padding(end = 4.dp, bottom = 4.dp)
-                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
                 .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(value.ifBlank { hint }, style = TechText, color = if (value.isBlank()) Px.Dim else Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("EDIT", color = Px.Dim, fontFamily = HeadFont, fontSize = 12.sp)
+            Text("EDIT", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
         }
         return
     }
@@ -312,16 +357,16 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     val focused by source.collectIsFocusedAsState()
     Row(
         modifier
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
             .defaultMinSize(minHeight = 46.dp)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
         Box(Modifier.size(22.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 2.dp))
-        if (!on) Text(offLabel, color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, modifier = Modifier.padding(end = 4.dp))
+        if (!on) Text(offLabel, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp))
     }
 }
 
@@ -334,7 +379,7 @@ fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) PixelIcon(icon, 12.dp, color)
-        Text(text.uppercase(), color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 12.sp)
+        Text(text.uppercase(), color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 13.sp)
     }
 }
 
@@ -357,7 +402,7 @@ fun PixelSteps(count: Int, active: Int) {
 @Composable
 fun IconTile(icon: PxIcon, size: Dp) {
     Box(Modifier.padding(end = 4.dp, bottom = 4.dp).size(size).pixelPanel(Px.Accent), contentAlignment = Alignment.Center) {
-        PixelIcon(icon, size * 0.56f, Px.Edge)
+        PixelIcon(icon, size * 0.56f, Px.OnAccent)
     }
 }
 
@@ -382,10 +427,10 @@ fun PixelLogo(size: Dp, modifier: Modifier = Modifier) {
         LOGO.forEachIndexed { y, row ->
             row.forEachIndexed { x, c ->
                 val color = when (c) {
-                    'X' -> Px.Edge
+                    'X' -> Color.Black
                     'O' -> Px.Accent
-                    'G' -> Px.Dim
-                    'W' -> Px.Ink
+                    'G' -> Color(0xFFB0B0B0)
+                    'W' -> Color.White
                     'D' -> Color(0xFF6A6A6A)
                     else -> null
                 }
@@ -419,7 +464,7 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
         val on = current == id
         Column(
             modifier
-                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Tab) { select(id) }
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -429,7 +474,7 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
                 PixelIcon(icon, 22.dp, if (on) Px.Edge else Px.Ink)
                 if (id == "home" && badge > 0 && !on) Box(Modifier.size(8.dp).offset(18.dp, (-2).dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 1.dp))
             }
-            Text(label.uppercase(), color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+            Text(label.uppercase(), color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
         }
     }
     if (wide) Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.fillMaxWidth()) }
@@ -441,16 +486,16 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
 @Composable
 fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.fillMaxWidth()) {
     Row(modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp)
-        if (count != null) Text(count, color = Px.Dim, fontFamily = BodyFont, fontSize = 13.sp)
+        Text(text.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+        if (count != null) Text(count, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp)
         Box(Modifier.weight(1f).height(2.dp).pixelPanel(Px.PanelHi, border = Px.PanelHi, shadow = false, borderWidth = 0.dp))
     }
 }
 
 
 /**
- * How loudly a mark speaks. [NEEDS] is full orange and always means "this wants you now". [SOFT] is a
- * pale orange for a soft warning: nothing is wrong and nothing is urgent, but it is not as it should be.
+ * How loudly a mark speaks. [NEEDS] is the yellow mark and always means "this wants you now". [SOFT] is a
+ * pale one for a soft warning: nothing is wrong and nothing is urgent, but it is not as it should be.
  */
 enum class Tone { FINE, NEEDS, SOFT, QUIET }
 
@@ -461,9 +506,9 @@ enum class Tone { FINE, NEEDS, SOFT, QUIET }
 @Composable
 fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) {
     Box(
-        Modifier.size(size).pixelPanel(when (tone) { Tone.FINE -> Px.Ink; Tone.NEEDS -> Px.Accent; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.PanelHi }, shadow = false, borderWidth = 2.dp),
+        Modifier.size(size).pixelPanel(when (tone) { Tone.FINE -> Px.Ink; Tone.NEEDS -> Px.NeedFill; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.PanelHi }, border = if (tone == Tone.NEEDS) Color.Black else Px.Rim, shadow = false, borderWidth = 2.dp),
         contentAlignment = Alignment.Center,
-    ) { PixelIcon(icon, size * 0.55f, if (tone == Tone.QUIET) Px.Dim else Px.Edge) }
+    ) { PixelIcon(icon, size * 0.55f, when (tone) { Tone.QUIET -> Px.Dim; Tone.NEEDS -> Color.Black; else -> Px.Edge }) }
 }
 
 
@@ -476,6 +521,9 @@ enum class Mood {
 
     /** A short cheer: something the user asked for has just been done. */
     DONE,
+
+    /** Sitting down with a controller, looking at its television: nothing to do, so it plays. */
+    PLAY,
 }
 
 /** The mascot's body, cell by cell: X outline, O orange, G the grey shutter, W the white label. */
@@ -494,7 +542,7 @@ val DISK = listOf(
 
 /**
  * The app's mark come to life: the save disk with a face and feet. It blinks when all is well,
- * trots with a parcel of arrows when it is syncing or moving games, hops under an orange "!" when
+ * trots with a parcel of arrows when it is syncing or moving games, hops under a yellow "!" when
  * something wants the user, and dozes when sync is paused or the server is out of reach. It is the
  * status badge; the word beside it says the same thing for anyone who does not read faces.
  */
@@ -509,19 +557,23 @@ fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
         val cell = this.size.width / 12f
         fun dot(x: Int, y: Int, color: Color) = drawRect(color, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
         val hop = when (mood) { Mood.WORKING, Mood.CARRY -> tick % 2; Mood.ALERT -> if (tick % 4 < 2) 0 else 1; Mood.DONE -> if (tick % 4 < 2) 1 else 0; else -> 0 }
-        val top = 2 + hop
+        // Sitting, it is one row lower and its feet stick out in front.
+        val top = if (mood == Mood.PLAY) 3 else 2 + hop
         DISK.forEachIndexed { y, row ->
             row.forEachIndexed { x, c ->
-                val color = when (c) { 'X' -> Px.Edge; 'O' -> Px.Accent; 'G' -> Px.Dim; 'W' -> Px.Ink; else -> null }
+                // The outline, shutter and label are its own and never change; its body takes the accent.
+                val color = when (c) { 'X' -> Color.Black; 'O' -> Px.Accent; 'G' -> Color(0xFFB0B0B0); 'W' -> Color.White; else -> null }
                 if (color != null) dot(x + 1, y + top, color)
             }
         }
         // The face, on the label.
         val dark = Color(0xFF2A2A2A)
-        val blink = mood == Mood.HAPPY && tick % 12 == 0
+        val blink = (mood == Mood.HAPPY || mood == Mood.PLAY) && tick % 12 == 0
         when {
             mood == Mood.ASLEEP || blink -> { dot(4, top + 6, dark); dot(5, top + 6, dark); dot(7, top + 6, dark); dot(8, top + 6, dark) }
             mood == Mood.ALERT -> { dot(4, top + 5, dark); dot(4, top + 6, dark); dot(8, top + 5, dark); dot(8, top + 6, dark) }
+            // Eyes turned toward the screen.
+            mood == Mood.PLAY -> { dot(5, top + 6, dark); dot(8, top + 6, dark) }
             else -> { dot(4, top + 6, dark); dot(8, top + 6, dark) }
         }
         when (mood) {
@@ -529,20 +581,25 @@ fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
             Mood.WORKING, Mood.CARRY -> { dot(6, top + 8, dark); dot(7, top + 8, dark) }
             Mood.ALERT -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(5, top + 7, dark); dot(7, top + 7, dark) }
             Mood.ASLEEP -> dot(6, top + 8, dark)
+            // A small mouth, set in concentration; now and then a grin.
+            Mood.PLAY -> if (tick % 9 < 2) { dot(6, top + 8, dark); dot(7, top + 8, dark); dot(8, top + 7, dark) } else dot(7, top + 8, dark)
         }
         // Feet: still, or stepping.
         val feet = if (moving && tick % 2 == 0) listOf(2, 3, 8, 9) else if (moving) listOf(4, 5, 6, 7) else if (mood == Mood.DONE && hop == 0) listOf(2, 3, 8, 9) else listOf(3, 4, 7, 8)
-        if (hop == 0 || moving) for (x in feet) dot(x, 12, Px.Dim)
+        val grey = Color(0xFF8E8E96)
+        if (mood == Mood.PLAY) for (x in 8..11) dot(x, 13, grey)
+        else if (hop == 0 || moving) for (x in feet) dot(x, 12, grey)
         // The sky: an orange "!" that flashes, a drifting "z", or arrows passing by.
         when (mood) {
-            Mood.ALERT -> if (tick % 4 < 3) { dot(11, 0, Px.Accent); dot(11, 1, Px.Accent); dot(11, 2, Px.Accent); dot(11, 4, Px.Accent) }
+            // The mark that wants the user is yellow here as everywhere, whatever the accent is.
+            Mood.ALERT -> if (tick % 4 < 3) { dot(11, 0, Px.NeedFill); dot(11, 1, Px.NeedFill); dot(11, 2, Px.NeedFill); dot(11, 4, Px.NeedFill) }
             Mood.ASLEEP -> { val drift = (tick / 2) % 3; dot(9 + drift, 1 - minOf(drift, 1), Px.Dim); dot(10 + drift.coerceAtMost(1), 0, Px.Dim) }
             Mood.WORKING -> { val x = 11 - tick % 4; dot(x, 0, Px.Ink); dot(x.coerceAtMost(10) + 1, 0, Px.Ink); dot(x, 1, Px.Dim) }
             // A parcel held overhead, riding each step.
             Mood.CARRY -> { for (x in 4..7) { dot(x, hop, Px.Ink); dot(x, hop + 1, Px.Ink) }; dot(5, hop, Px.Dim); dot(6, hop + 1, Px.Dim) }
             // Sparkles either side, taking turns.
             Mood.DONE -> if (tick % 2 == 0) { dot(0, 4, Px.Ink); dot(11, 1, Px.Ink); dot(3, 0, Px.Ink) } else { dot(0, 1, Px.Ink); dot(11, 5, Px.Ink); dot(8, 0, Px.Ink) }
-            Mood.HAPPY -> Unit
+            Mood.HAPPY, Mood.PLAY -> Unit
         }
     }
 }
@@ -585,8 +642,8 @@ fun NativeTextBox(
                 this.hint = hint
                 setHintTextColor(Px.Dim.toArgb())
                 setTextColor(Px.Ink.toArgb())
-                typeface = android.graphics.Typeface.MONOSPACE
-                textSize = 13f
+                typeface = context.resources.getFont(R.font.vt323)
+                textSize = 19f
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or
                     (if (address) android.text.InputType.TYPE_TEXT_VARIATION_URI else android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
                 imeOptions = (if (search) android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH else android.view.inputmethod.EditorInfo.IME_ACTION_DONE) or

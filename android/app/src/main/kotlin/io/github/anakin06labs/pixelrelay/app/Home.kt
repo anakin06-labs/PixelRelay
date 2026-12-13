@@ -144,7 +144,7 @@ private fun agoWords(millis: Long): String {
 @Composable
 private fun Side(icon: PxIcon, name: String, verb: String, at: Long?, newer: Boolean, size: String?, enabled: Boolean, modifier: Modifier, button: String = "Keep", onClick: () -> Unit) {
     Column(
-        modifier.pixelPanel(Px.Panel, border = if (newer) Px.Ink else Px.Edge, shadow = false, borderWidth = 2.dp).padding(10.dp),
+        modifier.pixelPanel(Px.Panel, border = if (newer) Px.Ink else Px.Rim, shadow = false, borderWidth = 2.dp).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // The same height with the "Newer" tag or without it, so the lines below sit level on both sides.
@@ -192,9 +192,9 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
     PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             // One mascot to a screen. Where the header already has it, a plain mark stands here.
-            if (mascot) Mascot(Mood.ALERT, 30.dp) else PixelIcon(PxIcon.Alert, 20.dp, Px.Accent)
+            if (mascot) Mascot(Mood.ALERT, 30.dp) else PixelIcon(PxIcon.Alert, 20.dp, Px.Need)
             Text(shortTitle(status.title), style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(kind(status).uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Accent)
+            Text(kind(status).uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Need)
         }
         if (doing != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -269,12 +269,12 @@ fun heroOf(snapshot: Snapshot, pausedAll: Boolean): Hero {
     return when {
         snapshot.running -> Hero(PxIcon.Upload, Px.Ink, "Syncing…", "Looking at your saves")
         snapshot.awaitingFirstSync -> Hero(PxIcon.Server, Px.Ink, "First sync", "Nothing moves until it starts")
-        waiting > 0 -> Hero(PxIcon.Alert, Px.Accent, if (waiting == 1) "1 save needs you" else "$waiting saves need you", "Nothing else needs you")
-        snapshot.problem != null && snapshot.localOnly -> Hero(PxIcon.Alert, Px.Accent, "Saves out of reach", snapshot.problem)
-        pausedAll -> Hero(PxIcon.Pause, Px.Accent, "Paused", "Changes wait on this device")
+        waiting > 0 -> Hero(PxIcon.Alert, Px.Need, if (waiting == 1) "1 save needs you" else "$waiting saves need you", "Nothing else needs you")
+        snapshot.problem != null && snapshot.localOnly -> Hero(PxIcon.Alert, Px.Need, "Saves out of reach", snapshot.problem)
+        pausedAll -> Hero(PxIcon.Pause, Px.Need, "Paused", "Changes wait on this device")
         snapshot.localOnly -> Hero(PxIcon.Check, Px.Ink, "Protected here", "${snapshot.count(GameState.LOCAL)} saves watched. $checked")
         snapshot.problem != null -> Hero(PxIcon.Wifi, Px.Ink, if (pending > 0) "$pending waiting to send" else if (snapshot.problem.startsWith("Offline")) "Offline" else "Check sync", if (snapshot.problem.startsWith("Offline")) "Changes are kept here and sent later" else snapshot.problem)
-        snapshot.count(GameState.PAUSED) > 0 -> Hero(PxIcon.Pause, Px.Accent, "Partly paused", "${snapshot.count(GameState.PAUSED)} saves are not syncing")
+        snapshot.count(GameState.PAUSED) > 0 -> Hero(PxIcon.Pause, Px.Need, "Partly paused", "${snapshot.count(GameState.PAUSED)} saves are not syncing")
         noGame > 0 -> Hero(PxIcon.Check, Px.Ink, "$synced saves synced", "$noGame more need their game on RomM")
         else -> Hero(PxIcon.Check, Px.Ink, "All synced", "$synced saves. $checked")
     }

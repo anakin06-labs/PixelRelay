@@ -229,6 +229,8 @@ class Engine private constructor(private val context: Context) {
     init { Storage.init(context); Emulators.load(context) }
 
     val store = Store(context)
+    // The theme is read here, not by a screen: the mascot at the screen's edge is drawn with no screen open.
+    init { Px.load(store) }
     val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger")) }
     val activity = ActivityLog(File(context.filesDir, "activity.log"))
 

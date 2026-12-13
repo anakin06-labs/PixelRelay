@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Settings has "Theme" (dark or light) and "Colour" (the accent, from eight).
+
 - Eden (Nintendo Switch), and its Nightly and Legacy builds. A Switch
   emulator files a save under a profile number that is different on every
   device, so the save travels under names every device agrees on and lands in
@@ -182,6 +184,27 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A new look. The dark theme is true black, for OLED screens, with glass
+  panels over a soft glow that takes its colour from the game last played.
+  Panels keep their dark outline and blocky side. All text is in pixel type.
+- The home screen is rebuilt: the game last played leads the page, the games
+  played lately stand in a row with their name, system and time under each,
+  and each emulator is one short line. Search is in the top line.
+- The mascot lives in the home screen's top card. Left alone it sits at a
+  small television and plays the game last played; when there is work it gets
+  up, with its own progress bar over its head.
+- Text is in three sizes of each typeface and no others, with headings larger
+  than the text under them, the same on every screen.
+- Setup's pages fill their space: the guide down the left is the mascot and
+  what it says, and the welcome page's three promises share the page.
+- A game's name is shown as it is said: "The Legend of Zelda", not "Legend of
+  Zelda, The".
+- While games are being sent or fetched and the app is not on screen, the
+  mascot comes to the edge of the screen carrying its own progress bar.
+- The moment before the app draws is black, not grey.
+- "Needs you" is now a yellow mark of its own. Orange is no longer reserved
+  for it, because the accent colour can be changed.
+
 - An emulator is shown under the installed app's own name. A fork such as
   Eden Nightly or NetherSX2 is shown as itself, not under the name of the
   emulator it comes from.
@@ -201,6 +224,9 @@ All notable changes to this project are documented here. The format follows
   will not remove the save by itself; RomM keeps the current save as a backup.
 
 ### Fixed
+
+- The home screen no longer says nothing has been played, with every count at
+  nought, for the moment it takes to read the games after the app opens.
 
 - A save could not be put back into an emulator's folder that lets nothing
   new be made in it (Flycast's). It is now written into the save that is

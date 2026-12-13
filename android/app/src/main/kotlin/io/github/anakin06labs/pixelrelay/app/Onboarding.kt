@@ -113,15 +113,18 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                 // The left side is the guide: who is talking, what they say about this step, and where this step
                 // sits among the five. It is never empty, and it is where the eye goes back to when unsure.
                 Column(modifier.pixelPanel(Px.Panel, borderWidth = 3.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 18.sp, maxLines = 1)
+                        Box(Modifier.size(width = 9.dp, height = 18.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
+                    }
+                    // The mascot and what it says fill the middle of the guide, so the panel is never half empty.
+                    Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
                         Mascot(mood, 72.dp)
-                        Text("PIXELRELAY", color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, maxLines = 1)
+                        Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, borderWidth = 2.dp).padding(12.dp)) {
+                            Text(step.say, style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                        }
                     }
-                    Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, borderWidth = 2.dp).padding(10.dp)) {
-                        Text(step.say, style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    for ((at, one) in Step.entries.withIndex()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { for ((at, one) in Step.entries.withIndex()) {
                         val done = at < index
                         val here = at == index
                         Row(
@@ -129,9 +132,9 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (done) Badge(PxIcon.Check, Tone.FINE, 22.dp)
-                            else Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { Text("${at + 1}", color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 12.sp) }
-                            Text(one.title.uppercase(), color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 12.sp)
-                        }
+                            else Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { Text("${at + 1}", color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp) }
+                            Text(one.title.uppercase(), color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+                        } }
                     }
                 }
             } else {
@@ -139,7 +142,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Mascot(mood, 44.dp)
                         Column {
-                            Text("${index + 1} OF ${Step.entries.size}", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                            Text("${index + 1} OF ${Step.entries.size}", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
                             Text(step.title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
                         }
                     }
@@ -152,9 +155,16 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                 // The page's own name, large: the guide beside it says what the page is for.
                 Text(step.title.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Px.Ink)
                 AnimatedContent(targetState = index, modifier = Modifier.weight(1f).fillMaxWidth(), label = "step") { shown ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // The welcome page's three promises share the page's whole height between them.
+                    if (Step.entries[shown] == Step.Welcome) Column(Modifier.fillMaxSize().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Promise(PxIcon.Check, "Protected", "Earlier versions of every save are kept, so a wiped or overwritten one can be put back.", Modifier.weight(1f))
+                        Promise(PxIcon.Server, "Everywhere", "Save on one handheld, carry on from another. Your saves pass through your own RomM.", Modifier.weight(1f))
+                        Promise(PxIcon.Pad, "Automatic", "It syncs by itself after you play. It only asks when two saves disagree.", Modifier.weight(1f))
+                    }
+                    // A short page sits in the middle of its space; a long one starts at the top and scrolls.
+                    else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                         when (Step.entries[shown]) {
-                            Step.Welcome -> WelcomePage()
+                            Step.Welcome -> Unit
                             Step.Access -> AccessPage(refresh)
                             Step.Emulators -> EmulatorPicker(engine, refresh, changed)
                             Step.Games -> {
@@ -184,8 +194,9 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
         }
         if (wide) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                identity(Modifier.weight(0.6f).fillMaxHeight())
-                body(Modifier.weight(1.4f).fillMaxHeight())
+                // The guide is wide enough for the app's name on the narrowest handheld.
+                identity(Modifier.width(250.dp).fillMaxHeight())
+                body(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -197,23 +208,17 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
 }
 
 @Composable
-private fun Promise(icon: PxIcon, title: String, text: String) {
-    PixelCard(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(icon, 30.dp, Px.Accent)
-            Column {
-                Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-            }
+private fun Promise(icon: PxIcon, title: String, text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().padding(end = 6.dp, bottom = 6.dp).pixelPanel(Px.Panel).padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(icon, 44.dp, Px.Accent)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
         }
     }
-}
-
-@Composable
-private fun WelcomePage() {
-    Promise(PxIcon.Check, "Protected", "Earlier versions of every save are kept, so a wiped or overwritten one can be put back.")
-    Promise(PxIcon.Server, "Everywhere", "Save on one handheld, carry on from another. Your saves pass through your own RomM.")
-    Promise(PxIcon.Pad, "Automatic", "It syncs by itself after you play. It only asks when two saves disagree.")
 }
 
 @Composable
@@ -224,7 +229,7 @@ private fun AccessPage(refresh: Int) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelIcon(PxIcon.Folder, 22.dp, Px.Accent)
             Text("FILES", style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f))
-            if (files) PixelTag("Allowed", Px.Ink, PxIcon.Check) else PixelTag("Needed", Px.Accent, PxIcon.Alert)
+            if (files) PixelTag("Allowed", Px.Ink, PxIcon.Check) else PixelTag("Needed", Px.Need, PxIcon.Alert)
         }
         Text("Saves and games sit in folders other apps normally cannot read. Android asks you to allow it once, on its own screen.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         Text("PixelRelay only reads emulator saves and the games folder you link. Nothing leaves this device except to your own RomM.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
@@ -268,7 +273,7 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
         val focused by source.collectIsFocusedAsState()
         Row(
             Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)
-                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Edge, borderWidth = if (focused) 5.dp else 3.dp)
+                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, enabled = supported, role = Role.Checkbox) {
                     engine.store.setChosen(id, !on)
                     engine.activity.add(if (on) "${found.label} is no longer looked after." else "${found.label} picked.")

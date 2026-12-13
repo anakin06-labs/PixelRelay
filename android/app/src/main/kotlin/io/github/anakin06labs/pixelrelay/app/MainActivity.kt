@@ -47,8 +47,15 @@ class MainActivity : ComponentActivity() {
         // Debug builds only: `--ez firstSync true` shows the first-sync plan again without reconnecting.
         if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.store.firstSyncDone = false
         setContent {
-            MaterialTheme(colorScheme = PixelColors, typography = PixelType) {
-                Surface(Modifier.fillMaxSize()) {
+            // The clock and battery at the top are light on the dark theme and dark on the light one.
+            val dark = Px.dark
+            androidx.compose.runtime.LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(style, style)
+            }
+            MaterialTheme(colorScheme = pixelColors(), typography = PixelType) {
+                Surface(Modifier.fillMaxSize(), color = Px.Bg) {
+                    Backdrop()
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(engine, startPage, startScreen ?: "home") }
                 }
             }
@@ -93,7 +100,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String) {
 
     // No side rail: the home screen's own bar leads to Activity and Settings, and every other page has Back.
     FitToScreen { _ ->
-        Box(Modifier.fillMaxSize().padding(14.dp)) {
+        Box(Modifier.fillMaxSize().padding(16.dp)) {
             val parts = screen.split('|', limit = 3)
             when (parts[0]) {
                 "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }

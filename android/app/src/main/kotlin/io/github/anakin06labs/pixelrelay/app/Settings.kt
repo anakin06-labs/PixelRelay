@@ -1,5 +1,10 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -62,7 +67,7 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
 @Composable
 private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, onClick: () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = if (done == false) Px.Accent else Px.Edge, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = if (done == false) Px.Need else Px.Rim, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 20.dp, Px.Ink)
@@ -119,6 +124,25 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
 
         var listOn by remember { mutableStateOf(!store.flag("listOff")) }
         SettingLine(PxIcon.Pad, "Emulator list", "Checks once a day for newly recognised emulators. Nothing about this device is sent.", null, if (listOn) "On" else "Off") { listOn = !listOn; store.setFlag("listOff", !listOn) }
+
+        Section("Look")
+        SettingLine(PxIcon.Pad, "Theme", "Dark is true black, for OLED screens.", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
+        Row(
+            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            for (colour in Px.Accents) {
+                val source = remember { MutableInteractionSource() }
+                val focused by source.collectIsFocusedAsState()
+                val on = colour == Px.Accent
+                Box(
+                    Modifier.size(36.dp).pixelPanel(colour, border = if (focused) Px.Ink else if (on) Px.Ink else Px.Rim, shadow = false, borderWidth = if (on || focused) 4.dp else 2.dp)
+                        .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
+                    contentAlignment = Alignment.Center,
+                ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
+            }
+        }
 
         Section("Permissions")
         SettingLine(PxIcon.Folder, "Files", "", Engine.hasAllFilesAccess(), "Allow") {
@@ -189,7 +213,7 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
             val moved = engine.store.movedTo
             if (!snapshot.localOnly && moved != null) {
                 PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
-                    Text("SERVER MOVED?", style = MaterialTheme.typography.titleMedium, color = Px.Accent)
+                    Text("SERVER MOVED?", style = MaterialTheme.typography.titleMedium, color = Px.Need)
                     Text("RomM answers at a new address:", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     Text(moved, style = TechText, color = Px.Ink)
                     PixelButton("Use", { kotlin.concurrent.thread { engine.followServer(); engine.sync() }; back() }, icon = PxIcon.Check)
@@ -278,7 +302,7 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
                         "Lock undoes all of it.",
                     )) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("-", color = Px.Accent, style = MaterialTheme.typography.bodySmall)
+                            Text("-", color = Px.Need, style = MaterialTheme.typography.bodySmall)
                             Text(line, style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.weight(1f))
                         }
                     }
@@ -290,7 +314,7 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
                         PixelIcon(PxIcon.Check, 22.dp, Px.Ink)
                         Text("UNLOCKED", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                     }
-                    if (!usb) Text("USB debugging is off: cards sync only on Wi-Fi.", style = MaterialTheme.typography.bodySmall, color = Px.Accent)
+                    if (!usb) Text("USB debugging is off: cards sync only on Wi-Fi.", style = MaterialTheme.typography.bodySmall, color = Px.Need)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PixelButton("Sync", { scope.background { engine.sync() } }, primary = false, icon = PxIcon.Sync)
                         PixelButton(if (confirmForget) "Sure?" else "Lock", {

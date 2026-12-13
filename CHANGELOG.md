@@ -198,8 +198,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- The licence is now the GNU General Public License, version 3. Versions
-  published before this change were under the MIT License, and stay so.
+- The licence is the GNU General Public License, version 3.
 
 - A new look. The dark theme is true black, for OLED screens, with glass
   panels over a soft glow that takes its colour from the game last played.
@@ -207,6 +206,7 @@ All notable changes to this project are documented here. The format follows
 - The home screen is rebuilt: the game last played leads the page, the games
   played lately stand in a row with their name, system and time under each,
   and each emulator is one short line. Search is in the top line.
+- The mascot has a name: Disko.
 - The mascot lives in the home screen's top card. Left alone it sits at a
   small television and plays the game last played; when there is work it gets
   up, with its own progress bar over its head.
@@ -370,7 +370,6 @@ All notable changes to this project are documented here. The format follows
 - Python package scaffold for the PixelRelay Hub with a `pixelrelay` command
   that reports its version.
 - README describing the project, its parts and the scope of the first version.
-- MIT licence declared in the package metadata.
 - Emulator map: one data file (`src/pixelrelay/data/emulator_map.json`) of save
   folders and file names for RetroArch, PPSSPP, ARMSX2, PokeDaisy, MinUI,
   NextUI, KNULLI and MustardOS, with a JSON Schema, a loader and tests. Entries

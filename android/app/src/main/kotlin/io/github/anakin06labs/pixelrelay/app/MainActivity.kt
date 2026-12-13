@@ -114,6 +114,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String) {
                 "match" -> MatchScreen(engine, screen.substringAfter('|')) { up() }
                 "pairing" -> PairingScreen(engine) { up() }
                 "server" -> ServerScreen(engine) { up() }
+                "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
+                "crash" -> CrashScreen { up() }
+                "mascots" -> MascotsScreen(engine) { up() }
                 else -> HomeScreen(engine) { go(it) }
             }
         }

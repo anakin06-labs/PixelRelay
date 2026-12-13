@@ -172,10 +172,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         ) {
             if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }
         }
-        Text(
-            "PixelRelay ${Engine.appVersion(context)}. Free software under the GNU GPL, version 3. Fonts under the SIL Open Font License. An unofficial companion: not affiliated with RomM or any emulator.",
-            style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.padding(top = 8.dp),
-        )
+        // What the app is, its logs and its developer tools are one page, behind the last line.
+        SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
     }
 }
 

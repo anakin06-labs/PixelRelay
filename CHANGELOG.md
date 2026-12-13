@@ -9,6 +9,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- An "About" page, behind the last line of Settings: the version and build,
+  the licence, and a link to the source.
+- Logs for when something goes wrong. A crash is written down before the app
+  closes, and errors go into a technical log. "Save logs" puts one file in
+  the device's Download folder and "Share logs" sends the same file with
+  another app. The file also says how the app stands at that moment: what it
+  is allowed to do, where it found each emulator's saves, every save with its
+  state and the reason, RomM's version, and why Android last closed the app. The server's address, the sign-in and the names of the
+  device's storage are taken out first. Nothing is sent unless the user
+  shares it.
+- Developer tools, off until switched on: detailed logging for an hour, a
+  page showing every state of the mascot, replaying the first sync,
+  reopening setup, and a test crash.
+
 - Settings has "Theme" (dark or light) and "Colour" (the accent, from eight).
 
 - Eden (Nintendo Switch), and its Nightly and Legacy builds. A Switch

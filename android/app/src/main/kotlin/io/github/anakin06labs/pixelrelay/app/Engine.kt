@@ -230,7 +230,7 @@ class Engine private constructor(private val context: Context) {
 
     val store = Store(context)
     // The theme is read here, not by a screen: the mascot at the screen's edge is drawn with no screen open.
-    init { Px.load(store) }
+    init { Px.load(store); Diag.init(context, store) }
     val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger")) }
     val activity = ActivityLog(File(context.filesDir, "activity.log"))
 
@@ -454,6 +454,7 @@ class Engine private constructor(private val context: Context) {
         if (!store.firstSyncDone) return@synchronized publish(state.value.statuses, state.value.problem)
         state.value = state.value.copy(running = true)
         val paused = store.pausedAll || store.paused(RETROARCH)
+        Diag.detail("pass start" + if (paused) " (paused)" else "")
         var problem: String? = null
         var statuses = state.value.statuses
         val bundled = mutableMapOf<String, List<GameStatus>>()
@@ -487,7 +488,7 @@ class Engine private constructor(private val context: Context) {
             // Every other emulator the user picked: each game's save files are bundled and synced like any other save.
             for (source in SaveSources.all) {
                 runCatching { syncSource(source, roms) }
-                    .onFailure { activity.add("${source.name} saves could not be synced: ${it.message ?: it.javaClass.simpleName}") }
+                    .onFailure { activity.add("${source.name} saves could not be synced: ${it.message ?: it.javaClass.simpleName}"); Diag.error("sync " + source.id, it) }
                     .getOrNull()?.let { bundled[source.id] = it }
             }
             // A save of any emulator still being written means another look is owed soon.
@@ -498,20 +499,23 @@ class Engine private constructor(private val context: Context) {
             problem = if (error.code == 401 || error.code == 403) "Your server no longer accepts this device. Reconnect it in Settings."
             else "Offline. Will sync later."
             activity.add("Server error: ${error.message}")
+            Diag.error("sync pass, server", error)
         } catch (error: Exception) {
             problem = "Offline. Will sync later."
             activity.add("Could not sync: ${error.message ?: error.javaClass.simpleName}")
+            Diag.error("sync pass", error)
         }
         runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             if (problem == null) problem = cardProblem
-        }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}") }
+        }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}"); Diag.error("memory card sync", it) }
         // A bundled emulator's statuses replace its last ones when its pass ran; when it could not run, the last ones stand.
         statuses = statuses.filter { it.source == null } + SaveSources.all.flatMap { source ->
             bundled[source.id] ?: if (chosen(source.emulator)) state.value.statuses.filter { it.source == source.id } else emptyList()
         }
         if (problem != null && problem != store.lastProblem) activity.add(problem)
         val waitingBefore = state.value.needUser.map { it.key }.toSet()
+        Diag.detail("pass done: " + statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" } + (problem?.let { "; problem: $it" } ?: ""))
         publish(statuses, problem)
         announce(statuses, waitingBefore)
         if (store.paired) releasePins()

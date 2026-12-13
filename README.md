@@ -193,7 +193,9 @@ that system. Games move only when you ask, on Wi-Fi, one after another.
 - **Search.** One box on the home screen finds a game in any emulator.
 - **Start over.** Settings can sign out of RomM and run setup again, or also
   erase everything the app has stored. Neither touches a save file or a game.
-- **Shows its work.** There is a plain log of everything the app did.
+- **Shows its work.** There is a plain log of everything the app did. When
+  something goes wrong, the About page can save one file of logs to send
+  with a bug report, with the server's address and sign-in taken out.
 
 </details>
 
@@ -296,6 +298,8 @@ Know what this allows before you do it:
   sees your RomM password; you approve the device in RomM itself.
 - The only other thing it fetches is the emulator list from this repository,
   once a day, and that can be switched off.
+- Crash reports and logs stay on the device. They go nowhere unless you save
+  or share them yourself.
 - It talks plain HTTP if that is the address you give it.
 
 ## Limits

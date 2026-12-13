@@ -8,6 +8,14 @@ data class RemoteRom(
     val platform: String,
     /** The ROM's file name without its extension. */
     val nameNoExtension: String,
+    /** The file or folder name on the server, extension included. Empty in lists saved by older versions. */
+    val fileName: String = "",
+    val sizeBytes: Long = 0,
+    val md5: String? = null,
+    /** The server's path to a small cover picture, when it has one. */
+    val cover: String? = null,
+    /** True when the game is one plain file, which is all this version fetches. */
+    val singleFile: Boolean = true,
 )
 
 sealed interface MatchResult {

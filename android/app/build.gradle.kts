@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -21,6 +23,35 @@ android {
         // The version lives in the repository's pyproject.toml until the Python package is retired.
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    // The release build is signed with a key that is never in the repository. Its location and
+    // passwords are read from android/keystore.properties (git-ignored), with the lines
+    // storeFile=, storePassword=, keyAlias= and keyPassword=. Without that file the release build
+    // still compiles, unsigned.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val keystore = Properties().apply { if (keystoreFile.isFile) keystoreFile.inputStream().use { load(it) } }
+    signingConfigs {
+        if (keystoreFile.isFile) create("release") {
+            storeFile = rootProject.file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // A second copy of the debug app that installs beside the first, for trying first launch on a
+        // device without disturbing the one already set up.
+        create("fresh") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".fresh"
+            matchingFallbacks += "debug"
+        }
     }
 
     buildFeatures {

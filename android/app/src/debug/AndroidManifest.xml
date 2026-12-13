@@ -16,6 +16,7 @@
         <receiver
             android:name=".BridgeTestReceiver"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             tools:ignore="ExportedReceiver" />
     </application>
 </manifest>

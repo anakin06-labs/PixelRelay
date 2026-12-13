@@ -14,6 +14,17 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 
 ## What it does
 
+- **Works with or without a server.** With no server it watches your saves
+  and keeps earlier versions on the device, so a wiped or overwritten save can
+  be put back. Connect a RomM server, then or later, and it syncs between
+  devices too.
+- **Finds your server.** It looks for RomM on your network; you can also type
+  the address. If RomM turns up at a new address on the same network, the app
+  asks you to confirm it before using it.
+- **Shows the first sync before it happens.** After connecting, nothing moves
+  until the app has compared the device with the server. If saves would arrive
+  on the device or differ, you see the list first and can skip any; otherwise
+  it starts by itself.
 - **Syncs by itself.** A save is sent about a minute after the game stops
   writing it. A newer save from another device is put in place when the device
   wakes, connects, or hears another PixelRelay on the network announce a change.
@@ -32,21 +43,46 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
   - it is no longer on the device.
 
   Other games carry on syncing. Both sides are kept whatever you choose.
+  Deleting a save from the server is a separate, confirmed step on the game's
+  page.
+- **Never writes over a file it cannot account for.** A save arriving for a
+  game with no save here is only placed where no file exists, and only when
+  one game has that name.
 - **Pause** sync for the whole device or for one emulator. Changes are still
   recorded while paused.
 - **Works away from home.** Changes are recorded on the device and sent when
   the server can be reached again.
-- **Shows its work.** Each emulator has a tile saying whether its saves can be
-  synced and where they are. Every game has a page with its state and earlier
-  versions, and there is a plain log of everything the app did.
+- **You pick the emulators.** Setup shows every emulator it finds as a tile.
+  You tap the ones to look after, and each shows what links it: a saves folder
+  for RetroArch, the one-time pairing for a PS2 emulator. An emulator that has
+  not made its saves yet is shown as needing to be opened once.
+- **Manages the game files too.** It finds your games folder (the one holding
+  a folder per system) by looking, and compares it with RomM by file name,
+  then by contents for small files. The home screen is the library: emulator,
+  then system, then game. A game only on the device can be uploaded to RomM; a
+  game only on RomM can be downloaded into the folder the device already uses
+  for that system. Games move only when you ask, on Wi-Fi, one after another.
+- **Covers, when they exist.** RomM's cover for a game it has, or the picture
+  ES-DE already downloaded. Nothing is shown in place of a missing one.
+- **Shows its work.** Every game has a page with its file, its save's state
+  and earlier versions, and there is a plain log of everything the app did.
 
 ## What it does not do
 
 - Save states are not synced.
+- Only RetroArch `.srm` saves and PS2 memory cards are handled.
+- The version history is on the device, inside the app's own storage. It is
+  not a backup against losing the device or uninstalling the app.
 - Other emulators are recognised and shown, but not synced: PPSSPP, Dolphin,
   Azahar, Eden, DuckStation, melonDS and others.
 - A save for a game that is not in your RomM library has nowhere to go and
-  stays on the device.
+  stays on the device until the game is uploaded.
+- Games made of several files (a `.cue` with its tracks, a folder) are listed
+  but not uploaded or downloaded. Multi-disc games count as one game per disc.
+- Uploading needs a RomM account that may add games, and one more approval of
+  the device in RomM if it was connected by an earlier version.
+- It does not install RomM. Setup has a short guide for doing that on a
+  computer.
 - It reaches your server only where your server can be reached, normally your
   home network. It talks plain HTTP if that is the address you give it.
 
@@ -55,16 +91,20 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 - A PS2 memory card written back by the app on a real device. The steps were
   proven by hand and the app's own code is tested against copies of a card, but
   the app has not yet replaced a real card unattended.
+- Uploading a game to RomM and downloading one from it on a real device. The
+  requests are tested against a stand-in server only.
 - The announcement between two devices on one network.
 - Behaviour after long sleep, on other handhelds, and on Android versions
   other than 13.
 - Pairing for protected saves as a first-time user sees it.
+- Following a server to a new address, and the warning shown when a newer
+  save is waiting for a game that is open.
 
 ## What you need
 
 - An Android handheld or phone running Android 13 or newer.
-- A RomM server with your games scanned in. PixelRelay is written against
-  RomM 5.5.2. For PS2, RomM must have read each game's code from its disc,
+- Optional: a RomM server (5.5 or newer) with your games scanned in.
+  PixelRelay is written against RomM 5.5.2. For PS2, RomM must have read each game's code from its disc,
   which it does when it scans.
 - RetroArch with saves in shared storage or on an SD card, and/or ARMSX2.
 
@@ -89,7 +129,13 @@ cd PixelRelay\android
 On Linux or macOS use `./gradlew` in place of `.\gradlew`.
 
 The app is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-Copy it to the handheld and open it to install, or install it over USB:
+This is a test build: it is debuggable, so anyone with USB debugging access to
+the device can read the app's data. For everyday use build a release signed
+with your own key: put `storeFile`, `storePassword`, `keyAlias` and
+`keyPassword` in `android/keystore.properties` (never committed) and run
+`.\gradlew :app:assembleRelease`.
+
+Copy the app to the handheld and open it to install, or install it over USB:
 
 ```powershell
 adb install app\build\outputs\apk\debug\app-debug.apk
@@ -97,32 +143,31 @@ adb install app\build\outputs\apk\debug\app-debug.apk
 
 ## Run
 
-Open PixelRelay on the handheld. The setup has five short pages:
+Open PixelRelay on the handheld. The setup has four short pages:
 
 1. **Welcome.**
-2. **Connect to RomM.** Type your server's address, for example
-   `http://192.168.1.20:8080`. The app shows a code and a link. Open the link
-   in a browser where you are signed in to RomM, check the code and approve it.
-   The app never sees your RomM password.
-3. **Allow access.** File access is needed. Notifications, background running,
-   "usage access" (so a save is never changed under a running game) and the
-   small "synced" note over other apps are optional.
-4. **Your emulators.** One tile per emulator found. Confirm the RetroArch
-   saves folder it shows, or pick a different one.
-5. **Ready to go.** Check the summary and start.
+2. **Allow access** to files, so the app can read your saves.
+3. **Your emulators.** One tile per emulator found, with the saves folder it
+   will use. Change it if it is wrong.
+4. **Your server.** The app looks for RomM on your network. Pick it or type
+   its address, for example `http://192.168.1.20:8080`. The app shows a code
+   and a link: open the link where you are signed in to RomM, check the code
+   and approve. The app never sees your RomM password. Or skip this page and
+   use the app with no server.
 
-After that the home screen shows how things stand: saves in sync, anything
-that needs you, each emulator with its pause switch, and buttons for the games
-list, the activity log and settings. Sync carries on in the background with
-one silent notification, which has "Sync now" and "Pause".
+The home screen then shows one state at the top (for example "48 synced" or
+"1 save needs you"), each emulator with its pause switch, and what happened
+recently. Games shows every save as a tile; Settings has the server, folders,
+optional permissions and the full history. Sync carries on in the background
+with one silent notification, which has "Sync now" and "Pause".
 
 ### Protected saves
 
 Some emulators keep saves in a folder Android hides from other apps
 (`Android/data/...`). ARMSX2 is one. To sync those, PixelRelay pairs once with
 the device's own Wireless debugging, using the six-digit code Android shows.
-No cable or computer is involved. Open the emulator's tile on the home screen
-and follow "Set up protected saves".
+No cable or computer is involved. Tap "Unlock" beside the emulator on the home
+screen and follow the three steps.
 
 Know what this allows before you do it:
 

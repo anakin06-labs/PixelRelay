@@ -23,6 +23,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.anakin06labs.pixelrelay.core.GameState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -61,7 +62,17 @@ class SyncService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(NOTIFICATION, notification(this, engine.snapshot.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        try {
+            startForeground(NOTIFICATION, notification(this, engine.snapshot.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } catch (error: Exception) {
+            // Android refuses this when the app is restarted in the background. The periodic worker and
+            // the next time the app is opened start the service again.
+            worker.quitSafely()
+            stopSelf()
+            return
+        }
+        started = true
+        ProtectedAccess.tidy(this)
         registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         scope.launch {
@@ -86,7 +97,11 @@ class SyncService : Service() {
         return START_STICKY
     }
 
+    private var started = false
+
     override fun onDestroy() {
+        scope.cancel()
+        if (!started) return super.onDestroy()
         runCatching { unregisterReceiver(wake) }
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
         observer?.stopWatching()
@@ -150,6 +165,8 @@ class SyncService : Service() {
             val store = Engine.get(context).store
             val waiting = snapshot.needUser.size
             val text = when {
+                snapshot.awaitingFirstSync -> "Open PixelRelay to start the first sync"
+                snapshot.localOnly && waiting == 0 -> "${snapshot.count(GameState.LOCAL)} saves protected on this device"
                 store.pausedAll -> "Paused on this device"
                 snapshot.running -> "Syncing…"
                 waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"

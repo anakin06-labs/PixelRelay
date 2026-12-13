@@ -7,7 +7,41 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A page for each game, with its ROM on this device and on RomM, its saves, and
+  every version of a save on one timeline. Each version shows when it was made,
+  whether a copy is kept locally and on RomM, and can be restored.
+- Restore works for PS2 memory-card saves: RomM rebuilds the card with the
+  chosen version and every other game on the card is left as it was. If the
+  restored card cannot be made current, the card is put back as it was.
+- A restored version is pinned on RomM so it does not use up a place in RomM's
+  limited history; the pin is released once that copy is no longer a duplicate.
+- Versions made on another device are marked as such.
+
+### Fixed
+
+- A version restored while offline is sent when the server returns, not held.
+- Restoring with a full history no longer drops the version being restored.
+- A save another device sent, and this device had not fetched yet, is kept in
+  history before a restore replaces it.
+- A game stays in Recent after an older version of its save is restored.
+
 ### Changed
+
+- The app is redesigned around the whole journey: a four-page setup, a home
+  screen with one state at the top, a games grid, and short settings. Orange
+  now marks only things that ask something of you.
+- A server is optional. With none, saves are watched and earlier versions kept
+  on the device; a deleted save is noticed and can be put back.
+- Decisions are asked in plain words, with the two sides of a clash side by
+  side. Deleting a save from the server moved to the game's page behind a
+  confirmation.
+- A save arriving for a game with no save on the device is never written over
+  an existing file, and only when one game has that name.
+- Changing the saves folder, or a damaged record, shows the first-sync plan
+  again before anything moves.
+- "Lock again" for PS2 saves now undoes everything the unlock set up.
 
 - PixelRelay is now an Android app that syncs emulator saves between handhelds
   through a RomM server you host yourself. The earlier plan, a Windows program
@@ -27,6 +61,23 @@ All notable changes to this project are documented here. The format follows
   dropping the one the server holds or one waiting for a decision.
 
 ### Added
+
+- The home screen is the game library, by emulator, then system, then game,
+  with Activity (the log) as its own tab.
+- Setup lets you pick emulators from tiles, finds the games folder, and names
+  RomM with a short guide to setting one up.
+- Games only on the device can be uploaded to RomM, and games only on RomM
+  downloaded, one at a time or a system at a time.
+- Covers from RomM or from ES-DE's downloaded artwork.
+- The app's background now runs under the status and gesture bars.
+- The app looks for RomM on the network, and offers a new address for you to
+  confirm if the server moves on the same network.
+- A first-sync plan: what would be sent and fetched, shown before anything
+  moves, with a way to skip arriving saves.
+- A warning when a newer save is waiting for a game that is open.
+- A game that saves its old progress over a save fetched underneath it is
+  held as a clash instead of being sent as progress.
+- A release build type, signed from a key file kept outside the repository.
 
 - Two-way sync for RetroArch `.srm` saves. For each game the app compares the
   save on the device, the save on the server and what the two last agreed on:

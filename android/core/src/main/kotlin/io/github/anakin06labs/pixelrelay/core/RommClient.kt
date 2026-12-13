@@ -26,6 +26,13 @@ class HttpResponse(val code: Int, val body: ByteArray) {
 /** The one place HTTP happens, so the client can be tested without a server. */
 fun interface HttpTransport {
     fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse
+
+    /** Fetches a large body straight into [into]. Returns the status code. */
+    fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
+        val response = send("GET", url, headers, null)
+        if (response.code == 200) { into.write(response.body); progress(response.body.size.toLong()) }
+        return response.code
+    }
 }
 
 /** Plain `HttpURLConnection`, which exists on Android and on the desktop JVM alike. */
@@ -50,6 +57,31 @@ class UrlConnectionTransport(private val timeoutMillis: Int = 30_000) : HttpTran
             connection.disconnect()
         }
     }
+
+    override fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = timeoutMillis
+            connection.readTimeout = timeoutMillis
+            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            val code = connection.responseCode
+            if (code != 200) return code
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(256 * 1024)
+                var done = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    into.write(buffer, 0, read)
+                    done += read
+                    progress(done)
+                }
+            }
+            return code
+        } finally {
+            connection.disconnect()
+        }
+    }
 }
 
 class RommException(val code: Int, message: String) : Exception(message)
@@ -70,7 +102,7 @@ sealed interface PairingStatus {
     data object SlowDown : PairingStatus
     data object Denied : PairingStatus
     data object Expired : PairingStatus
-    data class Approved(val token: String, val deviceId: String) : PairingStatus
+    data class Approved(val token: String, val deviceId: String, val scopes: List<String> = emptyList()) : PairingStatus
 }
 
 data class RemotePlatform(val id: Long, val folder: String, val name: String, val romCount: Long)
@@ -86,6 +118,27 @@ data class RemoteSave(
     val sizeBytes: Long,
     val fromDeviceId: String?,
 )
+
+/** One version of a game's save as the server keeps it. */
+data class ServerVersion(
+    /** The server's id for the stored save file. */
+    val saveId: Long,
+    /** The server's hash of the content, lower-case MD5, when it gives one. */
+    val md5: String?,
+    /** When the server stored it, as the server writes times (ISO, UTC). */
+    val storedAt: String,
+    val sizeBytes: Long,
+    /** The name of the device that sent it, when the server knows. */
+    val device: String?,
+    /** True when this device sent it. */
+    val own: Boolean = false,
+    /** For a memory-card game: the line of saves this version is on, and its place on it. */
+    val channelId: String? = null,
+    val snapshotId: Long? = null,
+)
+
+/** A version this app pinned on the server, so that it can let go of it later. */
+data class Pin(val channelId: String, val snapshotId: Long)
 
 sealed interface UploadResult {
     data class Stored(val saveId: Long) : UploadResult
@@ -116,7 +169,7 @@ class RommClient(
             put("client", CLIENT_NAME)
             put("platform", "android")
             put("client_version", appVersion)
-            put("requested_scopes", buildJsonArray { SCOPES.forEach { add(JsonPrimitive(it)) } })
+            put("requested_scopes", buildJsonArray { (SCOPES + LIBRARY_SCOPES).forEach { add(JsonPrimitive(it)) } })
         }
         val reply = parse(postJson("/api/auth/device/init", body, authorised = false, expected = setOf(200, 201))).jsonObject
         return PairingStart(
@@ -133,7 +186,8 @@ class RommClient(
         val response = send("POST", "/api/auth/device/token", buildJsonObject { put("device_code", deviceCode) }, authorised = false)
         if (response.code == 200) {
             val reply = parse(response).jsonObject
-            return PairingStatus.Approved(reply.string("access_token"), reply.string("device_id"))
+            val scopes = (reply["scopes"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+            return PairingStatus.Approved(reply.string("access_token"), reply.string("device_id"), scopes)
         }
         return when (detailOf(response)) {
             "authorization_pending" -> PairingStatus.Pending
@@ -167,7 +221,14 @@ class RommClient(
             ).jsonObject
             val items = page["items"] as? JsonArray ?: break
             for (item in items.map { it.jsonObject }) {
-                roms += RemoteRom(item.long("id"), platform.folder, item.string("fs_name_no_ext"))
+                roms += RemoteRom(
+                    item.long("id"), platform.folder, item.string("fs_name_no_ext"),
+                    fileName = item["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    sizeBytes = item["fs_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+                    md5 = item["md5_hash"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank),
+                    cover = item["path_cover_small"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank),
+                    singleFile = item["has_multiple_files"]?.jsonPrimitive?.contentOrNull != "true",
+                )
             }
             offset += items.size
             val total = page["total"]?.jsonPrimitive?.longOrNull ?: offset.toLong()
@@ -355,6 +416,62 @@ class RommClient(
             .mapValues { (_, versions) -> versions.maxBy { it.updatedAt } }
     }
 
+    /** Every version the server keeps of a game's save in this app's slot, newest first. */
+    fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> {
+        val body = parse(get("/api/saves?rom_id=$romId"))
+        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
+        val mine = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }
+        // The list of devices shows a device only itself, so another device's name comes from the save's
+        // own history on the server, which records who sent each version.
+        // (The server's "is_own" on a device means it belongs to this account, not that it is this device.)
+        val senders = mutableMapOf<Long, Pair<String?, Boolean>>()
+        for (channel in mine.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct()) runCatching {
+            for (snapshot in history(channel, 50)) {
+                val id = (snapshot["save"] as? JsonObject)?.long("id") ?: continue
+                val device = snapshot["device"] as? JsonObject ?: continue
+                senders[id] = device["name"]?.jsonPrimitive?.contentOrNull to (ownDeviceId != null && device["id"]?.jsonPrimitive?.contentOrNull == ownDeviceId)
+            }
+        }
+        return mine
+            .map { save ->
+                val from = save["origin_device_id"]?.jsonPrimitive?.contentOrNull
+                val sender = senders[save.long("id")]
+                ServerVersion(
+                    saveId = save.long("id"),
+                    md5 = save["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
+                    storedAt = save["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+                    // A sender the server will not name to this device is still known to be a different device.
+                    device = from?.let { deviceNames[it] } ?: sender?.first ?: if (from != null && from != ownDeviceId) "Another device" else null,
+                    own = (from != null && from == ownDeviceId) || sender?.second == true,
+                )
+            }
+            .sortedByDescending { it.storedAt }
+    }
+
+    /** Every version the server keeps of a memory-card game's save, newest first. */
+    fun cardVersions(game: CardGame, limit: Int = 20, ownDeviceId: String? = null): List<ServerVersion> {
+        val channels = parse(get("/api/channels?rom_file_id=${game.fileId}")).jsonArray.map { it.jsonObject }
+        val channel = channels.firstOrNull { it["is_own"]?.jsonPrimitive?.contentOrNull == "true" } ?: channels.firstOrNull() ?: return emptyList()
+        val id = channel.string("id")
+        val body = parse(get("/api/snapshots?channel_id=${encode(id)}&limit=$limit"))
+        val list = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
+        return list.map { it.jsonObject }.mapNotNull { snapshot ->
+            val save = snapshot["save"] as? JsonObject ?: return@mapNotNull null
+            val device = snapshot["device"] as? JsonObject
+            ServerVersion(
+                saveId = save.long("id"),
+                md5 = save["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
+                storedAt = snapshot["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+                device = device?.get("name")?.jsonPrimitive?.contentOrNull,
+                own = ownDeviceId != null && device?.get("id")?.jsonPrimitive?.contentOrNull == ownDeviceId,
+                channelId = id,
+                snapshotId = snapshot.long("id"),
+            )
+        }.sortedByDescending { it.storedAt }
+    }
+
     /** Fetches a save's bytes. With [deviceId] the server records that this device now has it. */
     fun downloadSave(saveId: Long, deviceId: String?): ByteArray {
         val query = deviceId?.let { "?device_id=${encode(it)}" }.orEmpty()
@@ -371,6 +488,52 @@ class RommClient(
         if (ids.isNotEmpty()) deleteSaves(ids)
     }
 
+    /** Pins or unpins one version in a channel's history. A pinned version is never pruned and is not counted against the limit. */
+    fun pinSnapshot(snapshotId: Long, pinned: Boolean = true) {
+        val response = send("PATCH", "/api/snapshots/$snapshotId", buildJsonObject { put("is_pinned", JsonPrimitive(pinned)) }, authorised = true)
+        if (response.code !in setOf(200, 204)) throw failure(response)
+    }
+
+    /** Pins the version that holds one stored save. Returns the pin, or null when that version cannot be found. */
+    fun pinSave(romId: Long, saveId: Long): Pin? {
+        val body = parse(get("/api/saves?rom_id=$romId"))
+        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return null
+        val channel = saves.map { it.jsonObject }.firstOrNull { it.long("id") == saveId }?.get("channel_id")?.jsonPrimitive?.contentOrNull ?: return null
+        val snapshot = history(channel, 10).firstOrNull { (it["save"] as? JsonObject)?.long("id") == saveId } ?: return null
+        pinSnapshot(snapshot.long("id"))
+        return Pin(channel, snapshot.long("id"))
+    }
+
+    private fun history(channelId: String, limit: Int): List<JsonObject> {
+        val listed = parse(get("/api/snapshots?channel_id=${encode(channelId)}&limit=$limit"))
+        return ((listed as? JsonArray) ?: (listed as? JsonObject)?.get("items") as? JsonArray).orEmpty().map { it.jsonObject }
+    }
+
+    /**
+     * Lets go of pins this app made, once they have done their job. A pin is kept while its version is
+     * the current one, or while the server still holds another, counted copy of the same content: until
+     * then, unpinning would put a duplicate in the limited history. After that the pinned version is the
+     * only copy, an ordinary earlier version, and is unpinned so pins do not pile up. Only [pins] are
+     * touched, never a pin the user made. Returns the pins still in place.
+     */
+    fun releasePins(pins: Collection<Pin>): Set<Pin> {
+        val kept = mutableSetOf<Pin>()
+        for ((channel, mine) in pins.groupBy { it.channelId }) {
+            val rows = runCatching { history(channel, 50) }.getOrElse { kept += mine; continue }
+            fun hash(row: JsonObject) = (row["save"] as? JsonObject)?.get("content_hash")?.jsonPrimitive?.contentOrNull
+            fun pinned(row: JsonObject) = row["is_pinned"]?.jsonPrimitive?.contentOrNull == "true"
+            val current = rows.firstOrNull()?.long("id")
+            for (pin in mine) {
+                val row = rows.firstOrNull { it.long("id") == pin.snapshotId } ?: continue // gone from the server: nothing to keep track of
+                if (!pinned(row)) continue // unpinned by someone else
+                val twin = hash(row) != null && rows.any { it.long("id") != pin.snapshotId && !pinned(it) && hash(it) == hash(row) }
+                if (pin.snapshotId == current || twin) { kept += pin; continue }
+                runCatching { pinSnapshot(pin.snapshotId, pinned = false) }.onFailure { kept += pin }
+            }
+        }
+        return kept
+    }
+
     /** Removes saves from the server for good. */
     fun deleteSaves(saveIds: List<Long>) {
         val body = buildJsonObject { put("saves", buildJsonArray { saveIds.forEach { add(JsonPrimitive(it)) } }) }
@@ -382,6 +545,87 @@ class RommClient(
         parse(get("/api/devices")).jsonArray.map { it.jsonObject }
             .associate { it.string("id") to (it["name"]?.jsonPrimitive?.contentOrNull ?: "another device") }
     }.getOrDefault(emptyMap())
+
+    // ---- the game library: sending games to the server, fetching them, and pictures ----
+
+    /** Makes the server's folder for a system it does not have yet. */
+    fun createPlatform(folder: String): RemotePlatform {
+        val reply = parse(postJson("/api/platforms", buildJsonObject { put("fs_slug", folder) }, authorised = true, expected = setOf(200, 201))).jsonObject
+        return RemotePlatform(reply.long("id"), reply.string("fs_slug"), reply.string("name"), 0)
+    }
+
+    /**
+     * Sends one game file to a system's folder on the server, a piece at a time, so a large file never
+     * sits in memory. [progress] is told how many bytes have gone. [cancelled] is asked between pieces.
+     * @throws RommException with code 400 when the server already has a file of this name.
+     */
+    fun uploadRom(platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false }) {
+        val total = file.length()
+        val chunks = if (total == 0L) 0 else ((total + CHUNK_BYTES - 1) / CHUNK_BYTES)
+        val chunkSize = if (chunks == 0L) 0 else (total + chunks - 1) / chunks
+        val headers = authHeaders() + mapOf(
+            "x-upload-platform" to platformId.toString(),
+            // Headers hold plain Latin letters only; the true name goes in the body.
+            "x-upload-filename" to file.name.map { if (it.code in 32..126) it else '_' }.joinToString(""),
+            "x-upload-total-size" to total.toString(),
+            "x-upload-total-chunks" to chunks.toString(),
+            "Content-Type" to "application/json",
+        )
+        val start = transport.send("POST", "$base/api/roms/upload/start", headers, buildJsonObject { put("filename", file.name) }.toString().toByteArray())
+        if (start.code !in setOf(200, 201)) throw failure(start)
+        val id = parse(start).jsonObject.string("upload_id")
+        try {
+            file.inputStream().use { input ->
+                var sent = 0L
+                for (index in 0 until chunks) {
+                    if (cancelled()) throw RommException(0, "stopped")
+                    val piece = input.readNBytes(minOf(chunkSize, total - sent).toInt())
+                    val reply = transport.send(
+                        "PUT", "$base/api/roms/upload/$id",
+                        authHeaders() + mapOf("x-chunk-index" to index.toString(), "Content-Type" to "application/octet-stream"), piece,
+                    )
+                    if (reply.code != 200) throw failure(reply)
+                    sent += piece.size
+                    progress(sent)
+                }
+            }
+            val done = transport.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
+            if (done.code !in setOf(200, 201)) throw failure(done)
+        } catch (error: Exception) {
+            runCatching { transport.send("POST", "$base/api/roms/upload/$id/cancel", authHeaders(), ByteArray(0)) }
+            throw error
+        }
+    }
+
+    /** Asks the server to look at a system's folder again, so newly sent games are listed. Returns the job to wait on. */
+    fun startScan(platformIds: List<Long>): String {
+        val body = buildJsonObject {
+            put("type", "quick")
+            put("platforms", buildJsonArray { platformIds.forEach { add(JsonPrimitive(it)) } })
+        }
+        val reply = parse(postJson("/api/tasks/scan", body, authorised = true, expected = setOf(200, 201, 202))).jsonObject
+        return reply.string("task_id")
+    }
+
+    /** True once a job the server was given has ended, whether it worked or not. */
+    fun taskEnded(taskId: String): Boolean {
+        val status = parse(get("/api/tasks/$taskId")).jsonObject["status"]?.jsonPrimitive?.contentOrNull
+        return status in setOf("finished", "failed", "stopped", "canceled")
+    }
+
+    /** Fetches one game file into [into], streaming. [progress] is told how many bytes have arrived. */
+    fun downloadRom(rom: RemoteRom, into: java.io.OutputStream, progress: (Long) -> Unit = {}) {
+        val name = encode(rom.fileName.ifEmpty { rom.nameNoExtension })
+        val code = transport.download("$base/api/roms/${rom.id}/content/$name", authHeaders() - "Accept", into, progress)
+        if (code != 200) throw RommException(code, "the server answered $code")
+    }
+
+    /** A game's small cover picture, or null when the server has none. */
+    fun cover(rom: RemoteRom): ByteArray? {
+        val path = rom.cover ?: return null
+        val response = transport.send("GET", "$base/assets/romm/resources/${path.trimStart('/')}", authHeaders() - "Accept", null)
+        return response.body.takeIf { response.code == 200 && it.isNotEmpty() }
+    }
 
     private fun get(path: String): HttpResponse =
         transport.send("GET", base + path, authHeaders(), null).also { if (it.code != 200) throw failure(it) }
@@ -434,6 +678,12 @@ class RommClient(
 
         /** Only what a backup needs: read the library, read and write saves, manage this device. */
         val SCOPES = listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write")
+
+        /** What sending games to the server needs on top: add games, add a system's folder, ask for a rescan. */
+        val LIBRARY_SCOPES = listOf("roms.write", "platforms.write", "tasks.run")
+
+        /** Games are sent in pieces of about this size. */
+        const val CHUNK_BYTES = 4L * 1024 * 1024
 
         /** RomM identifies save content by lower-case MD5. */
         fun md5(data: ByteArray): String =

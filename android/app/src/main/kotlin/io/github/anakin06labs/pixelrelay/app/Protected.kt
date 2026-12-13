@@ -87,7 +87,10 @@ object ProtectedAccess {
         if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
         val wasOn = wirelessDebuggingOn(context)
         try {
-            if (!wasOn) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
+            if (!wasOn) {
+                flags(context).edit().putBoolean("switchedOn", true).commit()
+                Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
+            }
             var port: Int? = null
             repeat(6) { if (port == null) { Thread.sleep(1_200); port = wirelessPort(context) } }
             val found = port ?: return null
@@ -105,7 +108,10 @@ object ProtectedAccess {
         } catch (error: Exception) {
             null
         } finally {
-            if (!wasOn) runCatching { Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0) }
+            if (!wasOn) {
+                runCatching { Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0) }
+                flags(context).edit().remove("switchedOn").apply()
+            }
         }
     }
 
@@ -134,11 +140,47 @@ object ProtectedAccess {
         }
     }
 
-    /** Forgets the pairing on this side. The entry under "Paired devices" in Wireless debugging is the user's to remove. */
-    fun forget(context: Context) {
+    /**
+     * Undoes what pairing set up: Android's own time limit on debugging approvals comes back, the
+     * extra debugging port is closed, the app gives up its right to change system settings, and its
+     * key is deleted. The entry under "Paired devices" in Wireless debugging is the user's to remove.
+     */
+    fun forget(context: Context): Boolean {
+        runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 7L * 24 * 60 * 60 * 1000) }
+        val switchedOn = !wirelessDebuggingOn(context)
+        val reached = runCatching {
+            withDevice(context) { adb ->
+                // Everything in one command, because the first part takes away the right to do the rest
+                // any other way: give up the settings permission, switch Wireless debugging off if this
+                // app switched it on, and send the debugging service back to normal, which closes the port.
+                val wifiOff = if (switchedOn || !usbDebuggingOn(context)) "settings put global adb_wifi_enabled 0; " else ""
+                runCatching { adb.shell("pm revoke ${context.packageName} android.permission.WRITE_SECURE_SETTINGS; $wifiOff" + "true") }
+                runCatching { adb.open("usb:").close() }
+                true
+            }
+        }.getOrNull() == true
+        // Out of reach (no Wi-Fi since a restart): keep the key so this can be tried again, and say so.
+        if (!reached && canChangeSettings(context)) return false
         File(context.noBackupFilesDir, KEY_FILE).delete()
         configured = false
+        flags(context).edit().remove("switchedOn").apply()
+        return true
     }
+
+    private fun flags(context: Context) = context.getSharedPreferences("protected", Context.MODE_PRIVATE)
+
+    /**
+     * If the app was stopped in the moment it had Wireless debugging switched on for itself, switch it
+     * off again. Called when the app starts.
+     */
+    fun tidy(context: Context) {
+        if (!flags(context).getBoolean("switchedOn", false)) return
+        if (canChangeSettings(context)) runCatching { Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0) }
+        flags(context).edit().remove("switchedOn").apply()
+    }
+
+    /** Quotes a path for the device's shell, so no file or folder name can be read as a command. */
+    fun quoted(text: String): String = "'" + text.replace("'", "'\\''") + "'"
 
     private fun wirelessPort(context: Context): Int? {
         findPort(context, "_adb-tls-connect._tcp", 2_000)?.let { return it }
@@ -201,7 +243,7 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
     override fun stat(): Pair<Long, Long>? = ProtectedAccess.withDevice(context) { adb ->
         val card = locate(adb) ?: return@withDevice null
         found = card
-        val parts = adb.shell("stat -c '%s %Y' '$card'").output.trim().split(' ')
+        val parts = adb.shell("stat -c '%s %Y' ${ProtectedAccess.quoted(card)}").output.trim().split(' ')
         if (parts.size != 2) null else (parts[0].toLongOrNull() ?: return@withDevice null) to (parts[1].toLongOrNull() ?: return@withDevice null) * 1000
     }
 
@@ -225,14 +267,17 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
                 local.writeBytes(data)
                 adb.push(local, staged)
                 // The copy on the device is checked before it replaces the card.
-                val size = adb.shell("stat -c '%s' '$staged'").output.trim().toLongOrNull()
-                val sum = adb.shell("md5sum '$staged'").output.substringBefore(' ').trim()
+                val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
+                val sum = adb.shell("md5sum ${ProtectedAccess.quoted(staged)}").output.substringBefore(' ').trim()
                 val expected = java.security.MessageDigest.getInstance("MD5").digest(data).joinToString("") { "%02x".format(it) }
                 if (size != data.size.toLong() || sum != expected) {
-                    adb.shell("rm -f '$staged'")
+                    adb.shell("rm -f ${ProtectedAccess.quoted(staged)}")
                     error("the copy of the card on the device did not match")
                 }
-                check(adb.shell("mv '$staged' '$card'").exitCode == 0) { "the card could not be replaced" }
+                // Written through to storage, then swapped in one step.
+                adb.shell("sync")
+                check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(card)}").exitCode == 0) { "the card could not be replaced" }
+                adb.shell("sync")
             } finally {
                 local.delete()
             }

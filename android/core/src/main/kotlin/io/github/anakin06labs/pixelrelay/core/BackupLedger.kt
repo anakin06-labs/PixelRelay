@@ -57,7 +57,18 @@ data class SaveRecord(
     var leftOff: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
     var title: String? = null,
-)
+    /** True for a game on a shared memory card. Those records belong to the card sync, not the file sync. */
+    var onCard: Boolean = false,
+    /**
+     * The hash of the device's version that a fetch last replaced, until this device next sends. A change
+     * that turns up afterwards and is closer to this than to the fetched save came from a game that was
+     * still open.
+     */
+    var replacedHash: String? = null,
+) {
+    /** True for a game on a shared memory card, including records made before [onCard] existed. */
+    val isCard: Boolean get() = onCard || sourcePath?.let { it.endsWith(".ps2", ignoreCase = true) || it.endsWith("memory card") } == true
+}
 
 @Serializable
 data class Conflict(
@@ -111,8 +122,26 @@ class BackupLedger(
 ) {
     private val stateFile = File(directory, "ledger.json")
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
-    private val state: LedgerState =
-        if (stateFile.isFile) json.decodeFromString(LedgerState.serializer(), stateFile.readText()) else LedgerState()
+    /** True when the record on disk could not be read and a fresh one was started. The caller should re-check everything. */
+    var recovered: Boolean = false
+        private set
+
+    /** The caller has dealt with a rebuilt record. */
+    fun recoveryHandled() { recovered = false }
+
+    private val state: LedgerState = load()
+
+    private fun load(): LedgerState {
+        if (!stateFile.isFile) return LedgerState()
+        return try {
+            json.decodeFromString(LedgerState.serializer(), stateFile.readText())
+        } catch (error: Exception) {
+            // A cut-off write must not lock the app out for good: set the damaged file aside and start again.
+            runCatching { stateFile.renameTo(File(directory, "ledger.damaged-${clock()}.json")) }
+            recovered = true
+            LedgerState()
+        }
+    }
 
     /**
      * Looks at a save file and decides what to do with it. [key] identifies the game's save on this
@@ -182,7 +211,7 @@ class BackupLedger(
         if (title != null) record.title = title
         val hash = sha256(data)
         val isNew = record.versions.none { it.hash == hash }
-        if (isNew) storeVersion(record, key, hash, data)
+        if (isNew) storeVersion(record, key, hash, data) else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }
@@ -192,9 +221,15 @@ class BackupLedger(
     fun addVersion(key: String, data: ByteArray): String {
         val record = state.saves.getOrPut(key) { SaveRecord() }
         val hash = sha256(data)
-        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data)
+        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data) else touch(record, hash)
         persist()
         return hash
+    }
+
+    /** A version seen again counts as recent, so it is not the next one dropped. */
+    private fun touch(record: SaveRecord, hash: String) {
+        val index = record.versions.indexOfFirst { it.hash == hash }
+        if (index >= 0 && index != record.versions.lastIndex) record.versions += record.versions.removeAt(index)
     }
 
     /** Changes a save's record and writes the ledger. Creates the record when there is none. */
@@ -213,7 +248,7 @@ class BackupLedger(
         record.versions += SaveVersion(hash, data.size.toLong(), clock())
         // History is bounded: the oldest versions go first, but never one the server holds, one waiting
         // for a decision, or the newest few.
-        val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash)
+        val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash, record.replacedHash)
         while (record.versions.size > maxVersions) {
             val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
             record.versions.remove(drop)
@@ -251,13 +286,35 @@ class BackupLedger(
         persist()
     }
 
+    /**
+     * Forgets what any server was believed to hold, keeping every version on the device. Called when a
+     * server is connected for the first time, or a different one: each save then meets the server as a
+     * first contact, so nothing is sent over or fetched over a save on the strength of an old record.
+     */
+    @Synchronized
+    fun forgetServer() {
+        for (record in state.saves.values) {
+            record.uploadedHash = null
+            record.uploadedHashes.clear()
+            record.syncedMd5 = null
+            record.pending = null
+            record.conflict = null
+            record.held = null
+            record.goneSinceMillis = null
+            record.leftOff = false
+            record.replacedHash = null
+            record.declined.clear()
+        }
+        persist()
+    }
+
     /** Where the save recorded under [key] was last found. */
     @Synchronized
     fun sourcePath(key: String): String? = state.saves[key]?.sourcePath
 
-    /** True once any save has been recorded, so an empty saves folder can be told from a first run. */
+    /** True once any save file has been recorded, so an empty saves folder can be told from a first run. */
     @Synchronized
-    fun hasRecords(): Boolean = state.saves.isNotEmpty()
+    fun hasRecords(): Boolean = state.saves.values.any { !it.isCard && it.sourcePath != null }
 
     /**
      * True when the file has stopped changing. A file time in the past is believed; one ahead of the
@@ -330,7 +387,8 @@ class BackupLedger(
         /** Writes a file so a crash leaves either the old content or the new, never half. */
         private fun replaceFile(target: File, data: ByteArray) {
             val temporary = File(target.parentFile, target.name + ".part")
-            temporary.writeBytes(data)
+            // Forced to storage before the swap, so a power cut cannot leave a short file under the real name.
+            java.io.FileOutputStream(temporary).use { out -> out.write(data); out.fd.sync() }
             Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }

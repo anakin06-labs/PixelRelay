@@ -26,7 +26,7 @@ object Feedback {
 
     fun canShowPill(context: Context): Boolean = Settings.canDrawOverlays(context)
 
-    fun show(context: Context, text: String, attention: Boolean = false) {
+    fun show(context: Context, text: String, attention: Boolean = false, evenOverGame: Boolean = false) {
         if (appOnScreen) return
         val app = context.applicationContext
         main.post {

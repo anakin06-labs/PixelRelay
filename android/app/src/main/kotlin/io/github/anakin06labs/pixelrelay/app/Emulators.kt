@@ -30,7 +30,11 @@ enum class Support {
     LATER,
 }
 
-class KnownEmulator(val id: String, val name: String, val packages: List<String>, val support: Support, val systems: String)
+class KnownEmulator(
+    val id: String, val name: String, val packages: List<String>, val support: Support, val systems: String,
+    /** The systems whose games this emulator plays, by [io.github.anakin06labs.pixelrelay.core.Systems] id. Empty for one that plays many. */
+    val plays: Set<String> = emptySet(),
+)
 
 class InstalledEmulator(val emulator: KnownEmulator, val packageName: String, val label: String, val icon: ImageBitmap?)
 
@@ -38,17 +42,17 @@ class InstalledEmulator(val emulator: KnownEmulator, val packageName: String, va
 object Emulators {
     val known = listOf(
         KnownEmulator(Engine.RETROARCH, "RetroArch", Engine.RETROARCH_PACKAGES.toList(), Support.SYNCED, "Many systems"),
-        KnownEmulator("armsx2", "ARMSX2", listOf("com.armsx2"), Support.PROTECTED, "PlayStation 2"),
-        KnownEmulator("aethersx2", "AetherSX2", listOf("xyz.aethersx2.android"), Support.PROTECTED, "PlayStation 2"),
-        KnownEmulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), Support.LATER, "PSP"),
-        KnownEmulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), Support.LATER, "GameCube and Wii"),
-        KnownEmulator("azahar", "Azahar", listOf("org.azahar_emu.azahar", "io.github.lime3ds.android"), Support.LATER, "Nintendo 3DS"),
-        KnownEmulator("eden", "Eden", listOf("dev.eden.eden_emulator"), Support.PROTECTED, "Nintendo Switch"),
-        KnownEmulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), Support.LATER, "PlayStation"),
-        KnownEmulator("melonds", "melonDS", listOf("me.magnum.melonds"), Support.LATER, "Nintendo DS"),
+        KnownEmulator("armsx2", "ARMSX2", listOf("com.armsx2"), Support.PROTECTED, "PlayStation 2", setOf("ps2")),
+        KnownEmulator("aethersx2", "AetherSX2", listOf("xyz.aethersx2.android"), Support.PROTECTED, "PlayStation 2", setOf("ps2")),
+        KnownEmulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), Support.LATER, "PSP", setOf("psp")),
+        KnownEmulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), Support.LATER, "GameCube and Wii", setOf("ngc", "wii")),
+        KnownEmulator("azahar", "Azahar", listOf("org.azahar_emu.azahar", "io.github.lime3ds.android"), Support.LATER, "Nintendo 3DS", setOf("3ds")),
+        KnownEmulator("eden", "Eden", listOf("dev.eden.eden_emulator"), Support.PROTECTED, "Nintendo Switch", setOf("switch")),
+        KnownEmulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), Support.LATER, "PlayStation", setOf("psx")),
+        KnownEmulator("melonds", "melonDS", listOf("me.magnum.melonds"), Support.LATER, "Nintendo DS", setOf("nds")),
         KnownEmulator("pokedaisy", "PokeDaisy", listOf("com.pokedaisy.app"), Support.PROTECTED, "Game Boy Advance hacks"),
-        KnownEmulator("mupen64", "Mupen64Plus FZ", listOf("org.mupen64plusae.v3.fzurita"), Support.LATER, "Nintendo 64"),
-        KnownEmulator("flycast", "Flycast", listOf("com.flycast.emulator"), Support.LATER, "Dreamcast"),
+        KnownEmulator("mupen64", "Mupen64Plus FZ", listOf("org.mupen64plusae.v3.fzurita"), Support.LATER, "Nintendo 64", setOf("n64")),
+        KnownEmulator("flycast", "Flycast", listOf("com.flycast.emulator"), Support.LATER, "Dreamcast", setOf("dc")),
     )
 
     /** The known emulators that are installed, synced ones first. */
@@ -65,6 +69,11 @@ object Emulators {
                 }.getOrNull()
             }
         }.sortedBy { it.emulator.support.ordinal }
+    }
+
+    /** Brings an emulator to the front, for the user to finish its own first-run setup. */
+    fun open(context: Context, packageName: String) {
+        runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     /**

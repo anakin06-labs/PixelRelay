@@ -16,6 +16,8 @@ import io.github.anakin06labs.pixelrelay.core.CardSyncRunner
 import io.github.anakin06labs.pixelrelay.core.ChannelSave
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
+import io.github.anakin06labs.pixelrelay.core.LocalRunner
+import io.github.anakin06labs.pixelrelay.core.RommException
 import io.github.anakin06labs.pixelrelay.core.RemoteRom
 import io.github.anakin06labs.pixelrelay.core.RemoteSave
 import io.github.anakin06labs.pixelrelay.core.RomCache
@@ -65,18 +67,94 @@ class Store(context: Context) {
         get() = prefs.getString("lastProblem", null)
         set(value) = prefs.edit().putString("lastProblem", value).apply()
 
+    /**
+     * False from the moment a server is connected until the user has seen what the first sync will
+     * do and started it. Nothing is sent or fetched before that.
+     */
+    var firstSyncDone: Boolean
+        get() = prefs.getBoolean("firstSyncDone", lastRunMillis > 0)
+        set(value) = prefs.edit().putBoolean("firstSyncDone", value).apply()
+
     /** Sync is paused for everything on this device. Changes are still recorded. */
     var pausedAll: Boolean
         get() = prefs.getBoolean("pausedAll", false)
         set(value) = prefs.edit().putBoolean("pausedAll", value).apply()
 
     /** Sync is paused for one emulator on this device. */
+    /** Set the moment the saves folder is changed, cleared once everything recorded about the old one is forgotten. */
+    var folderChanged: Boolean
+        get() = prefs.getBoolean("folderChanged", false)
+        set(value) { prefs.edit().putBoolean("folderChanged", value).commit() }
+
+    /** The folder in use before the user pressed Change, so choosing the same one again is not a change. */
+    var previousFolder: String?
+        get() = prefs.getString("previousFolder", null)
+        set(value) = prefs.edit().putString("previousFolder", value).apply()
+
+    /** A RomM seen at a new address while the known one is silent. Only a suggestion until the user confirms it. */
+    var movedTo: String?
+        get() = prefs.getString("movedTo", null)
+        set(value) = prefs.edit().putString("movedTo", value).apply()
+
+    /** The count a home-screen hint was showing when the user hid it. It comes back when the count changes. */
+    fun dismissed(hint: String): Int = prefs.getInt("hidden:$hint", -1)
+
+    fun dismiss(hint: String, count: Int) = prefs.edit().putInt("hidden:$hint", count).apply()
+
     fun paused(emulatorId: String): Boolean = prefs.getBoolean("paused:$emulatorId", false)
 
     fun setPaused(emulatorId: String, paused: Boolean) = prefs.edit().putBoolean("paused:$emulatorId", paused).apply()
 
+    /** Where the games themselves are on this device, when the user has a games folder. */
+    var romsFolder: String?
+        get() = prefs.getString("roms", null)
+        set(value) = prefs.edit().putString("roms", value).apply()
+
+    /** More game folders the user linked, beyond the first: another card, or one emulator's own folder. */
+    var moreRoms: Set<String>
+        get() = prefs.getStringSet("romsMore", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("romsMore", value).apply()
+
+    /** True once the user has been shown the games folder step, so it is not looked for again behind their back. */
+    var romsAsked: Boolean
+        get() = prefs.getBoolean("romsAsked", false)
+        set(value) = prefs.edit().putBoolean("romsAsked", value).apply()
+
+    /** What the server lets this device do, as it said when the device was approved. */
+    var scopes: Set<String>
+        get() = prefs.getStringSet("scopes", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("scopes", value).apply()
+
+    fun text(name: String): String? = prefs.getString("ui:$name", null)
+
+    fun setText(name: String, value: String) = prefs.edit().putString("ui:$name", value).apply()
+
+    /**
+     * Saves the user chose not to be shown, by key. Hiding changes nothing else: the file is left alone,
+     * its versions are still kept on this device, and it is still not sent anywhere.
+     */
+    /** Versions this app pinned on the server after a restore, as "channel|snapshot", to be let go of later. */
+    var pins: Set<String>
+        get() = prefs.getStringSet("serverPins", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("serverPins", value).apply()
+
+    var hidden: Set<String>
+        get() = prefs.getStringSet("hiddenSaves", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("hiddenSaves", value).apply()
+
+    fun flag(name: String): Boolean = prefs.getBoolean(name, false)
+
+    fun setFlag(name: String, value: Boolean) = prefs.edit().putBoolean(name, value).apply()
+
+    /** Whether the user picked this emulator to be looked after. Null when they have not said. */
+    fun chosen(emulatorId: String): Boolean? = if (prefs.contains("chosen:$emulatorId")) prefs.getBoolean("chosen:$emulatorId", false) else null
+
+    fun setChosen(emulatorId: String, chosen: Boolean) = prefs.edit().putBoolean("chosen:$emulatorId", chosen).apply()
+
     val paired: Boolean get() = serverUrl != null && token != null
-    val ready: Boolean get() = paired && savesFolder != null
+
+    /** Enough is set up for the app to protect saves, with or without a server. */
+    val ready: Boolean get() = savesFolder != null
 }
 
 object Folders {
@@ -102,6 +180,10 @@ data class Snapshot(
     val running: Boolean = false,
     val lastRunMillis: Long = 0,
     val problem: String? = null,
+    /** True when no server is connected and saves are protected on this device only. */
+    val localOnly: Boolean = false,
+    /** True when a server is connected but the first sync is waiting for the user to look at its plan. */
+    val awaitingFirstSync: Boolean = false,
 ) {
     val needUser: List<GameStatus> get() = statuses.filter { it.needsUser }
     fun count(vararg states: GameState): Int = statuses.count { it.state in states }
@@ -118,10 +200,37 @@ class Engine private constructor(private val context: Context) {
     private val statusFile = File(context.filesDir, "status.json")
     private val lock = Any()
 
-    private val state = MutableStateFlow(Snapshot(StatusCache.read(statusFile), false, store.lastRunMillis, store.lastProblem))
+    private val state = MutableStateFlow(
+        Snapshot(StatusCache.read(statusFile), false, store.lastRunMillis, store.lastProblem, localOnly = !store.paired, awaitingFirstSync = store.paired && !store.firstSyncDone),
+    )
     val snapshot: StateFlow<Snapshot> get() = state
 
-    private fun client() = RommClient(requireNotNull(store.serverUrl), store.token)
+    fun client() = RommClient(requireNotNull(store.serverUrl), store.token)
+
+    /** The games on this device and on the server, and anything moving between them. */
+    val library: Library by lazy { Library(context, this) }
+
+    /**
+     * Whether this emulator is one the user wants looked after. Until they say, RetroArch counts once
+     * its saves folder is known and a PS2 emulator once it has been unlocked, as before there was a choice.
+     */
+    fun chosen(emulatorId: String): Boolean = store.chosen(emulatorId) ?: when (emulatorId) {
+        RETROARCH -> store.savesFolder != null
+        in CARD_EMULATORS -> ProtectedAccess.paired(context)
+        else -> false
+    }
+
+    /** True when sending games to the server is allowed for this device. */
+    val canUpload: Boolean get() = store.paired && store.scopes.containsAll(RommClient.LIBRARY_SCOPES.take(1))
+
+    private fun remember(pin: io.github.anakin06labs.pixelrelay.core.Pin) { store.pins = store.pins + "${pin.channelId}|${pin.snapshotId}" }
+
+    /** Lets go of the pins restores made on the server, once each is no longer a duplicate there. */
+    private fun releasePins() {
+        val mine = store.pins.mapNotNull { text -> text.split('|').takeIf { it.size == 2 }?.let { io.github.anakin06labs.pixelrelay.core.Pin(it[0], it[1].toLongOrNull() ?: return@mapNotNull null) } }
+        if (mine.isEmpty()) return
+        runCatching { client().releasePins(mine) }.onSuccess { kept -> store.pins = kept.map { "${it.channelId}|${it.snapshotId}" }.toSet() }
+    }
 
     private fun server(): SaveServer {
         val romm = client()
@@ -131,37 +240,72 @@ class Engine private constructor(private val context: Context) {
                 romm.uploadSave(rom.id, fileName, data, core, store.deviceId, overwrite)
             override fun download(save: RemoteSave): ByteArray = romm.downloadSave(save.id, store.deviceId)
             override fun deleteAll(romId: Long) = romm.deleteSavesOf(romId)
+            override fun pin(romId: Long, saveId: Long) { remember(romm.pinSave(romId, saveId) ?: error("its place in the history was not found")) }
         }
     }
 
     /** The server's game list, or the copy kept from the last time it could be reached. */
-    private fun roms(): Pair<List<RemoteRom>, Boolean> = try {
+    fun roms(): Pair<List<RemoteRom>, Boolean> = try {
         val romm = client()
         romm.platforms().flatMap(romm::roms).also { runCatching { RomCache.write(romCache, it) } } to true
+    } catch (error: RommException) {
+        // Being refused is not the same as being out of reach: the user has to reconnect.
+        if (error.code == 401 || error.code == 403) throw error
+        (RomCache.read(romCache) ?: throw error) to false
     } catch (error: Exception) {
         (RomCache.read(romCache) ?: throw error) to false
     }
 
     private var deviceNames: Map<String, String> = emptyMap()
 
+    /** What this device is called: the name it has on the server, else its model. */
+    fun thisDeviceName(): String = store.deviceId?.let { deviceNames[it] } ?: android.os.Build.MODEL
+
     private fun runner(roms: List<RemoteRom>): SyncRunner {
         if (deviceNames.isEmpty()) deviceNames = runCatching { client().deviceNames() }.getOrDefault(emptyMap())
         return SyncRunner(
             ledger, roms, server(),
-            mayWrite = { !Foreground.isOpen(context, RETROARCH_PACKAGES) },
+            mayWrite = { !Foreground.mayBeRunning(context, RETROARCH_PACKAGES) },
             log = activity::add,
             deviceName = { id -> if (id == store.deviceId) "this device" else deviceNames[id] },
         )
     }
 
-    val savesRoot: File? get() = store.savesFolder?.let(::File)
+    val savesRoot: File? get() = store.savesFolder?.takeIf { chosen(RETROARCH) }?.let(::File)
+
+    /**
+     * Points the app at a saves folder. A different folder may hold older copies of the same games, so
+     * nothing recorded about the server is trusted any more and the first-sync plan is shown again
+     * before anything moves.
+     */
+    fun useSavesFolder(path: String?) {
+        val before = store.savesFolder
+        if (path == null) {
+            if (before != null) store.previousFolder = before
+            store.savesFolder = null
+            return
+        }
+        // Raised before the folder moves, so no pass can look at the new folder with the old records.
+        val last = before ?: store.previousFolder
+        if (last != null && path != last) store.folderChanged = true
+        store.savesFolder = path
+    }
+
+    /** Finishes a folder change under the lock, before any pass or plan looks at the new folder. */
+    private fun settleFolderChange() {
+        if (!store.folderChanged) return
+        if (store.paired) store.firstSyncDone = false
+        ledger.forgetServer()
+        store.folderChanged = false
+        activity.add("Saves folder changed. Everything will be checked again before syncing.")
+    }
 
     // ---- games on a shared memory card, in a protected emulator folder ----
 
     /** The installed PS2 emulator whose card is synced, when the one-time pairing has been done. */
     fun cardEmulator(): InstalledEmulator? =
         if (!ProtectedAccess.paired(context)) null
-        else Emulators.installed(context).firstOrNull { it.emulator.id in CARD_EMULATORS }
+        else Emulators.installed(context).firstOrNull { it.emulator.id in CARD_EMULATORS && chosen(it.emulator.id) }
 
     private fun cardGames(): List<CardGame> = try {
         val romm = client()
@@ -177,6 +321,7 @@ class Engine private constructor(private val context: Context) {
             override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = romm.pushCard(game, card, expected, store.deviceId)
             override fun unit(save: ChannelSave) = romm.downloadSave(save.saveId, null)
             override fun merge(save: ChannelSave, card: ByteArray) = romm.mergeIntoCard(save, card, store.deviceId)
+            override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         return CardSyncRunner(ledger, games, server, log = activity::add)
     }
@@ -191,6 +336,8 @@ class Engine private constructor(private val context: Context) {
             return state.value.statuses.filter { it.platform == "ps2" } to
                 "${emulator.label} saves are waiting: its folder cannot be reached until this device has been on Wi-Fi once since it restarted."
         }
+        // The emulator has made its memory card: it has been opened and used at least once.
+        store.setFlag("cardSeen:${emulator.emulator.id}", true)
         val paused = store.pausedAll || store.paused(emulator.emulator.id)
         return try {
             cardRunner(games).run(card, paused) to null
@@ -213,21 +360,50 @@ class Engine private constructor(private val context: Context) {
      */
     fun sync(reason: String = "") = synchronized(lock) {
         val root = savesRoot
-        if (!store.paired || root == null || !hasAllFilesAccess()) return@synchronized
+        if (root == null && (!store.paired || cardEmulator() == null)) {
+            // No emulator's saves to look at yet. The game library can still be shown.
+            publish(emptyList(), null)
+            library.refreshSoon()
+            return@synchronized
+        }
+        settleFolderChange()
+        if (!hasAllFilesAccess()) {
+            // Said out loud: a revoked permission must not look like "all synced".
+            return@synchronized publish(state.value.statuses, "PixelRelay can no longer read your saves. Open it to allow file access again.")
+        }
+        if (ledger.recovered) {
+            // The record of what was synced was damaged and started afresh: check everything with the user first.
+            ledger.recoveryHandled()
+            if (store.paired) store.firstSyncDone = false
+            activity.add("PixelRelay's records were damaged and have been rebuilt. Look over the plan before syncing again.")
+        }
+        if (!store.paired) return@synchronized syncAlone(root!!)
+        if (!store.firstSyncDone) return@synchronized publish(state.value.statuses, state.value.problem)
         state.value = state.value.copy(running = true)
         val paused = store.pausedAll || store.paused(RETROARCH)
         var problem: String? = null
         var statuses = state.value.statuses
         try {
-            val (roms, reached) = roms()
-            if (!reached && !paused) problem = "The server could not be reached. New saves are kept on this device and sent later."
-            statuses = runner(roms).run(root, paused)
+            var (roms, reached) = roms()
+            // Out of reach: look for it at a new address, at most once every ten minutes.
+            if (!reached && System.currentTimeMillis() - lastRescueMillis > 3_600_000) {
+                lastRescueMillis = System.currentTimeMillis()
+                if (findMovedServer()) roms().let { roms = it.first; reached = it.second }
+            }
+            if (reached) store.movedTo = null
+            if (!reached && !paused) problem = if (store.movedTo != null) "Server moved? Check Settings." else "Offline. Will sync later."
+            statuses = (if (root == null) emptyList() else runner(roms).run(root, paused))
                 // Card games are synced by their own pass below, not as files.
                 .filterNot { it.platform == "ps2" } + state.value.statuses.filter { it.platform == "ps2" }
         } catch (error: SavesFolderUnavailable) {
             problem = "Sync is paused because ${error.message}. Is the SD card in?"
+        } catch (error: RommException) {
+            problem = if (error.code == 401 || error.code == 403) "Your server no longer accepts this device. Reconnect it in Settings."
+            else "Offline. Will sync later."
+            activity.add("Server error: ${error.message}")
         } catch (error: Exception) {
-            problem = "The server could not be reached and no game list is saved yet: ${error.message}"
+            problem = "Offline. Will sync later."
+            activity.add("Could not sync: ${error.message ?: error.javaClass.simpleName}")
         }
         runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { it.platform == "ps2" } + cards
@@ -237,7 +413,109 @@ class Engine private constructor(private val context: Context) {
         val waitingBefore = state.value.needUser.map { it.key }.toSet()
         publish(statuses, problem)
         announce(statuses, waitingBefore)
+        if (store.paired) releasePins()
+        library.refreshSoon()
     }
+
+    /** With no server: watch the saves and keep their versions on this device. */
+    private fun syncAlone(root: File) {
+        state.value = state.value.copy(running = true)
+        var problem: String? = null
+        var statuses = state.value.statuses
+        try {
+            statuses = LocalRunner(ledger, mayWrite = { !Foreground.mayBeRunning(context, RETROARCH_PACKAGES) }, log = activity::add).run(root)
+        } catch (error: SavesFolderUnavailable) {
+            problem = "Saves cannot be reached: ${error.message}. Is the SD card in?"
+        }
+        if (problem != null && problem != store.lastProblem) activity.add(problem)
+        val waitingBefore = state.value.needUser.map { it.key }.toSet()
+        publish(statuses, problem)
+        val newlyWaiting = statuses.filter { it.needsUser && it.key !in waitingBefore }
+        if (newlyWaiting.isNotEmpty() && !Foreground.isOpen(context, RETROARCH_PACKAGES)) {
+            Feedback.show(context, if (newlyWaiting.size == 1) "${shortTitle(newlyWaiting.single().title)} needs you" else "${newlyWaiting.size} saves need you", attention = true)
+        }
+    }
+
+    /** Applies one of the user's decisions while no server is connected. */
+    fun decideAlone(action: (LocalRunner, File) -> GameStatus?) = synchronized(lock) {
+        val root = savesRoot ?: return@synchronized
+        val runner = LocalRunner(ledger, mayWrite = { !Foreground.mayBeRunning(context, RETROARCH_PACKAGES) }, log = activity::add)
+        val result = runCatching { action(runner, root) }.getOrNull()
+        publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem)
+    }
+
+    /**
+     * Connects a server. Everything recorded about any earlier server is forgotten (the saves' own
+     * versions are kept), and nothing is sent or fetched until the user starts the first sync.
+     */
+    fun connect(serverUrl: String, token: String, deviceId: String, scopes: List<String> = emptyList()) = synchronized(lock) {
+        if (store.paired && store.serverUrl == serverUrl) {
+            // The same server, approved again (to allow sending games): nothing it knows is forgotten.
+            store.token = token
+            store.deviceId = deviceId
+            store.scopes = scopes.toSet()
+            activity.add("This device was approved again on $serverUrl.")
+            return@synchronized
+        }
+        store.scopes = scopes.toSet()
+        store.serverUrl = serverUrl
+        store.token = token
+        store.deviceId = deviceId
+        store.firstSyncDone = false
+        ledger.forgetServer()
+        activity.add("Connected to $serverUrl.")
+        publish(emptyList(), null)
+    }
+
+    /**
+     * What the first sync would do, without doing it. SENT and RECEIVED in the result mean "would be
+     * sent" and "would be fetched".
+     * @throws Exception when the server or the saves folder cannot be reached.
+     */
+    fun plan(): List<GameStatus> = synchronized(lock) {
+        val root = savesRoot
+        settleFolderChange()
+        val (list, reached) = roms()
+        check(reached && runCatching { client().currentSaves(); true }.getOrDefault(false)) { "Your server cannot be reached right now." }
+        val files = if (root == null) emptyList() else runner(list).plan(root).filterNot { it.platform == "ps2" }
+        val cards = runCatching {
+            val emulator = cardEmulator() ?: return@runCatching emptyList()
+            val games = cardGames()
+            val card = ProtectedCard(context, emulator.packageName)
+            if (games.isEmpty() || !card.reachable) emptyList() else cardRunner(games).plan(card)
+        }.getOrDefault(emptyList())
+        files + cards
+    }
+
+    /** The user has seen the plan: sync for real from now on. */
+    fun startFirstSync() {
+        store.firstSyncDone = true
+        activity.add("First sync started.")
+        sync()
+    }
+
+    /**
+     * The server stopped answering at its address. Home servers get a new address when a router hands
+     * them one, so the network is searched for a RomM that accepts this device's token; if one is
+     * found the address is updated and sync carries on.
+     */
+    private fun findMovedServer(): Boolean {
+        val old = store.serverUrl ?: return false
+        if (Discovery.probe(old) != null) return false
+        // Only on the network the server was on: the token is never offered to a machine anywhere else.
+        val home = Discovery.network(old) ?: return false
+        if (home !in Discovery.ownNetworks()) return false
+        // A RomM at a new address is only suggested. The token goes nowhere until the user says it is theirs.
+        val found = Discovery.find().firstOrNull { it.url != old && Discovery.network(it.url) == home }
+        if (found != null && store.movedTo != found.url) {
+            store.movedTo = found.url
+            activity.add("RomM found at ${found.url}. If your server moved, confirm it in Settings.")
+        }
+        return false
+    }
+
+    private var lastRescueMillis = 0L
+    private var warnedBlocked: Set<String> = emptySet()
 
     /** Tells other devices and the user what this pass did, briefly, and only when something happened. */
     private fun announce(statuses: List<GameStatus>, waitingBefore: Set<String>) {
@@ -245,17 +523,71 @@ class Engine private constructor(private val context: Context) {
         val received = statuses.filter { it.state == GameState.RECEIVED }
         val newlyWaiting = statuses.filter { it.needsUser && it.key !in waitingBefore }
         if (sent.isNotEmpty()) store.serverUrl?.let(Nudge::send)
-        // Never over a game: the note waits in the notification instead.
+        // A newer save is waiting but its emulator is open: say so once, so the game can be closed first.
+        val blocked = statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR && it.path != null }.map { it.key }.toSet()
+        val newlyBlocked = statuses.filter { it.key in blocked && it.key !in warnedBlocked }
+        warnedBlocked = blocked
+        if (newlyBlocked.isNotEmpty()) {
+            Feedback.show(context, "Newer ${shortTitle(newlyBlocked.first().title)} save waiting. Close the game to get it", attention = true, evenOverGame = true)
+            return
+        }
+        // Anything else is never shown over a game: it waits in the notification instead.
         if (Foreground.isOpen(context, RETROARCH_PACKAGES)) return
         when {
-            newlyWaiting.size == 1 -> Feedback.show(context, "${newlyWaiting.single().title} needs you", attention = true)
+            newlyWaiting.size == 1 -> Feedback.show(context, "${shortTitle(newlyWaiting.single().title)} needs you", attention = true)
             newlyWaiting.size > 1 -> Feedback.show(context, "${newlyWaiting.size} saves need you", attention = true)
             sent.size + received.size == 1 -> {
                 val one = (sent + received).single()
-                Feedback.show(context, if (one.state == GameState.SENT) "${one.title} synced" else "${one.title} updated from another device")
+                Feedback.show(context, if (one.state == GameState.SENT) "${shortTitle(one.title)} synced" else "${shortTitle(one.title)} updated")
             }
             sent.size + received.size > 1 -> Feedback.show(context, "${sent.size + received.size} saves synced")
         }
+    }
+
+    /** The server's list of versions for each save, as last read, so a game's page can show it without waiting. */
+    val versionsSeen = java.util.concurrent.ConcurrentHashMap<String, List<io.github.anakin06labs.pixelrelay.core.ServerVersion>>()
+
+    /**
+     * The versions the server keeps of one save, newest first. Null when the server cannot be asked
+     * right now, which is not the same as it keeping none.
+     */
+    fun serverVersions(status: GameStatus): List<io.github.anakin06labs.pixelrelay.core.ServerVersion>? {
+        if (!store.paired) return null
+        return runCatching {
+            val romm = client()
+            if (status.platform == "ps2") {
+                val game = cardGames().firstOrNull { CardSyncRunner.keyFor(it) == status.key } ?: return@runCatching emptyList()
+                romm.cardVersions(game, ownDeviceId = store.deviceId)
+            } else {
+                val id = status.key.removePrefix("rom:").toLongOrNull() ?: return@runCatching emptyList()
+                if (deviceNames.isEmpty()) deviceNames = romm.deviceNames()
+                romm.saveVersions(id, deviceNames, store.deviceId)
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Puts one of the server's versions back as the save here and everywhere. The save it replaces is
+     * kept first. Returns what went wrong, in a few words, or null when it was done.
+     */
+    fun restoreServerVersion(status: GameStatus, version: io.github.anakin06labs.pixelrelay.core.ServerVersion): String? {
+        if (status.platform == "ps2") {
+            val channel = version.channelId ?: return "Not found on RomM"
+            val snapshot = version.snapshotId ?: return "Not found on RomM"
+            val save = ChannelSave(channel, snapshot, version.saveId, version.md5.orEmpty(), version.device)
+            var result: GameStatus? = null
+            decideCard { runner, file -> runner.takeVersion(status.key, file, save).also { result = it } }
+            val done = result ?: return "The memory card could not be opened"
+            return if (done.state == GameState.SENT) null else done.detail
+        }
+        val data = runCatching { client().downloadSave(version.saveId, null) }.getOrNull() ?: return "RomM could not be reached"
+        // What arrived must be what the server said it holds, and must hold something, or nothing is touched.
+        if (version.md5 == null || io.github.anakin06labs.pixelrelay.core.RommClient.md5(data) != version.md5 || io.github.anakin06labs.pixelrelay.core.Suspicion.hasNoData(data)) {
+            activity.add("${status.title}: the version fetched from RomM did not match its record, so nothing was changed")
+            return "RomM's copy did not match its record"
+        }
+        decide { runner, root -> runner.restoreData(status.key, data, root) }
+        return null
     }
 
     /** Applies one of the user's decisions and shows the result at once. */
@@ -271,14 +603,25 @@ class Engine private constructor(private val context: Context) {
         store.lastRunMillis = System.currentTimeMillis()
         store.lastProblem = problem
         runCatching { StatusCache.write(statusFile, statuses) }
-        state.value = Snapshot(statuses, false, store.lastRunMillis, problem)
+        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, localOnly = !store.paired, awaitingFirstSync = store.paired && !store.firstSyncDone)
+    }
+
+    /** The user confirms the server now lives at the address that was found. */
+    fun followServer() = synchronized(lock) {
+        val to = store.movedTo ?: return@synchronized
+        store.serverUrl = to
+        store.movedTo = null
+        activity.add("Server address changed to $to.")
     }
 
     /** Forgets the server and everything recorded about it, for connecting to a different one. */
     fun disconnect() = synchronized(lock) {
         store.token = null
         store.deviceId = null
-        store.setupDone = false
+        store.serverUrl = null
+        store.scopes = emptySet()
+        ledger.forgetServer()
+        activity.add("Disconnected from the server. Saves stay protected on this device.")
         publish(emptyList(), null)
     }
 
@@ -317,6 +660,27 @@ object Foreground {
         return ops.unsafeCheckOpNoThrow(
             android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName,
         ) == android.app.AppOpsManager.MODE_ALLOWED
+    }
+
+    /**
+     * Whether one of these apps may still be holding a save in memory: on screen, or left in the
+     * background within the last ten minutes. False when nothing is known.
+     */
+    fun mayBeRunning(context: Context, packages: Set<String>): Boolean {
+        if (!allowed(context)) return false
+        val manager = context.getSystemService(UsageStatsManager::class.java)
+        val now = System.currentTimeMillis()
+        // A week back, so a game left open through a long sleep still counts as the app in front.
+        val events = manager.queryEvents(now - 7L * 24 * 60 * 60 * 1000, now)
+        val event = UsageEvents.Event()
+        var front: String? = null
+        var lastSeen = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) front = event.packageName
+            if (event.packageName in packages) lastSeen = event.timeStamp
+        }
+        return front in packages || now - lastSeen < 10 * 60 * 1000
     }
 
     /** The package of the app most recently brought to the front, or null when that cannot be told. */

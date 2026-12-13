@@ -28,6 +28,8 @@ enum class GameState {
     LEFT_OFF,
     /** Sync is paused for this emulator on this device. Changes are still recorded. */
     PAUSED,
+    /** No server is connected: the save is watched and its versions are kept on this device only. */
+    LOCAL,
     /** No save yet: the game has been opened but never saved in. */
     EMPTY,
     /** The server has no game with this name, so there is nowhere to send the save. */
@@ -66,6 +68,13 @@ interface SaveServer {
 
     /** Removes every version of a game's save from the server. */
     fun deleteAll(romId: Long)
+
+    /**
+     * Asks the server to keep this copy outside its limited history. A save sent again (a restore) is a
+     * second copy of something the server already has; left to count, it would push a real earlier
+     * version out. The server offers no way to remove a copy, only to set one aside like this.
+     */
+    fun pin(romId: Long, saveId: Long) {}
 }
 
 /**
@@ -96,6 +105,23 @@ class SyncRunner(
 ) {
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
+    private fun relaxed(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
+    private val nameCount = roms.groupingBy { relaxed(it.nameNoExtension) }.eachCount()
+
+    @Volatile private var planning = false
+
+    /**
+     * What a pass would do, without sending, fetching or writing anything: SENT and RECEIVED in the
+     * result mean "would be sent" and "would be fetched". Shown to the user before the first sync.
+     */
+    fun plan(savesRoot: File): List<GameStatus> {
+        planning = true
+        try {
+            return run(savesRoot)
+        } finally {
+            planning = false
+        }
+    }
 
     /**
      * @param paused record changes on the device but send and fetch nothing.
@@ -142,7 +168,10 @@ class SyncRunner(
         // Saves this device used to have, in a folder that is still there.
         for ((key, record) in ledger.records()) {
             val rom = romOf(key) ?: continue
-            if (rom.id in seenRoms || record.sourcePath == null) continue
+            if (rom.id in seenRoms || record.sourcePath == null || record.isCard) continue
+            // Nothing is agreed with this server for the game yet (a new server, or a new folder): a save
+            // on the server is handled as one arriving, below.
+            if (record.uploadedHash == null && record.syncedMd5 == null && !record.leftOff && remote?.containsKey(rom.id) == true) continue
             seenRoms += rom.id
             statuses += safely(rom, null) { missing(rom, key, record) }
         }
@@ -152,7 +181,13 @@ class SyncRunner(
             for ((romId, save) in remote) {
                 val rom = romsById[romId] ?: continue
                 if (romId in seenRoms) continue
-                statuses += safely(rom, null) { arriving(rom, save, savesRoot, scan) }
+                val arrived = try {
+                    arriving(rom, save, savesRoot, scan)
+                } catch (error: Exception) {
+                    log("${rom.nameNoExtension}: ${error.message ?: error.javaClass.simpleName}")
+                    GameStatus(keyFor(rom), rom.nameNoExtension, rom.platform, null, GameState.FAILED, error.message ?: error.javaClass.simpleName)
+                }
+                if (arrived != null) statuses += arrived
             }
         }
         return statuses
@@ -162,13 +197,13 @@ class SyncRunner(
 
     private fun present(rom: RemoteRom, save: LocalSave, remote: Map<Long, RemoteSave>?, paused: Boolean): GameStatus {
         val key = keyFor(rom)
-        ledger.adopt(save.relativePath, key)
+        if (!planning) ledger.adopt(save.relativePath, key)
         fun status(state: GameState, detail: String) = GameStatus(key, rom.nameNoExtension, rom.platform, save.relativePath, state, detail)
 
         val captured = ledger.capture(key, save.file, save.relativePath, rom.nameNoExtension)
             ?: return status(GameState.WRITING, "The save is still being written.")
         val record = ledger.record(key)!!
-        if (record.goneSinceMillis != null) ledger.edit(key) { it.goneSinceMillis = null }
+        if (record.goneSinceMillis != null && !planning) ledger.edit(key) { it.goneSinceMillis = null }
         if (record.leftOff) return status(GameState.LEFT_OFF, "You chose to keep this game's save off this device.")
 
         val localMd5 = RommClient.md5(captured.data)
@@ -179,10 +214,15 @@ class SyncRunner(
             if (open.localHash == captured.hash && (remote == null || server?.md5 == open.serverMd5)) {
                 return status(GameState.CONFLICT, open.reason)
             }
-            ledger.edit(key) { it.conflict = null } // one side moved again; judge afresh
+            if (!planning) ledger.edit(key) { it.conflict = null } // one side moved again; judge afresh
         }
-        if (record.held?.hash == captured.hash) return status(GameState.HELD, "Held because ${record.held!!.reasons.joinToString("; ")}.")
-        if (captured.hash in record.declined) return status(GameState.IN_SYNC, "You kept the earlier backup; this version stays on this device only.")
+        // A held or set-aside version only stands while the server has not moved on. Once it has, the
+        // two sides are compared again below, so a newer save from another device is never missed.
+        val serverMoved = server != null && baseline != null && server.md5 != baseline
+        if (!serverMoved) {
+            if (record.held?.hash == captured.hash) return status(GameState.HELD, "Held because ${record.held!!.reasons.joinToString("; ")}.")
+            if (captured.hash in record.declined) return status(GameState.IN_SYNC, "You kept the earlier backup; this version stays on this device only.")
+        }
 
         val blank = Suspicion.hasNoData(captured.data)
         if (paused) return status(GameState.PAUSED, if (localMd5 == baseline) "Paused. Nothing has changed." else "Paused. A change is recorded and waiting.")
@@ -198,7 +238,7 @@ class SyncRunner(
             return send(rom, save, key, captured, overwrite = false, ::status)
         }
         if (localMd5 == server.md5) {
-            if (record.syncedMd5 != server.md5 || record.uploadedHash != captured.hash) settle(key, captured.hash, server.md5)
+            if (!planning && (record.syncedMd5 != server.md5 || record.uploadedHash != captured.hash)) settle(key, captured.hash, server.md5)
             return status(GameState.IN_SYNC, "Up to date.")
         }
         if (blank && baseline == null) return fetch(rom, save.file, key, server, ::status) // an empty file is not progress
@@ -208,12 +248,26 @@ class SyncRunner(
         if (localMd5 == baseline) return fetch(rom, save.file, key, server, ::status)
         if (server.md5 == baseline) {
             // Only this device changed. Is it progress?
+            // A version waiting to be sent was already judged, or was put back by the user: not judged again.
+            val chosen = captured.hash == record.pending
             val reasons = when {
+                chosen -> emptyList()
                 captured.hash in record.uploadedHashes -> listOf("the save went back to an earlier version that was already backed up")
                 record.uploadedHash == null -> emptyList()
                 else -> Suspicion.reasons(ledger.readVersion(key, record.uploadedHash!!), captured.data, settings)
             }
+            // A save fetched moments ago, then a change that is closer to what the fetch replaced than to
+            // what it put in place: the game was still open and has saved its old progress over the new.
+            val replaced = record.replacedHash
+            if (!chosen && reasons.isEmpty() && replaced != null && record.uploadedHash != null) {
+                val old = runCatching { ledger.readVersion(key, replaced) }.getOrNull()
+                val fetched = runCatching { ledger.readVersion(key, record.uploadedHash!!) }.getOrNull()
+                if (old != null && fetched != null && Suspicion.rewritten(old, captured.data).first <= Suspicion.rewritten(fetched, captured.data).first) {
+                    return conflict(key, captured.hash, server, "A newer save arrived while this game was still open here, and the game has now saved over it. " + sides(captured.data, server), ::status)
+                }
+            }
             if (reasons.isNotEmpty()) {
+                if (planning) return status(GameState.HELD, "Held because ${reasons.joinToString("; ")}.")
                 ledger.edit(key) { it.held = HeldChange(captured.hash, reasons, System.currentTimeMillis()) }
                 log("${rom.nameNoExtension}: held, ${reasons.joinToString("; ")}")
                 return status(GameState.HELD, "Held because ${reasons.joinToString("; ")}.")
@@ -236,7 +290,7 @@ class SyncRunner(
         fun status(state: GameState, detail: String) = GameStatus(key, rom.nameNoExtension, rom.platform, null, state, detail)
         if (record.leftOff) return status(GameState.LEFT_OFF, "You chose to keep this game's save off this device.")
         if (record.uploadedHash == null && record.syncedMd5 == null) return status(GameState.EMPTY, "No save yet.")
-        if (record.goneSinceMillis == null) {
+        if (record.goneSinceMillis == null && !planning) {
             ledger.edit(key) { it.goneSinceMillis = System.currentTimeMillis() }
             log("${rom.nameNoExtension}: the save is no longer on this device")
         }
@@ -245,15 +299,23 @@ class SyncRunner(
 
     // ---- one game, save on the server but never on this device ----
 
-    private fun arriving(rom: RemoteRom, server: RemoteSave, savesRoot: File, scan: ScanResult): GameStatus {
+    private fun arriving(rom: RemoteRom, server: RemoteSave, savesRoot: File, scan: ScanResult): GameStatus? {
         val key = keyFor(rom)
         fun status(state: GameState, detail: String, path: String? = null) =
             GameStatus(key, rom.nameNoExtension, rom.platform, path, state, detail)
+        // Only when there is exactly one game of this name: with two, a file's owner cannot be told.
+        if (ledger.record(key)?.leftOff == true) return status(GameState.LEFT_OFF, "You chose to keep this game's save off this device.")
+        if (nameCount[relaxed(rom.nameNoExtension)] != 1) return null
         val target = placeFor(rom, savesRoot, scan)
             ?: return status(GameState.WAITING_FOR_EMULATOR, "A save is on the server. It will arrive after this game is opened once here, which shows where its saves go.")
+        // A file already sits where this save would go and was not recognised as this game's. Never write over it.
+        if (target.exists()) return null
         val relative = target.relativeTo(savesRoot).invariantSeparatorsPath
-        ledger.edit(key) { it.sourcePath = relative; it.title = rom.nameNoExtension }
-        return fetch(rom, target, key, server) { state, detail -> status(state, detail, relative) }
+        if (planning) return status(GameState.RECEIVED, "A save from another device will be put here.", relative)
+        val result = fetch(rom, target, key, server) { state, detail -> status(state, detail, relative) }
+        // Where it went is recorded only once it is there, so a fetch that could not happen is tried again.
+        if (result.state == GameState.RECEIVED) ledger.edit(key) { it.sourcePath = relative; it.title = rom.nameNoExtension }
+        return result
     }
 
     /**
@@ -274,10 +336,16 @@ class SyncRunner(
         rom: RemoteRom, save: LocalSave, key: String, captured: Captured, overwrite: Boolean,
         status: (GameState, String) -> GameStatus,
     ): GameStatus {
+        if (planning) return status(GameState.SENT, "Will be sent to the server.")
+        // Content the server was sent before, sent again: this upload is a second copy of it.
+        val sentBefore = captured.hash in ledger.record(key)?.uploadedHashes.orEmpty()
         ledger.edit(key) { it.pending = captured.hash }
         return when (val result = server.upload(rom, save.file.name, captured.data, save.folders.lastOrNull(), overwrite)) {
             is UploadResult.Stored -> {
                 settle(key, captured.hash, RommClient.md5(captured.data))
+                if (sentBefore) runCatching { server.pin(rom.id, result.saveId) }
+                    .onFailure { log("${rom.nameNoExtension}: the copy sent again could not be set aside on the server, so it takes a place in the history there (${it.message ?: it.javaClass.simpleName})") }
+                ledger.edit(key) { it.replacedHash = null }
                 log("${rom.nameNoExtension}: sent to the server")
                 status(GameState.SENT, "Sent to the server.")
             }
@@ -287,6 +355,7 @@ class SyncRunner(
     }
 
     private fun fetch(rom: RemoteRom, target: File, key: String, server: RemoteSave, status: (GameState, String) -> GameStatus): GameStatus {
+        if (planning) return status(GameState.RECEIVED, "A newer save on the server will replace the one here. The one here is kept first.")
         if (!mayWrite(target)) {
             return status(GameState.WAITING_FOR_EMULATOR, "A newer save is on the server. Close the emulator and it will be put in place.")
         }
@@ -298,7 +367,9 @@ class SyncRunner(
             val localHash = ledger.addVersion(key, current)
             return conflict(key, localHash, server, "The server's save for this game is empty, and this device's is not.", status)
         }
-        if (current != null) ledger.addVersion(key, current) // the way back, before anything is written
+        // The way back, before anything is written.
+        val replaced = current?.let { ledger.addVersion(key, it) }
+        ledger.edit(key) { it.replacedHash = replaced }
         writeSafely(target, data)
         val hash = ledger.addVersion(key, data)
         settle(key, hash, server.md5)
@@ -307,6 +378,7 @@ class SyncRunner(
     }
 
     private fun conflict(key: String, localHash: String, server: RemoteSave, reason: String, status: (GameState, String) -> GameStatus): GameStatus {
+        if (planning) return status(GameState.CONFLICT, reason)
         if (ledger.record(key)?.conflict?.let { it.localHash == localHash && it.serverMd5 == server.md5 } != true) {
             ledger.edit(key) { it.conflict = Conflict(localHash, server.id, server.md5, reason, System.currentTimeMillis()) }
             log("${romOf(key)?.nameNoExtension ?: key}: $reason")
@@ -380,14 +452,39 @@ class SyncRunner(
         val file = File(savesRoot, record.sourcePath ?: return@decide statusOf(rom, key, record, GameState.FAILED, "It is not known where this game's save goes on this device."))
         if (!mayWrite(file)) return@decide statusOf(rom, key, record, GameState.WAITING_FOR_EMULATOR, "Close the emulator first, then try again.")
         val data = ledger.readVersion(key, hash)
+        // Marked as waiting to be sent before anything else is kept, so that keeping the current save
+        // cannot push this version out of a full history.
+        ledger.edit(key) { it.pending = hash }
+        // A save another device sent that this device has not fetched yet is about to stop being the
+        // server's current one. A copy is kept here first, so it shows in the history on both sides.
+        runCatching {
+            val theirs = server.currentSaves()[rom.id]
+            if (theirs != null && theirs.md5 != record.syncedMd5 && theirs.md5 != RommClient.md5(data)) {
+                val unseen = server.download(theirs)
+                if (RommClient.md5(unseen) == theirs.md5) {
+                    ledger.addVersion(key, unseen)
+                    log("${rom.nameNoExtension}: a save from another device was kept in history before the restore")
+                }
+            }
+        }
         if (file.isFile) ledger.addVersion(key, file.readBytes())
         writeSafely(file, data)
         ledger.edit(key) { it.held = null; it.conflict = null; it.goneSinceMillis = null; it.leftOff = false; it.declined.remove(hash) }
         log("${rom.nameNoExtension}: an earlier version was put back at your request")
         // The user chose this version, so it is sent as the current save without being judged.
         val captured = Captured(hash, data, isNew = false)
-        runCatching { send(rom, local(savesRoot, record, file), key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail) } }
+        val result = runCatching { send(rom, local(savesRoot, record, file), key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail) } }
             .getOrElse { statusOf(rom, key, record, GameState.WAITING_FOR_SERVER, "Put back on this device. It will be sent when the server is reachable.") }
+        result
+    }
+
+    /**
+     * Puts a version fetched from the server's history back, and makes it the save everywhere. It is
+     * first kept on this device like any other version, so it can be seen and returned to again.
+     */
+    fun restoreData(key: String, data: ByteArray, savesRoot: File): GameStatus {
+        val hash = ledger.addVersion(key, data)
+        return restoreVersion(key, hash, savesRoot)
     }
 
     /** Keep this game's save off this device, whatever other devices do, until [resume]. */
@@ -464,7 +561,8 @@ class SyncRunner(
         fun writeSafely(target: File, data: ByteArray) {
             target.parentFile?.mkdirs()
             val staged = File(target.parentFile, target.name + ".pixelrelay-new")
-            staged.writeBytes(data)
+            // Forced to storage before the swap, so a power cut cannot leave a short file under the real name.
+            java.io.FileOutputStream(staged).use { out -> out.write(data); out.fd.sync() }
             check(staged.length() == data.size.toLong() && staged.readBytes().contentEquals(data)) { "the staged copy did not match" }
             Files.move(staged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }

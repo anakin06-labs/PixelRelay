@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 
 /** The app's small fixed palette: dark greys, one orange, and white. Everything on screen uses these. */
@@ -69,13 +90,14 @@ val HeadFont: FontFamily = FontFamily(
 )
 
 /** Sentences. */
-val BodyFont: FontFamily = FontFamily(Font(R.font.vt323))
+// A plain face: names, numbers and sentences have to be read at a glance, and a pixel face slows that down.
+val BodyFont: FontFamily = FontFamily.SansSerif
 
 /** The chunky arcade face, for the app's name, counts, the pairing code, addresses and paths. */
 val ArcadeFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
 
 /** For addresses, folder paths and codes, where every digit and letter must be unmistakable. */
-val TechText = TextStyle(fontFamily = ArcadeFont, fontSize = 12.sp, lineHeight = 20.sp)
+val TechText = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp)
 
 val PixelColors = darkColorScheme(
     primary = Px.Accent,
@@ -90,7 +112,8 @@ val PixelColors = darkColorScheme(
 )
 
 private fun head(size: Int) = TextStyle(fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = (size * 1.3f).sp)
-private fun body(size: Int) = TextStyle(fontFamily = BodyFont, fontSize = size.sp, lineHeight = (size * 1.1f).sp)
+// Joined letter pairs ("fi", "ff") are switched off: in a pixel font they read as smudges.
+private fun body(size: Int) = TextStyle(fontFamily = BodyFont, fontSize = size.sp, lineHeight = (size * 1.25f).sp)
 
 val PixelType = Typography(
     displaySmall = head(30),
@@ -99,9 +122,9 @@ val PixelType = Typography(
     titleLarge = head(18),
     titleMedium = head(15),
     labelLarge = head(13),
-    bodyLarge = body(24),
-    bodyMedium = body(21),
-    bodySmall = body(18),
+    bodyLarge = body(18),
+    bodyMedium = body(16),
+    bodySmall = body(13),
 )
 
 /**
@@ -143,9 +166,23 @@ enum class PxIcon(vararg val rows: String) {
     Question("..#####..", ".##...##.", "......##.", ".....##..", "....##...", "....##...", ".........", "....##...", "....##..."),
     Right(".........", "....#....", "....##...", "#######..", "########.", "#######..", "....##...", "....#....", "........."),
     Left(".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."),
+    Sync("..#......", ".###.....", "#####.#..", "..#...#..", "..#...#..", "..#...#..", "..#.#####", ".....###.", "......#.."),
+    Warn("....#....", "...###...", "...#.#...", "..##.##..", "..##.##..", ".###.###.", ".#######.", "####.####", "#########"),
+    Save("#######..", "#.###.##.", "#.###.###", "#.....###", "#########", "#.#####.#", "#.#...#.#", "#.#####.#", "#########"),
+    Handheld(".........", "#########", "#.#####.#", "###...###", "#.#...#.#", "###...###", "#.#####.#", "#########", "........."),
+    Card("######...", "#.#.#.#..", "#.#.#.##.", "#......##", "#.......#", "#.#####.#", "#.#####.#", "#.......#", "#########"),
+    Plus(".........", "...###...", "...###...", ".#######.", ".#######.", ".#######.", "...###...", "...###...", "........."),
+    Download("...###...", "...###...", "...###...", ".#######.", "..#####..", "...###...", "....#....", ".........", "#########"),
     Upload("....#....", "...###...", "..#####..", ".#######.", "...###...", "...###...", "...###...", ".........", "#########"),
     Search(".####....", "#....#...", "#....#...", "#....#...", "#....#...", ".####....", ".....##..", "......##.", ".......##"),
     Gear("...###...", ".#.###.#.", ".#######.", "###...###", "###...###", "###...###", ".#######.", ".#.###.#.", "...###..."),
+    Home("....#....", "...###...", "..#####..", ".#######.", "#########", ".##...##.", ".##...##.", ".##...##.", "........."),
+    Pad(".........", "..#...#..", ".#######.", "#########", "##.###.##", "#########", ".##...##.", ".........", "........."),
+    Disc("..#####..", ".#######.", "###...###", "##.....##", "##..#..##", "##.....##", "###...###", ".#######.", "..#####.."),
+    Cart(".#######.", ".#######.", ".#.....#.", ".#.....#.", ".#######.", ".#######.", ".#######.", ".##.#.##.", "........."),
+    Clock("..#####..", ".#..#..#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."),
+    Pause(".........", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", "........."),
+    Wifi(".........", ".#######.", "#.......#", "..#####..", ".#.....#.", "...###...", ".........", "....#....", "........."),
 }
 
 @Composable
@@ -171,8 +208,12 @@ fun PixelButton(
     primary: Boolean = true,
     icon: PxIcon? = null,
     iconAfter: Boolean = false,
+    /** Takes gamepad focus when it appears, so the page's main action is one press away. Touch is unaffected. */
+    autoFocus: Any? = null,
 ) {
     val source = remember { MutableInteractionSource() }
+    val requester = remember { FocusRequester() }
+    if (autoFocus != null) LaunchedEffect(autoFocus, enabled) { if (enabled) runCatching { requester.requestFocus() } }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val fill = when {
@@ -196,6 +237,7 @@ fun PixelButton(
                 shadow = enabled && !pressed,
                 borderWidth = if (focused) 5.dp else 3.dp,
             )
+            .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 50.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -217,6 +259,56 @@ fun PixelCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @C
     )
 }
 
+/**
+ * A one-line text box that a gamepad can pass over. It rests as a button showing its text; pressing it
+ * opens the keyboard, and Done, Up or Down closes it again. A plain text box would open the keyboard the
+ * moment focus touched it and hold the gamepad there.
+ */
+@Composable
+fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, address: Boolean = false, onDone: () -> Unit = {}) {
+    val focus = LocalFocusManager.current
+    var editing by remember { mutableStateOf(false) }
+    if (!editing) {
+        val source = remember { MutableInteractionSource() }
+        val focused by source.collectIsFocusedAsState()
+        Row(
+            modifier.padding(end = 4.dp, bottom = 4.dp)
+                .pixelPanel(Px.Panel, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
+                .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(value.ifBlank { hint }, style = TechText, color = if (value.isBlank()) Px.Dim else Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("EDIT", color = Px.Dim, fontFamily = HeadFont, fontSize = 12.sp)
+        }
+        return
+    }
+    val requester = remember { FocusRequester() }
+    var had by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+    OutlinedTextField(
+        value, onChange,
+        placeholder = { Text(hint, style = TechText, color = Px.Dim) },
+        singleLine = true, shape = RectangleShape, textStyle = TechText,
+        keyboardOptions = KeyboardOptions(keyboardType = if (address) KeyboardType.Uri else KeyboardType.Text, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); editing = false; onDone() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Px.Ink, unfocusedBorderColor = Px.Edge, cursorColor = Px.Accent,
+            focusedContainerColor = Px.Panel, unfocusedContainerColor = Px.Panel, focusedTextColor = Px.Ink, unfocusedTextColor = Px.Ink,
+        ),
+        modifier = modifier.focusRequester(requester)
+            .onFocusChanged { if (it.isFocused) had = true else if (had) editing = false }
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionDown -> focus.moveFocus(FocusDirection.Down)
+                    Key.DirectionUp -> focus.moveFocus(FocusDirection.Up)
+                    else -> false
+                }
+            },
+    )
+}
+
 /** An on/off switch in the same blocky style. Works with a gamepad: it takes focus and toggles on press. */
 @Composable
 fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, onLabel: String = "ON", offLabel: String = "OFF") {
@@ -224,15 +316,16 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     val focused by source.collectIsFocusedAsState()
     Row(
         modifier
-            .pixelPanel(if (on) Px.Accent else Px.PanelHi, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = if (focused) 4.dp else 3.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Accent else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
             .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .defaultMinSize(minHeight = 46.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
-        Box(Modifier.size(18.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 2.dp))
-        if (!on) Text(offLabel, color = Px.Dim, fontFamily = HeadFont, fontSize = 10.sp, modifier = Modifier.padding(end = 4.dp))
+        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+        Box(Modifier.size(22.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 2.dp))
+        if (!on) Text(offLabel, color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, modifier = Modifier.padding(end = 4.dp))
     }
 }
 
@@ -240,12 +333,12 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
 @Composable
 fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {
     Row(
-        Modifier.pixelPanel(color, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.pixelPanel(Color.Transparent, border = color, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) PixelIcon(icon, 11.dp, Px.Edge)
-        Text(text.uppercase(), color = Px.Edge, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 10.sp)
+        if (icon != null) PixelIcon(icon, 12.dp, color)
+        Text(text.uppercase(), color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 12.sp)
     }
 }
 
@@ -305,3 +398,153 @@ fun PixelLogo(size: Dp, modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+/** "2 min ago", "3 h ago", "yesterday": how long since something happened, in as few words as possible. */
+fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
+    val seconds = (now - millis) / 1000
+    return when {
+        millis <= 0 -> "never"
+        seconds < 60 -> "just now"
+        seconds < 3600 -> "${seconds / 60} min ago"
+        seconds < 86_400 -> "${seconds / 3600} h ago"
+        seconds < 172_800 -> "yesterday"
+        else -> "${seconds / 86_400} days ago"
+    }
+}
+
+/** The app's three places. Shown as a rail on a wide screen and a bar along the bottom on a tall one. */
+@Composable
+fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Unit) {
+    val items = listOf(Triple("home", "Library", PxIcon.Pad), Triple("history", "Activity", PxIcon.Clock), Triple("settings", "Settings", PxIcon.Gear))
+    val item: @Composable (Triple<String, String, PxIcon>, Modifier) -> Unit = { (id, label, icon), modifier ->
+        val source = remember { MutableInteractionSource() }
+        val focused by source.collectIsFocusedAsState()
+        val on = current == id
+        Column(
+            modifier
+                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Accent else Px.Edge, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .clickable(interactionSource = source, indication = null, role = Role.Tab) { select(id) }
+                .padding(vertical = 8.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box {
+                PixelIcon(icon, 22.dp, if (on) Px.Edge else Px.Ink)
+                if (id == "home" && badge > 0 && !on) Box(Modifier.size(8.dp).offset(18.dp, (-2).dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 1.dp))
+            }
+            Text(label.uppercase(), color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+        }
+    }
+    if (wide) Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.weight(1f)) }
+}
+
+
+/** A section heading: pixel capitals with a rule running to the edge, so it can never be read as content. */
+@Composable
+fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.fillMaxWidth()) {
+    Row(modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp)
+        if (count != null) Text(count, color = Px.Dim, fontFamily = BodyFont, fontSize = 13.sp)
+        Box(Modifier.weight(1f).height(2.dp).pixelPanel(Px.PanelHi, border = Px.PanelHi, shadow = false, borderWidth = 0.dp))
+    }
+}
+
+
+/**
+ * How loudly a mark speaks. [NEEDS] is full orange and always means "this wants you now". [SOFT] is a
+ * pale orange for a soft warning: nothing is wrong and nothing is urgent, but it is not as it should be.
+ */
+enum class Tone { FINE, NEEDS, SOFT, QUIET }
+
+/**
+ * A small square mark meant to be read at a glance: white with a dark icon when all is well, orange
+ * when something wants the user, grey when it is neither. Every state mark in the app is one of these.
+ */
+@Composable
+fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) {
+    Box(
+        Modifier.size(size).pixelPanel(when (tone) { Tone.FINE -> Px.Ink; Tone.NEEDS -> Px.Accent; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.PanelHi }, shadow = false, borderWidth = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) { PixelIcon(icon, size * 0.55f, if (tone == Tone.QUIET) Px.Dim else Px.Edge) }
+}
+
+
+/** What the app's little disk is up to. */
+enum class Mood { HAPPY, WORKING, ALERT, ASLEEP }
+
+private val DISK = listOf(
+    "XXXXXXXXX.",
+    "XOGGGGGOXX",
+    "XOGGGXGOOX",
+    "XOGGGGGOOX",
+    "XOOOOOOOOX",
+    "XOWWWWWWOX",
+    "XOWWWWWWOX",
+    "XOWWWWWWOX",
+    "XOWWWWWWOX",
+    "XXXXXXXXXX",
+)
+
+/**
+ * The app's mark come to life: the save disk with a face and feet. It blinks when all is well,
+ * trots with a parcel of arrows when it is syncing or moving games, hops under an orange "!" when
+ * something wants the user, and dozes when sync is paused or the server is out of reach. It is the
+ * status badge; the word beside it says the same thing for anyone who does not read faces.
+ */
+@Composable
+fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
+    var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(mood) { while (true) { kotlinx.coroutines.delay(if (mood == Mood.WORKING) 160 else 320); tick++ } }
+    Canvas(modifier.size(size)) {
+        // 12 cells wide, 14 tall: two rows of sky for a mark, ten of disk, two of feet.
+        val cell = this.size.width / 12f
+        fun dot(x: Int, y: Int, color: Color) = drawRect(color, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
+        val hop = when (mood) { Mood.WORKING -> tick % 2; Mood.ALERT -> if (tick % 4 < 2) 0 else 1; else -> 0 }
+        val top = 2 + hop
+        DISK.forEachIndexed { y, row ->
+            row.forEachIndexed { x, c ->
+                val color = when (c) { 'X' -> Px.Edge; 'O' -> Px.Accent; 'G' -> Px.Dim; 'W' -> Px.Ink; else -> null }
+                if (color != null) dot(x + 1, y + top, color)
+            }
+        }
+        // The face, on the label.
+        val dark = Color(0xFF2A2A2A)
+        val blink = mood == Mood.HAPPY && tick % 12 == 0
+        when {
+            mood == Mood.ASLEEP || blink -> { dot(4, top + 6, dark); dot(5, top + 6, dark); dot(7, top + 6, dark); dot(8, top + 6, dark) }
+            mood == Mood.ALERT -> { dot(4, top + 5, dark); dot(4, top + 6, dark); dot(8, top + 5, dark); dot(8, top + 6, dark) }
+            else -> { dot(4, top + 6, dark); dot(8, top + 6, dark) }
+        }
+        when (mood) {
+            Mood.HAPPY -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(4, top + 7, dark); dot(8, top + 7, dark) }
+            Mood.WORKING -> { dot(6, top + 8, dark); dot(7, top + 8, dark) }
+            Mood.ALERT -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(5, top + 7, dark); dot(7, top + 7, dark) }
+            Mood.ASLEEP -> dot(6, top + 8, dark)
+        }
+        // Feet: still, or stepping.
+        val feet = if (mood == Mood.WORKING && tick % 2 == 0) listOf(2, 3, 8, 9) else if (mood == Mood.WORKING) listOf(4, 5, 6, 7) else listOf(3, 4, 7, 8)
+        if (hop == 0 || mood == Mood.WORKING) for (x in feet) dot(x, 12 + if (mood == Mood.WORKING) 0 else 0, Px.Dim)
+        // The sky: an orange "!" that flashes, a drifting "z", or arrows passing by.
+        when (mood) {
+            Mood.ALERT -> if (tick % 4 < 3) { dot(11, 0, Px.Accent); dot(11, 1, Px.Accent); dot(11, 2, Px.Accent); dot(11, 4, Px.Accent) }
+            Mood.ASLEEP -> { val drift = (tick / 2) % 3; dot(9 + drift, 1 - minOf(drift, 1), Px.Dim); dot(10 + drift.coerceAtMost(1), 0, Px.Dim) }
+            Mood.WORKING -> { val x = 11 - tick % 4; dot(x, 0, Px.Ink); dot(x.coerceAtMost(10) + 1, 0, Px.Ink); dot(x, 1, Px.Dim) }
+            Mood.HAPPY -> Unit
+        }
+    }
+}
+
+
+/** What each screen was showing, kept for as long as the app is open, so coming Back lands where the user left. */
+private val stickyValues = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+/** A choice on a screen that survives leaving the screen and coming back: a tab, a filter, a selected line. */
+class Sticky(private val key: String, private val default: String) {
+    var value: String
+        get() = stickyValues[key] ?: default
+        set(new) { stickyValues[key] = new }
+}
+
+fun sticky(key: String, default: String) = Sticky(key, default)

@@ -58,3 +58,6 @@ local.properties
 *.apk
 *.aab
 captures/
+
+# Release signing: never committed
+android/keystore.properties

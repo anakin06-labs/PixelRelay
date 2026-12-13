@@ -171,7 +171,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     style = MaterialTheme.typography.bodyMedium, color = Px.Ink,
                                 )
                                 Text(
-                                    Emulators.known.firstOrNull { it.id == (if (status != null) engine.library.saveOwner(entry) else engine.library.owner(entry.system)) }?.name.orEmpty(),
+                                    Emulators.known.firstOrNull { it.id == (saves.getOrNull(which)?.let { engine.library.saveOwner(it) } ?: engine.library.owner(entry.system)) }?.name.orEmpty(),
                                     style = MaterialTheme.typography.bodySmall, color = Px.Dim,
                                 )
                             }
@@ -185,8 +185,14 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 if (saves.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     // One button per save, numbered. Never named for the folder it sits in: that is an
                                     // emulator's own detail (a RetroArch core), and means nothing for other emulators.
+                                    // When the saves are kept by different emulators, each is named for its emulator: that is
+                                    // what tells them apart. Otherwise they are numbered.
+                                    val owners = saves.map { engine.library.saveOwner(it) }
                                     saves.forEachIndexed { index, _ ->
-                                        val name = "Save ${index + 1}"
+                                        // Kept by the same emulator: told apart by when each was last played.
+                                        val played = runCatching { engine.ledger.record(saves[index].status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull()?.let { short(it) }?.takeIf { it.isNotEmpty() }
+                                        val emulator = Emulators.known.firstOrNull { it.id == owners[index] }?.name
+                                        val name = if (owners.distinct().size == saves.size && emulator != null) emulator else listOfNotNull(emulator ?: "Save", played ?: "${index + 1}").joinToString(" · ")
                                         PixelButton(name, { which = index }, primary = false, icon = if (index == which) PxIcon.Check else null)
                                     }
                                 }
@@ -412,7 +418,13 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
     val here = game?.here == true
     val there = game?.onServer == true
     val moving = game?.let { library.transfer(it.key) }?.takeIf { !it.done && it.error == null }
+    // The last try did not work: said here, on the game's own page, until it is tried again.
+    val failed = game?.let { library.transfer(it.key) }?.takeIf { it.error != null && it.why != null }
     Column {
+        if (failed != null) Text(
+            (if (failed.upload) "Could not be added to RomM: " else "Could not be fetched: ") + failed.why + ". " + (if (failed.upload) "Add" else "Get") + " tries again.",
+            style = MaterialTheme.typography.bodyMedium, color = Px.Accent, modifier = Modifier.padding(bottom = 6.dp),
+        )
         PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Missing", null) {
             when {
                 game == null || here -> Unit

@@ -142,7 +142,7 @@ private fun agoWords(millis: Long): String {
  * was made, which of the two is newer, and its size when the two differ. Then the button that keeps it.
  */
 @Composable
-private fun Side(icon: PxIcon, name: String, verb: String, at: Long?, newer: Boolean, size: String?, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Side(icon: PxIcon, name: String, verb: String, at: Long?, newer: Boolean, size: String?, enabled: Boolean, modifier: Modifier, button: String = "Keep", onClick: () -> Unit) {
     Column(
         modifier.pixelPanel(Px.Panel, border = if (newer) Px.Ink else Px.Edge, shadow = false, borderWidth = 2.dp).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -156,7 +156,7 @@ private fun Side(icon: PxIcon, name: String, verb: String, at: Long?, newer: Boo
         // When, in full and large enough to read: this is what the choice is made by.
         Text(if (at != null) "$verb ${moment(at)}" else "$verb time not known", style = MaterialTheme.typography.bodyLarge, color = Px.Ink)
         Text(listOfNotNull(at?.let(::agoWords), size).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-        PixelButton("Keep", onClick, Modifier.fillMaxWidth(), enabled = enabled)
+        PixelButton(button, onClick, Modifier.fillMaxWidth(), enabled = enabled)
     }
 }
 
@@ -204,9 +204,26 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
             return@PixelCard
         }
         when (status.state) {
-            GameState.HELD -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelButton("Restore", { pick(Choice.PUT_BACK) }, enabled = !busy, icon = PxIcon.Left)
-                PixelButton("Keep", { pick(if (snapshot.localOnly) Choice.LEAVE else Choice.SEND) }, enabled = !busy, primary = false, icon = PxIcon.Check)
+            GameState.HELD -> {
+                // What changed, in the app's own words for why it stopped: this is the whole reason the card is here.
+                val why = status.detail.removePrefix("Held because ").trimEnd('.')
+                Text("The save on this device changed in a way that looks wrong: $why. It has not been sent.", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                val keep = if (snapshot.localOnly) Choice.LEAVE else Choice.SEND
+                if (Engine.onCard(status.platform)) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Restore", { pick(Choice.PUT_BACK) }, enabled = !busy, icon = PxIcon.Left)
+                    PixelButton("Keep", { pick(keep) }, enabled = !busy, primary = false, icon = PxIcon.Check)
+                } else {
+                    // The two saves the choice is between: the one here now, and the one last accepted as good.
+                    val nowAt = remember(status) { engine.fileOf(status)?.lastModified()?.takeIf { it > 0 } }
+                    val nowSize = remember(status) { engine.fileOf(status)?.length()?.takeIf { it > 0 } }
+                    val good = remember(status) { runCatching { engine.ledger.record(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
+                    val differ = nowSize != null && good != null && good.sizeBytes != nowSize
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Side(PxIcon.Left, "Earlier save", if (snapshot.localOnly) "Kept" else "Synced", good?.seenAtMillis, false, good?.sizeBytes?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight(), button = "Restore") { pick(Choice.PUT_BACK) }
+                        Side(PxIcon.Pad, "Changed save", "Saved", nowAt, false, nowSize?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight(), button = "Keep") { pick(keep) }
+                    }
+                    Text("Restore puts the earlier save back. Keep accepts the changed one" + (if (snapshot.localOnly) "." else " and sends it.") + " The other stays under Versions.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                }
             }
             GameState.CONFLICT -> {
                 val (theirName, theirAt) = remember(status.detail) { theirSide(status.detail) }

@@ -158,6 +158,9 @@ class RommClient(
     private val token: String? = null,
     private val transport: HttpTransport = UrlConnectionTransport(),
 ) {
+    /** For the one request the server may take minutes over: putting a large game's pieces together. */
+    private val patient: HttpTransport = if (transport is UrlConnectionTransport) UrlConnectionTransport(20 * 60_000) else transport
+
     /**
      * The line of saves this client reads and writes for each game. The server keeps one line per name:
      * RetroArch's saves are in one, and each other emulator's in its own, so the same game saved by two
@@ -660,7 +663,9 @@ class RommClient(
                     progress(sent)
                 }
             }
-            val done = transport.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
+            // The server now joins the pieces into the file. For a game of a few GB that takes longer than
+            // any ordinary request, so this one waits as long as it needs.
+            val done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
             if (done.code !in setOf(200, 201)) throw failure(done)
         } catch (error: Exception) {
             runCatching { transport.send("POST", "$base/api/roms/upload/$id/cancel", authHeaders(), ByteArray(0)) }

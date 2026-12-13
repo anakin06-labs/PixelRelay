@@ -78,11 +78,22 @@ class SyncService : Service() {
         scope.launch {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
+                // For the user who is not in the app: the mascot peeks in from the edge while a save wants a decision.
+                // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
+                if (snapshot.settling && !snapshot.running) request(QUIET_MILLIS)
+                Feedback.peek(this@SyncService, snapshot.needUser.size, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
             }
         }
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
         }, FALLBACK_MILLIS)
+        // While something waits for the user, look every half minute at whether a game has come on screen: the mascot steps aside for it.
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                if (Feedback.waitingNow > 0) Feedback.peekAgain(this@SyncService, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
+                handler.postDelayed(this, 30_000)
+            }
+        }, 30_000)
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
         watchFolder()
         request(0)
@@ -118,8 +129,12 @@ class SyncService : Service() {
 
     /** Watches the saves folder and every folder in it, so a pass follows soon after a game saves. */
     private fun watchFolder() {
-        val root = engine.savesRoot?.takeIf { it.isDirectory } ?: return
-        val folders = root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList()
+        // RetroArch's saves folder, and the saves folder of every other emulator whose saves are in reach
+        // as plain files. A folder Android hides cannot be watched; those are caught by the regular look.
+        val others = SaveSources.all.mapNotNull { source -> (engine.treeOf(source) as? io.github.anakin06labs.pixelrelay.core.FileTree)?.let { java.io.File(it.path) } }
+            .filter { it.isDirectory }.flatMap { it.walkTopDown().maxDepth(9).filter { folder -> folder.isDirectory }.take(600).toList() }
+        val folders = engine.savesRoot?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
+        if (folders.isEmpty()) return
         val signature = folders.joinToString("|") { it.path }
         if (signature == observedRoot) return
         observer?.stopWatching()

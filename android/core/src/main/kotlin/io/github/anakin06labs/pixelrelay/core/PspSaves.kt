@@ -266,8 +266,15 @@ object SaveRules {
     private val GCI = Regex("^GC/(?:USA|EUR|JAP)/Card [AB]/[0-9A-Za-z]{2}-([0-9A-Za-z]{4})-.+\\.gci$")
     private val WII = Regex("^Wii/title/00010000/([0-9a-f]{8})/data/.+", RegexOption.IGNORE_CASE)
 
-    /** Azahar and Citra: below `sdmc`, a game's save is the `data` folder under its title's number. */
+    private val N3DS_EXTRA = Regex("^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/extdata/00000000/00([0-9a-f]{6})/.+", RegexOption.IGNORE_CASE)
+
+    /**
+     * Azahar and Citra: below `sdmc`, a game's save is the `data` folder under its title's number. Many
+     * games keep more beside it, in "extra data" filed under the same number without its last two
+     * digits; that goes with the save, since a game may hold part of its progress there.
+     */
     fun n3ds(path: String): String? = N3DS.find(path)?.groupValues?.get(1)?.lowercase()
+        ?: N3DS_EXTRA.find(path)?.groupValues?.get(1)?.lowercase()?.let { it + "00" }
 
     /** Dolphin: a GameCube game's saves are files carrying its four-character code; a Wii game's, a folder named by that code in hex. */
     fun dolphin(path: String): String? = GCI.find(path)?.groupValues?.get(1)?.uppercase()

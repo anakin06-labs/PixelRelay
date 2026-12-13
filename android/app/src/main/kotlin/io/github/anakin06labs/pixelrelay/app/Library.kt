@@ -34,6 +34,8 @@ data class Transfer(
     val totalBytes: Long = 0,
     /** Null while waiting or moving; a few words once it has failed. */
     val error: String? = null,
+    /** Why it failed, in a sentence a person can act on. */
+    val why: String? = null,
     val done: Boolean = false,
     /** Every byte has been sent and RomM is taking the game in: it is not listed there yet. */
     val checking: Boolean = false,
@@ -318,6 +320,19 @@ class Library(private val context: Context, private val engine: Engine) {
         state.value = state.value.copy(transfers = state.value.transfers.map { if (it.key == key && !it.done && it.error == null) change(it) else it })
     }
 
+    /** Why a game could not be moved, said so the user knows what to do about it. */
+    private fun reason(error: Throwable): String {
+        val said = error.message.orEmpty()
+        return when {
+            error is java.net.SocketTimeoutException || "timeout" in said.lowercase() -> "RomM took too long to answer"
+            error is java.net.ConnectException || error is java.net.UnknownHostException || error is java.net.NoRouteToHostException -> "RomM could not be reached"
+            error is RommException && (error.code == 401 || error.code == 403) -> "RomM did not allow it"
+            error is RommException && error.code == 507 || "space" in said.lowercase() -> "there is no space left"
+            error is RommException -> "RomM said no (${error.code})"
+            else -> said.ifEmpty { error.javaClass.simpleName }
+        }
+    }
+
     private fun queue(games: List<LibraryGame>, upload: Boolean): Boolean {
         if (!onWifi()) { state.value = state.value.copy(message = "Games move on Wi-Fi only."); return false }
         val waiting = state.value.active.map { it.key }.toSet()
@@ -341,9 +356,11 @@ class Library(private val context: Context, private val engine: Engine) {
             var sent = 0
             for (game in sendable) {
                 if (stop) break
+                var system: RemotePlatform? = null
                 try {
-                    val platform = platformFor(client, game.system)
-                    client.uploadRom(platform.id, File(game.local!!.path), { done -> update(game.key) { it.copy(doneBytes = done) } }, { stop })
+                    val platform = platformFor(client, game.system).also { system = it }
+                    // Every byte gone is not the end: RomM still has to put the file together, so the bar turns to "Checking".
+                    client.uploadRom(platform.id, File(game.local!!.path), { done -> update(game.key) { it.copy(doneBytes = done, checking = done >= it.totalBytes) } }, { stop })
                     touched += platform.id
                     arrived += platform to game.local!!.fileName
                     sent++
@@ -352,8 +369,15 @@ class Library(private val context: Context, private val engine: Engine) {
                 } catch (error: Exception) {
                     val refused = error is RommException && (error.code == 401 || error.code == 403)
                     val there = error is RommException && (error.code == 400 || error.code == 409) && "already" in (error.message ?: "")
-                    if (there) { update(game.key) { it.copy(done = true) }; continue }
-                    update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else "Failed") }
+                    if (there) {
+                        // RomM already has the file but does not list it: an earlier try got that far. It only
+                        // needs RomM to look at its folder again, the same as a file just sent.
+                        system?.let { touched += it.id; arrived += it to game.local!!.fileName }
+                        sent++
+                        update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
+                        continue
+                    }
+                    update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else "Failed", why = if (stop) null else reason(error), checking = false) }
                     engine.activity.add("Could not send ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                     if (refused) {
                         // The server said no: the rest would fail the same way.
@@ -420,7 +444,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
                 } catch (error: Exception) {
                     part.delete()
-                    update(game.key) { it.copy(error = if (stop) "Stopped" else if ("space" in (error.message ?: "")) "No space" else "Failed") }
+                    update(game.key) { it.copy(error = if (stop) "Stopped" else if ("space" in (error.message ?: "")) "No space" else "Failed", why = if (stop) null else reason(error)) }
                     engine.activity.add("Could not fetch ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                 }
             }

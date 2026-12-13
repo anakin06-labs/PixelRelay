@@ -58,10 +58,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Feedback.appOnScreen = true
+        Feedback.hidePeek(this)
     }
 
     override fun onStop() {
         Feedback.appOnScreen = false
+        // Leaving with something still undecided: the mascot stays in view at the edge of the screen.
+        Feedback.peekAgain(this, overGame = false)
         super.onStop()
     }
 }

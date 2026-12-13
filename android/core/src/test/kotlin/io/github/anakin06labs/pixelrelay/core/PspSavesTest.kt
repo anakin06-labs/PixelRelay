@@ -101,7 +101,9 @@ class PspSavesTest {
     fun `each emulator's rule says which game a save file belongs to, and leaves other files alone`() {
         val zeros = "0".repeat(32)
         assertEquals("0011c500", SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/title/00040000/0011C500/data/00000001/main"))
-        assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/extdata/00000000/000011C5/user/icon"))
+        assertEquals("0011c500", SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/extdata/00000000/000011C5/user/icon"))
+        assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/extdata/00000000/f00000C5/user/icon"))
+        assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/title/0004000e/0011C500/content/a.app"))
         assertEquals("GZLE", SaveRules.dolphin("GC/USA/Card A/01-GZLE-gczelda.gci"))
         assertEquals("RMGE", SaveRules.dolphin("Wii/title/00010000/524d4745/data/GameData.bin"))
         assertNull(SaveRules.dolphin("GC/USA/Card A/readme.txt"))
@@ -127,7 +129,7 @@ class PspSavesTest {
         fun put(path: String, bytes: ByteArray) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes) }
         val mine = "Nintendo 3DS/$zeros/$zeros/title/00040000/0011c500/data/00000001/main"
         val other = "Nintendo 3DS/$zeros/$zeros/title/00040000/000edf00/data/00000001/main"
-        val extra = "Nintendo 3DS/$zeros/$zeros/extdata/00000000/000011C5/user/icon"
+        val extra = "Nintendo 3DS/$zeros/$zeros/extdata/00000000/000099C5/user/icon"
         put(mine, ByteArray(40) { 1 }); put(other, ByteArray(40) { 2 }); put(extra, ByteArray(8) { 3 })
         val stage = BundleStaging(FileTree(root), staging, SaveRules.EXTENSION, SaveRules::n3ds)
         stage.pack { key -> if (key == "0011c500") "A 3DS Game" else key }

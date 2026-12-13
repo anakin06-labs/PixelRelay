@@ -478,7 +478,8 @@ enum class Mood {
     DONE,
 }
 
-private val DISK = listOf(
+/** The mascot's body, cell by cell: X outline, O orange, G the grey shutter, W the white label. */
+val DISK = listOf(
     "XXXXXXXXX.",
     "XOGGGGGOXX",
     "XOGGGXGOOX",

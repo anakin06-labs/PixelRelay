@@ -9,6 +9,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The mascot peeks in from the edge of the screen, over whatever is open, for
+  as long as a save is waiting for a decision. A tap opens the app at it; a
+  long press sends it away until something new comes up. It needs "display
+  over other apps", and stays away while a game is on screen.
+- A save held for a decision now says what changed and shows both saves, the
+  earlier one and the changed one, each with its time and its own button.
+- A game's saves kept by different emulators are named for the emulator, not
+  numbered.
+- A 3DS game's extra data travels with its save.
+- Other emulators' save folders are watched, so a save made there is sent
+  about a minute later with the app closed.
 - One way to look after any emulator outside RetroArch. An emulator is added
   by describing it: where its saves are, which game each save file belongs to,
   and how a game file says which game it is. Each game's save files are packed
@@ -153,6 +164,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Adding a large game failed after every byte had been sent, because RomM
+  takes longer than half a minute to put a game of a few GB together. The app
+  now waits for it, and adding again a game RomM already holds finishes the job.
+- A game that could not be added or fetched says so, and why, on its page.
 - A version restored while offline is sent when the server returns, not held.
 - Restoring with a full history no longer drops the version being restored.
 - A save another device sent, and this device had not fetched yet, is kept in

@@ -485,6 +485,8 @@ class Engine private constructor(private val context: Context) {
                     .onFailure { activity.add("${Emulators.known.firstOrNull { it.id == source.id }?.name ?: source.id} saves could not be synced: ${it.message ?: it.javaClass.simpleName}") }
                     .getOrNull()?.let { bundled[source.id] = it }
             }
+            // A save of any emulator still being written means another look is owed soon.
+            if (bundled.values.any { list -> list.any { it.state == GameState.WRITING } }) settling = true
         } catch (error: SavesFolderUnavailable) {
             problem = "Sync is paused because ${error.message}. Is the SD card in?"
         } catch (error: RommException) {
@@ -960,6 +962,7 @@ class Engine private constructor(private val context: Context) {
 
         fun onCard(platform: String?): Boolean = platform in CARD_PLATFORMS
         val RETROARCH_PACKAGES = setOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
+        val CARD_PACKAGES = setOf("com.armsx2", "xyz.aethersx2.android")
 
         @Volatile private var instance: Engine? = null
 

@@ -485,7 +485,19 @@ class RommClient(
         val body = parse(get("/api/saves?rom_id=$romId"))
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return
         val ids = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == SLOT }.map { it.long("id") }
-        if (ids.isNotEmpty()) deleteSaves(ids)
+        if (ids.isEmpty()) return
+        try {
+            deleteSaves(ids)
+        } catch (refused: Exception) {
+            // A save that is part of a synced history cannot be removed by itself. The history it belongs
+            // to is removed instead; the server keeps the current save and any pinned one as backups.
+            val channels = saves.map { it.jsonObject }.filter { it.long("id") in ids }.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct()
+            if (channels.isEmpty()) throw refused
+            for (channel in channels) {
+                val response = transport.send("DELETE", "$base/api/channels/${encode(channel)}", authHeaders(), null)
+                if (response.code !in setOf(200, 204, 404)) throw failure(response)
+            }
+        }
     }
 
     /** Pins or unpins one version in a channel's history. A pinned version is never pruned and is not counted against the limit. */

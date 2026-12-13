@@ -61,6 +61,7 @@ import io.github.anakin06labs.pixelrelay.core.SaveScanner
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -231,16 +232,22 @@ enum class Standing(val icon: PxIcon, val tone: Tone, val word: String) {
 }
 
 /**
- * A game the user has played: one tile, however many saves it has. This is the unit of the home
- * screen and of every emulator's page, because "is this game safe?" is the question people ask.
+ * A game: the container everything else hangs from. It holds its ROM (the file on this device, the
+ * game on RomM, or both) and the saves made for it. Every screen lists games; a save is only ever
+ * shown inside its game. "Is this game safe?" is the question people ask, so it is the unit.
  */
-class Played(val title: String, val system: String, val saves: List<Pair<Entry, Long>>) {
-    /** The entry that carries the game file, for the cover and for sending the game. */
-    val face: Entry = saves.firstOrNull { it.first.game != null }?.first ?: saves.first().first
+class Game(val system: String, val title: String, val rom: LibraryGame?, val saves: List<Pair<Entry, Long>>) {
+    /** The entry that stands for the game: for its cover, its page, and for sending its ROM. */
+    val face: Entry = saves.firstOrNull { it.first.game != null }?.first ?: saves.firstOrNull()?.first ?: Entry(system, title, rom, null)
     val key: String get() = face.key
-    val at: Long = saves.maxOf { it.second }
+    /** It has been played here: at least one save exists for it. */
+    val played: Boolean get() = saves.isNotEmpty()
+    /** Saves with no game anywhere, on this device or on RomM. Not a game, and not listed as one. */
+    val orphan: Boolean get() = rom == null
+    val at: Long = saves.maxOfOrNull { it.second } ?: 0
     val keys: List<String> = saves.mapNotNull { it.first.status?.key }
-    val standing: Standing = run {
+    /** How the game's progress stands, over all of its saves. Null for a game with no save: there is nothing to stand. */
+    val standing: Standing? = if (saves.isEmpty()) null else run {
         val states = saves.mapNotNull { it.first.status?.state }
         when {
             saves.any { it.first.status?.needsUser == true } -> Standing.NEEDS
@@ -254,14 +261,59 @@ class Played(val title: String, val system: String, val saves: List<Pair<Entry, 
 
 private fun relaxed(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
 
-/** The games with saves, each with all of its saves gathered under it, newest first. Hidden saves are left out unless asked for. */
-private fun Engine.played(entries: List<Entry>, owner: String?, hidden: Set<String>, onlyHidden: Boolean = false): List<Played> =
-    entries.filter { it.status != null && it.status.state != GameState.EMPTY && (owner == null || library.saveOwner(it) == owner) }
-        .filter { (it.status!!.key in hidden) == onlyHidden }
-        .map { it to savedAt(it) }
-        .groupBy { it.first.system + "/" + relaxed(it.first.title) }
-        .map { (_, list) -> Played(list.first().first.title, list.first().first.system, list.sortedByDescending { it.second }) }
-        .sortedWith(compareBy({ it.standing != Standing.NEEDS }, { -it.at }, { it.title.lowercase() }))
+/**
+ * The games on this device, each with its ROM and all of its saves gathered under it. A game is here
+ * when its file is here or a save for it is. With [playedOnly], only games that have a save.
+ * [owner] keeps one emulator's games: a played game belongs to the emulator its saves are in, an
+ * unplayed one to the emulator that runs its system.
+ */
+private fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Boolean = false): List<Game> {
+    fun saved(entry: Entry) = entry.status != null && entry.status.state != GameState.EMPTY
+    return entries.filter { saved(it) || (!playedOnly && it.game?.here == true) }
+        .groupBy { it.system + "/" + relaxed(it.title) }
+        .map { (_, list) ->
+            val saves = list.filter(::saved).map { it to savedAt(it) }.sortedByDescending { it.second }
+            Game(list.first().system, list.first().title, list.firstNotNullOfOrNull { it.game }, saves)
+        }
+        .filter { game ->
+            owner == null || if (game.played) game.saves.any { library.saveOwner(it.first) == owner } else library.owner(game.system) == owner
+        }
+}
+
+/** The games that have been played, newest first, with any that need the user before the rest. Orphan saves are not games and are left out. */
+private fun List<Game>.playedFirst(): List<Game> = filter { it.played && !it.orphan }
+    .sortedWith(compareBy({ it.standing != Standing.NEEDS }, { -it.at }, { it.title.lowercase() }))
+
+/** A box to type a name into, with the search mark in front and a way to clear it. */
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // The text and the cursor are kept here, together. Kept apart, a key press and the redraw it causes
+    // can cross, and the box shows something other than what was typed.
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
+    if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
+    Row(
+        modifier.padding(end = 4.dp, bottom = 4.dp).height(40.dp)
+            .pixelPanel(Px.Panel, border = if (focused) Px.Ink else Px.Edge, shadow = false, borderWidth = 3.dp).padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(PxIcon.Search, 16.dp, if (value.isEmpty()) Px.Dim else Px.Ink)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (field.text.isEmpty()) Text("Search", style = TechText, color = Px.Dim)
+            androidx.compose.foundation.text.BasicTextField(
+                field, { field = it; if (it.text != value) onChange(it.text) }, singleLine = true, textStyle = TechText.copy(color = Px.Ink),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Px.Ink), interactionSource = source,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
+                // The results are already on screen as the name is typed, so Search only puts the keyboard away.
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focus.clearFocus() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (field.text.isNotEmpty()) Text("X", color = Px.Dim, fontFamily = HeadFont, fontSize = 12.sp, modifier = Modifier.clickable(role = Role.Button) { onChange(""); focus.clearFocus() }.padding(6.dp))
+    }
+}
 
 /** A filter made of a badge, a word and a count. The row of them is also the key to what the badges mean. */
 @Composable
@@ -283,7 +335,7 @@ private fun PlaceToggle(icon: PxIcon, word: String, count: Int, on: Boolean, ale
 
 /** One game: its cover, its name, one badge for how its progress stands, and a count when it has more than one save. */
 @Composable
-private fun GameTile(engine: Engine, game: Played, modifier: Modifier = Modifier, ticked: Boolean? = null, onTick: () -> Unit = {}, onClick: () -> Unit) {
+private fun GameTile(engine: Engine, game: Game, modifier: Modifier = Modifier, ticked: Boolean? = null, onTick: () -> Unit = {}, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val standing = game.standing
@@ -317,7 +369,9 @@ private fun GameTile(engine: Engine, game: Played, modifier: Modifier = Modifier
             }
         }
         Text(shortTitle(game.title), style = MaterialTheme.typography.bodySmall, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // A game never played has no mark and no word: there is no save whose standing could be told.
+        if (standing == null) Box(Modifier.height(20.dp))
+        else Row(verticalAlignment = Alignment.CenterVertically) {
             Badge(standing.icon, standing.tone, 18.dp)
             Box(Modifier.weight(1f))
             Text(if (standing == Standing.SYNCED) short(game.at) else standing.word, style = MaterialTheme.typography.bodySmall, color = when (standing) { Standing.NEEDS -> Px.Accent; Standing.LOCAL -> Px.AccentSoft; else -> Px.Dim }, maxLines = 1)
@@ -354,7 +408,7 @@ fun TransferCard(engine: Engine, library: LibraryState) {
 
 /** One emulator on the home screen: covers of the games last played in it, its name, how many games, and one mark. */
 @Composable
-private fun EmulatorCard(engine: Engine, found: InstalledEmulator, mine: List<Played>, link: Link, paused: Boolean, onClick: () -> Unit) {
+private fun EmulatorCard(engine: Engine, found: InstalledEmulator, mine: List<Game>, link: Link, paused: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val needs = mine.count { it.standing == Standing.NEEDS }
@@ -405,7 +459,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val installed = remember(tick) { Emulators.installed(context) }
     LaunchedEffect(Unit) { SyncService.ensureRunning(context); engine.library.refreshSoon(); while (true) { delay(30_000); tick++ } }
     val missing = remember(snapshot, tick) { optionalMissing(context) }
-    val games by produceState(emptyList<Played>(), entries, tick) { value = withContext(Dispatchers.IO) { engine.played(entries, null, store.hidden) } }
+    val games by produceState(emptyList<Game>(), entries, tick) { value = withContext(Dispatchers.IO) { engine.games(entries, null, playedOnly = true).playedFirst() } }
     val recent = games.filter { it.at > 0 }.take(12)
     val picked = installed.filter { engine.chosen(it.emulator.id) }
     val others = installed.filter { !engine.chosen(it.emulator.id) }
@@ -423,9 +477,12 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The app's name and how things stand are plain: they are not buttons and do not look like buttons.
-        // Everything to the right is a button and looks like one.
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The header is its own band across the top, set apart from the games below it. The app's name and how
+        // things stand are plain: they are not buttons and do not look like buttons. Everything to the right is one.
+        Row(
+            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 8.dp).pixelPanel(Px.Panel, borderWidth = 3.dp).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
             Mascot(
                 when {
                     snapshot.running || library.active.isNotEmpty() -> Mood.WORKING
@@ -433,9 +490,9 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                     pausedAll || snapshot.problem != null -> Mood.ASLEEP
                     else -> Mood.HAPPY
                 },
-                46.dp,
+                48.dp,
             )
-            Text("PIXELRELAY", style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1)
+            Text("PIXELRELAY", color = Px.Ink, fontFamily = HeadFont, fontSize = 26.sp, maxLines = 1)
             Text(if (library.active.isNotEmpty()) "Moving" else word, style = MaterialTheme.typography.bodyMedium, color = if (tone == Tone.NEEDS) Px.Accent else Px.Dim, maxLines = 1, modifier = Modifier.weight(1f))
             if (pausedAll) PixelButton("Resume", {
                 pausedAll = false; store.pausedAll = false
@@ -457,14 +514,14 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
             items(snapshot.needUser, key = { "need:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { AttentionCard(engine, it, snapshot.running) }
             if (library.transfers.isNotEmpty() || library.message != null) item(span = full) { TransferCard(engine, library) }
             if (recent.isNotEmpty()) {
-                item(span = full) { Heading("Recent") }
+                item(span = full) { Heading("Recently played") }
                 item(span = full) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(recent, key = { it.key }) { game -> GameTile(engine, game, Modifier.width(140.dp)) { open("game|" + game.key) } }
                     }
                 }
             }
-            item(span = full) { Heading("Played", games.size.toString()) }
+            item(span = full) { Heading("Emulators") }
             items(picked, key = { it.emulator.id }) { found ->
                 val id = found.emulator.id
                 EmulatorCard(engine, found, games.filter { engine.library.saveOwner(it.face) == id }, engine.linkOf(context, found), pausedAll || store.paused(id)) { open("emu|$id") }
@@ -509,35 +566,43 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val found = remember { Emulators.installed(context).firstOrNull { it.emulator.id == id } }
     val link = remember(snapshot) { found?.let { engine.linkOf(context, it) } ?: Link.NOT_YET }
     var paused by remember { mutableStateOf(store.paused(id)) }
-    var hidden by remember { mutableStateOf(store.hidden) }
-    fun hide(keys: Collection<String>, on: Boolean) { hidden = if (on) hidden + keys else hidden - keys.toSet(); store.hidden = hidden }
-    val everything by produceState(emptyList<Played>(), entries, hidden) { value = withContext(Dispatchers.IO) { engine.played(entries, id, hidden) } }
-    val tucked by produceState(emptyList<Played>(), entries, hidden) { value = withContext(Dispatchers.IO) { engine.played(entries, id, hidden, onlyHidden = true) } }
-    val placeKept = remember(id) { sticky("emu:$id:place", "all") }
+    // Every game on this device for this emulator, A to Z. Orphan saves are not games: they are on the folder page.
+    val all by produceState(emptyList<Game>(), entries) {
+        value = withContext(Dispatchers.IO) { engine.games(entries, id).filter { !it.orphan }.sortedBy { it.title.lowercase() } }
+    }
+    val played = remember(all) { all.playedFirst() }
+    val local = remember(played) { played.filter { it.standing == Standing.LOCAL } }
+    val needs = remember(played) { played.filter { it.standing == Standing.NEEDS } }
+    // Which games are being looked at: the played ones, all of them, or the ones a filter picks out.
+    val placeKept = remember(id) { sticky("emu:$id:games", "played") }
     var place by remember { mutableStateOf(placeKept.value) }
+    var query by remember { mutableStateOf("") }
+    val searching = query.trim().length >= 2
     val picked by engine.library.picked.collectAsState()
-    fun count(standing: Standing) = everything.count { it.standing == standing }
     val mine = when (place) {
-        "all" -> everything
-        "hidden" -> tucked
-        else -> everything.filter { it.standing.name == place }
+        "all" -> all
+        Standing.LOCAL.name -> local
+        Standing.NEEDS.name -> needs
+        else -> played
     }
     // A local game can be fixed from here when its file is on this device: that file is what goes to RomM.
-    val fixable = remember(everything) { uploadable(everything.filter { it.standing == Standing.LOCAL }.map { it.face }) }
+    val fixable = remember(local) { uploadable(local.map { it.face }) }
     val canFix = remember(fixable) { fixable.map { it.key }.toSet() }
     val chosenGames = fixable.filter { it.key in picked }
     val card = id in Engine.CARD_EMULATORS
+    fun systems(list: List<Game>) = list.groupBy { it.system }.toList().sortedByDescending { it.second.size }
+        .map { (system, games) -> Triple(system, if (system == Library.OTHER_SAVES) "Other" else Systems.name(system), games as List<Game>?) }
+        .sortedBy { it.first == Library.OTHER_SAVES }
     // Each section: its key, its name, its games (null for one that is seen but not synced yet).
-    val sections: List<Triple<String, String, List<Played>?>> = if (card) listOf(
-        Triple("card1", "Card 1", mine), Triple("card2", "Card 2", null), Triple("states", "States", null),
-    ) else listOf(Triple(if (place == "all") "recent" else "all", if (place == "all") "Recent" else "All", if (place == "all") mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) else mine)) +
-        mine.groupBy { it.system }.toList().sortedByDescending { it.second.size }
-            .map { (system, list) -> Triple(system, if (system == Library.OTHER_SAVES) "Other" else Systems.name(system), list) }
-            .sortedBy { it.first == Library.OTHER_SAVES } +
-        Triple("states", "States", null)
+    val sections: List<Triple<String, String, List<Game>?>> = when {
+        place == "all" -> systems(mine)
+        card -> listOf(Triple("card1", "Card 1", mine), Triple("card2", "Card 2", null), Triple("states", "States", null))
+        place == "played" -> listOf(Triple("recent", "Recent", mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) as List<Game>?)) + systems(mine) + Triple("states", "States", null)
+        else -> listOf(Triple("all", "All", mine as List<Game>?)) + systems(mine)
+    }
     val chosenKept = remember(id) { sticky("emu:$id:section", if (card) "card1" else "recent") }
     var chosen by remember { mutableStateOf(chosenKept.value) }
-    val current = sections.firstOrNull { it.first == chosen && it.third != null } ?: sections.first()
+    val current = sections.firstOrNull { it.first == chosen && it.third != null } ?: sections.firstOrNull() ?: Triple("none", "Games", emptyList<Game>())
     LaunchedEffect(place, chosen) { placeKept.value = place; chosenKept.value = chosen }
     // The first time Local is opened, every game that can be fixed starts ticked; after that the ticks are the user's.
     LaunchedEffect(place, fixable.size) {
@@ -562,21 +627,17 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             LinkCard(engine, found, open)
             return@Column
         }
-        // How this emulator's games stand. The counts add up to All, so none is left unexplained.
+        // Which games are shown. These choose among games; how a game's saves stand is the mark on its tile.
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(PxIcon.Save, 16.dp, Px.Dim)
-            Text("SAVES", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp, modifier = Modifier.padding(end = 4.dp))
-            PlaceToggle(PxIcon.Pad, "All", everything.size, place == "all") { place = "all" }
-            if (count(Standing.NEEDS) > 0) PlaceToggle(PxIcon.Alert, "Pick", count(Standing.NEEDS), place == Standing.NEEDS.name, alert = true) { place = Standing.NEEDS.name }
-            PlaceToggle(PxIcon.Check, "Synced", count(Standing.SYNCED), place == Standing.SYNCED.name) { place = Standing.SYNCED.name }
-            if (count(Standing.WAITING) > 0) PlaceToggle(PxIcon.Clock, "Waiting", count(Standing.WAITING), place == Standing.WAITING.name) { place = Standing.WAITING.name }
-            if (count(Standing.LOCAL) > 0) PlaceToggle(PxIcon.Warn, "Local", count(Standing.LOCAL), place == Standing.LOCAL.name, soft = true) { place = Standing.LOCAL.name }
-            if (count(Standing.SERVER) > 0) PlaceToggle(PxIcon.Pause, "Off", count(Standing.SERVER), place == Standing.SERVER.name) { place = Standing.SERVER.name }
-            Box(Modifier.weight(1f))
-            if (tucked.isNotEmpty()) PlaceToggle(PxIcon.Pause, "Hidden", tucked.size, place == "hidden") { place = "hidden" }
+            PlaceToggle(PxIcon.Save, "Played", played.size, place == "played" && !searching) { place = "played"; query = "" }
+            PlaceToggle(PxIcon.Pad, "All", all.size, place == "all" && !searching) { place = "all"; query = "" }
+            if (needs.isNotEmpty()) PlaceToggle(PxIcon.Alert, "Pick", needs.size, place == Standing.NEEDS.name && !searching, alert = true) { place = Standing.NEEDS.name; query = "" }
+            if (local.isNotEmpty()) PlaceToggle(PxIcon.Warn, "Local", local.size, place == Standing.LOCAL.name && !searching, soft = true) { place = Standing.LOCAL.name; query = "" }
+            // Finds a game by name among all of this emulator's games, whichever of them are being shown.
+            SearchField(query, { query = it }, Modifier.weight(1f).padding(start = 6.dp))
         }
         // Why a game is local, and the fix: tick the games, and they go to RomM; their saves follow by themselves.
-        if (place == Standing.LOCAL.name && !snapshot.localOnly) Row(
+        if (place == Standing.LOCAL.name && !searching && !snapshot.localOnly) Row(
             Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -590,56 +651,52 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 PixelButton(if (chosenGames.size == 1) "Add 1 game" else "Add ${chosenGames.size} games", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
             }
         }
-        if (place == Standing.WAITING.name) Row(
-            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Badge(PxIcon.Clock, Tone.QUIET, 26.dp)
-            Text("These go to RomM the next time sync runs", style = MaterialTheme.typography.bodyMedium, color = Px.Ink, modifier = Modifier.weight(1f))
-            PixelButton("Sync", { scope.background { engine.sync() } }, primary = false, icon = PxIcon.Sync)
-        }
-        if (place == "hidden") Row(
-            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Badge(PxIcon.Pause, Tone.QUIET, 26.dp)
-            Text("Hidden games' saves are untouched and still kept on this device", style = MaterialTheme.typography.bodyMedium, color = Px.Ink, modifier = Modifier.weight(1f))
-            PixelButton("Show", { hide(tucked.flatMap { it.keys }, false); place = "all" }, primary = false)
-        }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyColumn(Modifier.width(210.dp).fillMaxHeight().pixelPanel(Px.Bg, shadow = false).padding(vertical = 4.dp)) {
-                item(key = "head") { SideHead(null, "Played") }
                 items(sections, key = { it.first }) { (key, name, list) ->
                     val need = list?.count { it.standing == Standing.NEEDS } ?: 0
                     SideLine(
                         name, if (list == null) "Soon" else list.size.toString(),
-                        on = key == current.first, alert = need > 0, dim = list == null,
-                        onClick = if (list == null) null else { { chosen = key } },
+                        // While searching, no section is the chosen one: the results come from all of them.
+                        on = key == current.first && !searching, alert = need > 0, dim = list == null,
+                        onClick = if (list == null) null else { { chosen = key; query = "" } },
                     )
                 }
             }
+            val words = query.trim().lowercase()
+            // Search looks through every game of this emulator, played ones first.
+            val matches = remember(words, all) { if (words.length < 2) emptyList() else all.filter { words in it.title.lowercase() }.sortedBy { !it.played }.take(300) }
+            val shown = if (searching) matches else current.third.orEmpty()
+            val grid = rememberLazyGridState()
+            LaunchedEffect(place, current.first, searching, words) { grid.scrollToItem(0) }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Heading(current.second, current.third.orEmpty().size.toString())
-                val shown = current.third.orEmpty()
-                val local = place == Standing.LOCAL.name
-                // Under Local, the games that can be fixed come first, each with a tick box; the rest follow under their own heading.
-                val can = if (local) shown.filter { it.face.game?.key in canFix } else shown
-                val cannot = if (local) shown.filter { it.face.game?.key !in canFix } else emptyList()
-                LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(can, key = { it.key }) { game ->
+                Heading(if (searching) "Found" else current.second, shown.size.toString())
+                val ticking = place == Standing.LOCAL.name && !searching
+                // Nothing to show: the mascot says so, asleep, so an empty list never looks like a broken one.
+                if (shown.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Mascot(Mood.ASLEEP, 64.dp)
+                    Text(if (searching) "NO MATCH" else "NOTHING YET", color = Px.Dim, fontFamily = HeadFont, fontSize = 12.sp)
+                }
+                else LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.weight(1f).fillMaxWidth(), state = grid, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(shown, key = { it.key }) { game ->
                         val gameKey = game.face.game?.key
-                        if (local && gameKey != null) GameTile(engine, game, ticked = gameKey in picked, onTick = { engine.library.toggle(listOf(gameKey), gameKey !in picked) }) { open("game|" + game.key) }
+                        // Under Local, a game whose file can be sent has a tick box; tapping the tile still opens it.
+                        if (ticking && gameKey != null && gameKey in canFix) GameTile(engine, game, ticked = gameKey in picked, onTick = { engine.library.toggle(listOf(gameKey), gameKey !in picked) }) { open("game|" + game.key) }
                         else GameTile(engine, game) { open("game|" + game.key) }
                     }
-                    if (cannot.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            // These cannot be fixed from here. Hiding them only stops them being listed and counted.
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Heading("Game not found", cannot.size.toString(), Modifier.weight(1f))
-                                PixelButton("Hide", { hide(cannot.flatMap { it.keys }, true) }, primary = false)
-                            }
-                        }
-                        items(cannot, key = { it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } }
+                }
+            }
+            // A long A-to-Z list gets letters down its edge: pressing one jumps there.
+            if (place == "all" && !searching && shown.size > 60) {
+                fun letter(game: Game) = game.title.trim().firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
+                val firsts = remember(shown) { shown.withIndex().groupBy({ letter(it.value) }, { it.index }).mapValues { it.value.first() } }
+                Column(Modifier.width(34.dp).fillMaxHeight().padding(top = 28.dp).pixelPanel(Px.Bg, shadow = false, borderWidth = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    for (mark in listOf('#') + ('A'..'Z')) {
+                        val at = firsts[mark]
+                        Box(
+                            Modifier.weight(1f).fillMaxWidth().then(if (at != null) Modifier.clickable(role = Role.Button) { scope.launch { grid.scrollToItem(at) } } else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(mark.toString(), color = if (at != null) Px.Ink else Px.PanelHi, fontFamily = BodyFont, fontSize = 11.sp, lineHeight = 11.sp, maxLines = 1) }
                     }
                 }
             }
@@ -736,6 +793,15 @@ fun LinkScreen(engine: Engine, id: String, open: (String) -> Unit, back: () -> U
     Page(found?.emulator?.name ?: id, back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (found != null) LinkCard(engine, found, open)
+            // Saves whose game is nowhere, on this device or on RomM. They are not games, so they are listed
+            // here, with the folders, and nowhere else. They are left exactly as they are.
+            val entries = rememberEntries(engine)
+            val orphans by produceState(emptyList<Game>(), entries) { value = withContext(Dispatchers.IO) { engine.games(entries, id, playedOnly = true).filter { it.orphan }.sortedBy { it.title.lowercase() } } }
+            if (orphans.isNotEmpty()) {
+                Heading("Saves with no game", orphans.size.toString())
+                Text("Their games are not on this device or on RomM. They are left as they are.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                for (orphan in orphans) for ((save, _) in orphan.saves) Text(save.status?.path ?: orphan.title, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

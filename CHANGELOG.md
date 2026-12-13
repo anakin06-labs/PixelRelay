@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Each emulator's page lists games, not saves. One row chooses which games are
+  shown: the ones played, all of them, or the ones not on RomM. A search box
+  finds any of the emulator's games by name, and a long list has letters down
+  its edge to jump by.
+- Saves whose game is nowhere are listed on the emulator's folder page, and no
+  longer among the games.
 - A page for each game, with its ROM on this device and on RomM, its saves, and
   every version of a save on one timeline. Each version shows when it was made,
   whether a copy is kept locally and on RomM, and can be restored.
@@ -18,6 +24,15 @@ All notable changes to this project are documented here. The format follows
 - A restored version is pinned on RomM so it does not use up a place in RomM's
   limited history; the pin is released once that copy is no longer a duplicate.
 - Versions made on another device are marked as such.
+
+### Changed
+
+- The home screen's header is its own band, with a larger app name. Its
+  headings read "Recently played" and "Emulators".
+- A second save file for a game is labelled as an extra one that stays on the
+  device, with a line saying why.
+- Removing a save from RomM "everywhere" removes its synced history when RomM
+  will not remove the save by itself; RomM keeps the current save as a backup.
 
 ### Fixed
 

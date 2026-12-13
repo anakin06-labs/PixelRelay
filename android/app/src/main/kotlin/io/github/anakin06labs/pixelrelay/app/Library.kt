@@ -11,6 +11,7 @@ import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.LibraryBuilder
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
+import io.github.anakin06labs.pixelrelay.core.Linked
 import io.github.anakin06labs.pixelrelay.core.LocalGame
 import io.github.anakin06labs.pixelrelay.core.Matcher
 import io.github.anakin06labs.pixelrelay.core.RemotePlatform
@@ -187,6 +188,8 @@ class Library(private val context: Context, private val engine: Engine) {
             // A link made on an earlier look is read back; only files never seen before are matched by name or contents.
             links.useServer(store.serverUrl)
             val games = LibraryBuilder.build(local, remote, kept = { links.rom(it.path, it.sizeBytes)?.romId }, md5Of = ::md5Of)
+                // A link kept from an earlier look still says how it was first made: by name, by contents or by hand.
+                .map { game -> if (game.how == "kept") game.copy(how = game.local?.let { links.rom(it.path, it.sizeBytes)?.how } ?: Linked.NAME) else game }
             for (game in games) {
                 val file = game.local ?: continue
                 val rom = game.rom

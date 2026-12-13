@@ -495,3 +495,20 @@ class PinSaveTest {
         assertTrue(patches().none { "/6 " in it })
     }
 }
+
+class DeleteEverywhereTest {
+    @Test
+    fun `when the server refuses to remove a synced save its whole history is removed instead`() {
+        val calls = mutableListOf<String>()
+        val romm = RommClient("http://x", "t", transport = HttpTransport { method, url, _, _ ->
+            calls += "$method ${url.removePrefix("http://x")}"
+            when {
+                method == "GET" -> HttpResponse(200, """[{"id":7,"slot":"${RommClient.SLOT}","channel_id":"c1"},{"id":8,"slot":"${RommClient.SLOT}","channel_id":"c1"},{"id":9,"slot":"other","channel_id":"c9"}]""".toByteArray())
+                method == "POST" -> HttpResponse(409, """{"detail":"belongs to a sync channel"}""".toByteArray())
+                else -> HttpResponse(204, ByteArray(0))
+            }
+        })
+        romm.deleteSavesOf(5)
+        assertEquals(listOf("DELETE /api/channels/c1"), calls.filter { it.startsWith("DELETE") })
+    }
+}

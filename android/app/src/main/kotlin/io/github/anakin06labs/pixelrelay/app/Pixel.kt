@@ -497,7 +497,8 @@ private val DISK = listOf(
 fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
     var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(mood) { while (true) { kotlinx.coroutines.delay(if (mood == Mood.WORKING) 160 else 320); tick++ } }
-    Canvas(modifier.size(size)) {
+    // It is taller than it is wide, and takes the room it is drawn in: nothing of it hangs outside.
+    Canvas(modifier.size(width = size, height = size * 14 / 12)) {
         // 12 cells wide, 14 tall: two rows of sky for a mark, ten of disk, two of feet.
         val cell = this.size.width / 12f
         fun dot(x: Int, y: Int, color: Color) = drawRect(color, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))

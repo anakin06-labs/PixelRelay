@@ -68,7 +68,7 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.PAUSED -> Triple(PxIcon.Pause, Px.Dim, "Paused")
     GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "Empty")
     GameState.NO_GAME -> Triple(PxIcon.Warn, Px.AccentSoft, "Local")
-    GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Copy")
+    GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Extra")
     GameState.FAILED -> Triple(PxIcon.Alert, Px.Bad, "Retry")
 }
 
@@ -213,6 +213,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                         val off = status.state == GameState.LEFT_OFF
                         // A save that wants a decision gets its choices directly under the game.
                         if (status.needsUser) item { AttentionCard(engine, status, snapshot.running) }
+                        // A second save file for a game that already has one synced: said plainly, since it is not backed up.
+                        if (status.state == GameState.OTHER_COPY) item { Text("One save per game is synced. This extra one stays on this device, untouched.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         if (status.state == GameState.GONE && !onCard && !snapshot.localOnly) item {
                             var confirm by remember(status.key) { mutableStateOf(false) }
                             LaunchedEffect(confirm) { if (confirm) { delay(5_000); confirm = false } }
@@ -231,7 +233,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 when {
                                     off -> "Sync is off for this save"
                                     onCard -> "To restore one, RomM builds your memory card again"
-                                    snapshot.localOnly -> "Keeps the last 5 versions on this device"
+                                    snapshot.localOnly || status.state == GameState.NO_GAME -> "Keeps the last 5 versions on this device"
                                     else -> "Keeps the last 5 versions on this device and on RomM"
                                 } + if (rows != null && !snapshot.localOnly && !serverRead) ". RomM could not be read just now" else "",
                                 style = MaterialTheme.typography.bodySmall, color = Px.Dim,
@@ -375,7 +377,11 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
         PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not here", null) {
             when {
                 game == null || here -> Unit
-                moving != null -> Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The same worker as everywhere else something is being moved.
+                    Mascot(Mood.WORKING, 24.dp)
+                    Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                }
                 there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Get", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
             }
         }
@@ -386,7 +392,11 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
         ) {
             when {
                 game == null || there || !here -> Unit
-                moving != null -> Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The same worker as everywhere else something is being moved.
+                    Mascot(Mood.WORKING, 24.dp)
+                    Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                }
                 !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
                 !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
                 game.local!!.singleFile -> PixelButton("Add", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
@@ -445,8 +455,8 @@ private fun versionRows(
     // Only the server's record of who sent a version settles it; this device's own list cannot tell a save
     // it made from one it fetched.
     fun madeHere(content: String, server: Boolean?): Boolean {
-        engine.store.text("from:$content")?.let { return it == "1" }
-        if (server != null) engine.store.setText("from:$content", if (server) "1" else "0")
+        engine.store.text("from:${status.key}:$content")?.let { return it == "1" }
+        if (server != null) engine.store.setText("from:${status.key}:$content", if (server) "1" else "0")
         return server ?: true
     }
     val synced = status.state in SYNCED
@@ -483,7 +493,7 @@ private fun versionRows(
 /** Where a version is kept, as a word in a box: bright when it is there, faint when it is not. */
 @Composable
 private fun KeptTag(word: String, there: Boolean, tick: Boolean = false) {
-    val color = if (there) Px.Ink else Px.PanelHi
+    val color = if (there) Px.Ink else androidx.compose.ui.graphics.Color(0xFF5E5E5E)
     Row(
         Modifier.pixelPanel(androidx.compose.ui.graphics.Color.Transparent, border = color, shadow = false, borderWidth = 2.dp).padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,

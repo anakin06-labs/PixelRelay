@@ -23,6 +23,22 @@ All notable changes to this project are documented here. The format follows
 - Setup can be finished with a RetroArch that has not saved a game yet; its
   saves folder is found when it appears. With no emulator installed, setup says
   so instead of showing a bare "0".
+- A game file tied to the wrong game on RomM can be corrected by hand. From
+  the game's page, a picker shows RomM's games for that system, the likeliest
+  first, with a search. The file can be tied to a game, said to be none of
+  them, or handed back to the app. Nothing on RomM changes.
+- The home screen has a search box that finds a game in any emulator.
+- The mascot does more: it leads each step of setup, carries a parcel while
+  games move, cheers once when a sync has moved something, asks beside a save
+  that needs a decision, and works beside an emulator's Sync switch while a
+  pass runs. Two new poses, carrying and cheering.
+- The search boxes and the RomM address box no longer hand typing to a
+  full-screen keyboard, which hid the page and did not keep up with deleting.
+- A saves folder taken while empty is given up for one that holds saves, when
+  saves turn up somewhere else.
+- A restore is refused with "Close the game first" while RetroArch still has
+  the game open, when that can be told.
+
 - ARMSX2's second memory card is synced. The cards in its slots are read from
   the emulator's own settings; a game is followed on the card its saves are on,
   a save arriving for a game on neither card goes to the first, and a save is
@@ -33,9 +49,12 @@ All notable changes to this project are documented here. The format follows
   a system is recognised whatever the server calls its folder.
 - A games folder is found on every storage, not only the fullest one, and
   storage is taken from Android's own list of what is mounted.
-- A multi-disc game with a playlist (`.m3u`) is one game, and a save named
-  after one of its discs belongs to it. A server that lists the discs one by
-  one is followed instead.
+- The discs of a multi-disc game are one game: one tile, and one page listing
+  each disc with where it is. One Add sends every disc RomM is missing, and a
+  save made from any disc sits under the game. Discs are told by their names.
+  A playlist (`.m3u`) is used as the game only where RomM holds it as one game.
+- A save whose game is not on RomM has its versions kept on the device, as a
+  synced save does. Before, a connected device kept none for it.
 - A system RetroArch cannot run is no longer shown under RetroArch.
 - Each emulator's page lists games, not saves. One row chooses which games are
   shown: the ones played, all of them, or the ones not on RomM. A search box
@@ -55,6 +74,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The unlock, RomM and first-sync screens say less, and every button on them
+  is one word.
 - The home screen's header is its own band, with a larger app name. Its
   headings read "Recently played" and "Emulators".
 - A second save file for a game is labelled as an extra one that stays on the

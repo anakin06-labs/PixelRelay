@@ -146,10 +146,14 @@ class SyncRunner(
 
         for (save in scan.saves) {
             when (val match = matches.getValue(save)) {
-                is MatchResult.Ambiguous ->
+                is MatchResult.Ambiguous -> {
+                    keepHere(save)
                     statuses += GameStatus(save.relativePath, save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
-                is MatchResult.Unmatched ->
+                }
+                is MatchResult.Unmatched -> {
+                    keepHere(save)
                     statuses += GameStatus(save.relativePath, save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
+                }
                 is MatchResult.Matched -> {
                     val rom = match.rom
                     val followed = followedCopy(rom, copies.getValue(rom.id))
@@ -191,6 +195,17 @@ class SyncRunner(
             }
         }
         return statuses
+    }
+
+    /**
+     * A save with no game on the server has nowhere to be sent, but it is still looked after: each
+     * version of it is kept on this device, under its path. When its game turns up on the server the
+     * history is carried over to the game, see [BackupLedger.adopt].
+     */
+    private fun keepHere(save: LocalSave) {
+        if (planning) return
+        runCatching { ledger.capture(save.relativePath, save.file, save.relativePath, save.stem) }
+            .onFailure { log("${save.stem}: could not be kept on this device (${it.message ?: it.javaClass.simpleName})") }
     }
 
     // ---- one game, save present on the device ----

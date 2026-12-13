@@ -107,7 +107,7 @@ private val THEIR_SIDE = Regex("from (.+?)(?:, sent (\\d{4}-\\d{2}-\\d{2} \\d{2}
 
 /** The other device's name and when its save was sent, read from a conflict's detail. */
 private fun theirSide(detail: String): Pair<String, String?> {
-    val match = THEIR_SIDE.find(detail) ?: return "Server" to null
+    val match = THEIR_SIDE.find(detail) ?: return "RomM" to null
     val sent = match.groupValues[2].takeIf { it.isNotBlank() }?.let {
         runCatching {
             java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
@@ -153,7 +153,8 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean) {
     fun pick(choice: Choice) { scope.background { engine.choose(status, choice) } }
     PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(PxIcon.Alert, 20.dp, Px.Accent)
+            // The mascot asks: this is the one place it is orange about something.
+            Mascot(Mood.ALERT, 30.dp)
             Text(shortTitle(status.title), style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
             Text(kind(status).uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Accent)
         }
@@ -240,9 +241,12 @@ fun FirstSyncCard(engine: Engine) {
         when {
             error != null -> {
                 Text(error!!, style = MaterialTheme.typography.bodyMedium, color = Px.Bad)
-                PixelButton("Try again", { attempt++ }, primary = false)
+                PixelButton("Retry", { attempt++ }, primary = false)
             }
-            items == null || starting -> Text(if (starting) "Starting…" else "Comparing this device with your server…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+            items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mascot(Mood.WORKING, 34.dp)
+                Text(if (starting) "Starting…" else "Comparing with RomM…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+            }
             else -> {
                 val send = items.filter { it.state == GameState.SENT }
                 val fetch = items.filter { it.state == GameState.RECEIVED }
@@ -251,11 +255,11 @@ fun FirstSyncCard(engine: Engine) {
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     PlanCount(PxIcon.Upload, send.size, "to send")
                     PlanCount(PxIcon.Server, fetch.size, "to fetch")
-                    PlanCount(PxIcon.Check, same, "already match")
+                    PlanCount(PxIcon.Check, same, "match")
                     if (clash.isNotEmpty()) PlanCount(PxIcon.Alert, clash.size, "differ")
                 }
                 if (fetch.isNotEmpty()) {
-                    Text("COMING TO THIS DEVICE. SKIP ANY YOU DO NOT WANT", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("ARRIVING HERE", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     for (item in fetch.take(8)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(item.title, style = MaterialTheme.typography.bodyMedium, color = Px.Ink, modifier = Modifier.weight(1f))
@@ -268,9 +272,9 @@ fun FirstSyncCard(engine: Engine) {
                     if (fetch.size > 8) Text("and ${fetch.size - 8} more", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
                 if (clash.isNotEmpty()) {
-                    Text("${clash.size} differ. They wait for you; nothing is overwritten.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("${clash.size} differ. They wait for you.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
-                PixelButton(if (starting) "Starting…" else "Start sync", { starting = true; scope.background { engine.startFirstSync() } }, enabled = !starting, icon = PxIcon.Check)
+                PixelButton("Start", { starting = true; scope.background { engine.startFirstSync() } }, enabled = !starting, icon = PxIcon.Check)
             }
         }
     }

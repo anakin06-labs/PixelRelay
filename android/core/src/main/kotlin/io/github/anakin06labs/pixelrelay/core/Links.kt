@@ -85,7 +85,8 @@ class LinkLedger(private val file: File) {
     /** Drops links whose file is no longer among [present], or whose game the server no longer has. */
     @Synchronized
     fun prune(present: Set<String>, serverIds: Set<Long>?) {
-        val gone = state.roms.filter { (path, link) -> path !in present || (serverIds != null && link.romId !in serverIds) }.keys
+        // "None of them", said by hand, is not a link to a game that could have gone.
+        val gone = state.roms.filter { (path, link) -> path !in present || (serverIds != null && link.romId != NONE && link.romId !in serverIds) }.keys
         if (gone.isNotEmpty()) { gone.forEach(state.roms::remove); dirty = true }
     }
 
@@ -101,6 +102,11 @@ class LinkLedger(private val file: File) {
     @Synchronized
     fun unlinkSave(saveKey: String) {
         if (state.saves.remove(saveKey) != null) dirty = true
+    }
+
+    companion object {
+        /** In place of a game's id: the user said this file is none of the server's games. */
+        const val NONE = 0L
     }
 
     /** Writes the links to disk if anything changed, so that a crash leaves the old file or the new, never half. */

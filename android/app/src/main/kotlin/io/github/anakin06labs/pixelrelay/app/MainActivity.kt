@@ -101,6 +101,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String) {
                 "emulators" -> EmulatorsScreen(engine) { up() }
                 "settings" -> SettingsScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                 "history" -> HistoryScreen(engine) { up() }
+                "match" -> MatchScreen(engine, screen.substringAfter('|')) { up() }
                 "pairing" -> PairingScreen(engine) { up() }
                 "server" -> ServerScreen(engine) { up() }
                 else -> HomeScreen(engine) { go(it) }

@@ -186,7 +186,7 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
                     Text("SERVER MOVED?", style = MaterialTheme.typography.titleMedium, color = Px.Accent)
                     Text("RomM answers at a new address:", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     Text(moved, style = TechText, color = Px.Ink)
-                    PixelButton("Yes, use it", { kotlin.concurrent.thread { engine.followServer(); engine.sync() }; back() }, icon = PxIcon.Check)
+                    PixelButton("Use", { kotlin.concurrent.thread { engine.followServer(); engine.sync() }; back() }, icon = PxIcon.Check)
                 }
             }
             if (!snapshot.localOnly && !engine.canUpload) {
@@ -194,19 +194,19 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
                 var approved by remember { mutableStateOf(false) }
                 if (!approved) PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
                     Text("ALLOW UPLOADS", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                    Text("Sending games to RomM needs one more approval there. Your RomM account must be allowed to add games.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("Sending games needs one more approval in RomM, from an account allowed to add games.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     if (approving) ConnectPanel(engine, fixedUrl = engine.store.serverUrl) { approving = false; approved = engine.canUpload; if (!approved) engine.activity.add("RomM approved this device but did not allow uploads. The account needs permission to add games.") }
-                    else PixelButton("Approve again", { approving = true }, icon = PxIcon.Key)
+                    else PixelButton("Approve", { approving = true }, icon = PxIcon.Key)
                 }
             }
             if (!snapshot.localOnly) {
                 PixelCard(Modifier.fillMaxWidth()) {
                     PixelTag("Connected", Px.Ink, PxIcon.Check)
                     Text(engine.store.serverUrl.orEmpty(), style = TechText, color = Px.Ink)
-                    PixelButton(if (confirm) "Tap again to disconnect" else "Disconnect", {
+                    PixelButton(if (confirm) "Sure?" else "Disconnect", {
                         if (confirm) { kotlin.concurrent.thread { engine.disconnect() }; confirm = false } else confirm = true
                     }, primary = false)
-                    Text("Nothing on the server or in your saves changes. Saves stay protected here.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("Nothing on RomM or in your saves changes.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
             } else {
                 ConnectPanel(engine, connected = back)
@@ -257,19 +257,19 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
         if (!granted) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
     }
 
-    Page("PS2 saves", back) {
+    Page("Unlock", back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
-                Text("PS2 saves sit in a folder Android hides. A one-time unlock through this device's Wireless debugging opens it. No cable, no computer.", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
-                PixelButton(if (details) "Hide details" else "What does this allow?", { details = !details }, primary = false)
+                Text("PS2 saves sit in a folder Android hides. One unlock, done on this device, opens it.", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                PixelButton(if (details) "Hide" else "Details", { details = !details }, primary = false)
                 if (details) {
                     for (line in listOf(
-                        "PixelRelay gets the reach a computer has over USB debugging. It uses it only for emulator save folders.",
-                        "After a restart it needs Wi-Fi for a few seconds, then works without it.",
-                        "Android's \"USB debugging\" setting stays on, and a debugging port stays open on this device until it restarts.",
-                        "Android normally forgets a debugging approval after a week unused. That limit is switched off while this is unlocked.",
-                        "\"Lock again\" undoes all of it.",
-                        "An unknown device gets Android's \"Allow USB debugging?\" prompt, never access. Tap Cancel on any you did not expect.",
+                        "PixelRelay gets the reach a computer has over USB debugging, and uses it only for emulator save folders.",
+                        "USB debugging stays on, and a debugging port stays open until this device restarts.",
+                        "Android's one-week limit on debugging approvals is off while unlocked.",
+                        "After a restart it needs Wi-Fi once, for a few seconds.",
+                        "If Android asks \"Allow USB debugging?\" when you did not expect it, tap Cancel.",
+                        "Lock undoes all of it.",
                     )) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("-", color = Px.Accent, style = MaterialTheme.typography.bodySmall)
@@ -284,33 +284,33 @@ fun PairingScreen(engine: Engine, back: () -> Unit) {
                         PixelIcon(PxIcon.Check, 22.dp, Px.Ink)
                         Text("UNLOCKED", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                     }
-                    if (!usb) Text("USB debugging is off, so memory cards sync only while on Wi-Fi.", style = MaterialTheme.typography.bodySmall, color = Px.Accent)
+                    if (!usb) Text("USB debugging is off: cards sync only on Wi-Fi.", style = MaterialTheme.typography.bodySmall, color = Px.Accent)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PixelButton("Sync now", { scope.background { engine.sync() } }, icon = PxIcon.Upload)
-                        PixelButton(if (confirmForget) "Tap again to lock" else "Lock again", {
+                        PixelButton("Sync", { scope.background { engine.sync() } }, primary = false, icon = PxIcon.Sync)
+                        PixelButton(if (confirmForget) "Sure?" else "Lock", {
                             if (confirmForget) { confirmForget = false; kotlin.concurrent.thread { engine.activity.add(if (ProtectedAccess.forget(context)) "PS2 saves locked again." else "Could not lock PS2 saves: connect to Wi-Fi and try again."); tick++ } } else confirmForget = true
                         }, primary = false)
                     }
                 }
             } else {
                 val waiting = stage == PairingService.Stage.WaitingForDialog || stage == PairingService.Stage.CodeNeeded || stage == PairingService.Stage.Working
-                StepLine("1", "Turn on Developer options", developer, "Settings > About > tap \"Build number\" 7 times", "Open") {
+                StepLine("1", "Developer options", developer, "Settings > About > tap \"Build number\" 7 times", "Open") {
                     runCatching { context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
                 }
-                StepLine("2", "Turn on Wireless debugging", wireless, "In Developer options. Needs Wi-Fi", "Open", openDeveloper)
-                StepLine("3", "Allow notifications", notify, "The code is typed into a PixelRelay notification", "Allow") { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                StepLine("2", "Wireless debugging", wireless, "In Developer options. Needs Wi-Fi", "Open", openDeveloper)
+                StepLine("3", "Notifications", notify, "The code is typed into one", "Allow") { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
                 StepLine(
-                    "4", "Pair with the code", false,
+                    "4", "Pair", false,
                     when (val now = stage) {
-                        PairingService.Stage.WaitingForDialog -> "In Wireless debugging tap \"Pair device with pairing code\" and leave it open"
-                        PairingService.Stage.CodeNeeded -> "Pull down notifications, tap \"Enter code\" on PixelRelay, type the 6 digits"
+                        PairingService.Stage.WaitingForDialog -> "In Wireless debugging, tap \"Pair device with pairing code\""
+                        PairingService.Stage.CodeNeeded -> "Pull down notifications and type the 6 digits into PixelRelay's"
                         PairingService.Stage.Working -> "Pairing…"
                         is PairingService.Stage.Failed -> now.reason
-                        else -> if (developer && wireless && notify) "Tap Start, then open the pairing code in Wireless debugging" else "Finish steps 1 to 3 first"
+                        else -> if (developer && wireless && notify) "Tap Start, then open the pairing code" else "Finish steps 1 to 3 first"
                     },
                     if (waiting) "Cancel" else if (developer && wireless && notify) "Start" else null,
                 ) { if (waiting) PairingService.cancel(context) else if (developer && wireless && notify) PairingService.start(context) }
-                if (waiting) PixelButton("Open Developer options", openDeveloper, icon = PxIcon.Right, iconAfter = true)
+                if (waiting) PixelButton("Open", openDeveloper, icon = PxIcon.Right, iconAfter = true)
             }
         }
     }

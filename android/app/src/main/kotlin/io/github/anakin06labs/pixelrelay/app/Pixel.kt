@@ -54,6 +54,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
@@ -283,30 +284,18 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
         }
         return
     }
-    val requester = remember { FocusRequester() }
+    // Typing happens in Android's own box; it closes when Done is pressed or the box is left.
     var had by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
-    OutlinedTextField(
-        value, onChange,
-        placeholder = { Text(hint, style = TechText, color = Px.Dim) },
-        singleLine = true, shape = RectangleShape, textStyle = TechText,
-        keyboardOptions = KeyboardOptions(keyboardType = if (address) KeyboardType.Uri else KeyboardType.Text, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); editing = false; onDone() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Px.Ink, unfocusedBorderColor = Px.Edge, cursorColor = Px.Accent,
-            focusedContainerColor = Px.Panel, unfocusedContainerColor = Px.Panel, focusedTextColor = Px.Ink, unfocusedTextColor = Px.Ink,
-        ),
-        modifier = modifier.focusRequester(requester)
-            .onFocusChanged { if (it.isFocused) had = true else if (had) editing = false }
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionDown -> focus.moveFocus(FocusDirection.Down)
-                    Key.DirectionUp -> focus.moveFocus(FocusDirection.Up)
-                    else -> false
-                }
-            },
-    )
+    Row(
+        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Ink, shadow = false, borderWidth = 5.dp)
+            .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NativeTextBox(
+            value, onChange, hint, Modifier.weight(1f), address = address, focusNow = true,
+            onFocus = { has -> if (has) had = true else if (had) editing = false },
+        ) { focus.clearFocus(); editing = false; onDone() }
+    }
 }
 
 /** An on/off switch in the same blocky style. Works with a gamepad: it takes focus and toggles on press. */
@@ -472,7 +461,15 @@ fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) {
 
 
 /** What the app's little disk is up to. */
-enum class Mood { HAPPY, WORKING, ALERT, ASLEEP }
+enum class Mood {
+    HAPPY, WORKING, ALERT, ASLEEP,
+
+    /** Trotting with a parcel overhead: a game or a save is being moved. */
+    CARRY,
+
+    /** A short cheer: something the user asked for has just been done. */
+    DONE,
+}
 
 private val DISK = listOf(
     "XXXXXXXXX.",
@@ -496,13 +493,14 @@ private val DISK = listOf(
 @Composable
 fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
     var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    LaunchedEffect(mood) { while (true) { kotlinx.coroutines.delay(if (mood == Mood.WORKING) 160 else 320); tick++ } }
+    val moving = mood == Mood.WORKING || mood == Mood.CARRY
+    LaunchedEffect(mood) { while (true) { kotlinx.coroutines.delay(if (moving) 160 else if (mood == Mood.DONE) 200 else 320); tick++ } }
     // It is taller than it is wide, and takes the room it is drawn in: nothing of it hangs outside.
     Canvas(modifier.size(width = size, height = size * 14 / 12)) {
         // 12 cells wide, 14 tall: two rows of sky for a mark, ten of disk, two of feet.
         val cell = this.size.width / 12f
         fun dot(x: Int, y: Int, color: Color) = drawRect(color, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
-        val hop = when (mood) { Mood.WORKING -> tick % 2; Mood.ALERT -> if (tick % 4 < 2) 0 else 1; else -> 0 }
+        val hop = when (mood) { Mood.WORKING, Mood.CARRY -> tick % 2; Mood.ALERT -> if (tick % 4 < 2) 0 else 1; Mood.DONE -> if (tick % 4 < 2) 1 else 0; else -> 0 }
         val top = 2 + hop
         DISK.forEachIndexed { y, row ->
             row.forEachIndexed { x, c ->
@@ -519,19 +517,23 @@ fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
             else -> { dot(4, top + 6, dark); dot(8, top + 6, dark) }
         }
         when (mood) {
-            Mood.HAPPY -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(4, top + 7, dark); dot(8, top + 7, dark) }
-            Mood.WORKING -> { dot(6, top + 8, dark); dot(7, top + 8, dark) }
+            Mood.HAPPY, Mood.DONE -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(4, top + 7, dark); dot(8, top + 7, dark) }
+            Mood.WORKING, Mood.CARRY -> { dot(6, top + 8, dark); dot(7, top + 8, dark) }
             Mood.ALERT -> { dot(5, top + 8, dark); dot(6, top + 8, dark); dot(7, top + 8, dark); dot(5, top + 7, dark); dot(7, top + 7, dark) }
             Mood.ASLEEP -> dot(6, top + 8, dark)
         }
         // Feet: still, or stepping.
-        val feet = if (mood == Mood.WORKING && tick % 2 == 0) listOf(2, 3, 8, 9) else if (mood == Mood.WORKING) listOf(4, 5, 6, 7) else listOf(3, 4, 7, 8)
-        if (hop == 0 || mood == Mood.WORKING) for (x in feet) dot(x, 12 + if (mood == Mood.WORKING) 0 else 0, Px.Dim)
+        val feet = if (moving && tick % 2 == 0) listOf(2, 3, 8, 9) else if (moving) listOf(4, 5, 6, 7) else if (mood == Mood.DONE && hop == 0) listOf(2, 3, 8, 9) else listOf(3, 4, 7, 8)
+        if (hop == 0 || moving) for (x in feet) dot(x, 12, Px.Dim)
         // The sky: an orange "!" that flashes, a drifting "z", or arrows passing by.
         when (mood) {
             Mood.ALERT -> if (tick % 4 < 3) { dot(11, 0, Px.Accent); dot(11, 1, Px.Accent); dot(11, 2, Px.Accent); dot(11, 4, Px.Accent) }
             Mood.ASLEEP -> { val drift = (tick / 2) % 3; dot(9 + drift, 1 - minOf(drift, 1), Px.Dim); dot(10 + drift.coerceAtMost(1), 0, Px.Dim) }
             Mood.WORKING -> { val x = 11 - tick % 4; dot(x, 0, Px.Ink); dot(x.coerceAtMost(10) + 1, 0, Px.Ink); dot(x, 1, Px.Dim) }
+            // A parcel held overhead, riding each step.
+            Mood.CARRY -> { for (x in 4..7) { dot(x, hop, Px.Ink); dot(x, hop + 1, Px.Ink) }; dot(5, hop, Px.Dim); dot(6, hop + 1, Px.Dim) }
+            // Sparkles either side, taking turns.
+            Mood.DONE -> if (tick % 2 == 0) { dot(0, 4, Px.Ink); dot(11, 1, Px.Ink); dot(3, 0, Px.Ink) } else { dot(0, 1, Px.Ink); dot(11, 5, Px.Ink); dot(8, 0, Px.Ink) }
             Mood.HAPPY -> Unit
         }
     }
@@ -549,3 +551,59 @@ class Sticky(private val key: String, private val default: String) {
 }
 
 fun sticky(key: String, default: String) = Sticky(key, default)
+
+
+/**
+ * Android's own text box, told never to hand the typing over to a full-screen keyboard. A handheld is
+ * held sideways, where the keyboard would otherwise cover the page with its own copy of the text: the
+ * page could not be seen while typing, and that copy did not keep up with deleting.
+ */
+@Composable
+fun NativeTextBox(
+    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
+    address: Boolean = false, search: Boolean = false, focusNow: Boolean = false,
+    onFocus: (Boolean) -> Unit = {}, holder: (android.widget.EditText) -> Unit = {}, onAction: () -> Unit = {},
+) {
+    val change = androidx.compose.runtime.rememberUpdatedState(onChange)
+    val action = androidx.compose.runtime.rememberUpdatedState(onAction)
+    val focus = androidx.compose.runtime.rememberUpdatedState(onFocus)
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { context ->
+            val keyboard = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            android.widget.EditText(context).apply {
+                background = null
+                setPadding(0, 0, 0, 0)
+                setSingleLine()
+                this.hint = hint
+                setHintTextColor(Px.Dim.toArgb())
+                setTextColor(Px.Ink.toArgb())
+                typeface = android.graphics.Typeface.MONOSPACE
+                textSize = 13f
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    (if (address) android.text.InputType.TYPE_TEXT_VARIATION_URI else android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+                imeOptions = (if (search) android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH else android.view.inputmethod.EditorInfo.IME_ACTION_DONE) or
+                    android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
+                setText(value)
+                setSelection(value.length)
+                addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {}
+                    override fun afterTextChanged(text: android.text.Editable?) { change.value(text?.toString().orEmpty()) }
+                })
+                // The keyboard's own Search or Done key puts the keyboard away, then says so.
+                setOnEditorActionListener { view, _, _ ->
+                    view.clearFocus()
+                    keyboard.hideSoftInputFromWindow(view.windowToken, 0)
+                    action.value()
+                    true
+                }
+                setOnFocusChangeListener { _, has -> focus.value(has) }
+                holder(this)
+                if (focusNow) post { requestFocus(); keyboard.showSoftInput(this, 0) }
+            }
+        },
+        // Only when the text was changed from outside: cleared by a button, or by leaving the page.
+        update = { view -> if (view.text.toString() != value) { view.setText(value); view.setSelection(value.length) } },
+        modifier = modifier,
+    )
+}

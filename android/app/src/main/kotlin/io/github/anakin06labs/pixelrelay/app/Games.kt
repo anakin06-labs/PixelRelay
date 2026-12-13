@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
+import io.github.anakin06labs.pixelrelay.core.Discs
 import io.github.anakin06labs.pixelrelay.core.Systems
 
 /** How a state is drawn: its icon, its colour, and one or two words. */
@@ -92,7 +93,12 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     // A game can have more than one save: the same game saved in two cores, for one. They are all listed here.
     val saves = remember(all, key) {
         if (entry == null) emptyList()
-        else all.filter { it.status != null && it.status.state != GameState.EMPTY && it.system == entry.system && plain(it.title) == plain(entry.title) }
+        else all.filter { it.status != null && it.status.state != GameState.EMPTY && it.system == entry.system && plain(Discs.gameTitle(it.title)) == plain(Discs.gameTitle(entry.title)) }
+    }
+    // The files of the game: one, or one per disc for a game on several discs.
+    val discs = remember(all, key) {
+        if (entry == null) emptyList()
+        else all.filter { it.system == entry.system && plain(Discs.gameTitle(it.title)) == plain(Discs.gameTitle(entry.title)) }.mapNotNull { it.game }.distinctBy { it.key }.sortedBy { it.title.lowercase() }
     }
     var which by remember(key) { mutableStateOf(0) }
     val status: GameStatus? = saves.getOrNull(which)?.status
@@ -100,7 +106,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(shortTitle(entry?.title ?: "").uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(shortTitle((entry?.title ?: "").let { if (discs.size > 1) Discs.gameTitle(it) else it }).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (entry == null) return@Column
         val game = entry.game ?: saves.firstNotNullOfOrNull { it.game }
@@ -164,8 +170,11 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 )
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Heading("ROM")
-                                RomRow(engine, game, library, open)
+                                if (discs.size > 1) DiscRows(engine, discs, library, open)
+                                else {
+                                    Heading("ROM")
+                                    RomRow(engine, game, library, open)
+                                }
                                 Heading("Saves", saves.size.toString())
                                 if (saves.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     // One button per save, numbered. Never named for the folder it sits in: that is an
@@ -192,17 +201,21 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                         when {
                                             snapshot.localOnly || status.needsUser -> Unit
                                             // A local save waits on its ROM. With no ROM here to send, it can be hidden: it is left exactly as it is.
-                                            status.state == GameState.NO_GAME -> if (game?.here != true) {
-                                                var hidden by remember(status.key) { mutableStateOf(status.key in engine.store.hidden) }
-                                                PixelButton(if (hidden) "Show" else "Hide", {
-                                                    engine.store.hidden = if (hidden) engine.store.hidden - status.key else engine.store.hidden + status.key
-                                                    hidden = !hidden
-                                                }, primary = false)
+                                            status.state == GameState.NO_GAME -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (game?.here != true) {
+                                                    var hidden by remember(status.key) { mutableStateOf(status.key in engine.store.hidden) }
+                                                    PixelButton(if (hidden) "Show" else "Hide", {
+                                                        engine.store.hidden = if (hidden) engine.store.hidden - status.key else engine.store.hidden + status.key
+                                                        hidden = !hidden
+                                                    }, primary = false)
+                                                }
                                             }
-                                            else -> PixelSwitch(syncing, { on ->
+                                            else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                              PixelSwitch(syncing, { on ->
                                                 // One press at a time: a second press while the first is still being carried out is ignored.
                                                 if (syncing == !off) { syncing = on; scope.background { engine.choose(status, if (on) Choice.RESUME else Choice.OFF) } }
                                             }, onLabel = "SYNC", offLabel = "OFF")
+                                            }
                                         }
                                     }
                                 }
@@ -293,8 +306,9 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                 scope.background {
                                                     val began = System.currentTimeMillis()
                                                     val local = row.localHash
-                                                    var why: String? = null
-                                                    when {
+                                                    // A game still open would write its own save back over the restored one.
+                                                    var why: String? = engine.restoreBlocked(status)
+                                                    if (why == null) when {
                                                         // A copy on this device is used when there is one: it needs no server.
                                                         local != null && !onCard && snapshot.localOnly -> engine.decideAlone { runner, root -> runner.restoreVersion(status.key, local, root) }
                                                         local != null && !onCard -> engine.decide { runner, root -> runner.restoreVersion(status.key, local, root) }
@@ -374,33 +388,74 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
     val there = game?.onServer == true
     val moving = game?.let { library.transfer(it.key) }?.takeIf { !it.done && it.error == null }
     Column {
-        PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not here", null) {
+        PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Missing", null) {
             when {
                 game == null || here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
-                    Mascot(Mood.WORKING, 24.dp)
+                    Mascot(Mood.CARRY, 24.dp)
                     Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 }
                 there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Get", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
             }
         }
         PlaceLine(
-            "RomM server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not there",
+            "RomM", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Missing",
             // How this file and that entry were tied together.
             if (here && there) when (game?.how) { "contents" -> "Matched by contents"; "hand" -> "Matched by hand"; "loose" -> "Matched by similar name"; else -> "Matched by name" } else null,
         ) {
             when {
+                // Tied to a game on RomM: the user can say it is a different one.
+                game != null && there && here -> PixelButton("Change", { open("match|" + game.key) }, primary = false)
                 game == null || there || !here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
-                    Mascot(Mood.WORKING, 24.dp)
+                    Mascot(Mood.CARRY, 24.dp)
                     Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 }
                 !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
                 !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
-                game.local!!.singleFile -> PixelButton("Add", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Not found on RomM by the app; the user can point at the game it is, or send it as a new one.
+                    PixelButton("Pick", { open("match|" + game.key) }, primary = false)
+                    if (game.local!!.singleFile) PixelButton("Add", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
+                }
             }
+        }
+    }
+}
+
+/**
+ * A game on several discs: one line per disc, saying where that disc is, and one button for the lot.
+ * Add sends every disc RomM is missing; Get fetches every disc this device is missing.
+ */
+@Composable
+private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
+    val toSend = discs.filter { it.here && !it.onServer && it.local!!.singleFile }
+    val toGet = discs.filter { !it.here && it.onServer && it.rom!!.singleFile && it.rom!!.fileName.isNotEmpty() }
+    val moving = discs.firstNotNullOfOrNull { disc -> library.transfer(disc.key)?.takeIf { !it.done && it.error == null } }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Heading("ROM", "${discs.size} discs", Modifier.weight(1f))
+        when {
+            moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mascot(Mood.CARRY, 24.dp)
+                Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+            }
+            toSend.isNotEmpty() && !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
+            toSend.isNotEmpty() && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
+            toSend.isNotEmpty() -> PixelButton("Add", { engine.library.upload(toSend) }, icon = PxIcon.Upload)
+            toGet.isNotEmpty() && engine.library.romsRoots.isNotEmpty() -> PixelButton("Get", { engine.library.download(toGet) }, primary = false, icon = PxIcon.Download)
+        }
+    }
+    for (disc in discs) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Badge(if (disc.here && disc.onServer) PxIcon.Check else PxIcon.Warn, if (disc.here && disc.onServer) Tone.FINE else Tone.SOFT, 22.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text((Discs.label(disc.title) ?: "File").uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                Text(disc.local?.fileName ?: disc.rom?.fileName?.ifEmpty { null } ?: disc.title, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            KeptTag("Local", disc.here, tick = true)
+            KeptTag("RomM", disc.onServer, tick = true)
         }
     }
 }
@@ -442,6 +497,8 @@ private fun versionRows(
     // A memory-card game's history on this device is not in a form that can be compared or put back; RomM's is.
     // The save in use here: one waiting on a decision or waiting to be sent, else the last one synced.
     val inUse = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending ?: record?.uploadedHash
+        // A save that is only kept here, never sent: the newest version seen is the one in use.
+        ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME }
     // Copied first: a sync pass may be changing the list at this moment.
     val kept = runCatching { record?.versions.orEmpty().toList() }.getOrDefault(emptyList())
     val locals = if (onCard) emptyList() else kept.map { version ->

@@ -223,7 +223,24 @@ class LibraryTest {
         // A server holding the discs one by one is followed: the discs are listed, each tied to its own.
         val split = LibraryBuilder.build(games, listOf(RemoteRom(1, "psx", "Long Game (Disc 1)", "Long Game (Disc 1).chd"), RemoteRom(2, "psx", "Long Game (Disc 2)", "Long Game (Disc 2).chd")))
         assertEquals(listOf(1L, 2L), split.filter { it.here && it.onServer }.mapNotNull { it.rom?.id }.sorted())
-        // A server without them leaves the playlist as the one game.
-        assertEquals(listOf("Long Game", "Short Game"), LibraryBuilder.build(games, emptyList()).map { it.title }.sorted())
+        // A server that holds the game as one game: the playlist is that game.
+        val whole = LibraryBuilder.build(games, listOf(RemoteRom(7, "psx", "Long Game", "Long Game", singleFile = false)))
+        assertEquals(listOf("Long Game", "Short Game"), whole.map { it.title }.sorted())
+        assertEquals(7L, whole.first { it.title == "Long Game" }.rom?.id)
+        // No server, or one without the game: the discs are listed, each a file that can be sent.
+        val apart = LibraryBuilder.build(games, emptyList())
+        assertEquals(listOf("Long Game (Disc 1)", "Long Game (Disc 2)", "Short Game"), apart.map { it.title }.sorted())
+        assertTrue(apart.all { it.local!!.singleFile })
+    }
+
+    @Test
+    fun `a disc's name gives the game it belongs to and which disc it is`() {
+        assertEquals("Final Fantasy IX (USA) (Rev 1)", Discs.gameTitle("Final Fantasy IX (USA) (Disc 1) (Rev 1)"))
+        assertEquals("Alone in the Dark - The New Nightmare (USA)", Discs.gameTitle("Alone in the Dark - The New Nightmare (USA) (Disc 2)"))
+        assertEquals("Riven", Discs.gameTitle("Riven [CD 3 of 5]"))
+        assertEquals("Disc 2", Discs.label("Alone in the Dark (USA) (Disc 2)"))
+        assertEquals("Disc B", Discs.label("Some Game (Disk b)"))
+        assertNull(Discs.label("Disc Golf (USA)"))
+        assertEquals("Disc Golf (USA)", Discs.gameTitle("Disc Golf (USA)"))
     }
 }

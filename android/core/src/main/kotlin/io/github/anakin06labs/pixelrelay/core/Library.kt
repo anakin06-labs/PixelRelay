@@ -57,6 +57,17 @@ object Systems {
     fun name(id: String): String = of(id)?.name ?: id.uppercase()
 }
 
+/** The discs of a multi-disc game, told by their names. */
+object Discs {
+    private val MARK = Regex("\\s*[(\\[](?:disc|disk|cd)\\s*(\\d+|[a-d])(?:\\s*of\\s*\\d+)?[)\\]]", RegexOption.IGNORE_CASE)
+
+    /** A disc's name without the part that says which disc it is: the name of the game the disc belongs to. */
+    fun gameTitle(title: String): String = MARK.replace(title, "").trim().ifEmpty { title }
+
+    /** "Disc 2" for a name that says so, null for a name that names no disc. */
+    fun label(title: String): String? = MARK.find(title)?.groupValues?.get(1)?.let { "Disc ${it.uppercase()}" }
+}
+
 /** A game file found on this device. */
 data class LocalGame(
     /** The system's id, as [Systems.canon] gives it. */
@@ -223,10 +234,11 @@ object LibraryBuilder {
         val result = mutableListOf<LibraryGame>()
         // A stray text or picture file in the server's folder is listed there as a game; it is not one.
         val remoteBySystem = remote.filterNot { RomFolders.notAGame(it.fileName) }.groupBy { Systems.canon(it.platform) }
-        // A server that lists a game's discs one by one is followed: the discs here are then shown one by one too.
+        // A playlist of discs is shown as one game only where the server holds it as one game. Anywhere else
+        // its discs are listed one by one, as the files they are: each can be sent, and each has its own save.
         val remoteNames = remoteBySystem.mapValues { (_, roms) -> roms.map { relax(it.nameNoExtension) }.toSet() }
         val localBySystem = local.flatMap { game ->
-            if (game.discs.isNotEmpty() && game.discs.any { relax(it.stem) in remoteNames[game.system].orEmpty() }) game.discs else listOf(game)
+            if (game.discs.isNotEmpty() && relax(game.stem) !in remoteNames[game.system].orEmpty()) game.discs else listOf(game)
         }.groupBy { it.system }
         for (system in (remoteBySystem.keys + localBySystem.keys)) {
             val left = remoteBySystem[system].orEmpty().toMutableList()
@@ -234,7 +246,10 @@ object LibraryBuilder {
             // Kept links first, so a file that was tied to a game stays tied to it whatever else has the same name.
             val fresh = mutableListOf<LocalGame>()
             for (game in localBySystem[system].orEmpty()) {
-                val rom = kept(game)?.let { id -> left.firstOrNull { it.id == id } }
+                val id = kept(game)
+                // "None of them", said by hand: the file stays untied, and no name is compared.
+                if (id == LinkLedger.NONE) { result += LibraryGame(system, game.stem, game, null, Linked.HAND); continue }
+                val rom = id?.let { left.firstOrNull { rom -> rom.id == it } }
                 if (rom != null) { left -= rom; result += LibraryGame(system, game.stem, game, rom, "kept") } else fresh += game
             }
             for (game in fresh) {

@@ -152,3 +152,17 @@ class TwoCardsTest {
         assertNull(CardSlots.value(ini, "MemoryCards", "Slot3_Filename"))
     }
 }
+
+/** The user's own word on which game a file belongs to. */
+class ByHandTest {
+    @Test
+    fun `a game file tied by hand stays tied, and one said to be none is left untied`() {
+        val local = listOf(LocalGame("gba", "Zelda.gba", "/r/gba/Zelda.gba", 10), LocalGame("gba", "Hack.gba", "/r/gba/Hack.gba", 11))
+        val remote = listOf(RemoteRom(1, "gba", "Zelda", "Zelda.gba"), RemoteRom(2, "gba", "Zelda DX", "Zelda DX.gba"), RemoteRom(3, "gba", "Hack", "Hack.gba"))
+        val built = LibraryBuilder.build(local, remote, kept = { if (it.stem == "Zelda") 2L else LinkLedger.NONE })
+        assertEquals(2L, built.first { it.local?.stem == "Zelda" }.rom?.id)
+        assertNull(built.first { it.local?.stem == "Hack" }.rom)
+        // The games nothing here is tied to are still listed as on the server only.
+        assertEquals(setOf(1L, 3L), built.filter { !it.here }.mapNotNull { it.rom?.id }.toSet())
+    }
+}

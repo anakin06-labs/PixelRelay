@@ -398,6 +398,14 @@ class Engine private constructor(private val context: Context) {
     fun sync(reason: String = "") = synchronized(lock) {
         // RetroArch was picked before it had made its saves folder: look again, now that it may have.
         if (store.savesFolder == null && store.chosen(RETROARCH) == true && hasAllFilesAccess()) Folders.detect()?.let { useSavesFolder(it.path); activity.add("Found RetroArch's saves in ${it.path}.") }
+        // A folder taken while it was empty was only a guess. While it still holds nothing and has never
+        // held anything, another place that does hold saves is the one RetroArch really uses.
+        store.savesFolder?.let { now ->
+            if (store.text("src:saves") != "picked" && hasAllFilesAccess() && !ledger.hasRecords() && SaveScanner.scan(File(now)).saves.isEmpty()) {
+                Folders.detect()?.takeIf { it.path != now && SaveScanner.scan(it).saves.isNotEmpty() }
+                    ?.let { useSavesFolder(it.path); activity.add("Found RetroArch's saves in ${it.path}.") }
+            }
+        }
         val root = savesRoot
         if (root == null && (!store.paired || cardEmulator() == null)) {
             // No emulator's saves to look at yet. The game library can still be shown.
@@ -603,6 +611,20 @@ class Engine private constructor(private val context: Context) {
                 romm.saveVersions(id, deviceNames, store.deviceId)
             }
         }.getOrNull()
+    }
+
+    /**
+     * Why a save cannot be put back right now: its emulator still has it open, and would write its own
+     * copy back over the restored one. Null when it can be, and when nothing can be told either way.
+     * Memory cards make this check themselves.
+     */
+    fun restoreBlocked(status: GameStatus): String? {
+        if (onCard(status.platform)) return null
+        if (Foreground.allowed(context)) return if (Foreground.isOpen(context, RETROARCH_PACKAGES)) "Close the game first" else null
+        // Without usage access, the unlock can still say whether the emulator is running at all.
+        if (!ProtectedAccess.paired(context)) return null
+        val running = runCatching { ProtectedAccess.withDevice(context) { adb -> RETROARCH_PACKAGES.any { adb.shell("pidof $it").output.isNotBlank() } } }.getOrNull() ?: return null
+        return if (running) "Close RetroArch first" else null
     }
 
     /**

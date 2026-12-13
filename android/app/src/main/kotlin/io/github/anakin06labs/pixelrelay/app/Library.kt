@@ -258,6 +258,17 @@ class Library(private val context: Context, private val engine: Engine) {
         return Matcher.platformsOf(core).orEmpty().map(Systems::canon).toSet()
     }
 
+    /**
+     * The user says which game on RomM a game file is: a game's id, [LinkLedger.NONE] for none of them,
+     * or null to go back to matching by name and contents.
+     */
+    fun matchRom(game: LibraryGame, romId: Long?) {
+        val file = game.local ?: return
+        if (romId == null) links.unlinkRom(file.path) else links.linkRom(file.path, file.sizeBytes, romId, Linked.HAND)
+        links.persist()
+        refresh()
+    }
+
     /** The emulator a system's games are shown under: a chosen one that plays it, else RetroArch, else [OTHER]. */
     fun owner(system: String): String {
         store.text("owner:$system")?.let { return it }

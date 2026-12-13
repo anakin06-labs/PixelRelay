@@ -101,15 +101,24 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     FitToScreen { wide -> Box(Modifier.fillMaxSize().padding(16.dp)) {
         val identity: @Composable (Modifier) -> Unit = { modifier ->
             val icon = step.icon
+            // The mascot leads each step: alert while the step still wants something, pleased once it has it.
+            val mood = when {
+                step == Step.Server && store.paired -> Mood.DONE
+                step == Step.Welcome || step == Step.Server || ready[index] -> Mood.HAPPY
+                else -> Mood.ALERT
+            }
             if (wide) {
                 Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (icon == null) PixelLogo(88.dp) else IconTile(icon, 72.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                        Mascot(mood, 88.dp)
+                        if (icon != null) IconTile(icon, 40.dp)
+                    }
                     Text(step.title.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Px.Ink)
                     if (step.subtitle.isNotEmpty()) Text(step.subtitle, style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
                 }
             } else {
                 Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (icon == null) PixelLogo(48.dp) else IconTile(icon, 48.dp)
+                    Mascot(mood, 44.dp)
                     Column {
                         Text(step.title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
                         if (step.subtitle.isNotEmpty()) Text(step.subtitle, style = MaterialTheme.typography.bodySmall, color = Px.Dim)

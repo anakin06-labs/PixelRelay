@@ -63,10 +63,10 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
         message = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                val version = Discovery.probe(clean) ?: return@withContext "No RomM server answered at that address."
-                if (Discovery.tooOld(version)) return@withContext "That server runs RomM $version. PixelRelay needs RomM 5.5 or newer."
+                val version = Discovery.probe(clean) ?: return@withContext "No RomM answered at that address."
+                if (Discovery.tooOld(version)) return@withContext "That is RomM $version. PixelRelay needs 5.5 or newer."
                 runCatching { RommClient(clean).startPairing(Engine.deviceIdentifier(context), android.os.Build.MODEL, Engine.appVersion(context)) }
-                    .fold({ it }, { "The server did not start pairing: ${it.message}" })
+                    .fold({ it }, { "RomM did not start pairing: ${it.message}" })
             }
             busy = false
             if (result is PairingStart) { chosen = clean; pairing = result } else message = result as String
@@ -78,12 +78,17 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
     val current = pairing
     if (current != null) {
         PixelCard(Modifier.fillMaxWidth()) {
-            Text("APPROVE IN ROMM", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-            Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
-            Text("Open this where you are signed in to RomM, check the code, approve:", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mascot(Mood.ALERT, 40.dp)
+                Column {
+                    Text("APPROVE IN ROMM", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                    Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
+                }
+            }
+            Text("Open this where you are signed in to RomM and approve the code.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             Text(current.approvalUrl, style = TechText, color = Px.Ink)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Open here", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
+                PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
                 PixelButton("Cancel", { pairing = null }, primary = false)
                 Text("Waiting…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
@@ -95,13 +100,13 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 val status = try {
                     withContext(Dispatchers.IO) { RommClient(chosen).pollPairing(current.deviceCode) }
                 } catch (error: Exception) {
-                    message = "Lost contact with the server."
+                    message = "Lost contact with RomM."
                     continue
                 }
                 when (status) {
                     PairingStatus.Pending -> Unit
                     PairingStatus.SlowDown -> wait += 5
-                    PairingStatus.Denied -> { message = "The request was refused on the server."; pairing = null; break }
+                    PairingStatus.Denied -> { message = "The request was refused in RomM."; pairing = null; break }
                     PairingStatus.Expired -> { message = "The code ran out. Try again."; pairing = null; break }
                     is PairingStatus.Approved -> {
                         withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes) }
@@ -113,20 +118,20 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
             }
         }
     } else if (fixedUrl != null) {
-        if (!busy && message != null) PixelButton("Try again", { connect(fixedUrl) }, primary = false)
+        if (!busy && message != null) PixelButton("Retry", { connect(fixedUrl) }, primary = false)
     } else {
         PixelCard(Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                PixelIcon(PxIcon.Wifi, 20.dp, Px.Accent)
+                if (searching) Mascot(Mood.WORKING, 28.dp) else PixelIcon(PxIcon.Wifi, 20.dp, Px.Ink)
                 Text(
                     when {
-                        searching -> "LOOKING FOR ROMM… (ABOUT 10 S)"
+                        searching -> "LOOKING FOR ROMM…"
                         found.isEmpty() -> "NO ROMM FOUND NEARBY"
                         else -> "FOUND ON YOUR NETWORK"
                     },
                     style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f),
                 )
-                if (!searching) PixelButton("Look again", { search() }, primary = false)
+                if (!searching) PixelButton("Retry", { search() }, primary = false)
             }
             for (server in found) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -138,17 +143,17 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 }
             }
             if (!searching && found.isEmpty()) {
-                Text("It may be on another part of your network. Type its address.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                Text("Type its address.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
         }
         if (typing) {
             PixelField(address, { address = it }, "http://192.168.1.20:8080", Modifier.fillMaxWidth(), address = true) { if (address.length > 8) connect(address) }
             PixelButton("Connect", { connect(address) }, enabled = !busy && address.length > 8, icon = PxIcon.Server)
         } else {
-            PixelButton("Type an address", { typing = true }, primary = false)
+            PixelButton("Type", { typing = true }, primary = false)
         }
     }
-    if (busy) Text("Contacting the server…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+    if (busy) Text("Contacting RomM…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
     message?.let { Text(it, color = Px.Bad, style = MaterialTheme.typography.bodyMedium) }
 }
 
@@ -161,16 +166,16 @@ fun RomMGuide() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("NO ROMM YET?", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                Text("Free software for a PC or NAS at home. About 15 minutes.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                Text("Free, for a PC or NAS at home. About 15 minutes.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
-            PixelButton(if (open) "Hide" else "Set up RomM", { open = !open }, primary = false)
+            PixelButton(if (open) "Hide" else "Guide", { open = !open }, primary = false)
         }
         if (open) {
             for ((number, line) in listOf(
-                "1" to "On a computer that stays on, install Docker Desktop.",
-                "2" to "Open docs.romm.app and copy its quick start file. Set a password in it.",
-                "3" to "Start it, open http://<that computer>:8080 in a browser, make your account.",
-                "4" to "Back here, press Look again. Games on this device can then be sent to it.",
+                "1" to "Install Docker Desktop on a computer that stays on.",
+                "2" to "Copy the quick start file from docs.romm.app and set a password in it.",
+                "3" to "Start it, open http://<that computer>:8080, make your account.",
+                "4" to "Back here, press Retry.",
             )) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(number, color = Px.Accent, style = TechText)
@@ -178,7 +183,7 @@ fun RomMGuide() {
                 }
             }
             Text("docs.romm.app", style = TechText, color = Px.Ink)
-            PixelButton("Open the guide here", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://docs.romm.app"))) } }, primary = false)
+            PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://docs.romm.app"))) } }, primary = false)
         }
     }
 }

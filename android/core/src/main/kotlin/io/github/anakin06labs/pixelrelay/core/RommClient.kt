@@ -501,6 +501,50 @@ class RommClient(
     }
 
     /** Pins or unpins one version in a channel's history. A pinned version is never pruned and is not counted against the limit. */
+    // ---- save states ----
+
+    private fun stateOf(item: JsonObject): RemoteState = RemoteState(
+        id = item.long("id"),
+        romId = item.long("rom_id"),
+        fileName = item["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        md5 = item["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
+        updatedAtMillis = item["updated_at"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0,
+        sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+    )
+
+    /** Every save state this account has on the server. */
+    fun states(): List<RemoteState> {
+        val body = parse(get("/api/states"))
+        val items = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
+        return items.map { stateOf(it.jsonObject) }
+    }
+
+    /** Stores a save state under its own file name, replacing the one of that name the game already has. */
+    fun uploadState(romId: Long, fileName: String, data: ByteArray, core: String?, deviceId: String?): RemoteState {
+        val query = buildString {
+            append("rom_id=$romId&emulator=retroarch")
+            if (core != null) append("&core=${encode(core)}")
+            if (deviceId != null) append("&device_id=${encode(deviceId)}")
+        }
+        val boundary = "PixelRelay" + md5(fileName.toByteArray() + data.size.toString().toByteArray())
+        val body = ByteArrayOutputStream().apply {
+            write("--$boundary\r\n".toByteArray())
+            write("Content-Disposition: form-data; name=\"stateFile\"; filename=\"${fileName.replace("\"", "%22")}\"\r\n".toByteArray())
+            write("Content-Type: application/octet-stream\r\n\r\n".toByteArray())
+            write(data)
+            write("\r\n--$boundary--\r\n".toByteArray())
+        }.toByteArray()
+        val response = transport.send("POST", "$base/api/states?$query", authHeaders() + ("Content-Type" to "multipart/form-data; boundary=$boundary"), body)
+        if (response.code !in setOf(200, 201)) throw failure(response)
+        return stateOf(parse(response).jsonObject)
+    }
+
+    fun downloadState(stateId: Long): ByteArray {
+        val response = transport.send("GET", "$base/api/states/$stateId/content", authHeaders() - "Accept", null)
+        if (response.code != 200) throw failure(response)
+        return response.body
+    }
+
     /** Records on the server that a device holds a save with these contents, without it having fetched the save. */
     fun confirmHolds(saveId: Long, deviceId: String, md5: String) {
         postJson("/api/saves/$saveId/downloaded", buildJsonObject { put("device_id", JsonPrimitive(deviceId)); put("content_hash", JsonPrimitive(md5)) }, authorised = true, expected = setOf(200, 201))

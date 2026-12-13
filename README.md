@@ -33,6 +33,12 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
   or an SD card, whichever way RetroArch sorts saves into folders. `.srm` and
   the other usual endings (`.sav`, `.dsv`, `.mcr`, `.mcd`, `.eep`, `.sra`,
   `.fla`, `.mpk`, `.brm`, `.bkr`) are recognised.
+- **RetroArch save states.** Every slot, and the automatic one. The newer
+  state wins on every device and nothing is asked; they move on Wi-Fi only and
+  can be switched off.
+- **PPSSPP saves.** A game's save folders travel as one file per game. The
+  save folder is found beside the games or on shared storage; one kept inside
+  `Android/data` is not reached yet.
 - **PlayStation 2 memory cards** in ARMSX2 and AetherSX2, after a one-time
   pairing (see "Protected saves"). Both card slots are followed, read from the
   emulator's own settings. One card holds many games; RomM keeps each game's
@@ -82,13 +88,14 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 
 ## What it does not do
 
-- Save states are not synced.
-- Only RetroArch saves and PS2 memory cards are handled. A RetroArch save
+- Save states are synced for RetroArch only.
+- RetroArch saves, PS2 memory cards and PPSSPP saves are handled. PPSSPP
+  games must be plain `.iso` files, and its saves sync only with RomM connected. A RetroArch save
   split over several files, or kept in a folder, is not synced.
 - The version history is on the device, inside the app's own storage. It is
   not a backup against losing the device or uninstalling the app.
-- Other emulators are recognised and shown, but not synced: PPSSPP, Dolphin,
-  Azahar, Eden, DuckStation, melonDS and others.
+- Other emulators are recognised and shown, but not synced: Dolphin, Azahar,
+  Eden, DuckStation, melonDS and others.
 - A save for a game that is not in your RomM library has nowhere to go and
   stays on the device until the game is uploaded.
 - Games made of several files (a `.cue` with its tracks, a folder) are listed

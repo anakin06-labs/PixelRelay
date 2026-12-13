@@ -9,6 +9,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- RetroArch's save states are synced. Each slot of each game is its own item:
+  a change on one device goes to the others, and when two devices changed the
+  same slot the newer one wins, without asking. What a fetch replaces on the
+  device is kept once. They move on Wi-Fi only, after the saves, and can be
+  switched off in Settings. A game's page lists its states, and an emulator's
+  page has a States section. A game played only on states now counts as played.
+- PPSSPP is supported. Its saves are folders named after the game's code; the
+  code is read from each game's disc image, and a game's folders are packed
+  into one file that is byte for byte the same on every device, so the ordinary
+  save sync, its versions, its clashes and its restores all apply. A bundle
+  the sync replaces is unpacked back over the game's folders.
+- Setup has a guide down its left side: the mascot, what it says about the
+  step, and the five steps ticked off as they are done. Each page says what it
+  is for.
 - Settings has two ways to start again. "Start over" signs out of RomM,
   forgets the emulators and folders picked, and opens setup at its first step;
   the versions kept on the device stay. "Start over and clear data" also erases

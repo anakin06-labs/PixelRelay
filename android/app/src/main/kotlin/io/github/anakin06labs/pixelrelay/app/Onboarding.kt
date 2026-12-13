@@ -44,22 +44,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import io.github.anakin06labs.pixelrelay.core.SaveScanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private enum class Step(val title: String, val subtitle: String, val icon: PxIcon?) {
-    Welcome("PixelRelay", "Saves, on every handheld.", null),
-    Access("Files", "", PxIcon.Key),
-    Emulators("Emulators", "", PxIcon.Pad),
-    Games("Link", "", PxIcon.Folder),
-    Server("RomM", "", PxIcon.Server),
+/** One page of setup: its name, and what the mascot says about it, so no page is a bare list of boxes. */
+private enum class Step(val title: String, val say: String, val icon: PxIcon?) {
+    Welcome("Welcome", "I keep your saves safe, and carry them between your handhelds.", null),
+    Access("Files", "First I need to see your files, so I can find your saves.", PxIcon.Key),
+    Emulators("Emulators", "Which emulators should I look after? Tap the ones you play.", PxIcon.Pad),
+    Games("Link", "Here is what I found for each one. Change anything that looks wrong.", PxIcon.Folder),
+    Server("RomM", "Last step. Connect RomM so your saves can travel. You can skip this and add it later.", PxIcon.Server),
 }
 
 /** True when at least one emulator is picked. One that has not saved a game yet is found later, by looking again. */
 fun anyEmulatorReady(engine: Engine): Boolean =
-    engine.chosen(Engine.RETROARCH) || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
+    engine.chosen(Engine.RETROARCH) || engine.chosen(Engine.PPSSPP) || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
 
 /**
  * First-run setup in five short pages: file access, the emulators to look after, where the games are,
@@ -100,7 +103,6 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
 
     FitToScreen { wide -> Box(Modifier.fillMaxSize().padding(16.dp)) {
         val identity: @Composable (Modifier) -> Unit = { modifier ->
-            val icon = step.icon
             // The mascot leads each step: alert while the step still wants something, pleased once it has it.
             val mood = when {
                 step == Step.Server && store.paired -> Mood.DONE
@@ -108,27 +110,47 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
                 else -> Mood.ALERT
             }
             if (wide) {
-                Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-                        Mascot(mood, 88.dp)
-                        if (icon != null) IconTile(icon, 40.dp)
+                // The left side is the guide: who is talking, what they say about this step, and where this step
+                // sits among the five. It is never empty, and it is where the eye goes back to when unsure.
+                Column(modifier.pixelPanel(Px.Panel, borderWidth = 3.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Mascot(mood, 72.dp)
+                        Text("PIXELRELAY", color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, maxLines = 1)
                     }
-                    Text(step.title.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Px.Ink)
-                    if (step.subtitle.isNotEmpty()) Text(step.subtitle, style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                    Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, borderWidth = 2.dp).padding(10.dp)) {
+                        Text(step.say, style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    for ((at, one) in Step.entries.withIndex()) {
+                        val done = at < index
+                        val here = at == index
+                        Row(
+                            Modifier.fillMaxWidth().pixelPanel(if (here) Px.PanelHi else Color.Transparent, border = if (here) Px.Ink else Color.Transparent, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (done) Badge(PxIcon.Check, Tone.FINE, 22.dp)
+                            else Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { Text("${at + 1}", color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 12.sp) }
+                            Text(one.title.uppercase(), color = if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 12.sp)
+                        }
+                    }
                 }
             } else {
-                Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Mascot(mood, 44.dp)
-                    Column {
-                        Text(step.title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
-                        if (step.subtitle.isNotEmpty()) Text(step.subtitle, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Mascot(mood, 44.dp)
+                        Column {
+                            Text("${index + 1} OF ${Step.entries.size}", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                            Text(step.title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
+                        }
                     }
+                    Text(step.say, style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
                 }
             }
         }
         val body: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PixelSteps(Step.entries.size, index)
+                // The page's own name, large: the guide beside it says what the page is for.
+                Text(step.title.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Px.Ink)
                 AnimatedContent(targetState = index, modifier = Modifier.weight(1f).fillMaxWidth(), label = "step") { shown ->
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         when (Step.entries[shown]) {
@@ -189,9 +211,9 @@ private fun Promise(icon: PxIcon, title: String, text: String) {
 
 @Composable
 private fun WelcomePage() {
-    Promise(PxIcon.Check, "Protected", "")
-    Promise(PxIcon.Server, "Everywhere", "")
-    Promise(PxIcon.Pad, "Automatic", "")
+    Promise(PxIcon.Check, "Protected", "Earlier versions of every save are kept, so a wiped or overwritten one can be put back.")
+    Promise(PxIcon.Server, "Everywhere", "Save on one handheld, carry on from another. Your saves pass through your own RomM.")
+    Promise(PxIcon.Pad, "Automatic", "It syncs by itself after you play. It only asks when two saves disagree.")
 }
 
 @Composable
@@ -204,6 +226,8 @@ private fun AccessPage(refresh: Int) {
             Text("FILES", style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f))
             if (files) PixelTag("Allowed", Px.Ink, PxIcon.Check) else PixelTag("Needed", Px.Accent, PxIcon.Alert)
         }
+        Text("Saves and games sit in folders other apps normally cannot read. Android asks you to allow it once, on its own screen.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+        Text("PixelRelay only reads emulator saves and the games folder you link. Nothing leaves this device except to your own RomM.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         if (!files) {
             PixelButton("Allow", {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
@@ -238,7 +262,7 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
     }
     for (found in installed) {
         val id = found.emulator.id
-        val supported = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS
+        val supported = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS || id == Engine.PPSSPP
         val on = remember(refresh) { engine.store.chosen(id) ?: engine.chosen(id) }
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()

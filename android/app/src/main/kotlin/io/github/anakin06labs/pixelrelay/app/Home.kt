@@ -77,15 +77,15 @@ fun Engine.choose(status: GameStatus, choice: Choice) {
             Choice.DELETE -> Unit
         }
         else -> when (choice) {
-            Choice.PUT_BACK -> decide { runner, root -> runner.restoreEarlier(key, root) }
-            Choice.SEND -> decide { runner, root -> runner.sendHeld(key, root) }
-            Choice.LEAVE -> { decide { runner, _ -> runner.keepEarlier(key); null }; sync() }
-            Choice.MINE -> decide { runner, root -> runner.keepMine(key, root) }
-            Choice.THEIRS -> decide { runner, root -> runner.takeTheirs(key, root) }
-            Choice.BRING_BACK -> decide { runner, root -> runner.bringBack(key, root) }
-            Choice.OFF -> { decide { runner, _ -> runner.leaveOff(key); null }; sync() }
-            Choice.RESUME -> { decide { runner, _ -> runner.resume(key); null }; sync() }
-            Choice.DELETE -> decide { runner, _ -> runner.deleteEverywhere(key) }
+            Choice.PUT_BACK -> decide(status.platform) { runner, root -> runner.restoreEarlier(key, root) }
+            Choice.SEND -> decide(status.platform) { runner, root -> runner.sendHeld(key, root) }
+            Choice.LEAVE -> { decide(status.platform) { runner, _ -> runner.keepEarlier(key); null }; sync() }
+            Choice.MINE -> decide(status.platform) { runner, root -> runner.keepMine(key, root) }
+            Choice.THEIRS -> decide(status.platform) { runner, root -> runner.takeTheirs(key, root) }
+            Choice.BRING_BACK -> decide(status.platform) { runner, root -> runner.bringBack(key, root) }
+            Choice.OFF -> { decide(status.platform) { runner, _ -> runner.leaveOff(key); null }; sync() }
+            Choice.RESUME -> { decide(status.platform) { runner, _ -> runner.resume(key); null }; sync() }
+            Choice.DELETE -> decide(status.platform) { runner, _ -> runner.deleteEverywhere(key) }
         }
     }
 }
@@ -116,7 +116,8 @@ private fun theirSide(detail: String): Pair<String, Long?> {
     val sent = match.groupValues[2].takeIf { it.isNotBlank() }?.let {
         runCatching { java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
     }
-    return match.groupValues[1].let { if (it == "another device") "Another device" else it } to sent
+    // A copy this very device sent earlier is the server's copy now: calling both sides "this device" would say nothing.
+    return match.groupValues[1].let { if (it == "another device") "Another device" else if (it == "this device") "RomM" else it } to sent
 }
 
 /** "Today 11:47 PM" or "12 Dec 11:47 PM": a moment said the way a person would look for it. */
@@ -212,8 +213,8 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                 val mineAt = remember(status) {
                     val folder = engine.store.savesFolder
                     val path = status.path
-                    if (Engine.onCard(status.platform) || folder == null || path == null) null
-                    else java.io.File(folder, path).lastModified().takeIf { it > 0 }
+                    if (Engine.onCard(status.platform) || path == null || (folder == null && !Engine.inFolders(status.platform))) null
+                    else engine.fileOf(status)?.lastModified()?.takeIf { it > 0 }
                 }
                 // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.
                 val sizes = remember(status.detail) { SIZES.find(status.detail)?.let { it.groupValues[1].toLong() to it.groupValues[2].toLong() }?.takeIf { it.first != it.second } }

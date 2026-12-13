@@ -103,6 +103,12 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     var which by remember(key) { mutableStateOf(0) }
     val status: GameStatus? = saves.getOrNull(which)?.status
     val record = remember(snapshot, status?.key) { status?.let { engine.ledger.record(it.key) } }
+    // The game's save states, newest first: checkpoints the emulator made, apart from its save.
+    val allStates by engine.states.collectAsState()
+    val gameStates = remember(allStates, discs) {
+        val ids = discs.mapNotNull { it.rom?.id }.toSet()
+        allStates.filter { it.romId != null && it.romId in ids }.sortedByDescending { it.atMillis }
+    }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
@@ -222,6 +228,24 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                             }
                         }
                     }
+                    if (gameStates.isNotEmpty()) {
+                        item { Heading("States", gameStates.size.toString()) }
+                        item { Text("Newest wins on every device. Nothing is asked.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
+                        items(gameStates, key = { "state:" + it.romId + ":" + it.slot }) { state ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Badge(if (state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING) PxIcon.Clock else PxIcon.Save, Tone.QUIET, 26.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (state.slot == "auto") "AUTO" else "SLOT ${state.slot}", color = Px.Ink, fontFamily = HeadFont, fontSize = 12.sp)
+                                    Text(short(state.atMillis) + " · " + size(state.sizeBytes), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                                }
+                                KeptTag("Local", state.path != null, tick = true)
+                                KeptTag("RomM", state.onServer || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.IN_SYNC || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED, tick = true)
+                            }
+                        }
+                    }
                     if (status != null) {
                         val off = status.state == GameState.LEFT_OFF
                         // A save that wants a decision gets its choices directly under the game.
@@ -238,6 +262,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 } else PixelButton("Delete", { confirm = true }, primary = false)
                             }
                         }
+                        // (the game's save states are listed after its versions, below)
                         // ---- every version of this save, on this device and on RomM, as one timeline ----
                         val rows = timeline
                         item { Heading(if (onCard) "Versions · RomM" else "Versions", rows?.size?.toString() ?: "") }
@@ -311,7 +336,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                     if (why == null) when {
                                                         // A copy on this device is used when there is one: it needs no server.
                                                         local != null && !onCard && snapshot.localOnly -> engine.decideAlone { runner, root -> runner.restoreVersion(status.key, local, root) }
-                                                        local != null && !onCard -> engine.decide { runner, root -> runner.restoreVersion(status.key, local, root) }
+                                                        local != null && !onCard -> engine.decide(status.platform) { runner, root -> runner.restoreVersion(status.key, local, root) }
                                                         row.server != null -> why = engine.restoreServerVersion(status, row.server)
                                                     }
                                                     // Long enough to be seen: the work itself often takes under a second.

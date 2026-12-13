@@ -114,6 +114,8 @@ fun Engine.linkOf(context: Context, found: InstalledEmulator): Link {
             !store.flag("cardSeen:$id") -> Link.FIRST_RUN
             else -> Link.READY
         }
+        // PPSSPP's saves are folders in ordinary storage: linked once they are found. They sync through RomM only.
+        id == Engine.PPSSPP -> if (pspSavedata() == null) Link.FIRST_RUN else if (!store.paired) Link.NEEDS_ROMM else Link.READY
         else -> Link.NOT_YET
     }
 }
@@ -217,7 +219,7 @@ private fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->
         // Not the time of the save in use: putting an older version back must not make the game look long unplayed.
         val seen = record?.versions?.toList()?.maxOfOrNull { it.seenAtMillis }
         // The first time a save is seen says when the app found it, not when it was played: the file's own time does.
-        val file = store.savesFolder?.takeIf { record?.versions?.size == 1 && !Engine.onCard(status.platform) }?.let { folder -> status.path?.let { java.io.File(folder, it) } }
+        val file = if (record?.versions?.size == 1 && !Engine.onCard(status.platform)) fileOf(status) else null
         val written = file?.lastModified()?.takeIf { it > 0 }
         if (seen != null && written != null) minOf(seen, written) else seen
     }.getOrNull()
@@ -246,15 +248,17 @@ class Game(
     val system: String, val title: String, val rom: LibraryGame?, val saves: List<Pair<Entry, Long>>,
     /** Everything gathered under the game: each of its files (one per disc, for a game on several) and each of its saves. */
     val entries: List<Entry> = emptyList(),
+    /** When the newest save state for the game was made, and how many it has. Zero when it has none. */
+    val stateAt: Long = 0, val stateCount: Int = 0,
 ) {
     /** The entry that stands for the game: for its cover, its page, and for sending its ROM. */
     val face: Entry = saves.firstOrNull { it.first.game != null }?.first ?: saves.firstOrNull()?.first ?: Entry(system, title, rom, null)
     val key: String get() = face.key
     /** It has been played here: at least one save exists for it. */
-    val played: Boolean get() = saves.isNotEmpty()
+    val played: Boolean get() = saves.isNotEmpty() || stateCount > 0
     /** Saves with no game anywhere, on this device or on RomM. Not a game, and not listed as one. */
     val orphan: Boolean get() = rom == null
-    val at: Long = saves.maxOfOrNull { it.second } ?: 0
+    val at: Long = maxOf(saves.maxOfOrNull { it.second } ?: 0, stateAt)
     val keys: List<String> = saves.mapNotNull { it.first.status?.key }
     /** How the game's progress stands, over all of its saves. Null for a game with no save: there is nothing to stand. */
     val standing: Standing? = if (saves.isEmpty()) null else run {
@@ -279,16 +283,25 @@ private fun relaxed(name: String) = name.lowercase().filter { it.isLetterOrDigit
  */
 private fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Boolean = false): List<Game> {
     fun saved(entry: Entry) = entry.status != null && entry.status.state != GameState.EMPTY
-    return entries.filter { saved(it) || (!playedOnly && it.game?.here == true) }
+    // A game played only on save states has been played all the same: its states count, by the game they belong to.
+    val statesOf = states.value.filter { it.romId != null && it.path != null }.groupBy { it.romId!! }
+    fun stated(entry: Entry) = entry.game?.rom?.id in statesOf
+    return entries.filter { saved(it) || stated(it) || (!playedOnly && it.game?.here == true) }
         // The discs of one game are one game: they are gathered under the game's name, without the disc.
         .groupBy { it.system + "/" + relaxed(Discs.gameTitle(it.title)) }
         .map { (_, list) ->
             val saves = list.filter(::saved).map { it to savedAt(it) }.sortedByDescending { it.second }
             val several = list.mapNotNull { it.game?.key }.distinct().size > 1
-            Game(list.first().system, if (several) Discs.gameTitle(list.first().title) else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list)
+            val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }
+            Game(
+                list.first().system, if (several) Discs.gameTitle(list.first().title) else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
+                stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size,
+            )
         }
         .filter { game ->
-            owner == null || if (game.played) game.saves.any { library.saveOwner(it.first) == owner } else library.owner(game.system) == owner
+            // Save states are RetroArch's so far: a game with states and no save belongs to RetroArch.
+            owner == null || if (game.saves.isNotEmpty()) game.saves.any { library.saveOwner(it.first) == owner }
+            else if (game.stateCount > 0) owner == Engine.RETROARCH else library.owner(game.system) == owner
         }
 }
 
@@ -478,7 +491,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val installed = remember(tick) { Emulators.installed(context) }
     LaunchedEffect(Unit) { SyncService.ensureRunning(context); engine.library.refreshSoon(); while (true) { delay(30_000); tick++ } }
     val missing = remember(snapshot, tick) { optionalMissing(context) }
-    val games by produceState(emptyList<Game>(), entries, tick) { value = withContext(Dispatchers.IO) { engine.games(entries, null, playedOnly = true).playedFirst() } }
+    val stateStatuses by engine.states.collectAsState()
+    val games by produceState(emptyList<Game>(), entries, tick, stateStatuses) { value = withContext(Dispatchers.IO) { engine.games(entries, null, playedOnly = true).playedFirst() } }
     val recent = games.filter { it.at > 0 }.take(12)
     val picked = installed.filter { engine.chosen(it.emulator.id) }
     val others = installed.filter { !engine.chosen(it.emulator.id) }
@@ -641,7 +655,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val link = remember(snapshot) { found?.let { engine.linkOf(context, it) } ?: Link.NOT_YET }
     var paused by remember { mutableStateOf(store.paused(id)) }
     // Every game on this device for this emulator, A to Z. Orphan saves are not games: they are on the folder page.
-    val all by produceState(emptyList<Game>(), entries) {
+    val stateStatuses by engine.states.collectAsState()
+    val all by produceState(emptyList<Game>(), entries, stateStatuses) {
         value = withContext(Dispatchers.IO) { engine.games(entries, id).filter { !it.orphan }.sortedBy { it.title.lowercase() } }
     }
     val played = remember(all) { all.playedFirst() }
@@ -677,7 +692,9 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 Triple("card${index + 1}", "Card ${index + 1}", mine.filter { game -> game.saves.any { it.first.status?.path == path } || (index == 0 && game.saves.none { it.first.status?.path in paths }) } as List<Game>?)
             }
         } + Triple("states", "States", null)
-        place == "played" -> listOf(Triple("recent", "Recent", mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) as List<Game>?)) + systems(mine) + Triple("states", "States", null)
+        // RetroArch's save states are synced: the section lists the games that have any.
+        place == "played" -> listOf(Triple("recent", "Recent", mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) as List<Game>?)) + systems(mine) +
+            Triple("states", "States", mine.filter { it.stateCount > 0 }.sortedByDescending { it.stateAt } as List<Game>?)
         else -> listOf(Triple("all", "All", mine as List<Game>?)) + systems(mine)
     }
     val chosenKept = remember(id) { sticky("emu:$id:section", if (card) "card1" else "recent") }
@@ -845,7 +862,11 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
                 LinkLine(false, "Moved", "", told, "Read", "Use") { engine.useSavesFolder(told); store.setText("src:saves", "read"); tick++ }
             }
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
-            LinkLine(false, "States", "Soon", engine.library.retroArchStates.orEmpty(), null, null)
+            // Save states: where they are, and how many, once any have been made.
+            val stateStatuses by engine.states.collectAsState()
+            val statesAt = remember(tick) { engine.statesRoot()?.path }
+            if (statesAt != null) LinkLine(true, "States", stateStatuses.count { it.path != null }.toString(), statesAt, if (statesAt == engine.library.retroArchStates) "Read" else "Found", null)
+            else LinkLine(false, "States", "0", engine.library.retroArchStates.orEmpty(), null, null)
             if (saves == null && looked) PixelButton("Open", { Emulators.open(context, found.packageName) }, primary = false, icon = PxIcon.Right, iconAfter = true)
             if (!unlocked && told == null) LinkLine(false, "Settings", "", "", null, "Unlock") { open("pairing") }
         } else if (id in Engine.CARD_EMULATORS) {
@@ -863,6 +884,19 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
             LinkLine(false, "States", "Soon", "", null, null)
             if (unlocked) LinkLine(true, "Unlock", "", "", null, "Manage") { open("pairing") }
+        } else if (id == Engine.PPSSPP) {
+            // PPSSPP keeps each game's save as folders named after the game's code, in one place.
+            val pspPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let(Emulators::pathOf)?.takeIf { File(it).isDirectory }?.let { store.setText("psp:savedata", it); tick++ }
+            }
+            val savedata = remember(tick) { engine.pspSavedata() }
+            val count = remember(savedata, tick) { savedata?.listFiles().orEmpty().filter { it.isDirectory && it.name.length >= 9 }.map { it.name.take(9) }.distinct().size }
+            if (savedata != null) LinkLine(true, "Saves", count.toString(), savedata.path, if (store.text("psp:savedata") == savedata.path) "Picked" else "Found", "Change") { pspPicker.launch(null) }
+            else LinkLine(false, "Saves", "0", "", null, "Pick", primary = true) { pspPicker.launch(null) }
+            LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
+            if (snapshot.localOnly) LinkLine(false, "RomM", "", "", null, "RomM", primary = true) { open("server") }
+            LinkLine(false, "States", "Soon", "", null, null)
+            if (savedata == null) PixelButton("Open", { Emulators.open(context, found.packageName) }, primary = false, icon = PxIcon.Right, iconAfter = true)
         } else {
             LinkLine(false, "Saves", "Soon", "", null, null)
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }

@@ -188,6 +188,10 @@ object Storage {
 }
 
 object Folders {
+    /** Places RetroArch commonly keeps save states, and the one of them holding the most. */
+    fun detectStates(): File? = Storage.roots().flatMap { listOf(File(it, "RetroArch/states"), File(it, "states")) }
+        .map { it to io.github.anakin06labs.pixelrelay.core.StateScanner.scan(it).size }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+
     /** Places RetroArch commonly keeps saves: shared storage, then each SD card. */
     fun candidates(): List<File> = Storage.roots().flatMap { listOf(File(it, "RetroArch/saves"), File(it, "saves")) }
 
@@ -250,6 +254,7 @@ class Engine private constructor(private val context: Context) {
     fun chosen(emulatorId: String): Boolean = store.chosen(emulatorId) ?: when (emulatorId) {
         RETROARCH -> store.savesFolder != null
         in CARD_EMULATORS -> ProtectedAccess.paired(context)
+        // PPSSPP is looked after once the user picks it: its saves are in ordinary storage and need no unlock.
         else -> false
     }
 
@@ -425,7 +430,7 @@ class Engine private constructor(private val context: Context) {
             }
         }
         val root = savesRoot
-        if (root == null && (!store.paired || cardEmulator() == null)) {
+        if (root == null && (!store.paired || (cardEmulator() == null && !chosen(PPSSPP)))) {
             // No emulator's saves to look at yet. The game library can still be shown.
             publish(emptyList(), null)
             library.refreshSoon()
@@ -448,6 +453,7 @@ class Engine private constructor(private val context: Context) {
         val paused = store.pausedAll || store.paused(RETROARCH)
         var problem: String? = null
         var statuses = state.value.statuses
+        var psp: List<GameStatus>? = null
         try {
             var (roms, reached) = roms()
             // Out of reach: look for it at a new address, at most once every ten minutes.
@@ -457,11 +463,15 @@ class Engine private constructor(private val context: Context) {
             }
             if (reached) store.movedTo = null
             if (!reached && !paused) problem = if (store.movedTo != null) "Server moved? Check Settings." else "Offline. Will sync later."
-            val files = if (root == null) null else runner(roms)
+            // PPSSPP's games are left to PPSSPP's own pass below: RetroArch's would call their saves missing.
+            val files = if (root == null) null else runner(roms.filterNot { inFolders(it.platform) })
             statuses = (files?.run(root!!, paused) ?: emptyList())
                 .also { keptOnly = files?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
                 // Card games are synced by their own pass below, not as files.
                 .filterNot { onCard(it.platform) } + state.value.statuses.filter { onCard(it.platform) }
+            // PPSSPP's saves are folders: each game's are packed into one bundle and synced like any other save.
+            psp = runCatching { syncPsp(roms, store.pausedAll || store.paused(PPSSPP)) }
+                .onFailure { activity.add("PPSSPP saves could not be synced: ${it.message ?: it.javaClass.simpleName}") }.getOrNull()
         } catch (error: SavesFolderUnavailable) {
             problem = "Sync is paused because ${error.message}. Is the SD card in?"
         } catch (error: RommException) {
@@ -476,11 +486,15 @@ class Engine private constructor(private val context: Context) {
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             if (problem == null) problem = cardProblem
         }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}") }
+        // PPSSPP's statuses replace the last ones when the pass ran; when it could not, the last ones stand.
+        statuses = statuses.filterNot { inFolders(it.platform) } + (psp ?: if (chosen(PPSSPP)) state.value.statuses.filter { inFolders(it.platform) } else emptyList())
         if (problem != null && problem != store.lastProblem) activity.add(problem)
         val waitingBefore = state.value.needUser.map { it.key }.toSet()
         publish(statuses, problem)
         announce(statuses, waitingBefore)
         if (store.paired) releasePins()
+        // Save states follow the saves, off this thread: they are large, and nothing should wait on them.
+        syncStatesSoon()
         library.refreshSoon()
     }
 
@@ -616,6 +630,147 @@ class Engine private constructor(private val context: Context) {
         }
     }
 
+    // ---- PPSSPP: saves that are folders ----
+
+    private val pspStagingDir = File(context.filesDir, "staging/ppsspp")
+    private val pspIdFile = File(context.filesDir, "psp-ids.txt")
+
+    /**
+     * Where PPSSPP keeps its save folders: the place the user picked, else the `PSP/SAVEDATA` found on
+     * shared storage or beside the PSP games. RetroArch's own copy of that layout, inside its saves
+     * folder, belongs to RetroArch and is not this one.
+     */
+    fun pspSavedata(): File? {
+        store.text("psp:savedata")?.let { picked -> File(picked).takeIf { it.isDirectory }?.let { return it } }
+        val beside = library.romsRoots.flatMap { root -> listOf(File(root, "psp/PSP/SAVEDATA"), File(root, "PSP/SAVEDATA"), File(root.parentFile ?: root, "PSP/SAVEDATA")) }
+        val shared = Storage.roots().flatMap { listOf(File(it, "PSP/SAVEDATA"), File(it, "PPSSPP/PSP/SAVEDATA")) }
+        val retroArch = store.savesFolder
+        return (shared + beside).distinctBy { it.path }
+            .filter { it.isDirectory && (retroArch == null || !it.path.startsWith(retroArch)) }
+            .maxByOrNull { it.listFiles().orEmpty().count(File::isDirectory) }
+    }
+
+    /** Each PSP game file's own code, read from the disc once and remembered by the file's path and size. */
+    private fun pspCodes(): Map<String, io.github.anakin06labs.pixelrelay.core.LibraryGame> {
+        val known = runCatching { pspIdFile.readLines().mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { (it[0] + "|" + it[1]) to it[2] } }.toMap() }.getOrDefault(emptyMap()).toMutableMap()
+        var learnt = false
+        val result = mutableMapOf<String, io.github.anakin06labs.pixelrelay.core.LibraryGame>()
+        for (game in library.flow.value.games) {
+            val file = game.local ?: continue
+            if (game.system != "psp") continue
+            val key = file.path + "|" + file.sizeBytes
+            val code = known[key] ?: (io.github.anakin06labs.pixelrelay.core.PspDisc.idOf(File(file.path)) ?: "").also { known[key] = it; learnt = true }
+            if (code.isNotEmpty()) result.getOrPut(code.uppercase()) { game }
+        }
+        if (learnt) runCatching { pspIdFile.writeText(known.entries.joinToString("\n") { it.key.replace("|", "\t") + "\t" + it.value }) }
+        return result
+    }
+
+    private fun pspRunner(roms: List<RemoteRom>): SyncRunner {
+        if (deviceNames.isEmpty()) deviceNames = runCatching { client().deviceNames() }.getOrDefault(emptyMap())
+        val here = gamesHere()
+        return SyncRunner(
+            ledger, roms.filter { inFolders(it.platform) }, server(),
+            mayWrite = { !Foreground.mayBeRunning(context, PPSSPP_PACKAGES) },
+            log = activity::add,
+            deviceName = { id -> if (id == store.deviceId) "this device" else deviceNames[id] },
+            wanted = { rom -> here == null || rom.id in here },
+            // Bundles are this app's own files, one folder, each named after its game.
+            emptyLayout = io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT,
+        )
+    }
+
+    private fun pspStage(): io.github.anakin06labs.pixelrelay.core.PspStaging? =
+        if (!chosen(PPSSPP)) null else pspSavedata()?.let { io.github.anakin06labs.pixelrelay.core.PspStaging(it, pspStagingDir) }
+
+    /** Packs each game's save folders into its bundle, under the game's name when the game file is here. */
+    private fun pspPack(stage: io.github.anakin06labs.pixelrelay.core.PspStaging) {
+        val games = pspCodes()
+        stage.pack { code -> games[code]?.let { it.rom?.nameNoExtension ?: it.local?.stem } ?: code }
+    }
+
+    /** One pass over PPSSPP's saves. Null when PPSSPP is not looked after or its saves cannot be found. */
+    private fun syncPsp(roms: List<RemoteRom>, paused: Boolean): List<GameStatus>? {
+        val stage = pspStage() ?: return null
+        pspPack(stage)
+        val statuses = pspRunner(roms).run(pspStagingDir, paused)
+        val unpacked = stage.unpack()
+        if (unpacked.isNotEmpty()) activity.add("PPSSPP: " + (if (unpacked.size == 1) "1 save" else "${unpacked.size} saves") + " put in place.")
+        // A save whose game is not on the server is still PPSSPP's: it is marked as such so it is shown under PPSSPP.
+        return statuses.map { if (it.platform == null) it.copy(platform = "psp") else it }
+    }
+
+    /** The file a save's status stands for, wherever its emulator keeps it. */
+    fun fileOf(status: GameStatus): File? = status.path?.let { path ->
+        if (inFolders(status.platform)) File(pspStagingDir, path) else store.savesFolder?.let { File(it, path) }
+    }
+
+    // ---- save states ----
+
+    /** How every save state stands, as of the last look. */
+    private val stateList = MutableStateFlow<List<io.github.anakin06labs.pixelrelay.core.StateStatus>>(emptyList())
+    val states: StateFlow<List<io.github.anakin06labs.pixelrelay.core.StateStatus>> get() = stateList
+
+    private val stateLedger by lazy { io.github.anakin06labs.pixelrelay.core.StateLedger(File(context.filesDir, "states.json")) }
+    private val stateWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val statesBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Where RetroArch keeps its save states: where its own settings say, else where they are found. */
+    fun statesRoot(): File? = (library.retroArchStates?.let(::File)?.takeIf { it.isDirectory } ?: Folders.detectStates())?.takeIf { chosen(RETROARCH) }
+
+    /** True when the user has save states switched on. They are on unless switched off. */
+    var statesOn: Boolean
+        get() = !store.flag("statesOff")
+        set(value) { store.setFlag("statesOff", !value); if (value) syncStatesSoon() }
+
+    fun syncStatesSoon() {
+        if (!statesBusy.compareAndSet(false, true)) return
+        stateWorker.execute { try { syncStates() } finally { statesBusy.set(false) } }
+    }
+
+    /**
+     * One pass over RetroArch's save states. With no server, or sync paused, switched off, or on a
+     * metered network, the states on this device are only listed: nothing moves.
+     */
+    private fun syncStates() {
+        val root = statesRoot() ?: run { stateList.value = emptyList(); return }
+        if (!hasAllFilesAccess()) return
+        fun listed() = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(root).map {
+            io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, null, it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.file.length(), it.file.lastModified(), false)
+        }
+        val moving = store.paired && store.firstSyncDone && statesOn && !store.pausedAll && !store.paused(RETROARCH) && library.onWifi()
+        if (!moving) {
+            // Kept as last known when they were synced before: a pause does not make the marks forget what is on RomM.
+            if (stateList.value.isEmpty()) stateList.value = listed()
+            return
+        }
+        try {
+            val romm = client()
+            val server = object : io.github.anakin06labs.pixelrelay.core.StateServer {
+                override fun states() = romm.states()
+                override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = romm.uploadState(rom.id, fileName, data, core, store.deviceId)
+                override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState) = romm.downloadState(state.id)
+            }
+            val here = gamesHere()
+            val result = io.github.anakin06labs.pixelrelay.core.StateSyncRunner(
+                stateLedger, roms().first, server, File(context.filesDir, "states-kept"),
+                mayWrite = { !Foreground.mayBeRunning(context, RETROARCH_PACKAGES) },
+                wanted = { rom -> here == null || rom.id in here },
+            ).run(root)
+            stateList.value = result
+            val sent = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }
+            val got = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED }
+            val failed = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED }
+            if (sent + got + failed > 0) activity.add(listOfNotNull(
+                "Save states:",
+                "$sent sent".takeIf { sent > 0 }, "$got fetched".takeIf { got > 0 }, "$failed failed".takeIf { failed > 0 },
+            ).joinToString(" ").replace(": ", ": ").replace(" sent ", " sent, ").replace(" fetched ", " fetched, ") + ".")
+        } catch (error: Exception) {
+            if (stateList.value.isEmpty()) stateList.value = listed()
+            activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
+        }
+    }
+
     /** The server's list of versions for each save, as last read, so a game's page can show it without waiting. */
     val versionsSeen = java.util.concurrent.ConcurrentHashMap<String, List<io.github.anakin06labs.pixelrelay.core.ServerVersion>>()
 
@@ -645,6 +800,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun restoreBlocked(status: GameStatus): String? {
         if (onCard(status.platform)) return null
+        if (inFolders(status.platform)) return if (Foreground.allowed(context) && Foreground.isOpen(context, PPSSPP_PACKAGES)) "Close the game first" else null
         if (Foreground.allowed(context)) return if (Foreground.isOpen(context, RETROARCH_PACKAGES)) "Close the game first" else null
         // Without usage access, the unlock can still say whether the emulator is running at all.
         if (!ProtectedAccess.paired(context)) return null
@@ -672,12 +828,20 @@ class Engine private constructor(private val context: Context) {
             activity.add("${status.title}: the version fetched from RomM did not match its record, so nothing was changed")
             return "RomM's copy did not match its record"
         }
-        decide { runner, root -> runner.restoreData(status.key, data, root) }
+        decide(status.platform) { runner, root -> runner.restoreData(status.key, data, root) }
         return null
     }
 
     /** Applies one of the user's decisions and shows the result at once. */
-    fun decide(action: (SyncRunner, File) -> GameStatus?) = synchronized(lock) {
+    fun decide(platform: String? = null, action: (SyncRunner, File) -> GameStatus?) = synchronized(lock) {
+        if (inFolders(platform)) {
+            // A decision about a PPSSPP save is made on its bundle, between a packing and an unpacking.
+            val stage = pspStage() ?: return@synchronized
+            state.value = state.value.copy(running = true)
+            val result = runCatching { pspPack(stage); action(pspRunner(roms().first), pspStagingDir).also { stage.unpack() } }.getOrNull()
+            publish(state.value.statuses.map { if (result != null && it.key == result.key) result.copy(platform = result.platform ?: "psp") else it }, state.value.problem)
+            return@synchronized
+        }
         val root = savesRoot ?: return@synchronized
         state.value = state.value.copy(running = true)
         val result = runCatching { action(runner(roms().first), root) }.getOrNull()
@@ -707,6 +871,8 @@ class Engine private constructor(private val context: Context) {
         store.serverUrl = null
         store.scopes = emptySet()
         ledger.forgetServer()
+        runCatching { stateLedger.forgetServer() }
+        stateList.value = emptyList()
         activity.add("Disconnected from the server. Saves stay protected on this device.")
         publish(emptyList(), null)
     }
@@ -723,6 +889,8 @@ class Engine private constructor(private val context: Context) {
         store.serverUrl = null
         store.scopes = emptySet()
         ledger.forgetServer()
+        runCatching { stateLedger.forgetServer() }
+        stateList.value = emptyList()
         store.forgetSetup()
         store.setFlag("fromStart", true)
         // What was remembered of the server's lists belongs to the account just signed out of.
@@ -758,6 +926,13 @@ class Engine private constructor(private val context: Context) {
     companion object {
         const val RETROARCH = "retroarch"
         val CARD_EMULATORS = setOf("armsx2", "aethersx2")
+        const val PPSSPP = "ppsspp"
+        val PPSSPP_PACKAGES = setOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold")
+
+        /** Systems whose saves are folders, synced as one bundle per game. The one place that says so. */
+        val FOLDER_PLATFORMS = setOf("psp")
+
+        fun inFolders(platform: String?): Boolean = platform != null && io.github.anakin06labs.pixelrelay.core.Systems.canon(platform) in FOLDER_PLATFORMS
 
         /** Systems whose games share a memory card file. The one place that says so. */
         val CARD_PLATFORMS = setOf("ps2")

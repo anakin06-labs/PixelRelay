@@ -170,4 +170,68 @@ class PspSavesTest {
         assertNull(SaveRules.namedForGame(".nomedia"))
         assertNull(SaveRules.namedForGame(".cache/x"))
     }
+
+    @Test
+    fun `a switch save is filed under this device's own profile`() {
+        val here = "0123456789ABCDEFFEDCBA9876543210"
+        val there = "AAAAAAAAAAAAAAAABBBBBBBBBBBBBBBB"
+        val path = "nand/user/save/0000000000000000/$here/0100DCD01F306000/saveData.yc"
+        assertEquals("0100DCD01F306000/user/saveData.yc", SwitchSaves.shared(path, here))
+        // Another profile's save is nobody's here; a save for the whole console is kept apart.
+        assertNull(SwitchSaves.shared(path, there))
+        assertEquals("0100DCD01F306000/device/a/b.bin", SwitchSaves.shared("nand/user/save/0000000000000000/00000000000000000000000000000000/0100dcd01f306000/a/b.bin", here))
+        // The same shared name lands in whichever profile the device has.
+        assertEquals("nand/user/save/0000000000000000/$there/0100DCD01F306000/saveData.yc", SwitchSaves.local("0100DCD01F306000/user/saveData.yc", there))
+        assertNull(SwitchSaves.local("0100DCD01F306000/user/saveData.yc", null))
+        assertEquals("0100DCD01F306000", SwitchSaves.keyOf("0100DCD01F306000/user/saveData.yc"))
+        assertNull(SwitchSaves.keyOf("nand/system/whatever"))
+        assertEquals(here, SwitchSaves.profileIn(listOf(path, "nand/user/save/0000000000000000/00000000000000000000000000000000/0100DCD01F306000/x")))
+    }
+
+    @Test
+    fun `the profile is read from the emulator's own list`() {
+        val data = ByteArray(0x10 + 0xC8)
+        val id = byteArrayOf(0x10, 0x32, 0x54, 0x76, 0x98.toByte(), 0xba.toByte(), 0xdc.toByte(), 0xfe.toByte(), 0xef.toByte(), 0xcd.toByte(), 0xab.toByte(), 0x89.toByte(), 0x67, 0x45, 0x23, 0x01)
+        id.copyInto(data, 0x10)
+        assertEquals("0123456789ABCDEFFEDCBA9876543210", SwitchSaves.profileOf(data))
+        assertNull(SwitchSaves.profileOf(ByteArray(0x10 + 0xC8)))
+    }
+
+    @Test
+    fun `a switch game's number comes from its ticket or its name`() {
+        val folder = java.nio.file.Files.createTempDirectory("switch").toFile()
+        val named = java.io.File(folder, "Some Game [0100DCD01F306800][v65536].nsp").apply { writeBytes(ByteArray(64)) }
+        assertEquals("0100DCD01F306000", GameIds.switch(named))
+        // A ticket inside wins over the name.
+        val names = "aa.nca\u00000100abcd1234500000000000000000000.tik\u0000".toByteArray(Charsets.US_ASCII)
+        val head = java.nio.ByteBuffer.allocate(16 + 2 * 24 + names.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        head.put("PFS0".toByteArray()); head.putInt(2); head.putInt(names.size); head.putInt(0)
+        head.position(16 + 2 * 24); head.put(names)
+        val ticketed = java.io.File(folder, "plain.nsp").apply { writeBytes(head.array()) }
+        assertEquals("0100ABCD12345000", GameIds.switch(ticketed))
+        assertNull(GameIds.switch(java.io.File(folder, "nothing.nsp").apply { writeBytes(ByteArray(64)) }))
+        folder.deleteRecursively()
+    }
+
+    @Test
+    fun `a mapped tree keeps saves under shared names`() {
+        val folder = java.nio.file.Files.createTempDirectory("mapped").toFile()
+        val user = "0123456789ABCDEFFEDCBA9876543210"
+        java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000").mkdirs()
+        java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000/saveData.yc").writeText("one")
+        java.io.File(folder, "nand/system").mkdirs(); java.io.File(folder, "nand/system/other.bin").writeText("no")
+        val tree = MappedTree(FileTree(folder), { SwitchSaves.shared(it, user) }, { SwitchSaves.local(it, user) })
+        assertEquals(setOf("0100DCD01F306000/user/saveData.yc"), tree.files().keys)
+        val staging = java.io.File(folder, "staging")
+        val stage = BundleStaging(tree, staging, SaveRules.EXTENSION, SwitchSaves::keyOf)
+        stage.pack { "Mina" }
+        val bundle = java.io.File(staging, "Mina" + SaveRules.EXTENSION)
+        assertEquals(setOf("0100DCD01F306000/user/saveData.yc"), SaveBundle.unpack(bundle.readBytes()).keys)
+        // A bundle from another device, changed, lands in this device's profile.
+        bundle.writeBytes(SaveBundle.pack(mapOf("0100DCD01F306000/user/saveData.yc" to "two".toByteArray())))
+        assertEquals(listOf(bundle.name), stage.unpack())
+        assertEquals("two", java.io.File(folder, "${SwitchSaves.ROOT}/$user/0100DCD01F306000/saveData.yc").readText())
+        assertEquals("no", java.io.File(folder, "nand/system/other.bin").readText())
+        folder.deleteRecursively()
+    }
 }

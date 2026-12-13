@@ -39,8 +39,10 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 - **Other emulators, one way for all.** Each is described once: where its
   saves are and which game each save file belongs to. A game's save files then
   travel as one file per game, with the same versions, clashes and restores as
-  any save. So far: PPSSPP, Azahar (3DS), PokeDaisy and Dolphin (GameCube and
-  Wii). Saves an emulator keeps in a folder Android hides are reached through
+  any save. So far: PPSSPP, Azahar (3DS), PokeDaisy, Dolphin (GameCube and
+  Wii) and Eden (Switch), with their forks, and RetroArch's own PPSSPP and
+  Dolphin cores. Each was checked with a real save before it was switched on;
+  an emulator that has not been is shown as "Soon". Saves an emulator keeps in a folder Android hides are reached through
   the same one-time unlock as PS2. Each emulator's saves are kept apart from
   every other's, on the device and on RomM.
 - **PlayStation 2 memory cards** in ARMSX2 and AetherSX2, after a one-time
@@ -95,14 +97,16 @@ you already use: PixelRelay is not a launcher and never sits on top of a game.
 - Save states are synced for RetroArch only.
 - Emulators outside RetroArch and the PS2 ones sync only with RomM connected.
   A game's file must be one the app can read the game's code from: `.iso` for
-  PSP, `.3ds` or `.cci` for 3DS, a disc image or `.rvz` for GameCube and Wii.
-  Dolphin's rule follows Dolphin's own source (its default, one file per save
-  in `GC/<region>/Card A`), but has not met a real save yet; a single memory
-  card file is not read. A RetroArch save
-  split over several files, or kept in a folder, is not synced.
+  PSP, `.3ds` or `.cci` for 3DS, a disc image or `.rvz` for GameCube and Wii,
+  an `.nsp` with a ticket or any file with the title's number in square
+  brackets for Switch. Dolphin is read in its default arrangement, one file
+  per save; a single memory card file is not. Wii saves and RetroArch's
+  Dolphin core follow the same rule but have not met a real game yet. Eden's
+  saves are read from its own folder; a save folder moved elsewhere in Eden's
+  settings is not found.
 - The version history is on the device, inside the app's own storage. It is
   not a backup against losing the device or uninstalling the app.
-- Other emulators are recognised and shown, but not synced: Eden, DuckStation,
+- Other emulators are recognised and shown, but not synced: Cemu, DuckStation,
   melonDS and others.
 - A save for a game that is not in your RomM library has nowhere to go and
   stays on the device until the game is uploaded.

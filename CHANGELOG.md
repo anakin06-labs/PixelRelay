@@ -9,6 +9,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Eden (Nintendo Switch), and its Nightly and Legacy builds. A Switch
+  emulator files a save under a profile number that is different on every
+  device, so the save travels under names every device agrees on and lands in
+  each device's own profile. A game's number is read from its file, or from
+  the square brackets in its name.
+- RetroArch cores that are a whole emulator in themselves: PPSSPP and
+  Dolphin. They keep that emulator's own folders inside RetroArch's saves
+  folder, which were not read before. Their saves are RetroArch's, apart from
+  the stand-alone emulator's, and RetroArch's page shows where each is.
+- The emulators the app looks for are a list in a file, not code. The app
+  checks the project's pages for a newer list once a day, so a fork under a
+  new name is recognised without a new version of the app. A newer list can
+  only add names; it cannot change how any save is handled. "Emulator list"
+  in Settings turns the check off. Azahar RF and Cemu are now recognised.
+- When an emulator is updated and its saves are no longer where they were,
+  its saves are left completely alone and its page says so, until a version of
+  PixelRelay that understands the change. Nothing is sent, put back, or taken
+  as deleted.
 - The mascot peeks in from the edge of the screen, over whatever is open, for
   as long as a save is waiting for a decision. A tap opens the app at it; a
   long press sends it away until something new comes up. It needs "display
@@ -165,6 +183,10 @@ All notable changes to this project are documented here. The format follows
   will not remove the save by itself; RomM keeps the current save as a backup.
 
 ### Fixed
+
+- A save put back into an emulator's hidden folder was left belonging to the
+  unlock instead of the emulator, which on storage that keeps owners could
+  stop the emulator writing its own save afterwards. It is now handed back.
 
 - Adding a large game failed after every byte had been sent, because RomM
   takes longer than half a minute to put a game of a few GB together. The app

@@ -279,4 +279,40 @@ class TwoEmulatorsTest {
         assertEquals(1, ledger.record("rom:5")!!.versions.size)
         assertEquals(1, ledger.record("other:5")!!.versions.size)
     }
+
+    @Test
+    fun `two emulators' saves of one name, for a game not on the server, keep apart`() {
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+        val server = object : SaveServer {
+            override fun currentSaves() = emptyMap<Long, RemoteSave>()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult = error("nothing should be sent")
+            override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
+            override fun deleteAll(romId: Long) {}
+        }
+        val one = Files.createTempDirectory("one").toFile().also { java.io.File(it, "Some Game.psp").writeBytes(ByteArray(300) { 1 }) }
+        val two = Files.createTempDirectory("two").toFile().also { java.io.File(it, "Some Game.psp").writeBytes(ByteArray(300) { 2 }) }
+        fun passes() = SyncRunner(ledger, emptyList(), server, emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
+            SyncRunner(ledger, emptyList(), server, emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
+        assertEquals(listOf("one:Some Game.psp", "two:Some Game.psp"), passes().map { it.key })
+        passes()
+        assertEquals(1, ledger.record("one:Some Game.psp")!!.versions.size)
+        assertEquals(1, ledger.record("two:Some Game.psp")!!.versions.size)
+        // The game turns up on the server: each save's history goes to its own emulator's record of the game.
+        val rom = RemoteRom(9, "psp", "Some Game")
+        val held = mutableMapOf<String, MutableMap<Long, RemoteSave>>()
+        fun line(name: String) = object : SaveServer {
+            val mine = held.getOrPut(name) { mutableMapOf() }
+            override fun currentSaves() = mine.toMap()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult {
+                mine[rom.id] = RemoteSave(1, rom.id, RommClient.md5(data), "t", fileName, data.size.toLong(), "me"); return UploadResult.Stored(1)
+            }
+            override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
+            override fun deleteAll(romId: Long) {}
+        }
+        val after = SyncRunner(ledger, listOf(rom), line("one"), emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
+            SyncRunner(ledger, listOf(rom), line("two"), emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
+        assertEquals(listOf("one:9", "two:9"), after.map { it.key })
+        assertEquals(1, ledger.record("one:9")!!.versions.size)
+        assertEquals(1, ledger.record("two:9")!!.versions.size)
+    }
 }

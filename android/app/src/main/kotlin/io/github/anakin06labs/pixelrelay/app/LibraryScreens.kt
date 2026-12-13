@@ -102,6 +102,8 @@ enum class Link(val words: String) {
     UNLOCK("Unlock"),
     NEEDS_ROMM("RomM"),
     NOT_YET("Soon"),
+    /** The emulator was updated and keeps its saves differently now: this app needs updating before it touches them. */
+    STOPPED("Update"),
 }
 
 fun Engine.linkOf(context: Context, found: InstalledEmulator): Link {
@@ -116,8 +118,9 @@ fun Engine.linkOf(context: Context, found: InstalledEmulator): Link {
         }
         // Any other described emulator: linked once its saves are found. One whose saves sit in a hidden folder
         // needs the unlock first. They sync through RomM only.
-        SaveSources.of(id) != null -> SaveSources.of(id)!!.let { source ->
-            if (source.protected && !ProtectedAccess.paired(context)) Link.UNLOCK
+        SaveSources.under(id).isNotEmpty() -> SaveSources.under(id).first().let { source ->
+            if (stopped(source)) Link.STOPPED
+            else if (source.protected && !ProtectedAccess.paired(context)) Link.UNLOCK
             else if (treeOf(source) == null) Link.FIRST_RUN else if (!store.paired) Link.NEEDS_ROMM else Link.READY
         }
         else -> Link.NOT_YET
@@ -869,6 +872,11 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
             // Save states: where they are, and how many, once any have been made.
             val stateStatuses by engine.states.collectAsState()
             val statesAt = remember(tick) { engine.statesRoot()?.path }
+            // A core that is a whole emulator in itself keeps that emulator's own folders: each is shown where it is.
+            for (core in SaveSources.under(Engine.RETROARCH)) {
+                val at = remember(tick / 4, saves) { (engine.treeOf(core) as? io.github.anakin06labs.pixelrelay.core.FileTree)?.path?.takeIf { File(it).isDirectory } } ?: continue
+                LinkLine(true, core.label ?: core.id, snapshot.statuses.count { it.source == core.id && it.path != null }.toString(), at, "Found", null)
+            }
             if (statesAt != null) LinkLine(true, "States", stateStatuses.count { it.path != null }.toString(), statesAt, if (statesAt == engine.library.retroArchStates) "Read" else "Found", null)
             else LinkLine(false, "States", "0", engine.library.retroArchStates.orEmpty(), null, null)
             if (saves == null && looked) PixelButton("Open", { Emulators.open(context, found.packageName) }, primary = false, icon = PxIcon.Right, iconAfter = true)
@@ -888,15 +896,16 @@ fun LinkCard(engine: Engine, found: InstalledEmulator, open: (String) -> Unit) {
             LinkLine(games > 0, "Games", games.toString(), folders, if (games > 0) "Found" else null, if (games > 0) "Change" else "Add") { open("folders") }
             LinkLine(false, "States", "Soon", "", null, null)
             if (unlocked) LinkLine(true, "Unlock", "", "", null, "Manage") { open("pairing") }
-        } else if (SaveSources.of(id) != null) {
+        } else if (SaveSources.under(id).isNotEmpty()) {
             // Any described emulator: where its saves are, and how many games have one.
-            val source = SaveSources.of(id)!!
+            val source = SaveSources.under(id).first()
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 uri?.let(Emulators::pathOf)?.takeIf { File(it).isDirectory }?.let { store.setText("src:$id", it); tick++ }
             }
             val tree by produceState<io.github.anakin06labs.pixelrelay.core.SaveTree?>(null, tick / 4, unlocked) { value = withContext(Dispatchers.IO) { engine.treeOf(source) } }
-            val count = snapshot.statuses.count { it.source == id && it.path != null }
+            val count = snapshot.statuses.count { it.source == source.id && it.path != null }
             when {
+                engine.stopped(source) -> LinkLine(false, "Saves", "", "${found.emulator.name} keeps its saves differently since its last update. They are left alone until PixelRelay is updated.", null, null)
                 source.protected && !unlocked -> LinkLine(false, "Saves", "", "", null, "Unlock", primary = true) { open("pairing") }
                 tree != null -> LinkLine(true, "Saves", count.toString(), tree!!.path, if (source.protected) "Read" else if (store.text("src:$id") != null) "Picked" else "Found", if (source.protected) null else "Change") { picker.launch(null) }
                 source.protected -> LinkLine(false, "Saves", "0", "", null, "Open", primary = true) { Emulators.open(context, found.packageName) }

@@ -226,7 +226,7 @@ data class Snapshot(
 
 /** Everything a sync pass needs, built from the stored settings. One per process. */
 class Engine private constructor(private val context: Context) {
-    init { Storage.init(context) }
+    init { Storage.init(context); Emulators.load(context) }
 
     val store = Store(context)
     val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger")) }
@@ -419,6 +419,7 @@ class Engine private constructor(private val context: Context) {
      * Problems are recorded for the user to see, not thrown.
      */
     fun sync(reason: String = "") = synchronized(lock) {
+        Emulators.refresh(context, store)
         // RetroArch was picked before it had made its saves folder: look again, now that it may have.
         if (store.savesFolder == null && store.chosen(RETROARCH) == true && hasAllFilesAccess()) Folders.detect()?.let { useSavesFolder(it.path); activity.add("Found RetroArch's saves in ${it.path}.") }
         // A folder taken while it was empty was only a guess. While it still holds nothing and has never
@@ -430,7 +431,7 @@ class Engine private constructor(private val context: Context) {
             }
         }
         val root = savesRoot
-        if (root == null && (!store.paired || (cardEmulator() == null && SaveSources.all.none { chosen(it.id) }))) {
+        if (root == null && (!store.paired || (cardEmulator() == null && SaveSources.all.none { chosen(it.emulator) }))) {
             // No emulator's saves to look at yet. The game library can still be shown.
             publish(emptyList(), null)
             library.refreshSoon()
@@ -470,10 +471,12 @@ class Engine private constructor(private val context: Context) {
             }
             // A system another emulator the user picked is the one to play is left to that emulator: RetroArch
             // would otherwise fetch that emulator's saves into its own folder.
-            val others = SaveSources.all.filter { chosen(it.id) }.flatMap { it.platforms.orEmpty() }.toSet()
+            val others = SaveSources.all.filter { it.emulator != RETROARCH && chosen(it.emulator) }.flatMap { it.platforms.orEmpty() }.toSet()
+            // A system one of RetroArch's whole-emulator cores plays has no save files of RetroArch's usual kind at all.
+            val cores = SaveSources.under(RETROARCH).flatMap { it.platforms.orEmpty() }.toSet()
             val files = if (root == null) null else runner(roms.filterNot { rom ->
                 val system = io.github.anakin06labs.pixelrelay.core.Systems.canon(rom.platform)
-                system in others && library.owner(system) != RETROARCH
+                system in cores || (system in others && library.owner(system) != RETROARCH)
             })
             statuses = (files?.run(root!!, paused) ?: emptyList())
                 .also { keptOnly = files?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
@@ -482,7 +485,7 @@ class Engine private constructor(private val context: Context) {
             // Every other emulator the user picked: each game's save files are bundled and synced like any other save.
             for (source in SaveSources.all) {
                 runCatching { syncSource(source, roms) }
-                    .onFailure { activity.add("${Emulators.known.firstOrNull { it.id == source.id }?.name ?: source.id} saves could not be synced: ${it.message ?: it.javaClass.simpleName}") }
+                    .onFailure { activity.add("${source.name} saves could not be synced: ${it.message ?: it.javaClass.simpleName}") }
                     .getOrNull()?.let { bundled[source.id] = it }
             }
             // A save of any emulator still being written means another look is owed soon.
@@ -503,7 +506,7 @@ class Engine private constructor(private val context: Context) {
         }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}") }
         // A bundled emulator's statuses replace its last ones when its pass ran; when it could not run, the last ones stand.
         statuses = statuses.filter { it.source == null } + SaveSources.all.flatMap { source ->
-            bundled[source.id] ?: if (chosen(source.id)) state.value.statuses.filter { it.source == source.id } else emptyList()
+            bundled[source.id] ?: if (chosen(source.emulator)) state.value.statuses.filter { it.source == source.id } else emptyList()
         }
         if (problem != null && problem != store.lastProblem) activity.add(problem)
         val waitingBefore = state.value.needUser.map { it.key }.toSet()
@@ -686,7 +689,9 @@ class Engine private constructor(private val context: Context) {
             mayWrite = { !Foreground.mayBeRunning(context, source.packages) },
             log = activity::add,
             deviceName = { id -> if (id == store.deviceId) "this device" else deviceNames[id] },
-            wanted = { rom -> here == null || rom.id in here },
+            // A RetroArch core's saves are fetched only where RetroArch is what plays the system: where another
+            // emulator does, the saves already here are still looked after, and no more are brought in.
+            wanted = { rom -> (here == null || rom.id in here) && (source.emulator != RETROARCH || library.owner(io.github.anakin06labs.pixelrelay.core.Systems.canon(rom.platform)) == RETROARCH) },
             // Bundles are this app's own files, one folder, each named after its game.
             emptyLayout = io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT,
             // Its own records, apart from RetroArch's and from every other emulator's.
@@ -701,7 +706,7 @@ class Engine private constructor(private val context: Context) {
     fun romIdOf(status: GameStatus): Long? = status.key.substringAfter(':').toLongOrNull()
 
     private fun stageOf(source: SaveSource): io.github.anakin06labs.pixelrelay.core.BundleStaging? =
-        if (!chosen(source.id)) null else treeOf(source)?.let { io.github.anakin06labs.pixelrelay.core.BundleStaging(it, stagingDir(source), source.extension, source.keyOf) }
+        if (!chosen(source.emulator) || (source.emulator == RETROARCH && savesRoot == null)) null else treeOf(source)?.let { io.github.anakin06labs.pixelrelay.core.BundleStaging(it, stagingDir(source), source.extension, source.keyOf) }
 
     /** Packs each game's save files into its bundle, under the game's name when the game file is here. */
     private fun packSource(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging) {
@@ -712,14 +717,46 @@ class Engine private constructor(private val context: Context) {
     /** One pass over one emulator's saves. Null when it is not looked after or its saves cannot be found. */
     private fun syncSource(source: SaveSource, roms: List<RemoteRom>): List<GameStatus>? {
         val stage = stageOf(source) ?: return null
+        if (lostTrack(source, stage)) return null
         packSource(source, stage)
-        val statuses = sourceRunner(source, roms).run(stagingDir(source), store.pausedAll || store.paused(source.id))
+        val statuses = sourceRunner(source, roms).run(stagingDir(source), store.pausedAll || store.paused(source.emulator))
         val unpacked = stage.unpack()
-        val name = Emulators.known.firstOrNull { it.id == source.id }?.name ?: source.id
+        val name = source.name
         if (unpacked.isNotEmpty()) activity.add("$name: " + (if (unpacked.size == 1) "1 save" else "${unpacked.size} saves") + " put in place.")
         // Every status says which emulator the save is kept by: that is what its page, its decisions and its restores go by.
         return statuses.map { it.copy(source = source.id, platform = it.platform ?: source.platforms?.firstOrNull()) }
     }
+
+    /** The version of the emulator a line of saves belongs to, as installed now. */
+    private fun versionOf(source: SaveSource): String? = source.packages.firstNotNullOfOrNull { name ->
+        runCatching { context.packageManager.getPackageInfo(name, 0).let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }.toString() }.getOrNull()
+    }
+
+    /**
+     * True when an emulator has changed how it keeps its saves. The sign is exact: saves were recognised
+     * before, the emulator has been updated since, and now none are. Its saves are then left completely
+     * alone, here and on the server, until a save is recognised again: nothing is sent, nothing is put
+     * back, and nothing is taken to have been deleted.
+     */
+    private fun lostTrack(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): Boolean {
+        val found = stage.games().size
+        val version = versionOf(source) ?: return false
+        if (found > 0) {
+            store.setText("seen:${source.id}", "$found|$version")
+            if (stopped(source)) { store.setText("stopped:${source.id}", ""); activity.add("${source.name}: its saves are recognised again.") }
+            return false
+        }
+        val before = store.text("seen:${source.id}")?.split('|')?.takeIf { it.size == 2 } ?: return false
+        if ((before[0].toIntOrNull() ?: 0) == 0 || before[1] == version) return stopped(source)
+        if (!stopped(source)) {
+            store.setText("stopped:${source.id}", version)
+            activity.add("${source.name} was updated and no longer keeps its saves where it did. They are left alone until PixelRelay is updated. Nothing was removed.")
+        }
+        return true
+    }
+
+    /** True while an emulator's saves are left alone because it changed how it keeps them. */
+    fun stopped(source: SaveSource): Boolean = !store.text("stopped:${source.id}").isNullOrEmpty()
 
     /** The file a save's status stands for, wherever its emulator keeps it. */
     fun fileOf(status: GameStatus): File? = status.path?.let { path ->
@@ -859,8 +896,9 @@ class Engine private constructor(private val context: Context) {
         if (source != null) {
             // A decision about a bundled save is made on its bundle, between a packing and an unpacking.
             val stage = stageOf(source) ?: return@synchronized
+            if (stopped(source)) { activity.add("${source.name}: nothing was changed. It keeps its saves differently since its last update, and PixelRelay needs updating first."); return@synchronized }
             state.value = state.value.copy(running = true)
-            val name = Emulators.known.firstOrNull { it.id == source.id }?.name ?: source.id
+            val name = source.name
             var result = runCatching { packSource(source, stage); action(sourceRunner(source, roms().first), stagingDir(source)) }
                 .onFailure { activity.add("$name: that could not be done (${it.message ?: it.javaClass.simpleName}).") }.getOrNull()
             // What was decided is only real once it is in the emulator's own folder. If it could not be put

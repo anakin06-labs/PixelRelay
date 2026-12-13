@@ -176,11 +176,11 @@ class SyncRunner(
             when (val match = matches.getValue(save)) {
                 is MatchResult.Ambiguous -> {
                     keepHere(save)
-                    statuses += GameStatus(save.relativePath, save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
+                    statuses += GameStatus(looseKey(save), save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
                 }
                 is MatchResult.Unmatched -> {
                     keepHere(save)
-                    statuses += GameStatus(save.relativePath, save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
+                    statuses += GameStatus(looseKey(save), save.stem, null, save.relativePath, GameState.NO_GAME, match.reason)
                 }
                 is MatchResult.Matched -> {
                     val rom = match.rom
@@ -188,7 +188,7 @@ class SyncRunner(
                     if (followed != save) {
                         val why = if (followed == null) "Several saves on this device are for this game. Open the game once so the one in use can be told apart."
                         else "The save being synced for this game is ${followed.relativePath}."
-                        statuses += GameStatus(save.relativePath, rom.nameNoExtension, rom.platform, save.relativePath, GameState.OTHER_COPY, why)
+                        statuses += GameStatus(looseKey(save), rom.nameNoExtension, rom.platform, save.relativePath, GameState.OTHER_COPY, why)
                     } else {
                         seenRoms += rom.id
                         statuses += safely(rom, save.relativePath) { present(rom, save, remote, paused) }
@@ -232,8 +232,11 @@ class SyncRunner(
      */
     private fun keepHere(save: LocalSave) {
         if (planning) return
-        val known = ledger.record(save.relativePath) != null
-        runCatching { ledger.capture(save.relativePath, save.file, save.relativePath, save.stem) }
+        val loose = looseKey(save)
+        // A record an earlier build filed under the bare name is taken over by the first emulator to meet it.
+        if (loose != save.relativePath && ledger.record(loose) == null && ledger.record(save.relativePath) != null) ledger.adopt(save.relativePath, loose)
+        val known = ledger.record(loose) != null
+        runCatching { ledger.capture(loose, save.file, save.relativePath, save.stem) }
             .onSuccess { captured ->
                 // Too fresh to read safely: it is looked at again on the next pass.
                 if (captured == null) stillWriting = true
@@ -257,7 +260,7 @@ class SyncRunner(
 
     private fun present(rom: RemoteRom, save: LocalSave, remote: Map<Long, RemoteSave>?, paused: Boolean): GameStatus {
         val key = keyOf(rom)
-        if (!planning) ledger.adopt(save.relativePath, key)
+        if (!planning) { ledger.adopt(looseKey(save), key); if (keyPrefix != "rom:") ledger.adopt(save.relativePath, key) }
         fun status(state: GameState, detail: String) = GameStatus(key, rom.nameNoExtension, rom.platform, save.relativePath, state, detail)
 
         val captured = ledger.capture(key, save.file, save.relativePath, rom.nameNoExtension)
@@ -620,6 +623,13 @@ class SyncRunner(
 
     private fun keyOf(rom: RemoteRom): String = keyPrefix + rom.id
 
+    /**
+     * What a save with no game yet is recorded under: its path, and for any emulator but RetroArch its
+     * emulator's own mark before that. Two emulators may each hold a save of the same name for a game
+     * that is not on the server; their histories must not run together.
+     */
+    private fun looseKey(save: LocalSave): String = if (keyPrefix == "rom:") save.relativePath else keyPrefix + save.relativePath
+
     private fun romOf(key: String): RemoteRom? = key.takeIf { it.startsWith(keyPrefix) }?.removePrefix(keyPrefix)?.toLongOrNull()?.let(romsById::get)
 
     /** The server hash the two sides last agreed on; worked out from history for records made before it was kept. */
@@ -628,7 +638,7 @@ class SyncRunner(
 
     private fun followedCopy(rom: RemoteRom, copies: List<LocalSave>): LocalSave? {
         if (copies.size == 1) return copies.single()
-        val known = ledger.sourcePath(keyOf(rom)) ?: copies.firstOrNull { ledger.record(it.relativePath) != null }?.relativePath
+        val known = ledger.sourcePath(keyOf(rom)) ?: copies.firstOrNull { ledger.record(looseKey(it)) != null }?.relativePath
         return copies.firstOrNull { it.relativePath == known }
     }
 

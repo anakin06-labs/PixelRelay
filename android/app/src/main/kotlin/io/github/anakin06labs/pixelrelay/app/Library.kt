@@ -306,7 +306,7 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The emulator a save belongs to. This is known, not guessed: it is where the save was found. */
     fun saveOwner(entry: Entry): String =
         if (Engine.onCard(entry.status?.platform)) Emulators.installed(context).firstOrNull { it.emulator.id in Engine.CARD_EMULATORS && engine.chosen(it.emulator.id) }?.emulator?.id ?: "armsx2"
-        else entry.status?.source ?: Engine.RETROARCH
+        else SaveSources.emulatorOf(entry.status?.source) ?: Engine.RETROARCH
 
     // ---- moving games ----
 

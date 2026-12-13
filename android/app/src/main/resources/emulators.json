@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "emulators": [
+    {"id": "retroarch", "name": "RetroArch", "systems": "Many systems", "plays": [],
+     "packages": ["com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32"]},
+    {"id": "armsx2", "name": "ARMSX2", "systems": "PlayStation 2", "plays": ["ps2"],
+     "packages": ["com.armsx2"]},
+    {"id": "aethersx2", "name": "AetherSX2", "systems": "PlayStation 2", "plays": ["ps2"],
+     "packages": ["xyz.aethersx2.android"]},
+    {"id": "ppsspp", "name": "PPSSPP", "systems": "PSP", "plays": ["psp"],
+     "packages": ["org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"]},
+    {"id": "dolphin", "name": "Dolphin", "systems": "GameCube and Wii", "plays": ["ngc", "wii"],
+     "packages": ["org.dolphinemu.dolphinemu"]},
+    {"id": "azahar", "name": "Azahar", "systems": "Nintendo 3DS", "plays": ["3ds"],
+     "packages": ["org.azahar_emu.azahar", "io.github.rfandango.azahar", "io.github.lime3ds.android", "org.citra.emu"]},
+    {"id": "eden", "name": "Eden", "systems": "Nintendo Switch", "plays": ["switch"],
+     "packages": ["dev.eden.eden_emulator", "dev.eden.eden_emulator.nightly", "dev.legacy.eden_emulator"]},
+    {"id": "pokedaisy", "name": "PokeDaisy", "systems": "Pokémon games", "plays": [],
+     "packages": ["com.pokedaisy.app"]},
+    {"id": "cemu", "name": "Cemu", "systems": "Wii U", "plays": ["wiiu"],
+     "packages": ["info.cemu.cemu"]},
+    {"id": "duckstation", "name": "DuckStation", "systems": "PlayStation", "plays": ["psx"],
+     "packages": ["com.github.stenzek.duckstation"]},
+    {"id": "melonds", "name": "melonDS", "systems": "Nintendo DS", "plays": ["nds"],
+     "packages": ["me.magnum.melonds"]},
+    {"id": "mupen64", "name": "Mupen64Plus FZ", "systems": "Nintendo 64", "plays": ["n64"],
+     "packages": ["org.mupen64plusae.v3.fzurita"]},
+    {"id": "flycast", "name": "Flycast", "systems": "Dreamcast", "plays": ["dc"],
+     "packages": ["com.flycast.emulator"]}
+  ]
+}

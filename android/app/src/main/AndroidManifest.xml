@@ -33,6 +33,10 @@
         tools:ignore="ProtectedPermissions" />
 
     <!-- The emulators this app looks for, so it can show which are installed. -->
+    <!-- To tell which emulators are installed. The list of emulators can grow without a new version of the
+         app, so the names to look for cannot all be written here ahead of time. Nothing is done with any other app. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+
     <queries>
         <package android:name="com.retroarch" />
         <package android:name="com.retroarch.aarch64" />
@@ -44,6 +48,8 @@
         <package android:name="org.dolphinemu.dolphinemu" />
         <package android:name="org.azahar_emu.azahar" />
         <package android:name="dev.eden.eden_emulator" />
+        <package android:name="dev.eden.eden_emulator.nightly" />
+        <package android:name="dev.legacy.eden_emulator" />
         <package android:name="com.github.stenzek.duckstation" />
         <package android:name="me.magnum.melonds" />
         <package android:name="com.pokedaisy.app" />

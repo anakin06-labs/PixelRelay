@@ -1,6 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import android.content.Context
+import java.io.File
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.foundation.Image
@@ -20,40 +21,85 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 
-/** How far this version of the app can go with an emulator's saves. */
-enum class Support {
-    /** Saves are found and synced. */
-    SYNCED,
-    /** Saves sit in a folder Android hides from other apps; reaching them needs the one-time pairing. */
-    PROTECTED,
-    /** The emulator is recognised, but its saves are not synced by this version. */
-    LATER,
-}
-
 class KnownEmulator(
-    val id: String, val name: String, val packages: List<String>, val support: Support, val systems: String,
+    val id: String, val name: String, val packages: List<String>, val systems: String,
     /** The systems whose games this emulator plays, by [io.github.anakin06labs.pixelrelay.core.Systems] id. Empty for one that plays many. */
     val plays: Set<String> = emptySet(),
 )
 
 class InstalledEmulator(val emulator: KnownEmulator, val packageName: String, val label: String, val icon: ImageBitmap?)
 
-/** The emulators this app looks for. Adding one here and to the manifest's queries makes it show up. */
+/**
+ * The emulators this app looks for. They are a list, not code: an app's name, the names it may be installed
+ * under (itself and its forks), and the systems it plays. The list comes with the app, and a newer one is
+ * read from the project's own pages now and then, so a fork under a new name is recognised without a new
+ * version of the app. How an emulator keeps its saves is never in the list: that is in [SaveSources], and
+ * is only ever added after it has been checked with a real save.
+ */
 object Emulators {
-    val known = listOf(
-        KnownEmulator(Engine.RETROARCH, "RetroArch", Engine.RETROARCH_PACKAGES.toList(), Support.SYNCED, "Many systems"),
-        KnownEmulator("armsx2", "ARMSX2", listOf("com.armsx2"), Support.PROTECTED, "PlayStation 2", setOf("ps2")),
-        KnownEmulator("aethersx2", "AetherSX2", listOf("xyz.aethersx2.android"), Support.PROTECTED, "PlayStation 2", setOf("ps2")),
-        KnownEmulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), Support.LATER, "PSP", setOf("psp")),
-        KnownEmulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), Support.LATER, "GameCube and Wii", setOf("ngc", "wii")),
-        KnownEmulator("azahar", "Azahar", listOf("org.azahar_emu.azahar", "io.github.lime3ds.android"), Support.LATER, "Nintendo 3DS", setOf("3ds")),
-        KnownEmulator("eden", "Eden", listOf("dev.eden.eden_emulator"), Support.PROTECTED, "Nintendo Switch", setOf("switch")),
-        KnownEmulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), Support.LATER, "PlayStation", setOf("psx")),
-        KnownEmulator("melonds", "melonDS", listOf("me.magnum.melonds"), Support.LATER, "Nintendo DS", setOf("nds")),
-        KnownEmulator("pokedaisy", "PokeDaisy", listOf("com.pokedaisy.app"), Support.PROTECTED, "Pokémon games"),
-        KnownEmulator("mupen64", "Mupen64Plus FZ", listOf("org.mupen64plusae.v3.fzurita"), Support.LATER, "Nintendo 64", setOf("n64")),
-        KnownEmulator("flycast", "Flycast", listOf("com.flycast.emulator"), Support.LATER, "Dreamcast", setOf("dc")),
-    )
+    private const val LIST = "https://raw.githubusercontent.com/anakin06-labs/PixelRelay/main/android/app/src/main/resources/emulators.json"
+    private const val KEPT = "emulators.json"
+    private val ID = Regex("[a-z0-9-]{1,24}")
+    private val PACKAGE = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){1,9}")
+
+    private val builtIn: List<KnownEmulator> = parse(Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString())!!.second
+
+    @Volatile var known: List<KnownEmulator> = builtIn
+        private set
+
+    /** Reads a list. Null for anything that is not one: every name in it is checked, since it may have come from outside. */
+    fun parse(text: String): Pair<Int, List<KnownEmulator>>? = runCatching {
+        if (text.length > 200_000) return null
+        val root = org.json.JSONObject(text)
+        val entries = root.getJSONArray("emulators")
+        if (entries.length() > 300) return null
+        fun words(array: org.json.JSONArray) = (0 until array.length()).map { array.getString(it) }
+        val found = (0 until entries.length()).map { index ->
+            val entry = entries.getJSONObject(index)
+            val id = entry.getString("id"); val name = entry.getString("name"); val systems = entry.getString("systems")
+            val packages = words(entry.getJSONArray("packages")); val plays = words(entry.getJSONArray("plays"))
+            require(ID.matches(id) && name.length in 1..40 && systems.length in 1..40 && packages.size in 1..40 && plays.size <= 40)
+            require(packages.all { PACKAGE.matches(it) && it.length <= 120 } && plays.all { ID.matches(it) })
+            KnownEmulator(id, name, packages, systems, plays.toSet())
+        }
+        require(found.map { it.id }.toSet().size == found.size)
+        root.getInt("version") to found
+    }.getOrNull()
+
+    /**
+     * A newer list only ever adds: more names an emulator this app knows may be installed under, and more
+     * emulators to recognise. It cannot take away or rename what the app came with.
+     */
+    private fun merged(newer: List<KnownEmulator>): List<KnownEmulator> {
+        val extra = newer.associateBy { it.id }
+        return builtIn.map { mine -> KnownEmulator(mine.id, mine.name, (mine.packages + extra[mine.id]?.packages.orEmpty()).distinct(), mine.systems, mine.plays) } +
+            newer.filter { entry -> builtIn.none { it.id == entry.id } }
+    }
+
+    /** Uses the list kept from the last look, when there is one. */
+    fun load(context: Context) {
+        runCatching { File(context.filesDir, KEPT).takeIf { it.isFile }?.readText()?.let(::parse) }.getOrNull()?.let { known = merged(it.second) }
+    }
+
+    /** Looks for a newer list, at most once a day. Nothing about this device is sent: it is one plain download. */
+    fun refresh(context: Context, store: Store) {
+        if (store.flag("listOff") || System.currentTimeMillis() - (store.text("listAt")?.toLongOrNull() ?: 0) < 24 * 3_600_000L) return
+        store.setText("listAt", System.currentTimeMillis().toString())
+        runCatching {
+            val link = java.net.URL(LIST).openConnection() as java.net.HttpURLConnection
+            link.connectTimeout = 10_000; link.readTimeout = 10_000; link.instanceFollowRedirects = false
+            try {
+                if (link.responseCode != 200) return
+                val text = link.inputStream.use { it.readNBytes(200_001) }.decodeToString()
+                val read = parse(text) ?: return
+                File(context.filesDir, KEPT).writeText(text)
+                known = merged(read.second)
+            } finally { link.disconnect() }
+        }
+    }
+
+    /** True for an emulator whose saves this version of the app syncs. Every other one it recognises waits. */
+    fun synced(id: String): Boolean = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS || SaveSources.under(id).isNotEmpty()
 
     /** The known emulators that are installed, synced ones first. */
     fun installed(context: Context): List<InstalledEmulator> {
@@ -68,7 +114,7 @@ object Emulators {
                     )
                 }.getOrNull()
             }
-        }.sortedBy { it.emulator.support.ordinal }
+        }.sortedBy { !synced(it.emulator.id) }
     }
 
     /** Brings an emulator to the front, for the user to finish its own first-run setup. */

@@ -180,6 +180,13 @@ object ProtectedAccess {
     }
 
     /** Quotes a path for the device's shell, so no file or folder name can be read as a command. */
+    /**
+     * A file this app put in an emulator's folder belongs, on storage that keeps owners, to the unlock and not to the
+     * emulator, which could then read its save but never write it again. It is opened to the emulator. Only
+     * the file's owner may do this, so it changes nothing for a file that is the emulator's own.
+     */
+    fun handBack(adb: Kadb, file: String) { runCatching { adb.shell("chmod 666 ${quoted(file)} 2>/dev/null") } }
+
     fun quoted(text: String): String = "'" + text.replace("'", "'\\''") + "'"
 
     private fun wirelessPort(context: Context): Int? {
@@ -279,6 +286,7 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
                 // Written through to storage, then swapped in one step.
                 adb.shell("sync")
                 check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(card)}").exitCode == 0) { "the card could not be replaced" }
+                ProtectedAccess.handBack(adb, card)
                 adb.shell("sync")
             } finally {
                 local.delete()
@@ -330,6 +338,7 @@ class ProtectedTree(private val context: Context, private val root: String, priv
             val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
             if (size != data.size.toLong()) { adb.shell("rm -f ${ProtectedAccess.quoted(staged)}"); error("the copy of the save on the device did not match") }
             check(adb.shell("mv ${ProtectedAccess.quoted(staged)} ${ProtectedAccess.quoted(target)}").exitCode == 0) { "the save could not be put in place" }
+            ProtectedAccess.handBack(adb, target)
         } finally { local.delete() }
         Unit
     }

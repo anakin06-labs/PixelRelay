@@ -3,6 +3,8 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.FileTree
 import io.github.anakin06labs.pixelrelay.core.GameIds
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
+import io.github.anakin06labs.pixelrelay.core.MappedTree
+import io.github.anakin06labs.pixelrelay.core.SwitchSaves
 import io.github.anakin06labs.pixelrelay.core.PspDisc
 import io.github.anakin06labs.pixelrelay.core.PspStaging
 import io.github.anakin06labs.pixelrelay.core.SaveRules
@@ -15,9 +17,13 @@ import java.io.File
  * Everything else (bundling a game's files, syncing, versions, clashes, restores) is the same for all.
  */
 class SaveSource(
-    /** The emulator's id, as in [Emulators.known]. */
+    /** This line of saves' own id: its records, its bundles and its place on the server go by it. */
     val id: String,
-    val packages: Set<String>,
+    /**
+     * The emulator it belongs to, as in [Emulators.known]: the one the user picks, pauses and sees it under.
+     * A RetroArch core that is a whole emulator in itself is a line of saves of its own, under RetroArch.
+     */
+    val emulator: String,
     /**
      * The systems it plays, under the names [io.github.anakin06labs.pixelrelay.core.Systems] gives them.
      * Null for one that plays games of any system: a front end for one series of games, for one.
@@ -31,9 +37,15 @@ class SaveSource(
     val gameKey: (LibraryGame) -> String?,
     /** True when the saves sit in a folder Android hides, reached only once the device has been unlocked. */
     val protected: Boolean,
+    /** What the line is called where an emulator has more than one: the system, for a RetroArch core. */
+    val label: String? = null,
     /** Where the saves are, when they can be found. */
     val tree: (Engine) -> SaveTree?,
-)
+) {
+    /** Every app this emulator may be installed as: itself and its forks, which keep saves the same way. */
+    val packages: Set<String> get() = Emulators.known.firstOrNull { it.id == emulator }?.packages.orEmpty().toSet()
+    val name: String get() = Emulators.known.firstOrNull { it.id == emulator }?.name ?: emulator
+}
 
 object SaveSources {
     private fun file(game: LibraryGame): File? = game.local?.path?.let(::File)
@@ -44,10 +56,20 @@ object SaveSources {
 
     private fun beside(engine: Engine, vararg below: String): List<File> = engine.library.romsRoots.flatMap { root -> below.map { File(root, it) } }
 
+    /**
+     * A whole emulator's folder inside RetroArch's saves folder, for a core that is that emulator: the first
+     * of [below] that is there. When none is and RetroArch is what plays the system, the first is where it will be.
+     */
+    private fun inRetroArch(engine: Engine, system: String, vararg below: String): File? {
+        val saves = engine.savesRoot ?: return null
+        return below.map { File(saves, it) }.firstOrNull { it.isDirectory }
+            ?: File(saves, below.first()).takeIf { engine.library.owner(system) == Engine.RETROARCH }
+    }
+
     val all: List<SaveSource> = listOf(
         // PPSSPP: folders named after the game's nine-character code, in PSP/SAVEDATA.
         SaveSource(
-            "ppsspp", setOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
+            "ppsspp", "ppsspp", setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
             gameKey = { game -> file(game)?.let(PspDisc::idOf)?.uppercase() }, protected = false,
         ) { engine ->
             val retroArch = engine.store.savesFolder
@@ -57,7 +79,7 @@ object SaveSources {
         },
         // Azahar and Citra: below the folder the user gave the emulator, sdmc/Nintendo 3DS/.../title/00040000/<number>/data.
         SaveSource(
-            "azahar", setOf("org.azahar_emu.azahar", "io.github.lime3ds.android", "org.citra.emu"), setOf("3ds"), SaveRules.EXTENSION, SaveRules::n3ds,
+            "azahar", "azahar", setOf("3ds"), SaveRules.EXTENSION, SaveRules::n3ds,
             gameKey = { game -> file(game)?.let(GameIds::n3ds) }, protected = false,
         ) { engine ->
             folder(engine, "azahar", beside(engine, "n3ds/sdmc", "3ds/sdmc", "sdmc") + Storage.roots().flatMap { listOf(File(it, "Azahar/sdmc"), File(it, "azahar-emu/sdmc"), File(it, "citra-emu/sdmc")) })
@@ -65,16 +87,46 @@ object SaveSources {
         },
         // Dolphin: GameCube saves as files carrying the game's code, Wii saves as a folder per title, in its own protected folder.
         SaveSource(
-            "dolphin", setOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii"), SaveRules.EXTENSION, SaveRules::dolphin,
+            "dolphin", "dolphin", setOf("ngc", "wii"), SaveRules.EXTENSION, SaveRules::dolphin,
             gameKey = { game -> file(game)?.let(GameIds::dolphin) }, protected = true,
         ) { engine -> engine.protectedTree("org.dolphinemu.dolphinemu", "files", listOf("GC", "Wii/title")) },
         // PokeDaisy: a front end for Pokémon games of any system. One save file per game, named after the game,
         // in its own protected folder; its games may be for any system, so its saves are matched by name alone.
         SaveSource(
-            "pokedaisy", setOf("com.pokedaisy.app"), null, SaveRules.EXTENSION, SaveRules::namedForGame,
+            "pokedaisy", "pokedaisy", null, SaveRules.EXTENSION, SaveRules::namedForGame,
             gameKey = { null }, protected = true,
         ) { engine -> engine.protectedTree("com.pokedaisy.app", "files/saves", listOf(".")) },
+        // Eden and the other Switch emulators of its family: a folder per game under its title's number, inside a
+        // profile whose own number differs on every device. Saves are kept under names every device agrees on.
+        SaveSource(
+            "eden", "eden", setOf("switch"), SaveRules.EXTENSION, SwitchSaves::keyOf,
+            gameKey = { game -> file(game)?.let(GameIds::switch) }, protected = true,
+        ) { engine ->
+            engine.protectedTree("dev.eden.eden_emulator", "files", listOf(SwitchSaves.ROOT, SwitchSaves.PROFILES))?.let { inner ->
+                // The profile is read once for each pass: from the emulator's own list, else from where its saves already are.
+                val profile by lazy {
+                    runCatching { SwitchSaves.profileOf(inner.read(SwitchSaves.PROFILES)) }.getOrNull() ?: SwitchSaves.profileIn(inner.files().keys)
+                }
+                MappedTree(inner, { SwitchSaves.shared(it, profile) }, { SwitchSaves.local(it, profile) })
+            }
+        },
+        // RetroArch's PPSSPP core is PPSSPP itself: it keeps PPSSPP's own folders, inside RetroArch's saves folder.
+        SaveSource(
+            "ppsspp-core", Engine.RETROARCH, setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
+            gameKey = { game -> file(game)?.let(PspDisc::idOf)?.uppercase() }, protected = false, label = "PSP",
+        ) { engine -> inRetroArch(engine, "psp", "PPSSPP/PSP/SAVEDATA", "PSP/SAVEDATA")?.let(::FileTree) },
+        // RetroArch's Dolphin core, likewise: Dolphin's own folders, inside RetroArch's saves folder.
+        SaveSource(
+            "dolphin-core", Engine.RETROARCH, setOf("ngc", "wii"), SaveRules.EXTENSION, SaveRules::dolphin,
+            gameKey = { game -> file(game)?.let(GameIds::dolphin) }, protected = false, label = "GameCube",
+        ) { engine -> inRetroArch(engine, "ngc", "dolphin-emu/User", "User")?.takeIf { it.isDirectory || engine.library.owner("ngc") == Engine.RETROARCH }?.let(::FileTree) },
     )
 
     fun of(id: String?): SaveSource? = all.firstOrNull { it.id == id }
+
+    /** The lines of saves an emulator has: one for most, and RetroArch's cores that are whole emulators. */
+    fun under(emulator: String): List<SaveSource> = all.filter { it.emulator == emulator }
+
+    /** The emulator a save's line belongs to. */
+    fun emulatorOf(sourceId: String?): String? = of(sourceId)?.emulator
 }

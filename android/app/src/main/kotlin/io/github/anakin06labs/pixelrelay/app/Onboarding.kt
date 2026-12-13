@@ -62,7 +62,7 @@ private enum class Step(val title: String, val say: String, val icon: PxIcon?) {
 
 /** True when at least one emulator is picked. One that has not saved a game yet is found later, by looking again. */
 fun anyEmulatorReady(engine: Engine): Boolean =
-    engine.chosen(Engine.RETROARCH) || SaveSources.all.any { engine.chosen(it.id) } || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
+    engine.chosen(Engine.RETROARCH) || SaveSources.all.any { engine.chosen(it.emulator) } || Engine.CARD_EMULATORS.any { engine.store.chosen(it) == true }
 
 /**
  * First-run setup in five short pages: file access, the emulators to look after, where the games are,
@@ -262,7 +262,7 @@ fun EmulatorPicker(engine: Engine, refresh: Int, changed: () -> Unit) {
     }
     for (found in installed) {
         val id = found.emulator.id
-        val supported = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS || SaveSources.of(id) != null
+        val supported = Emulators.synced(id)
         val on = remember(refresh) { engine.store.chosen(id) ?: engine.chosen(id) }
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()

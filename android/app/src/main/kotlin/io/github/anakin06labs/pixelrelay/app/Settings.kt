@@ -117,6 +117,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         var statesOn by remember { mutableStateOf(engine.statesOn) }
         SettingLine(PxIcon.Save, "Save states", "RetroArch's save states sync too, on Wi-Fi. They are large.", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
 
+        var listOn by remember { mutableStateOf(!store.flag("listOff")) }
+        SettingLine(PxIcon.Pad, "Emulator list", "Checks once a day for newly recognised emulators. Nothing about this device is sent.", null, if (listOn) "On" else "Off") { listOn = !listOn; store.setFlag("listOff", !listOn) }
+
         Section("Permissions")
         SettingLine(PxIcon.Folder, "Files", "", Engine.hasAllFilesAccess(), "Allow") {
             context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app))

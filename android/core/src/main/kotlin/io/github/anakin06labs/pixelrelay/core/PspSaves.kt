@@ -170,6 +170,67 @@ class FileTree(private val root: File) : SaveTree {
 }
 
 /**
+ * A tree seen under other names. Some emulators file a save under something that belongs to the device
+ * and not to the game (a profile's number, made up when the emulator was first opened); a save kept under
+ * those names would land where no other device looks. [shared] gives a file the name every device agrees
+ * on, or null for a file that is nobody's; [local] gives back where that name lives on this device.
+ */
+class MappedTree(private val inner: SaveTree, private val shared: (String) -> String?, private val local: (String) -> String?) : SaveTree {
+    override val path: String get() = inner.path
+    override fun files(): Map<String, Long> = inner.files().mapNotNull { (name, time) -> shared(name)?.let { it to time } }.toMap()
+    private fun here(path: String) = local(path) ?: error("this device has nowhere to keep that save yet. Open the emulator once")
+    override fun read(path: String): ByteArray = inner.read(here(path))
+    override fun write(path: String, data: ByteArray) = inner.write(here(path), data)
+    override fun delete(path: String) = inner.delete(here(path))
+}
+
+/**
+ * Switch emulators of the yuzu family (Eden and its kin). A game's save is the folder
+ * `nand/user/save/0000000000000000/<profile>/<title>`, where the profile's 32 characters are made up on
+ * each device. Saves a game keeps for the whole console sit under a profile of all zeros. Shared names
+ * are `<title>/user/...` and `<title>/device/...`, so a save lands in this device's own profile.
+ */
+object SwitchSaves {
+    const val ROOT = "nand/user/save/0000000000000000"
+    const val PROFILES = "nand/system/save/8000000000000010/su/avators/profiles.dat"
+    private const val NOBODY = "00000000000000000000000000000000"
+    private val SAVE = Regex("^$ROOT/([0-9A-Fa-f]{32})/([0-9A-Fa-f]{16})/(.+)$")
+    private val SHARED = Regex("^([0-9A-F]{16})/(user|device)/(.+)$")
+
+    /** The profile saves are filed under: the first one in the emulator's own list of profiles. */
+    fun profileOf(profiles: ByteArray): String? = runCatching {
+        val buffer = ByteBuffer.wrap(profiles).order(ByteOrder.LITTLE_ENDIAN)
+        (0 until 8).firstNotNullOfOrNull { index ->
+            val at = 0x10 + index * 0xC8
+            if (at + 16 > profiles.size) return@firstNotNullOfOrNull null
+            val low = buffer.getLong(at); val high = buffer.getLong(at + 8)
+            if (low == 0L && high == 0L) null else "%016X%016X".format(high, low)
+        }
+    }.getOrNull()
+
+    /** The profile most of the saves in [paths] are under, for when the list of profiles cannot be read. */
+    fun profileIn(paths: Collection<String>): String? =
+        paths.mapNotNull { SAVE.find(it)?.groupValues?.get(1)?.uppercase() }.filter { it != NOBODY }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+    fun shared(path: String, profile: String?): String? {
+        val (user, title, rest) = SAVE.find(path)?.destructured ?: return null
+        return when (user.uppercase()) {
+            NOBODY -> "${title.uppercase()}/device/$rest"
+            profile -> "${title.uppercase()}/user/$rest"
+            else -> null
+        }
+    }
+
+    fun local(path: String, profile: String?): String? {
+        val (title, kind, rest) = SHARED.find(path)?.destructured ?: return null
+        return if (kind == "device") "$ROOT/$NOBODY/$title/$rest" else profile?.let { "$ROOT/$it/$title/$rest" }
+    }
+
+    /** Which game a shared name belongs to: its title's sixteen characters. */
+    fun keyOf(path: String): String? = SHARED.find(path)?.groupValues?.get(1)
+}
+
+/**
  * Keeps an emulator's own save files and their bundles in step, on this device. This is the one way any
  * emulator outside RetroArch is synced, whatever shape its saves have.
  *
@@ -305,6 +366,31 @@ object GameIds {
             "%08x".format(ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN).getInt(0x108))
         }
     }.getOrNull()
+
+    private val TITLE_IN_NAME = Regex("\\[(01[0-9A-Fa-f]{14})]")
+
+    /**
+     * A Switch game's title number. A game bought as a download carries a ticket named by it, which is
+     * read from the file; otherwise it is taken from the file's name, where it is by custom written in
+     * square brackets. An update's or add-on's number is turned back into the game's own.
+     */
+    fun switch(file: File): String? {
+        val ticket = runCatching {
+            RandomAccessFile(file, "r").use { rom ->
+                val head = ByteArray(16).also { rom.readFully(it) }
+                if (String(head, 0, 4, Charsets.US_ASCII) != "PFS0") return@use null
+                val buffer = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
+                val count = buffer.getInt(4); val names = buffer.getInt(8)
+                if (count !in 1..4096 || names !in 1..1_000_000) return@use null
+                rom.seek(16L + count * 24L)
+                val table = ByteArray(names).also { rom.readFully(it) }
+                String(table, Charsets.US_ASCII).split('\u0000').firstOrNull { it.endsWith(".tik", ignoreCase = true) && it.length >= 20 }?.take(16)
+            }
+        }.getOrNull()
+        val found = (ticket?.takeIf { id -> id.all { it.isLetterOrDigit() } } ?: TITLE_IN_NAME.find(file.name)?.groupValues?.get(1))?.uppercase() ?: return null
+        // A game's own number ends in 000; its update's in 800; its add-ons' sit just above.
+        return if (found.endsWith("000")) found else found.take(13) + "000"
+    }
 
     /** A GameCube or Wii game's four-character code: from a plain disc image, or from Dolphin's compressed ones. */
     fun dolphin(file: File): String? = runCatching {

@@ -404,15 +404,20 @@ fun TransferCard(engine: Engine, library: LibraryState) {
             if (now != null) {
                 Text("${all.count { it.done } + 1}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
                 Text(shortTitle(now.title), style = MaterialTheme.typography.bodyMedium, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("${now.percent}%", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-                PixelButton("Stop", { engine.library.stopTransfers() }, primary = false)
+                if (now.checking) Text("CHECKING", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+                else {
+                    Text("${now.percent}%", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                    PixelButton("Stop", { engine.library.stopTransfers() }, primary = false)
+                }
             } else {
                 Text("${all.count { it.done }}/${all.size}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
                 Text(library.message ?: if (failed > 0) "$failed failed" else "Done", style = MaterialTheme.typography.bodyMedium, color = if (failed > 0 || library.message != null) Px.Accent else Px.Dim, modifier = Modifier.weight(1f))
             }
         }
         // How far the whole batch has come: the games finished, plus how much of the one moving now.
-        if (now != null && all.isNotEmpty()) PixelBar((all.count { it.done } + now.percent / 100f) / all.size, Modifier.fillMaxWidth())
+        // Sent and waiting on RomM to take it in has no known end, so the bar keeps moving instead.
+        if (now != null && now.checking) WorkingBar()
+        else if (now != null && all.isNotEmpty()) PixelBar((all.count { it.done } + now.percent / 100f) / all.size, Modifier.fillMaxWidth())
     }
 }
 
@@ -480,6 +485,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // A game whose saves are only on this device because RomM does not have the game is not a sync failure, and is not counted here.
     val (icon, tone, word) = when {
         snapshot.running -> Triple(PxIcon.Sync, Tone.QUIET, "Syncing")
+        // A game was only just closed: its save is left alone for a minute before it is read.
+        snapshot.settling && !pausedAll -> Triple(PxIcon.Clock, Tone.QUIET, "Waiting")
         snapshot.awaitingFirstSync -> Triple(PxIcon.Server, Tone.NEEDS, "Start")
         waiting > 0 -> Triple(PxIcon.Alert, Tone.NEEDS, "$waiting")
         pausedAll -> Triple(PxIcon.Pause, Tone.NEEDS, "Paused")
@@ -518,8 +525,13 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
             Text(if (library.active.isNotEmpty()) "Moving" else word, style = MaterialTheme.typography.bodyMedium, color = if (tone == Tone.NEEDS) Px.Accent else Px.Dim, maxLines = 1)
             // Something is under way: a bar that fills for games being moved, one that keeps moving for a sync pass.
             val moving = library.active.firstOrNull()
+            // Played games whose saves are on this device only, because RomM does not have the game: said softly, beside "Synced".
+            val localOnly = games.count { it.standing == Standing.LOCAL }
+            if (word == "Synced" && localOnly > 0) Text("$localOnly local", style = MaterialTheme.typography.bodyMedium, color = Px.AccentSoft, maxLines = 1)
             Box(Modifier.weight(1f)) {
-                if (moving != null) PixelBar((library.transfers.count { it.done } + moving.percent / 100f) / library.transfers.size.coerceAtLeast(1), Modifier.width(110.dp))
+                if (snapshot.settling && !snapshot.running && moving == null) WorkingBar(Modifier.width(110.dp))
+                else if (moving != null && moving.checking) WorkingBar(Modifier.width(110.dp))
+                else if (moving != null) PixelBar((library.transfers.count { it.done } + moving.percent / 100f) / library.transfers.size.coerceAtLeast(1), Modifier.width(110.dp))
                 else if (snapshot.running) WorkingBar(Modifier.width(110.dp))
             }
             if (pausedAll) PixelButton("Resume", {

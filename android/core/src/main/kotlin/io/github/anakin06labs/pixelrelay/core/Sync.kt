@@ -204,9 +204,26 @@ class SyncRunner(
      */
     private fun keepHere(save: LocalSave) {
         if (planning) return
+        val known = ledger.record(save.relativePath) != null
         runCatching { ledger.capture(save.relativePath, save.file, save.relativePath, save.stem) }
+            .onSuccess { captured ->
+                // Too fresh to read safely: it is looked at again on the next pass.
+                if (captured == null) stillWriting = true
+                // A save that was being followed has changed. One met for the first time is only being taken stock of.
+                else if (captured.isNew && known) {
+                    keptOnly += save.stem
+                    log("${save.stem}: kept on this device. Its game is not on the server, so it is not sent.")
+                }
+            }
             .onFailure { log("${save.stem}: could not be kept on this device (${it.message ?: it.javaClass.simpleName})") }
     }
+
+    /** Saves that changed on this pass and were kept on this device only, because their game is not on the server. */
+    val keptOnly = mutableListOf<String>()
+
+    /** True when a save was written too recently to be read on this pass. */
+    @Volatile var stillWriting = false
+        private set
 
     // ---- one game, save present on the device ----
 

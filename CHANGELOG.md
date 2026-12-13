@@ -44,6 +44,14 @@ All notable changes to this project are documented here. The format follows
   longer looks like something still going on. One that failed stays.
 - A game whose file is gone from the device but whose save is still here can
   be fetched again; before, it was never offered.
+- An upload is not shown as finished until RomM lists the game. After the last
+  byte the page says "Checking" with a moving bar; before, it offered Add
+  again for the seconds RomM spent scanning.
+- The home header says "Waiting", not "Synced", while a save was written too
+  recently to be read, and counts beside "Synced" the played games whose saves
+  are on this device only.
+- A save that changes for a game RomM does not have is announced: "saved here
+  only. Not on RomM". Before, nothing was said, which read as a missed sync.
 - A restore is refused with "Close the game first" while RetroArch still has
   the game open, when that can be told.
 

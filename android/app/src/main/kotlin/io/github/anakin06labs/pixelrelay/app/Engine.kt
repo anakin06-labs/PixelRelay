@@ -213,6 +213,8 @@ data class Snapshot(
     val localOnly: Boolean = false,
     /** True when a server is connected but the first sync is waiting for the user to look at its plan. */
     val awaitingFirstSync: Boolean = false,
+    /** True when a save was written too recently to be read: the pass looked, but is not finished with it. */
+    val settling: Boolean = false,
 ) {
     val needUser: List<GameStatus> get() = statuses.filter { it.needsUser }
     fun count(vararg states: GameState): Int = statuses.count { it.state in states }
@@ -439,7 +441,9 @@ class Engine private constructor(private val context: Context) {
             }
             if (reached) store.movedTo = null
             if (!reached && !paused) problem = if (store.movedTo != null) "Server moved? Check Settings." else "Offline. Will sync later."
-            statuses = (if (root == null) emptyList() else runner(roms).run(root, paused))
+            val files = if (root == null) null else runner(roms)
+            statuses = (files?.run(root!!, paused) ?: emptyList())
+                .also { keptOnly = files?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
                 // Card games are synced by their own pass below, not as files.
                 .filterNot { onCard(it.platform) } + state.value.statuses.filter { onCard(it.platform) }
         } catch (error: SavesFolderUnavailable) {
@@ -562,6 +566,8 @@ class Engine private constructor(private val context: Context) {
     }
 
     private var lastRescueMillis = 0L
+    @Volatile private var keptOnly: List<String> = emptyList()
+    @Volatile private var settling = false
     private var warnedBlocked: Set<String> = emptySet()
 
     /** Tells other devices and the user what this pass did, briefly, and only when something happened. */
@@ -588,6 +594,9 @@ class Engine private constructor(private val context: Context) {
                 Feedback.show(context, if (one.state == GameState.SENT) "${shortTitle(one.title)} synced" else "${shortTitle(one.title)} updated")
             }
             sent.size + received.size > 1 -> Feedback.show(context, "${sent.size + received.size} saves synced")
+            // Nothing was sent, but a save did change: say where it stands, so silence is never mistaken for a sync.
+            keptOnly.size == 1 -> Feedback.show(context, "${shortTitle(keptOnly.single())} saved here only. Not on RomM")
+            keptOnly.size in 2..3 -> Feedback.show(context, "${keptOnly.size} saves kept here only. Not on RomM")
         }
     }
 
@@ -664,7 +673,7 @@ class Engine private constructor(private val context: Context) {
         store.lastRunMillis = System.currentTimeMillis()
         store.lastProblem = problem
         runCatching { StatusCache.write(statusFile, statuses) }
-        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, localOnly = !store.paired, awaitingFirstSync = store.paired && !store.firstSyncDone)
+        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, localOnly = !store.paired, awaitingFirstSync = store.paired && !store.firstSyncDone, settling = settling)
     }
 
     /** The user confirms the server now lives at the address that was found. */

@@ -35,6 +35,8 @@ data class Transfer(
     /** Null while waiting or moving; a few words once it has failed. */
     val error: String? = null,
     val done: Boolean = false,
+    /** Every byte has been sent and RomM is taking the game in: it is not listed there yet. */
+    val checking: Boolean = false,
 ) {
     val percent: Int get() = if (totalBytes <= 0) 0 else (doneBytes * 100 / totalBytes).toInt().coerceIn(0, 100)
 }
@@ -176,6 +178,12 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Looks again, unless it did within the last few minutes. Called after every sync pass. */
     fun refreshSoon() {
         if (System.currentTimeMillis() - lastRefresh > 5 * 60_000 || state.value.games.isEmpty()) refresh()
+    }
+
+    /** Reads the library again and waits until that is done. Not for the main thread. */
+    fun refreshNow() {
+        refresh()
+        runCatching { worker.submit {}.get(90, java.util.concurrent.TimeUnit.SECONDS) }
     }
 
     fun refresh() {
@@ -327,7 +335,8 @@ class Library(private val context: Context, private val engine: Engine) {
                     client.uploadRom(platform.id, File(game.local!!.path), { done -> update(game.key) { it.copy(doneBytes = done) } }, { stop })
                     touched += platform.id
                     sent++
-                    update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
+                    // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
+                    update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
                 } catch (error: Exception) {
                     val refused = error is RommException && (error.code == 401 || error.code == 403)
                     val there = error is RommException && (error.code == 400 || error.code == 409) && "already" in (error.message ?: "")
@@ -351,7 +360,9 @@ class Library(private val context: Context, private val engine: Engine) {
                     while (System.currentTimeMillis() < until && !client.taskEnded(task)) Thread.sleep(3_000)
                 }.onFailure { engine.activity.add("RomM has the files but did not rescan: ${it.message}. Run a scan in RomM.") }
             }
-            finish()
+            // The library is read again first, so a game shows as on RomM in the same moment its transfer ends.
+            runCatching { refreshNow() }
+            state.value = state.value.copy(transfers = state.value.transfers.map { if (it.checking) it.copy(checking = false, done = true) else it })
             // New games on the server mean their saves have somewhere to go.
             if (sent > 0) engine.sync()
         }

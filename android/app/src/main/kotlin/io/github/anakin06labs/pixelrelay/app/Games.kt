@@ -393,9 +393,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 game == null || here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
-                    Mascot(Mood.CARRY, 24.dp)
-                    PixelBar(moving.percent / 100f, Modifier.width(120.dp))
-                    Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                    MovingMark(moving)
                 }
                 there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Get", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
             }
@@ -411,9 +409,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 game == null || there || !here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
-                    Mascot(Mood.CARRY, 24.dp)
-                    PixelBar(moving.percent / 100f, Modifier.width(120.dp))
-                    Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                    MovingMark(moving)
                 }
                 !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
                 !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
@@ -424,6 +420,20 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 }
             }
         }
+    }
+}
+
+/** A game on its way: the mascot carrying it and a bar that fills, then a bar that keeps moving while RomM takes it in. */
+@Composable
+private fun MovingMark(moving: Transfer) {
+    if (moving.checking) {
+        Mascot(Mood.WORKING, 24.dp)
+        WorkingBar(Modifier.width(120.dp))
+        Text("CHECKING", color = Px.Dim, fontFamily = HeadFont, fontSize = 11.sp)
+    } else {
+        Mascot(Mood.CARRY, 24.dp)
+        PixelBar(moving.percent / 100f, Modifier.width(120.dp))
+        Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
     }
 }
 
@@ -440,9 +450,7 @@ private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         Heading("ROM", "${discs.size} discs", Modifier.weight(1f))
         when {
             moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Mascot(Mood.CARRY, 24.dp)
-                PixelBar(moving.percent / 100f, Modifier.width(120.dp))
-                Text("${moving.percent}%", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                MovingMark(moving)
             }
             toSend.isNotEmpty() && !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
             toSend.isNotEmpty() && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)

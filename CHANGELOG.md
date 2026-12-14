@@ -242,6 +242,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- With no server, the home screen said the last game's save was "Synced". It
+  now says it is kept on this device.
+- Setup's RomM page showed the mascot twice while looking for a server.
+
 - The home screen no longer says nothing has been played, with every count at
   nought, for the moment it takes to read the games after the app opens.
 

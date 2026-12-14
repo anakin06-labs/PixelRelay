@@ -51,10 +51,10 @@ setup the way it is.
 PixelRelay also became the home for my game library, because each of my
 handhelds carries a different set of games and I was tired of keeping track.
 
-By day I'm a software QA engineer at a phone company, so breaking things until
-they work is the day job too. PixelRelay is my weekend project: I design it,
-test every release on my own handhelds, and build it with Claude as my coding
-partner. Updates come in batches.
+By day I'm a software quality engineer, so breaking things until they work is
+the day job too. PixelRelay is my weekend project: I design it, test every
+release on my own handhelds, and build it with Claude as my coding partner.
+Updates come in batches.
 
 Android first. Linux handhelds are next, because the little Wi-Fi ones deserve
 this too.

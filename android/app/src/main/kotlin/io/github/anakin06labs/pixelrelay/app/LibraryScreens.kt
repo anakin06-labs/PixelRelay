@@ -521,7 +521,7 @@ private fun RecentCover(engine: Engine, game: Game, onClick: () -> Unit) {
  * are a line under the game's.
  */
 @Composable
-private fun HomeHero(engine: Engine, game: Game?, loading: Boolean, mood: Mood, say: String, needs: Boolean, fraction: Float?, onClick: () -> Unit) {
+private fun HomeHero(engine: Engine, game: Game?, loading: Boolean, alone: Boolean, mood: Mood, say: String, needs: Boolean, fraction: Float?, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val picture by produceState<ImageBitmap?>(null, game?.key) { value = game?.let { withContext(Dispatchers.IO) { engine.library.cover(it.face) } } }
@@ -549,7 +549,8 @@ private fun HomeHero(engine: Engine, game: Game?, loading: Boolean, mood: Mood, 
                         Standing.LOCAL -> "Only on this device: the game is not on RomM" to Px.AccentSoft
                         Standing.WAITING -> "Waiting to sync$versions" to Px.Ink
                         Standing.SERVER -> "Kept on RomM, off this device" to Px.Ink
-                        Standing.SYNCED -> "Synced · saved ${ago(game.at)}$versions" to Px.Ink
+                        // With no server nothing has been synced: the save is kept, with its versions, on this device.
+                        Standing.SYNCED -> (if (alone) "Kept on this device" else "Synced") + " · saved ${ago(game.at)}$versions" to Px.Ink
                         null -> "" to Px.Ink
                     }
                     if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = colour, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -676,7 +677,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         val grid = rememberLazyGridState()
         LaunchedEffect(recent.isNotEmpty()) { grid.scrollToItem(0) }
         LazyVerticalGrid(GridCells.Adaptive(190.dp), Modifier.weight(1f).fillMaxWidth(), state = grid, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(span = full) { HomeHero(engine, recent.firstOrNull(), loading, mood, say, tone == Tone.NEEDS, fraction) { recent.firstOrNull()?.let { open("game|" + it.key) } } }
+            item(span = full) { HomeHero(engine, recent.firstOrNull(), loading, snapshot.localOnly, mood, say, tone == Tone.NEEDS, fraction) { recent.firstOrNull()?.let { open("game|" + it.key) } } }
             if (snapshot.awaitingFirstSync) item(span = full) { FirstSyncCard(engine) }
             // Saves held back because the app cannot yet see where this RetroArch keeps its saves: said once,
             // with what to do, so a new device never looks as if sync were broken.

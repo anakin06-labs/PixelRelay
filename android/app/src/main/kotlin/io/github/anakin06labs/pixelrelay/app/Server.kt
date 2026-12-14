@@ -132,7 +132,8 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
     } else {
         PixelCard(Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (searching) Mascot(Mood.WORKING, 28.dp) else PixelIcon(PxIcon.Wifi, 20.dp, Px.Ink)
+                // One mascot to a screen: setup's guide already has it, so this line has a plain mark.
+                PixelIcon(if (searching) PxIcon.Search else PxIcon.Wifi, 20.dp, Px.Ink)
                 Text(
                     when {
                         searching -> "LOOKING FOR ROMM…"

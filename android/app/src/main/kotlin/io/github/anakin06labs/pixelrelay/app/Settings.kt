@@ -160,14 +160,14 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         var sure by remember { mutableStateOf("") }
         LaunchedEffect(sure) { if (sure.isNotEmpty()) { delay(5_000); sure = "" } }
         SettingLine(
-            PxIcon.Left, "Start over", "Signs out of RomM and runs setup again from the first step. Saves, games and kept versions stay.",
+            PxIcon.Left, "Start over", "Signs out of RomM and runs setup again. Your save files, your games and the earlier saves kept for restoring all stay.",
             if (sure == "over") false else null, if (sure == "over") "Sure?" else "Reset",
         ) {
             if (sure != "over") sure = "over"
             else { sure = ""; context.stopService(Intent(context, SyncService::class.java)); kotlin.concurrent.thread { engine.startOver(); context.mainExecutor.execute(runSetup) } }
         }
         SettingLine(
-            PxIcon.Alert, "Start over and clear data", "Also erases kept versions, links, activity and the unlock, then restarts. Save files and games stay.",
+            PxIcon.Alert, "Start over and clear data", "Also erases the earlier saves kept for restoring, which save was matched to which game, the activity log, and the unlock for protected saves. Your save files and games stay.",
             if (sure == "erase") false else null, if (sure == "erase") "Sure?" else "Erase",
         ) {
             if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }

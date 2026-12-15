@@ -1,0 +1,37 @@
+# Runs on every push and pull request: every check that needs no device.
+# The ship report at the end lists each rule in docs/RULES.md against its checks.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Rules, brute-force bench, lint and a build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - name: Ship report
+        if: always()
+        run: python3 android/qa/report.py | tee "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            android/build/ship-report.txt
+            android/core/build/bench-report.txt
+            android/core/build/reports/tests
+            android/app/build/reports

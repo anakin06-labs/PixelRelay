@@ -148,14 +148,6 @@ object RomFolders {
     fun scanAny(folder: File): List<LocalGame> =
         if (score(folder) == 0 && Systems.of(folder.name) != null) scan(folder.parentFile ?: folder, only = folder) else scan(folder)
 
-    /** A line of a front end's game list naming the emulator it launches a system with, if it names one. */
-    fun esDeEmulator(gamelistXml: String): String? =
-        Regex("<alternativeEmulator>\\s*<label>([^<]+)</label>").find(gamelistXml)?.groupValues?.get(1)?.trim()
-
-    /** One setting from RetroArch's own settings file, such as `savefile_directory`. */
-    fun retroArchSetting(cfg: String, name: String): String? =
-        Regex("^" + Regex.escape(name) + "\\s*=\\s*\"([^\"]*)\"", RegexOption.MULTILINE).find(cfg)?.groupValues?.get(1)?.takeIf { it.isNotBlank() && it != "default" }
-
     /** Every game in a games folder: files in each system folder, and one folder further down. */
     fun scan(root: File, only: File? = null): List<LocalGame> {
         val games = mutableListOf<LocalGame>()

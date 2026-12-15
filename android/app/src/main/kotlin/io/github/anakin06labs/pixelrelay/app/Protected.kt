@@ -59,9 +59,15 @@ object ProtectedAccess {
         configured = true
     }
 
+    /**
+     * Debug builds only: the app behaves as if the device had never been unlocked, until it is restarted.
+     * The unlock itself is not touched. For looking at what a locked device shows.
+     */
+    @Volatile var pretendLocked = false
+
     /** True once the device has approved this app's key and the app can manage Wireless debugging by itself. */
     fun paired(context: Context): Boolean =
-        File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context)
+        !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context)
 
     private fun canChangeSettings(context: Context) =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
@@ -228,25 +234,22 @@ object ProtectedAccess {
 }
 
 /** A memory card inside a protected emulator folder, reached through [ProtectedAccess]. */
-class ProtectedCard(private val context: Context, private val packageName: String, override val path: String) : CardFile {
+class ProtectedCard(
+    private val context: Context, private val packageName: String, override val path: String,
+) : CardFile {
     private val undoFile = File(context.filesDir, "undo/$packageName-${path.substringAfterLast('/')}")
 
     private fun locate(adb: Kadb): String? = path
 
     companion object {
         /**
-         * The memory cards the emulator has in its slots, slot 1 first, on internal storage or an SD
-         * card: read from the emulator's own settings when they are there, else told by the usual names.
-         * Empty when it has made no card yet; null when its folder cannot be reached right now.
+         * The memory cards in the folder the user pointed at for an emulator: every card file directly in
+         * it, by name. Nothing else is read to find them, so it is the same for every emulator. Empty when
+         * the folder holds no card yet; null when it cannot be reached right now.
          */
-        fun list(context: Context, packageName: String): List<ProtectedCard>? = ProtectedAccess.withDevice(context) { adb ->
-            val files = adb.shell(
-                "find /storage/emulated/0/Android/data/$packageName /storage/*/Android/data/$packageName " +
-                    "-maxdepth 4 -type f \\( -iname '*.ps2' -o -iname 'PCSX2*.ini' \\) 2>/dev/null | sort",
-            ).output.lines().filter { it.isNotBlank() }.distinct()
-            val settings = files.firstOrNull { it.endsWith(".ini", ignoreCase = true) }
-                ?.let { runCatching { adb.shell("cat ${ProtectedAccess.quoted(it)}").output }.getOrNull() }
-            io.github.anakin06labs.pixelrelay.core.CardSlots.pick(files, settings).map { ProtectedCard(context, packageName, it) }
+        fun inFolder(context: Context, packageName: String, folder: String): List<ProtectedCard>? = ProtectedAccess.withDevice(context) { adb ->
+            adb.shell("find ${ProtectedAccess.quoted(folder)} -maxdepth 1 -type f -iname '*.ps2' 2>/dev/null | sort").output
+                .lines().filter { it.isNotBlank() }.distinct().map { ProtectedCard(context, packageName, it) }
         }
     }
 
@@ -274,6 +277,8 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
             val local = File(context.cacheDir, "card-write.tmp")
             try {
                 local.writeBytes(data)
+                // The cards folder itself may not be there yet, on an emulator that has never made a card.
+                adb.shell("mkdir -p ${ProtectedAccess.quoted(card.substringBeforeLast('/'))}")
                 adb.push(local, staged)
                 // The copy on the device is checked before it replaces the card.
                 val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
@@ -298,6 +303,16 @@ class ProtectedCard(private val context: Context, private val packageName: Strin
 
     override fun emulatorRunning(): Boolean =
         ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.isNotBlank() } ?: true
+}
+
+/** A memory card in an ordinary folder: one the user pointed at outside any app's own storage. */
+class PlainCard(private val file: File, private val undoFile: File, private val running: () -> Boolean) : CardFile {
+    override val path: String get() = file.path
+    override fun stat(): Pair<Long, Long>? = if (file.isFile) file.length() to file.lastModified() else null
+    override fun read(): ByteArray = file.readBytes()
+    override fun write(data: ByteArray) = SyncRunner.writeSafely(file, data)
+    override fun keepUndo(data: ByteArray) = SyncRunner.writeSafely(undoFile, data)
+    override fun emulatorRunning(): Boolean = running()
 }
 
 /**
@@ -455,7 +470,7 @@ class PairingService : Service() {
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val input = RemoteInput.Builder(KEY_CODE).setLabel("Six-digit code").build()
-            builder.addAction(Notification.Action.Builder(null, "Enter code", reply).addRemoteInput(input).build())
+            builder.addAction(Notification.Action.Builder(null, "Code", reply).addRemoteInput(input).build())
         }
         val cancel = PendingIntent.getService(this, 2, Intent(this, PairingService::class.java).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE)
         if (state.value != Stage.Done) builder.addAction(Notification.Action.Builder(null, "Cancel", cancel).build())

@@ -78,6 +78,9 @@ object Px {
     /** The colour that glows behind the glass on the left: taken from the cover of the game last played. */
     var glow by mutableStateOf<Color?>(null)
 
+    /** Above zero while a page the mascot leads is on screen: the backdrop is then that page's own. See [Backdrop]. */
+    var stage by androidx.compose.runtime.mutableIntStateOf(0)
+
     val Bg get() = if (dark) Color(0xFF000000) else Color(0xFFECE7DD)
     val Panel get() = if (dark) Color(0x1FFFFFFF) else Color(0x8CFFFFFF)
     val PanelHi get() = if (dark) Color(0x33FFFFFF) else Color(0xC8FFFFFF)
@@ -217,6 +220,7 @@ enum class PxIcon(vararg val rows: String) {
     Check(".........", ".......##", "......##.", ".....##..", "##..##...", ".####....", "..##.....", ".........", "........."),
     Alert("...###...", "...###...", "...###...", "...###...", "...###...", ".........", "...###...", "...###...", "........."),
     Question("..#####..", ".##...##.", "......##.", ".....##..", "....##...", "....##...", ".........", "....##...", "....##..."),
+    Down("....#....", "....#....", "....#....", "....#....", "#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "....#...."),
     Right(".........", "....#....", "....##...", "#######..", "########.", "#######..", "....##...", "....#....", "........."),
     Left(".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."),
     Sync("..#......", ".###.....", "#####.#..", "..#...#..", "..#...#..", "..#...#..", "..#.#####", ".....###.", "......#.."),
@@ -263,6 +267,8 @@ fun PixelButton(
     iconAfter: Boolean = false,
     /** Takes gamepad focus when it appears, so the page's main action is one press away. Touch is unaffected. */
     autoFocus: Any? = null,
+    /** A little shorter, for a button that sits inside a row of a list. */
+    compact: Boolean = false,
 ) {
     val source = remember { MutableInteractionSource() }
     val requester = remember { FocusRequester() }
@@ -292,8 +298,8 @@ fun PixelButton(
             )
             .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = 50.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .defaultMinSize(minHeight = if (compact) 40.dp else 50.dp)
+            .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

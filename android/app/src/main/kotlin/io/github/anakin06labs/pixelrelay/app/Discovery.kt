@@ -9,18 +9,19 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** A RomM server found on the network. */
-data class FoundServer(val url: String, val version: String)
+data class FoundServer(val url: String, val version: String, /** Newly set up: nobody has made its first account yet. */ val fresh: Boolean = false)
 
 /**
  * Looks for a RomM server so the user does not have to type an address with a gamepad. Every address
  * on the networks this device is on is asked, on the ports RomM usually uses, for RomM's own unlocked
  * "heartbeat" page; only an answer that names a RomM version counts.
  *
- * It finds a server on the same network segment. A server behind a different router still has to be
- * typed in.
+ * It finds a server on the same network segment, and one on the router behind a mesh Wi-Fi when that
+ * router uses one of the two usual home ranges. Any other has to be typed in.
  */
 object Discovery {
-    private val PORTS = listOf(8080, 80, 3000)
+    // The last two are what PixelRelay's own setup helper falls back to when the usual ones are taken.
+    private val PORTS = listOf(8080, 80, 3000, 8081, 8082)
 
     /** This device's addresses with the last number removed, such as `192.168.1.`. */
     private fun prefixes(): List<String> = runCatching {
@@ -33,18 +34,11 @@ object Discovery {
             .distinct()
     }.getOrDefault(emptyList())
 
-    /** The networks this device is on, such as `192.168.1.`. */
-    fun ownNetworks(): List<String> = prefixes()
-
-    /** The network a server address is on, such as `192.168.1.`, when it is a plain home-network address. */
-    fun network(url: String): String? = runCatching {
-        val host = URI(url).host ?: return null
-        if (!Regex("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.[\\d.]+").matches(host)) return null
-        host.substringBeforeLast('.') + "."
-    }.getOrNull()
-
     /** Asks one address whether it is RomM. Returns the version it reports, or null. */
-    fun probe(url: String, timeoutMillis: Int = 1_500): String? = runCatching {
+    fun probe(url: String, timeoutMillis: Int = 1_500): String? = look(url, timeoutMillis)?.version
+
+    /** Asks one address whether it is RomM, and whether it still waits for its first account. */
+    fun look(url: String, timeoutMillis: Int = 1_500): FoundServer? = runCatching {
         val connection = URI(url.trimEnd('/') + "/api/heartbeat").toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = timeoutMillis
@@ -52,7 +46,8 @@ object Discovery {
             if (connection.responseCode != 200) return null
             val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
             if ("\"SYSTEM\"" !in body) return null
-            Regex("\"VERSION\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1)
+            val version = Regex("\"VERSION\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1) ?: return null
+            FoundServer(url.trimEnd('/'), version, Regex("\"SHOW_SETUP_WIZARD\"\\s*:\\s*true").containsMatchIn(body))
         } finally {
             connection.disconnect()
         }
@@ -85,15 +80,22 @@ object Discovery {
      * first, so a server on it is found early; an address that is slow to answer is given a second,
      * longer chance, because a server on Wi-Fi or one waking from sleep can take over a second.
      */
-    fun find(): List<FoundServer> {
+    fun find(seen: ((FoundServer) -> Unit)? = null): List<FoundServer> {
         val found = ConcurrentLinkedQueue<FoundServer>()
         val hosts = neighbours()
         val pool = Executors.newFixedThreadPool(96)
         fun ask(host: String, port: Int, timeout: Int) {
             val url = "http://$host" + if (port == 80) "" else ":$port"
-            probe(url, timeout)?.let { version -> if (found.none { it.url == url }) found += FoundServer(url, version) }
+            look(url, timeout)?.let { server -> if (found.none { it.url == url }) { found += server; seen?.invoke(server) } }
         }
-        for (port in PORTS) for (host in hosts) pool.execute { ask(host, port, 900) }
+        // A mesh Wi-Fi often hands out its own range of addresses while the computer with the server sits on the
+        // router behind it, in one of the two ranges nearly every home router uses. Those are asked too, on the
+        // usual ports only, so a server one step up the network is still found without typing.
+        val beyond = if (hosts.isEmpty()) emptyList() else listOf("192.168.1.", "192.168.0.").flatMap { range -> (1..254).map { range + it } }.filter { it !in hosts }
+        for (host in hosts) pool.execute { ask(host, PORTS.first(), 900) }
+        for (host in beyond) pool.execute { ask(host, PORTS.first(), 900) }
+        for (port in PORTS.drop(1)) for (host in hosts) pool.execute { ask(host, port, 900) }
+        for (host in beyond) pool.execute { ask(host, 80, 900) }
         for (host in hosts) pool.execute { if (found.isEmpty()) ask(host, PORTS.first(), 2_500) }
         pool.shutdown()
         pool.awaitTermination(30, TimeUnit.SECONDS)

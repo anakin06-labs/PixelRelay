@@ -22,43 +22,6 @@ class LocalAndPlanTest {
 
     // ---- with no server ----
 
-    @Test
-    fun `with no server a save is watched and its versions are kept`() {
-        val local = LocalRunner(ledger)
-        put(v(1))
-        assertEquals(GameState.LOCAL, local.run(saves).single().state)
-        put(played(v(1)))
-        val status = local.run(saves).single()
-        assertEquals(GameState.LOCAL, status.state)
-        assertEquals("2 versions kept on this device.", status.detail)
-    }
-
-    @Test
-    fun `with no server a new game over a save is held and the earlier save can be put back`() {
-        val local = LocalRunner(ledger)
-        put(v(1)); local.run(saves)
-        put(v(99))
-        assertEquals(GameState.HELD, local.run(saves).single().state)
-        assertEquals(GameState.HELD, local.run(saves).single().state)
-        assertEquals(GameState.LOCAL, local.restoreEarlier(path, saves).state)
-        assertContentEquals(v(1), File(saves, path).readBytes())
-    }
-
-    @Test
-    fun `with no server a held change can be accepted`() {
-        val local = LocalRunner(ledger)
-        put(v(1)); local.run(saves)
-        put(v(99)); local.run(saves)
-        assertTrue(local.accept(path))
-        File(saves, path).setLastModified(now - 120_000)
-        assertEquals(GameState.LOCAL, local.run(saves).single().state)
-    }
-
-    @Test
-    fun `with no server a missing folder is an error`() {
-        assertFailsWith<SavesFolderUnavailable> { LocalRunner(ledger).run(File(saves, "gone")) }
-    }
-
     // ---- connecting a server after using the app alone ----
 
     private class Server : SaveServer {
@@ -76,26 +39,6 @@ class LocalAndPlanTest {
     }
 
     private val roms = listOf(RemoteRom(1, "gba", "Game (USA)"))
-
-    @Test
-    fun `a save protected alone is sent, with its history, when a server is connected`() {
-        put(v(1)); LocalRunner(ledger).run(saves)
-        put(played(v(1))); LocalRunner(ledger).run(saves)
-        ledger.forgetServer()
-        val server = Server()
-        assertEquals(GameState.SENT, SyncRunner(ledger, roms, server).run(saves).single().state)
-        assertEquals(2, ledger.record("rom:1")!!.versions.size)
-    }
-
-    @Test
-    fun `a save protected alone is never replaced by a different one on a newly connected server`() {
-        put(v(1)); LocalRunner(ledger).run(saves)
-        ledger.forgetServer()
-        val server = Server().apply { upload(roms[0], "x", v(7), null, false); uploads = 0 }
-        assertEquals(GameState.CONFLICT, SyncRunner(ledger, roms, server).run(saves).single().state)
-        assertContentEquals(v(1), File(saves, path).readBytes())
-        assertEquals(0, server.downloads)
-    }
 
     // ---- the plan shown before the first sync ----
 

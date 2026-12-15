@@ -2,7 +2,7 @@
   <img src="docs/img/banner.svg" alt="PixelRelay: Disko, a small save disk, carrying a parcel" width="820">
 </p>
 
-<h3 align="center">Save on one handheld. Carry on from another.</h3>
+<h3 align="center">Your save follows you.</h3>
 
 <p align="center">
   Emulator save sync for Android handhelds, through a
@@ -21,14 +21,44 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-does">What it does</a> ·
-  <a href="#emulators">Emulators</a> ·
+  <b><a href="#start-here">Start here</a></b> ·
   <a href="#install">Install</a> ·
-  <a href="#set-it-up">Set it up</a> ·
-  <a href="#privacy">Privacy</a>
+  <a href="#no-server-yet">Set up a server</a> ·
+  <a href="#set-it-up">Set up the app</a> ·
+  <a href="#supported-apps">Supported apps</a> ·
+  <a href="#protected-saves">Protected saves</a> ·
+  <a href="#help">Help</a>
 </p>
 
 ---
+
+<p align="center">
+  <img src="docs/img/screen-home.png" alt="PixelRelay's home screen on a 4:3 handheld: a rail of apps, the game last played with Disko playing it on a small television, and the games played lately" width="760">
+</p>
+
+**PixelRelay keeps your emulator saves in step between handhelds.** Save on
+one device, and the save is on the others before you open the game there.
+
+- Your saves are kept on your own RomM server, with earlier versions of each.
+- You keep the launcher and the emulators you already use.
+- Everything is kept by game: its saves, its save states and its file.
+
+> [!NOTE]
+> PixelRelay is an independent, unofficial companion to RomM. It is not made
+> by, affiliated with or endorsed by the RomM project.
+
+## Start here
+
+1. **[Check your apps](#supported-apps)** are on the list.
+2. **[Have a RomM server](#no-server-yet).** None yet? A helper sets one up on
+   a Windows PC in about 15 minutes.
+3. **[Install the app](#install)** on your handheld.
+4. **[Set it up](#set-it-up).** Five steps, led by Disko.
+
+After that it runs by itself. [What it does](#what-it-does) has the detail,
+and [Help](#help) is there if something goes wrong.
+
+## Why I made it
 
 > **Hey, I'm Aniket.** I love retro handhelds, and I own more of them than I
 > can justify.
@@ -39,6 +69,9 @@
 >
 > **I didn't want a new launcher. I wanted my saves to follow me.** So I built
 > PixelRelay.
+>
+> It's a passion project. I work on it at weekends, so updates come in
+> batches.
 
 <details>
 <summary>The longer story</summary>
@@ -52,33 +85,222 @@ PixelRelay also became the home for my game library, because each of my
 handhelds carries a different set of games and I was tired of keeping track.
 
 By day I'm a software quality engineer, so breaking things until they work is
-the day job too. PixelRelay is my weekend project: I design it, test every
-release on my own handhelds, and build it with Claude as my coding partner.
-Updates come in batches.
+the day job too. I design PixelRelay, test every release on my own handhelds,
+and build it with Claude as my coding partner.
 
 Android first. Linux handhelds are next, because the little Wi-Fi ones deserve
 this too.
 
 </details>
 
----
+## A look around
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/screen-retroarch.png" alt="An emulator's page: its systems down the left and its games as covers"></td>
+    <td width="50%"><img src="docs/img/screen-game.png" alt="A game's page: its file on the device and on RomM, its save, and its save states"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>An emulator</b><br>Its systems, and the games played in each.</td>
+    <td align="center"><b>A game</b><br>Its file, its saves and its save states.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/screen-versions.png" alt="A game's versions: each earlier save with where it is kept and a Restore button"></td>
+    <td width="50%"><img src="docs/img/screen-setup.png" alt="The first page of setup: Disko between a handheld and a server"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Versions</b><br>Every earlier save, one press from being put back.</td>
+    <td align="center"><b>Setup</b><br>Five steps, led by Disko.</td>
+  </tr>
+</table>
+
+**Dark is true black, for OLED screens.** There is a light theme too, and the
+accent colour is yours to pick.
 
 <p align="center">
-  <img src="docs/img/screen-home.png" alt="PixelRelay's home screen: the game last played, Disko playing it on a small television, and the games played lately" width="900">
+  <img src="docs/img/screen-light.png" alt="An emulator's page in the light theme" width="640">
 </p>
 
-**PixelRelay keeps your emulator saves in step between handhelds.** Save on
-one device, and the save is on the others before you open the game there.
+## Supported apps
 
-- Your saves pass through your own RomM server, which keeps earlier versions
-  too.
-- You keep the launcher and the emulators you already use.
-- It is not a launcher, and it never sits on top of a game.
+| System | Works now | Coming soon |
+| --- | --- | --- |
+| **NES, SNES, Game Boy, GBA, Mega Drive, arcade and other classics** | RetroArch |  |
+| **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
+| **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
+| **Nintendo 3DS** | Azahar<br>Azahar RF |  |
+| **GameCube** | Dolphin<br>RetroArch |  |
+| **Wii** |  | Dolphin |
+| **Wii U** |  | Cemu |
+| **Nintendo Switch** | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron | Peanuts Native |
+| **PlayStation** | RetroArch | ARMSX1 |
+| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
+| **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
+| **PSP** | PPSSPP<br>RetroArch |  |
+| **PS Vita** |  | Vita3K |
+| **Dreamcast** | Flycast |  |
+| **Sega Saturn** |  | Yaba Sanshiro 2 |
+| **Xbox** |  | hakuX<br>xemu |
+| **Pokémon games** | PokeDaisy |  |
 
-> [!NOTE]
-> PixelRelay is an independent, unofficial companion to RomM, maintained at
-> weekends. It is not made by, affiliated with or endorsed by the RomM
-> project.
+<details>
+<summary>What is synced for each</summary>
+<br>
+
+| Emulator | System | What is synced |
+| --- | --- | --- |
+| RetroArch | Many | Saves and save states, however RetroArch sorts them into folders |
+| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder |
+| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time |
+| PPSSPP | PSP | Each game's save folders |
+| Dolphin | GameCube | One file per save (Dolphin's default) |
+| Azahar, Azahar RF | Nintendo 3DS | Each game's save data |
+| Eden, Eden Nightly, Eden Legacy, Citron | Nintendo Switch | Each game's save data |
+| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` |
+| Flycast | Dreamcast | The memory card Flycast keeps for each game |
+| Gopher64 | Nintendo 64 | Each game's save files |
+| PokeDaisy | Pokémon games | Each game's save |
+
+</details>
+
+New forks of these are recognised without an app update. Missing yours?
+[Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
+
+## Install
+
+**Get the newest version from the
+[Releases page](https://github.com/anakin06-labs/PixelRelay/releases)**, or
+use the Obtainium button at the top of this page to get updates too.
+
+1. On your handheld, download the `.apk` file from the newest release.
+2. Open it. If Android asks, allow your browser or file manager to install
+   apps.
+3. Open PixelRelay and follow the setup below.
+
+You need:
+
+- an Android handheld or phone, on Android 13 or newer;
+- at least one emulator or app from the [list above](#supported-apps);
+- a RomM server, 5.5 or newer, on your home network.
+
+**No server yet?** [Set one up on a Windows PC](#no-server-yet) in about 15
+minutes.
+
+## No server yet?
+
+PixelRelay keeps your saves on [RomM](https://romm.app), a free server you run
+on a computer at home. If you have none, a helper sets one up on a Windows 10
+or 11 PC.
+
+1. **Get `PixelRelay-Server-Setup.cmd` onto the PC.** Download it from the
+   [Releases page](https://github.com/anakin06-labs/PixelRelay/releases), or
+   in the app choose **Guide** on the server step and copy it across by USB.
+2. **Double-click it.** Windows asks once for permission. The helper says what
+   it is about to do and asks before it installs anything.
+3. **Let it work.** It installs Docker Desktop if the PC has none; Windows may
+   restart once, and the helper carries on by itself afterwards. If Docker
+   asks you to sign in, skip that.
+4. **Make your account** on the page it opens when it is done.
+5. **Pick up your handheld.** PixelRelay finds the new server by itself.
+
+The helper sets the server up once and then leaves it to you. The PC has to
+be on for your handhelds to sync.
+
+## Set it up
+
+Open PixelRelay on the handheld. Disko, the mascot, takes you through five
+steps:
+
+1. **Welcome.**
+2. **Server.** The app looks for your server on your network; you can also
+   type its address. It shows a code: approve it where you are signed in to
+   RomM, by scanning it with your phone or opening the address on your PC.
+   If the page will not load on your phone, turn off the phone's VPN and mobile
+   data for this step.
+3. **Access.** Two things Android has to allow: reading your files, and
+   running in the background. Three more are offered, each with what it adds.
+4. **Games.** The folders your games are in. It looks for them; **Scan**
+   looks again and **Add** lets you show it one.
+5. **Saves.** Where each emulator you play keeps its saves. Every emulator
+   has one row and one button, **Pick**, and you point at its saves folder.
+   - **Your folders** are open from the start.
+   - **App storage** is locked by Android. One **Unlock** opens it for every
+     emulator that keeps saves there.
+   - Pick opens PixelRelay's own browser, the same for every emulator. It
+     opens the device's storage and the SD card, and app storage once
+     unlocked, and shows how many saves each folder holds.
+
+PixelRelay does not look for save folders and does not check whether an
+emulator is set up. It takes the folder you point at exactly as it is, and an
+emulator is looked after from that moment. You can add one later from
+**Apps** on the home screen, and remove one from its own page.
+
+If you later change where an emulator saves, change it in PixelRelay too.
+PixelRelay keeps looking at the folder you pointed at and cannot tell that
+the emulator now saves somewhere else. The Saves page says so as well.
+
+After that the home screen is your library, and sync carries on in the
+background behind one silent notification.
+
+## Protected saves
+
+Some emulators keep saves in a folder Android hides from other apps. The PS2
+emulators, Dolphin, Flycast and Gopher64 are among them. To reach those,
+PixelRelay pairs once with the device's own Wireless debugging, using the
+six-digit code Android shows. **No cable or computer is involved:** tap
+"Unlock" beside the emulator and follow the four steps.
+
+Pairing gives PixelRelay the reach a computer has over USB debugging, and it
+uses that only to read and write emulator save folders. Android's "USB
+debugging" setting has to stay on for it to work away from Wi-Fi.
+
+## What it does
+
+**It syncs by itself.** A save is sent when you close the game, and a newer
+save from another device is put in place when the device wakes or connects.
+A clean change never asks for confirmation. Away from home, changes are
+recorded and sent when the server is back in reach.
+
+**A save is a game and the folder it sits in.** It is kept in that same
+folder on every device, with its own history. The same game saved in two
+folders, which is what happens when you play it with two RetroArch cores, is
+two saves: both are on every device, and neither is ever put over the other.
+PixelRelay does not decide which one an emulator loads. A game's page lists
+each save by its folder and when it was last played.
+
+**It stops when something looks wrong.** A save is held back, and you are
+asked, when it was wiped or shrank, when it went back to an earlier version,
+or when two devices both changed it. Every other game carries on syncing, and
+both sides are kept whatever you choose.
+
+**It keeps the versions.** Every game has a page with its file, its saves, and
+one timeline of the versions kept on the device and on RomM. Any of them can
+be put back; the save it replaces is kept first.
+
+**It looks after the games as well.** It finds your games folder and compares
+it with RomM. A game only on the device can be uploaded; a game only on RomM
+can be downloaded into the folder the device already uses for that system.
+Games move when you ask.
+
+<details>
+<summary><b>More</b></summary>
+
+- **Finds your server** on your network; you can also type its address.
+- **Sends a save the moment you close a game,** once you allow "Usage". Without
+  it, the save goes about a minute after it was last written.
+- **Shows the first sync before it happens,** so you can look over what will
+  move and skip anything.
+- **RetroArch save states,** every slot and the automatic one.
+- **PlayStation 2 memory cards,** every card in the folder you point at. One
+  game can be put back into a card without touching the others.
+- **More than one emulator for a system.** Each keeps its own saves, with
+  their own history on the server.
+- **Pause** sync for the whole device or for one emulator.
+- **Covers** from RomM, or the ones ES-DE already downloaded.
+- **Search** across every emulator from the home screen.
+- **A plain log** of everything the app did.
+
+</details>
 
 ## Meet Disko
 
@@ -86,6 +308,12 @@ Disko is the save disk with a face and two feet.
 **Whatever Disko is doing, the app is doing.**
 
 Left alone, he sits at a small television and plays the game you played last.
+When something needs a decision he says so. Press him and his tray opens, with
+one thing to settle at a time.
+
+<p align="center">
+  <img src="docs/img/screen-tray.png" alt="Disko's tray: one game whose save was changed on two devices, with a Keep button under each" width="760">
+</p>
 
 <table>
   <tr>
@@ -106,152 +334,6 @@ Left alone, he sits at a small television and plays the game you played last.
   </tr>
 </table>
 
-## A look around
-
-Every picture here is the real app, on a handheld.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/screen-retroarch.png" alt="An emulator's page: its systems down the left and its games as covers"></td>
-    <td width="50%"><img src="docs/img/screen-game.png" alt="A game's page: its file on the device and on RomM, its save, and its save states"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>An emulator</b><br>Its systems, and the games played in each.</td>
-    <td align="center"><b>A game</b><br>Its file, its saves and its save states.</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/img/screen-versions.png" alt="A game's versions: each earlier save with where it is kept and a Restore button"></td>
-    <td width="50%"><img src="docs/img/screen-setup.png" alt="The first page of setup, with Disko beside three short promises"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Versions</b><br>Every earlier save, one press from being put back.</td>
-    <td align="center"><b>Setup</b><br>Five short pages, led by Disko.</td>
-  </tr>
-</table>
-
-**Dark is true black, for OLED screens.** There is a light theme too, and the
-accent colour is yours to pick.
-
-<p align="center">
-  <img src="docs/img/screen-light.png" alt="The home screen in the light theme" width="640">
-</p>
-
-## What it does
-
-**It syncs by itself.** A save is sent about a minute after the game stops
-writing it, and a newer save from another device is put in place when the
-device wakes or connects. A clean change never asks for confirmation. Away
-from home, changes are recorded and sent when the server is back in reach.
-
-**It stops when something looks wrong.** A save is held back, and you are
-asked, when it was wiped or shrank, when it went back to an earlier version,
-or when two devices both changed it. Every other game carries on syncing, and
-both sides are kept whatever you choose.
-
-**It keeps the versions.** Every game has a page with its file, its saves, and
-one timeline of the versions kept on the device and on RomM. Any of them can
-be put back; the save it replaces is kept first.
-
-**It works without a server.** With no RomM it still watches your saves and
-keeps earlier versions on the device. Connect a server then or later and it
-syncs between devices too.
-
-**It looks after the games as well.** It finds your games folder and compares
-it with RomM. A game only on the device can be uploaded; a game only on RomM
-can be downloaded into the folder the device already uses for that system.
-Games move when you ask, on Wi-Fi.
-
-<details>
-<summary><b>More</b></summary>
-
-- **Finds your server** on your network; you can also type its address.
-- **Shows the first sync before it happens,** so you can look over what will
-  move and skip anything.
-- **RetroArch save states,** every slot and the automatic one, on Wi-Fi.
-- **PlayStation 2 memory cards,** both slots. One game can be put back into a
-  card without touching the others.
-- **Follows a saves folder you moved,** or lets you point it at one.
-- **Pause** sync for the whole device or for one emulator.
-- **Covers** from RomM, or the ones ES-DE already downloaded.
-- **Search** across every emulator from the home screen.
-- **A plain log** of everything the app did.
-
-</details>
-
-## Emulators
-
-An emulator is listed as working once a real save has gone the whole way
-round on a device: out of the emulator, up to RomM, changed, and back.
-
-| Emulator | System | What is synced |
-| --- | --- | --- |
-| RetroArch | Many | Saves and save states, however RetroArch sorts them into folders |
-| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder |
-| ARMSX2, AetherSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time |
-| PPSSPP | PSP | Each game's save folders |
-| Dolphin | GameCube | One file per save (Dolphin's default) |
-| Azahar, Azahar RF | Nintendo 3DS | Each game's save data |
-| Eden, Eden Nightly, Eden Legacy, Citron | Nintendo Switch | Each game's save data |
-| melonDS | Nintendo DS | Each game's `.sav` |
-| Flycast | Dreamcast | The memory card Flycast keeps for each game |
-| Gopher64 | Nintendo 64 | Each game's save files |
-| PokeDaisy | Pokémon games | Each game's save |
-
-**Coming soon:** Cemu · DuckStation · Mupen64Plus FZ · Play! · aPS3e · RPCSX ·
-Vita3K · xemu · ScummVM
-
-New forks of these emulators are recognised without an app update. Missing
-your emulator? [Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
-
-## Install
-
-**Get the newest version from the
-[Releases page](https://github.com/anakin06-labs/PixelRelay/releases)**, or
-use the Obtainium button at the top of this page to get updates too.
-
-1. On your handheld, download the `.apk` file from the newest release.
-2. Open it. If Android asks, allow your browser or file manager to install
-   apps.
-3. Open PixelRelay and follow the setup below.
-
-You need:
-
-- an Android handheld or phone, on Android 13 or newer;
-- at least one emulator from the [list above](#emulators);
-- a RomM server, 5.5 or newer, to carry saves between devices.
-
-No server yet? The app still keeps earlier versions of your saves on the
-device, and you can connect one later.
-
-## Set it up
-
-Open PixelRelay on the handheld. Setup has five short pages:
-
-1. **Welcome.**
-2. **Files.** Allow access, so the app can read your saves.
-3. **Emulators.** One tile for each emulator found. Tap the ones to look after.
-4. **Link.** For each one picked, the saves and games folders the app found.
-   Change any that is wrong.
-5. **RomM.** The app looks for RomM on your network. Pick it, or type its
-   address. The app shows a code and a link: open the link where you are
-   signed in to RomM, check the code and approve. Or skip this page and use
-   the app with no server.
-
-After that the home screen is your library, and sync carries on in the
-background behind one silent notification.
-
-### Protected saves
-
-Some emulators keep saves in a folder Android hides from other apps. The PS2
-emulators, Dolphin, Flycast and Gopher64 are among them. To reach those,
-PixelRelay pairs once with the device's own Wireless debugging, using the
-six-digit code Android shows. **No cable or computer is involved:** tap
-"Unlock" beside the emulator and follow the four steps.
-
-Pairing gives PixelRelay the reach a computer has over USB debugging, and it
-uses that only to read and write emulator save folders. Android's "USB
-debugging" setting has to stay on for it to work away from Wi-Fi.
-
 ## Privacy
 
 - PixelRelay has no account of its own, no analytics and no adverts.
@@ -266,6 +348,24 @@ debugging" setting has to stay on for it to work away from Wi-Fi.
   your home network.
 - A save follows its game: the game has to be in your RomM library.
 - Save states sync for RetroArch.
+- The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
+  Pocket Nova) and 16:9 (AYN Odin 2 Portal).
+
+## Coming later
+
+- Save states for more emulators, where the emulator has them.
+- More apps: the ones listed as coming soon [above](#supported-apps).
+
+Two things are goals and are not solved yet:
+
+- **A link between PixelRelay and the emulators.** Today, a save folder
+  changed inside an emulator has to be changed in PixelRelay by hand. The
+  goal is for PixelRelay to follow it, in one way that works for every
+  emulator. A separate piece of code for each emulator would be too much to
+  build and keep working, so that is not the plan.
+- **Reaching app storage without Wireless debugging.** The Unlock works, but
+  it is a workaround for folders Android hides. The goal is a way that needs
+  no debugging setting. None has been found yet.
 
 ## Help
 
@@ -286,7 +386,8 @@ The app bundles three typefaces under the
 [Silkscreen](https://fonts.google.com/specimen/Silkscreen),
 [VT323](https://fonts.google.com/specimen/VT323) and
 [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P).
-It uses [Kadb](https://github.com/flyfishxu/Kadb), licensed Apache-2.0.
+It uses [Kadb](https://github.com/flyfishxu/Kadb) and
+[ZXing](https://github.com/zxing/zxing), both licensed Apache-2.0.
 
 PixelRelay is not affiliated with or endorsed by RomM, any emulator named
 here, or any console maker. It contains no games and no way to get them: use

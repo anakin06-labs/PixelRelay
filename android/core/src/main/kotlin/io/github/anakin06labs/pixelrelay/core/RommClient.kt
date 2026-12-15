@@ -117,6 +117,8 @@ data class RemoteSave(
     val fileName: String,
     val sizeBytes: Long,
     val fromDeviceId: String?,
+    /** The server's line of versions this save belongs to. What a save was sent with is read from it. */
+    val channelId: String? = null,
 )
 
 /** One version of a game's save as the server keeps it. */
@@ -169,7 +171,21 @@ class RommClient(
     private var slot: String = SLOT
 
     /** The same server and account, on another emulator's line of saves. */
-    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name }
+    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name; it.cardLabel = cardLabel }
+
+    /**
+     * The name of the line a memory-card game's saves are kept under on the server. One for each emulator:
+     * the same game on two emulators' cards is two saves, and each has its own history.
+     */
+    private var cardLabel: String = CHANNEL_LABEL
+
+    /** The same server and account, on one emulator's line of memory-card saves. */
+    fun forCards(label: String): RommClient = RommClient(base, token, transport).also { it.slot = slot; it.cardLabel = label }
+
+    /** This emulator's line among a game's lines on the server, or null when it has none yet. */
+    private fun ownChannel(channels: List<JsonObject>): JsonObject? =
+        channels.firstOrNull { it["label"]?.jsonPrimitive?.contentOrNull == cardLabel && it["is_own"]?.jsonPrimitive?.contentOrNull == "true" }
+            ?: channels.firstOrNull { it["label"]?.jsonPrimitive?.contentOrNull == cardLabel }
 
     private val base = baseUrl.trim().trimEnd('/')
     private val json = Json { ignoreUnknownKeys = true }
@@ -274,7 +290,7 @@ class RommClient(
     /** The server's current save for a card game, or null when it has none. */
     fun channelSave(game: CardGame): ChannelSave? {
         val channels = parse(get("/api/channels?rom_file_id=${game.fileId}")).jsonArray.map { it.jsonObject }
-        val channel = channels.firstOrNull { it["is_own"]?.jsonPrimitive?.contentOrNull == "true" } ?: channels.firstOrNull() ?: return null
+        val channel = ownChannel(channels) ?: return null
         return channelSaveOf(channel.string("id"), channel["current"] as? JsonObject ?: return null)
     }
 
@@ -298,7 +314,7 @@ class RommClient(
         val manifest = buildJsonObject {
             put("rom_file_id", game.fileId)
             if (expected == null) {
-                put("label", CHANNEL_LABEL)
+                put("label", cardLabel)
                 put("expected_current_id", null as Long?)
             } else {
                 put("channel_id", expected.channelId)
@@ -408,11 +424,23 @@ class RommClient(
     }
 
     /** The server's current save for each game, by ROM id: the newest one in this app's slot. */
-    fun currentSaves(): Map<Long, RemoteSave> {
+    fun currentSaves(): Map<Long, RemoteSave> = currentSavesBySlot { it == slot }[slot].orEmpty()
+
+    /**
+     * The server's current save for each game in every line of saves whose name [wanted] takes, by the
+     * line's name and then by ROM id. One question to the server however many lines there are.
+     */
+    fun currentSavesBySlot(wanted: (String) -> Boolean): Map<String, Map<Long, RemoteSave>> {
         val body = parse(get("/api/saves"))
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyMap()
         return saves.map { it.jsonObject }
-            .filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
+            .groupBy { it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+            .filterKeys { it.isNotEmpty() && wanted(it) }
+            .mapValues { (_, inLine) -> currentOf(inLine) }
+    }
+
+    private fun currentOf(saves: List<JsonObject>): Map<Long, RemoteSave> =
+        saves
             .mapNotNull { save ->
                 val hash = save["content_hash"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 RemoteSave(
@@ -423,11 +451,11 @@ class RommClient(
                     fileName = save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                     sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
                     fromDeviceId = save["origin_device_id"]?.jsonPrimitive?.contentOrNull,
+                    channelId = save["channel_id"]?.jsonPrimitive?.contentOrNull,
                 )
             }
             .groupBy { it.romId }
             .mapValues { (_, versions) -> versions.maxBy { it.updatedAt } }
-    }
 
     /** Every version the server keeps of a game's save in this app's slot, newest first. */
     fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> {
@@ -465,7 +493,7 @@ class RommClient(
     /** Every version the server keeps of a memory-card game's save, newest first. */
     fun cardVersions(game: CardGame, limit: Int = 20, ownDeviceId: String? = null): List<ServerVersion> {
         val channels = parse(get("/api/channels?rom_file_id=${game.fileId}")).jsonArray.map { it.jsonObject }
-        val channel = channels.firstOrNull { it["is_own"]?.jsonPrimitive?.contentOrNull == "true" } ?: channels.firstOrNull() ?: return emptyList()
+        val channel = ownChannel(channels) ?: return emptyList()
         val id = channel.string("id")
         val body = parse(get("/api/snapshots?channel_id=${encode(id)}&limit=$limit"))
         val list = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
@@ -523,6 +551,7 @@ class RommClient(
         md5 = item["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
         updatedAtMillis = item["updated_at"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0,
         sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+        folder = item["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
     )
 
     /** Every save state this account has on the server. */
@@ -576,6 +605,17 @@ class RommClient(
         val snapshot = history(channel, 10).firstOrNull { (it["save"] as? JsonObject)?.long("id") == saveId } ?: return null
         pinSnapshot(snapshot.long("id"))
         return Pin(channel, snapshot.long("id"))
+    }
+
+    /**
+     * The folder a save sat in, below the saves folder, on the device that sent it: what [uploadSave] was
+     * given as its core. The server's plain list of saves leaves it out; its list of versions carries it.
+     * Null when the save was sent from the top of the saves folder, or by something that did not say.
+     */
+    fun folderOf(save: RemoteSave): String? {
+        val channel = save.channelId ?: return null
+        val row = history(channel, 20).firstNotNullOfOrNull { (it["save"] as? JsonObject)?.takeIf { sent -> sent.long("id") == save.id } } ?: return null
+        return row["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
     }
 
     private fun history(channelId: String, limit: Int): List<JsonObject> {

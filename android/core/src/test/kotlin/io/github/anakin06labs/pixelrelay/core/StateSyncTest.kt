@@ -19,7 +19,7 @@ class StateSyncTest {
         var time = 0L
         override fun states() = held.values.map { it.first }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?): RemoteState {
-            val state = RemoteState(held[fileName]?.first?.id ?: nextId++, rom.id, fileName, RommClient.md5(data), time, data.size.toLong())
+            val state = RemoteState(held[fileName]?.first?.id ?: nextId++, rom.id, fileName, RommClient.md5(data), time, data.size.toLong(), core)
             held[fileName] = state to data
             return state
         }
@@ -45,6 +45,48 @@ class StateSyncTest {
         assertNull(StateScanner.parse("Game.srm"))
         assertEquals("Game.state.auto", StateScanner.fileName("Game", "auto"))
         assertEquals("Game.state", StateScanner.fileName("Game", "0"))
+    }
+
+    @Test
+    fun `a state arrives in the folder it was sent from on a device with no states yet`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
+        assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
+        assertContentEquals(ByteArray(500) { 1 }, File(b.root, "mGBA/Game.state").readBytes())
+    }
+
+    @Test
+    fun `a device that sorts its states and has no folder for the system takes the folder the state was sent from`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
+        b.put("Snes9x/Else.state", ByteArray(500) { 7 })
+        assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
+        assertTrue(File(b.root, "mGBA/Game.state").isFile)
+    }
+
+    @Test
+    fun `a state goes in the folder it was sent from, whatever this device's own states look like`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
+        b.put("Else.state", ByteArray(500) { 7 })
+        b.sync()
+        assertTrue(File(b.root, "mGBA/Game.state").isFile)
+        assertTrue(!File(b.root, "Game.state").exists())
+    }
+
+    @Test
+    fun `a state is never put in a folder whose name could point outside the states folder`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
+        val (state, data) = server.held.getValue("Game.state")
+        server.held["Game.state"] = state.copy(folder = "../out") to data
+        b.put("Snes9x/Else.state", ByteArray(500) { 7 })
+        assertEquals(StateOutcome.WAITING, b.sync()["0"])
+        assertEquals(listOf("Snes9x"), b.root.listFiles()!!.map { it.name })
     }
 
     @Test

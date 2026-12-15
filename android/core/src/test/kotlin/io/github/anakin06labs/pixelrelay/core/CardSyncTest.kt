@@ -182,6 +182,29 @@ class CardSyncTest {
     }
 
     @Test
+    fun `a card nothing has used yet becomes the server's card, and further games are joined onto it`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 5)); a.sync()
+        // As the emulator makes a card before anything formats it: all filler.
+        b.card = ByteArray(b.card.size) { 0xFF.toByte() }; b.modified = now - 120_000
+        val states = b.sync()
+        assertEquals(GameState.RECEIVED, states["Burnout"])
+        assertEquals(GameState.RECEIVED, states["Vice City"])
+        assertTrue(Ps2Card(b.card).formatted)
+        assertContentEquals(saveOf(burnout, 1).values.single().getValue("data"), b.on(burnout)!!.getValue("data"))
+        assertContentEquals(saveOf(gta, 5).values.single().getValue("data"), b.on(gta)!!.getValue("data"))
+        assertEquals(GameState.IN_SYNC, b.sync()["Burnout"])
+    }
+
+    @Test
+    fun `a card that is neither formatted nor blank is left exactly as it is`() {
+        a.save(saveOf(burnout, 1)); a.sync()
+        val odd = ByteArray(b.card.size) { (it % 7).toByte() }
+        b.card = odd; b.modified = now - 120_000
+        assertEquals(GameState.WAITING_FOR_EMULATOR, b.sync()["Burnout"])
+        assertContentEquals(odd, b.card)
+    }
+
+    @Test
     fun `devices that start with different saves get a conflict, not an overwrite`() {
         a.save(saveOf(burnout, 1)); a.sync()
         b.save(saveOf(burnout, 9))

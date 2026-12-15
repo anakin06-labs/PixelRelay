@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,34 +59,26 @@ enum class Choice { PUT_BACK, SEND, LEAVE, MINE, THEIRS, BRING_BACK, OFF, RESUME
 /** Carries out a decision, whichever kind of save it is about: a file, a game on a memory card, or one with no server. */
 fun Engine.choose(status: GameStatus, choice: Choice) {
     val key = status.key
-    val local = snapshot.value.localOnly
     val card = Engine.onCard(status.platform)
     when {
-        local -> when (choice) {
-            Choice.PUT_BACK -> decideAlone { runner, root -> runner.restoreEarlier(key, root) }
-            Choice.BRING_BACK -> decideAlone { runner, root -> runner.restoreEarlier(key, root) }
-            Choice.LEAVE, Choice.SEND -> { decideAlone { runner, _ -> runner.accept(key); null }; sync() }
-            Choice.OFF -> { decideAlone { runner, _ -> runner.forget(key); null }; sync() }
-            else -> Unit
-        }
         card -> when (choice) {
             Choice.PUT_BACK, Choice.THEIRS, Choice.BRING_BACK -> decideCard(key) { runner, file -> runner.takeServers(key, file) }
             Choice.SEND, Choice.MINE -> decideCard(key) { runner, file -> runner.sendMine(key, file) }
-            Choice.LEAVE -> { decideCard { runner, _ -> runner.keepEarlier(key); null }; sync() }
-            Choice.OFF -> { decideCard { runner, _ -> runner.leaveOff(key); null }; sync() }
-            Choice.RESUME -> { decideCard { runner, _ -> runner.resume(key); null }; sync() }
+            Choice.LEAVE -> { decideCard(key) { runner, _ -> runner.keepEarlier(key); null }; sync() }
+            Choice.OFF -> { decideCard(key) { runner, _ -> runner.leaveOff(key); null }; sync() }
+            Choice.RESUME -> { decideCard(key) { runner, _ -> runner.resume(key); null }; sync() }
             Choice.DELETE -> Unit
         }
         else -> when (choice) {
-            Choice.PUT_BACK -> decide(status.source) { runner, root -> runner.restoreEarlier(key, root) }
-            Choice.SEND -> decide(status.source) { runner, root -> runner.sendHeld(key, root) }
-            Choice.LEAVE -> { decide(status.source) { runner, _ -> runner.keepEarlier(key); null }; sync() }
-            Choice.MINE -> decide(status.source) { runner, root -> runner.keepMine(key, root) }
-            Choice.THEIRS -> decide(status.source) { runner, root -> runner.takeTheirs(key, root) }
-            Choice.BRING_BACK -> decide(status.source) { runner, root -> runner.bringBack(key, root) }
-            Choice.OFF -> { decide(status.source) { runner, _ -> runner.leaveOff(key); null }; sync() }
-            Choice.RESUME -> { decide(status.source) { runner, _ -> runner.resume(key); null }; sync() }
-            Choice.DELETE -> decide(status.source) { runner, _ -> runner.deleteEverywhere(key) }
+            Choice.PUT_BACK -> decide(status.source, key) { runner, root -> runner.restoreEarlier(key, root) }
+            Choice.SEND -> decide(status.source, key) { runner, root -> runner.sendHeld(key, root) }
+            Choice.LEAVE -> { decide(status.source, key) { runner, _ -> runner.keepEarlier(key); null }; sync() }
+            Choice.MINE -> decide(status.source, key) { runner, root -> runner.keepMine(key, root) }
+            Choice.THEIRS -> decide(status.source, key) { runner, root -> runner.takeTheirs(key, root) }
+            Choice.BRING_BACK -> decide(status.source, key) { runner, root -> runner.bringBack(key, root) }
+            Choice.OFF -> { decide(status.source, key) { runner, _ -> runner.leaveOff(key); null }; sync() }
+            Choice.RESUME -> { decide(status.source, key) { runner, _ -> runner.resume(key); null }; sync() }
+            Choice.DELETE -> decide(status.source, key) { runner, _ -> runner.deleteEverywhere(key) }
         }
     }
 }
@@ -117,7 +110,7 @@ private fun theirSide(detail: String): Pair<String, Long?> {
         runCatching { java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
     }
     // A copy this very device sent earlier is the server's copy now: calling both sides "this device" would say nothing.
-    return match.groupValues[1].let { if (it == "another device") "Another device" else if (it == "this device") "RomM" else it } to sent
+    return match.groupValues[1].let { if (it == "another device") "Another device" else if (it == "this device") "Server" else it } to sent
 }
 
 /** "Today 11:47 PM" or "12 Dec 11:47 PM": a moment said the way a person would look for it. */
@@ -208,7 +201,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                 // What changed, in the app's own words for why it stopped: this is the whole reason the card is here.
                 val why = status.detail.removePrefix("Held because ").trimEnd('.')
                 Text("The save on this device changed in a way that looks wrong: $why. It has not been sent.", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
-                val keep = if (snapshot.localOnly) Choice.LEAVE else Choice.SEND
+                val keep = Choice.SEND
                 if (Engine.onCard(status.platform)) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PixelButton("Restore", { pick(Choice.PUT_BACK) }, enabled = !busy, icon = PxIcon.Left)
                     PixelButton("Keep", { pick(keep) }, enabled = !busy, primary = false, icon = PxIcon.Check)
@@ -219,10 +212,10 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                     val good = remember(status) { runCatching { engine.ledger.record(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
                     val differ = nowSize != null && good != null && good.sizeBytes != nowSize
                     Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Side(PxIcon.Left, "Earlier save", if (snapshot.localOnly) "Kept" else "Synced", good?.seenAtMillis, false, good?.sizeBytes?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight(), button = "Restore") { pick(Choice.PUT_BACK) }
+                        Side(PxIcon.Left, "Earlier save", "Synced", good?.seenAtMillis, false, good?.sizeBytes?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight(), button = "Restore") { pick(Choice.PUT_BACK) }
                         Side(PxIcon.Pad, "Changed save", "Saved", nowAt, false, nowSize?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight(), button = "Keep") { pick(keep) }
                     }
-                    Text("Restore puts the earlier save back. Keep accepts the changed one" + (if (snapshot.localOnly) "." else " and sends it.") + " The other stays under Versions.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("Restore puts the earlier save back. Keep accepts the changed one and sends it. The other stays under Earlier saves.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
             }
             GameState.CONFLICT -> {
@@ -241,7 +234,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                     Side(PxIcon.Pad, "This device", "Saved", mineAt, mineAt != null && theirAt != null && mineAt > theirAt, sizes?.let { size(it.first) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.MINE) }
                     Side(PxIcon.Server, theirName, "Sent", theirAt, mineAt != null && theirAt != null && theirAt > mineAt, sizes?.let { size(it.second) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.THEIRS) }
                 }
-                Text("The other one is not lost. It stays under Versions and can be put back.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                Text("The other one is not lost. It stays under Earlier saves and can be put back.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PixelButton("Restore", { pick(Choice.BRING_BACK) }, enabled = !busy, icon = PxIcon.Left)
@@ -270,49 +263,32 @@ fun heroOf(snapshot: Snapshot, pausedAll: Boolean): Hero {
         snapshot.running -> Hero(PxIcon.Upload, Px.Ink, "Syncing…", "Looking at your saves")
         snapshot.awaitingFirstSync -> Hero(PxIcon.Server, Px.Ink, "First sync", "Nothing moves until it starts")
         waiting > 0 -> Hero(PxIcon.Alert, Px.Need, if (waiting == 1) "1 save needs you" else "$waiting saves need you", "Nothing else needs you")
-        snapshot.problem != null && snapshot.localOnly -> Hero(PxIcon.Alert, Px.Need, "Saves out of reach", snapshot.problem)
         pausedAll -> Hero(PxIcon.Pause, Px.Need, "Paused", "Changes wait on this device")
-        snapshot.localOnly -> Hero(PxIcon.Check, Px.Ink, "Protected here", "${snapshot.count(GameState.LOCAL)} saves watched. $checked")
         snapshot.problem != null -> Hero(PxIcon.Wifi, Px.Ink, if (pending > 0) "$pending waiting to send" else if (snapshot.problem.startsWith("Offline")) "Offline" else "Check sync", if (snapshot.problem.startsWith("Offline")) "Changes are kept here and sent later" else snapshot.problem)
         snapshot.count(GameState.PAUSED) > 0 -> Hero(PxIcon.Pause, Px.Need, "Partly paused", "${snapshot.count(GameState.PAUSED)} saves are not syncing")
-        noGame > 0 -> Hero(PxIcon.Check, Px.Ink, "$synced saves synced", "$noGame more need their game on RomM")
+        noGame > 0 -> Hero(PxIcon.Check, Px.Ink, "$synced saves synced", "$noGame more need their game on your server")
         else -> Hero(PxIcon.Check, Px.Ink, "All synced", "$synced saves. $checked")
     }
 }
 
 /** What the first sync would do, shown before anything moves. The user can keep any arriving save off this device. */
 @Composable
-fun FirstSyncCard(engine: Engine) {
+fun FirstSyncCard(engine: Engine, made: List<GameStatus>?, error: String?, retry: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var plan by remember { mutableStateOf<List<GameStatus>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
+    // The plan is worked out once, by the home screen, and only shown here: what the page says and what
+    // this card shows are the same plan at the same moment.
+    var plan by remember(made) { mutableStateOf(made) }
     var starting by remember { mutableStateOf(false) }
-    LaunchedEffect(attempt) {
-        plan = null
-        error = null
-        try {
-            val made = withContext(Dispatchers.IO) { engine.plan() }
-            // Nothing would arrive on this device and nothing differs: there is nothing to look over.
-            if (made.none { it.state == GameState.RECEIVED || it.state == GameState.CONFLICT }) {
-                starting = true
-                withContext(Dispatchers.IO) { engine.startFirstSync() }
-            }
-            plan = made
-        } catch (failure: Exception) {
-            error = failure.message ?: "The plan could not be worked out."
-        }
-    }
     PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
         val items = plan
         when {
             error != null -> {
-                Text(error!!, style = MaterialTheme.typography.bodyMedium, color = Px.Bad)
-                PixelButton("Retry", { attempt++ }, primary = false)
+                Text(error, style = MaterialTheme.typography.bodyMedium, color = Px.Bad)
+                PixelButton("Retry", retry, primary = false)
             }
             items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (starting) "Starting…" else "Comparing with RomM…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                    Text(if (starting) "Starting…" else "Comparing with your server…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
                     // No known end, so a bar that keeps moving in place of one that fills.
                     WorkingBar(Modifier.width(220.dp))
                 }
@@ -322,11 +298,14 @@ fun FirstSyncCard(engine: Engine) {
                 val fetch = items.filter { it.state == GameState.RECEIVED }
                 val same = items.count { it.state == GameState.IN_SYNC }
                 val clash = items.filter { it.state == GameState.CONFLICT }
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                // Start sits with the counts, where it is seen without scrolling past every game.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlanCount(PxIcon.Upload, send.size, "to send")
                     PlanCount(PxIcon.Server, fetch.size, "to fetch")
                     PlanCount(PxIcon.Check, same, "match")
                     if (clash.isNotEmpty()) PlanCount(PxIcon.Alert, clash.size, "differ")
+                    Spacer(Modifier.weight(1f))
+                    PixelButton("Start", { starting = true; scope.background { engine.startFirstSync() } }, enabled = !starting, icon = PxIcon.Check)
                 }
                 if (fetch.isNotEmpty()) {
                     Text("ARRIVING HERE", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
@@ -342,9 +321,8 @@ fun FirstSyncCard(engine: Engine) {
                     if (fetch.size > 8) Text("and ${fetch.size - 8} more", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
                 if (clash.isNotEmpty()) {
-                    Text("${clash.size} differ. They wait for you.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text(if (clash.size == 1) "1 differs. It waits for you." else "${clash.size} differ. They wait for you.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 }
-                PixelButton("Start", { starting = true; scope.background { engine.startFirstSync() } }, enabled = !starting, icon = PxIcon.Check)
             }
         }
     }

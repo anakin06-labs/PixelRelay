@@ -110,7 +110,23 @@ object Emulators {
     fun nameOf(id: String): String = labels[id] ?: known.firstOrNull { it.id == id }?.name ?: id
 
     /** The known emulators that are installed, synced ones first. */
+    /** The last look at what is installed, and when. Asking Android and drawing each icon is slow, and screens ask often. */
+    @Volatile private var lastLook: Pair<Long, List<InstalledEmulator>>? = null
+
     fun installed(context: Context): List<InstalledEmulator> {
+        // What was seen last is answered at once. When that is more than a few seconds old it is looked at again
+        // behind the scenes, so an emulator installed just now still shows up on the next look.
+        val last = lastLook ?: return look(context).also { lastLook = android.os.SystemClock.elapsedRealtime() to it }
+        if (android.os.SystemClock.elapsedRealtime() - last.first > 4_000 && looking.compareAndSet(false, true)) {
+            val app = context.applicationContext
+            kotlin.concurrent.thread { try { lastLook = android.os.SystemClock.elapsedRealtime() to look(app) } finally { looking.set(false) } }
+        }
+        return last.second
+    }
+
+    private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun look(context: Context): List<InstalledEmulator> {
         val packages = context.packageManager
         return known.mapNotNull { emulator ->
             emulator.packages.firstNotNullOfOrNull { name ->

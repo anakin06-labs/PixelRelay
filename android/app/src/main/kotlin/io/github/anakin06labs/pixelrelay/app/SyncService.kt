@@ -103,6 +103,30 @@ class SyncService : Service() {
             }
         }, 30_000)
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
+        // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
+        // for every emulator, instead of a minute after the file was last written. Without it, the minute stands.
+        handler.postDelayed(object : Runnable {
+            private var looked = System.currentTimeMillis()
+            private var inGame = false
+            private var wasFree = false
+            override fun run() {
+                val now = System.currentTimeMillis()
+                val front = runCatching { Foreground.frontSince(this@SyncService, looked - 1_000) }.getOrNull()
+                looked = now
+                if (front != null) {
+                    val game = front in Engine.EMULATOR_PACKAGES
+                    if (inGame && !game) { engine.closedAt = now; request(CLOSED_MILLIS) }
+                    inGame = game
+                }
+                // A newer save is waiting for its emulator to be closed: it is put in place the moment that
+                // emulator is no longer running, not at the next regular look.
+                val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
+                val free = held.isNotEmpty() && held.any { !engine.stillHeld(it) }
+                if (free && !wasFree) request(500)
+                wasFree = free
+                handler.postDelayed(this, 4_000)
+            }
+        }, 4_000)
         watchFolder()
         request(0)
     }
@@ -140,9 +164,10 @@ class SyncService : Service() {
         // RetroArch's saves folder, and the saves folder of every other emulator whose saves are in reach
         // as plain files. A folder Android hides cannot be watched; those are caught by the regular look.
         // Any emulator's saves folder that is an ordinary one, wherever it was found or moved to.
-        val others = SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path?.takeIf { "/Android/data/" !in it }?.let { java.io.File(it) } }
+        val others = (SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path } + engine.cardEmulators().mapNotNull { engine.given(it.emulator.id) })
+            .distinct().filter { !engine.locked(it) }.map { java.io.File(it) }
             .filter { it.isDirectory }.flatMap { it.walkTopDown().maxDepth(9).filter { folder -> folder.isDirectory }.take(600).toList() }
-        val folders = engine.savesRoot?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
+        val folders = engine.given(Engine.RETROARCH)?.takeIf { engine.chosen(Engine.RETROARCH) && !engine.locked(it) }?.let(::File)?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
         if (folders.isEmpty()) return
         val signature = folders.joinToString("|") { it.path }
         if (signature == observedRoot) return
@@ -159,6 +184,8 @@ class SyncService : Service() {
         private const val ATTENTION_CHANNEL = "attention"
         private const val NOTIFICATION = 1
         private const val QUIET_MILLIS = 65_000L
+        /** How soon after an emulator leaves the screen its saves are looked at. */
+        private const val CLOSED_MILLIS = 6_000L
         private const val FALLBACK_MILLIS = 5 * 60_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
@@ -181,7 +208,7 @@ class SyncService : Service() {
             context, code, Intent(context, SyncService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
         )
 
-        /** The one ongoing notification: silent, says how things stand, and offers Sync now and Pause. */
+        /** The one ongoing notification: silent, says how things stand, and offers Sync and Pause. */
         fun notification(context: Context, snapshot: Snapshot): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Sync status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
@@ -190,7 +217,6 @@ class SyncService : Service() {
             val waiting = snapshot.needUser.size
             val text = when {
                 snapshot.awaitingFirstSync -> "Open PixelRelay to start the first sync"
-                snapshot.localOnly && waiting == 0 -> "${snapshot.count(GameState.LOCAL)} saves protected on this device"
                 store.pausedAll -> "Paused on this device"
                 snapshot.running -> "Syncing…"
                 waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"
@@ -206,7 +232,7 @@ class SyncService : Service() {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setNumber(waiting)
-                .addAction(Notification.Action.Builder(null, "Sync now", service(context, ACTION_SYNC, 1)).build())
+                .addAction(Notification.Action.Builder(null, "Sync", service(context, ACTION_SYNC, 1)).build())
                 .addAction(
                     if (store.pausedAll) Notification.Action.Builder(null, "Resume", service(context, ACTION_RESUME, 2)).build()
                     else Notification.Action.Builder(null, "Pause", service(context, ACTION_PAUSE, 3)).build(),

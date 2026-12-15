@@ -9,6 +9,188 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A save is a game and the folder it sits in. Each folder of RetroArch saves
+  has its own history on the server, and a save is sent from and put back
+  into the same folder on every device, which is made if it is not there
+  yet. The same game in two folders is two saves; nothing is guessed about
+  which folder RetroArch will use, and no save waits for its game to be
+  opened first. A game's page lists each save by its folder and when it was
+  last played, the newest five first.
+- Saves made by earlier builds are filed under their folders once, and the
+  first-sync plan is shown again before anything moves.
+- Setup asks for your games first and your emulators second. The last two
+  steps are now Games, then Saves.
+- There is nothing to tick, save folders are no longer looked for, and the app
+  no longer checks whether an emulator is set up. An emulator is added by
+  pointing at its saves folder, which is taken exactly as given. Every
+  emulator has the same row on the Saves page, with one button.
+- The Saves page is laid out by where saves are. Emulators that save in a
+  folder of yours are open from the start. Emulators that save in app
+  storage are named behind one Unlock, which is optional and opens all of
+  them at once.
+- A folder browser of the app's own, the one place a saves folder is picked,
+  for every emulator, locked or not. It opens ordinary storage, on the
+  device and on the SD card, and app storage once the device is unlocked. It shows how many saves each folder holds,
+  with those that hold some first. An emulator set to save somewhere other
+  than its usual place is added the same way as any other.
+- RetroArch's saves for a system are synced whatever other emulator on the
+  device also plays that system.
+- Fixed: the Pick button on the home page for an emulator whose folder had
+  gone opened nothing.
+- Fixed: a choice about a PS2 save was carried out by the first PS2 emulator
+  added, whichever emulator the save belonged to.
+- The home page no longer asks about emulators that have not been added.
+  They are still listed at the side.
+- NetherSX2 is supported, checked with a real game: a save made in it is
+  sent within a minute of leaving the game, a newer save from another device
+  waits while NetherSX2 is open and is put on its card once it is closed, and
+  the game then loads it.
+- Changing an emulator's saves folder is the same for every emulator. Only
+  that emulator's saves are checked again, and the plan is shown before
+  anything moves. Changing to an empty folder no longer stops sync.
+- One emulator's folder being out of reach no longer stops the others.
+- The home page says which emulator to close when a newer save is waiting
+  for it.
+- A game saved in two emulators is counted under each of them, and each
+  emulator's page shows only its own save.
+- Fixed: the plan for the first sync failed without saying so, which left
+  "Ready for the first sync" on screen for saves kept by folder.
+- Fixed: a save changed just after a newer one arrived was sometimes held as
+  a clash when it was ordinary progress.
+- Fixed: a memory card written a moment ago was shown as "waiting" until the
+  next look, minutes later.
+- RetroArch's saves and save states can be in its own app storage, which is
+  where RetroArch keeps them by default when Android has not let it use
+  shared storage. They are reached through the Unlock like any other
+  emulator's, and the save states folder is picked in the same browser.
+- A newer save is put in place as soon as its emulator is not on screen. It
+  no longer waits ten minutes after the emulator was last used. If a game
+  left open in the background then saves its old progress over it, that is
+  caught as a clash and both are kept. Memory cards still wait until their
+  emulator is closed, because a running emulator keeps the card open.
+- A save waiting for its emulator is put in place the moment the emulator
+  is left, not at the next regular look.
+- The plan for the first sync is worked out once and kept. The home page
+  says "Comparing with your server" until it is ready, and Start is at the
+  top of the plan.
+- A save PixelRelay has just put in place no longer shows as "saving".
+- The app no longer reads RetroArch's own settings file anywhere.
+- "Versions" is now "Earlier saves". Buttons that carried a count are one
+  word.
+- The list of emulators now follows the Obtainium Emulation Pack. Ten more
+  are recognised and shown as "Soon": Dolphin MMJR2, DuckStation, Lemon,
+  Play!, ScummVM, Pico8, Swiff, Kirikiroid2, X360 Mobile and Xendroid. Eden's
+  nightly build and Peanuts Native are recognised under their newer names.
+- The Saves page says that a folder changed inside an emulator has to be
+  changed in PixelRelay too. The README lists following it automatically,
+  and reaching app storage without Wireless debugging, as goals not solved
+  yet.
+- Simpler inside, with nothing a user would miss taken away:
+  - The app no longer stops syncing an emulator because it "changed how it
+    keeps saves" after an update. That was a guess.
+  - It no longer reads ES-DE's game lists to decide which emulator a game is
+    listed under. A game not played yet is listed under every added emulator
+    that plays its system.
+  - It no longer searches the network for a server that stopped answering.
+    The address is changed in Settings.
+  - The mode that worked with no server is gone. Setup has needed a server
+    for some time, so nothing could reach it.
+  - The earlier Python prototype, the old debug page for the Unlock, and the
+    one-time carry-over from older builds are removed.
+- Device checks: scripts in `android/qa` drive the app on a real device and
+  use the app's own sync code on a computer as a second device.
+- Several emulators for one system. Each PS2 emulator's memory cards are
+  saves of their own, with their own history on the server, and a system's
+  games are listed under every emulator added for it.
+- PS2 memory cards are the card files in the folder you point at. The
+  emulator's settings file is no longer read, and no card is put in place
+  for an emulator that has none.
+- Remove is on the emulator's own page.
+- NetherSX2 replaces AetherSX2 in the list of emulators.
+- A Scan button on the Games page looks for games folders again, with a
+  progress bar.
+- Fixed: Disko's speech bubble moved the home page when its words changed.
+- ARMSX2's nightly and Play Store builds are recognised.
+- Fixed: the list of emulators on the home screen flickered every few seconds.
+- An arriving RetroArch save state goes in the folder it was sent from.
+- A save state that fails to sync is written to the log in full.
+
+- Setup is led by the mascot, Disko, in five steps: what the app is, the
+  server, what Android has to allow, the emulators, and where each keeps its
+  saves. Every step has Disko's stage on the left, where he acts out what the
+  step is for, and the controls on the right.
+- Setup helps someone who has no server yet. A helper for Windows
+  (`server/windows/PixelRelay-Server-Setup.cmd`) installs Docker Desktop if it
+  is missing, sets RomM up with passwords made on the spot, starts it and
+  shows its address. The app hands the helper over by USB or by a code to
+  scan, keeps looking while it runs, and notices a server that still waits
+  for its first account.
+- The code that approves this device can be scanned with a phone, typed on a
+  PC, or opened on the handheld. The QR code is drawn by the app itself.
+- Each permission is shown with what it gives: Disko shows what is missing
+  before it is allowed and what is gained after.
+- A save is sent as soon as its emulator leaves the screen, for every
+  emulator, when "Usage" is allowed. Without it, the save is sent a minute
+  after it was last written, as before.
+- An emulator's page lists what is looked after for it, the same way for
+  every emulator: its saves, its save states where they sync, and any system
+  that keeps its own folders inside it. Each folder can be changed where
+  Android lets it be; RetroArch's save states folder can now be picked too.
+- A page for showing the app where an emulator keeps its saves, when it
+  could not find them.
+
+### Changed
+
+- A server is needed. Setup no longer has "Skip", and the server is its
+  second step. Before, only RetroArch worked with no server and nothing said
+  so.
+- Running in the background is asked for in setup, with file access.
+- The home screen has a rail down the left: "Needs you" whenever there is
+  anything, the games played lately, each emulator, and what could be added.
+  The game last played, with Disko beside it, stays at the top, and the page
+  itself only ever shows games.
+- How things stand is always on Disko: his pose, the bar over his head and
+  one line of words. Anything that needs more, or a decision, is in his tray,
+  which opens over the page and shows one thing at a time: a held save with
+  its two choices, the first sync, games on the move, something to allow or
+  unlock. The cards that used to sit on the home page for these are gone.
+- Pressing Disko always opens his tray. With nothing waiting it shows what he
+  did lately, and the full log is one button further. The log's own button
+  has left the top of the home page.
+- On a squarer screen the home page shows less instead of the same things
+  smaller: search folds into a button and the top card loses its second line.
+- Setup's last step is "Library". It asks for the games first, then where
+  each emulator keeps their saves, and says that everything is kept by game.
+- The list of what is looked after is called "Apps", since not everything on
+  it is an emulator. It now names ARMSX1, ARMSX3, Joey64, DraStic, SeedlessDS,
+  hakuX, Yaba Sanshiro 2 and Peanuts Native as coming soon, and no longer
+  names DuckStation, Play! or ScummVM.
+- The app stays in landscape. It has no upright layout yet.
+- The app says "server" where it used to say "RomM". The name is kept where
+  it has to be known: when connecting, and when approving.
+- The app looks for a server for as long as that page is open, and on two
+  more ports.
+- Save states and games move on any connection. Which network to use is the
+  user's choice.
+- The page for unlocking protected saves names the emulator it is for.
+- The games folders page marks a folder in which no games were found.
+
+### Fixed
+
+- A copy of a memory card in the emulator's backups folder is no longer taken
+  for the card in a slot.
+- Going between the home page and an emulator's page stuttered. The list of
+  installed emulators and the list of games were being worked out again on
+  every visit. Pages now fade into one another.
+
+### Removed
+
+- "States: Soon" on emulators whose save states do not sync.
+- The yellow outline on emulators that want something, and the mark on the
+  settings button for permissions that are only nice to have.
+
+### Added (earlier in this release)
+
 - An "About" page, behind the last line of Settings: the version and build,
   the licence, and a link to the source.
 - Logs for when something goes wrong. A crash is written down before the app
@@ -335,7 +517,7 @@ All notable changes to this project are documented here. The format follows
 - A newer save is written beside the old one, checked, then moved into place,
   with the version it replaces kept first. It is not written while the
   emulator is on screen, when the user has allowed the app to know that.
-- PlayStation 2 memory cards in ARMSX2 and AetherSX2. The app reads the card
+- PlayStation 2 memory cards in ARMSX2 and NetherSX2. The app reads the card
   to tell which game changed, sends the card to RomM, which keeps that game's
   saves, and has RomM put one game back into a card. The returned card is
   refused unless the game is on it and every other game is unchanged. The card

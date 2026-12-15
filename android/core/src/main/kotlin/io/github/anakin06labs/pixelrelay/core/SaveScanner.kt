@@ -61,7 +61,8 @@ object SaveScanner {
     /** The ending of a save's file name when it is one this app knows, else the usual one. */
     fun extensionOf(fileName: String): String = SAVE_EXTENSIONS.firstOrNull { fileName.endsWith(it, ignoreCase = true) } ?: SAVE_EXTENSIONS.first()
 
-    fun scan(savesRoot: File): ScanResult {
+    /** @param depth how many folders down saves are looked for; 0 looks only at the files in the folder itself. */
+    fun scan(savesRoot: File, depth: Int = MAX_DEPTH): ScanResult {
         val top = savesRoot.takeIf { it.isDirectory }?.listFiles()
             ?: return ScanResult(SaveLayout.EMPTY, emptyList(), emptyList(), rootMissing = true)
         val saves = mutableListOf<LocalSave>()
@@ -75,7 +76,7 @@ object SaveScanner {
                 when {
                     entry.isFile && isSave(entry) && (entry.name.endsWith(SAVE_EXTENSIONS.first(), ignoreCase = true) || stemOf(entry).lowercase() !in usual) ->
                         saves += LocalSave(folders.lastOrNull(), stemOf(entry), relative, entry, folders)
-                    entry.isDirectory && folders.size < MAX_DEPTH ->
+                    entry.isDirectory && folders.size < depth ->
                         walk(entry.listFiles()?.toList().orEmpty(), folders + entry.name)
                     else -> skipped += relative
                 }

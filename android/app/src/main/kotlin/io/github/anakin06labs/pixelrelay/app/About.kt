@@ -151,8 +151,8 @@ object Diag {
         part("SETTINGS") {
             listOf(
                 "Setup done: " + store.setupDone, "First sync done: " + store.firstSyncDone, "Paused: " + store.pausedAll, "Save states: " + engine.statesOn,
-                "Emulator list refresh: " + !store.flag("listOff"), "May add games to RomM: " + engine.canUpload,
-                "Working without a server: " + state.localOnly, "Pass running: " + state.running + ", waiting for a save to settle: " + state.settling,
+                "Emulator list refresh: " + !store.flag("listOff"), "May add games to your server: " + engine.canUpload,
+                "Pass running: " + state.running + ", waiting for a save to settle: " + state.settling,
                 "Problem shown: " + (state.problem ?: "none"), "Last problem: " + (store.lastProblem ?: "none"),
             ).joinToString("\n")
         }
@@ -172,8 +172,7 @@ object Diag {
         }
         part("FOLDERS") {
             val saves = store.savesFolder
-            val lines = mutableListOf("RetroArch saves in use: " + saves + " (" + (store.text("src:saves") ?: "found") + ")", "RetroArch says it saves in: " + engine.library.retroArchSaves,
-                "Save states: " + engine.statesRoot()?.path + "; RetroArch says: " + engine.library.retroArchStates, "Games folders: " + engine.library.romsRoots.joinToString { it.path })
+            val lines = mutableListOf("RetroArch saves folder: " + saves, "Save states folder: " + store.text("src:states"), "Games folders: " + engine.library.romsRoots.joinToString { it.path })
             // The shape of the saves folder, not its contents: each folder in it and how many files of each kind it holds.
             saves?.let(::File)?.takeIf { it.isDirectory }?.let { root ->
                 fun kinds(dir: File) = dir.listFiles().orEmpty().filter { it.isFile }.groupingBy { it.extension.lowercase().ifEmpty { "(none)" } }.eachCount().entries.joinToString(", ") { "${it.value} .${it.key}" }
@@ -316,7 +315,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                     Diag.setDetailed(!detailed); detailed = !detailed
                 }
                 AboutLine(PxIcon.Pad, "Mascot", "Every state it can be in, on one page.", "Open") { open("mascots") }
-                AboutLine(PxIcon.Server, "First sync", "Shows the first-sync plan again at the next sync.", "Replay") { store.firstSyncDone = false; engine.activity.add("First sync will be shown again.") }
+                AboutLine(PxIcon.Server, "First sync", "Shows the first-sync plan again at the next sync.", "Replay") { engine.askAgain(); engine.activity.add("First sync will be shown again.") }
                 AboutLine(PxIcon.Left, "Setup", "Opens setup again. Nothing is erased.", "Open") { store.setupDone = false; runSetup() }
                 var sure by remember { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }

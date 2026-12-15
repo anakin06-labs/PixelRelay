@@ -50,7 +50,9 @@ cd android
 | `android/app` | The Android app: setup, screens, the background service and protected-folder access. |
 | `android/app/src/main/resources/emulators.json` | The list of emulators the app looks for. |
 | `docs/img` | The pictures on this page, drawn from the app's own pixels. |
-| `src`, `tests`, `pyproject.toml` | An earlier Python prototype from when PixelRelay was planned as a Windows program. Kept as a reference; not part of the app. |
+| `android/app/src/test` | Checks of the app's engine, run on a PC. |
+| `android/qa` | Checks run on a real device, the one-command runner and the ship report. |
+| `docs/RULES.md` | Every rule of how the app works, with the checks that prove it. |
 
 The app's version lives in one place: `versionName` in
 [android/app/build.gradle.kts](../android/app/build.gradle.kts). Changes are

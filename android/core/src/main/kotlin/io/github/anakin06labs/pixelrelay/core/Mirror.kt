@@ -1,0 +1,78 @@
+package io.github.anakin06labs.pixelrelay.core
+
+import java.io.File
+
+/**
+ * A folder this app cannot open as plain files, kept as a working copy that it can. Before a look the
+ * copy is brought up to date with the folder; after it, whatever changed in the copy is put back. In
+ * between, everything that works on a folder of files works on the copy, unchanged.
+ *
+ * The copy carries each file's own time of last change, so "was this written a moment ago" is asked of
+ * the real file's time, not of when it was copied.
+ */
+class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted: (String) -> Boolean = { true }) {
+    /** Each file in the copy as it stood after the last [pull] or [push]: its size and time. */
+    private var stood: Map<String, Pair<Long, Long>> = emptyMap()
+
+    /** When each file in the folder was last changed, as of the last [pull]. */
+    private var thereAt: Map<String, Long> = emptyMap()
+
+    /** What was to be put back and has not been yet: each path, and the folder's time for it when it was read. */
+    private val owed = File(dir.parentFile, dir.name + ".owed")
+
+    private fun now(): Map<String, Pair<Long, Long>> = if (!dir.isDirectory) emptyMap()
+    else dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".pixelrelay-new") }
+        .associate { it.relativeTo(dir).invariantSeparatorsPath to (it.length() to it.lastModified()) }
+
+    /**
+     * Brings the copy up to date: files that are new or changed in the folder are read, files gone from it
+     * are removed from the copy. A file that has not changed is not read again.
+     */
+    fun pull() {
+        dir.mkdirs()
+        settle()
+        val there = far.files().filterKeys(wanted)
+        thereAt = there
+        for (path in now().keys - there.keys) File(dir, path).delete()
+        for ((path, changed) in there) {
+            val copy = File(dir, path)
+            if (copy.isFile && copy.lastModified() == changed) continue
+            SyncRunner.writeSafely(copy, far.read(path))
+            copy.setLastModified(changed)
+        }
+        stood = now()
+    }
+
+    /**
+     * Puts back what changed in the copy since it was brought up to date: files written or replaced in it
+     * are written to the folder, files removed from it are removed there. Returns the paths put back.
+     */
+    fun push(): List<String> {
+        val after = now()
+        val written = after.filter { (path, stamp) -> stood[path] != stamp }.keys.toList()
+        if (written.isNotEmpty()) owed.writeText(written.joinToString("\n") { it + "\t" + (thereAt[it] ?: 0) })
+        for (path in written) far.write(path, File(dir, path).readBytes())
+        owed.delete()
+        for (path in stood.keys - after.keys) far.delete(path)
+        // The copy takes the time the folder now gives each file, so the next look does not read it again.
+        if (written.isNotEmpty()) far.files().let { there -> for (path in written) there[path]?.let { File(dir, path).setLastModified(it) } }
+        stood = now()
+        return written
+    }
+
+    /**
+     * Finishes a putting-back that was cut short. A file is put back only if the folder's own copy has not
+     * changed since it was read: one the emulator has written to in the meantime is left as the emulator
+     * left it, and the copy takes it again. Fails, leaving everything as it is, while the folder is out of reach.
+     */
+    private fun settle() {
+        if (!owed.isFile) return
+        val there = far.files()
+        for (line in owed.readLines()) {
+            val path = line.substringBefore('\t'); val was = line.substringAfter('\t', "0").toLongOrNull() ?: 0
+            val copy = File(dir, path)
+            if (copy.isFile && (there[path] ?: 0) == was) far.write(path, copy.readBytes()) else copy.delete()
+        }
+        owed.delete()
+    }
+}

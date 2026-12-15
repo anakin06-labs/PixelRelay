@@ -2,8 +2,6 @@ package io.github.anakin06labs.pixelrelay.app
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Environment
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -111,56 +109,6 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
-    /** Which emulator a front end launches each system with, by system id, as its own game lists say. */
-    @Volatile private var frontEnd: Map<String, String> = emptyMap()
-
-    private fun readFrontEnd(): Map<String, String> {
-        val found = mutableMapOf<String, String>()
-        for (root in roots()) for (lists in listOf("ES-DE/gamelists", ".emulationstation/gamelists")) {
-            for (folder in File(root, lists).listFiles().orEmpty().filter { it.isDirectory }) {
-                val system = Systems.of(folder.name)?.id ?: continue
-                val head = runCatching { File(folder, "gamelist.xml").inputStream().use { String(it.readNBytes(16_384)) } }.getOrNull() ?: continue
-                val label = RomFolders.esDeEmulator(head)?.lowercase() ?: continue
-                // "ARMSX2 (Standalone)" names an app; anything else is a RetroArch core.
-                val app = Emulators.known.firstOrNull { it.id != Engine.RETROARCH && label.replace("-", "").contains(it.name.lowercase().replace(" ", "").replace("-", "").take(8)) }
-                found[system] = if ("standalone" in label && app != null) app.id else if ("standalone" in label) continue else Engine.RETROARCH
-            }
-        }
-        return found
-    }
-
-    /** Where RetroArch's own settings say it keeps saves and save states, when those settings can be read. */
-    @Volatile var retroArchSaves: String? = null
-        private set
-    @Volatile var retroArchStates: String? = null
-        private set
-
-    /** How RetroArch lays out its saves folder, when its settings say so plainly. Used while the folder is still empty. */
-    @Volatile var retroArchLayout: io.github.anakin06labs.pixelrelay.core.SaveLayout? = null
-        private set
-
-    private fun readRetroArch() {
-        if (!ProtectedAccess.paired(context)) return
-        val name = Emulators.installed(context).firstOrNull { it.emulator.id == Engine.RETROARCH }?.packageName ?: return
-        val cfg = runCatching {
-            ProtectedAccess.withDevice(context) { adb -> adb.shell("cat /storage/emulated/0/Android/data/$name/files/retroarch.cfg").output }
-        }.getOrNull() ?: return
-        retroArchSaves = RomFolders.retroArchSetting(cfg, "savefile_directory")
-        retroArchStates = RomFolders.retroArchSetting(cfg, "savestate_directory")
-        // How RetroArch sorts saves into folders, by its own word. Only the plain case is taken from here:
-        // every save in the one folder. Sorted by core, the core's folder still has to be seen first.
-        val sorted = RomFolders.retroArchSetting(cfg, "sort_savefiles_enable")
-        val byContent = RomFolders.retroArchSetting(cfg, "sort_savefiles_by_content_enable")
-        retroArchLayout = if (sorted == "false" && byContent == "false") io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT else null
-    }
-
-    /** How the saves folder in use was arrived at: read from the emulator, found by looking, or picked by the user. */
-    fun savesSource(): String = when {
-        store.text("src:saves") == "picked" && store.savesFolder != retroArchSaves -> "Picked"
-        store.savesFolder != null && store.savesFolder == retroArchSaves -> "Read"
-        else -> "Found"
-    }
-
     /** Storage roots: shared storage, then each SD card. */
     private fun roots(): List<File> = Storage.roots()
 
@@ -209,10 +157,6 @@ class Library(private val context: Context, private val engine: Engine) {
                 store.romsAsked = true
             }
             state.value = state.value.copy(loading = true, romsFolder = store.romsFolder)
-            frontEnd = runCatching { readFrontEnd() }.getOrDefault(frontEnd)
-            runCatching { readRetroArch() }
-            // RetroArch's own word on where it saves is used when nothing else has been set.
-            retroArchSaves?.let { told -> if (store.savesFolder == null && File(told).isDirectory && engine.chosen(Engine.RETROARCH)) engine.useSavesFolder(told) }
             val local = romsRoots.flatMap { runCatching { RomFolders.scanAny(it) }.getOrDefault(emptyList()) }.distinctBy { it.path }
             val remote = if (store.paired) runCatching { engine.roms().first }.getOrDefault(emptyList()) else emptyList()
             // A link made on an earlier look is read back; only files never seen before are matched by name or contents.
@@ -289,32 +233,33 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
-    /** The emulator a system's games are shown under: a chosen one that plays it, else RetroArch, else [OTHER]. */
+    /**
+     * The emulator a system's games are listed under when no save says: a chosen one that plays it, else
+     * RetroArch, else [OTHER]. Only for listing games. Nothing about syncing a save goes by it.
+     */
     fun owner(system: String): String {
-        store.text("owner:$system")?.let { return it }
         val installed = installedIds ?: Emulators.installed(context).map { it.emulator.id }.toSet().also { installedIds = it }
-        // The front end's own choice comes first: it is what actually launches the game.
-        frontEnd[system]?.takeIf { it in installed }?.let { return it }
         Emulators.known.firstOrNull { system in it.plays && engine.chosen(it.id) }?.let { return it.id }
         Emulators.known.firstOrNull { system in it.plays && it.id in installed }?.let { return it.id }
         // RetroArch only for a system one of its cores runs; anything else waits under "other" for its own emulator.
         return if (Engine.RETROARCH in installed && system in retroArchSystems) Engine.RETROARCH else OTHER
     }
 
+    /**
+     * Every emulator a system's games are listed under: each one the user added that plays it. A system can
+     * have several, and a game that has not been played belongs to none of them more than another.
+     */
+    fun owners(system: String): Set<String> =
+        Emulators.known.filter { system in it.plays && engine.chosen(it.id) }.map { it.id }.toSet().ifEmpty { setOf(owner(system)) }
+
     private val retroArchSystems: Set<String> = Matcher.DEFAULT_CORE_PLATFORMS.values.flatten().map(Systems::canon).toSet() + OTHER_SAVES
 
-    /** The emulator a save belongs to. This is known, not guessed: it is where the save was found. */
+    /** The emulator a save belongs to. This is known, not guessed: it is where the save was found, and its record says so. */
     fun saveOwner(entry: Entry): String =
-        if (Engine.onCard(entry.status?.platform)) Emulators.installed(context).firstOrNull { it.emulator.id in Engine.CARD_EMULATORS && engine.chosen(it.emulator.id) }?.emulator?.id ?: "armsx2"
+        if (Engine.onCard(entry.status?.platform)) entry.status?.key?.substringAfter('@', "").orEmpty()
         else SaveSources.emulatorOf(entry.status?.source) ?: Engine.RETROARCH
 
     // ---- moving games ----
-
-    fun onWifi(): Boolean {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) || caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-    }
 
     private fun update(key: String, change: (Transfer) -> Transfer) {
         state.value = state.value.copy(transfers = state.value.transfers.map { if (it.key == key && !it.done && it.error == null) change(it) else it })
@@ -324,17 +269,16 @@ class Library(private val context: Context, private val engine: Engine) {
     private fun reason(error: Throwable): String {
         val said = error.message.orEmpty()
         return when {
-            error is java.net.SocketTimeoutException || "timeout" in said.lowercase() -> "RomM took too long to answer"
-            error is java.net.ConnectException || error is java.net.UnknownHostException || error is java.net.NoRouteToHostException -> "RomM could not be reached"
-            error is RommException && (error.code == 401 || error.code == 403) -> "RomM did not allow it"
+            error is java.net.SocketTimeoutException || "timeout" in said.lowercase() -> "Your server took too long to answer"
+            error is java.net.ConnectException || error is java.net.UnknownHostException || error is java.net.NoRouteToHostException -> "Your server could not be reached"
+            error is RommException && (error.code == 401 || error.code == 403) -> "Your server did not allow it"
             error is RommException && error.code == 507 || "space" in said.lowercase() -> "there is no space left"
-            error is RommException -> "RomM said no (${error.code})"
+            error is RommException -> "Your server said no (${error.code})"
             else -> said.ifEmpty { error.javaClass.simpleName }
         }
     }
 
     private fun queue(games: List<LibraryGame>, upload: Boolean): Boolean {
-        if (!onWifi()) { state.value = state.value.copy(message = "Games move on Wi-Fi only."); return false }
         val waiting = state.value.active.map { it.key }.toSet()
         val added = games.filter { it.key !in waiting }.map { Transfer(it.key, it.title, upload, 0, it.sizeBytes) }
         // Finished and failed lines from an earlier batch are cleared when a new one starts.
@@ -382,18 +326,18 @@ class Library(private val context: Context, private val engine: Engine) {
                     if (refused) {
                         // The server said no: the rest would fail the same way.
                         store.scopes = store.scopes - RommClient.LIBRARY_SCOPES.toSet()
-                        state.value = state.value.copy(message = "RomM did not allow it. Approve this device again in Settings.")
+                        state.value = state.value.copy(message = "Your server did not allow it. Approve this device again in Settings.")
                         break
                     }
                 }
             }
             if (sent > 0) {
-                engine.activity.add(if (sent == 1) "Sent 1 game to RomM." else "Sent $sent games to RomM.")
+                engine.activity.add(if (sent == 1) "Sent 1 game to your server." else "Sent $sent games to your server.")
                 // The server lists a new file only after it has looked at the folder again. What is waited for
                 // is the game appearing in its list, which takes seconds. The whole job is not waited for: it
                 // goes on to look every game up online, and can run for minutes after the list is right.
                 val task = runCatching { client.startScan(touched.toList()) }
-                    .onFailure { engine.activity.add("RomM has the files but did not rescan: ${it.message}. Run a scan in RomM.") }.getOrNull()
+                    .onFailure { engine.activity.add("Your server has the files but did not rescan: ${it.message}. Run a scan on your server.") }.getOrNull()
                 val until = System.currentTimeMillis() + 90_000
                 while (task != null && System.currentTimeMillis() < until) {
                     Thread.sleep(2_500)
@@ -448,7 +392,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     engine.activity.add("Could not fetch ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                 }
             }
-            if (got > 0) engine.activity.add(if (got == 1) "Fetched 1 game from RomM." else "Fetched $got games from RomM.")
+            if (got > 0) engine.activity.add(if (got == 1) "Fetched 1 game from your server." else "Fetched $got games from your server.")
             // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
             if (got > 0) { runCatching { refreshNow() }; engine.sync() }
             finish()

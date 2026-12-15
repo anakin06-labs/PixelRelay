@@ -29,6 +29,12 @@ class Ps2Card(private val data: ByteArray) {
     /** True when the file starts the way a formatted PS2 card does. A blank, unformatted card does not. */
     val formatted: Boolean = data.size >= 0x150 && String(data, 0, 28, Charsets.ISO_8859_1) == MAGIC
 
+    /**
+     * True for a card as the emulator makes one before anything has used it: every byte the same filler,
+     * so there is nothing on it that could be lost. A file that is merely not understood is not blank.
+     */
+    val blank: Boolean = !formatted && data.isNotEmpty() && data.all { it == data[0] } && (data[0] == 0xFF.toByte() || data[0] == 0.toByte())
+
     private val pageLength = if (formatted) u16(0x28) else 512
     private val pagesPerCluster = if (formatted) u16(0x2A) else 2
     private val clusters = if (formatted) buffer.getInt(0x30) else 0

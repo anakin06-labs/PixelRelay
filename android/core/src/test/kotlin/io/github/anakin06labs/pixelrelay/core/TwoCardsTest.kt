@@ -132,25 +132,6 @@ class TwoCardsTest {
         two.bytes = null
         assertEquals(GameState.SENT, sync().getValue("Burnout").state)
     }
-
-    @Test
-    fun `the cards in the slots are read from the emulator's settings`() {
-        val files = listOf(
-            "/sd/Android/data/x/files/PCSX2-Android.ini",
-            "/sd/Android/data/x/files/memcard-backups/mcd001.ps2",
-            "/sd/Android/data/x/files/memcards/mcd001.ps2",
-            "/sd/Android/data/x/files/memcards/mcd002.ps2",
-            "/sd/Android/data/x/files/memcards/Spare.ps2",
-        )
-        val ini = "[Folders]\nMemoryCards = memcards\n\n[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = Spare.ps2\nSlot2_Enable = true\nSlot2_Filename = mcd002.ps2\nMultitap1_Slot2_Enable = false\n"
-        assertEquals(listOf("/sd/Android/data/x/files/memcards/Spare.ps2", "/sd/Android/data/x/files/memcards/mcd002.ps2"), CardSlots.pick(files, ini))
-        // Slot 2 switched off: one card.
-        assertEquals(listOf("/sd/Android/data/x/files/memcards/Spare.ps2"), CardSlots.pick(files, ini.replace("Slot2_Enable = true", "Slot2_Enable = false")))
-        // No settings: the usual names, never the backups folder.
-        assertEquals(listOf("/sd/Android/data/x/files/memcards/mcd001.ps2", "/sd/Android/data/x/files/memcards/mcd002.ps2"), CardSlots.pick(files, null))
-        assertEquals(emptyList(), CardSlots.pick(listOf("/sd/a.ini"), null))
-        assertNull(CardSlots.value(ini, "MemoryCards", "Slot3_Filename"))
-    }
 }
 
 /** The user's own word on which game a file belongs to. */

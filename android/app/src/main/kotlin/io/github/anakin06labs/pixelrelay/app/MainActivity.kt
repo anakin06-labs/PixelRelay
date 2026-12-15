@@ -44,8 +44,12 @@ class MainActivity : ComponentActivity() {
         val startPage = intent.getIntExtra("setupPage", -1).takeIf { debuggable && it >= 0 }
         val startScreen = intent.getStringExtra("screen").takeIf { debuggable }
         if (startPage != null) engine.store.setupDone = false
+        // Debug builds only: `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
+        val skipSetup = debuggable && intent.getBooleanExtra("skipSetup", false)
+        // Debug builds only: `--ez locked true` shows the app as a device that was never unlocked shows it.
+        if (debuggable) ProtectedAccess.pretendLocked = intent.getBooleanExtra("locked", false)
         // Debug builds only: `--ez firstSync true` shows the first-sync plan again without reconnecting.
-        if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.store.firstSyncDone = false
+        if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.askAgain()
         setContent {
             // The clock and battery at the top are light on the dark theme and dark on the light one.
             val dark = Px.dark
@@ -56,7 +60,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = pixelColors(), typography = PixelType) {
                 Surface(Modifier.fillMaxSize(), color = Px.Bg) {
                     Backdrop()
-                    Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(engine, startPage, startScreen ?: "home") }
+                    Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(engine, startPage, startScreen ?: "home", skipSetup) }
                 }
             }
         }
@@ -77,7 +81,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(engine: Engine, startPage: Int?, startScreen: String) {
+private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup: Boolean = false) {
     // Bumped to re-read stored settings and permissions after each step and each return from Settings.
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -85,7 +89,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String) {
         onPauseOrDispose { }
     }
     val store = engine.store
-    val needsSetup = remember(refresh) { !store.setupDone || !Engine.hasAllFilesAccess() }
+    // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
+    val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess() || !store.paired) }
     if (needsSetup) {
         Onboarding(engine, refresh, startPage) { refresh++ }
         return
@@ -101,23 +106,27 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String) {
     // No side rail: the home screen's own bar leads to Activity and Settings, and every other page has Back.
     FitToScreen { _ ->
         Box(Modifier.fillMaxSize().padding(16.dp)) {
-            val parts = screen.split('|', limit = 3)
-            when (parts[0]) {
-                "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
-                "link" -> LinkScreen(engine, parts[1], { go(it) }) { up() }
-                "game" -> GameScreen(engine, screen.substringAfter('|'), { go(it) }) { up() }
-                "romm", "pick", "sys", "system" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
-                "folders", "gamesfolder" -> FoldersScreen(engine) { up() }
-                "emulators" -> EmulatorsScreen(engine) { up() }
-                "settings" -> SettingsScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                "history" -> HistoryScreen(engine) { up() }
-                "match" -> MatchScreen(engine, screen.substringAfter('|')) { up() }
-                "pairing" -> PairingScreen(engine) { up() }
-                "server" -> ServerScreen(engine) { up() }
-                "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                "crash" -> CrashScreen { up() }
-                "mascots" -> MascotsScreen(engine) { up() }
-                else -> HomeScreen(engine) { go(it) }
+            // One page fades into the next, so a change of page is a short dissolve and not a jolt.
+            androidx.compose.animation.Crossfade(screen, animationSpec = androidx.compose.animation.core.tween(160), label = "page") { shown ->
+                val parts = shown.split('|', limit = 3)
+                when (parts[0]) {
+                    "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
+                    "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
+                    "browse" -> BrowsePage(engine, parts[1]) { up() }
+                    "game" -> GameScreen(engine, shown.substringAfter('|'), { go(it) }) { up() }
+                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
+                    "folders" -> FoldersScreen(engine, { up() })
+                    "emulators" -> EmulatorsScreen(engine, { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
+                    "settings" -> SettingsScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
+                    "history" -> HistoryScreen(engine) { up() }
+                    "match" -> MatchScreen(engine, shown.substringAfter('|')) { up() }
+                    "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
+                    "server" -> ServerScreen(engine) { up() }
+                    "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
+                    "crash" -> CrashScreen { up() }
+                    "mascots" -> MascotsScreen(engine) { up() }
+                    else -> HomeScreen(engine) { go(it) }
+                }
             }
         }
     }

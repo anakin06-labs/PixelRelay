@@ -69,14 +69,6 @@ class LibraryTest {
     }
 
     @Test
-    fun `an emulator's and a front end's own settings are read`() {
-        val cfg = "savestate_directory = \"/sd/states\"\nsavefile_directory = \"/sd/saves\"\nrgui_browser_directory = \"default\"\n"
-        assertEquals("/sd/saves", RomFolders.retroArchSetting(cfg, "savefile_directory"))
-        assertNull(RomFolders.retroArchSetting(cfg, "rgui_browser_directory"))
-        assertEquals("ARMSX2 (Standalone)", RomFolders.esDeEmulator("<gameList>\n<alternativeEmulator>\n\t<label>ARMSX2 (Standalone)</label>\n</alternativeEmulator>"))
-    }
-
-    @Test
     fun `device and server games are put side by side`() {
         val local = listOf(
             LocalGame("gba", "Minish Cap (USA).gba", "/r/gba/Minish Cap (USA).gba", 16),

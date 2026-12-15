@@ -185,49 +185,19 @@ class MappedTree(val inner: SaveTree, private val shared: (String) -> String?, p
 }
 
 /**
- * Several places as one tree, for an emulator that may keep a game's save in more than one: each place
- * has a short name of its own, and a file's path starts with it. The names are the same on every
- * device, so a save lands in the matching place wherever that is on the device it arrives at.
- */
-class JoinedTree(private val places: Map<String, SaveTree>) : SaveTree {
-    override val path: String get() = places.values.first().path
-    override fun files(): Map<String, Long> = places.flatMap { (name, tree) -> tree.files().map { "$name/${it.key}" to it.value } }.toMap()
-    private fun <T> at(path: String, work: (SaveTree, String) -> T): T =
-        work(places[path.substringBefore('/')] ?: error("this device has nowhere to keep that save yet"), path.substringAfter('/'))
-    override fun read(path: String): ByteArray = at(path) { tree, rest -> tree.read(rest) }
-    override fun write(path: String, data: ByteArray) = at(path) { tree, rest -> tree.write(rest, data) }
-    override fun delete(path: String) = at(path) { tree, rest -> tree.delete(rest) }
-}
-
-/**
  * Switch emulators of the yuzu family (Eden and its kin). A game's save is the folder
  * `<profile>/<title>` below [ROOT], where the profile's 32 characters are made up on each device. Saves
  * a game keeps for the whole console sit under a profile of all zeros. Shared names are
  * `<title>/user/...` and `<title>/device/...`, so a save lands in this device's own profile.
- *
- * [ROOT] sits in the emulator's "NAND" folder, or in the saves folder the user moved it to in the
- * emulator's own settings: both are written, as plain paths, in the emulator's settings file.
  */
 object SwitchSaves {
     /** Where saves are, below the NAND folder or the user's own saves folder. Paths in a tree are below this. */
     const val ROOT = "user/save/0000000000000000"
     /** The list of profiles, below the NAND folder. */
     const val PROFILES = "system/save/8000000000000010/su/avators/profiles.dat"
-    const val SETTINGS = "config/config.ini"
     private const val NOBODY = "00000000000000000000000000000000"
     private val SAVE = Regex("^([0-9A-Fa-f]{32})/([0-9A-Fa-f]{16})/(.+)$")
 
-    /**
-     * The folder saves are below, from the emulator's settings file, or null when nothing was moved.
-     * Eden names it `save_directory`; Citron names it `global_custom_save_path`, with a switch beside it.
-     */
-    fun movedTo(settings: String): String? = setting(settings, "save_directory")
-        ?: setting(settings, "global_custom_save_path")?.takeIf { settings.lineSequence().any { line -> line.trim().removePrefix("Paths\\") == "global_custom_save_path_enabled=true" } }
-
-    /** A folder the user set in the emulator's settings file, or null when it is left as it came. */
-    fun setting(settings: String, name: String): String? = settings.lineSequence()
-        .map { it.trim() }.firstOrNull { it.startsWith("$name=") || it.startsWith("Paths\\$name=") }
-        ?.substringAfter('=')?.trim()?.removeSurrounding("\"")?.trimEnd('/')?.takeIf { it.startsWith("/") }
     private val SHARED = Regex("^([0-9A-F]{16})/(user|device)/(.+)$")
 
     /** The profile saves are filed under: the first one in the emulator's own list of profiles. */

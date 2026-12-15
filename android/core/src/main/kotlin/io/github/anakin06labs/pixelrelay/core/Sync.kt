@@ -28,8 +28,6 @@ enum class GameState {
     LEFT_OFF,
     /** Sync is paused for this emulator on this device. Changes are still recorded. */
     PAUSED,
-    /** No server is connected: the save is watched and its versions are kept on this device only. */
-    LOCAL,
     /** No save yet: the game has been opened but never saved in. */
     EMPTY,
     /** The server has no game with this name, so there is nowhere to send the save. */
@@ -84,6 +82,12 @@ interface SaveServer {
      * the same save would otherwise be refused every change it makes afterwards.
      */
     fun holds(save: RemoteSave) {}
+
+    /**
+     * The folder [save] sat in, below the saves folder, on the device that sent it. Null when it sat at
+     * the top, or when the server cannot say. Asked only for a save that has no place on this device yet.
+     */
+    fun folderOf(save: RemoteSave): String? = null
 }
 
 /**
@@ -123,12 +127,32 @@ class SyncRunner(
      */
     private val emptyLayout: SaveLayout? = null,
     /**
+     * The name of the game's own file on this device, without its ending. An emulator looks for a save
+     * under that name, which may differ from the server's name for the game in capitals or spacing.
+     * Null when the game's file is not known here; the server's name is used then.
+     */
+    private val nameHere: (RemoteRom) -> String? = { null },
+    /**
      * What every record of this runner's saves is filed under, before the game's number. One emulator's
      * saves are never mixed with another's: the same game played in two emulators has two saves, in two
      * formats, and each emulator's pass sees and touches only its own records.
      */
     private val keyPrefix: String = "rom:",
+    /**
+     * The one folder of saves this runner looks after, below the saves folder: "" for the files at its
+     * top, "mGBA" or "gba/mGBA" for a folder in it. A save is a game and the folder it sits in, so each
+     * folder is a line of saves of its own: it has its own records here and its own history on the
+     * server, and a save in it is only ever sent from, and put back into, that same folder. Nothing is
+     * worked out about which folder an emulator will use; where a save is, is where it is.
+     *
+     * Null for an emulator that keeps a tree of its own, looked at whole.
+     */
+    private val line: String? = null,
 ) {
+    private val keySuffix = if (line.isNullOrEmpty()) "" else "@$line"
+    private val lineFolders = line.orEmpty().split('/').filter { it.isNotEmpty() }
+    private fun lineRoot(savesRoot: File) = if (line.isNullOrEmpty()) savesRoot else File(savesRoot, line)
+
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
     private fun relaxed(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
@@ -154,10 +178,19 @@ class SyncRunner(
      * @throws SavesFolderUnavailable when the folder is missing, or holds no saves although it did before.
      */
     fun run(savesRoot: File, paused: Boolean = false): List<GameStatus> {
-        val scan = SaveScanner.scan(savesRoot)
+        val scan = if (line == null) SaveScanner.scan(savesRoot) else {
+            // Only the files in this one folder, each known by its path below the saves folder. A folder that
+            // is not there holds none: whoever runs the lines has already seen that the saves folder itself is.
+            val found = SaveScanner.scan(lineRoot(savesRoot), depth = 0)
+            ScanResult(
+                if (found.saves.isEmpty()) SaveLayout.EMPTY else SaveLayout.FLAT,
+                found.saves.map { it.copy(folder = lineFolders.lastOrNull(), relativePath = (lineFolders + it.file.name).joinToString("/"), folders = lineFolders) },
+                found.skipped,
+            )
+        }
         if (scan.rootMissing) throw SavesFolderUnavailable("the saves folder cannot be found: ${savesRoot.path}")
         // "It held saves before" is judged by this runner's own records: another emulator's saves say nothing about this folder.
-        val heldBefore = if (keyPrefix == "rom:") ledger.hasRecords() else ledger.records().any { (key, record) -> key.startsWith(keyPrefix) && record.sourcePath != null && !record.leftOff }
+        val heldBefore = if (line != null) false else if (keyPrefix == "rom:") ledger.hasRecords() else ledger.records().any { (key, record) -> key.startsWith(keyPrefix) && record.sourcePath != null && !record.leftOff }
         if (scan.saves.isEmpty() && heldBefore) {
             throw SavesFolderUnavailable("the saves folder has no saves in it any more: ${savesRoot.path}")
         }
@@ -329,7 +362,10 @@ class SyncRunner(
             if (!chosen && reasons.isEmpty() && replaced != null && record.uploadedHash != null) {
                 val old = runCatching { ledger.readVersion(key, replaced) }.getOrNull()
                 val fetched = runCatching { ledger.readVersion(key, record.uploadedHash!!) }.getOrNull()
-                if (old != null && fetched != null && Suspicion.rewritten(old, captured.data).first <= Suspicion.rewritten(fetched, captured.data).first) {
+                // Only when it is plainly closer to the old one. A save that is as far from both says nothing
+                // either way (a game that rewrites its whole save every time is always as far from both), and
+                // is ordinary progress made after the fetch.
+                if (old != null && fetched != null && Suspicion.rewritten(old, captured.data).first < Suspicion.rewritten(fetched, captured.data).first) {
                     return conflict(key, captured.hash, server, "A newer save arrived while this game was still open here, and the game has now saved over it. " + sides(captured.data, server), ::status)
                 }
             }
@@ -375,7 +411,7 @@ class SyncRunner(
         if (nameCount[relaxed(rom.nameNoExtension)] != 1) return null
         // The game is not on this device: its save waits on the server until it is.
         if (!wanted(rom)) return null
-        val target = placeFor(rom, savesRoot, scan, SaveScanner.extensionOf(server.fileName))
+        val target = (if (line != null) File(lineRoot(savesRoot), nameFor(rom, SaveScanner.extensionOf(server.fileName))) else placeFor(rom, server, savesRoot, scan, SaveScanner.extensionOf(server.fileName)))
             ?: return status(GameState.WAITING_FOR_EMULATOR, "A save is on the server. It will arrive after this game is opened once here, which shows where its saves go.")
         // A file already sits where this save would go and was not recognised as this game's. Never write over it.
         if (target.exists()) return null
@@ -388,16 +424,35 @@ class SyncRunner(
     }
 
     /**
-     * Where a game's save would be on this device, when that can be told without guessing: flat folders
-     * take the game's name; folders sorted by core need exactly one existing core folder able to run it.
+     * Where a game's save goes on this device. A save comes down where it went up: in the folder it sat
+     * in on the device that sent it, below this device's own saves folder, made here if it is not there
+     * yet. The one thing that outranks that is this device's own answer: a saves folder kept flat takes
+     * the save at its top, and a single folder already here for the game's system is the one used.
+     * Null only when neither this device nor the server says where: nothing is put somewhere by guessing.
      */
-    private fun placeFor(rom: RemoteRom, savesRoot: File, scan: ScanResult, ending: String): File? = when (scan.layout.takeIf { it != SaveLayout.EMPTY } ?: emptyLayout) {
-        SaveLayout.FLAT -> File(savesRoot, "${rom.nameNoExtension}$ending")
-        SaveLayout.BY_CORE -> scan.saves.mapNotNull { it.folders.singleOrNull() }.distinct()
+    private fun placeFor(rom: RemoteRom, server: RemoteSave, savesRoot: File, scan: ScanResult, ending: String): File? {
+        // Named as this device's game file is, when that is the server's name under other capitals or spacing:
+        // a save is told to be a game's by its name, so one named anything else would not be known again.
+        val name = nameFor(rom, ending)
+        val layout = scan.layout.takeIf { it != SaveLayout.EMPTY } ?: emptyLayout
+        if (layout == SaveLayout.FLAT) return File(savesRoot, name)
+        // The folders RetroArch has made here, whether or not a save is in them yet: it makes a core's folder
+        // the first time that core runs a game, and many games never write a save of their own.
+        val here = (scan.saves.mapNotNull { it.folders.singleOrNull() } + savesRoot.listFiles().orEmpty().filter { it.isDirectory }.map { it.name }).distinct()
             .filter { Systems.canon(rom.platform) in Matcher.platformsOf(it, corePlatforms).orEmpty().map(Systems::canon) }
-            .singleOrNull()?.let { File(File(savesRoot, it), "${rom.nameNoExtension}$ending") }
-        else -> null
+        if (layout == SaveLayout.BY_CORE && here.size == 1) return File(File(savesRoot, here.single()), name)
+        // This device has not shown where, or shows more than one place: the save says where it was.
+        val sent = runCatching { this.server.folderOf(server) }.getOrNull()?.takeIf(::safeFolder) ?: return null
+        // One of this device's own folders under another spelling of the same name is that folder.
+        val folder = savesRoot.listFiles().orEmpty().firstOrNull { it.isDirectory && it.name.equals(sent, ignoreCase = true) }?.name ?: sent
+        return File(File(savesRoot, folder), name)
     }
+
+    private fun safeFolder(name: String): Boolean = safeFolderName(name)
+
+    /** The file name a game's save has on this device. */
+    private fun nameFor(rom: RemoteRom, ending: String): String =
+        (nameHere(rom)?.takeIf { relaxed(it) == relaxed(rom.nameNoExtension) } ?: rom.nameNoExtension) + ending
 
     // ---- actions ----
 
@@ -621,7 +676,7 @@ class SyncRunner(
         return LocalSave(folders.lastOrNull(), file.name.substringBeforeLast('.'), record.sourcePath!!, file, folders)
     }
 
-    private fun keyOf(rom: RemoteRom): String = keyPrefix + rom.id
+    private fun keyOf(rom: RemoteRom): String = keyPrefix + rom.id + keySuffix
 
     /**
      * What a save with no game yet is recorded under: its path, and for any emulator but RetroArch its
@@ -630,7 +685,7 @@ class SyncRunner(
      */
     private fun looseKey(save: LocalSave): String = if (keyPrefix == "rom:") save.relativePath else keyPrefix + save.relativePath
 
-    private fun romOf(key: String): RemoteRom? = key.takeIf { it.startsWith(keyPrefix) }?.removePrefix(keyPrefix)?.toLongOrNull()?.let(romsById::get)
+    private fun romOf(key: String): RemoteRom? = key.takeIf { it.startsWith(keyPrefix) && it.endsWith(keySuffix) }?.removePrefix(keyPrefix)?.removeSuffix(keySuffix)?.toLongOrNull()?.let(romsById::get)
 
     /** The server hash the two sides last agreed on; worked out from history for records made before it was kept. */
     private fun baselineMd5(key: String, record: SaveRecord): String? = record.syncedMd5
@@ -659,3 +714,7 @@ class SyncRunner(
         }
     }
 }
+
+/** A folder name that can only ever mean one folder directly below the folder it is made in. */
+internal fun safeFolderName(name: String): Boolean =
+    name.isNotBlank() && name.length <= 100 && name != "." && name != ".." && name.trim() == name && name.none { it in "/\\:*?\"<>|" || it.code < 32 }

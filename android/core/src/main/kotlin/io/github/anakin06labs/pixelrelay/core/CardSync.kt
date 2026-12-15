@@ -83,7 +83,16 @@ class CardSyncRunner(
     private val log: (String) -> Unit = {},
     /** Whether a save should be put on the card for a game never saved here; see [SyncRunner]. */
     private val wanted: (CardGame) -> Boolean = { true },
+    /**
+     * What every record of this runner's saves carries after the game's number: the emulator whose cards
+     * these are. A save is a game and the place it sits in, so the same game on two emulators' cards is
+     * two saves, each with its own records here and its own history on the server.
+     */
+    private val keySuffix: String = "",
 ) {
+    /** The key a game's save is recorded under by this runner. */
+    fun keyFor(game: CardGame): String = BackupRunner.keyFor(game.rom) + keySuffix
+
     private val byKey = games.associateBy { keyFor(it) }
 
     private class Pull(val game: CardGame, val save: ChannelSave)
@@ -126,12 +135,18 @@ class CardSyncRunner(
         val writing = "The memory card is still being written."
         // A card in a later slot that is not there is left out; the pass goes on with the rest.
         val present = stats.mapNotNull { (card, stat) -> stat?.let { card to it } }
-        if (present.any { clock() - it.second.second in 0 until quietMillis }) return all(GameState.WRITING, writing)
+        val fresh = present.any { clock() - it.second.second in 0 until quietMillis }
         val loaded = present.map { (card, before) ->
             val bytes = card.read()
             if (card.stat() != before) return all(GameState.WRITING, writing)
             Loaded(card, before, bytes, Ps2Card(bytes))
         }
+        // Changed a moment ago. When every game on the cards is exactly as this device and the server last agreed,
+        // it is this app that has just written them, and nothing is owed a wait. Anything else still waits.
+        if (fresh && games.any { game ->
+                val here = loaded.firstNotNullOfOrNull { one -> runCatching { Ps2Card.fingerprint(one.parsed.foldersOf(game.saveTarget)) }.getOrNull() }
+                here != ledger.record(keyFor(game))?.uploadedHash
+            }) return all(GameState.WRITING, writing)
 
         val statuses = mutableListOf<GameStatus>()
         for (game in games) {
@@ -208,7 +223,10 @@ class CardSyncRunner(
             // when the game itself is on this device.
             if (remote == null) return null
             if (!wanted(game)) return null
-            if (!parsed.formatted) return say(GameState.WAITING_FOR_EMULATOR, "A save is on the server. The memory card here is blank; it will arrive once the card has been used.")
+            // A card the emulator made and nothing has used yet holds nothing to lose: the server's own card
+            // for this game takes its place, as the emulator's own "Import" would put one there. A card that
+            // is not formatted and not blank either is something this app does not understand, and is left.
+            if (!parsed.formatted && !parsed.blank) return say(GameState.WAITING_FOR_EMULATOR, "A save is on the server. The memory card here cannot be read, so it is left as it is.")
             pulls += Pull(game, remote)
             return say(GameState.RECEIVED, "Updated from the server.")
         }
@@ -279,12 +297,14 @@ class CardSyncRunner(
         for (pull in pulls) {
             val key = keyFor(pull.game)
             try {
-                val merged = server.merge(pull.save, current)
+                // Onto a blank card nothing can be joined: the server's card for the first game becomes the card.
+                val fresh = !currentCard.formatted
+                val merged = if (fresh) server.unit(pull.save) else server.merge(pull.save, current)
                 val mergedCard = Ps2Card(merged)
                 val problem = when {
-                    merged.size != current.size || !mergedCard.formatted -> "the card the server returned is not a valid card"
+                    merged.size != current.size || !mergedCard.formatted -> if (fresh) "the server's card is not the size of the card here" else "the card the server returned is not a valid card"
                     mergedCard.foldersOf(pull.game.saveTarget).isEmpty() -> "the card the server returned does not hold this game's save"
-                    othersChanged(currentCard, mergedCard, pull.game.saveTarget) -> "the card the server returned changed another game's save"
+                    !fresh && othersChanged(currentCard, mergedCard, pull.game.saveTarget) -> "the card the server returned changed another game's save"
                     else -> null
                 }
                 if (problem != null) {

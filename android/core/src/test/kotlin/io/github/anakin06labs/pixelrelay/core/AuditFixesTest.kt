@@ -176,37 +176,13 @@ class AuditFixesTest {
     @Test
     fun `a damaged record is set aside and the app starts again instead of failing for good`() {
         put("Game (USA).srm", v(1))
-        LocalRunner(ledger).run(saves)
+        ledger.capture("Game (USA).srm", File(saves, "Game (USA).srm"))
         File(ledgerDir, "ledger.json").writeText("{ this is not")
         val again = BackupLedger(ledgerDir, clock = { now })
         assertTrue(again.recovered)
-        assertEquals(GameState.LOCAL, LocalRunner(again).run(saves).single().state)
+        // It works again from nothing: the save is taken stock of as if met for the first time.
+        assertTrue(again.capture("Game (USA).srm", File(saves, "Game (USA).srm"))!!.isNew)
         assertTrue(ledgerDir.listFiles()!!.any { it.name.startsWith("ledger.damaged") })
     }
 
-    @Test
-    fun `with no server a deleted save is noticed and can be put back`() {
-        val local = LocalRunner(ledger)
-        put("Game (USA).srm", v(1)); put("Other (USA).srm", v(2))
-        local.run(saves)
-        File(saves, "Game (USA).srm").delete()
-        val gone = local.run(saves).single { it.key == "Game (USA).srm" }
-        assertEquals(GameState.GONE, gone.state)
-        assertTrue(gone.needsUser)
-        local.restoreEarlier("Game (USA).srm", saves)
-        assertContentEquals(v(1), File(saves, "Game (USA).srm").readBytes())
-        File(saves, "Game (USA).srm").setLastModified(now - 120_000)
-        assertEquals(GameState.LOCAL, local.run(saves).single { it.key == "Game (USA).srm" }.state)
-    }
-
-    @Test
-    fun `with no server a deleted save the user does not want back stops being listed`() {
-        val local = LocalRunner(ledger)
-        put("Game (USA).srm", v(1)); put("Other (USA).srm", v(2))
-        local.run(saves)
-        File(saves, "Game (USA).srm").delete()
-        local.run(saves)
-        local.forget("Game (USA).srm")
-        assertEquals(1, local.run(saves).size)
-    }
 }

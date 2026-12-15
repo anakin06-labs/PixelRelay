@@ -66,7 +66,7 @@ class Matcher(
         if (narrowed.size == 1) {
             return MatchResult.Matched(
                 narrowed.single(),
-                "${found.size} ROMs have this name; the core runs only one of those systems",
+                "${found.size} ROMs have this name; the folder it is in belongs to an emulator for only one of those systems",
             )
         }
         return MatchResult.Ambiguous(found, "${found.size} ROMs have this name")

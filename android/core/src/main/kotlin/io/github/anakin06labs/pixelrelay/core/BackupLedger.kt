@@ -203,7 +203,15 @@ class BackupLedger(
     fun capture(key: String, file: File, sourcePath: String? = null, title: String? = null): Captured? {
         val size = file.length()
         val modified = file.lastModified()
-        if (!quiet(key, size, modified)) return null
+        if (!quiet(key, size, modified)) {
+            // Changed a moment ago. When it is exactly the save this device and the server last agreed on, it is
+            // one this app has just put in place, not one still being written: nothing is owed a wait. A file
+            // caught half written cannot be that save, so anything else still waits.
+            val agreed = state.saves[key]?.uploadedHash ?: return null
+            val fresh = runCatching { file.readBytes() }.getOrNull() ?: return null
+            if (file.length() != size || file.lastModified() != modified || sha256(fresh) != agreed) return null
+            return Captured(agreed, fresh, false)
+        }
         val data = file.readBytes()
         if (file.length() != size || file.lastModified() != modified) return null
         val record = state.saves.getOrPut(key) { SaveRecord() }
@@ -300,8 +308,13 @@ class BackupLedger(
      * first contact, so nothing is sent over or fetched over a save on the strength of an old record.
      */
     @Synchronized
-    fun forgetServer() {
-        for (record in state.saves.values) {
+    /**
+     * @param places also forget where each save was: for saves whose folder the user has changed, so that
+     * nothing about the old folder is held against the new one.
+     */
+    fun forgetServer(places: Boolean = false, which: (String) -> Boolean = { true }) {
+        for (record in state.saves.filterKeys(which).values) {
+            if (places) record.sourcePath = null
             record.uploadedHash = null
             record.uploadedHashes.clear()
             record.syncedMd5 = null
@@ -333,7 +346,7 @@ class BackupLedger(
         val now = clock()
         if (modified <= now) {
             state.looks.remove(key)
-            return now - modified >= quietMillis
+            return now - modified >= (quietOverride ?: quietMillis)
         }
         val earlier = state.looks[key]
         if (earlier == null || earlier.sizeBytes != size || earlier.modifiedMillis != modified) {
@@ -341,8 +354,14 @@ class BackupLedger(
             persist()
             return false
         }
-        return now - earlier.firstSeenAtMillis >= quietMillis
+        return now - earlier.firstSeenAtMillis >= (quietOverride ?: quietMillis)
     }
+
+    /**
+     * A shorter quiet period, for as long as it is set. The usual minute guards against reading a save a game
+     * is still writing; when the emulator is known to have just left the screen, a few seconds are enough.
+     */
+    @Volatile var quietOverride: Long? = null
 
     /** The user looked at a held change and wants it backed up. Returns the hash to upload. */
     @Synchronized

@@ -55,7 +55,13 @@ fun Backdrop() {
     val left = Px.glow ?: Px.Accent.copy(alpha = 0.5f)
     val right = Px.Accent
     val strength = if (Px.dark) 1f else 0.7f
+    val stage = Px.stage > 0 && Px.dark
     Box(Modifier.fillMaxSize().drawBehind {
+        // A page the mascot leads: one light across the whole page, warm and lit on the mascot's side, falling to black on the other.
+        if (stage) {
+            drawRect(Brush.horizontalGradient(0f to Color(0xFF403D35), 0.24f to Color(0xFF2E2B25), 0.5f to Color(0xFF191713), 0.76f to Color(0xFF0A0908), 1f to Color(0xFF020202)))
+            return@drawBehind
+        }
         drawRect(Px.Bg)
         val a = Offset(size.width * 0.18f, size.height * 0.28f)
         drawRect(Brush.radialGradient(listOf(left.copy(alpha = left.alpha * 0.32f * strength), Color.Transparent), a, size.width * 0.55f))

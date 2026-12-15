@@ -1,0 +1,684 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import android.Manifest
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import io.github.anakin06labs.pixelrelay.core.RowGroup
+import io.github.anakin06labs.pixelrelay.core.RowKind
+import io.github.anakin06labs.pixelrelay.core.SaveRows
+import io.github.anakin06labs.pixelrelay.core.PairingStart
+import io.github.anakin06labs.pixelrelay.core.PairingStatus
+import io.github.anakin06labs.pixelrelay.core.RommClient
+import io.github.anakin06labs.pixelrelay.core.SaveScanner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** How many steps setup has. Welcome, the server, access, the games, the saves. */
+const val SETUP_STEPS = 5
+
+/** The file that sets a server up on a Windows PC, as it is named inside the app and when handed over. */
+private const val HELPER = "PixelRelay-Server-Setup.cmd"
+
+fun backgroundAllowed(context: Context): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+/**
+ * First-run setup, led by the mascot, in five steps: what the app is, the server the saves are kept
+ * on, what Android has to allow, where the games are, and where each emulator keeps its saves. The
+ * games come before the emulators, because nothing about an emulator is asked until that is known.
+ * The server, file access, running in the background, a games folder and one emulator are needed.
+ */
+@Composable
+fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: () -> Unit) {
+    val context = LocalContext.current
+    val store = engine.store
+    val picked = remember(refresh) { Emulators.installed(context).filter { engine.chosen(it.emulator.id) } }
+    val files = remember(refresh) { Engine.hasAllFilesAccess() }
+    val background = remember(refresh) { backgroundAllowed(context) }
+    val paired = remember(refresh) { store.paired }
+    var index by rememberSaveable {
+        mutableIntStateOf(
+            startPage?.coerceIn(0, SETUP_STEPS - 1) ?: when {
+                store.flag("fromStart") || (!paired && !files && store.savesFolder == null) -> 0
+                !paired -> 1
+                !files || !background -> 2
+                engine.library.romsRoots.isEmpty() -> 3
+                else -> 4
+            },
+        )
+    }
+    // A page opened from a step: the guide to a server, an emulator's links, its unlock, a folder to pick.
+    var sub by rememberSaveable { mutableStateOf<String?>(null) }
+    val finish = {
+        // What was not picked is written down as not picked, so nothing joins later by a rule of its own.
+        for (found in Emulators.installed(context)) if (store.chosen(found.emulator.id) == null) store.setChosen(found.emulator.id, false)
+        store.setupDone = true
+        store.setFlag("fromStart", false)
+        engine.activity.add("Setup finished.")
+        SyncService.ensureRunning(context)
+        engine.library.refresh()
+        changed()
+    }
+    val leave = { sub = null; changed() }
+    sub?.let { page ->
+        BackHandler { leave() }
+        FitToScreen { Box(Modifier.fillMaxSize().padding(16.dp)) {
+            val id = page.substringAfter(':', "")
+            when (page.substringBefore(':')) {
+                "guide" -> ServerGuide(leave)
+                "unlock" -> PairingScreen(engine, id.ifEmpty { null }, leave)
+                "folders" -> FoldersScreen(engine, leave)
+                "browse" -> BrowsePage(engine, id, leave)
+                else -> EmulatorLinkPage(engine, id, { sub = it }, leave)
+            }
+        } }
+        return
+    }
+    BackHandler(enabled = index > 0) { index-- }
+    val back: @Composable () -> Unit = { if (index > 0) PixelButton("Back", { index-- }, primary = false, icon = PxIcon.Left) else Spacer(Modifier.width(1.dp)) }
+
+    FitToScreen { Box(Modifier.fillMaxSize().padding(16.dp)) {
+        when (index) {
+            0 -> Welcome { index = 1 }
+            1 -> ServerStep(engine, refresh, back, { sub = "guide" }, changed) { index = 2 }
+            2 -> AccessStep(refresh, back, changed) { index = 3 }
+            3 -> FoldersScreen(engine, {}, step = 4, backButton = back) { index = 4 }
+            else -> SavesPage(engine, refresh, 5, back, { sub = it }, changed, finish)
+        }
+    } }
+}
+
+// ------------------------------------------------------------------------------------- 1. welcome
+
+/** A handheld, for the welcome scene: lit with a game on it, or waiting. */
+@Composable
+private fun Handheld(lit: Boolean, modifier: Modifier = Modifier) {
+    val accent = Px.Accent
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val b = w * 0.03f
+        drawRect(Color.Black, Offset(b, b), Size(w, h))
+        drawRect(Color.Black, size = size)
+        drawRect(Color(0xFF2B2B31), Offset(b, b), Size(w - b * 2, h - b * 2))
+        drawRect(Color.Black, Offset(w * 0.28f, h * 0.14f), Size(w * 0.44f, h * 0.72f))
+        if (lit) {
+            drawRect(accent.copy(alpha = 0.9f), Offset(w * 0.3f, h * 0.18f), Size(w * 0.4f, h * 0.64f))
+            drawRect(Color.Black, Offset(w * 0.42f, h * 0.42f), Size(w * 0.07f, h * 0.2f))
+            drawRect(Color.White, Offset(w * 0.56f, h * 0.3f), Size(w * 0.05f, h * 0.1f))
+        }
+        // The pad on the left, two buttons on the right.
+        val k = w * 0.035f
+        drawRect(Color.Black, Offset(w * 0.11f, h * 0.44f), Size(k * 3, k))
+        drawRect(Color.Black, Offset(w * 0.11f + k, h * 0.44f - k), Size(k, k * 3))
+        drawRect(if (lit) accent else Color(0xFF55555E), Offset(w * 0.8f, h * 0.54f), Size(k * 1.2f, k * 1.2f))
+        drawRect(if (lit) accent else Color(0xFF55555E), Offset(w * 0.87f, h * 0.38f), Size(k * 1.2f, k * 1.2f))
+    }
+}
+
+/**
+ * The first page: the app's name, what it does in four words, and the mascot acting it out. A save
+ * leaves one handheld, is kept on the server, and is ready on the next. The server has no name on it.
+ */
+@Composable
+private fun Welcome(start: () -> Unit) {
+    DisposableEffect(Unit) { Px.stage++; onDispose { Px.stage-- } }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 38.sp, maxLines = 1)
+            Box(Modifier.size(width = 18.dp, height = 38.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
+        }
+        Text("Your save follows you.", color = Px.Dim, fontFamily = BodyFont, fontSize = 28.sp, modifier = Modifier.padding(top = 10.dp))
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+            Row(
+                Modifier.fillMaxWidth().height(170.dp).drawBehind {
+                    drawRect(Brush.radialGradient(listOf(Px.Accent.copy(alpha = if (Px.dark) 0.16f else 0.1f), Color.Transparent), Offset(size.width * 0.45f, size.height * 0.6f), size.width * 0.4f), Offset(0f, -size.height), Size(size.width, size.height * 3f))
+                    floor(if (Px.dark) Color(0x8C000000) else Px.Rim, 3.dp.toPx())
+                }.padding(horizontal = 30.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Handheld(true, Modifier.padding(bottom = 4.dp).size(width = 180.dp, height = 96.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                    Column(horizontalAlignment = Alignment.Start) {
+                        StageSpeech("I'm Disko.", Modifier.wrapContentWidth(Alignment.Start, unbounded = true), oneLine = true)
+                        Mascot(Mood.HAPPY, 72.dp, Modifier.padding(start = 8.dp, bottom = 1.dp))
+                    }
+                }
+                StageProp(Prop.SERVER_ON, Modifier.padding(bottom = 3.dp).size(width = 118.dp, height = 124.dp))
+                Box(Modifier.weight(1f))
+                Box(Modifier.padding(bottom = 4.dp)) { Handheld(false, Modifier.size(width = 180.dp, height = 96.dp)) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp, start = 30.dp, end = 30.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                for ((number, words) in listOf("1" to "You save", "2" to "It's kept safe", "3" to "Ready when you are")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(number, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
+                        Text(words.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            StageSteps(1, SETUP_STEPS)
+            PixelButton("Start", start, icon = PxIcon.Right, iconAfter = true, autoFocus = Unit)
+        }
+    }
+}
+
+// --------------------------------------------------------------------------------------- 2. server
+
+/** A QR code for [text], drawn by the app itself. Nothing is sent anywhere to make it. */
+@Composable
+fun QrCode(text: String, size: Dp, modifier: Modifier = Modifier) {
+    val matrix = remember(text) { runCatching { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1)) }.getOrNull() }
+    Canvas(modifier.size(size)) {
+        drawRect(Color.White)
+        val m = matrix ?: return@Canvas
+        val cell = this.size.width / m.width
+        for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
+    }
+}
+
+/**
+ * Finding and connecting to the server, as state the page reads. It keeps looking by itself for as
+ * long as the page is open, notices a server that has only just been set up and still waits for its
+ * first account, and shows the code to approve. The app never sees the server password.
+ */
+private class ServerLink(private val engine: Engine, private val context: Context, private val scope: CoroutineScope) {
+    var looked by mutableStateOf(false)
+    var found by mutableStateOf<List<FoundServer>>(emptyList())
+    var typing by mutableStateOf(false)
+    var address by mutableStateOf("http://")
+    var pairing by mutableStateOf<PairingStart?>(null)
+    var chosen by mutableStateOf("")
+    var busy by mutableStateOf(false)
+    var message by mutableStateOf<String?>(null)
+
+    /** Looks until told to stop. With nothing found it searches the whole network; with something found it only asks those again. */
+    suspend fun keepLooking() {
+        while (true) {
+            if (pairing == null && !busy) {
+                val known = found
+                val now = withContext(Dispatchers.IO) {
+                    // A server is shown the moment it answers, not when the whole search is over.
+                    if (known.isEmpty()) Discovery.find { server -> if (found.none { it.url == server.url }) found = found + server }
+                    else known.mapNotNull { Discovery.look(it.url, 1_500) }.ifEmpty { Discovery.find() }
+                }
+                found = now
+                looked = true
+            }
+            delay(if (found.isEmpty()) 5_000 else 3_000)
+        }
+    }
+
+    fun connect(url: String) {
+        // An address typed without "http://" is still an address.
+        val typed = url.trim().trimEnd('/')
+        val clean = if ("://" in typed) typed else "http://$typed"
+        val host = runCatching { java.net.URI(clean).host }.getOrNull().orEmpty().lowercase()
+        // "localhost" is this handheld, not the computer the server runs on: said plainly, since it works in a browser on that computer.
+        if (host == "localhost" || host.startsWith("127.") || host == "::1" || host == "[::1]") {
+            message = "\"localhost\" means this device. Type the address of the computer RomM runs on, such as http://192.168.1.20:8080."
+            return
+        }
+        busy = true
+        message = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val server = Discovery.look(clean) ?: return@withContext "No RomM answered at that address."
+                if (Discovery.tooOld(server.version)) return@withContext "That is RomM ${server.version}. PixelRelay needs 5.5 or newer."
+                if (server.fresh) return@withContext "That server has no account yet. Make one on the PC first."
+                runCatching { RommClient(clean).startPairing(Engine.deviceIdentifier(context), android.os.Build.MODEL, Engine.appVersion(context)) }
+                    .fold({ it }, { "RomM did not start pairing: ${it.message}" })
+            }
+            busy = false
+            if (result is PairingStart) { chosen = clean; pairing = result } else message = result as String
+        }
+    }
+
+    /** Waits for the code to be approved on the server. Returns true once this device is connected. */
+    suspend fun awaitApproval(current: PairingStart): Boolean {
+        var wait = current.pollEverySeconds
+        while (true) {
+            delay(wait * 1000)
+            val status = try {
+                withContext(Dispatchers.IO) { RommClient(chosen).pollPairing(current.deviceCode) }
+            } catch (error: Exception) {
+                message = "Lost contact with the server."
+                continue
+            }
+            when (status) {
+                PairingStatus.Pending -> message = null
+                PairingStatus.SlowDown -> wait += 5
+                PairingStatus.Denied -> { message = "The request was refused on the server."; pairing = null; return false }
+                PairingStatus.Expired -> { message = "The code ran out. Try again."; pairing = null; return false }
+                is PairingStatus.Approved -> {
+                    withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes) }
+                    pairing = null
+                    return true
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Unit, guide: () -> Unit, changed: () -> Unit, next: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = engine.store
+    val paired = remember(refresh) { store.paired }
+    val link = remember { ServerLink(engine, context, scope) }
+    LaunchedEffect(paired) { if (!paired) link.keepLooking() }
+    val current = link.pairing
+    LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current)) changed() }
+    val fresh = link.found.filter { it.fresh }
+    val ready = link.found.filter { !it.fresh }
+
+    val (mood, say, prop) = when {
+        paired -> Triple(Mood.DONE, "Plugged in.", Prop.SERVER_ON)
+        current != null -> Triple(Mood.ALERT, "Approve this code.", Prop.SERVER_OFF)
+        ready.isNotEmpty() -> Triple(Mood.HAPPY, "Found it.", Prop.SERVER_OFF)
+        fresh.isNotEmpty() -> Triple(Mood.HAPPY, "Nearly there.", Prop.SERVER_ON)
+        !link.looked -> Triple(Mood.WORKING, "Where's your server?", Prop.SERVER_OFF)
+        else -> Triple(Mood.ALERT, "I can't see one yet.", Prop.SERVER_OFF)
+    }
+    StagePage(
+        mood, say, prop, "RomM server", "Your saves and game files are kept on a RomM server you run at home.", step = 2, of = SETUP_STEPS,
+        footer = { back(); PixelButton("Next", next, enabled = paired, icon = PxIcon.Right, iconAfter = true, autoFocus = paired) },
+    ) {
+        when {
+            paired -> PixelCard(Modifier.fillMaxWidth()) {
+                StageRow("Connected", store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = Px.Ink)
+                StageRule()
+                Text("On the PC, your games go in the server's library\\roms folder, one folder for each console.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            }
+            current != null -> {
+                PixelCard(Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("APPROVE THIS CODE", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
+                            Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
+                            Text("Do it where you are signed in to RomM. Scan the code with your phone, or open this address on your PC:", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                            Text(current.approvalUrl, style = TechText, color = Px.Ink)
+                        }
+                        QrCode(current.approvalUrl, 112.dp)
+                    }
+                    // The address only answers inside the home network: a phone on a VPN or on mobile data never reaches it.
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        NeedMark(18.dp)
+                        Text("Page won't load on your phone? Turn off its VPN and mobile data for this step.", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                    }
+                    StageRule()
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
+                        PixelButton("Cancel", { link.pairing = null }, primary = false)
+                        Text("Waiting…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+                        WorkingBar(Modifier.width(110.dp))
+                    }
+                }
+            }
+            else -> {
+                for (server in ready) PixelCard(Modifier.fillMaxWidth()) {
+                    StageRow("Found on your network", server.url + " · RomM " + server.version, lineColour = Px.Ink) {
+                        PixelButton("Connect", { link.connect(server.url) }, enabled = !link.busy, icon = PxIcon.Server, autoFocus = server.url)
+                    }
+                }
+                for (server in fresh) PixelCard(Modifier.fillMaxWidth()) {
+                    StageRow("Found your new server", server.url + " · RomM " + server.version, lineColour = Px.Ink)
+                    StageRule()
+                    StageRow("Make your account on the PC first", "Open RomM on the PC and choose a name and a password. I carry on by myself when it's made.") { WorkingBar(Modifier.width(90.dp)) }
+                }
+                // The two ways forward are on the page from the first moment. Looking goes on behind them, and a server that is found appears above.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PixelCard(Modifier.weight(1f)) {
+                        Text("I HAVE ROMM", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
+                        Text("Type its address and I'll connect.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
+                        PixelButton("Type", { link.typing = true }, primary = link.found.isEmpty())
+                    }
+                    PixelCard(Modifier.weight(1f)) {
+                        Text("I HAVE NONE YET", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
+                        Text("Set one up on a Windows PC. About 15 minutes.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
+                        PixelButton("Guide", guide, primary = link.found.isEmpty())
+                    }
+                }
+                if (link.typing) {
+                    PixelField(link.address, { link.address = it }, "http://192.168.1.20:8080", Modifier.fillMaxWidth(), address = true) { if (link.address.length > 8) link.connect(link.address) }
+                    PixelButton("Connect", { link.connect(link.address) }, enabled = !link.busy && link.address.length > 8, icon = PxIcon.Server)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WorkingBar(Modifier.width(110.dp))
+                    Text(if (link.busy) "Contacting the server…" else if (link.found.isEmpty()) (if (link.looked) "Still looking on your network…" else "Looking on your network…") else "Still looking for others…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+                }
+            }
+        }
+        link.message?.let { Text(it, color = Px.Bad, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp) }
+    }
+}
+
+/** Copies the server helper out of the app into the handheld's Download folder, to be moved to a PC by USB. */
+private fun copyHelper(context: Context): Boolean = runCatching {
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.Downloads.DISPLAY_NAME, HELPER)
+        put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+    }
+    val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+    resolver.openOutputStream(target)!!.use { out -> context.assets.open(HELPER).use { it.copyTo(out) } }
+    true
+}.getOrDefault(false)
+
+/** One of the four parts of the server guide: its number and a small picture, what to do, one line on it, and a button when it has one. All four are the same size. */
+@Composable
+private fun GuideTile(number: String, prop: Prop, name: String, line: String, modifier: Modifier = Modifier, lineColour: Color = Px.Dim, extra: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier.height(166.dp).padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberMark(number)
+            StageProp(prop, Modifier.size(width = 58.dp, height = 62.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp, maxLines = 1)
+            Text(line, color = lineColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            extra?.invoke()
+        }
+    }
+}
+
+/**
+ * For someone with no server: what one is, and the four things to do that end with it running on
+ * their Windows PC. Each part is an instruction, with a picture and one line that says exactly what
+ * happens, so nobody has to know already what a server or "the helper" is.
+ */
+@Composable
+fun ServerGuide(back: () -> Unit) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf<Boolean?>(null) }
+    StagePage(
+        if (copied == true) Mood.DONE else Mood.HAPPY, if (copied == true) "Now plug me into your PC." else "I'll set one up with you.", Prop.SERVER_OFF,
+        "Set up a server", "A server keeps your saves and your game files at home, where every handheld can reach them. It is a free program called RomM, and this installs it.",
+        step = 2, of = SETUP_STEPS,
+        footer = { PixelButton("Back", back, primary = false, icon = PxIcon.Left, autoFocus = Unit) },
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GuideTile("1", Prop.PC, "Pick a Windows PC", "One at home that stays on while you play. Your saves and game files will be kept on it.", Modifier.weight(1f))
+            GuideTile(
+                "2", Prop.FILE, "Copy the installer",
+                when (copied) {
+                    true -> "It is in this handheld's Download folder. Plug it into the PC and move PixelRelay-Server-Setup across."
+                    false -> "It could not be copied. Get it from PixelRelay's page on GitHub."
+                    null -> "Press Copy, then move PixelRelay-Server-Setup to the PC by USB."
+                },
+                Modifier.weight(1f), lineColour = if (copied == false) Px.Need else Px.Dim,
+            ) { if (copied != true) PixelButton("Copy", { copied = copyHelper(context) }, compact = true) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GuideTile("3", Prop.SERVER_OFF, "Run it on the PC", "Double-click it. It installs the server and asks before each change. Expect one restart.", Modifier.weight(1f))
+            GuideTile("4", Prop.SERVER_ON, "Come back here", "Make your account on the page the PC opens. I find the server by myself.", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun NumberMark(number: String) {
+    Box(Modifier.size(30.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp), contentAlignment = Alignment.Center) {
+        Text(number, color = Px.OnAccent, fontFamily = ArcadeFont, fontSize = 13.sp)
+    }
+}
+
+// --------------------------------------------------------------------------------------- 3. access
+
+/** One permission: what it is called, what it gives, and the mascot's scene before and after it is given. */
+private class Access(
+    val name: String, val line: String, val needed: Boolean,
+    val before: Triple<Mood, String, Prop>, val after: Triple<Mood, String, Prop>,
+    val given: () -> Boolean, val ask: () -> Unit,
+)
+
+@Composable
+private fun AccessStep(refresh: Int, back: @Composable () -> Unit, changed: () -> Unit, next: () -> Unit) {
+    val context = LocalContext.current
+    val app = Uri.parse("package:${context.packageName}")
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1_000); tick++ } }
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Refused before: Android no longer asks, so the app's own notification settings are opened.
+        if (!granted) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+        changed()
+    }
+    val list = remember {
+        listOf(
+            Access(
+                "Files", "Read your saves and your games folder.", true,
+                Triple(Mood.ALERT, "It's locked. I can't see your saves.", Prop.DRAWER_LOCKED), Triple(Mood.DONE, "Open. I can see your saves.", Prop.DRAWER_OPEN),
+                { Engine.hasAllFilesAccess() }, { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } },
+            ),
+            Access(
+                "Background", "Keep syncing while you play.", true,
+                Triple(Mood.ASLEEP, "I fall asleep when your game starts.", Prop.SCREEN), Triple(Mood.CARRY, "I'll stay up.", Prop.SCREEN),
+                { backgroundAllowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } },
+            ),
+            Access(
+                "Notifications", "Hear about it when a save needs you.", false,
+                Triple(Mood.ALERT, "I wave, and nobody sees.", Prop.NONE), Triple(Mood.HAPPY, "I'll send you a note.", Prop.NOTE),
+                { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }, { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            ),
+            Access(
+                "On top", "Disko peeks in over your game.", false,
+                Triple(Mood.ASLEEP, "I'm stuck behind your game.", Prop.SCREEN), Triple(Mood.HAPPY, "I'll peek over the edge.", Prop.SCREEN),
+                { Settings.canDrawOverlays(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } },
+            ),
+            Access(
+                "Usage", "Send a save the moment you close a game.", false,
+                Triple(Mood.ALERT, "You stop, and I wait a minute.", Prop.CLOCK), Triple(Mood.CARRY, "You stop, and I'm off.", Prop.SCREEN_OFF),
+                { Foreground.allowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } },
+            ),
+        )
+    }
+    val given = remember(refresh, tick) { list.map { it.given() } }
+    val ready = list.indices.all { !list[it].needed || given[it] }
+    // The scene is for the row the user is on; on arrival, the first one that still wants them.
+    var at by rememberSaveable { mutableIntStateOf(-1) }
+    val shown = if (at >= 0) at else given.indexOfFirst { !it }.takeIf { it >= 0 } ?: 0
+    val scene = if (given[shown]) list[shown].after else list[shown].before
+
+    StagePage(
+        scene.first, scene.second, scene.third, "Access", "Android asks you to allow these, once each.", step = 3, of = SETUP_STEPS,
+        footer = { back(); PixelButton("Next", next, enabled = ready, icon = PxIcon.Right, iconAfter = true, autoFocus = ready) },
+    ) {
+        for (needed in listOf(true, false)) {
+            StageLabel(if (needed) "Needed" else "Makes it better")
+            StageCard(Modifier.fillMaxWidth()) {
+                val rows = list.indices.filter { list[it].needed == needed }
+                for (i in rows) {
+                    val one = list[i]
+                    if (i != rows.first()) StageRule()
+                    val source = remember { MutableInteractionSource() }
+                    StageRow(
+                        one.name, one.line,
+                        Modifier.onFocusChanged { if (it.hasFocus) at = i }.clickable(interactionSource = source, indication = null) { at = i },
+                        lead = if (shown == i) ({ Box(Modifier.size(width = 6.dp, height = 34.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp)) }) else ({ Box(Modifier.size(width = 6.dp, height = 34.dp)) }),
+                    ) {
+                        if (given[i]) Badge(PxIcon.Check, Tone.FINE, 26.dp)
+                        else PixelButton("Allow", { at = i; one.ask() }, primary = needed, compact = true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How many saves the app has found for an emulator, as far as it can tell without a sync. */
+fun savesFound(engine: Engine, snapshot: Snapshot, found: InstalledEmulator): Int {
+    val id = found.emulator.id
+    return when {
+        id == Engine.RETROARCH -> engine.savesRoot?.let { runCatching { SaveScanner.scan(it).saves.size }.getOrDefault(0) } ?: 0
+        id in Engine.CARD_EMULATORS -> snapshot.statuses.count { Engine.onCard(it.platform) && it.key.endsWith("@$id") }
+        else -> SaveSources.under(id).sumOf { source -> snapshot.statuses.count { it.source == source.id && it.path != null } }
+    }
+}
+
+/** What a picked emulator still wants from the user before its saves can be looked after: the words, and the button. */
+fun wantOf(link: Link, found: InstalledEmulator): Pair<String, String>? = when (SaveRows.want(link.core)) {
+    "Unlock" -> "Saves are locked by Android" to "Unlock"
+    "Server" -> "Waiting for the server" to "Server"
+    "Pick" -> "Its saves folder can't be reached" to "Pick"
+    else -> null
+}
+
+// ---------------------------------------------------------------------------------------- 5. saves
+
+/** What the Saves page says about a folder changed later, inside an emulator. */
+const val FOLDER_NOTE = "If you change where an emulator saves, change it here too."
+
+/**
+ * Where the saves are. Saves are in one of two places, and the page is laid out by place: a folder of
+ * the user's, always open; or an emulator's own app storage, which Android locks, and which one unlock
+ * opens for all of them. An emulator is looked after from the moment the user points at its saves
+ * folder, in this app's own browser. Whether an emulator has been set up is never asked: a folder is
+ * there to point at, or not.
+ *
+ * The same page is setup's last step and, afterwards, where emulators are added.
+ */
+@Composable
+fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> Unit, open: (String) -> Unit, changed: () -> Unit, finish: (() -> Unit)?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snapshot by engine.snapshot.collectAsState()
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(3_000); tick++ } }
+    val unlocked = remember(tick, refresh) { ProtectedAccess.paired(context) }
+    val lines by androidx.compose.runtime.produceState<List<SaveLine>?>(null, tick, refresh, snapshot) {
+        value = withContext(Dispatchers.IO) {
+            Emulators.installed(context).filter { Emulators.synced(it.emulator.id) }.map { found ->
+                engine.saveLine(context, snapshot, found)
+            }
+        }
+    }
+    val soon = remember(refresh, tick / 4) { Emulators.installed(context).filter { !Emulators.synced(it.emulator.id) } }
+    val all = lines.orEmpty()
+    val folders = all.filter { it.group == RowGroup.FOLDERS }
+    val inApp = all.filter { it.group == RowGroup.APP_STORAGE }
+    val gated = all.filter { it.group == RowGroup.GATE }
+    val roots = remember(tick, refresh) { engine.library.romsRoots }
+    val ready = all.count { it.kind == RowKind.READY }
+    val needs = all.count { it.kind.needsUser }
+    // What the mascot says is counted from the rows, so it can never say other than they do.
+    val (mood, say) = when {
+        lines == null -> Mood.WORKING to "Looking."
+        all.isEmpty() -> Mood.ASLEEP to "I can't find an emulator."
+        needs == 1 -> Mood.ALERT to "One needs you."
+        needs > 1 -> Mood.ALERT to "$needs need you."
+        ready == 0 -> Mood.HAPPY to "Which do you play?"
+        ready == 1 -> Mood.HAPPY to "One it is."
+        else -> Mood.HAPPY to "$ready. I'll look after them."
+    }
+    StagePage(
+        mood, say, if (ready == 0) Prop.SHELF_EMPTY else Prop.SHELF, "Saves", "Where each emulator you play keeps its saves.",
+        step = step, of = SETUP_STEPS,
+        footer = {
+            back()
+            if (finish != null) PixelButton("Done", finish, enabled = ready > 0 && roots.isNotEmpty(), icon = PxIcon.Check, iconAfter = true, autoFocus = ready > 0 && roots.isNotEmpty())
+        },
+    ) {
+        if (lines != null && all.isEmpty() && soon.isEmpty()) PixelCard(Modifier.fillMaxWidth()) { StageRow("Nothing found", "Install an emulator, then come back.") }
+        val row: @Composable (SaveLine) -> Unit = { line -> SavesFolderRow(engine, line, line.found.label, true, open) { tick++; changed() } }
+        if (folders.isNotEmpty()) {
+            StageLabel("Your folders")
+            StageCard(Modifier.fillMaxWidth()) {
+                for (line in folders) {
+                    if (line !== folders.first()) StageRule()
+                    row(line)
+                    // RetroArch keeps its save states in a folder of their own: a second row, the same kind.
+                    if (line.found.emulator.id == Engine.RETROARCH && line.place != null) {
+                        StageRule()
+                        StatesFolderRow(engine, line.found.label + " save states", line.found.icon, open)
+                    }
+                }
+            }
+        }
+        // App storage: locked by Android, opened for every emulator at once.
+        if (gated.isNotEmpty()) {
+            StageLabel("Locked by Android")
+            StageCard(Modifier.fillMaxWidth()) {
+                StageRow(if (gated.size == 1) "1 more keeps saves in app storage" else "${gated.size} more keep saves in app storage", gated.joinToString(", ") { it.found.label }) {
+                    PixelButton("Unlock", { open("unlock:${gated.first().found.emulator.id}") }, primary = false, compact = true)
+                }
+            }
+        }
+        if (inApp.isNotEmpty()) {
+            StageLabel("App storage")
+            StageCard(Modifier.fillMaxWidth()) {
+                for (line in inApp) {
+                    if (line !== inApp.first()) StageRule()
+                    row(line)
+                }
+            }
+        }
+        // The app follows the folder it was given and cannot tell that an emulator was pointed elsewhere: said here,
+        // once, where the folders are given. See R16 in docs/RULES.md.
+        if (all.isNotEmpty()) Text(FOLDER_NOTE, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+        // Nothing to do about these here: named, and no more.
+        if (soon.isNotEmpty()) Text("Soon: " + soon.joinToString(", ") { it.label }, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+    }
+}

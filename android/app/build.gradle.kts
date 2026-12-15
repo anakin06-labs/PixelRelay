@@ -20,7 +20,7 @@ android {
         applicationId = "io.github.anakin06labs.pixelrelay"
         minSdk = 33
         targetSdk = 36
-        // The version lives in the repository's pyproject.toml until the Python package is retired.
+        // The one place the app's version is written.
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -54,8 +54,17 @@ android {
         }
     }
 
+    // The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("../server/windows"))
+
     buildFeatures {
         compose = true
+    }
+
+    // The app's engine is tested on a PC, on a stand-in for Android: see app/src/test.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.systemProperty("robolectric.logging", "stdout") }
     }
 
     compileOptions {
@@ -74,4 +83,11 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // A debugging client, used to reach emulator folders Android hides from other apps. Apache-2.0.
     implementation("com.flyfishxu:kadb:2.1.5")
+    // Draws the QR codes shown during setup. Apache-2.0.
+    implementation("com.google.zxing:core:3.5.3")
+
+    testImplementation(kotlin("test"))
+    testImplementation("junit:junit:4.13.2")
+    // A stand-in for Android that runs on a PC. MIT.
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

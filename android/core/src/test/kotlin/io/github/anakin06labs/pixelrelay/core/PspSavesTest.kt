@@ -185,11 +185,6 @@ class PspSavesTest {
         assertNull(SwitchSaves.local("0100DCD01F306000/user/saveData.yc", null))
         assertEquals("0100DCD01F306000", SwitchSaves.keyOf("0100DCD01F306000/user/saveData.yc"))
         assertNull(SwitchSaves.keyOf("nand/system/whatever"))
-        // A folder the user set in the emulator's settings is read; one left as it came is not.
-        val settings = "[Paths]\nnand_directory\\default=false\nnand_directory=/storage/emulated/0/Android/data/x/files/nand\nsave_directory\\default=true\nsave_directory=\nPaths\\sdmc_directory=\"/storage/ABCD-1234/My Saves/\""
-        assertEquals("/storage/emulated/0/Android/data/x/files/nand", SwitchSaves.setting(settings, "nand_directory"))
-        assertNull(SwitchSaves.setting(settings, "save_directory"))
-        assertEquals("/storage/ABCD-1234/My Saves", SwitchSaves.setting(settings, "sdmc_directory"))
         assertEquals(here, SwitchSaves.profileIn(listOf(path, "00000000000000000000000000000000/0100DCD01F306000/x")))
     }
 
@@ -284,20 +279,4 @@ class PspSavesTest {
         folder.deleteRecursively()
     }
 
-    @Test
-    fun `places joined as one tree keep their own names, and a moved saves folder is read from either emulator's settings`() {
-        val folder = java.nio.file.Files.createTempDirectory("joined").toFile()
-        val roms = java.io.File(folder, "nds").apply { mkdirs() }; val app = java.io.File(folder, "app").apply { mkdirs() }
-        java.io.File(roms, "One.sav").writeText("1"); java.io.File(roms, "One.nds").writeText("rom"); java.io.File(app, "Two.sav").writeText("2")
-        val tree = JoinedTree(linkedMapOf("roms" to FileTree(roms), "app" to FileTree(app)))
-        assertEquals(setOf("roms/One.sav", "roms/One.nds", "app/Two.sav"), tree.files().keys)
-        tree.write("app/One.sav", "x".toByteArray()); assertEquals("x", java.io.File(app, "One.sav").readText())
-        assertEquals("1", String(tree.read("roms/One.sav")))
-        val stage = BundleStaging(tree, java.io.File(folder, "staging"), SaveRules.EXTENSION, SaveRules::melonDs)
-        assertEquals(setOf("One", "Two"), stage.games().keys)
-        folder.deleteRecursively()
-        assertEquals("/storage/emulated/0/Saves/nand", SwitchSaves.movedTo("global_custom_save_path_enabled=true\nglobal_custom_save_path=/storage/emulated/0/Saves/nand"))
-        assertNull(SwitchSaves.movedTo("global_custom_save_path_enabled=false\nglobal_custom_save_path=/storage/emulated/0/Saves/nand"))
-        assertEquals("/a/b", SwitchSaves.movedTo("save_directory=/a/b"))
-    }
 }

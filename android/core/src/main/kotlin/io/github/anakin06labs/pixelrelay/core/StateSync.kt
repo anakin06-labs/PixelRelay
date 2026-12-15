@@ -46,7 +46,11 @@ object StateScanner {
 }
 
 /** A save state as the server holds it. The server keeps one per game and file name, and no earlier copies. */
-data class RemoteState(val id: Long, val romId: Long, val fileName: String, val md5: String?, val updatedAtMillis: Long, val sizeBytes: Long)
+data class RemoteState(
+    val id: Long, val romId: Long, val fileName: String, val md5: String?, val updatedAtMillis: Long, val sizeBytes: Long,
+    /** The folder it sat in, below the states folder, on the device that sent it. Null when it sat at the top. */
+    val folder: String? = null,
+)
 
 /** The part of the server save-state sync needs. */
 interface StateServer {
@@ -125,8 +129,6 @@ class StateSyncRunner(
         val seen = mutableSetOf<String>()
         // Where each game's states are kept here, and which folders hold states at all: an arriving state goes beside its own.
         val folderOf = mutableMapOf<Long, String?>()
-        val folders = local.mapNotNull { it.folder }.distinct()
-        val sorted = local.isNotEmpty() && local.all { it.folder != null }
 
         for (state in local) {
             val asSave = LocalSave(state.folder, state.gameStem, state.relativePath, state.file)
@@ -157,12 +159,13 @@ class StateSyncRunner(
             // It was here and was deleted here: it is not brought back.
             if (ledger.record(key) != null) { ledger.markGone(key); continue }
             if (ledger.gone(key) || !wanted(rom)) continue
-            val folder: String? = if (rom.id in folderOf) folderOf[rom.id] else if (!sorted) null.takeIf { local.isNotEmpty() || true } else
-                folders.filter { Systems.canon(rom.platform) in Matcher.platformsOf(it, corePlatforms).orEmpty().map(Systems::canon) }.singleOrNull()
-                    ?: run { statuses += status(StateOutcome.WAITING, "It will arrive once this game has made a state here, which shows where its states go."); null }
-            if (sorted && rom.id !in folderOf && folder == null) continue
-            // An empty states folder says nothing about how it is laid out: nothing is guessed.
-            if (local.isEmpty()) { statuses += status(StateOutcome.WAITING, "It will arrive once a state has been made here."); continue }
+            // A state is put in the folder it sat in on the device that sent it, as a save is: at the top of
+            // the states folder when it sat there. Nothing is worked out about which folder the emulator
+            // here will read. A folder already here under other capitals is that folder.
+            // A folder name that could point anywhere but below the states folder is never used.
+            if (theirs.folder != null && !safeFolderName(theirs.folder)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the folder it came from has a name that cannot be used here."); continue }
+            val sent = theirs.folder
+            val folder: String? = sent?.let { name -> root.listFiles().orEmpty().firstOrNull { it.isDirectory && it.name.equals(name, ignoreCase = true) }?.name ?: name }
             val name = StateScanner.fileName(rom.nameNoExtension, slot)
             val target = if (folder == null) File(root, name) else File(File(root, folder), name)
             val relative = target.relativeTo(root).invariantSeparatorsPath

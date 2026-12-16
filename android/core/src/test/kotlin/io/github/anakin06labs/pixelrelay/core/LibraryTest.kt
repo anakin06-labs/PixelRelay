@@ -37,12 +37,6 @@ class LibraryTest {
     }
 
     @Test
-    fun `a front end's own setting is read`() {
-        val found = RomFolders.fromEsDe("<string name=\"ROMDirectory\" value=\"~/ROMs\" />", "/storage/emulated/0")
-        assertEquals(File("/storage/emulated/0/ROMs").path, found?.path)
-    }
-
-    @Test
     fun `games are listed by system and clutter is left out`() {
         val root = temp()
         root.game("GBA/Minish Cap (USA).gba")

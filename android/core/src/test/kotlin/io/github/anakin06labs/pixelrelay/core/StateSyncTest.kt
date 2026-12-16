@@ -32,7 +32,8 @@ class StateSyncTest {
         val ledger = StateLedger(Files.createTempDirectory("ledger").toFile().resolve("states.json"))
         var open = false
         fun put(path: String, bytes: ByteArray, at: Long = now - 300_000) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes); setLastModified(at) }
-        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }).run(root)
+        var reads = 0
+        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }).run(root)
             .associate { it.slot to it.outcome }
     }
 
@@ -54,6 +55,20 @@ class StateSyncTest {
         a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
         assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
         assertContentEquals(ByteArray(500) { 1 }, File(b.root, "mGBA/Game.state").readBytes())
+    }
+
+    @Test
+    fun `a state that was downloaded is as old as it was on the server`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        server.time = now - 864_000_000
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync(); b.sync()
+        fun age() = (now - File(b.root, "mGBA/Game.state").lastModified()) / 1000
+        assertEquals(864_000, age())
+        server.time = now - 432_000_000
+        a.put("mGBA/Game.state", ByteArray(500) { 2 }, now - 200_000); a.sync(); b.sync()
+        assertEquals(432_000, age())
+        assertEquals(StateOutcome.IN_SYNC, b.sync()["0"], "and nothing is sent back because of it")
     }
 
     @Test
@@ -102,6 +117,43 @@ class StateSyncTest {
         assertContentEquals(ByteArray(500) { 2 }, File(b.root, "mGBA/Game.state2").readBytes())
         assertEquals(StateOutcome.IN_SYNC, a.sync()["0"])
         assertTrue(File(a.root, "mGBA/Game.state.auto").isFile)
+    }
+
+    @Test
+    fun `a name from the server that could point outside the folder is never used as a file name`() {
+        for (bad in listOf("../Game.srm", "..", "a/b.srm", "a\\b.srm", "", "Game\u0000.srm")) assertTrue(!safeFileName(bad), bad)
+        for (fine in listOf("Game.srm", "Game: The Sequel (USA).state.auto", "..Game.srm")) assertTrue(safeFileName(fine), fine)
+        // A state whose game is named that way on the server is not written anywhere.
+        val server = Server()
+        val bad = RemoteRom(2, "gba", "../../Escape")
+        server.upload(bad, "../../Escape.state", ByteArray(100) { 1 }, null)
+        val root = Files.createTempDirectory("states").toFile().resolve("deep/er/states").apply { mkdirs() }
+        StateSyncRunner(StateLedger(Files.createTempDirectory("ledger").toFile().resolve("s.json")), listOf(bad), server, Files.createTempDirectory("keep").toFile(), clock = { now }).run(root)
+        assertEquals(emptyList(), root.parentFile.parentFile.walkTopDown().filter { it.isFile }.toList())
+    }
+
+    @Test
+    fun `what the last look at the states found is the same when read back`() {
+        val a = Device(Server()); a.put("mGBA/Game.state", ByteArray(50) { 1 }); a.sync()
+        val found = StateSyncRunner(a.ledger, listOf(rom), a.server, a.keep, clock = { now }).run(a.root)
+        val file = Files.createTempDirectory("cache").toFile().resolve("s.json")
+        StateCache.write(file, found)
+        assertEquals(found, StateCache.read(file)); assertEquals(1, found.size)
+        assertEquals(emptyList(), StateCache.read(File(file.parentFile, "none.json")))
+    }
+
+    @Test
+    fun `a state that has not been touched is not read again`() {
+        val a = Device(Server())
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.put("mGBA/Game.state2", ByteArray(500) { 2 })
+        a.sync()
+        a.reads = 0
+        assertEquals(mapOf("0" to StateOutcome.IN_SYNC, "2" to StateOutcome.IN_SYNC), a.sync())
+        assertEquals(0, a.reads, "state files read whole although nothing had touched them")
+        // One is written again: that one is read, and goes up.
+        a.put("mGBA/Game.state2", ByteArray(500) { 3 }, now - 200_000)
+        assertEquals(mapOf("0" to StateOutcome.IN_SYNC, "2" to StateOutcome.SENT), a.sync())
+        assertEquals(1, a.reads)
     }
 
     @Test

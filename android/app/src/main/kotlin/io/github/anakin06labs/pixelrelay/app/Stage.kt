@@ -289,6 +289,8 @@ fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, st
 fun StagePage(
     mood: Mood, say: String, prop: Prop, title: String, sub: String,
     step: Int? = null, of: Int = 5, icon: ImageBitmap? = null,
+    /** Kept in view above the part that scrolls: where the user is, on a page that has places. */
+    pinned: (@Composable () -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -300,15 +302,16 @@ fun StagePage(
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
-                    Text(title.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 28.sp, lineHeight = 30.sp, maxLines = 1)
+                    Text(title.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 28.sp, lineHeight = 30.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp)
+                pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
                     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward) Row(
-                        Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 3.dp),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("MORE", color = Px.OnAccent, fontFamily = HeadFont, fontSize = 13.sp)
@@ -359,8 +362,8 @@ fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@
 
 /** A card whose rows sit close together, for a page that has many of them. */
 @Composable
-fun StageCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(fill).padding(horizontal = 14.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
+fun StageCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, border: Color = Px.Rim, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(fill, border = border).padding(horizontal = 14.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
 }
 
 /** A line between the rows of a card. */

@@ -248,17 +248,21 @@ class SyncTest {
     }
 
     @Test
-    fun `a save left off a device stays off when another device makes progress`() {
+    fun `a save deleted here is brought back or deleted everywhere, and nothing else`() {
         bothStartWith()
         a.put("mGBA/Other (USA).srm", v(5)); a.sync()
         File(a.saves, path).delete(); a.sync()
-        a.runner.leaveOff("rom:1")
+        // Until the person says which, it is asked about on every pass, whatever other devices do.
         b.put(path, played(v(1))); b.sync()
-        assertEquals(GameState.LEFT_OFF, a.state())
+        assertEquals(GameState.GONE, a.state())
         assertFalse(File(a.saves, path).exists())
-        a.runner.resume("rom:1")
+        // Brought back: the save as the server now has it.
         a.runner.bringBack("rom:1", a.saves)
         assertContentEquals(played(v(1)), a.read(path))
+        // Or deleted everywhere: gone from the server too, and no longer asked about.
+        File(a.saves, path).delete(); a.sync()
+        assertEquals(GameState.EMPTY, a.runner.deleteEverywhere("rom:1").state)
+        assertEquals(null, server.current(1))
     }
 
     @Test

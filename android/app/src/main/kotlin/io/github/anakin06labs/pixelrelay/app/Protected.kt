@@ -65,6 +65,9 @@ object ProtectedAccess {
      */
     @Volatile var pretendLocked = false
 
+    /** When this device was last unlocked while the app was running. Zero when it was not: the Saves page shows a fresh unlock. */
+    @Volatile var unlockedAt = 0L
+
     /** True once the device has approved this app's key and the app can manage Wireless debugging by itself. */
     fun paired(context: Context): Boolean =
         !pretendLocked && File(context.noBackupFilesDir, KEY_FILE).isFile && canChangeSettings(context)
@@ -124,15 +127,15 @@ object ProtectedAccess {
     /** Pairs with the code Android is showing, then grants this app what it needs to manage the connection itself. */
     fun pair(context: Context, code: String): String? {
         configure(context)
-        val pairingPort = findPort(context, "_adb-tls-pairing._tcp") ?: return "The pairing code dialog is not open. Open it in Wireless debugging and try again."
+        val pairingPort = findPort(context, "_adb-tls-pairing._tcp") ?: return "Open the pairing code, then try again"
         try {
             runBlocking { Kadb.pair(LOOPBACK, pairingPort, code, "PixelRelay") }
         } catch (error: Exception) {
-            return "Android did not accept that code. Check it and try again."
+            return "Android did not accept that code"
         }
         var port: Int? = null
         repeat(6) { if (port == null) { Thread.sleep(1_000); port = wirelessPort(context) } }
-        val found = port ?: return "Paired, but the connection could not be opened. Is Wireless debugging still on?"
+        val found = port ?: return "Not connected. Is Wireless debugging still on?"
         return try {
             Kadb.create(LOOPBACK, found, 4_000, 20_000).use { adb ->
                 adb.shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
@@ -413,7 +416,7 @@ class PairingService : Service() {
             while (running && stage.value == Stage.WaitingForDialog && System.currentTimeMillis() < deadline) {
                 if (ProtectedAccess.findPort(this, "_adb-tls-pairing._tcp", 2_500) != null) set(Stage.CodeNeeded)
             }
-            if (running && stage.value == Stage.WaitingForDialog) finish(Stage.Failed("The pairing code dialog was not opened in time."))
+            if (running && stage.value == Stage.WaitingForDialog) finish(Stage.Failed("The pairing code was not opened in time"))
         }
     }
 
@@ -423,7 +426,8 @@ class PairingService : Service() {
         thread(name = "pixelrelay-pairing-code") {
             val problem = ProtectedAccess.pair(this, code)
             if (problem == null) {
-                Engine.get(this).activity.add("Paired with this device for protected emulator saves.")
+                ProtectedAccess.unlockedAt = System.currentTimeMillis()
+                Engine.get(this).activity.add("App storage unlocked.")
                 finish(Stage.Done)
                 Engine.get(this).sync()
             } else if (problem.startsWith("Android did not accept")) {
@@ -452,8 +456,8 @@ class PairingService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pairing", NotificationManager.IMPORTANCE_HIGH))
         val text = when (val now = state.value) {
-            Stage.Idle, Stage.WaitingForDialog -> "In Wireless debugging, tap \"Pair device with pairing code\"."
-            Stage.CodeNeeded -> "Type the six-digit code Android is showing."
+            Stage.Idle, Stage.WaitingForDialog -> "Tap \"Pair device with pairing code\""
+            Stage.CodeNeeded -> "Type the 6-digit code"
             Stage.Working -> "Pairing…"
             Stage.Done -> "Paired."
             is Stage.Failed -> now.reason

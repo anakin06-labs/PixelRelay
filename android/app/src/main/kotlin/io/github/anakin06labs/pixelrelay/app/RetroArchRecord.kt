@@ -1,0 +1,79 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import android.content.Context
+import io.github.anakin06labs.pixelrelay.core.Played
+import io.github.anakin06labs.pixelrelay.core.RetroArchFiles
+import io.github.anakin06labs.pixelrelay.core.SaveFolders
+import io.github.anakin06labs.pixelrelay.core.SaveSorting
+import java.io.File
+
+/**
+ * RetroArch's own record of what was played with which core, where it saves, and how it sorts saves. It is
+ * only ever read. When one cannot be read nothing is known, and a save stays or goes where it came from.
+ */
+object RetroArchRecord {
+    /** Where the list is, for a test. Null on a device: RetroArch's usual places are looked in. */
+    @Volatile var listForTest: File? = null
+
+    /** The settings file, for a test. Null on a device. */
+    @Volatile var settingsForTest: File? = null
+
+    private const val LIST = "content_history.lpl"
+    private const val SETTINGS = "retroarch.cfg"
+    private const val LARGEST = 8L * 1024 * 1024
+    private const val ASK_AGAIN = 10 * 60_000L
+
+    // What the unlock was last asked for. Reaching through it takes a while, so it is not done on every pass.
+    private class Asked(val at: Long, val text: String?)
+    private val asked = mutableMapOf<String, Asked>()
+
+    private fun appFolders(): List<String> = Storage.roots().flatMap { root -> Engine.RETROARCH_PACKAGES.map { "${root.path}/Android/data/$it/files" } }
+
+    private fun open(path: String): String? = runCatching { File(path).takeIf { it.isFile && it.length() in 1..LARGEST }?.readText() }.getOrNull()
+
+    /** The first of [paths] that can be read through the unlock, when the device has one. */
+    @Synchronized
+    private fun throughUnlock(context: Context, name: String, paths: List<String>, leftAt: Long = 0): String? {
+        if (!ProtectedAccess.paired(context)) return null
+        val now = System.currentTimeMillis()
+        // Asked again sooner once RetroArch has been left: that is when it writes its settings.
+        asked[name]?.takeIf { it.text != null && it.at > leftAt && now - it.at in 0 until ASK_AGAIN }?.let { return it.text }
+        val text = runCatching {
+            ProtectedAccess.withDevice(context) { adb ->
+                paths.firstNotNullOfOrNull { path -> adb.shell("head -c $LARGEST ${ProtectedAccess.quoted(path)} 2>/dev/null").output.takeIf { it.isNotBlank() } }
+            }
+        }.getOrNull()
+        asked[name] = Asked(now, text)
+        return text
+    }
+
+    /** What was played, newest first. */
+    fun played(context: Context): List<Played> {
+        listForTest?.let { return open(it.path)?.let(RetroArchFiles::played).orEmpty() }
+        val places = Storage.roots().flatMap { root -> listOf("playlists/builtin", "playlists", "").map { "${root.path}/RetroArch/$it".trimEnd('/') + "/$LIST" } }
+        val found = places.map(::File).filter { it.isFile }.sortedByDescending { it.lastModified() }.mapNotNull { open(it.path) }
+        if (found.isNotEmpty()) return found.flatMap(RetroArchFiles::played)
+        val inApp = appFolders().flatMap { listOf("$it/playlists/builtin/$LIST", "$it/$LIST") }
+        return (inApp.firstNotNullOfOrNull(::open) ?: throughUnlock(context, LIST, inApp))?.let(RetroArchFiles::played).orEmpty()
+    }
+
+    /** RetroArch's settings as it last wrote them. Null when they cannot be read. With two RetroArchs, those written last. */
+    private fun settings(context: Context, leftAt: Long): String? {
+        settingsForTest?.let { return open(it.path) }
+        if (listForTest != null) return null
+        val places = appFolders().map { "$it/$SETTINGS" }
+        val plain = places.map(::File).filter { it.isFile }.sortedByDescending { it.lastModified() }.firstNotNullOfOrNull { open(it.path) }
+        Diag.detail("RetroArch settings: " + if (plain != null) "read as a plain file" else "not readable as a plain file")
+        return plain ?: throughUnlock(context, SETTINGS, places, leftAt)
+    }
+
+    /** How saves are sorted into folders. Null when the settings cannot be read. */
+    fun sorting(context: Context, leftAt: Long = 0): SaveSorting? = settings(context, leftAt)?.let(RetroArchFiles::sorting)
+
+    /** The folders RetroArch saves to. Null when the settings cannot be read. */
+    fun folders(context: Context, leftAt: Long = 0): SaveFolders? = settings(context, leftAt)?.let(RetroArchFiles::folders)
+
+    /** When RetroArch was installed on this device. Null when it is not. */
+    fun installedAt(context: Context): Long? = Engine.RETROARCH_PACKAGES.mapNotNull { runCatching { context.packageManager.getPackageInfo(it, 0).firstInstallTime }.getOrNull() }.maxOrNull()
+        ?: if (settingsForTest != null) 0 else null
+}

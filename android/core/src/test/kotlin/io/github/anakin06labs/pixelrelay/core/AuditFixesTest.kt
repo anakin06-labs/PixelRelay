@@ -150,17 +150,6 @@ class AuditFixesTest {
     }
 
     @Test
-    fun `a save skipped in the first-sync plan does not arrive`() {
-        val roms = listOf(RemoteRom(1, "gba", "Game (USA)"), RemoteRom(2, "gba", "Other (USA)"))
-        put("Other (USA).srm", v(3))
-        val server = Server().apply { other(1, v(50)) }
-        SyncRunner(ledger, roms, server).leaveOff("rom:1")
-        val status = SyncRunner(ledger, roms, server).run(saves).single { it.key == "rom:1" }
-        assertEquals(GameState.LEFT_OFF, status.state)
-        assertFalse(File(saves, "Game (USA).srm").exists())
-    }
-
-    @Test
     fun `after a new server or folder, a save missing here arrives from the server`() {
         val roms = listOf(RemoteRom(1, "gba", "Game (USA)"), RemoteRom(2, "gba", "Other (USA)"))
         val file = put("Game (USA).srm", v(1)); put("Other (USA).srm", v(3))

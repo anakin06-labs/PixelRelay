@@ -112,10 +112,10 @@ object RomFolders {
 
     /**
      * The folder most likely to be the games folder: the one, up to two levels below a storage root,
-     * with the most system-named folders in it. [hints] are folders named by a front end's settings.
+     * with the most system-named folders in it.
      */
-    fun detect(storageRoots: List<File>, hints: List<File> = emptyList()): File? {
-        val candidates = hints.toMutableList()
+    fun detect(storageRoots: List<File>): File? {
+        val candidates = mutableListOf<File>()
         for (root in storageRoots) {
             for (top in root.listFiles().orEmpty().filter { it.isDirectory && it.name.lowercase() !in SKIPPED_TOP && !it.name.startsWith(".") }) {
                 candidates += top
@@ -127,19 +127,13 @@ object RomFolders {
 
     /**
      * The games folder on each storage that has one: for every storage root, the folder up to two
-     * levels below it with the most system-named folders. The fullest comes first. A folder a front end
-     * names counts for the storage it is on.
+     * levels below it with the most system-named folders. The fullest comes first.
      */
-    fun detectAll(storageRoots: List<File>, hints: List<File> = emptyList()): List<File> =
+    fun detectAll(storageRoots: List<File>): List<File> =
         storageRoots.mapNotNull { root ->
-            val best = detect(listOf(root), hints.filter { it.path == root.path || it.path.startsWith(root.path + File.separator) }) ?: return@mapNotNull null
+            val best = detect(listOf(root)) ?: return@mapNotNull null
             best to score(best)
         }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
-
-    /** The games folder an ES-DE settings file names, if it names one. */
-    fun fromEsDe(settingsXml: String, home: String): File? =
-        Regex("name=\"ROMDirectory\"\\s+value=\"([^\"]+)\"").find(settingsXml)?.groupValues?.get(1)
-            ?.takeIf { it.isNotBlank() }?.replace("~", home)?.let(::File)
 
     /**
      * The games in a folder the user linked: either a folder holding a folder per system, or one

@@ -18,7 +18,7 @@ s_join() {
     local out; out=$(b_sync)
     q_expect "saves arrive on the second device" "$out" "RECEIVED: [0-9]+"
     q_expect "nothing is sent, nothing clashes" "$(echo "$out" | grep -cE '^(SENT|CONFLICT|FAILED)')" "^0$"
-    q_expect "the test save is in the same folder, byte for byte" "$(b_md5 "$QA_SAVE")" "^$(q_md5 "$(a_save)")$"
+    q_expect "the test save is in the same folder, and is the same save" "$(b_data "$QA_SAVE")" "^$(q_data "$(a_save)")$"
     q_expect "a second pass moves nothing" "$(b_sync | grep -cE '^(SENT|RECEIVED|CONFLICT|FAILED)')" "^0$"
 }
 
@@ -46,6 +46,9 @@ s_down() {
 s_clash() {
     q_begin "Both devices change the same save"
     local mine theirs; mine=$(q_fresh); theirs=$(q_fresh)
+    # The device is off while the other one sends: on, it would fetch that save within half a minute, and what was
+    # changed after it would be progress, not a clash.
+    q_sh "am force-stop $QA_PKG"
     b_touch $theirs; b_sync >/dev/null; a_touch $mine; q_pass
     q_expect "the device asks instead of choosing" "$(a_line)" "CONFLICT"
     q_expect "the device's own save is untouched" "$(a_byte)" "^$mine$"
@@ -77,6 +80,17 @@ s_pause() {
     q_expect "the change reaches the other device" "$(b_sync)" "RECEIVED: 1"
 }
 
+# A save from another device arrives while this one is awake and idle, with the app closed. The stand-in device
+# does not tell other devices that it sent something, so this is the case where that message was lost.
+s_idle() {
+    q_begin "A newer save arrives on an idle device that was not told"
+    b_sync >/dev/null; q_wake; q_sh "input keyevent KEYCODE_HOME"; sleep 5
+    local to sent waited=0; to=$(q_fresh); b_touch "$to"; b_sync >/dev/null; sent=$(date +%s)
+    while [ $waited -lt 360 ] && [ "$(a_byte)" != "$to" ]; do sleep 3; waited=$(( $(date +%s) - sent )); done
+    q_expect "it arrives by itself (took ${waited}s)" "$(a_byte)" "^$to$"
+    q_expect "and within a minute" "$waited" "^([0-9]|[1-5][0-9])$"
+}
+
 # A newer save arrives while the emulator is on screen: it waits, the save here is untouched, and it is put
 # in place by itself as soon as the emulator is left. s_open_wait <the emulator's package>
 s_open_wait() {
@@ -90,6 +104,24 @@ s_open_wait() {
     local waited=0; while [ $waited -lt 400 ] && [ "$(a_byte)" != "$to" ]; do sleep 3; waited=$(( $(date +%s) - left )); done
     q_expect "it arrives by itself after the emulator is left (took ${waited}s)" "$(a_byte)" "^$to$"
     q_expect "and within a minute" "$waited" "^([0-9]|[1-5][0-9])$"
+}
+
+# One save, two RetroArch cores: the second device plays the test game with another core, so its RetroArch keeps
+# saves in another folder. The save goes back and forth, each device holding it where its own core looks.
+s_two_cores() {
+    q_begin "Two devices play one save with different cores"
+    local name folder; name=$(basename "$QA_SAVE"); folder=${QA_OTHER_CORE:-gpSP}
+    local theirs="$QA_WORK/saves/$folder/$name"
+    printf '{"items":[{"path":"/ROMs/x/%s.zip","core_name":"x (%s)"}]}' "${name%.*}" "$folder" > "$QA_WORK/content_history.lpl"; mkdir -p "$QA_WORK/saves/$folder"
+    b_sync >/dev/null
+    q_expect "the second device has the save in its own core's folder" "$(md5sum "$theirs" | cut -c1-32)" "^$(q_md5 "$(a_save)")$"
+    l_mark "$theirs" "$(q_fresh)"; q_expect "played on there, it is sent" "$(b_sync)" "SENT: 1"; q_pass
+    q_expect "and arrives where this device's core looks" "$(q_md5 "$(a_save)")" "^$(md5sum "$theirs" | cut -c1-32)$"
+    a_touch "$(q_fresh)"; q_pass; b_sync >/dev/null
+    q_expect "played on here, it arrives in the other core's folder there" "$(md5sum "$theirs" | cut -c1-32)" "^$(q_md5 "$(a_save)")$"
+    q_expect "no folder of the other core is made here" "$(q_sh "ls '$QA_SAVES_DIR'" | grep -cx "$folder")" "^0$"
+    # The second device goes back to the core this one uses, for the checks after this.
+    rm -r "$QA_WORK/content_history.lpl" "$QA_WORK/saves" "$QA_WORK/line-ledger"; mkdir -p "$QA_WORK/saves"; b_sync >/dev/null
 }
 
 # Puts the test save back as it was before the checks, and settles what that raises. A save going back to
@@ -106,7 +138,20 @@ s_tidy() {
 }
 
 # The whole set that changes nothing but the test save. The clash is left for the person, or for s_clash_keep.
-s_all() { s_join; s_up; s_down; s_pause; s_clash; s_clash_keep; s_screens; q_say ""; q_say "Failures: $QA_FAILS"; }
+s_all() { s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_two_cores; s_screens; s_controller; q_say ""; q_say "Failures: $QA_FAILS"; }
+
+# With a controller alone: a page opened from Settings and left again puts the controller, and the page, where they were.
+s_controller() {
+    q_begin "A controller comes back to where it was"
+    local top before away
+    q_open settings 8; top=$(q_look)
+    q_key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; before=$(q_look)
+    q_expect "the controller moves the highlight" "$([ "$top" != "$before" ] && echo moved)" "^moved$"
+    q_key BUTTON_A; sleep 3; away=$(q_look)
+    q_expect "A opens the page" "$([ "$away" != "$before" ] && echo opened)" "^opened$"
+    q_key BUTTON_B; sleep 3
+    q_expect "B comes back to the same line" "$(q_look)" "^$before\$"
+}
 
 # Every page a person can reach without changing anything, as pictures to look over.
 s_screens() {
@@ -128,6 +173,7 @@ open(sys.argv[1],'wb').write(b'\xff'*8650752)" "$QA_WORK/card-$1.ps2"; rm -rf "$
 # A second device with one emulator's empty card gets that emulator's saves, and no other emulator's.
 # s_card_join <the emulator with saves> <another emulator>
 s_card_join() {
+    [ -n "$2" ] || set -- armsx2 nethersx2
     q_begin "A second device joins with empty memory cards ($1, $2)"
     b_blank_card "$1"; b_blank_card "$2"
     local got; got=$(b_card "$1")

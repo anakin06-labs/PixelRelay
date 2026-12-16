@@ -98,6 +98,24 @@ class PspSavesTest {
     }
 
     @Test
+    fun `removing a game does not make its save look deleted`() {
+        val savedata = Files.createTempDirectory("SAVEDATA").toFile()
+        val staging = Files.createTempDirectory("staging").toFile()
+        val save = File(savedata, "ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(100) { 1 }) }
+        PspStaging(savedata, staging).pack { "A Game (USA)" }
+        val bundle = File(staging, "A Game (USA).psp")
+        assertTrue(bundle.isFile)
+        // The game file goes, so nothing can say its name any more. Its save is still here, under the name it had.
+        repeat(2) { PspStaging(savedata, staging).pack { it } }
+        assertTrue(bundle.isFile, "the save was taken for deleted")
+        assertTrue(!File(staging, "ULUS10025.psp").exists(), "the same save is kept twice")
+        // Deleting the save itself is still seen.
+        save.parentFile.deleteRecursively()
+        PspStaging(savedata, staging).pack { it }
+        assertTrue(!bundle.exists())
+    }
+
+    @Test
     fun `each emulator's rule says which game a save file belongs to, and leaves other files alone`() {
         val zeros = "0".repeat(32)
         assertEquals("0011c500", SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/title/00040000/0011C500/data/00000001/main"))
@@ -143,6 +161,22 @@ class PspSavesTest {
         File(staging, "A 3DS Game.prsave").writeBytes(SaveBundle.pack(mapOf(mine to ByteArray(4), other to ByteArray(4))))
         assertFailsWith<IllegalArgumentException> { stage.unpack() }
         assertContentEquals(ByteArray(40) { 2 }, File(root, other).readBytes())
+    }
+
+    @Test
+    fun `one save that cannot be packed does not stop the emulator's other saves`() {
+        val zeros = "0".repeat(32)
+        val root = Files.createTempDirectory("saves").toFile()
+        val staging = Files.createTempDirectory("staging").toFile()
+        fun put(path: String) = File(root, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(40) { 1 }) }
+        put("Nintendo 3DS/$zeros/$zeros/title/00040000/0011c500/data/00000001/" + "x".repeat(120))
+        val fine = "Nintendo 3DS/$zeros/$zeros/title/00040000/000edf00/data/00000001/main"
+        put(fine)
+        val stage = BundleStaging(FileTree(root), staging, SaveRules.EXTENSION, SaveRules::n3ds)
+        stage.pack { it }
+        assertEquals(setOf(fine), SaveBundle.unpack(File(staging, "000edf00.prsave").readBytes()).keys)
+        assertEquals(setOf("0011c500"), stage.unpackable.keys)
+        assertTrue(!File(staging, "0011c500.prsave").exists())
     }
 
     @Test

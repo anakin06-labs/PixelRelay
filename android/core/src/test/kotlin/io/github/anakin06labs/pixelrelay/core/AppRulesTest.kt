@@ -31,6 +31,61 @@ class AppRulesTest {
     }
 
     @Test
+    fun `no screen and no part of the engine keeps one save out of sync`() {
+        val engine = File(root, "android/core/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
+        val split = Regex("leftOff|leaveOff|LEFT_OFF|Choice\\.OFF|Choice\\.RESUME")
+        wrong((app + engine).flatMap { file ->
+            file.readLines().mapIndexedNotNull { at, line -> if (split.containsMatchIn(line)) "${file.name}:${at + 1} ${line.trim().take(70)}" else null }
+        }, "a way to keep one save out of sync")
+        wrong(app.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line ->
+                Regex("PixelButton\\(\"(Skip|Forget)\"").findAll(line).map { "${file.name}:${at + 1} ${it.groupValues[1]}" }.toList()
+            }
+        }, "buttons that set one save apart")
+    }
+
+    @Test
+    fun `one action has one word on every button`() {
+        // Moving a thing up is Upload and down is Download; choosing between two saves is Keep; opening what needs a
+        // decision is Review. The words these replaced, which each meant several things, are on no button.
+        val retired = setOf("Send", "Get", "Fetch", "Pick", "Receive", "Update")
+        val button = Regex("(?:PixelButton|BigTab|PlaceToggle|Pending|Action\\.Builder)\\([^\\n]*?\"([A-Z][a-z]+)\"")
+        val core = File(root, "android/core/src/main/kotlin").walkTopDown().filter { it.name == "SaveRows.kt" }.toList()
+        wrong((app + core).flatMap { file ->
+            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { it in retired }.map { "${file.name}:${at + 1} \"$it\"" } }
+        }, "a word that means more than one thing")
+        // Restore is for an earlier save, and for nothing else: a save that is only on the server is downloaded.
+        wrong(app.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line -> button.findAll(line).filter { it.groupValues[1] == "Restore" && "BRING_BACK" in line }.map { "${file.name}:${at + 1}" }.toList() }
+        }, "Restore on a save that is downloaded")
+    }
+
+    @Test
+    fun `no screen has a sentence longer than a glance, and a decision has none`() {
+        val screens = setOf("Home.kt", "LibraryScreens.kt", "Games.kt", "LinkPages.kt", "Setup.kt", "Settings.kt", "Server.kt")
+        // What goes into the log, and what is said by a screen reader, is not read on a page.
+        val unseen = Regex("activity\\.add|Diag\\.|contentDescription|Regex\\(|http|putExtra|shell\\(|Intent\\(")
+        fun length(text: String) = text.replace(Regex("\\$\\{[^}]*\\}|\\$\\w+"), "######").replace("\\\"", "\"").length
+        wrong(app.filter { it.name in screens }.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line ->
+                if (unseen.containsMatchIn(line)) emptyList()
+                else quoted(line).filter { it.count { c -> c == ' ' } >= 4 && length(it) > 60 }.map { "${file.name}:${at + 1} \"$it\"" }
+            }
+        }, "longer than a glance")
+        val card = app.first { it.name == "Home.kt" }.readText().substringAfter("fun AttentionCard(").substringBefore("\n}")
+        wrong(card.lines().flatMap { line -> quoted(line).filter { "Text(" in line && it.count { c -> c == ' ' } > 5 } }, "a sentence on a decision")
+    }
+
+    @Test
+    fun `no label or button is slang`() {
+        // Words that have been on a label or a button and were not plain, standard words. A whole piece of text that is one of them is refused.
+        val slang = setOf("Gone", "Clash", "Wiped", "Shrunk", "Sure?", "Yep", "Nope", "Oops", "Okay", "OK", "Nuke", "Forget")
+        wrong(app.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { it in slang }.map { "${file.name}:${at + 1} \"$it\"" } }
+        }, "slang on a label or a button")
+    }
+
+    @Test
     fun `the word core is never shown`() {
         // A name the app uses for itself (ppsspp-core) is not something shown.
         val ownName = Regex("[a-z0-9-]+")
@@ -42,9 +97,9 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the app reads no emulator's own settings file`() {
+    fun `the app reads no settings file but RetroArch's`() {
         wrong(app.flatMap { file ->
-            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml)\\b").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
+            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml|xml)\\b").containsMatchIn(it) && it != "retroarch.cfg" }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
         }, "settings files named in the app")
     }
 
@@ -67,6 +122,13 @@ class AppRulesTest {
         assertTrue(note != null && "change it here too" in note, "the note is gone from the Saves page")
         assertTrue(Regex("Text\\(FOLDER_NOTE").containsMatchIn(setup), "the note is written but not shown")
         assertTrue("change it in PixelRelay too" in File(root, "README.md").readText(), "the README no longer says it")
+    }
+
+    @Test
+    fun `the home page has a line that opens the games that are only on this device`() {
+        val home = app.first { it.name == "LibraryScreens.kt" }.readText()
+        assertTrue("only on this device" in home, "the count is no longer said")
+        assertTrue(Regex("RailLine\\(\"Local only\"[\\s\\S]{0,600}open\\(\"emu\\|").containsMatchIn(home), "the count is said with nowhere to go")
     }
 
     @Test

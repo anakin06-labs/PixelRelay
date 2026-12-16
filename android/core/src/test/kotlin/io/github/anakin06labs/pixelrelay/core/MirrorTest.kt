@@ -91,7 +91,7 @@ class MirrorTest {
             override fun deleteAll(romId: Long) {}
         }
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
-        fun pass(): GameState { mirror.pull(); val state = SyncRunner(ledger, listOf(rom), server, line = "mGBA").run(mirror.dir).single().state; mirror.push(); return state }
+        fun pass(): GameState { mirror.pull(); val state = SyncRunner(ledger, listOf(rom), server).run(mirror.dir).single().state; mirror.push(); return state }
         there("mGBA/Game.srm", 3)
         assertEquals(GameState.SENT, pass())
         assertEquals(GameState.IN_SYNC, pass())
@@ -142,6 +142,28 @@ class MirrorOwedTest {
     @Test
     fun `but not over a save the emulator has written since`() {
         fetchedButNotPutBack()
+        val played = ByteArray(300) { 3 }
+        save.writeBytes(played); save.setLastModified(1_000_000_600_000L)
+        mirror().pull()
+        assertContentEquals(played, save.readBytes())
+        assertContentEquals(played, File(dir, "mGBA/Game.srm").readBytes())
+    }
+    @Test
+    fun `a save fetched into the copy on a pass that was cut short is still put in the folder`() {
+        save.apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { 1 }); setLastModified(1_000_000_000_000L) }
+        mirror().pull()
+        // A newer save arrives in the copy, and the app is stopped before anything is put back.
+        File(dir, "mGBA/Game.srm").writeBytes(ByteArray(300) { 9 })
+        mirror().pull()
+        assertContentEquals(ByteArray(300) { 9 }, save.readBytes())
+        assertContentEquals(ByteArray(300) { 9 }, File(dir, "mGBA/Game.srm").readBytes())
+    }
+
+    @Test
+    fun `and not over a save the emulator has written since that pass`() {
+        save.apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { 1 }); setLastModified(1_000_000_000_000L) }
+        mirror().pull()
+        File(dir, "mGBA/Game.srm").writeBytes(ByteArray(300) { 9 })
         val played = ByteArray(300) { 3 }
         save.writeBytes(played); save.setLastModified(1_000_000_600_000L)
         mirror().pull()

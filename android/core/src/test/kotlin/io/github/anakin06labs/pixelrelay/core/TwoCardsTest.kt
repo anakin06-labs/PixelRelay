@@ -35,6 +35,7 @@ class TwoCardsTest {
         }
 
         override fun unit(save: ChannelSave): ByteArray = current.values.first { it.first.saveId == save.saveId }.second
+        override fun delete(save: ChannelSave) { current.entries.removeIf { it.value.first.saveId == save.saveId } }
 
         override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
             val theirs = parse(current.values.first { it.first.saveId == save.saveId }.second)

@@ -43,6 +43,8 @@ data class SaveRecord(
     val declined: MutableList<String> = mutableListOf(),
     /** Every hash the server has confirmed, oldest first. A save that returns to one of these went backwards. */
     val uploadedHashes: MutableList<String> = mutableListOf(),
+    /** The same for each save without the empty space at its end, which may be there one time and not the next. */
+    val uploadedData: MutableList<String> = mutableListOf(),
     /** A version chosen for upload that the server has not confirmed yet, so a failed upload is retried. */
     var pending: String? = null,
     /** Where the save was last found below the saves folder. A game's save can move when settings change. */
@@ -53,8 +55,6 @@ data class SaveRecord(
     var conflict: Conflict? = null,
     /** When the save was first found missing from a folder that was still there. Null while it is present. */
     var goneSinceMillis: Long? = null,
-    /** The user chose to keep this game's save off this device. It is not sent or fetched until resumed. */
-    var leftOff: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
     var title: String? = null,
     /** True for a game on a shared memory card. Those records belong to the card sync, not the file sync. */
@@ -197,13 +197,13 @@ class BackupLedger(
 
     /**
      * Reads a save once it has stopped changing and stores it in history, without deciding anything.
-     * Returns null while the file is still being written.
+     * Returns null while the file is still being written, unless it is wanted [asItIs], for showing and nothing else.
      */
     @Synchronized
-    fun capture(key: String, file: File, sourcePath: String? = null, title: String? = null): Captured? {
+    fun capture(key: String, file: File, sourcePath: String? = null, title: String? = null, asItIs: Boolean = false): Captured? {
         val size = file.length()
         val modified = file.lastModified()
-        if (!quiet(key, size, modified)) {
+        if (!asItIs && !quiet(key, size, modified)) {
             // Changed a moment ago. When it is exactly the save this device and the server last agreed on, it is
             // one this app has just put in place, not one still being written: nothing is owed a wait. A file
             // caught half written cannot be that save, so anything else still waits.
@@ -219,6 +219,9 @@ class BackupLedger(
         if (title != null) record.title = title
         val hash = sha256(data)
         val isNew = record.versions.none { it.hash == hash }
+        // The same save with other empty space at its end is the version already kept, not one more.
+        val twin = if (isNew) record.versions.lastOrNull { version -> version.sizeBytes != data.size.toLong() && runCatching { Suspicion.sameSave(readVersion(key, version.hash), data) }.getOrDefault(false) } else null
+        if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
         if (isNew) storeVersion(record, key, hash, data) else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
@@ -226,10 +229,11 @@ class BackupLedger(
 
     /** Adds bytes that did not come from this device's file, such as a save fetched from the server. */
     @Synchronized
-    fun addVersion(key: String, data: ByteArray): String {
+    fun addVersion(key: String, data: ByteArray, madeAt: Long? = null): String {
         val record = state.saves.getOrPut(key) { SaveRecord() }
         val hash = sha256(data)
-        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data) else touch(record, hash)
+        // When it was made is the server's own time for a save that was downloaded: arriving is not playing.
+        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data, madeAt) else touch(record, hash)
         persist()
         return hash
     }
@@ -259,9 +263,9 @@ class BackupLedger(
     @Synchronized
     fun records(): Map<String, SaveRecord> = state.saves.toMap()
 
-    private fun storeVersion(record: SaveRecord, key: String, hash: String, data: ByteArray) {
+    private fun storeVersion(record: SaveRecord, key: String, hash: String, data: ByteArray, madeAt: Long? = null) {
         versionFile(key, hash).apply { parentFile.mkdirs() }.let { replaceFile(it, data) }
-        record.versions += SaveVersion(hash, data.size.toLong(), clock())
+        record.versions += SaveVersion(hash, data.size.toLong(), madeAt?.let { minOf(it, clock()) } ?: clock())
         // History is bounded: the oldest versions go first, but never one the server holds, one waiting
         // for a decision, or the newest few.
         val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash, record.replacedHash)
@@ -272,6 +276,15 @@ class BackupLedger(
         }
     }
 
+    private fun dataHash(data: ByteArray): String? = Suspicion.withoutEnd(data).takeIf { it.isNotEmpty() }?.let(::sha256)
+
+    /** True when the server once had this save, with or without its empty space, and has had another since. */
+    @Synchronized
+    fun wentBack(key: String, data: ByteArray): Boolean {
+        val sent = state.saves[key]?.uploadedData ?: return false
+        return dataHash(data)?.let { it in sent && it != sent.last() } == true
+    }
+
     /** Records that the server now has this version. */
     @Synchronized
     fun markUploaded(key: String, hash: String) {
@@ -280,6 +293,7 @@ class BackupLedger(
         record.uploadedHash = hash
         record.uploadedHashes.remove(hash)
         record.uploadedHashes += hash
+        runCatching { dataHash(readVersion(key, hash)) }.getOrNull()?.let { record.uploadedData.remove(it); record.uploadedData += it }
         record.pending = null
         if (record.held?.hash == hash) record.held = null
         persist()
@@ -317,25 +331,32 @@ class BackupLedger(
             if (places) record.sourcePath = null
             record.uploadedHash = null
             record.uploadedHashes.clear()
+            record.uploadedData.clear()
             record.syncedMd5 = null
             record.pending = null
             record.conflict = null
             record.held = null
             record.goneSinceMillis = null
-            record.leftOff = false
             record.replacedHash = null
             record.declined.clear()
         }
         persist()
     }
 
+    /** True when exactly these bytes are a version of this save this device has seen, or the server has confirmed. */
+    @Synchronized
+    fun knows(key: String, data: ByteArray): Boolean = state.saves[key]?.let { record -> sha256(data).let { hash -> record.versions.any { it.hash == hash } || hash in record.uploadedHashes } } == true
+
     /** Where the save recorded under [key] was last found. */
     @Synchronized
     fun sourcePath(key: String): String? = state.saves[key]?.sourcePath
 
-    /** True once any save file has been recorded, so an empty saves folder can be told from a first run. */
+    /**
+     * True once any save file of RetroArch's has been recorded, so an empty saves folder can be told from a first
+     * run. Another emulator's records ("eden:12") and a memory card's ("rom:12@armsx2") say nothing about it.
+     */
     @Synchronized
-    fun hasRecords(): Boolean = state.saves.values.any { !it.isCard && it.sourcePath != null }
+    fun hasRecords(): Boolean = state.saves.any { (key, it) -> !it.isCard && it.sourcePath != null && (if (key.startsWith("rom:")) '@' !in key else ':' !in key) }
 
     /**
      * True when the file has stopped changing. A file time in the past is believed; one ahead of the
@@ -402,9 +423,15 @@ class BackupLedger(
 
     private fun versionFile(key: String, hash: String) = File(historyFolder(key), hash)
 
+    /** What the ledger's file was last written as. Most looks at a save change nothing, and then nothing is written. */
+    private var written: ByteArray? = null
+
     private fun persist() {
+        val now = json.encodeToString(LedgerState.serializer(), state).toByteArray()
+        if (written?.contentEquals(now) == true && stateFile.isFile) return
         directory.mkdirs()
-        replaceFile(stateFile, json.encodeToString(LedgerState.serializer(), state).toByteArray())
+        replaceFile(stateFile, now)
+        written = now
     }
 
     companion object {

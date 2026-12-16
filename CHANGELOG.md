@@ -9,15 +9,59 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- A save is a game and the folder it sits in. Each folder of RetroArch saves
-  has its own history on the server, and a save is sent from and put back
-  into the same folder on every device, which is made if it is not there
-  yet. The same game in two folders is two saves; nothing is guessed about
-  which folder RetroArch will use, and no save waits for its game to be
-  opened first. A game's page lists each save by its folder and when it was
-  last played, the newest five first.
-- Saves made by earlier builds are filed under their folders once, and the
-  first-sync plan is shown again before anything moves.
+- RetroArch: a game has one save, whichever core plays it, and it is put in
+  the folder that device opens it from. Two devices that play a game with
+  different cores, or sort saves differently, now share its save. Before, the
+  save came down into a folder the other device never looked in.
+- RetroArch's saves and save states folders are followed by its own settings.
+  Adding RetroArch opens at the right folder. When it changes, PixelRelay
+  moves to it and the home page says from where, to where and why. When it
+  cannot be reached, RetroArch waits; no other folder is used instead.
+- An emulator that was opened without a new save no longer says "All good
+  here". Its page shows when it was opened and when the last save was, beside
+  the folder, so a folder changed inside the emulator does not go unnoticed.
+- Fixed: changing RetroArch to an empty saves folder stopped its sync when
+  another emulator was synced too.
+- Fixed: after changing the save states folder to an empty one, the states
+  were taken for deleted and never came down again.
+- Fixed: an old save that differed from a kept version only in the empty
+  space at its end could replace a newer one without being asked about.
+- Fixed: ordinary play was held for a decision in games that encrypt or
+  compress their saves, or write them as text. That is most Switch games and
+  many PSP games.
+- Fixed: a save written with or without the empty space at its end, as some
+  cores do from one moment to the next, was taken for a changed, smaller or
+  wiped save.
+- Fixed: a save state took minutes to reach another device. It now goes when
+  the game is left, as a save does.
+- Fixed: a save or state that had only been downloaded was shown as played
+  just now.
+- Fixed: the folder browser counted folders that hold no saves, and missed
+  3DS saves. The number on a folder now leads down to the saves in it.
+- A line on the home page opens the games that are only on this device.
+- Controller support on every page: coming back to a page, by controller or
+  touch, finds it as it was left, and opening a folder stands on its first
+  line.
+- Every screen says less. One action has one word everywhere (Upload,
+  Download, Restore, Keep), and a decision shows the choices and no
+  explanation. The PC installer's text is shorter too.
+- Fixed: removing a game from the device made its save look deleted, for
+  emulators that file saves by a game's code (PSP, 3DS, GameCube, Wii,
+  Switch, Dreamcast, N64). The save now keeps its name and goes on syncing.
+- Fixed: a page forgot how far it was scrolled, and what was searched for,
+  when a page opened from it was closed.
+- Fixed: the number of games on the home page changed a moment after the app
+  was opened.
+- The notification says that games are being transferred, not only how far.
+- A save that moves is shown by a small pop-up once the game is closed: an
+  arrow up or down beside the game's name, which turns into a check mark.
+  When the connection is lost it turns into a pause mark. Several saves are
+  one pop-up with their number, and a save that moved during play is shown
+  when the game is left.
+- The notification names the last save that moved, and when, and shows how
+  far along games being sent or fetched are.
+- Without "On top", Android's own message says each of these at the same
+  moment.
 - Setup asks for your games first and your emulators second. The last two
   steps are now Games, then Saves.
 - There is nothing to tick, save folders are no longer looked for, and the app
@@ -177,6 +221,56 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Away from the server, the app says so within seconds. It used to say
+  "Syncing" for a minute or more.
+- On opening, the games are shown at once from what was known last time.
+- A save made of several files that is stopped halfway while being put in
+  place is finished first, and is never sent back as if it were new.
+- A plan for the first sync is made again when an emulator is added after it.
+- After a decision about a save fails, the buttons come back and it is said.
+- The home page names the right problem when a saves folder cannot be read.
+- Wording: "1 save", "Got it" when a save only arrived, "earlier saves".
+- The "More" mark no longer sits on top of a row's button.
+- A failure with save states, or a full storage, no longer stops the app.
+- A save made of several files is compared file by file. One file growing a
+  little is no longer held as "most of the save changed".
+- Nothing is called synced before the first sync has started.
+- The home page counts games, as every list does, and says how many are
+  still waiting.
+- Setup can be finished without adding an emulator. One can be added later.
+- A save state is read only when its file has changed, not on every pass.
+- A file name sent by the server that could point outside its folder is
+  never used.
+- Putting an earlier save back says so when it fails.
+- The folder browser shows the way walked as steps, outlines the folder you
+  are in, and sets the folders inside it a step to the right.
+- A pass on an app-storage folder that was cut short is finished on the next
+  look, so a save that had arrived is not asked about.
+- A saves folder spelt with other capitals than on the server is the same
+  folder, not a second one.
+- A memory card that already holds the server's newer save is no longer
+  called a clash.
+- One save that cannot be packed no longer stops that emulator's other saves.
+- Going back to a page keeps its search and its place in the list.
+- Start and View open Disko's tray at the thing they are about.
+- The game page opens on the save of the emulator it was opened from, and
+  says why a game of several files has no Get or Add.
+- A paused emulator shows a pause mark on the home page.
+- Every arriving save in the first-sync plan can be skipped, not only the
+  first eight.
+- Adding a games folder from a place that cannot be read as files says so.
+- The browser says when app storage cannot be opened right now.
+- With a controller: text below the last button can be reached, focus stays
+  inside Disko's tray, and Done no longer takes focus after each Pick.
+- Picture-only buttons are named for screen readers.
+- The setup hint for a page that will not load is shorter, with what to do
+  in colour.
+- The first-sync plan lists every game. Each count (to send, to fetch,
+  match, differ) is a tab that shows its games, however many there are.
+- After unlocking you are back on the Saves page, and the emulators it
+  opened are first, outlined, with Disko holding the open padlock.
+- The unlock steps open Android's settings at the line to press (Build
+  number, Wireless debugging), lit up.
 - A copy of a memory card in the emulator's backups folder is no longer taken
   for the card in a slot.
 - Going between the home page and an emulator's page stuttered. The list of
@@ -185,6 +279,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Removed
 
+- Disko standing at the screen's edge for as long as a save waits. He is
+  there for a few seconds when a save needs a decision, and again when a
+  game is closed or the device is woken, until it is settled. The yellow
+  pop-up that said the same thing is gone, and he no longer carries games.
+- Skip in the first-sync plan, the Off switch on a game's page, and Forget
+  for a save that is gone. A folder you add is synced, all of it; there is
+  no choice per game. A save you deleted on a device is brought back or
+  deleted everywhere, memory-card saves included.
+- The "Soon:" line at the end of the Saves page.
+- The games folder is no longer looked up in a front end's settings. It is
+  found by what it holds, or picked.
 - "States: Soon" on emulators whose save states do not sync.
 - The yellow outline on emulators that want something, and the mark on the
   settings button for permissions that are only nice to have.

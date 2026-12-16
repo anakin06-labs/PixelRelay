@@ -112,21 +112,8 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Storage roots: shared storage, then each SD card. */
     private fun roots(): List<File> = Storage.roots()
 
-    /** The games folder found by looking: one a front end names, or the folder with the most system folders in it. */
-    fun detectFolder(): File? {
-        val home = Environment.getExternalStorageDirectory()
-        val hints = roots().flatMap { root -> listOf(File(root, "ES-DE/settings/es_settings.xml"), File(root, ".emulationstation/es_settings.xml")) }
-            .filter { it.isFile }.mapNotNull { runCatching { RomFolders.fromEsDe(it.readText(), home.path) }.getOrNull() }
-        return RomFolders.detect(roots(), hints)
-    }
-
     /** The games folder on each storage that has one, the fullest first. */
-    fun detectFolders(): List<File> {
-        val home = Environment.getExternalStorageDirectory()
-        val hints = roots().flatMap { root -> listOf(File(root, "ES-DE/settings/es_settings.xml"), File(root, ".emulationstation/es_settings.xml")) }
-            .filter { it.isFile }.mapNotNull { runCatching { RomFolders.fromEsDe(it.readText(), home.path) }.getOrNull() }
-        return RomFolders.detectAll(roots(), hints)
-    }
+    fun detectFolders(): List<File> = RomFolders.detectAll(roots())
 
     fun useFolder(path: String?) {
         store.romsFolder = path
@@ -158,17 +145,24 @@ class Library(private val context: Context, private val engine: Engine) {
             }
             state.value = state.value.copy(loading = true, romsFolder = store.romsFolder)
             val local = romsRoots.flatMap { runCatching { RomFolders.scanAny(it) }.getOrDefault(emptyList()) }.distinctBy { it.path }
-            val remote = if (store.paired) runCatching { engine.roms().first }.getOrDefault(emptyList()) else emptyList()
             // A link made on an earlier look is read back; only files never seen before are matched by name or contents.
             links.useServer(store.serverUrl)
-            val games = LibraryBuilder.build(local, remote, kept = { links.rom(it.path, it.sizeBytes)?.romId }, md5Of = ::md5Of)
-                // A link kept from an earlier look still says how it was first made: by name, by contents or by hand.
-                .map { game -> if (game.how == "kept") game.copy(how = game.local?.let { links.rom(it.path, it.sizeBytes)?.how } ?: Linked.NAME) else game }
-            for (game in games) {
-                val file = game.local ?: continue
-                val rom = game.rom
-                if (rom != null && game.how != null && game.how != "kept") links.linkRom(file.path, file.sizeBytes, rom.id, game.how!!)
+            fun made(remote: List<io.github.anakin06labs.pixelrelay.core.RemoteRom>): List<LibraryGame> {
+                val games = LibraryBuilder.build(local, remote, kept = { links.rom(it.path, it.sizeBytes)?.romId }, md5Of = ::md5Of)
+                    // A link kept from an earlier look still says how it was first made: by name, by contents or by hand.
+                    .map { game -> if (game.how == "kept") game.copy(how = game.local?.let { links.rom(it.path, it.sizeBytes)?.how } ?: Linked.NAME) else game }
+                for (game in games) {
+                    val file = game.local ?: continue
+                    val rom = game.rom
+                    if (rom != null && game.how != null && game.how != "kept") links.linkRom(file.path, file.sizeBytes, rom.id, game.how!!)
+                }
+                return games
             }
+            // On opening, the games are shown from what was known last time, at once; the server is asked after.
+            // Without this the home page stood empty until the server answered, or was found to be away.
+            if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { state.value = state.value.copy(games = made(known)) } }
+            val remote = if (store.paired) runCatching { engine.roms().first }.getOrDefault(emptyList()) else emptyList()
+            val games = made(remote)
             // Links are dropped only while the server can be asked what it has; an offline look forgets nothing.
             if (remote.isNotEmpty()) links.prune(local.map { it.path }.toSet(), remote.map { it.id }.toSet())
             runCatching { links.persist() }
@@ -273,7 +267,7 @@ class Library(private val context: Context, private val engine: Engine) {
             error is java.net.ConnectException || error is java.net.UnknownHostException || error is java.net.NoRouteToHostException -> "Your server could not be reached"
             error is RommException && (error.code == 401 || error.code == 403) -> "Your server did not allow it"
             error is RommException && error.code == 507 || "space" in said.lowercase() -> "there is no space left"
-            error is RommException -> "Your server said no (${error.code})"
+            error is RommException -> "Your server refused it (${error.code})"
             else -> said.ifEmpty { error.javaClass.simpleName }
         }
     }
@@ -293,7 +287,9 @@ class Library(private val context: Context, private val engine: Engine) {
         val sendable = games.filter { it.here && !it.onServer && it.local!!.singleFile }
         if (sendable.isEmpty() || !queue(sendable, upload = true)) return
         mover.execute {
-            val client = engine.client()
+            // Disconnected while this waited its turn: there is no server to move anything to or from.
+            val client = runCatching { engine.client() }.getOrNull()
+                ?: run { state.value = state.value.copy(transfers = emptyList(), message = "Connect a server first."); return@execute }
             val touched = mutableSetOf<Long>()
             // What was sent, by the system it went to: the wait afterwards is for these to show up there.
             val arrived = mutableListOf<Pair<RemotePlatform, String>>()
@@ -322,7 +318,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         continue
                     }
                     update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else "Failed", why = if (stop) null else reason(error), checking = false) }
-                    engine.activity.add("Could not send ${game.title}: ${error.message ?: error.javaClass.simpleName}")
+                    engine.activity.add("Could not upload ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                     if (refused) {
                         // The server said no: the rest would fail the same way.
                         store.scopes = store.scopes - RommClient.LIBRARY_SCOPES.toSet()
@@ -332,7 +328,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 }
             }
             if (sent > 0) {
-                engine.activity.add(if (sent == 1) "Sent 1 game to your server." else "Sent $sent games to your server.")
+                engine.activity.add(if (sent == 1) "1 game uploaded." else "$sent games uploaded.")
                 // The server lists a new file only after it has looked at the folder again. What is waited for
                 // is the game appearing in its list, which takes seconds. The whole job is not waited for: it
                 // goes on to look every game up online, and can run for minutes after the list is right.
@@ -367,7 +363,9 @@ class Library(private val context: Context, private val engine: Engine) {
         val wanted = games.filter { !it.here && it.onServer && it.rom!!.singleFile && it.rom!!.fileName.isNotEmpty() }
         if (wanted.isEmpty() || !queue(wanted, upload = false)) return
         mover.execute {
-            val client = engine.client()
+            // Disconnected while this waited its turn: there is no server to move anything to or from.
+            val client = runCatching { engine.client() }.getOrNull()
+                ?: run { state.value = state.value.copy(transfers = emptyList(), message = "Connect a server first."); return@execute }
             var got = 0
             for (game in wanted) {
                 if (stop) break
@@ -378,6 +376,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 val target = File(folder, rom.fileName)
                 val part = File(folder, rom.fileName + ".part")
                 try {
+                    check(io.github.anakin06labs.pixelrelay.core.safeFileName(rom.fileName)) { "the game's file name on the server cannot be used here" }
                     folder.mkdirs()
                     check(root.usableSpace > rom.sizeBytes + 64L * 1024 * 1024) { "not enough space" }
                     part.outputStream().use { out -> client.downloadRom(rom, out) { done -> if (stop) throw RommException(0, "stopped"); update(game.key) { it.copy(doneBytes = done) } } }
@@ -389,10 +388,10 @@ class Library(private val context: Context, private val engine: Engine) {
                 } catch (error: Exception) {
                     part.delete()
                     update(game.key) { it.copy(error = if (stop) "Stopped" else if ("space" in (error.message ?: "")) "No space" else "Failed", why = if (stop) null else reason(error)) }
-                    engine.activity.add("Could not fetch ${game.title}: ${error.message ?: error.javaClass.simpleName}")
+                    engine.activity.add("Could not download ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                 }
             }
-            if (got > 0) engine.activity.add(if (got == 1) "Fetched 1 game from your server." else "Fetched $got games from your server.")
+            if (got > 0) engine.activity.add(if (got == 1) "1 game downloaded." else "$got games downloaded.")
             // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
             if (got > 0) { runCatching { refreshNow() }; engine.sync() }
             finish()

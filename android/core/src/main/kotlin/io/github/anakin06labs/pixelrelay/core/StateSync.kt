@@ -59,9 +59,11 @@ interface StateServer {
     fun download(state: RemoteState): ByteArray
 }
 
+@Serializable
 enum class StateOutcome { IN_SYNC, SENT, RECEIVED, WAITING, LOCAL_ONLY, FAILED }
 
 /** How one slot of one game stands after a pass. */
+@Serializable
 data class StateStatus(
     val romId: Long?, val title: String, val platform: String?, val slot: String,
     /** Path below the states folder, when the state is on this device. */
@@ -71,7 +73,11 @@ data class StateStatus(
 )
 
 @Serializable
-private data class StateRecord(var localMd5: String? = null, var serverMd5: String? = null, var gone: Boolean = false)
+private data class StateRecord(
+    var localMd5: String? = null, var serverMd5: String? = null, var gone: Boolean = false,
+    /** The size and time of the file [localMd5] was worked out from: a file still like that is not read again. */
+    var size: Long = -1, var modified: Long = 0,
+)
 
 @Serializable
 private data class StateBook(val states: MutableMap<String, StateRecord> = mutableMapOf())
@@ -83,7 +89,15 @@ class StateLedger(private val file: File) {
 
     internal fun record(key: String): Pair<String?, String?>? = book.states[key]?.let { it.localMd5 to it.serverMd5 }
     internal fun gone(key: String): Boolean = book.states[key]?.gone == true
-    internal fun settle(key: String, md5: String) { book.states[key] = StateRecord(md5, md5); save() }
+    internal fun settle(key: String, md5: String, file: File) { book.states[key] = StateRecord(md5, md5, size = file.length(), modified = file.lastModified()); save() }
+    /** The file's contents as worked out before, when the file has not been touched since. */
+    internal fun known(key: String, file: File): String? = book.states[key]?.takeIf { it.size == file.length() && it.modified == file.lastModified() }?.localMd5
+    /** Notes what the file looks like now that [md5] has been worked out from it. */
+    internal fun seen(key: String, md5: String, file: File) {
+        val record = book.states[key]?.takeIf { it.localMd5 == md5 } ?: return
+        if (record.size == file.length() && record.modified == file.lastModified()) return
+        record.size = file.length(); record.modified = file.lastModified(); save()
+    }
     internal fun markGone(key: String) { book.states[key]?.let { it.gone = true; save() } }
     fun forgetServer() { book.states.clear(); save() }
 
@@ -116,6 +130,7 @@ class StateSyncRunner(
     private val maxBytes: Long = 128L * 1024 * 1024,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    private val read: (File) -> ByteArray = { it.readBytes() },
 ) {
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
@@ -167,18 +182,19 @@ class StateSyncRunner(
             val sent = theirs.folder
             val folder: String? = sent?.let { name -> root.listFiles().orEmpty().firstOrNull { it.isDirectory && it.name.equals(name, ignoreCase = true) }?.name ?: name }
             val name = StateScanner.fileName(rom.nameNoExtension, slot)
+            if (!safeFileName(name)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the game's name on the server cannot be used as a file name here."); continue }
             val target = if (folder == null) File(root, name) else File(File(root, folder), name)
             val relative = target.relativeTo(root).invariantSeparatorsPath
             statuses += try {
                 if (target.exists()) continue
-                if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to fetch.")
+                if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.")
                 else if (!mayWrite()) status(StateOutcome.WAITING, "Close the emulator and it will arrive.")
                 else {
                     val data = fetch(theirs)
-                    SyncRunner.writeSafely(target, data)
-                    ledger.settle(key, RommClient.md5(data))
-                    log("${rom.nameNoExtension}: state $slot fetched from the server")
-                    status(StateOutcome.RECEIVED, "Fetched from the server.", relative)
+                    putInPlace(target, data, theirs)
+                    ledger.settle(key, RommClient.md5(data), target)
+                    log("${rom.nameNoExtension}: state $slot downloaded")
+                    status(StateOutcome.RECEIVED, "Downloaded.", relative)
                 }
             } catch (error: Exception) {
                 log("${rom.nameNoExtension} state $slot: ${error.message ?: error.javaClass.simpleName}")
@@ -190,30 +206,31 @@ class StateSyncRunner(
 
     private fun one(rom: RemoteRom, state: LocalState, key: String, theirs: RemoteState?, status: (StateOutcome, String, Boolean) -> StateStatus): StateStatus {
         val file = state.file
-        if (file.length() > maxBytes) return status(StateOutcome.WAITING, "Too large to send.", theirs != null)
+        if (file.length() > maxBytes) return status(StateOutcome.WAITING, "Too large to upload.", theirs != null)
         if (clock() - file.lastModified() in 0 until quietMillis) return status(StateOutcome.WAITING, "Still being written.", theirs != null)
-        val data = file.readBytes()
-        val mine = RommClient.md5(data)
         val base = ledger.record(key)
+        // A large file, and most passes find it as it was: it is read only when it has been touched, or has to be sent.
+        val data by lazy { read(file) }
+        val mine = ledger.known(key, file) ?: RommClient.md5(data).also { ledger.seen(key, it, file) }
         fun send(): StateStatus {
             val stored = server.upload(rom, file.name, data, state.folder)
-            ledger.settle(key, mine)
-            log("${rom.nameNoExtension}: state ${state.slot} sent to the server")
-            return status(StateOutcome.SENT, "Sent to the server.", stored.id > 0)
+            ledger.settle(key, mine, file)
+            log("${rom.nameNoExtension}: state ${state.slot} uploaded")
+            return status(StateOutcome.SENT, "Uploaded.", stored.id > 0)
         }
         fun take(their: RemoteState): StateStatus {
             if (!mayWrite()) return status(StateOutcome.WAITING, "A newer state is on the server. Close the emulator and it will arrive.", true)
             val fetched = fetch(their)
             // The one being replaced is kept, once.
             runCatching { SyncRunner.writeSafely(File(keepDir, key.replace(':', '-').replace('|', '-') + ".previous"), data) }
-            SyncRunner.writeSafely(file, fetched)
-            ledger.settle(key, RommClient.md5(fetched))
-            log("${rom.nameNoExtension}: state ${state.slot} updated from the server")
-            return status(StateOutcome.RECEIVED, "Updated from the server.", true)
+            putInPlace(file, fetched, their)
+            ledger.settle(key, RommClient.md5(fetched), file)
+            log("${rom.nameNoExtension}: state ${state.slot} downloaded")
+            return status(StateOutcome.RECEIVED, "Downloaded.", true)
         }
         if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.IN_SYNC, "Removed from the server; kept here.", false) else send()
         val theirMd5 = theirs.md5
-        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
+        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, file); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
         val localSame = base?.first == mine
         val serverSame = base?.second != null && base.second == theirMd5
         return when {
@@ -223,6 +240,12 @@ class StateSyncRunner(
             file.lastModified() >= theirs.updatedAtMillis -> send()
             else -> take(theirs)
         }
+    }
+
+    /** A state is as old as the server says, not as new as its arrival here. */
+    private fun putInPlace(file: File, data: ByteArray, from: RemoteState) {
+        SyncRunner.writeSafely(file, data)
+        if (from.updatedAtMillis > 0) file.setLastModified(minOf(from.updatedAtMillis, clock()))
     }
 
     private fun fetch(state: RemoteState): ByteArray {

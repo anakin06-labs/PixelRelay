@@ -20,6 +20,12 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
     /** What was to be put back and has not been yet: each path, and the folder's time for it when it was read. */
     private val owed = File(dir.parentFile, dir.name + ".owed")
 
+    /**
+     * How the copy stood after the last [pull], kept until the [push] that follows it is done. Found at
+     * the next pull, it means the look in between was cut short: what it changed in the copy is still owed.
+     */
+    private val standing = File(dir.parentFile, dir.name + ".stood")
+
     private fun now(): Map<String, Pair<Long, Long>> = if (!dir.isDirectory) emptyMap()
     else dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".pixelrelay-new") }
         .associate { it.relativeTo(dir).invariantSeparatorsPath to (it.length() to it.lastModified()) }
@@ -30,6 +36,7 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
      */
     fun pull() {
         dir.mkdirs()
+        recover()
         settle()
         val there = far.files().filterKeys(wanted)
         thereAt = there
@@ -41,6 +48,18 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
             copy.setLastModified(changed)
         }
         stood = now()
+        runCatching { standing.writeText(stood.entries.joinToString("\n") { (path, stamp) -> "$path\t${stamp.first}\t${stamp.second}\t${thereAt[path] ?: 0}" }) }
+    }
+
+    /** A look that was cut short before [push]: whatever it wrote in the copy is noted as owed, to be settled like any other. */
+    private fun recover() {
+        if (!standing.isFile || owed.isFile) return
+        val was = runCatching { standing.readLines() }.getOrDefault(emptyList()).mapNotNull { line ->
+            line.split('\t').takeIf { it.size == 4 }?.let { it[0] to Triple(it[1].toLongOrNull(), it[2].toLongOrNull(), it[3].toLongOrNull() ?: 0) }
+        }.toMap()
+        val written = now().filter { (path, stamp) -> was[path]?.let { it.first to it.second } != stamp }.keys
+        if (written.isNotEmpty()) owed.writeText(written.joinToString("\n") { it + "\t" + (was[it]?.third ?: 0) })
+        standing.delete()
     }
 
     /**
@@ -57,6 +76,7 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
         // The copy takes the time the folder now gives each file, so the next look does not read it again.
         if (written.isNotEmpty()) far.files().let { there -> for (path in written) there[path]?.let { File(dir, path).setLastModified(it) } }
         stood = now()
+        standing.delete()
         return written
     }
 

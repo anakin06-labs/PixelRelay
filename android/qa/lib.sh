@@ -16,12 +16,19 @@ QA_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && (pwd -W 2>/dev/null || pw
 [ -f "${QA_CONFIG:-$QA_ROOT/private/qa/config.sh}" ] && . "${QA_CONFIG:-$QA_ROOT/private/qa/config.sh}"
 QA_ADB=${QA_ADB:-adb}
 QA_OUT=${QA_OUT:-$QA_ROOT/private/qa/out}
-QA_PKG=io.github.anakin06labs.pixelrelay
+QA_PKG=${QA_PKG:-io.github.anakin06labs.pixelrelay}
+# The app's own screen, whichever copy of the app it is in: QA_PKG=...pixelrelay.fresh is the second, empty copy.
+QA_ACT=io.github.anakin06labs.pixelrelay.app.MainActivity
 mkdir -p "$QA_OUT"
 
 # The device: looked up by its model each time, never written down.
 q_serial() { if [ -n "$QA_MODEL" ]; then "$QA_ADB" devices -l </dev/null | grep "model:$QA_MODEL" | awk '{print $1}' | head -1; else "$QA_ADB" devices </dev/null | awk 'NR>1 && $2=="device"{print $1}' | head -1; fi; }
-q_adb() { timeout "${QA_TIMEOUT:-60}" "$QA_ADB" -s "$(q_serial)" "$@" </dev/null; }
+# With no serial, adb would pick whatever device is there: a device not found is refused, never swapped for another.
+q_adb() {
+    local serial; serial=$(q_serial)
+    if [ -z "$serial" ]; then echo "The test device is not connected. Nothing was sent." >&2; return 1; fi
+    timeout "${QA_TIMEOUT:-60}" "$QA_ADB" -s "$serial" "$@" </dev/null
+}
 q_sh() { q_adb shell "$@"; }
 # The app's own files, read as the app.
 q_own() { q_sh "run-as $QA_PKG $*"; }
@@ -30,12 +37,18 @@ q_wake() { q_sh "svc power stayon usb; input keyevent KEYCODE_WAKEUP; wm dismiss
 q_rest() { q_sh "input keyevent KEYCODE_HOME; svc power stayon false" >/dev/null 2>&1; }
 
 # Opens the app at one of its pages by route ("home", "emulators", "settings", "link|<id>", "browse|<id>", "emu|<id>").
-q_open() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_PKG.app.MainActivity --es screen '$1'" >/dev/null 2>&1; sleep "${2:-6}"; }
+q_open() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_ACT --es screen '$1'" >/dev/null 2>&1; sleep "${2:-6}"; }
 # The same, as a device that was never unlocked shows it. Nothing about the real unlock is touched; it ends when the app restarts.
-q_open_locked() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_PKG.app.MainActivity --es screen '$1' --ez locked true" >/dev/null 2>&1; sleep "${2:-6}"; }
+q_open_locked() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_ACT --es screen '$1' --ez locked true" >/dev/null 2>&1; sleep "${2:-6}"; }
 # Brings the app forward without restarting it.
-q_front() { q_wake; q_sh "am start -n $QA_PKG/$QA_PKG.app.MainActivity" >/dev/null 2>&1; sleep "${1:-3}"; }
+q_front() { q_wake; q_sh "am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1; sleep "${1:-3}"; }
 q_shot() { q_adb exec-out screencap -p > "$QA_OUT/$1.png"; }
+# What the screen shows below the status bar, as a fingerprint: the same twice means the same picture.
+q_look() { q_adb exec-out screencap | python -I -c "
+import sys,hashlib,struct
+d=sys.stdin.buffer.read(); w,h=struct.unpack('<II',d[:8]); p=d[len(d)-w*h*4:]
+print(hashlib.md5(p[w*4*(h//12):w*4*(h-h//12)]).hexdigest())"; }
+q_key() { local k; for k in "$@"; do q_sh "input keyevent KEYCODE_$k"; sleep 1; done; }
 q_tap() { q_sh "input tap $1 $2"; sleep "${3:-2}"; }
 q_back() { q_sh "input keyevent KEYCODE_BACK"; sleep "${1:-2}"; }
 q_swipe_up() { q_sh "input swipe 640 760 640 300 300"; sleep 1; }
@@ -44,7 +57,7 @@ q_swipe_up() { q_sh "input swipe 640 760 640 300 300"; sleep 1; }
 q_stamp() { q_own "stat -c %Y files/status.json" 2>/dev/null | tr -d '\r'; }
 # Starts the app, which starts a pass, and waits until a pass newer than now has been written down.
 q_pass() {
-    local before; before=$(q_stamp); q_wake; q_sh "am force-stop $QA_PKG; am start -n $QA_PKG/$QA_PKG.app.MainActivity" >/dev/null 2>&1
+    local before; before=$(q_stamp); q_wake; q_sh "am force-stop $QA_PKG; am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
     local waited=0; while [ $waited -lt "${1:-120}" ]; do sleep 4; waited=$((waited+4)); [ "$(q_stamp)" != "$before" ] && break; done
     # A pass that moved saves writes more than once: wait for it to go quiet.
     local last=; while [ "$last" != "$(q_stamp)" ]; do last=$(q_stamp); sleep 6; done
@@ -87,6 +100,12 @@ b_sync() { b_run "sync|$QA_WORK/saves${1:+|$1|$2}"; }
 # One pass over one PS2 emulator's memory card file on this computer: b_card <emulator id> [sendMine <key>].
 b_card() { b_run "card|$QA_WORK/card-$1.ps2|card-ledger-$1|$1${2:+|$2|$3}"; }
 b_md5() { md5sum "$QA_WORK/saves/$1" | cut -c1-32; }
+# The sum of a save without the empty space at its end, which is not part of it (R30): one core writes it, another not.
+l_data() { python -I -c "
+import sys,hashlib
+d=open(sys.argv[1],'rb').read(); print(len(d.rstrip(b'\xff')), hashlib.md5(d.rstrip(b'\xff')).hexdigest())" "$1"; }
+b_data() { l_data "$QA_WORK/saves/$1"; }
+q_data() { local tmp="$QA_OUT/.data.tmp"; q_adb exec-out "cat '$1'" > "$tmp"; l_data "$tmp"; }
 
 # The report: one line for each thing checked.
 QA_FAILS=0

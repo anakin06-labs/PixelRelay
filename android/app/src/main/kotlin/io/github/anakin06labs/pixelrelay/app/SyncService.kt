@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit
  * - shortly after a save file stops changing;
  * - when the screen turns on, so a save from another device is in place before a game is opened;
  * - when a network appears;
+ * - when another device says it sent a save, or the server's list is seen to have changed;
  * - on a slow timer, as a fallback.
  */
 class SyncService : Service() {
@@ -48,10 +49,15 @@ class SyncService : Service() {
     private var observedRoot: String? = null
     private var nudges: Nudge.Listener? = null
 
-    private val syncNow = Runnable { engine.sync(); watchFolder() }
+    private val syncNow = Runnable { dueAt = 0L; engine.sync(); watchFolder() }
 
     private val wake = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = request(0)
+        override fun onReceive(context: Context, intent: Intent) {
+            request(0)
+            // Behind a lock screen nothing would be seen: Android says so again when it is opened.
+            if (!getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked)
+                scope.launch { runCatching { Feedback.remind(this@SyncService, overGame = Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) } }
+        }
     }
 
     private val network = object : ConnectivityManager.NetworkCallback() {
@@ -78,30 +84,44 @@ class SyncService : Service() {
         scope.launch {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
-                // For the user who is not in the app: the mascot peeks in from the edge while a save wants a decision.
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
                 if (snapshot.settling && !snapshot.running) request(QUIET_MILLIS)
-                Feedback.peek(this@SyncService, snapshot.needUser.size, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
+                Feedback.waiting(this@SyncService, snapshot.needUser.map { shortTitle(it.title) })
             }
         }
-        // Games being sent or fetched take minutes, and the user will have gone elsewhere: the mascot comes to the edge with its bar.
+        // Games being sent or fetched take minutes, and the user will have gone elsewhere: how far along is in the
+        // notification, as it is for any download. Once a second is as often as Android will take it.
         scope.launch {
-            engine.library.flow.collectLatest { library ->
-                val now = library.active.firstOrNull()
-                val fraction = if (now != null && !now.checking) (library.transfers.count { it.done } + now.percent / 100f) / library.transfers.size.coerceAtLeast(1) else null
-                Feedback.work(this@SyncService, now != null, fraction, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
+            var shown = false
+            engine.library.flow.collect { library ->
+                val now = library.active.isNotEmpty()
+                if (now || shown) {
+                    getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, engine.snapshot.value))
+                    kotlinx.coroutines.delay(1_000)
+                }
+                shown = now
             }
         }
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
         }, FALLBACK_MILLIS)
-        // While something waits for the user, look every half minute at whether a game has come on screen: the mascot steps aside for it.
+        // Something that could not be said while a game was on the screen is said once it has left.
         handler.postDelayed(object : Runnable {
             override fun run() {
-                if (Feedback.waitingNow > 0) Feedback.peekAgain(this@SyncService, overGame = Foreground.isOpen(this@SyncService, Engine.RETROARCH_PACKAGES + Engine.CARD_PACKAGES + SaveSources.all.flatMap { it.packages }))
+                runCatching { Feedback.sayOwed(this@SyncService, overGame = Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) }
                 handler.postDelayed(this, 30_000)
             }
         }, 30_000)
+        // Another device says so when it has sent a save, but not across networks, and the message can be lost. So
+        // the server's list is looked at too, while someone may be about to play: with the screen on, and not in a
+        // game, where a newer save would have to wait in any case.
+        scope.launch(Dispatchers.IO) {
+            val power = getSystemService(android.os.PowerManager::class.java)
+            while (true) {
+                kotlinx.coroutines.delay(LIST_MILLIS)
+                if (power.isInteractive && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES) && engine.serverMoved()) request(0)
+            }
+        }
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
         // for every emulator, instead of a minute after the file was last written. Without it, the minute stands.
@@ -115,13 +135,18 @@ class SyncService : Service() {
                 looked = now
                 if (front != null) {
                     val game = front in Engine.EMULATOR_PACKAGES
-                    if (inGame && !game) { engine.closedAt = now; request(CLOSED_MILLIS) }
+                    if (inGame && !game) {
+                        engine.closedAt = now; request(CLOSED_MILLIS)
+                        // After the look that follows, so a save that has just gone is said first.
+                        handler.postDelayed({ Feedback.remind(this@SyncService, overGame = inGame) }, CLOSED_MILLIS + 6_000)
+                    }
                     inGame = game
                 }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
-                val free = held.isNotEmpty() && held.any { !engine.stillHeld(it) }
+                val free = held.isNotEmpty() && runCatching { held.any { !engine.stillHeld(it) } }.getOrDefault(false)
+                if (free != wasFree) Diag.detail("waiting saves: " + if (free) "their emulator was left" else "their emulator is on screen")
                 if (free && !wasFree) request(500)
                 wasFree = free
                 handler.postDelayed(this, 4_000)
@@ -155,20 +180,27 @@ class SyncService : Service() {
 
     /** Asks for a pass after [delayMillis]. Requests that pile up collapse into one. */
     private fun request(delayMillis: Long) {
+        // The soonest one asked for stands: a slower request never pushes back a quicker one already waiting.
+        val due = android.os.SystemClock.uptimeMillis() + delayMillis
+        if (dueAt != 0L && dueAt <= due && handler.hasCallbacks(syncNow)) { Diag.detail("look asked for in ${delayMillis}ms: a sooner one is already waiting"); return }
+        Diag.detail("look asked for in ${delayMillis}ms")
+        dueAt = due
         handler.removeCallbacks(syncNow)
         handler.postDelayed(syncNow, delayMillis)
     }
+    @Volatile private var dueAt = 0L
 
     /** Watches the saves folder and every folder in it, so a pass follows soon after a game saves. */
     private fun watchFolder() {
         // RetroArch's saves folder, and the saves folder of every other emulator whose saves are in reach
         // as plain files. A folder Android hides cannot be watched; those are caught by the regular look.
         // Any emulator's saves folder that is an ordinary one, wherever it was found or moved to.
-        val others = (SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path } + engine.cardEmulators().mapNotNull { engine.given(it.emulator.id) })
+        val others = (SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path } + engine.cardEmulators().mapNotNull { engine.given(it.emulator.id) } + listOfNotNull(engine.store.text("src:states")?.takeIf { engine.chosen(Engine.RETROARCH) && engine.statesOn }))
             .distinct().filter { !engine.locked(it) }.map { java.io.File(it) }
             .filter { it.isDirectory }.flatMap { it.walkTopDown().maxDepth(9).filter { folder -> folder.isDirectory }.take(600).toList() }
         val folders = engine.given(Engine.RETROARCH)?.takeIf { engine.chosen(Engine.RETROARCH) && !engine.locked(it) }?.let(::File)?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
-        if (folders.isEmpty()) return
+        // Nothing to watch (the SD card is out): the old watch is dead, and is set up afresh when the folder is back.
+        if (folders.isEmpty()) { observer?.stopWatching(); observer = null; observedRoot = null; return }
         val signature = folders.joinToString("|") { it.path }
         if (signature == observedRoot) return
         observer?.stopWatching()
@@ -187,6 +219,7 @@ class SyncService : Service() {
         /** How soon after an emulator leaves the screen its saves are looked at. */
         private const val CLOSED_MILLIS = 6_000L
         private const val FALLBACK_MILLIS = 5 * 60_000L
+        private const val LIST_MILLIS = 30_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
         const val ACTION_RESUME = "io.github.anakin06labs.pixelrelay.RESUME"
@@ -212,26 +245,34 @@ class SyncService : Service() {
         fun notification(context: Context, snapshot: Snapshot): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Sync status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
-            manager.createNotificationChannel(NotificationChannel(ATTENTION_CHANNEL, "Saves that need you", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
+            manager.createNotificationChannel(NotificationChannel(ATTENTION_CHANNEL, "Saves that need a decision", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
             val store = Engine.get(context).store
             val waiting = snapshot.needUser.size
+            val library = Engine.get(context).library.flow.value
+            val moving = library.active.firstOrNull()
             val text = when {
-                snapshot.awaitingFirstSync -> "Open PixelRelay to start the first sync"
-                store.pausedAll -> "Paused on this device"
+                moving != null -> "Transferring games: ${library.transfers.count { it.done } + 1} of ${library.transfers.size}"
+                snapshot.awaitingFirstSync -> "First sync is ready"
+                store.pausedAll -> "Paused"
                 snapshot.running -> "Syncing…"
                 waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"
                 snapshot.problem != null -> snapshot.problem
-                else -> "${snapshot.count(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)} saves in sync"
+                // The last save that moved, by name: the proof, on a device picked up later, that its save followed.
+                else -> store.lastMoved?.line() ?: "Your saves are in sync"
             }
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             return Notification.Builder(context, if (waiting > 0 && !store.pausedAll) ATTENTION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_pixelrelay)
-                .setContentTitle("PixelRelay")
-                .setContentText(text)
+                .setContentTitle(if (moving != null) text else "PixelRelay")
+                .setContentText(text.takeIf { moving == null })
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                // When that was is shown by Android itself, so it is never a stale "2 minutes ago".
+                .setShowWhen(text == store.lastMoved?.line())
+                .setWhen(store.lastMoved?.atMillis?.takeIf { text == store.lastMoved?.line() } ?: System.currentTimeMillis())
                 .setNumber(waiting)
+                .apply { if (moving != null) setProgress(100, moving.percent, moving.checking) }
                 .addAction(Notification.Action.Builder(null, "Sync", service(context, ACTION_SYNC, 1)).build())
                 .addAction(
                     if (store.pausedAll) Notification.Action.Builder(null, "Resume", service(context, ACTION_RESUME, 2)).build()

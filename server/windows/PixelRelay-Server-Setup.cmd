@@ -96,11 +96,11 @@ try {
     Log ('---- run started; options: ' + [string]$env:PR_ARGS)
     Write-Host ''
     Write-Host 'PixelRelay: set up a RomM server on this PC' -ForegroundColor White
-    Write-Host 'Your saves will be kept on this PC, and your handhelds will sync through it.' -ForegroundColor Gray
-    Write-Host 'This helper is part of PixelRelay. It is not made by or affiliated with the RomM project.' -ForegroundColor DarkGray
+    Write-Host 'Your saves are kept on this PC.' -ForegroundColor Gray
+    Write-Host 'Not affiliated with the RomM project.' -ForegroundColor DarkGray
 
     if (-not $opt.SkipDocker -and -not (Test-Admin)) {
-        Say 'Setting up needs administrator rights. Windows will ask you to allow it, and setup carries on in a new window.'
+        Say 'Allow administrator rights when Windows asks. Setup continues in a new window.'
         try { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c ""' + $self + '" ' + [string]$env:PR_ARGS + '"') -Verb RunAs }
         catch { Stop-Here 'Administrator rights were not given, so nothing was changed. Run this again and choose Yes when Windows asks.' 0 }
         Say 'You can close this window.'
@@ -116,7 +116,7 @@ try {
     if (-not [Environment]::Is64BitOperatingSystem) { Stop-Here 'This PC runs 32-bit Windows. RomM needs 64-bit Windows.' }
     if ([int]$os.BuildNumber -lt 19044) { Stop-Here 'This Windows is too old for Docker Desktop. Update Windows 10 to version 21H2 or newer, or use Windows 11, then run this again.' }
     if ($ramGb -lt 4) { Stop-Here "This PC has $ramGb GB of memory. RomM under Docker needs at least 4 GB, and 8 GB to be comfortable." }
-    if ($ramGb -lt 8) { Say 'Less than 8 GB of memory: it will work, but this PC may feel slower while RomM runs.' 'Yellow' }
+    if ($ramGb -lt 8) { Say 'Less than 8 GB of memory: this PC may be slower while RomM runs.' 'Yellow' }
 
     $docker = Find-Docker
     $dockerRuns = Test-DockerRuns $docker
@@ -136,10 +136,10 @@ try {
     if (-not $dockerRuns) {
         Step 'Docker Desktop'
         if (-not $docker) {
-            Say 'RomM runs inside Docker Desktop, which is not on this PC yet.'
-            Say 'Docker Desktop is free for personal use. Installing it means you accept its terms: https://www.docker.com/legal/docker-subscription-service-agreement'
-            Say 'It is a download of about 600 MB, and Windows may need one restart.'
-            if (-not (Ask-Yes 'Install Docker Desktop now?')) { Stop-Here 'Nothing was installed. Run this again when you are ready.' 0 }
+            Say 'RomM needs Docker Desktop. It is free for personal use.'
+            Say 'Installing it means you accept its terms: https://www.docker.com/legal/docker-subscription-service-agreement'
+            Say 'About 600 MB. Windows may need one restart.'
+            if (-not (Ask-Yes 'Install Docker Desktop now?')) { Stop-Here 'Nothing was installed.' 0 }
         }
         # The two Windows features Docker Desktop runs on. They only work after a restart.
         $needRestart = $false
@@ -159,11 +159,11 @@ try {
             & wsl.exe --status 2>$null | Out-Null; $wslReady = $LASTEXITCODE -eq 0
             $ErrorActionPreference = $old
             if (-not $wslReady) {
-                Say "Switching on Windows' Linux layer (WSL), which Docker Desktop runs on..."
+                Say 'Switching on the Windows feature WSL...'
                 $ErrorActionPreference = 'Continue'; & wsl.exe --install --no-distribution; $wslCode = $LASTEXITCODE; $ErrorActionPreference = $old
                 Log ("wsl --install ended with " + $wslCode)
             }
-            Say 'Downloading and installing Docker Desktop. This takes a few minutes...'
+            Say 'Installing Docker Desktop. This takes a few minutes...'
             $winget = Get-Command winget -ErrorAction SilentlyContinue
             $ErrorActionPreference = 'Continue'
             if ($winget) {
@@ -181,18 +181,18 @@ try {
         }
         if ($needRestart) {
             Resume-AfterRestart
-            Say 'Windows has to restart before Docker can run.' 'Yellow'
+            Say 'Windows needs a restart.' 'Yellow'
             if (Ask-Yes 'Restart this PC now? This setup carries on by itself after you sign in.') { Restart-Computer -Force; exit 0 }
             Stop-Here 'Restart the PC when you can. This setup carries on by itself after you sign in.' 0
         }
         # Start it and wait until it answers.
         $desktop = "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
         if (Test-Path $desktop) { Start-Process -FilePath $desktop }
-        Say 'Docker Desktop is opening. Two things it may ask:' 'Yellow'
-        Say '  - An agreement: choose Accept.' 'Yellow'
-        Say '  - To sign in or make an account: you do not need one. Choose Skip, or "Continue without signing in".' 'Yellow'
+        Say 'Docker Desktop is opening. If it asks:' 'Yellow'
+        Say '  - Agreement: Accept' 'Yellow'
+        Say '  - Sign in: Skip, or "Continue without signing in"' 'Yellow'
         Say 'Then leave it open. This window carries on by itself once Docker is running.' 'Yellow'
-        Say 'Waiting for Docker to be ready (up to 8 minutes)...'
+        Say 'Waiting for Docker (up to 8 minutes)...'
         $deadline = (Get-Date).AddMinutes(8)
         while (-not (Test-DockerRuns $docker) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5; Write-Host '.' -NoNewline }
         Write-Host ''
@@ -208,7 +208,7 @@ try {
     }
 
     # ---------------------------------------------------------------- 3. the folder and the settings
-    Step 'A home for RomM'
+    Step 'Folder'
     $root = $opt.Root
     if (-not $root) {
         # Set up before? Docker remembers which settings file the server was started from.
@@ -224,9 +224,8 @@ try {
     if (-not $root) {
         $root = Join-Path $env:SystemDrive 'RomM'
         if (-not $opt.Yes -and -not $opt.Resumed -and -not (Test-Path (Join-Path $root 'docker-compose.yml'))) {
-            Say 'RomM needs one folder on this PC. Your saves are kept in it, and your game files go in it too.'
-            Say "The usual choice is $root. You do not need to make it; this does."
-            $typed = Read-Host "Press Enter to use $root (or type a different folder)"
+            Say 'Saves and games are kept in one folder.'
+            $typed = Read-Host "Press Enter for $root, or type another"
             if ($typed.Trim()) { $root = $typed.Trim().Trim('"') }
         }
     }
@@ -239,7 +238,7 @@ try {
     $port = 0
     if (Test-Path $compose) {
         # Already set up here: start it as it is. New passwords would lock it out of its own database.
-        Say 'RomM was already set up in this folder. Its settings are kept as they are.' 'Green'
+        Say 'RomM is already set up here. Its settings are kept.' 'Green'
         $match = [regex]::Match((Get-Content -Raw -LiteralPath $compose), '(?m)^\s*-\s*"?(\d+):8080"?')
         if ($match.Success) { $port = [int]$match.Groups[1].Value }
     } else {
@@ -329,7 +328,7 @@ services:
 
     # ---------------------------------------------------------------- 4. start it
     Step 'Starting RomM'
-    Say 'The first start downloads RomM (about 1 GB). Later starts take seconds.'
+    Say 'The first start downloads about 1 GB.'
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     & $docker compose -p $opt.Name -f $compose up -d
     $upCode = $LASTEXITCODE
@@ -337,7 +336,7 @@ services:
     Log ("docker compose up ended with " + $upCode)
     if ($upCode -ne 0) { Stop-Here 'RomM did not start. The lines above say why; they are in the log too.' }
 
-    Say 'Waiting for RomM to answer (up to 6 minutes on a first start)...'
+    Say 'Waiting for RomM (up to 6 minutes)...'
     $answered = $null
     $deadline = (Get-Date).AddMinutes(6)
     while (-not $answered -and (Get-Date) -lt $deadline) {
@@ -363,22 +362,21 @@ services:
     } catch { Log ('Could not work out this PC''s address: ' + $_.Exception.Message) }
 
     if (-not $opt.NoFirewall) {
-        Step 'Letting your handhelds reach it'
+        Step 'Network'
         if (-not (Test-Admin)) {
-            Say 'Skipped: this window has no administrator rights. If your handheld cannot find RomM, run this file again and allow it when Windows asks.' 'Yellow'
+            Say 'Skipped: no administrator rights. If your handheld cannot find RomM, run this again and allow them.' 'Yellow'
         } else {
             if (-not (Get-NetFirewallRule -DisplayName 'PixelRelay server' -ErrorAction SilentlyContinue)) {
                 New-NetFirewallRule -DisplayName 'PixelRelay server' -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow -Profile Private | Out-Null
-                Say 'Windows will now let devices on your home network reach RomM.'
+                Say 'Devices on your home network can reach RomM.'
             }
             if ($profile -and $profile.NetworkCategory -eq 'Public') {
-                Say ("Windows has this network ('" + $profile.Name + "') set to Public.") 'Yellow'
-                Say 'On a Public network, Windows blocks other devices from connecting to this PC, so your handheld cannot reach RomM.' 'Yellow'
-                Say 'Only switch it on a network you trust, such as your home network.' 'Yellow'
+                Say ("This network ('" + $profile.Name + "') is set to Public, so your handheld cannot reach RomM.") 'Yellow'
+                Say 'Switch it only if you trust this network.' 'Yellow'
                 if (Ask-Yes 'Switch this network to Private?') {
                     Set-NetConnectionProfile -InterfaceIndex $profile.InterfaceIndex -NetworkCategory Private
                     Say 'This network is now set to Private.'
-                } else { Say 'Left as Public. Your handheld cannot reach RomM on this network until that changes.' 'Yellow' }
+                } else { Say 'Left as Public. Your handheld cannot reach RomM.' 'Yellow' }
             }
         }
     }
@@ -447,19 +445,19 @@ GOOD TO KNOW
 
     Step 'RomM is running'
     Say "Its address:  $shown" 'Green'
-    if ($desktopNote) { Say 'The address is saved on your Desktop, in RomM-Server-Info.txt. A shortcut named RomM is there too.' }
+    if ($desktopNote) { Say 'Also on your Desktop: RomM-Server-Info.txt and a RomM shortcut.' }
     else { Say "The address is saved in $readme" }
 
     if (Test-NeedsAccount) {
         Step 'Step 1 of 2: make your RomM account (on this PC)'
-        Say 'A page is opening in your browser. Choose a name and a password of your own there.'
-        Say "If no page opens, type this into your browser's address bar:  http://localhost:$port"
+        Say 'Choose a name and password in the page that opens.'
+        Say "No page? Open  http://localhost:$port"
         if (-not $opt.NoBrowser) { Start-Process "http://localhost:$port" }
         if (-not $opt.Yes) {
-            Say 'This window is waiting. It carries on by itself when your account is made...' 'Yellow'
+            Say 'Waiting for your account...' 'Yellow'
             $deadline = (Get-Date).AddMinutes(30)
             while ((Test-NeedsAccount) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
-            if (Test-NeedsAccount) { Say 'No account yet. Make it when you are ready; the next step is the same.' 'Yellow' }
+            if (Test-NeedsAccount) { Say 'No account yet. Make it before the next step.' 'Yellow' }
             else { Say 'Account made.' 'Green' }
         }
         Step 'Step 2 of 2: connect your handheld'
@@ -467,12 +465,12 @@ GOOD TO KNOW
         Say 'Your RomM account is already made.'
         Step 'Connect your handheld'
     }
-    Say '1. Pick up your handheld and open PixelRelay. Be on the same Wi-Fi as this PC.'
-    Say '2. PixelRelay finds this server by itself. Choose Connect.'
-    Say "   If it does not find it, choose Type and enter:  $shown"
-    Say '3. PixelRelay shows a short code. Approve it in RomM, where you just signed in.'
+    Say '1. Open PixelRelay on your handheld, on the same Wi-Fi as this PC.'
+    Say '2. Choose Connect.'
+    Say "   Not found? Choose Type and enter:  $shown"
+    Say '3. Approve the code in RomM.'
     Write-Host ''
-    Say 'Your games go in this folder, one folder per console (gba, snes, psx...):'
+    Say 'Games go here, one folder per console (gba, snes, psx...):'
     Say "   $games"
     Say 'Then choose Scan in RomM.'
     Log '---- run finished well'

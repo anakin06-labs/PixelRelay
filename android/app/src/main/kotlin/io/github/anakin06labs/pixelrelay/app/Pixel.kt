@@ -2,6 +2,7 @@ package io.github.anakin06labs.pixelrelay.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -211,6 +212,18 @@ fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = t
     }
 
 /** Small pictures drawn on a 9 by 9 grid, in one colour. */
+/**
+ * Text a controller can move onto. A page scrolls to where the controller is, so words below the last
+ * button are never seen unless they are a place it can land on.
+ */
+@Composable
+fun Modifier.reachable(): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    return drawBehind { if (focused) drawRect(Px.Focus, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
+        .then(Modifier.focusable(interactionSource = source))
+}
+
 enum class PxIcon(vararg val rows: String) {
     Server("#########", "#.......#", "#.##..#.#", "#########", "#.......#", "#.##..#.#", "#########", "...#.#...", ".#######."),
     Folder(".........", ".####....", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#########", "........."),
@@ -253,6 +266,26 @@ fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifie
             }
         }
     }
+}
+
+/** Where a controller was on a page: kept while another page is open on top, and gone back to once. */
+class Place(val last: androidx.compose.runtime.MutableState<String?>) { var owed: String? = last.value }
+
+val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
+
+/** Something on a page that leads to another page. Coming back, the controller stands on it again. Touch is unaffected. */
+@Composable
+fun Modifier.place(id: String): Modifier {
+    val place = LocalPlace.current ?: return this
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(id) {
+        if (place.owed == id) {
+            androidx.compose.runtime.withFrameNanos { }
+            place.owed = null
+            runCatching { requester.requestFocus() }
+        }
+    }
+    return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null } }
 }
 
 /** A button that sinks when pressed and shows a white border when a gamepad or keyboard has it focused. */

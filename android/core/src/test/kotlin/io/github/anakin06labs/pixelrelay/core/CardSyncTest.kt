@@ -47,6 +47,8 @@ class CardSyncTest {
 
         override fun unit(save: ChannelSave): ByteArray = current.values.first { it.first.saveId == save.saveId }.second
 
+        override fun delete(save: ChannelSave) { current.entries.removeIf { it.value.first.saveId == save.saveId } }
+
         override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
             val (_, unit) = current.values.first { it.first.saveId == save.saveId }
             val theirs = parse(unit)
@@ -138,6 +140,16 @@ class CardSyncTest {
     }
 
     @Test
+    fun `a card that already holds the server's newer save is in step, not a clash`() {
+        a.save(saveOf(burnout, 1)); a.sync(); b.sync()
+        a.save(played(saveOf(burnout, 1), 1)); a.sync()
+        // The newer save was written to B's card, and the app was stopped before that was noted.
+        b.save(played(saveOf(burnout, 1), 1))
+        assertEquals(GameState.IN_SYNC, b.sync()["Burnout"])
+        assertEquals(GameState.IN_SYNC, b.sync()["Burnout"])
+    }
+
+    @Test
     fun `both devices changed one game, and neither is lost`() {
         a.save(saveOf(burnout, 1)); a.sync(); b.sync()
         a.save(played(saveOf(burnout, 1), 1)); a.sync()
@@ -159,7 +171,7 @@ class CardSyncTest {
     }
 
     @Test
-    fun `a save deleted from the card is asked about, and can be brought back or left off`() {
+    fun `a save deleted from the card is brought back or deleted everywhere, and nothing else`() {
         a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync()
         a.save(saveOf(gta, 2))
         assertEquals(GameState.GONE, a.sync()["Burnout"])
@@ -167,10 +179,12 @@ class CardSyncTest {
         assertEquals(GameState.RECEIVED, a.runner.takeServers("rom:1", a).state)
         assertTrue(a.on(burnout) != null)
 
-        a.save(saveOf(gta, 2)); a.sync()
-        a.runner.leaveOff("rom:1")
-        assertEquals(GameState.LEFT_OFF, a.sync()["Burnout"])
+        a.save(saveOf(gta, 2))
+        assertEquals(GameState.GONE, a.sync()["Burnout"])
+        assertEquals(GameState.EMPTY, a.runner.deleteEverywhere("rom:1").state)
+        assertEquals(null, server.current[1])
         assertEquals(null, a.on(burnout))
+        assertEquals(null, a.sync()["Burnout"])
     }
 
     @Test

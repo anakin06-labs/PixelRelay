@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,9 @@ class MainActivity : ComponentActivity() {
         val skipSetup = debuggable && intent.getBooleanExtra("skipSetup", false)
         // Debug builds only: `--ez locked true` shows the app as a device that was never unlocked shows it.
         if (debuggable) ProtectedAccess.pretendLocked = intent.getBooleanExtra("locked", false)
+        // Debug builds only, for looking at screens: as if the device had been unlocked this moment, and Android's settings opened at a line.
+        if (debuggable && intent.getBooleanExtra("unlocked", false)) ProtectedAccess.unlockedAt = System.currentTimeMillis()
+        if (debuggable) intent.getStringExtra("settingsLine")?.let { line -> runCatching { startActivity(settingsAt(if (line == "build_number") android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS else android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, line)) } }
         // Debug builds only: `--ez firstSync true` shows the first-sync plan again without reconnecting.
         if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.askAgain()
         setContent {
@@ -74,8 +78,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Feedback.appOnScreen = false
-        // Leaving with something still undecided: the mascot stays in view at the edge of the screen.
-        Feedback.peekAgain(this, overGame = false)
         super.onStop()
     }
 }
@@ -99,16 +101,30 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // Where the user is, as the pages they came through: Back goes one step up.
     var stack by rememberSaveable { mutableStateOf(listOf(startScreen)) }
     val screen = stack.last()
-    fun go(to: String) { stack = if (to == "home") listOf(to) else stack + to }
-    fun up() { stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
+
+    // What a page was showing (its search, how far it was scrolled) is kept while a page opened from it is on top.
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    fun go(to: String) {
+        if (to == "home") stack.forEachIndexed { index, page -> if (index > 0) pages.removeState((index + 1).toString() + ":" + page) }
+        stack = if (to == "home") listOf(to) else stack + to
+    }
+    fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
     BackHandler(enabled = screen != "home") { up() }
 
     // No side rail: the home screen's own bar leads to Activity and Settings, and every other page has Back.
     FitToScreen { _ ->
         Box(Modifier.fillMaxSize().padding(16.dp)) {
-            // One page fades into the next, so a change of page is a short dissolve and not a jolt.
-            androidx.compose.animation.Crossfade(screen, animationSpec = androidx.compose.animation.core.tween(160), label = "page") { shown ->
+            // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
+            // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
+            val shown = screen
+            val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
+            androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
                 val parts = shown.split('|', limit = 3)
+                pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
+                val stood = rememberSaveable { mutableStateOf<String?>(null) }
+                val place = remember { Place(stood) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place) {
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
@@ -121,11 +137,14 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "history" -> HistoryScreen(engine) { up() }
                     "match" -> MatchScreen(engine, shown.substringAfter('|')) { up() }
                     "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
-                    "server" -> ServerScreen(engine) { up() }
+                    // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
+                    "server" -> ServerScreen(engine) { up(); refresh++ }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "crash" -> CrashScreen { up() }
                     "mascots" -> MascotsScreen(engine) { up() }
                     else -> HomeScreen(engine) { go(it) }
+                }
+                }
                 }
             }
         }

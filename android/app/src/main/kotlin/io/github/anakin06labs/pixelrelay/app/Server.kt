@@ -65,7 +65,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
         val host = runCatching { java.net.URI(clean).host }.getOrNull().orEmpty().lowercase()
         // "localhost" is this handheld, not the computer RomM runs on: said plainly, since it works in a browser on that computer.
         if (host == "localhost" || host.startsWith("127.") || host == "::1" || host == "[::1]") {
-            message = "\"localhost\" means this device. Type the address of the computer RomM runs on, such as http://192.168.1.20:8080."
+            message = "Enter the address of the PC, not \"localhost\""
             return
         }
         busy = true
@@ -94,7 +94,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                     Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
                 }
             }
-            Text("Open this where you are signed in to RomM and approve the code.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Text("Scan with your phone, or open on your PC:", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             Text(current.approvalUrl, style = TechText, color = Px.Ink)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
@@ -117,7 +117,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                     PairingStatus.Pending -> Unit
                     PairingStatus.SlowDown -> wait += 5
                     PairingStatus.Denied -> { message = "The request was refused in RomM."; pairing = null; break }
-                    PairingStatus.Expired -> { message = "The code ran out. Try again."; pairing = null; break }
+                    PairingStatus.Expired -> { message = "The code expired. Try again."; pairing = null; break }
                     is PairingStatus.Approved -> {
                         withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes) }
                         pairing = null
@@ -186,10 +186,10 @@ fun RomMGuide() {
         }
         if (open) {
             for ((number, line) in listOf(
-                "1" to "Install Docker Desktop on a computer that stays on.",
-                "2" to "Copy the quick start file from docs.romm.app and set a password in it.",
-                "3" to "Start it, open http://<that computer>:8080, make your account.",
-                "4" to "Back here, press Retry.",
+                "1" to "Install Docker Desktop on your PC",
+                "2" to "Get the quick start file from docs.romm.app",
+                "3" to "Start it, then make your account",
+                "4" to "Press Retry here",
             )) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(number, color = Px.Accent, style = TechText)

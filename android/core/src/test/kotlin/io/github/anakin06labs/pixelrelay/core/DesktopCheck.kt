@@ -9,7 +9,7 @@ import java.io.File
  *
  * Arguments: `<server url> <work dir> pair` to start pairing and wait for approval, or
  * `<server url> <work dir> sync <saves dir> [keepMine|takeTheirs|delete <key>]` to act as a second device
- * with a RetroArch saves folder, kept by folder as the app keeps it, or
+ * with a RetroArch saves folder, or
  * `<server url> <work dir> card <card file> <ledger name> <emulator id> [sendMine <key>]` to act as a second
  * device with one PS2 emulator's memory card.
  *
@@ -79,29 +79,32 @@ fun main(args: Array<String>) {
             override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = line.pushCard(game, card, expected, device)
             override fun unit(save: ChannelSave) = line.downloadSave(save.saveId, null)
             override fun merge(save: ChannelSave, card: ByteArray) = line.mergeIntoCard(save, card, device)
+            override fun delete(save: ChannelSave) = line.deleteChannel(save.channelId)
         }
         val runner = CardSyncRunner(BackupLedger(File(work, args.getOrElse(4) { "card-ledger" }), quietMillis = 0), games, cardServer, quietMillis = 0, log = { println("  log: $it") }, keySuffix = "@$emulator")
         // A decision, when one is given: `sendMine <key>` sends this card's save for a game as the current one.
         if (args.getOrNull(6) == "sendMine") println("  decided: " + runner.sendMine(args[7], store).let { "${it.state} ${it.detail}" })
+        // `delete <key>` removes this line's save for a game from the server, and stops there: a pass after it would send the card's again.
+        if (args.getOrNull(6) == "delete") return println("  deleted: " + runner.deleteEverywhere(args[7]).let { "${it.state} ${it.detail}" })
         runner.run(store).forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }
         return
     }
 
     if (args[2] == "sync") {
-        // Acts as a second device: the same two-way sync the app runs, on a folder on this PC. A save is a
-        // game and the folder it sits in, so each folder is a line of its own, as it is in the app.
+        // Acts as a second device: the same two-way sync the app runs, on a folder on this PC. A game has
+        // one save, whichever core plays it.
         val ledger = BackupLedger(File(work, "line-ledger"), quietMillis = 0)
-        val lines = LineSync(ledger, RommLines(client, device), { println("  log: $it") }) { line, lineServer ->
-            SyncRunner(ledger, roms, lineServer, log = { println("  log: $it") }, line = line)
-        }
+        // RetroArch's list for this device, when one is put beside its files: which core plays each game here.
+        val played = File(work, "content_history.lpl").takeIf { it.isFile }?.let { RetroArchFiles.played(it.readText()) }.orEmpty()
+        val runner = SyncRunner(ledger, roms, RetroArchSaves(client, device), log = { println("  log: $it") }, playsFrom = RetroArchPlaces(saves, played, null, roms))
         when (args.getOrNull(4)) {
             null -> Unit
-            "keepMine" -> println(lines.runnerFor(args[5]).keepMine(args[5], saves))
-            "takeTheirs" -> println(lines.runnerFor(args[5]).takeTheirs(args[5], saves))
-            "delete" -> println(lines.runnerFor(args[5]).deleteEverywhere(args[5]))
+            "keepMine" -> println(runner.keepMine(args[5], saves))
+            "takeTheirs" -> println(runner.takeTheirs(args[5], saves))
+            "delete" -> println(runner.deleteEverywhere(args[5]))
             else -> error("unknown decision")
         }
-        val statuses = lines.run(saves)
+        val statuses = runner.run(saves)
         statuses.groupBy { it.state }.forEach { (state, items) -> println("$state: ${items.size}") }
         statuses.filter { it.state !in setOf(GameState.IN_SYNC, GameState.NO_GAME, GameState.EMPTY) }
             .forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }

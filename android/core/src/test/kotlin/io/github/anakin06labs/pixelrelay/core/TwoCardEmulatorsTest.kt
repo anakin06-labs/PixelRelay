@@ -34,6 +34,7 @@ class TwoCardEmulatorsTest {
             return ChannelSave("ch", nextId++, nextId++, RommClient.md5(unit), "other").also { current = it to unit; pushes++ }
         }
         override fun unit(save: ChannelSave) = current!!.second
+        override fun delete(save: ChannelSave) { current = null }
         override fun merge(save: ChannelSave, card: ByteArray) = CardBuilder.card(parse(card).filterKeys { !it.startsWith(burnout.saveTarget) } + parse(current!!.second))
     }
 

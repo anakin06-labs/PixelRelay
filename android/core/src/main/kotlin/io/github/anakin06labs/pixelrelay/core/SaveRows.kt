@@ -51,15 +51,15 @@ enum class RowKind(
     val needsUser: Boolean = false,
 ) {
     /** Not given: the user may point at it. Nothing is asked. */
-    PICK("Pick"),
+    PICK("Add"),
     /** Given and working. */
     READY("Change"),
     /** Given, and the folder cannot be reached any more. */
-    NEEDS_PICK("Pick", true),
+    NEEDS_PICK("Choose", true),
     /** Given, and the device is locked again. */
     NEEDS_UNLOCK("Unlock", true),
     /** Given, and there is no server to sync through. */
-    NEEDS_SERVER("Server", true),
+    NEEDS_SERVER("Connect", true),
     /** Behind the gate. */
     LOCKED(null),
     /** Recognised, not looked after yet. */
@@ -80,8 +80,8 @@ object SaveRows {
     fun want(link: SaveLink): String? = when (link) {
         SaveLink.READY, SaveLink.NOT_YET -> null
         SaveLink.UNLOCK -> "Unlock"
-        SaveLink.NEEDS_SERVER -> "Server"
-        SaveLink.FIRST_RUN -> "Pick"
+        SaveLink.NEEDS_SERVER -> "Connect"
+        SaveLink.FIRST_RUN -> "Choose"
     }
 
     /** The part of the Saves page an emulator's row is in. */

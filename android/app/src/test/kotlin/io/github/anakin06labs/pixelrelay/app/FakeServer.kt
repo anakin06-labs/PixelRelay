@@ -33,7 +33,13 @@ class FakeServer : HttpTransport {
     private fun stamp(at: Long) = "2026-01-01T00:%02d:%02d".format(at / 60 % 60, at % 60)
 
     private fun saveJson(save: Save) = "{\"id\":${save.id},\"rom_id\":${save.romId},\"slot\":${quoted(save.slot)},\"content_hash\":\"${RommClient.md5(save.data)}\"," +
-        "\"updated_at\":\"${stamp(save.at)}\",\"file_name\":${quoted(save.fileName)},\"file_size_bytes\":${save.data.size},\"origin_device_id\":${save.device?.let(::quoted)},\"channel_id\":null}"
+        "\"updated_at\":\"${stamp(save.at)}\",\"file_name\":${quoted(save.fileName)},\"file_size_bytes\":${save.data.size},\"origin_device_id\":${save.device?.let(::quoted)},\"channel_id\":\"${save.romId}-${save.slot}\"}"
+
+    /** Save states by game and file name, as the server lists them. */
+    val states = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val stateData = java.util.concurrent.ConcurrentHashMap<Long, ByteArray>()
+    fun holdState(romId: Long, name: String, data: ByteArray): String =
+        "{\"id\":${nextId.also { stateData[it] = data; nextId++ }},\"rom_id\":$romId,\"file_name\":${quoted(name)},\"content_hash\":\"${RommClient.md5(data)}\",\"updated_at\":\"${stamp(clock++)}\",\"file_size_bytes\":${data.size},\"core\":\"mGBA\"}".also { states["$romId/$name"] = it }
 
     override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
         val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }
@@ -64,7 +70,15 @@ class FakeServer : HttpTransport {
             method == "GET" && Regex("/api/saves/\\d+/content").matches(plain) ->
                 saves.firstOrNull { it.id == plain.split('/')[3].toLong() }?.let { HttpResponse(200, it.data) } ?: HttpResponse(404, ByteArray(0))
             method == "POST" && plain.endsWith("/downloaded") -> json("{}")
-            method == "GET" && plain in setOf("/api/devices", "/api/states", "/api/snapshots", "/api/channels") -> json("[]")
+            method == "GET" && plain in setOf("/api/devices", "/api/snapshots", "/api/channels") -> json("[]")
+            method == "GET" && plain == "/api/states" -> json(states.values.joinToString(",", "[", "]"))
+            method == "POST" && plain == "/api/states" -> {
+                val text = String(body ?: ByteArray(0), Charsets.ISO_8859_1)
+                val data = text.substring(text.indexOf("\r\n\r\n") + 4, text.lastIndexOf("\r\n--")).toByteArray(Charsets.ISO_8859_1)
+                HttpResponse(201, holdState(query.getValue("rom_id").toLong(), Regex("filename=\"([^\"]*)\"").find(text)!!.groupValues[1], data).toByteArray())
+            }
+            method == "GET" && Regex("/api/states/\\d+/content").matches(plain) ->
+                stateData[plain.split('/')[3].toLong()]?.let { HttpResponse(200, it) } ?: HttpResponse(404, ByteArray(0))
             else -> HttpResponse(404, "{\"detail\":\"not in the stand-in server: $method $plain\"}".toByteArray())
         }
     }

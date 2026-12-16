@@ -132,18 +132,19 @@ class AddressTest {
     }
 
     @Test
-    fun `a save sent from the top of a saves folder waits on a device that sorts its saves, as nothing says where`() {
+    fun `a save sent from the top of a saves folder comes down at the top when nothing here says where`() {
         sent("Game (USA).srm")
         val b = Device(server)
         b.put("Snes9x/whatever.srm", v(9))
-        assertEquals(GameState.WAITING_FOR_EMULATOR, b.sync().getValue("Game (USA)").state)
+        assertEquals(GameState.RECEIVED, b.sync().getValue("Game (USA)").state)
+        assertTrue(File(b.saves, "Game (USA).srm").isFile)
     }
 
     @Test
     fun `a folder name that could point outside the saves folder is never used`() {
         val a = Device(server)
         a.put("mGBA/Game (USA).srm", v(1)); a.sync()
-        for (bad in listOf("..", "../x", "a/b", "a\\b", " mGBA", "")) {
+        for (bad in listOf("..", "../x", "x/../..", "a/b/c/d", "a\\b", " mGBA")) {
             server.folders[server.currentSaves().getValue(1).id] = bad
             val b = Device(server)
             b.put("Snes9x/whatever.srm", v(9))

@@ -257,16 +257,28 @@ open class BundleStaging(
 
     /**
      * Packs every game's files into its bundle, rewriting a bundle only when the save has changed.
-     * [nameOf] gives the bundle's name for a game's key: the game's own name when it is known.
+     * [nameOf] gives the bundle's name for a game's key: the game's own name, or the key itself when the
+     * game is not on this device. A save whose game has gone keeps the name it had: the save is still here,
+     * and under another name it would look deleted.
      */
+    /** Games whose save could not be made into one file on the last [pack], and why. The others are packed all the same. */
+    val unpackable = mutableMapOf<String, String>()
+
     fun pack(nameOf: (String) -> String) {
         staging.mkdirs()
         packed.clear()
+        unpackable.clear()
+        finish()
         val times = tree.files()
+        val names = readNames()
+        val before = names.toMap()
         for ((key, paths) in times.keys.mapNotNull { path -> keyOf(path)?.let { it to path } }.groupBy({ it.first }, { it.second })) {
-            val bytes = SaveBundle.pack(paths.associateWith(tree::read))
+            val name = nameOf(key).takeIf { it != key }?.also { names[key] = it } ?: names[key] ?: key
+            val target = File(staging, name.replace('/', '_') + extension)
+            // A save that cannot be made into one file is that game's trouble only. A folder that cannot be read is everyone's, and is not caught here.
+            val files = paths.associateWith(tree::read)
+            val bytes = try { SaveBundle.pack(files) } catch (refused: IllegalArgumentException) { unpackable[key] = refused.message ?: "it could not be packed"; packed[target.name] = key to ""; continue }
             val md5 = RommClient.md5(bytes)
-            val target = File(staging, nameOf(key).replace('/', '_') + extension)
             if (!target.isFile || RommClient.md5(target.readBytes()) != md5) SyncRunner.writeSafely(target, bytes)
             // The bundle is as old as the newest file in the save, so "still being written" is judged by the save itself.
             val newest = paths.maxOf { times.getValue(it) }
@@ -278,6 +290,7 @@ open class BundleStaging(
             if (stale.name in known()) stale.delete()
         }
         remember(packed.keys)
+        if (names != before) runCatching { SyncRunner.writeSafely(named, names.toSortedMap().entries.joinToString("\n") { it.key + "\t" + it.value }.toByteArray()) }
     }
 
     /**
@@ -286,22 +299,58 @@ open class BundleStaging(
      */
     fun unpack(): List<String> {
         val done = mutableListOf<String>()
+        var refused: IllegalArgumentException? = null
         for (bundle in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(extension) }) {
             val before = packed[bundle.name]
+            // A game whose files could not be packed this time is left exactly as it is.
+            if (before != null && before.first in unpackable) continue
             val bytes = bundle.readBytes()
             if (before != null && before.second == RommClient.md5(bytes)) continue
             val files = SaveBundle.unpack(bytes)
             if (files.isEmpty()) continue
             // Only what belongs to one game, by this emulator's own rule, is ever written or removed.
             val key = before?.first ?: files.keys.firstNotNullOfOrNull(keyOf) ?: continue
-            require(files.keys.all { keyOf(it) == key }) { "the save holds files that are not this game's" }
-            for (old in games()[key].orEmpty()) if (old !in files) tree.delete(old)
-            for ((name, data) in files) tree.write(name, data)
+            // A save refused is refused whole, and is said once the others have been put in place.
+            if (!files.keys.all { keyOf(it) == key }) { refused = refused ?: IllegalArgumentException("the save holds files that are not this game's"); continue }
+            // Noted before the first file is touched and crossed off after the last: a save of several files
+            // that was stopped halfway is finished before anything is read from the folder again.
+            runCatching { owed.writeText(bundle.name) }
+            place(key, files)
+            owed.delete()
             done += bundle.name
         }
         if (done.isNotEmpty()) remember(staging.listFiles().orEmpty().filter { it.name.endsWith(extension) }.map { it.name }.toSet())
+        refused?.let { throw it }
         return done
     }
+
+    private fun place(key: String, files: Map<String, ByteArray>) {
+        for (old in games()[key].orEmpty()) if (old !in files) tree.delete(old)
+        for ((name, data) in files) tree.write(name, data)
+    }
+
+    private val owed = File(staging, ".unpacking")
+
+    /**
+     * Finishes an unpacking that was stopped halfway (the app was closed, the device slept, the folder
+     * went away). Until it is finished the game's folder is part old save, part new, and must not be
+     * read as if the user had played: it would be packed and sent as a save of its own.
+     */
+    private fun finish() {
+        val name = runCatching { owed.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
+        val bundle = File(staging, name)
+        if (bundle.isFile) {
+            val files = SaveBundle.unpack(bundle.readBytes())
+            val key = files.keys.firstNotNullOfOrNull(keyOf)
+            if (key != null && files.keys.all { keyOf(it) == key }) place(key, files)
+        }
+        owed.delete()
+    }
+
+    /** The name each game's save was last known by. */
+    private val named = File(staging, ".names")
+    private fun readNames(): MutableMap<String, String> =
+        runCatching { named.readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') } }.getOrDefault(emptyMap()).toMutableMap()
 
     private val list = File(staging, ".bundles")
     private fun known(): Set<String> = runCatching { list.readLines().toSet() }.getOrDefault(emptySet())
@@ -317,7 +366,10 @@ class PspStaging(savedata: File, staging: File) : BundleStaging(FileTree(savedat
         /** The ending a PPSSPP bundle has. It is a tar archive, under a name the save scanner knows as a save. */
         const val EXTENSION = ".psp"
 
-        fun keyOf(path: String): String? = path.substringBefore('/', "").takeIf { it.length >= 9 && '/' in path }?.take(9)?.uppercase()
+        private val CODE = Regex("^[A-Za-z]{4}[0-9]{5}")
+
+        /** A PSP save is a folder named after its disc's code, four letters and five digits. Any other folder is nobody's. */
+        fun keyOf(path: String): String? = path.substringBefore('/', "").takeIf { '/' in path }?.let { CODE.find(it)?.value?.uppercase() }
     }
 }
 

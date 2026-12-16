@@ -20,6 +20,18 @@ object CardGameCache {
     fun read(file: File): List<CardGame>? = runCatching { Json.decodeFromString(serializer, file.readText()) }.getOrNull()
 }
 
+/** What the last look at the save states found, kept for the same reason. */
+object StateCache {
+    private val serializer = ListSerializer(StateStatus.serializer())
+    private val json = Json { ignoreUnknownKeys = true }
+    fun write(file: File, states: List<StateStatus>) {
+        val part = File(file.parentFile, file.name + ".part")
+        part.writeText(json.encodeToString(serializer, states))
+        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+    fun read(file: File): List<StateStatus> = runCatching { json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
+}
+
 /** The result of the last sync pass, kept so the app can show it without running another. */
 object StatusCache {
     private val serializer = ListSerializer(GameStatus.serializer())
@@ -40,11 +52,17 @@ object StatusCache {
  * line per event, each starting with the time in milliseconds and a tab.
  */
 class ActivityLog(private val file: File, private val maxLines: Int = 400, private val clock: () -> Long = System::currentTimeMillis) {
+    /** Notes one event. A note that cannot be written (storage full) is lost; it never stops what was being done. */
     @Synchronized
     fun add(message: String) {
-        file.parentFile?.mkdirs()
-        val lines = (if (file.isFile) file.readLines() else emptyList()) + "${clock()}\t${message.replace('\n', ' ')}"
-        file.writeText(lines.takeLast(maxLines).joinToString("\n", postfix = "\n"))
+        runCatching {
+            file.parentFile?.mkdirs()
+            val lines = (if (file.isFile) file.readLines() else emptyList()) + "${clock()}\t${message.replace('\n', ' ')}"
+            // Written beside the log and moved over it, so a write that fails leaves the old log whole.
+            val next = File(file.parentFile, file.name + ".new")
+            next.writeText(lines.takeLast(maxLines).joinToString("\n", postfix = "\n"))
+            if (!next.renameTo(file)) { file.delete(); next.renameTo(file) }
+        }
     }
 
     /** Events, newest first, as time and message. */

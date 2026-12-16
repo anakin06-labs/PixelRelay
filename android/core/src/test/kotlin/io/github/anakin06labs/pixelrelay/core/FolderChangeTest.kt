@@ -24,15 +24,12 @@ class FolderChangeTest {
         }
         override fun download(save: RemoteSave): ByteArray = data.getValue(save.romId)
         override fun deleteAll(romId: Long) {}
+        override fun folderOf(save: RemoteSave) = "mGBA"
     }
 
     private val server = Server()
     private val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
-    private val lines = object : LineServer {
-        override fun lines() = if (server.held.isEmpty()) emptySet() else setOf("mGBA")
-        override fun server(line: String): SaveServer = if (line == "mGBA") server else Server()
-    }
-    private fun sync() = LineSync(ledger, lines) { line, lineServer -> SyncRunner(ledger, listOf(rom), lineServer, line = line) }
+    private fun sync() = SyncRunner(ledger, listOf(rom), server)
 
     private fun folderWith(seed: Int?): File = Files.createTempDirectory("saves").toFile().also { root ->
         if (seed != null) File(root, "mGBA/Some Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }) }
@@ -55,6 +52,14 @@ class FolderChangeTest {
         assertEquals(GameState.RECEIVED, sync().run(second).single().state)
         assertTrue(File(second, "mGBA/Some Game.srm").isFile)
         assertEquals(1, server.sent)
+    }
+
+    @Test
+    fun `an empty folder is not refused because another emulator has saves`() {
+        assertEquals(GameState.SENT, SyncRunner(ledger, listOf(rom), server, keyPrefix = "eden:").run(folderWith(3)).single().state)
+        val empty = folderWith(null)
+        assertEquals(GameState.RECEIVED, sync().run(empty).single().state)
+        assertTrue(File(empty, "mGBA/Some Game.srm").isFile)
     }
 
     @Test

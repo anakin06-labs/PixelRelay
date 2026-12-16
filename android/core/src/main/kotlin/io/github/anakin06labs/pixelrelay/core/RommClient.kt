@@ -38,18 +38,21 @@ fun interface HttpTransport {
 /** Plain `HttpURLConnection`, which exists on Android and on the desktop JVM alike. */
 class UrlConnectionTransport(private val timeoutMillis: Int = 30_000) : HttpTransport {
     override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        val connection = (URI(url).toURL().openConnection() as HttpURLConnection)
+        val server = URI(url).authority ?: url
+        Reach.check(server)
         try {
             connection.requestMethod = method
-            connection.connectTimeout = timeoutMillis
+            connection.connectTimeout = minOf(timeoutMillis, Reach.CONNECT_MILLIS)
             connection.readTimeout = timeoutMillis
             connection.instanceFollowRedirects = false
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             if (body != null) {
                 connection.doOutput = true
                 connection.setFixedLengthStreamingMode(body.size)
-                connection.outputStream.use { it.write(body) }
             }
+            Reach.noting(server) { connection.connect() }
+            if (body != null) connection.outputStream.use { it.write(body) }
             val code = connection.responseCode
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
             return HttpResponse(code, stream?.use { it.readBytes() } ?: ByteArray(0))
@@ -60,10 +63,13 @@ class UrlConnectionTransport(private val timeoutMillis: Int = 30_000) : HttpTran
 
     override fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        val server = URI(url).authority ?: url
+        Reach.check(server)
         try {
-            connection.connectTimeout = timeoutMillis
+            connection.connectTimeout = minOf(timeoutMillis, Reach.CONNECT_MILLIS)
             connection.readTimeout = timeoutMillis
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            Reach.noting(server) { connection.connect() }
             val code = connection.responseCode
             if (code != 200) return code
             connection.inputStream.use { input ->
@@ -82,6 +88,38 @@ class UrlConnectionTransport(private val timeoutMillis: Int = 30_000) : HttpTran
             connection.disconnect()
         }
     }
+}
+
+/**
+ * Whether a server could be reached a moment ago. A server that is away is found out in seconds, not
+ * after the long wait a slow answer is allowed; and for a short while after, nothing tries it again. A
+ * pass asks the server many things, and without this each one would wait its turn to find out the same.
+ */
+object Reach {
+    /** How long opening a connection may take. A slow answer after that is still given its full time. */
+    const val CONNECT_MILLIS = 5_000
+    /** How long a server found away is left alone. Short, so one that is back is noticed soon. */
+    const val AWAY_MILLIS = 10_000L
+
+    @Volatile var clock: () -> Long = System::currentTimeMillis
+    private val away = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Throws at once when [server] was found away a moment ago. */
+    fun check(server: String) {
+        val until = away[server] ?: return
+        if (clock() < until) throw java.io.IOException("The server cannot be reached right now.")
+        away.remove(server)
+    }
+
+    /** Runs [connect], and remembers the server as away when it cannot be reached at all. */
+    fun <T> noting(server: String, connect: () -> T): T = try {
+        connect().also { away.remove(server) }
+    } catch (error: java.io.IOException) {
+        away[server] = clock() + AWAY_MILLIS
+        throw error
+    }
+
+    fun forget() = away.clear()
 }
 
 class RommException(val code: Int, message: String) : Exception(message)
@@ -119,7 +157,13 @@ data class RemoteSave(
     val fromDeviceId: String?,
     /** The server's line of versions this save belongs to. What a save was sent with is read from it. */
     val channelId: String? = null,
-)
+) {
+    /** When the server was given this save. Null when it does not say. */
+    val madeAt: Long? get() = timeOf(updatedAt)
+}
+
+/** A time as the server writes it. Null when there is none, or it cannot be read. */
+internal fun timeOf(text: String?): Long? = runCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull()
 
 /** One version of a game's save as the server keeps it. */
 data class ServerVersion(
@@ -302,6 +346,7 @@ class RommClient(
             saveId = save.long("id"),
             md5 = save.string("content_hash").lowercase(),
             fromDevice = (snapshot["device"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull,
+            madeAt = timeOf(save["updated_at"]?.jsonPrimitive?.contentOrNull),
         )
     }
 
@@ -437,6 +482,13 @@ class RommClient(
             .groupBy { it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty() }
             .filterKeys { it.isNotEmpty() && wanted(it) }
             .mapValues { (_, inLine) -> currentOf(inLine) }
+    }
+
+    /** A short mark of which saves the server holds. It changes when one is added, replaced or removed. */
+    fun savesMark(): String {
+        val body = parse(get("/api/saves"))
+        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: throw RommException(0, "the server's list of saves could not be read")
+        return md5(saves.map { it.jsonObject }.map { "${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}" }.sorted().joinToString("\n").toByteArray())
     }
 
     private fun currentOf(saves: List<JsonObject>): Map<Long, RemoteSave> =
@@ -607,17 +659,6 @@ class RommClient(
         return Pin(channel, snapshot.long("id"))
     }
 
-    /**
-     * The folder a save sat in, below the saves folder, on the device that sent it: what [uploadSave] was
-     * given as its core. The server's plain list of saves leaves it out; its list of versions carries it.
-     * Null when the save was sent from the top of the saves folder, or by something that did not say.
-     */
-    fun folderOf(save: RemoteSave): String? {
-        val channel = save.channelId ?: return null
-        val row = history(channel, 20).firstNotNullOfOrNull { (it["save"] as? JsonObject)?.takeIf { sent -> sent.long("id") == save.id } } ?: return null
-        return row["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-    }
-
     private fun history(channelId: String, limit: Int): List<JsonObject> {
         val listed = parse(get("/api/snapshots?channel_id=${encode(channelId)}&limit=$limit"))
         return ((listed as? JsonArray) ?: (listed as? JsonObject)?.get("items") as? JsonArray).orEmpty().map { it.jsonObject }
@@ -646,6 +687,12 @@ class RommClient(
             }
         }
         return kept
+    }
+
+    /** Removes one history of saves from the server: a game's saves on one emulator's memory cards. Only on the user's confirmed word. */
+    fun deleteChannel(channelId: String) {
+        val response = transport.send("DELETE", "$base/api/channels/${encode(channelId)}", authHeaders(), null)
+        if (response.code !in setOf(200, 204, 404)) throw failure(response)
     }
 
     /** Removes saves from the server for good. */

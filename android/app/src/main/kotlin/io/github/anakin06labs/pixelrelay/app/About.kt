@@ -286,40 +286,40 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading("PixelRelay")
             AboutLine(PxIcon.Save, "Version", "${info?.versionName} (build ${info?.longVersionCode})" + if (debug) " · test build" else "")
-            AboutLine(PxIcon.Check, "Licence", "Free software under the GNU General Public License, version 3. Fonts under the SIL Open Font License.")
-            AboutLine(PxIcon.Server, "Unofficial", "An independent companion. Not affiliated with RomM or any emulator.")
+            AboutLine(PxIcon.Check, "Licence", "GNU GPL version 3. Fonts: SIL Open Font License")
+            AboutLine(PxIcon.Server, "Unofficial", "Not affiliated with RomM or any emulator")
             AboutLine(PxIcon.Home, "Source", "github.com/anakin06-labs/PixelRelay", "Open") {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/anakin06-labs/PixelRelay"))) }
             }
 
             Heading("Logs")
-            Text("Kept on this device only. Nothing is sent unless you share it, and the server's address and sign-in are taken out first.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Text("Kept on this device, without your server or sign-in", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             if (crash == null) AboutLine(PxIcon.Check, "Last crash", "None")
             else AboutLine(PxIcon.Alert, "Last crash", ago(crash.first), "View") { open("crash") }
             // Gathering the file asks the server a question and looks into folders, so it is done off the screen's own thread.
             var saved by remember { mutableStateOf<String?>(null) }
-            AboutLine(PxIcon.Download, "Save logs", saved ?: "One file in this device's Download folder: how the app stands now, the last crash, the technical log and the activity log.", "Save", primary = true) {
+            AboutLine(PxIcon.Download, "Save logs", saved ?: "To the Download folder", "Save", primary = true) {
                 saved = "Gathering…"
                 kotlin.concurrent.thread { saved = runCatching { "Saved as Download/" + Diag.save(context, engine).name }.getOrElse { Diag.error("save logs", it); "Could not be saved: ${it.message}" } }
             }
-            AboutLine(PxIcon.Upload, "Share logs", "The same file, sent with another app on this device.", "Share") {
+            AboutLine(PxIcon.Upload, "Share logs", "", "Share") {
                 kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) } }
             }
 
             Heading("Developer")
-            AboutLine(PxIcon.Gear, "Developer tools", "For testing the app. Nothing here is needed to use it.", if (developer) "On" else "Off") {
+            AboutLine(PxIcon.Gear, "Developer tools", "For testing", if (developer) "On" else "Off") {
                 developer = !developer; store.setFlag("developer", developer)
             }
             if (developer) {
-                AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "On for ${Diag.detailedMinutesLeft} more min, then it stops by itself." else "Writes down what each sync pass did, for an hour.", if (detailed) "On" else "Off") {
+                AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
                     Diag.setDetailed(!detailed); detailed = !detailed
                 }
-                AboutLine(PxIcon.Pad, "Mascot", "Every state it can be in, on one page.", "Open") { open("mascots") }
-                AboutLine(PxIcon.Server, "First sync", "Shows the first-sync plan again at the next sync.", "Replay") { engine.askAgain(); engine.activity.add("First sync will be shown again.") }
-                AboutLine(PxIcon.Left, "Setup", "Opens setup again. Nothing is erased.", "Open") { store.setupDone = false; runSetup() }
+                AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
+                AboutLine(PxIcon.Server, "First sync", "Shows the plan again", "Replay") { engine.askAgain(); engine.activity.add("First sync will be shown again.") }
+                AboutLine(PxIcon.Left, "Setup", "Nothing is erased", "Open") { store.setupDone = false; runSetup() }
                 var sure by remember { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }
-                AboutLine(PxIcon.Alert, "Test crash", "Closes the app on purpose, to check that the crash is written down.", if (sure) "Sure?" else "Crash") {
+                AboutLine(PxIcon.Alert, "Test crash", "Closes the app", if (sure) "Confirm" else "Crash") {
                     if (!sure) sure = true else throw IllegalStateException("Test crash from the About page")
                 }
             }
@@ -336,7 +336,8 @@ fun CrashScreen(back: () -> Unit) {
             if (crash == null) Text("None.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
             else {
                 PixelButton("Clear", { Diag.clearCrash(); back() }, primary = false)
-                Text(Diag.scrub(crash.second), style = TechText, color = Px.Ink)
+                // In pieces a controller can step through: one long block would scroll only to its first line.
+                for (piece in Diag.scrub(crash.second).lines().chunked(10)) Text(piece.joinToString("\n"), style = TechText, color = Px.Ink, modifier = Modifier.fillMaxWidth().reachable())
             }
         }
     }

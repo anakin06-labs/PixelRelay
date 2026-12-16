@@ -53,6 +53,20 @@ import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.Discs
 import io.github.anakin06labs.pixelrelay.core.Systems
 
+/** One of a game's saves, to choose which is shown. A tab, named by where the save is: it is not a button and does nothing but show. */
+@Composable
+private fun SaveTab(name: String, on: Boolean, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Text(
+        name, color = if (on) Px.Edge else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1,
+        modifier = Modifier.padding(end = 4.dp, bottom = 4.dp)
+            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Rim, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
+            .clickable(interactionSource = source, indication = null, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+    )
+}
+
 /** How a state is drawn: its icon, its colour, and one or two words. */
 fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.IN_SYNC -> Triple(PxIcon.Check, Px.Ink, "Synced")
@@ -61,14 +75,13 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.WRITING -> Triple(PxIcon.Clock, Px.Dim, "Saving")
     GameState.WAITING_FOR_EMULATOR -> Triple(PxIcon.Clock, Px.Dim, "Waiting")
     GameState.WAITING_FOR_SERVER -> Triple(PxIcon.Wifi, Px.Dim, "Waiting")
-    GameState.HELD -> Triple(PxIcon.Alert, Px.Need, "Check")
-    GameState.CONFLICT -> Triple(PxIcon.Alert, Px.Need, "Pick")
-    GameState.GONE -> Triple(PxIcon.Alert, Px.Need, "Gone")
-    GameState.LEFT_OFF -> Triple(PxIcon.Pause, Px.Dim, "Off")
+    GameState.HELD -> Triple(PxIcon.Alert, Px.Need, "Decision needed")
+    GameState.CONFLICT -> Triple(PxIcon.Alert, Px.Need, "Decision needed")
+    GameState.GONE -> Triple(PxIcon.Alert, Px.Need, "Decision needed")
     GameState.PAUSED -> Triple(PxIcon.Pause, Px.Dim, "Paused")
-    GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "Empty")
-    GameState.NO_GAME -> Triple(PxIcon.Warn, Px.AccentSoft, "Local")
-    GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Extra")
+    GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "No save")
+    GameState.NO_GAME -> Triple(PxIcon.Warn, Px.AccentSoft, "Local only")
+    GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Not synced")
     GameState.FAILED -> Triple(PxIcon.Alert, Px.Bad, "Retry")
 }
 
@@ -104,7 +117,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
         if (entry == null) emptyList()
         else all.filter { it.system == entry.system && plain(Discs.gameTitle(it.title)) == plain(Discs.gameTitle(entry.title)) }.mapNotNull { it.game }.distinctBy { it.key }.sortedBy { it.title.lowercase() }
     }
-    var which by remember(key) { mutableStateOf(0) }
+    // The save the page was opened for comes first: on an emulator's page that is that emulator's save.
+    var which by remember(key, saves.size) { mutableStateOf(saves.indexOfFirst { it.key == key }.coerceAtLeast(0)) }
     val status: GameStatus? = saves.getOrNull(which)?.status
     val record = remember(snapshot, status?.key) { status?.let { engine.ledger.record(it.key) } }
     // The game's save states, newest first: checkpoints the emulator made, apart from its save.
@@ -160,7 +174,6 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                     // ---- the game, as one block: its art with a line about it, and beside that the two things it is made of ----
                     item {
                         val shown = status?.let { look(it.state) }
-                        val off = status?.state == GameState.LEFT_OFF
                         // The last two parts of a path: the folder and the file. Enough to say where, without filling the page.
                         fun brief(path: String) = path.trimEnd('/').split('/').takeLast(2).joinToString("/")
                         Row(
@@ -187,15 +200,10 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 }
                                 Heading("Saves", saves.size.toString())
                                 if (saves.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    // One button per save. A save is a game and the folder it sits in, so each is told apart
-                                    // by where it is, as a short path, and by when it was last played. When the saves are kept
-                                    // by different emulators, the emulator's name says where instead.
-                                    val owners = saves.map { engine.library.saveOwner(it) }
-                                    val playedAt = saves.map { save -> runCatching { engine.ledger.record(save.status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull() ?: 0L }
-                                    // The folder a save is in, said from the saves folder down: "saves/mGBA", or "saves" for its top.
-                                    fun where(index: Int): String? = saves[index].status?.path?.takeIf { owners[index] == Engine.RETROARCH && !onCard }?.let { path ->
-                                        listOfNotNull(engine.store.savesFolder?.trimEnd('/')?.substringAfterLast('/'), path.substringBeforeLast('/', "").takeIf { it.isNotEmpty() }).joinToString("/")
-                                    }
+                                    // One button per save. A game has one in each emulator, so the emulator's name tells them apart.
+                                    val owners = remember(saves) { saves.map { engine.library.saveOwner(it) } }
+                                    // Read from the ledger once for each look at the saves, not each time the page is drawn.
+                                    val playedAt = remember(saves, snapshot.lastRunMillis) { saves.map { save -> runCatching { engine.ledger.record(save.status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull() ?: 0L } }
                                     // The most recently played first, and no more than five until More is pressed.
                                     var every by remember(key) { mutableStateOf(false) }
                                     val order = saves.indices.sortedByDescending { playedAt[it] }
@@ -203,20 +211,17 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     for (index in listed) {
                                         val played = playedAt[index].takeIf { it > 0 }?.let { short(it) }?.takeIf { it.isNotEmpty() }
                                         val emulator = Emulators.nameOf(owners[index])
-                                        val name = where(index)?.let { listOfNotNull(it, played).joinToString(" · ") }
-                                            ?: if (owners.distinct().size == saves.size && emulator != null) emulator else listOfNotNull(emulator ?: "Save", played ?: "${index + 1}").joinToString(" · ")
-                                        PixelButton(name, { which = index }, primary = false, icon = if (index == which) PxIcon.Check else null)
+                                        val name = if (owners.distinct().size == saves.size && emulator != null) emulator else listOfNotNull(emulator ?: "Save", played ?: "${index + 1}").joinToString(" · ")
+                                        SaveTab(name, index == which) { which = index }
                                     }
                                     if (listed.size < order.size) PixelButton("More", { every = true }, primary = false)
                                 }
                                 if (status == null || shown == null) PartLine(PxIcon.Save, Tone.QUIET, "None", null) {}
                                 else {
-                                    // The switch moves the moment it is pressed; the work it starts carries on behind it.
-                                    var syncing by remember(status.key, off) { mutableStateOf(!off) }
                                     PartLine(
-                                        if (syncing == !off) shown.first else PxIcon.Clock,
-                                        if (status.needsUser) Tone.NEEDS else if (syncing != !off) Tone.QUIET else if (shown.second == Px.Ink) Tone.FINE else if (shown.second == Px.AccentSoft) Tone.SOFT else Tone.QUIET,
-                                        if (syncing != !off) "Working" else shown.third + if (!off && at > 0 && !status.needsUser) " · " + short(at) else "",
+                                        shown.first,
+                                        if (status.needsUser) Tone.NEEDS else if (shown.second == Px.Ink) Tone.FINE else if (shown.second == Px.AccentSoft) Tone.SOFT else Tone.QUIET,
+                                        shown.third + if (at > 0 && !status.needsUser) " · saved " + ago(at) else "",
                                         status.path?.let { path ->
                                             if (!onCard) brief(path)
                                             else path.substringAfterLast('/') + snapshot.statuses.count { it.path == path }.let { if (it > 1) " · $it games" else "" }
@@ -235,12 +240,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                     }, primary = false)
                                                 }
                                             }
-                                            else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                              PixelSwitch(syncing, { on ->
-                                                // One press at a time: a second press while the first is still being carried out is ignored.
-                                                if (syncing == !off) { syncing = on; scope.background { engine.choose(status, if (on) Choice.RESUME else Choice.OFF) } }
-                                            }, onLabel = "ON", offLabel = "OFF")
-                                            }
+                                            // A save in an added folder is synced: there is nothing to switch (R06).
+                                            else -> Unit
                                         }
                                     }
                                 }
@@ -249,7 +250,6 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                     }
                     if (gameStates.isNotEmpty()) {
                         item { Heading("States", gameStates.size.toString()) }
-                        item { Text("Newest wins on every device. Nothing is asked.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         items(gameStates, key = { "state:" + it.romId + ":" + it.slot }) { state ->
                             Row(
                                 Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -266,36 +266,15 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                         }
                     }
                     if (status != null) {
-                        val off = status.state == GameState.LEFT_OFF
                         // A save that wants a decision gets its choices directly under the game.
                         if (status.needsUser) item { AttentionCard(engine, status, snapshot.running) }
                         // A second save file for a game that already has one synced: said plainly, since it is not backed up.
-                        if (status.state == GameState.OTHER_COPY) item { Text("One save per game is synced. This extra one stays on this device, untouched.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
-                        if (status.state == GameState.GONE && !onCard) item {
-                            var confirm by remember(status.key) { mutableStateOf(false) }
-                            LaunchedEffect(confirm) { if (confirm) { delay(5_000); confirm = false } }
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (confirm) {
-                                    PixelButton("Cancel", { confirm = false }, primary = false)
-                                    PixelButton("Everywhere", { confirm = false; scope.background { engine.choose(status, Choice.DELETE) } })
-                                } else PixelButton("Delete", { confirm = true }, primary = false)
-                            }
-                        }
+                        if (status.state == GameState.OTHER_COPY) item { Text("A second copy of this save", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         // (the game's save states are listed after its versions, below)
                         // ---- every version of this save, on this device and on RomM, as one timeline ----
                         val rows = timeline
                         item { Heading(if (onCard) "Earlier saves · Server" else "Earlier saves", rows?.size?.toString() ?: "") }
-                        item {
-                            Text(
-                                when {
-                                    off -> "Sync is off for this save"
-                                    onCard -> "To restore one, your server builds your memory card again"
-                                    status.state == GameState.NO_GAME -> "Keeps the last 5 versions on this device"
-                                    else -> "Keeps the last 5 versions on this device and on your server"
-                                } + if (rows != null && !serverRead) ". Your server could not be read just now" else "",
-                                style = MaterialTheme.typography.bodySmall, color = Px.Dim,
-                            )
-                        }
+                        if (rows != null && !serverRead) item { Text("Your server cannot be reached", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         refused?.let { why -> item { Text(why, style = MaterialTheme.typography.bodyMedium, color = Px.Need) } }
                         if (rows == null) item { Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         items(rows.orEmpty(), key = { it.id }) { row ->
@@ -328,14 +307,13 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 // And one height, the button's, so a row keeps its size while its button gives way to the working mark.
                                 Box(Modifier.width(146.dp).height(60.dp), contentAlignment = Alignment.CenterEnd) {
                                     when {
-                                        // Nothing to restore to itself; nothing is restored while sync is off for this save;
-                                        // and a card save is only replaced once it is safely on RomM.
-                                        row.current || off || (onCard && status.state !in SYNCED) -> Unit
+                                        // Nothing to restore to itself, and a card save is only replaced once it is safely on the server.
+                                        row.current || (onCard && status.state !in SYNCED) -> Unit
                                         // The work shows where the button was, so nothing on the page moves.
                                         building == row.id -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Mascot(Mood.WORKING, 22.dp)
-                                                Text(if (onCard) "BUILDING" else "RESTORING", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+                                                Text(if (onCard) "RESTORING" else "RESTORING", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
                                             }
                                             WorkingBar()
                                         }
@@ -434,27 +412,33 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
     val failed = game?.let { library.transfer(it.key) }?.takeIf { it.error != null && it.why != null }
     Column {
         if (failed != null) Text(
-            (if (failed.upload) "Could not be added to your server: " else "Could not be fetched: ") + failed.why + ". " + (if (failed.upload) "Add" else "Get") + " tries again.",
+            (if (failed.upload) "The upload failed: " else "The download failed: ") + failed.why + ".",
             style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(bottom = 6.dp),
         )
-        PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Missing", null) {
+        // Where nothing can be pressed, the line says why.
+        val several = "Several files: not supported yet"
+        PlaceLine(
+            "This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not on this device",
+            if (game == null || here || !there) null else if (engine.library.romsRoots.isEmpty()) "No games folder" else if (!game.rom!!.singleFile) several else null,
+        ) {
             when {
                 game == null || here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     MovingMark(moving)
                 }
-                there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Get", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
+                there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Download", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
             }
         }
         PlaceLine(
-            "Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Missing",
+            "Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on your server",
             // How this file and that entry were tied together.
-            if (here && there) when (game?.how) { "contents" -> "Matched by contents"; "hand" -> "Matched by hand"; "loose" -> "Matched by similar name"; else -> "Matched by name" } else null,
+            if (here && there) when (game?.how) { "contents" -> "Matched by contents"; "hand" -> "Matched by hand"; "loose" -> "Matched by similar name"; else -> "Matched by name" }
+            else if (game != null && here && !there && engine.store.paired && engine.canUpload && !game.local!!.singleFile) several else null,
         ) {
             when {
                 // Tied to a game on RomM: the user can say it is a different one.
-                game != null && there && here -> PixelButton("Change", { open("match|" + game.key) }, primary = false)
+                game != null && there && here -> PixelButton("Change", { open("match|" + game.key) }, Modifier.place("match"), primary = false)
                 game == null || there || !here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
@@ -464,8 +448,8 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Not found on RomM by the app; the user can point at the game it is, or send it as a new one.
-                    PixelButton("Pick", { open("match|" + game.key) }, primary = false)
-                    if (game.local!!.singleFile) PixelButton("Add", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
+                    PixelButton("Match", { open("match|" + game.key) }, primary = false)
+                    if (game.local!!.singleFile) PixelButton("Upload", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
                 }
             }
         }
@@ -503,8 +487,8 @@ private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
             }
             toSend.isNotEmpty() && !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
             toSend.isNotEmpty() && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
-            toSend.isNotEmpty() -> PixelButton("Add", { engine.library.upload(toSend) }, icon = PxIcon.Upload)
-            toGet.isNotEmpty() && engine.library.romsRoots.isNotEmpty() -> PixelButton("Get", { engine.library.download(toGet) }, primary = false, icon = PxIcon.Download)
+            toSend.isNotEmpty() -> PixelButton("Upload", { engine.library.upload(toSend) }, icon = PxIcon.Upload)
+            toGet.isNotEmpty() && engine.library.romsRoots.isNotEmpty() -> PixelButton("Download", { engine.library.download(toGet) }, primary = false, icon = PxIcon.Download)
         }
     }
     for (disc in discs) {

@@ -231,13 +231,20 @@ steps:
      unlocked, and shows how many saves each folder holds.
 
 PixelRelay does not look for save folders and does not check whether an
-emulator is set up. It takes the folder you point at exactly as it is, and an
+emulator is set up. RetroArch writes down where it saves, so for RetroArch the
+right folder is already open and you confirm it. For every other emulator it
+takes the folder you point at exactly as it is. An
 emulator is looked after from that moment. You can add one later from
 **Apps** on the home screen, and remove one from its own page.
 
 If you later change where an emulator saves, change it in PixelRelay too.
 PixelRelay keeps looking at the folder you pointed at and cannot tell that
-the emulator now saves somewhere else. The Saves page says so as well.
+the emulator now saves somewhere else. The Saves page says so as well. What it
+does say is when you opened an emulator and no new save followed: check the
+folder then, unless you simply did not save.
+RetroArch is the exception: its folder is followed automatically, and the home
+page tells you when it changed and why. If that folder cannot be reached, with
+the SD card out for example, RetroArch waits and nothing else is used instead.
 
 After that the home screen is your library, and sync carries on in the
 background behind one silent notification.
@@ -261,12 +268,10 @@ save from another device is put in place when the device wakes or connects.
 A clean change never asks for confirmation. Away from home, changes are
 recorded and sent when the server is back in reach.
 
-**A save is a game and the folder it sits in.** It is kept in that same
-folder on every device, with its own history. The same game saved in two
-folders, which is what happens when you play it with two RetroArch cores, is
-two saves: both are on every device, and neither is ever put over the other.
-PixelRelay does not decide which one an emulator loads. A game's page lists
-each save by its folder and when it was last played.
+**A save goes where the game will look for it.** Your devices can play a
+game with different RetroArch cores and sort saves into different folders.
+PixelRelay reads RetroArch's own list of what you played, and puts the save in
+the folder that device uses. A copy you made yourself is left alone.
 
 **It stops when something looks wrong.** A save is held back, and you are
 asked, when it was wiped or shrank, when it went back to an earlier version,
@@ -359,7 +364,8 @@ one thing to settle at a time.
 Two things are goals and are not solved yet:
 
 - **A link between PixelRelay and the emulators.** Today, a save folder
-  changed inside an emulator has to be changed in PixelRelay by hand. The
+  changed inside an emulator other than RetroArch has to be changed in
+  PixelRelay by hand. The
   goal is for PixelRelay to follow it, in one way that works for every
   emulator. A separate piece of code for each emulator would be too much to
   build and keep working, so that is not the plan.

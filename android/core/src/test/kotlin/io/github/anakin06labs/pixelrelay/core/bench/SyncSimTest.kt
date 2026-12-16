@@ -31,17 +31,6 @@ object BenchReport {
     }
 }
 
-/**
- * What the rule leaves to the player, counted so it can be seen: a game whose newest progress is in a
- * folder this device's emulator does not read. Nothing is wrong with the sync; the two devices play the
- * game from different folders. Written to the report, never a failure.
- */
-fun elsewhere(device: SimDevice): List<String> = device.roms.mapNotNull { rom ->
-    val others = device.server.linesOf(rom.id).filter { it != device.lineFor(rom) }
-    if (others.isEmpty() || device.server.current(rom.id, device.lineFor(rom)) != null) null
-    else "a game has a save in a folder this device's emulator does not read (this device: ${device.habit.name})"
-}
-
 class SyncSimTest {
     /** One run: devices with their own habits, a server, and [steps] random things happening. Returns what broke. */
     private fun run(seed: Int, steps: Int): List<String> {
@@ -85,7 +74,6 @@ class SyncSimTest {
             }
         }
         broken += mirrorBroken(devices, last)
-        for (device in devices) elsewhere(device).forEach { BenchReport.note(it) }
         return if (broken.isEmpty()) emptyList() else broken.map { "seed $seed: $it" } + trail.takeLast(14).map { "    $it" }
     }
 
@@ -155,36 +143,9 @@ class OnboardingWalkTest {
             clock.pass(); a.syncChecked(bad); clock.pass()
             val last = mapOf(a to a.syncChecked(bad), b to b.syncChecked(bad))
             bad += mirrorBroken(listOf(a, b), last)
-            elsewhere(b).forEach { BenchReport.note("$it; first device ${first.name}") }
             broken += bad.distinct().map { "$what: $it" }
         }
         BenchReport.write("onboarding walk: every RetroArch layout x habits")
         assertTrue(broken.isEmpty(), "${broken.size} lines:\n" + broken.take(14).joinToString("\n"))
-    }
-
-    /**
-     * Two devices that play one game from different folders: each folder is its own save, both are on
-     * both devices and on the server, and neither is ever put over the other.
-     */
-    @Test
-    fun `a game played from two folders is two saves, and both are kept everywhere`() {
-        val clock = SimClock()
-        val server = SimServer()
-        val broken = mutableListOf<String>()
-        val game = BENCH_ROMS[0]
-        val a = SimDevice("first device", server, BENCH_ROMS, Habits.BY_CORE, clock)
-        val b = SimDevice("new device", server, BENCH_ROMS, Habits.BY_OTHER_CORE, clock)
-        a.play(game, content(1)); a.syncChecked(broken); clock.pass()
-        b.syncChecked(broken); clock.pass()
-        assertTrue(File(b.saves, "mGBA/Game.srm").readBytes().contentEquals(content(1)), "the first device's save is on the new one, in its own folder")
-        // The emulator on the new device reads another folder: the player starts over there.
-        b.play(game, content(2)); clock.pass()
-        val statuses = b.syncChecked(broken); clock.pass()
-        assertTrue(statuses.none { it.needsUser }, "nothing is asked: they are two saves, not two versions of one")
-        val last = mapOf(a to a.syncChecked(broken), b to b.syncChecked(broken))
-        broken += mirrorBroken(listOf(a, b), last)
-        assertTrue(File(a.saves, "gpSP/Game.srm").readBytes().contentEquals(content(2)), "the new device's save is on the first one, in its own folder")
-        assertTrue(a.pathFor(game).readBytes().contentEquals(content(1)), "the first device's own progress is untouched")
-        assertTrue(broken.isEmpty(), broken.joinToString("\n"))
     }
 }

@@ -159,6 +159,8 @@ q_install() {
 q_say() { echo "$*" | tee -a "$QA_OUT/report.txt"; }
 # Each scenario is headed by its own name, which is how the rules name it: see docs/RULES.md and report.py.
 q_begin() { q_say ""; q_say "== [${FUNCNAME[1]}] $* ($(date '+%Y-%m-%d %H:%M')) {$(cat "$QA_OUT/build.txt" 2>/dev/null)}"; }
+# The last line of every scenario: one that stopped halfway is not a pass, however well it went until then.
+q_done() { q_say "  END"; }
 q_expect() { # q_expect "what" "<got>" "<wanted, as a grep pattern>"
     if echo "$2" | grep -qE "$3"; then q_say "  PASS  $1"; else QA_FAILS=$((QA_FAILS+1)); q_say "  FAIL  $1"; q_say "        wanted: $3"; q_say "        got:    $(echo "$2" | head -3)"; fi
 }

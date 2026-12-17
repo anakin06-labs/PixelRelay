@@ -9,8 +9,9 @@
 # The report lists every rule in docs/RULES.md. It ends with READY only when every rule has a check, and every check has
 # passed on the app exactly as it is now: a result from an earlier build is not counted.
 set -u
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-root=$(cd "$here/../.." && pwd)
+# On Windows as Windows writes it: lib.sh switches the conversion of paths off, and Python would not find "/c/...".
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && (pwd -W 2>/dev/null || pwd))
+root=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd))
 [ -f "${QA_CONFIG:-$root/private/qa/config.sh}" ] && . "${QA_CONFIG:-$root/private/qa/config.sh}"
 python=$(command -v python3 >/dev/null && python3 -c 1 2>/dev/null && echo python3 || echo python)
 mode=${1:-}

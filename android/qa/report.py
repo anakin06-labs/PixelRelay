@@ -53,12 +53,15 @@ def device(path):
         start = re.match(r"== \[(\w+)\] (.*?) \([\d-]+ [\d:]+\)(?: \{(\w+)\})?", line)
         if start:
             now = (start.group(1), start.group(2))
-            runs[now] = [start.group(3) == BUILD, True, 0]
+            runs[now] = [start.group(3) == BUILD, True, False]
         elif now and line.strip().startswith(("PASS", "FAIL")):
-            runs[now][1] &= line.strip().startswith("PASS"); runs[now][2] += 1
+            runs[now][1] &= line.strip().startswith("PASS")
+        elif now and line.strip() == "END":
+            runs[now][2] = True
     found = {}
-    for (name, _), (current, passed, steps) in runs.items():
-        one = None if not current or not steps else passed
+    for (name, _), (current, passed, ended) in runs.items():
+        # One that did not reach its end has not been run, unless it had already failed.
+        one = None if not current else False if not passed else True if ended else None
         found[name] = one if name not in found else False if False in (one, found[name]) else None if None in (one, found[name]) else True
     return found
 
@@ -103,7 +106,7 @@ def main():
             hits = [ok for name, ok in results[tier].items() if text in name] if tier != "device" else \
                 ([results[tier][text]] if text in results[tier] else [])
             if None in hits:
-                marks.append(f"{tier}: {text} is from an old build"); not_run += 1
+                marks.append(f"{tier}: {text} is from an old build, or was stopped halfway"); not_run += 1
             elif not hits and tier == "device":
                 marks.append(f"{tier}: {text} not run"); not_run += 1
             elif not hits:

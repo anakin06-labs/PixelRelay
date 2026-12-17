@@ -20,6 +20,7 @@ s_join() {
     q_expect "nothing is sent, nothing clashes" "$(echo "$out" | grep -cE '^(SENT|CONFLICT|FAILED)')" "^0$"
     q_expect "the test save is in the same folder, and is the same save" "$(b_data "$QA_SAVE")" "^$(q_data "$(a_save)")$"
     q_expect "a second pass moves nothing" "$(b_sync | grep -cE '^(SENT|RECEIVED|CONFLICT|FAILED)')" "^0$"
+    q_done
 }
 
 # A save changes on the device and reaches the other device.
@@ -29,6 +30,7 @@ s_up() {
     q_expect "the device says it is sent or up to date" "$(a_line)" "SENT|IN_SYNC"
     q_expect "the second device receives it" "$(b_sync)" "RECEIVED: 1"
     q_expect "both hold the same save" "$(b_md5 "$QA_SAVE")" "^$(q_md5 "$(a_save)")$"
+    q_done
 }
 
 # A save changes on the other device and reaches this one, with its emulator closed.
@@ -40,6 +42,7 @@ s_down() {
     q_expect "the device says it was updated or is up to date" "$(a_line)" "RECEIVED|IN_SYNC"
     q_expect "the device holds the new save" "$(a_byte)" "^$to$"
     q_expect "both hold the same save" "$(q_md5 "$(a_save)")" "^$(b_md5 "$QA_SAVE")$"
+    q_done
 }
 
 # Both devices change the same save: neither is overwritten, and the person is asked.
@@ -53,6 +56,7 @@ s_clash() {
     q_expect "the device asks instead of choosing" "$(a_line)" "CONFLICT"
     q_expect "the device's own save is untouched" "$(a_byte)" "^$mine$"
     q_open home 10; q_shot clash-home
+    q_done
 }
 
 # The person keeps this device's save in a clash: it is sent, and the other device takes it.
@@ -64,6 +68,7 @@ s_clash_keep() {
     q_expect "the device's save is sent" "$(a_line)" "SENT|IN_SYNC"
     q_expect "the other device takes it" "$(b_sync)" "RECEIVED: 1"
     q_expect "both hold the save that was kept" "$(b_byte)" "^$mine$"
+    q_done
 }
 
 # Sync is paused for RetroArch on its own page: a change is recorded and nothing moves until it is resumed.
@@ -78,6 +83,7 @@ s_pause() {
     q_open "emu|retroarch" 9; q_tap ${QA_SWITCH:-1195 120} 30
     q_expect "resumed" "$(q_pref 'paused:retroarch')" 'value="false"'
     q_expect "the change reaches the other device" "$(b_sync)" "RECEIVED: 1"
+    q_done
 }
 
 # A save from another device arrives while this one is awake and idle, with the app closed. The stand-in device
@@ -89,6 +95,7 @@ s_idle() {
     while [ $waited -lt 360 ] && [ "$(a_byte)" != "$to" ]; do sleep 3; waited=$(( $(date +%s) - sent )); done
     q_expect "it arrives by itself (took ${waited}s)" "$(a_byte)" "^$to$"
     q_expect "and within a minute" "$waited" "^([0-9]|[1-5][0-9])$"
+    q_done
 }
 
 # A newer save arrives while the emulator is on screen: it waits, the save here is untouched, and it is put
@@ -104,6 +111,7 @@ s_open_wait() {
     local waited=0; while [ $waited -lt 400 ] && [ "$(a_byte)" != "$to" ]; do sleep 3; waited=$(( $(date +%s) - left )); done
     q_expect "it arrives by itself after the emulator is left (took ${waited}s)" "$(a_byte)" "^$to$"
     q_expect "and within a minute" "$waited" "^([0-9]|[1-5][0-9])$"
+    q_done
 }
 
 # One save, two RetroArch cores: the second device plays the test game with another core, so its RetroArch keeps
@@ -122,6 +130,7 @@ s_two_cores() {
     q_expect "no folder of the other core is made here" "$(q_sh "ls '$QA_SAVES_DIR'" | grep -cx "$folder")" "^0$"
     # The second device goes back to the core this one uses, for the checks after this.
     rm -r "$QA_WORK/content_history.lpl" "$QA_WORK/saves" "$QA_WORK/line-ledger"; mkdir -p "$QA_WORK/saves"; b_sync >/dev/null
+    q_done
 }
 
 # Puts the test save back as it was before the checks, and settles what that raises. A save going back to
@@ -135,6 +144,7 @@ s_tidy() {
     q_expect "kept on the person's word, and sent" "$(a_line)" "SENT|IN_SYNC"
     b_sync >/dev/null
     q_rest
+    q_done
 }
 
 # The whole set that changes nothing but the test save. The clash is left for the person, or for s_clash_keep.
@@ -154,6 +164,7 @@ s_restore() {
     q_open "game|$QA_GAME" 12; q_find '^Restore'; q_press Restore 1 2
     q_expect "the one it replaced can be put back" "$(q_until 20 "^$two" q_md5 "$(a_save)")" "^[0-9]+$"
     b_sync >/dev/null; q_expect "and the other device follows" "$(b_md5 "$QA_SAVE")" "^$two$"
+    q_done
 }
 
 # Every scenario, for a release. QA_CARDS holds a line for each PS2 emulator: id package card key
@@ -176,6 +187,7 @@ s_controller() {
     q_expect "A opens the page" "$([ "$away" != "$before" ] && echo opened)" "^opened$"
     q_key BUTTON_B; sleep 3
     q_expect "B comes back to the same line" "$(q_look)" "^$before\$"
+    q_done
 }
 
 # Every page a person can reach without changing anything, as pictures to look over.
@@ -186,6 +198,7 @@ s_screens() {
         q_open "$page" 8; q_shot "page-$(echo "$page" | tr '|' '-')"
     done
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
+    q_done
 }
 
 # ---- PS2 memory cards. Each emulator's cards are a line of their own. ----
@@ -205,6 +218,7 @@ s_card_join() {
     q_expect "$1: its saves arrive on the empty card" "$got" "RECEIVED"
     q_expect "$1: a second pass moves nothing" "$(b_card "$1" | grep -cE 'RECEIVED|SENT|CONFLICT|FAILED')" "^0$"
     q_expect "$2: nothing of $1's arrives on its card" "$(b_card "$2" | grep -c "@$1\]")" "^0$"
+    q_done
 }
 
 # A PS2 emulator on the device, with a real game. The game is played by hand (or by taps written for that
@@ -239,6 +253,7 @@ s_card_wait() {
     q_expect "it is the other device's save" "$(l_card "$QA_WORK/card-$id.ps2")" "$(diff <(echo "$before") <(echo "$now") | sed -n 's/^> //p' | tr -d '\r')"
     b_card "$id" swap "$key" >/dev/null; q_look_now; q_until 60 "^$(echo "$before" | md5sum | cut -c1-32)$" card_sum "$card" >/dev/null
     q_expect "changed back there, the card is as it was" "$(card_sum "$card")" "^$(echo "$before" | md5sum | cut -c1-32)$"
+    q_done
 }
 card_sum() { q_card "$1" | sort | md5sum | cut -c1-32; }
 
@@ -254,7 +269,8 @@ s_every_emulator() {
         q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2; date=$(q_current)
         was=$(q_md5 "$file"); from=$(q_now); q_mark "$file" "$(q_fresh)"
         q_expect "$id: the save is there, and was changed" "$was $(q_md5 "$file")" "^[0-9a-f]{32} [0-9a-f]{32}$"
-        q_pass
+        # A file that belongs to its emulator cannot be given an older date from here: the app then leaves it alone for a minute first.
+        q_pass; q_until 100 "uploaded" q_since "$from" >/dev/null; q_until 30 "^(SENT|IN_SYNC)$" q_state "$key" >/dev/null
         q_expect "$id: it goes up" "$(q_state "$key") $(q_since "$from")" "^(SENT|IN_SYNC) .*uploaded"
         q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2
         q_press_row "$date" Restore
@@ -263,6 +279,7 @@ s_every_emulator() {
     done 9<<< "$QA_SOURCES"
     local missing; missing=$(grep -vE '^#|^$' "$QA_ROOT/android/qa/emulators.txt" | awk '$2=="files"{print $1}' | while read -r id; do grep -q "^$id|" <<< "$QA_SOURCES" || echo "$id"; done)
     q_expect "none the app calls working was left out" "${missing:-none}" "^none$"
+    q_done
 }
 
 # The server out of reach: said within seconds, everything else keeps working, and what waited goes when it is back.
@@ -280,6 +297,7 @@ s_offline() {
     b_sync >/dev/null; q_expect "and the other device has it" "$(b_byte)" "^$to$"
     from=$(q_now); q_pass; q_expect "the unlock still works" "$(q_sh 'settings get global wifi_on' | tr -d '\r')$(q_since "$from" | grep -c 'folder')" "^10$"
     q_open history 6; q_expect "the activity list says it once" "$(q_ui | grep -c 'could not be reached')" "^0$"
+    q_done
 }
 
 # What is said outside the app: the name of the game over whatever is on screen, and the notification after it.
@@ -293,6 +311,7 @@ s_popup() {
     b_sync >/dev/null; b_touch "$(q_fresh)"; b_sync >/dev/null; q_look_now
     q_expect "a save that comes is shown too" "$(q_overlay popup-down)" "^shown$"
     q_expect "and the notification says it came" "$(q_until 20 "downloaded" q_note)" "^[0-9]+$"
+    q_done
 }
 # Waits on the device itself for the app's window over the screen, and takes pictures the moment it is there and a second later.
 q_overlay() {
@@ -320,6 +339,7 @@ s_games() {
     q_expect "picked, it comes down whole" "$(q_until 60 "^$sum" q_md5 "$file")" "^[0-9]+$"
     q_expect "one up, one down, no other" "$(q_since "$from" | grep -E 'game[s]? (up|down)loaded' | tr '\n' ' ')" "^1 game uploaded\. 1 game downloaded\. $"
     q_sh "rm '$file'"; echo "$name" > "$QA_OUT/test-game.txt"
+    q_done
 }
 
 # The pages as a device that was never unlocked shows them.
@@ -329,4 +349,5 @@ s_locked_screens() {
     for page in emulators home; do q_open_locked "$page" 10; q_shot "locked-$page"; done
     q_open home 5
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
+    q_done
 }

@@ -48,6 +48,32 @@ q_look() { q_adb exec-out screencap | python -I -c "
 import sys,hashlib,struct
 d=sys.stdin.buffer.read(); w,h=struct.unpack('<II',d[:8]); p=d[len(d)-w*h*4:]
 print(hashlib.md5(p[w*4*(h//12):w*4*(h-h//12)]).hexdigest())"; }
+# What the app's page says, one piece of text to a line: text | middle across | middle down. Only what is on screen.
+q_ui() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | python -I -X utf8 -c "
+import sys,re,html
+want=sys.argv[1]
+for n in re.findall(r'<node [^>]*>', sys.stdin.buffer.read().decode('utf-8','replace')):
+    at=dict(re.findall(r'([\w-]+)=\"([^\"]*)\"', n))
+    if at.get('package')!=want or not (at.get('text') or at.get('content-desc')): continue
+    a,b,c,d=map(int,re.findall(r'-?\d+', at['bounds']))
+    print(html.unescape(at.get('text') or at['content-desc']).replace('\n',' ')+' | %d | %d' % ((a+c)//2,(b+d)//2))" "$QA_PKG"; }
+# Presses what says this, whole and in any case: q_press "Restore" [which one, from 1] [seconds to wait]. Fails when it is not on screen.
+q_press() {
+    local at; at=$(q_ui | awk -F' [|] ' -v want="$1" -v which="${2:-1}" 'tolower($1)==tolower(want) && ++n==which {print $2, $3}')
+    [ -n "$at" ] || { echo "not on screen: $1 (${2:-1})" >&2; return 1; }
+    q_tap $at "${3:-3}"
+}
+# Presses a button in the row that says something: q_press_row "16 Dec 01:53" Restore. Scrolls to it. Fails when there is none.
+q_press_row() {
+    local i at; for i in 1 2 3 4 5 6 7 8; do
+        at=$(q_ui | awk -F' [|] ' -v row="$1" -v want="$2" '$1==row {y=$3} tolower($1)==tolower(want) {x[$3]=$2} END {if (y) for (b in x) if (b-y<60 && y-b<60) print x[b], b}' | head -1)
+        [ -n "$at" ] && { q_tap $at "${3:-2}"; return 0; }; q_swipe_up
+    done; echo "no $2 beside $1" >&2; return 1
+}
+# The date beside the save in use, on a game's page.
+q_current() { q_find '^CURRENT' && q_ui | cut -d'|' -f1 | sed 's/ $//' | grep -B1 '^CURRENT' | head -1; }
+# Scrolls down until the page says this. Fails when it never does.
+q_find() { local i; for i in 1 2 3 4 5 6 7 8; do q_ui | cut -d'|' -f1 | grep -qi -- "$1" && return 0; q_swipe_up; done; return 1; }
 q_key() { local k; for k in "$@"; do q_sh "input keyevent KEYCODE_$k"; sleep 1; done; }
 q_tap() { q_sh "input tap $1 $2"; sleep "${3:-2}"; }
 q_back() { q_sh "input keyevent KEYCODE_BACK"; sleep "${1:-2}"; }
@@ -63,7 +89,7 @@ q_pass() {
     local last=; while [ "$last" != "$(q_stamp)" ]; do last=$(q_stamp); sleep 6; done
 }
 # How every save stands, one per line: key | state | path | detail. A word narrows it.
-q_status() { q_own "cat files/status.json" | python -I -c "
+q_status() { q_own "cat files/status.json" | python -I -X utf8 -c "
 import sys,json
 want=sys.argv[1].lower() if len(sys.argv)>1 else ''
 for s in json.loads(sys.stdin.read() or '[]'):
@@ -73,6 +99,19 @@ q_count() { q_status | python -I -c "
 import sys,collections
 n=collections.Counter(l.split(' | ')[1] for l in sys.stdin if ' | ' in l)
 print(' '.join('%s=%d' % kv for kv in sorted(n.items())))"; }
+# Asks the app for a look, without opening it, as another device does that has just sent a save: the same message
+# (Nudge.kt), given to the device itself so it does not depend on the network. Android lets nobody else start the service.
+q_look_now() {
+    local mark; mark=$(python -I -c "import sys,hashlib; print(hashlib.sha256(sys.argv[1].strip().rstrip('/').lower().encode()).hexdigest()[:12])" "$QA_SERVER")
+    q_sh "printf 'pixelrelay-changed:$mark' | timeout 1 nc -u 127.0.0.1 47816" >/dev/null 2>&1; true
+}
+# How one save stands, by its key: its state alone.
+q_state() { q_status | awk -F' [|] ' -v key="$1" '$1==key {print $2}'; }
+# Waits until a command says what is wanted: q_until <seconds> <wanted, as a grep pattern> <command...>. Says how long it took, or fails.
+q_until() { local most=$1 want=$2 from; shift 2; from=$(date +%s); while :; do "$@" 2>/dev/null | grep -qE "$want" && { echo $(( $(date +%s) - from )); return 0; }; [ $(( $(date +%s) - from )) -ge $most ] && { echo "not in ${most}"; return 1; }; sleep 2; done; }
+# What the activity list says happened since a moment in milliseconds (q_now).
+q_now() { q_sh "date +%s%3N" | tr -d '\r'; }
+q_since() { q_own "tail -60 files/activity.log" | awk -F'\t' -v from="$1" '$1>=from {print $2}'; }
 q_log() { q_own "tail -${1:-5} files/activity.log" | cut -c1-220; }
 q_pref() { q_own "cat shared_prefs/pixelrelay.xml" | grep -v 'name="token"\|name="device"\|name="server"' | grep -E "$1"; }
 q_md5() { q_sh "md5sum '$1'" | cut -c1-32; }
@@ -99,6 +138,9 @@ b_pair() { b_run "pair"; }
 b_sync() { b_run "sync|$QA_WORK/saves${1:+|$1|$2}"; }
 # One pass over one PS2 emulator's memory card file on this computer: b_card <emulator id> [sendMine <key>].
 b_card() { b_run "card|$QA_WORK/card-$1.ps2|card-ledger-$1|$1${2:+|$2|$3}"; }
+# What is on a memory card, one save folder to a line with its sum: l_card <file here>, q_card <file on the device>.
+l_card() { b_run "folders|$1"; }
+q_card() { local tmp="$QA_OUT/.card.tmp"; q_adb exec-out "cat '$1'" > "$tmp"; l_card "$tmp"; rm -f "$tmp"; }
 b_md5() { md5sum "$QA_WORK/saves/$1" | cut -c1-32; }
 # The sum of a save without the empty space at its end, which is not part of it (R30): one core writes it, another not.
 l_data() { python -I -c "
@@ -109,9 +151,14 @@ q_data() { local tmp="$QA_OUT/.data.tmp"; q_adb exec-out "cat '$1'" > "$tmp"; l_
 
 # The report: one line for each thing checked.
 QA_FAILS=0
+# Puts the debug build on the device and notes which build that is, so each result says what it was made on.
+q_install() {
+    QA_TIMEOUT=240 q_adb install -r "$QA_ROOT/android/app/build/outputs/apk/debug/app-debug.apk" | tail -1 | grep -q Success || { echo "not installed" >&2; return 1; }
+    cp "$QA_ROOT/android/build/apk-build.txt" "$QA_OUT/build.txt"
+}
 q_say() { echo "$*" | tee -a "$QA_OUT/report.txt"; }
 # Each scenario is headed by its own name, which is how the rules name it: see docs/RULES.md and report.py.
-q_begin() { q_say ""; q_say "== [${FUNCNAME[1]}] $* ($(date '+%Y-%m-%d %H:%M'))"; }
+q_begin() { q_say ""; q_say "== [${FUNCNAME[1]}] $* ($(date '+%Y-%m-%d %H:%M')) {$(cat "$QA_OUT/build.txt" 2>/dev/null)}"; }
 q_expect() { # q_expect "what" "<got>" "<wanted, as a grep pattern>"
     if echo "$2" | grep -qE "$3"; then q_say "  PASS  $1"; else QA_FAILS=$((QA_FAILS+1)); q_say "  FAIL  $1"; q_say "        wanted: $3"; q_say "        got:    $(echo "$2" | head -3)"; fi
 }

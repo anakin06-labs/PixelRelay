@@ -28,6 +28,17 @@ All notable changes to this project are documented here. The format follows
   another emulator was synced too.
 - Fixed: after changing the save states folder to an empty one, the states
   were taken for deleted and never came down again.
+- Fixed: an earlier save that could not be put back was shown as restored. The
+  page now says why, and a saves folder that is gone is not made again.
+- Fixed: an error in RetroArch's part of a sync stopped every other emulator,
+  and the app said it was offline.
+- Fixed: an unreadable answer from the server was taken for a server with no
+  saves and no games.
+- Fixed: the app could close by itself when a game's page was open while its
+  save was being synced.
+- Fixed: being offline filled the activity list with the same line.
+- Fixed: a game with saves in two emulators had no picture on one of them, and
+  pictures missed while offline stayed missing.
 - Fixed: an old save that differed from a kept version only in the empty
   space at its end could replace a newer one without being asked about.
 - Fixed: ordinary play was held for a decision in games that encrypt or

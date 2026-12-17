@@ -11,6 +11,20 @@ import kotlin.test.assertTrue
 
 /** Behaviour added after an independent audit: each test is a way a save could have been lost or stuck. */
 class AuditFixesTest {
+    @Test
+    fun `what a screen reads of a save does not change while it is being read`() {
+        val ledger = BackupLedger(java.nio.file.Files.createTempDirectory("ledger").toFile())
+        ledger.addVersion("rom:1", byteArrayOf(0, 1))
+        val failed = java.util.concurrent.atomic.AtomicReference<Throwable>()
+        val writing = java.util.concurrent.atomic.AtomicBoolean(true)
+        val screen = kotlin.concurrent.thread {
+            runCatching { while (writing.get()) ledger.look("rom:1")!!.let { seen -> seen.versions.forEach { Thread.sleep(0, 200_000) }; seen.uploadedHashes.forEach { Thread.yield() } } }.onFailure(failed::set)
+        }
+        for (one in 1..400) { val hash = ledger.addVersion("rom:1", byteArrayOf(one.toByte(), (one / 256).toByte(), 7)); ledger.markUploaded("rom:1", hash) }
+        writing.set(false); screen.join()
+        failed.get()?.let { throw AssertionError("a screen would have crashed", it) }
+    }
+
     private var now = 10_000_000L
     private val saves: File = Files.createTempDirectory("saves").toFile()
     private val ledgerDir: File = Files.createTempDirectory("ledger").toFile()

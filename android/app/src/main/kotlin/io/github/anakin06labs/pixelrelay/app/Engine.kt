@@ -326,11 +326,21 @@ class Engine private constructor(private val context: Context) {
         return SyncRunner(
             ledger, roms, watched(retroArchSaves(client()), all),
             mayWrite = { !mayHold(RETROARCH_PACKAGES) },
-            log = activity::add,
+            log = ::note,
             wanted = here?.let { known -> { rom: RemoteRom -> rom.id in known } } ?: { true },
             nameHere = { rom: RemoteRom -> names[rom.id] },
             playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, RetroArchRecord.played(context), RetroArchRecord.sorting(context, closedAt), roms),
         )
+    }
+
+    /** True while the server is known to be away: that is said once, by the pass as a whole (R44). */
+    @Volatile private var away = false
+    private val unreached = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Notes what one emulator's part of a look says. That the server could not be asked is the same news from each of them. */
+    private fun note(line: String) {
+        if (!line.startsWith("The server could not be reached")) return activity.add(line)
+        if (!away && unreached.add(line)) activity.add(line)
     }
 
     private val savesCopy get() = File(context.filesDir, "mirror/saves")
@@ -400,8 +410,8 @@ class Engine private constructor(private val context: Context) {
 
     /** True for a record of one emulator's saves: RetroArch's by folder, a memory card's by its emulator, any other by its line. */
     private fun recordOf(emulatorId: String, key: String): Boolean = when {
-        emulatorId in CARD_EMULATORS -> key.endsWith("@$emulatorId") && ledger.record(key)?.isCard == true
-        emulatorId == RETROARCH -> (!key.contains(':') || key.startsWith("rom:")) && ledger.record(key)?.isCard != true ||
+        emulatorId in CARD_EMULATORS -> key.endsWith("@$emulatorId") && ledger.look(key)?.isCard == true
+        emulatorId == RETROARCH -> (!key.contains(':') || key.startsWith("rom:")) && ledger.look(key)?.isCard != true ||
             SaveSources.under(RETROARCH).any { key.startsWith(it.id + ":") }
         else -> SaveSources.under(emulatorId).any { key.startsWith(it.id + ":") }
     }
@@ -667,7 +677,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = gamesHere()
-        return CardSyncRunner(ledger, games, server, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = activity::add, wanted = { game -> here == null || game.rom.id in here }, keySuffix = "@$emulatorId")
+        return CardSyncRunner(ledger, games, server, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, wanted = { game -> here == null || game.rom.id in here }, keySuffix = "@$emulatorId")
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -740,7 +750,8 @@ class Engine private constructor(private val context: Context) {
         }
         // Nothing syncs without a server: setup does not finish until one is connected.
         if (!store.paired) return@synchronized publish(emptyList(), null)
-        followRetroArch()
+        // Its own trouble, whatever it is, never ends the look: the other emulators are still looked after (R35).
+        runCatching { followRetroArch() }.onFailure { Diag.error("RetroArch's settings", it); retroArchHeld = RETROARCH_TROUBLE; statesHeld = true }
         root = savesRoot
         if (!store.firstSyncDone) return@synchronized publish(state.value.statuses, state.value.problem)
         state.value = state.value.copy(running = true)
@@ -751,17 +762,28 @@ class Engine private constructor(private val context: Context) {
         val bundled = mutableMapOf<String, List<GameStatus>>()
         try {
             val (roms, reached) = roms()
+            away = !reached; unreached.clear()
             if (!reached && !paused) problem = "Offline. Will sync later."
-            val files = if (root == null) null else retroArch(roms, root)
             // One emulator's folder being out of reach is said, and every other emulator is still looked after.
             val held = retroArchHeld
+            var files: SyncRunner? = null
             val mine = if (held != null) {
                 problem = held
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } else try {
+                files = root?.let { retroArch(roms, it) }
                 inSaves(write = true) { files?.run(root!!, paused) ?: emptyList() }
             } catch (error: SavesFolderUnavailable) {
                 problem = "RetroArch cannot sync: ${error.message}. Is the SD card in?"
+                state.value.statuses.filter { it.source == null && !onCard(it.platform) }
+            } catch (error: RommException) {
+                throw error
+            } catch (error: Exception) {
+                // Nothing to do with the server, which its part of a look asks in its own way: an error on this device.
+                files = null
+                problem = RETROARCH_TROUBLE
+                activity.add("RetroArch saves could not be synced: ${error.message ?: error.javaClass.simpleName}")
+                Diag.error("sync retroarch", error)
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             }
             statuses = mine
@@ -1056,7 +1078,7 @@ class Engine private constructor(private val context: Context) {
         return SyncRunner(
             ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(server(slotOf(source)), roms),
             mayWrite = { !mayHold(source.packages) },
-            log = activity::add,
+            log = ::note,
             wanted = { rom -> here == null || rom.id in here },
             // Bundles are this app's own files, one folder, each named after its game.
             emptyLayout = io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT,
@@ -1189,7 +1211,7 @@ class Engine private constructor(private val context: Context) {
             ).joinToString(" ").replace(": ", ": ").replace(" uploaded ", " uploaded, ").replace(" downloaded ", " downloaded, ") + ".")
         } catch (error: Exception) {
             if (stateList.value.isEmpty()) stateList.value = listed()
-            activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
+            if (!away) activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
         }
     }
 
@@ -1252,20 +1274,29 @@ class Engine private constructor(private val context: Context) {
             return "The server's copy did not match its record"
         }
         // Whether it was put back is what the save itself says afterwards, not that the attempt was made.
-        var done: GameStatus? = null
-        decide(status.source, status.key) { runner, root -> runner.restoreData(status.key, data, root).also { done = it } }
-        val result = done ?: return "That could not be done. Try again"
-        return if (result.state == GameState.FAILED) result.detail else null
+        return whyNot(decide(status.source, status.key) { runner, root -> runner.restoreData(status.key, data, root) })
     }
 
-    /** Applies one of the user's decisions and shows the result at once. */
-    fun decide(sourceId: String? = null, key: String, action: (SyncRunner, File) -> GameStatus?) = synchronized(lock) {
+    /** Puts a version kept on this device back. Returns what went wrong, in a few words, or null when it was done. */
+    fun restoreKeptVersion(status: GameStatus, hash: String): String? {
+        return whyNot(decide(status.source, status.key) { runner, root -> runner.restoreVersion(status.key, hash, root) })
+    }
+
+    /** What went wrong with a restore, by what the save itself says afterwards. Null when it was done: one waiting for the server is in place here. */
+    private fun whyNot(done: GameStatus?): String? = when (done?.state) {
+        null -> "That could not be done. Try again"
+        GameState.FAILED, GameState.WAITING_FOR_EMULATOR -> done.detail
+        else -> null
+    }
+
+    /** Applies one of the user's decisions and shows the result at once. Null when it could not be carried out at all. */
+    fun decide(sourceId: String? = null, key: String, action: (SyncRunner, File) -> GameStatus?): GameStatus? = synchronized(lock) {
         val source = SaveSources.of(sourceId)
         // Nothing is put in a folder RetroArch no longer uses.
-        if (retroArchHeld != null && (source == null || source.emulator == RETROARCH)) { Feedback.show(context, "RetroArch's saves folder cannot be reached", attention = true); return@synchronized }
+        if (retroArchHeld != null && (source == null || source.emulator == RETROARCH)) { Feedback.show(context, "RetroArch's saves folder cannot be reached", attention = true); return@synchronized null }
         if (source != null) {
             // A decision about a bundled save is made on its bundle, between a packing and an unpacking.
-            val stage = stageOf(source) ?: return@synchronized
+            val stage = stageOf(source) ?: return@synchronized null
             state.value = state.value.copy(running = true)
             val name = source.name
             var result = runCatching { packSource(source, stage); action(sourceRunner(source, roms().first), stagingDir(source)) }
@@ -1278,9 +1309,11 @@ class Engine private constructor(private val context: Context) {
             }
             if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
             publish(state.value.statuses.map { if (result != null && it.key == result.key && it.source == source.id) result.copy(source = source.id, platform = result.platform ?: source.platforms?.firstOrNull()) else it }, state.value.problem)
-            return@synchronized
+            return@synchronized result
         }
-        val root = savesRoot ?: return@synchronized
+        val root = savesRoot ?: return@synchronized null
+        // A folder that is not there now is never made again to put one save in it.
+        if (!locked(root.path) && root != savesCopy && !root.isDirectory) { Feedback.show(context, "RetroArch's saves folder cannot be reached", attention = true); return@synchronized null }
         state.value = state.value.copy(running = true)
         val result = runCatching { inSaves(write = true) { action(retroArch(roms().first, root), root) } }
             .onFailure {
@@ -1291,6 +1324,7 @@ class Engine private constructor(private val context: Context) {
         if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
         val statuses = state.value.statuses.map { if (result != null && it.key == result.key) result else it }
         publish(statuses, state.value.problem)
+        result
     }
 
     private fun publish(all: List<GameStatus>, problem: String?) {
@@ -1387,6 +1421,7 @@ class Engine private constructor(private val context: Context) {
     companion object {
         private val STATE_TROUBLE = Regex(" state [^:]+: ")
         const val RETROARCH = "retroarch"
+        const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."
 
         val CARD_EMULATORS = setOf("armsx2", "nethersx2")
 

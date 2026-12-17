@@ -10,8 +10,9 @@ import java.io.File
  * Arguments: `<server url> <work dir> pair` to start pairing and wait for approval, or
  * `<server url> <work dir> sync <saves dir> [keepMine|takeTheirs|delete <key>]` to act as a second device
  * with a RetroArch saves folder, or
- * `<server url> <work dir> card <card file> <ledger name> <emulator id> [sendMine <key>]` to act as a second
- * device with one PS2 emulator's memory card.
+ * `<server url> <work dir> card <card file> <ledger name> <emulator id> [sendMine|swap <key>]` to act as a second
+ * device with one PS2 emulator's memory card, or
+ * `<server url> <work dir> folders <card file>` to say what is on a memory card: each save folder with its sum.
  *
  * The token is kept in `<work dir>/token.txt`. Keep the work dir out of version control.
  */
@@ -47,6 +48,7 @@ fun main(args: Array<String>) {
 
     require(args.size >= 4) { "a saves folder is needed" }
     val saves = File(args[3])
+    if (args[2] == "folders") return Ps2Card(saves.readBytes()).folders().sortedBy { it.name }.forEach { println("${it.name} ${Ps2Card.fingerprint(listOf(it))}") }
     val client = RommClient(server, tokenFile.readText().trim())
     val platforms = client.platforms()
     println("Platforms: " + platforms.joinToString { "${it.folder} (${it.romCount})" })
@@ -86,6 +88,15 @@ fun main(args: Array<String>) {
         if (args.getOrNull(6) == "sendMine") println("  decided: " + runner.sendMine(args[7], store).let { "${it.state} ${it.detail}" })
         // `delete <key>` removes this line's save for a game from the server, and stops there: a pass after it would send the card's again.
         if (args.getOrNull(6) == "delete") return println("  deleted: " + runner.deleteEverywhere(args[7]).let { "${it.state} ${it.detail}" })
+        // `swap <key>` puts the game's version before this one back, as a person restoring it would: a real change, and one
+        // that the same word undoes.
+        if (args.getOrNull(6) == "swap") {
+            val game = games.first { runner.keyFor(it) == args[7] }
+            val now = line.channelSave(game)
+            val other = line.cardVersions(game).firstOrNull { it.md5 != null && !it.md5.equals(now?.md5, ignoreCase = true) && it.channelId != null && it.snapshotId != null }
+                ?: return println("  no other version of it on the server")
+            return println("  swapped: " + runner.takeVersion(args[7], store, ChannelSave(other.channelId!!, other.snapshotId!!, other.saveId, other.md5!!, other.device)).let { "${it.state} ${it.detail}" })
+        }
         runner.run(store).forEach { println("  ${it.state} ${it.title} [${it.key}] ${it.detail}") }
         return
     }

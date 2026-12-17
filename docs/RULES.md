@@ -7,14 +7,16 @@ one or two sentences, the date it was decided, and the checks that prove it.
 - A bug gets a failing check under its rule first, then the fix.
 - A rule with no check says `none`, so the gap is plain to see.
 
-Run `python android/qa/report.py` after the tests to see every rule with a
-tick, a cross, or "not covered".
+Run `bash android/qa/check.sh` to see every rule with how it stands. A result
+from an earlier build does not count. [RELEASING.md](RELEASING.md) says when a
+version is ready.
 
-Checks are named three ways:
+Checks are named four ways:
 
 - `pc:` the name of a test in `android/core` (part of the name is enough).
 - `app:` the name of a test of the app's engine in `android/app`.
 - `device:` a scenario in `android/qa/scenarios.sh`, run on a real device.
+- `person:` somebody who looks at every screen. No script can judge that.
 
 ## 1. Principles
 
@@ -121,7 +123,9 @@ save has been through it on a real device. Emulators that are "Soon" are
 not listed on the Saves page.
 Decided: 2026-12-13
 - pc: an emulator the app cannot look after is only ever Soon, in the quiet line
-- device: none
+- app: every emulator the app calls working is one the device checks prove with a real save
+- device: s_every_emulator
+- device: s_card_wait
 
 ### R14 Removing an emulator touches nothing of its own
 Remove stops the app looking after an emulator. Its folder and its saves are
@@ -265,7 +269,7 @@ Decided: 2026-12-14
 - pc: a save fetched into the copy on a pass that was cut short is still put in the folder
 - pc: a save that could not be put back is put back on the next look
 - pc: but not over a save the emulator has written since
-- device: none
+- device: s_every_emulator
 
 ### R25 An emulator inside RetroArch is handled by that emulator's rule
 Most RetroArch cores write one file per game, named after the game, and need
@@ -278,7 +282,7 @@ emulator, such a core is supported only after a real save has been through it
 Decided: 2026-12-14
 - pc: a game's folders are packed into one bundle, and a bundle the sync replaced is unpacked over them
 - pc: each emulator's rule says which game a save file belongs to, and leaves other files alone
-- device: none
+- device: s_every_emulator
 
 ### R24 A save arrives only for a game that is here
 A save is brought to a device only when that game's file is on the device.
@@ -334,16 +338,22 @@ Decided: 2026-12-15
 - pc: whatever is done to the folders, a sync never destroys a save, mixes two games or stops working
 
 ### R32 A missing folder is never taken for deleted saves
-Decided: before 2026-12-12
+Nor is an answer from the server that is not a list taken for an empty server.
+Decided: before 2026-12-12, added to 2026-12-16
+- pc: an answer that is not a list is trouble, never an empty server
 - pc: a missing saves folder is an error and marks nothing as deleted
 - pc: a saves folder that lost every save is an error, not a set of deletions
 - app: a saves folder that has gone is said, loses nothing, and a pass still finishes
 
 ### R33 Earlier saves can be put back
-Decided: before 2026-12-12
+The save that is replaced is kept first, so a restore can itself be undone.
+A restore that could not be done says why, and is never shown as done.
+Decided: before 2026-12-12, added to 2026-12-16
 - pc: restoring and then restoring back gives the original bytes and sync leaves them alone
 - pc: a restored version survives an ordinary sync pass
-- device: none
+- app: an earlier save kept here is put back, reaches the server, and the one it replaces can be put back too
+- app: an earlier save that could not be put back says why, and is never called restored
+- device: s_restore
 
 ### R34 Nothing moves before the first-sync plan
 After connecting a server, or changing a folder, nothing is sent or fetched
@@ -366,7 +376,9 @@ Decided: 2026-12-14
 ### R35 One emulator's trouble does not stop the others
 Decided: 2026-12-14
 - pc: one save that cannot be packed does not stop the emulator's other saves
-- app: none
+- app: an emulator whose folder is gone stops no other, whichever it is
+- app: an emulator whose look goes wrong in any way stops no other, and the server is not called away
+- app: an error on this device in RetroArch's part of a look stops no other emulator
 
 ### R36 A save arrives whole
 A save made of several files is put in place whole. If that is stopped
@@ -402,7 +414,7 @@ A running emulator keeps the card file open, so the card is only replaced
 when the emulator's process is gone.
 Decided: before 2026-12-12
 - pc: the card is never replaced while the emulator is running
-- device: none
+- device: s_card_wait
 
 ### R43 A save follows you in under a minute
 From leaving a game on one device to the save being in place on another
@@ -419,7 +431,8 @@ A server that cannot be reached is found out in seconds, once, and the pass
 ends saying "Offline". It does not wait on each thing it would have asked.
 Decided: 2026-12-15
 - pc: a server found away is not tried again for a moment, then is
-- device: none
+- app: the server being away is one line in the activity list, however many emulators and looks there are
+- device: s_offline
 
 ## 6. Memory cards (PS2)
 
@@ -477,6 +490,7 @@ shows are worked out from the same facts at the same moment. A save that was
 downloaded is as old as it was on the server: arriving is not playing.
 Decided: 2026-12-14
 - pc: the Saves page and the home screen agree about an added emulator
+- pc: what a screen reads of a save does not change while it is being read
 - pc: a save that was downloaded is as old as it was on the server
 - pc: a state that was downloaded is as old as it was on the server
 - app: a plan with something to look over waits, is worked out once
@@ -485,7 +499,7 @@ Decided: 2026-12-14
 Guidance and the next thing to do come through the mascot. One mascot per
 screen.
 Decided: 2026-12-13
-- device: none
+- person: walk
 
 ### R76 Trust is earned outside the app
 The app works in the background, and people are not in it. So that a save is
@@ -502,7 +516,7 @@ Decided: 2026-12-15
 - app: a save that comes is an arrow down, then a check mark
 - app: several saves are one pop-up, with their number
 - app: a save that cannot go for want of a connection is a pause mark, never a check mark
-- device: none
+- device: s_popup
 
 ### R77 One event, one pop-up, with or without "On top"
 Nothing is said twice on the screen. Disko is seen outside the app only when
@@ -543,7 +557,7 @@ control traces to a rule here, and an option offered for one thing is offered
 for its counterpart or for neither. A device check passes only when the
 screen, looked at as a newcomer would, says what the rules say.
 Decided: 2026-12-15
-- device: none
+- person: walk
 
 ### R78 A controller is enough
 Everything can be reached and pressed with a controller alone, and what it is
@@ -579,14 +593,15 @@ Decided: before 2026-12-12
 - pc: device and server games are put side by side
 - pc: a game file tied by hand stays tied, and one said to be none is left untied
 - pc: links are kept on the device and dropped only for a reason
-- app: none
+- app: games are the files in the folders given, tied to the server's, and a tie made by hand stays
+- app: a game with saves in two emulators is the same game for both, and has its picture on each page
 
 ### R91 Games folders are looked for, and the user can add or scan again
 This is the one place the app looks for something by itself.
 Decided: before 2026-12-12
 - pc: the games folder is found by what it holds
 - pc: a playlist of discs is one game, and a games folder is found on each storage
-- device: none
+- device: s_games
 
 ### R92 Games move only when asked
 A game is sent to the server or fetched from it only when the user picks it.
@@ -595,8 +610,8 @@ Decided: before 2026-12-12
 - pc: a game is sent in exact pieces and then completed
 - pc: a game is fetched into a stream
 - pc: a refused piece cancels the upload
-- app: none
-- device: none
+- app: no game moves by itself, and one that is picked moves alone
+- device: s_games
 
 ## 11. Not done yet
 

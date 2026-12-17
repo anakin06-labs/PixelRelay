@@ -378,7 +378,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 try {
                     check(io.github.anakin06labs.pixelrelay.core.safeFileName(rom.fileName)) { "the game's file name on the server cannot be used here" }
                     folder.mkdirs()
-                    check(root.usableSpace > rom.sizeBytes + 64L * 1024 * 1024) { "not enough space" }
+                    check(folder.usableSpace > rom.sizeBytes + 64L * 1024 * 1024) { "not enough space" }
                     part.outputStream().use { out -> client.downloadRom(rom, out) { done -> if (stop) throw RommException(0, "stopped"); update(game.key) { it.copy(doneBytes = done) } } }
                     check(rom.sizeBytes == 0L || part.length() == rom.sizeBytes) { "the file arrived incomplete" }
                     check(!target.exists()) { "a file of this name is already here" }
@@ -427,7 +427,8 @@ class Library(private val context: Context, private val engine: Engine) {
         val key = entry.key
         covers[key]?.let { return it }
         if (key in noCover) return null
-        val bytes = runCatching { frontEndCover(entry) ?: serverCover(entry) }.getOrNull()
+        // A server out of reach is not a game without a picture: it is asked for again the next time it is shown.
+        val bytes = runCatching { frontEndCover(entry) ?: serverCover(entry) }.getOrElse { return null }
         val picture = bytes?.let {
             runCatching {
                 // Decoded no larger than a tile needs: a library of full-size scans would not fit in memory.
@@ -444,8 +445,15 @@ class Library(private val context: Context, private val engine: Engine) {
         return picture
     }
 
+    /**
+     * The game an entry is about. A game with saves in two emulators is listed with one of them; the other save is an
+     * entry of its own, and its game is the one its record names.
+     */
+    fun gameOf(entry: Entry): LibraryGame? = entry.game
+        ?: entry.status?.let(engine::romIdOf)?.let { id -> state.value.games.firstOrNull { it.rom?.id == id } }
+
     private fun serverCover(entry: Entry): ByteArray? {
-        val rom = entry.game?.rom?.takeIf { it.cover != null } ?: return null
+        val rom = gameOf(entry)?.rom?.takeIf { it.cover != null } ?: return null
         val file = File(context.cacheDir, "covers/${rom.id}")
         if (file.isFile) return file.readBytes()
         if (!store.paired) return null
@@ -453,7 +461,7 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     private fun frontEndCover(entry: Entry): ByteArray? {
-        val local = entry.game?.local ?: return null
+        val local = gameOf(entry)?.local ?: return null
         val folder = File(local.path).parentFile?.name ?: return null
         for (root in roots()) for (media in listOf("ES-DE/downloaded_media", ".emulationstation/downloaded_media")) for (kind in listOf("covers", "miximages", "screenshots")) {
             for (ext in listOf("png", "jpg")) {

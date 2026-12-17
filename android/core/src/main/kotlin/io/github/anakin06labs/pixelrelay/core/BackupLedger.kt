@@ -415,6 +415,15 @@ class BackupLedger(
     @Synchronized
     fun record(key: String): SaveRecord? = state.saves[key]
 
+    /**
+     * A save's record as it stands now, for reading away from the sync: a copy of its own. [record] is the live one,
+     * whose lists a sync may be adding to at that moment.
+     */
+    @Synchronized
+    fun look(key: String): SaveRecord? = state.saves[key]?.let {
+        it.copy(versions = it.versions.toMutableList(), declined = it.declined.toMutableList(), uploadedHashes = it.uploadedHashes.toMutableList(), uploadedData = it.uploadedData.toMutableList())
+    }
+
     fun readVersion(key: String, hash: String): ByteArray = versionFile(key, hash).readBytes()
 
     /** Total size of the stored history, so the app can warn when it grows large. */

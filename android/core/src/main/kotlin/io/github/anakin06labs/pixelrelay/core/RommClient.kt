@@ -292,7 +292,7 @@ class RommClient(
                         "&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false",
                 ),
             ).jsonObject
-            val items = page["items"] as? JsonArray ?: break
+            val items = listIn(page, "games")
             for (item in items.map { it.jsonObject }) {
                 roms += RemoteRom(
                     item.long("id"), platform.folder, item.string("fs_name_no_ext"),
@@ -320,7 +320,7 @@ class RommClient(
         val page = parse(
             get("/api/roms?platform_ids=${platform.id}&limit=1000&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false"),
         ).jsonObject
-        val items = page["items"] as? JsonArray ?: return emptyList()
+        val items = listIn(page, "games")
         return items.map { it.jsonObject }.mapNotNull { item ->
             val target = item["save_target"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val id = item.long("id")
@@ -477,7 +477,7 @@ class RommClient(
      */
     fun currentSavesBySlot(wanted: (String) -> Boolean): Map<String, Map<Long, RemoteSave>> {
         val body = parse(get("/api/saves"))
-        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyMap()
+        val saves = listIn(body, "saves")
         return saves.map { it.jsonObject }
             .groupBy { it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty() }
             .filterKeys { it.isNotEmpty() && wanted(it) }
@@ -487,7 +487,7 @@ class RommClient(
     /** A short mark of which saves the server holds. It changes when one is added, replaced or removed. */
     fun savesMark(): String {
         val body = parse(get("/api/saves"))
-        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: throw RommException(0, "the server's list of saves could not be read")
+        val saves = listIn(body, "saves")
         return md5(saves.map { it.jsonObject }.map { "${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}" }.sorted().joinToString("\n").toByteArray())
     }
 
@@ -609,8 +609,7 @@ class RommClient(
     /** Every save state this account has on the server. */
     fun states(): List<RemoteState> {
         val body = parse(get("/api/states"))
-        val items = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
-        return items.map { stateOf(it.jsonObject) }
+        return listIn(body, "save states").map { stateOf(it.jsonObject) }
     }
 
     /** Stores a save state under its own file name, replacing the one of that name the game already has. */
@@ -810,6 +809,10 @@ class RommClient(
     }
 
     private fun parse(response: HttpResponse): JsonElement = json.parseToJsonElement(response.text)
+
+    /** The list in an answer. An answer without one is trouble, never an empty list: "no saves there" would be acted on. */
+    private fun listIn(body: JsonElement, what: String): JsonArray =
+        (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: throw RommException(0, "the server's list of $what could not be read")
 
     private fun detailOf(response: HttpResponse): String? = runCatching {
         when (val detail = parse(response).jsonObject["detail"]) {

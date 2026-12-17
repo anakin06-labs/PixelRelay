@@ -273,7 +273,7 @@ private fun downloadable(entries: List<Entry>): List<LibraryGame> =
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */
 private fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->
     runCatching {
-        val record = ledger.record(status.key)
+        val record = ledger.look(status.key)
         // Not the time of the save in use: putting an older version back must not make the game look long unplayed.
         val seen = record?.versions?.toList()?.maxOfOrNull { it.seenAtMillis }
         // The first time a save is seen says when the app found it, not when it was played: the file's own time does.
@@ -559,7 +559,7 @@ private fun HomeHero(
     val picture by produceState<ImageBitmap?>(null, game?.key) { value = game?.let { withContext(Dispatchers.IO) { engine.library.cover(it.face) } } }
     // The glow behind the glass takes its colour from this cover.
     LaunchedEffect(picture) { Px.glow = picture?.let { withContext(Dispatchers.Default) { tintOf(it) } } }
-    val kept by produceState(0, game?.key, game?.at) { value = withContext(Dispatchers.IO) { game?.keys.orEmpty().sumOf { key -> runCatching { engine.ledger.record(key)?.versions?.size ?: 0 }.getOrDefault(0) } } }
+    val kept by produceState(0, game?.key, game?.at) { value = withContext(Dispatchers.IO) { game?.keys.orEmpty().sumOf { key -> runCatching { engine.ledger.look(key)?.versions?.size ?: 0 }.getOrDefault(0) } } }
     // The mascot's corner: its home, outlined and pressable whenever its tray has something in it.
     val corner: @Composable () -> Unit = {
         val cornerSource = remember { MutableInteractionSource() }
@@ -879,6 +879,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         snapshot.problem?.startsWith("Offline") == true -> "Your server is out of reach. I'll keep trying."
         snapshot.problem?.contains("no longer accepts") == true -> "Your server wants this device connected again."
         snapshot.problem?.contains("settings cannot be read") == true -> "I can't read RetroArch's settings. Open it once for me."
+        snapshot.problem == Engine.RETROARCH_TROUBLE -> "RetroArch's saves gave me trouble. I'll try again."
         snapshot.problem != null -> "A saves folder is out of reach. Is the SD card in?"
         blockedBy != null -> "A newer save is ready. Close $blockedBy and I'll download it."
         localOnly > 0 -> (if (safe == 1) "1 game is synced." else "$safe games are synced.") + (if (localOnly == 1) " 1 is only on this device." else " $localOnly are only on this device.")

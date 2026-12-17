@@ -14,12 +14,21 @@ class FakeServer : HttpTransport {
     class Game(val id: Long, val system: String, val name: String)
     class Save(val id: Long, val romId: Long, val slot: String, val fileName: String, val data: ByteArray, val at: Long, val device: String?)
 
-    val games = mutableListOf<Game>()
-    val saves = mutableListOf<Save>()
+    val games = java.util.concurrent.CopyOnWriteArrayList<Game>()
+    val saves = java.util.concurrent.CopyOnWriteArrayList<Save>()
     /** Every request, as "GET /api/saves". */
-    val asked = mutableListOf<String>()
+    val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
     /** Out of reach: every request fails as a dead network would. */
     var down = false
+    /** A question that goes wrong, as "GET /api/saves": answered with what this returns instead. Null answers as usual. */
+    var trouble: (String) -> HttpResponse? = { null }
+    /** Games being sent, by the number given to each; and those sent whole, which are listed only after a scan, as on the real one. */
+    private val coming = java.util.concurrent.ConcurrentHashMap<String, Pair<Map<String, String>, java.io.ByteArrayOutputStream>>()
+    private val unlisted = mutableListOf<Game>()
+    val gameData = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    /** How many games were sent here, and fetched from here. */
+    val gamesSent get() = asked.count { it == "POST /api/roms/upload/start" }
+    val gamesFetched get() = asked.count { Regex("GET /api/roms/\\d+/content/.*").matches(it) }
     private var nextId = 100L
     private var clock = 1_000L
 
@@ -45,6 +54,7 @@ class FakeServer : HttpTransport {
         val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }
         asked += "$method $path"
         if (down) throw IOException("the server cannot be reached")
+        trouble("$method $path")?.let { return it }
         val query = path.substringAfter('?', "").split('&').filter { '=' in it }.associate { java.net.URLDecoder.decode(it.substringBefore('='), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         val plain = path.substringBefore('?')
         return when {
@@ -71,6 +81,18 @@ class FakeServer : HttpTransport {
                 saves.firstOrNull { it.id == plain.split('/')[3].toLong() }?.let { HttpResponse(200, it.data) } ?: HttpResponse(404, ByteArray(0))
             method == "POST" && plain.endsWith("/downloaded") -> json("{}")
             method == "GET" && plain in setOf("/api/devices", "/api/snapshots", "/api/channels") -> json("[]")
+            method == "POST" && plain == "/api/roms/upload/start" -> "up${nextId++}".let { coming[it] = headers to java.io.ByteArrayOutputStream(); json("{\"upload_id\":\"$it\"}") }
+            method == "PUT" && plain.startsWith("/api/roms/upload/") -> { coming.getValue(plain.substringAfterLast('/')).second.write(body ?: ByteArray(0)); json("{}") }
+            method == "POST" && plain.endsWith("/complete") -> {
+                val (said, data) = coming.remove(plain.split('/')[4])!!
+                val name = said.getValue("x-upload-filename")
+                unlisted += Game(nextId++, games.map { it.system }.distinct()[said.getValue("x-upload-platform").toInt() - 1], name.substringBeforeLast('.'))
+                gameData[name.substringBeforeLast('.')] = data.toByteArray(); json("{}")
+            }
+            method == "POST" && plain == "/api/tasks/scan" -> { games += unlisted; unlisted.clear(); json("{\"task_id\":\"scan\"}") }
+            method == "GET" && plain.startsWith("/api/tasks/") -> json("{\"status\":\"finished\"}")
+            method == "GET" && Regex("/api/roms/\\d+/content/.*").matches(plain) -> games.firstOrNull { it.id == plain.split('/')[3].toLong() }
+                ?.let { HttpResponse(200, gameData[it.name] ?: ByteArray(10) { 7 }) } ?: HttpResponse(404, ByteArray(0))
             method == "GET" && plain == "/api/states" -> json(states.values.joinToString(",", "[", "]"))
             method == "POST" && plain == "/api/states" -> {
                 val text = String(body ?: ByteArray(0), Charsets.ISO_8859_1)

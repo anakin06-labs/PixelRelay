@@ -120,7 +120,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     // The save the page was opened for comes first: on an emulator's page that is that emulator's save.
     var which by remember(key, saves.size) { mutableStateOf(saves.indexOfFirst { it.key == key }.coerceAtLeast(0)) }
     val status: GameStatus? = saves.getOrNull(which)?.status
-    val record = remember(snapshot, status?.key) { status?.let { engine.ledger.record(it.key) } }
+    val record = remember(snapshot, status?.key) { status?.let { engine.ledger.look(it.key) } }
     // The game's save states, newest first: checkpoints the emulator made, apart from its save.
     val allStates by engine.states.collectAsState()
     val gameStates = remember(allStates, discs) {
@@ -203,7 +203,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     // One button per save. A game has one in each emulator, so the emulator's name tells them apart.
                                     val owners = remember(saves) { saves.map { engine.library.saveOwner(it) } }
                                     // Read from the ledger once for each look at the saves, not each time the page is drawn.
-                                    val playedAt = remember(saves, snapshot.lastRunMillis) { saves.map { save -> runCatching { engine.ledger.record(save.status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull() ?: 0L } }
+                                    val playedAt = remember(saves, snapshot.lastRunMillis) { saves.map { save -> runCatching { engine.ledger.look(save.status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull() ?: 0L } }
                                     // The most recently played first, and no more than five until More is pressed.
                                     var every by remember(key) { mutableStateOf(false) }
                                     val order = saves.indices.sortedByDescending { playedAt[it] }
@@ -332,7 +332,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                     var why: String? = engine.restoreBlocked(status)
                                                     if (why == null) when {
                                                         // A copy on this device is used when there is one: it needs no server.
-                                                        local != null && !onCard -> engine.decide(status.source, status.key) { runner, root -> runner.restoreVersion(status.key, local, root) }
+                                                        local != null && !onCard -> why = engine.restoreKeptVersion(status, local)
                                                         row.server != null -> why = engine.restoreServerVersion(status, row.server)
                                                     }
                                                     // Long enough to be seen: the work itself often takes under a second.

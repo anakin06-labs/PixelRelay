@@ -1,0 +1,17 @@
+# Every emulator the app calls working (R13), and how the device suite proves it: with a real save of its own.
+#   files  a line in QA_SOURCES, walked by s_every_emulator
+#   card   s_card_wait
+# The app's own list is held to this one by a check, so an emulator added there fails until it is proven here.
+retroarch files
+ppsspp files
+azahar files
+dolphin files
+pokedaisy files
+eden files
+melonds files
+flycast files
+gopher64 files
+ppsspp-core files
+dolphin-core files
+armsx2 card
+nethersx2 card

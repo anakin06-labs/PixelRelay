@@ -1,0 +1,42 @@
+# Releasing a version
+
+A version is ready when one command, run on the exact code that will be shipped,
+prints READY, and a person has then used the app and found nothing serious.
+
+## While a version is being made
+
+1. A new decision is a rule in [RULES.md](RULES.md) first, with the check that
+   will prove it. Until the check exists it says `none`, and nothing can be READY.
+2. A bug gets a check that fails because of it, then the fix.
+3. An emulator added to the app is added to `android/qa/emulators.txt`, and is
+   proven with a real save of its own.
+
+That is all that has to be done for old features to be checked again in every
+later version.
+
+## When it seems finished
+
+1. `bash android/qa/check.sh` runs the checks that need no device. Minutes.
+2. Plug in the test device by USB, back up its saves, and run
+   `bash android/qa/check.sh --device`. About an hour. It changes the saves
+   named in your private configuration and puts them back.
+3. Look at every screen of this build as somebody who was told nothing. If it is
+   right, `bash android/qa/check.sh --walked`.
+4. The report must end with **READY**. Any change to the app after this, however
+   small, makes the results old, and the report says so.
+5. Take the made-up game of `s_games` off the server.
+6. A person uses the app for a while without a script. These stop a release:
+   - a save lost, overwritten, or put in the wrong place;
+   - something said that is not true, such as "synced" for a save that is not;
+   - a crash, or a screen with no way on.
+
+   Anything else goes on the list for the next version.
+
+## Publishing
+
+1. Set the version in `android/app/build.gradle.kts` and its date in
+   `CHANGELOG.md`. This changes the build, so steps 1 to 4 are run once more.
+2. Look through what will be public for addresses, names, serial numbers and keys.
+3. Commit, tag `vX.Y.Z`, push, and attach the signed app to the release.
+4. Install that very file on a device that has the version before it. Saves,
+   folders and the sign-in must still be there.

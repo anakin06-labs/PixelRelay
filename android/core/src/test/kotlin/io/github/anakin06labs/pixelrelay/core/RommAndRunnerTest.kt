@@ -71,6 +71,18 @@ class RommClientTest {
     }
 
     @Test
+    fun `an answer that is not a list is trouble, never an empty server`() {
+        val gba = RemotePlatform(5, "gba", "Game Boy Advance", 3)
+        for (text in listOf("{}", "{\"detail\":\"try later\"}", "{\"items\":null}", "null", "\"\"", "<html>Sign in</html>", "")) {
+            val romm = RommClient(base, "rmm_abc", FakeServer { reply(200, text) })
+            for (ask in listOf<() -> Any>({ romm.platforms() }, { romm.roms(gba) }, { romm.cardGames(gba) }, { romm.currentSaves() }, { romm.savesMark() }, { romm.states() }))
+                assertFailsWith<Exception>("answered with: $text") { ask() }
+        }
+        val none = RommClient(base, "rmm_abc", FakeServer { reply(200, "[]") })
+        assertTrue(none.currentSaves().isEmpty() && none.states().isEmpty() && none.platforms().isEmpty())
+    }
+
+    @Test
     fun `an upload goes to the autosave slot with its hash and never asks to overwrite`() {
         val server = FakeServer { reply(201, """{"id":42}""") }
         val data = byteArrayOf(1, 2, 3)

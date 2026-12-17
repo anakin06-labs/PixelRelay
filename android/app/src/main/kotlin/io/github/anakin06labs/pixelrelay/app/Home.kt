@@ -215,7 +215,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                     // The two saves the choice is between: the one here now, and the one last accepted as good.
                     val nowAt = remember(status) { engine.fileOf(status)?.lastModified()?.takeIf { it > 0 } }
                     val nowSize = remember(status) { engine.fileOf(status)?.length()?.takeIf { it > 0 } }
-                    val good = remember(status) { runCatching { engine.ledger.record(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
+                    val good = remember(status) { runCatching { engine.ledger.look(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
                     val differ = nowSize != null && good != null && good.sizeBytes != nowSize
                     Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Side(PxIcon.Check, "Last synced", good?.seenAtMillis, null, true, good?.sizeBytes?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.PUT_BACK) }

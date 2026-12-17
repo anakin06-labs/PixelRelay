@@ -97,8 +97,8 @@ s_open_wait() {
     q_begin "A newer save arrives while the emulator is on screen"
     q_wake; q_sh "monkey -p $1 -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 8
     local to was; to=$(q_fresh); was=$(a_byte); b_touch $to; b_sync >/dev/null
-    # Nothing tells the device from here, so it is asked to look, as another device's send would ask it.
-    q_sh "am start-foreground-service -n $QA_PKG/$QA_PKG.app.SyncService -a io.github.anakin06labs.pixelrelay.SYNC" >/dev/null 2>&1; sleep 25
+    # The stand-in device does not say that it has sent something, so that is done here.
+    q_look_now; sleep 25
     q_expect "the save here is untouched while the emulator is on screen" "$(a_byte)" "^$was$"
     q_sh "input keyevent KEYCODE_HOME"; local left; left=$(date +%s)
     local waited=0; while [ $waited -lt 400 ] && [ "$(a_byte)" != "$to" ]; do sleep 3; waited=$(( $(date +%s) - left )); done
@@ -138,7 +138,32 @@ s_tidy() {
 }
 
 # The whole set that changes nothing but the test save. The clash is left for the person, or for s_clash_keep.
-s_all() { s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_two_cores; s_screens; s_controller; q_say ""; q_say "Failures: $QA_FAILS"; }
+s_all() { s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller; q_say ""; q_say "Failures: $QA_FAILS"; }
+
+# An earlier save is put back with the app's own Restore button, reaches the other device, and is put back again.
+s_restore() {
+    q_begin "An earlier save is put back, and that is undone"
+    local one two; a_touch "$(q_fresh)"; q_pass; one=$(q_md5 "$(a_save)"); a_touch "$(q_fresh)"; q_pass; two=$(q_md5 "$(a_save)")
+    q_open "game|$QA_GAME" 12
+    q_expect "the page offers earlier saves" "$(q_find '^Restore' && echo yes)" "^yes$"
+    q_press Restore 1 2; q_until 15 "^RESTORED|^CURRENT" q_ui >/dev/null; q_shot restore-done
+    q_expect "the earlier save is in place" "$(q_until 20 "^$one" q_md5 "$(a_save)")" "^[0-9]+$"
+    b_sync >/dev/null
+    q_expect "the other device gets it" "$(b_md5 "$QA_SAVE")" "^$one$"
+    q_pass; q_expect "an ordinary look leaves it" "$(q_md5 "$(a_save)") $(a_line)" "^$one .*(SENT|IN_SYNC)"
+    q_open "game|$QA_GAME" 12; q_find '^Restore'; q_press Restore 1 2
+    q_expect "the one it replaced can be put back" "$(q_until 20 "^$two" q_md5 "$(a_save)")" "^[0-9]+$"
+    b_sync >/dev/null; q_expect "and the other device follows" "$(b_md5 "$QA_SAVE")" "^$two$"
+}
+
+# Every scenario, for a release. QA_CARDS holds a line for each PS2 emulator: id package card key
+s_release() {
+    QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
+    s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
+    local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
+    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; s_tidy
+    q_say ""; q_say "Failures: $QA_FAILS"
+}
 
 # With a controller alone: a page opened from Settings and left again puts the controller, and the page, where they were.
 s_controller() {
@@ -190,6 +215,112 @@ s_card_join() {
 #   4. change the second device's card, b_card again, and the device shows WAITING_FOR_EMULATOR until the
 #      emulator is closed, then RECEIVED; the game then loads that save in the emulator
 # What this proved for NetherSX2 and ARMSX2 is written down in the project's changelog.
+
+# A newer save for one game on a memory card: the card is left alone for as long as its emulator runs, on screen or
+# behind it, and changed once it is closed. Then the same in return, which puts the card's save back as it was.
+# s_card_wait <emulator id> <its package> <the card on the device> <the game's key>
+s_card_wait() {
+    q_begin "A memory card waits until its emulator is closed ($1)"
+    local id=$1 app=$2 card=$3 key=$4 was now before other
+    [ -f "$QA_WORK/card-$id.ps2" ] || b_blank_card "$id"; b_card "$id" >/dev/null; q_sh "am force-stop $app"; q_pass
+    before=$(q_card "$card" | sort); was=$(q_md5 "$card")
+    q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 8
+    q_expect "another device changes the save" "$(b_card "$id" swap "$key")" "swapped: SENT"
+    q_look_now
+    q_expect "the device says the save waits" "$(q_until 60 "^WAITING_FOR_EMULATOR$" q_state "$key")" "^[0-9]+$"
+    q_expect "the card is untouched while the emulator is on screen" "$(q_md5 "$card")" "^$was$"
+    q_sh "input keyevent KEYCODE_HOME"; sleep 5; q_look_now; sleep 25
+    q_expect "the emulator still runs behind the home screen" "$(q_sh "pidof $app")" "[0-9]"
+    q_expect "and the card is still untouched" "$(q_md5 "$card")" "^$was$"
+    q_sh "am force-stop $app"
+    q_expect "closed, the save is put on the card within a minute" "$(q_until 60 "^(RECEIVED|IN_SYNC)$" q_state "$key")" "^[0-9]+$"; sleep 3
+    now=$(q_card "$card" | sort)
+    q_expect "one save on the card changed, and no other" "$(diff <(echo "$before") <(echo "$now") | grep -c '^>')" "^1$"
+    q_expect "it is the other device's save" "$(l_card "$QA_WORK/card-$id.ps2")" "$(diff <(echo "$before") <(echo "$now") | sed -n 's/^> //p' | tr -d '\r')"
+    b_card "$id" swap "$key" >/dev/null; q_look_now; q_until 60 "^$(echo "$before" | md5sum | cut -c1-32)$" card_sum "$card" >/dev/null
+    q_expect "changed back there, the card is as it was" "$(card_sum "$card")" "^$(echo "$before" | md5sum | cut -c1-32)$"
+}
+card_sum() { q_card "$1" | sort | md5sum | cut -c1-32; }
+
+# Every emulator that keeps save files, one after another, with a real save of its own: a change in the emulator's
+# folder goes up, and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
+# line for each: id | the save's key | one file of the save on the device | the game's page | the save's tab there, if it has several
+s_every_emulator() {
+    q_begin "Every emulator: its save goes up and comes back"
+    local id key file page tab was from date
+    while IFS='|' read -r id key file page tab <&9; do
+        [ -n "$id" ] || continue
+        # Which of the versions listed is the one in use: that is the one to be put back, and it need not be the newest.
+        q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2; date=$(q_current)
+        was=$(q_md5 "$file"); from=$(q_now); q_mark "$file" "$(q_fresh)"
+        q_expect "$id: the save is there, and was changed" "$was $(q_md5 "$file")" "^[0-9a-f]{32} [0-9a-f]{32}$"
+        q_pass
+        q_expect "$id: it goes up" "$(q_state "$key") $(q_since "$from")" "^(SENT|IN_SYNC) .*uploaded"
+        q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2
+        q_press_row "$date" Restore
+        q_expect "$id: put back, the file is as it was" "$(q_until 40 "^$was" q_md5 "$file")" "^[0-9]+$"
+        q_shot "every-$id"
+    done 9<<< "$QA_SOURCES"
+    local missing; missing=$(grep -vE '^#|^$' "$QA_ROOT/android/qa/emulators.txt" | awk '$2=="files"{print $1}' | while read -r id; do grep -q "^$id|" <<< "$QA_SOURCES" || echo "$id"; done)
+    q_expect "none the app calls working was left out" "${missing:-none}" "^none$"
+}
+
+# The server out of reach: said within seconds, everything else keeps working, and what waited goes when it is back.
+# The device is cut off by its own Wi-Fi switch, so this needs a USB cable.
+s_offline() {
+    q_begin "Away from the server"
+    q_open home 8; q_sh "svc wifi disable"; sleep 4
+    local to from; to=$(q_fresh); a_touch "$to"; from=$(q_now); q_sh "am force-stop $QA_PKG; am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
+    q_expect "it is said on the home page within 20 seconds" "$(q_until 20 "out of reach" q_ui)" "^[0-9]+$"
+    q_shot offline-home; sleep 10
+    q_expect "the save waits, and is not called synced" "$(a_line)" "WAITING_FOR_SERVER"
+    q_open "game|$QA_GAME" 10; q_expect "the game's page opens, and says it too" "$(q_find 'server cannot be reached' && echo yes)" "^yes$"; q_shot offline-game
+    q_sh "svc wifi enable; input keyevent KEYCODE_HOME"
+    q_expect "back, it goes by itself within a minute and a half" "$(q_until 90 "^(SENT|IN_SYNC)$" q_state "$(a_line | sed 's/ |.*//')")" "^[0-9]+$"
+    b_sync >/dev/null; q_expect "and the other device has it" "$(b_byte)" "^$to$"
+    from=$(q_now); q_pass; q_expect "the unlock still works" "$(q_sh 'settings get global wifi_on' | tr -d '\r')$(q_since "$from" | grep -c 'folder')" "^10$"
+    q_open history 6; q_expect "the activity list says it once" "$(q_ui | grep -c 'could not be reached')" "^0$"
+}
+
+# What is said outside the app: the name of the game over whatever is on screen, and the notification after it.
+s_popup() {
+    q_begin "Said outside the app, a moment after"
+    b_sync >/dev/null; q_wake; q_sh "input keyevent KEYCODE_HOME"; sleep 3
+    a_touch "$(q_fresh)"; q_look_now
+    q_expect "a save that goes is shown over the home screen" "$(q_overlay popup-up)" "^shown$"
+    q_expect "and in the notification" "$(q_until 20 "uploaded" q_note)" "^[0-9]+$"
+    sleep 8; q_expect "the pop-up leaves by itself" "$(q_sh "appops get $QA_PKG SYSTEM_ALERT_WINDOW" | grep -c running)" "^0$"
+    b_sync >/dev/null; b_touch "$(q_fresh)"; b_sync >/dev/null; q_look_now
+    q_expect "a save that comes is shown too" "$(q_overlay popup-down)" "^shown$"
+    q_expect "and the notification says it came" "$(q_until 20 "downloaded" q_note)" "^[0-9]+$"
+}
+# Waits on the device itself for the app's window over the screen, and takes pictures the moment it is there and a second later.
+q_overlay() {
+    q_sh "i=0; while [ \$i -lt 120 ]; do if appops get $QA_PKG SYSTEM_ALERT_WINDOW | grep -q running; then screencap -p /data/local/tmp/o1.png; sleep 1.5; screencap -p /data/local/tmp/o2.png; echo shown; exit; fi; i=\$((i+1)); sleep 0.2; done; echo never" | tr -d '\r'
+    q_adb pull /data/local/tmp/o1.png "$QA_OUT/$1.png" >/dev/null 2>&1; q_adb pull /data/local/tmp/o2.png "$QA_OUT/$1-done.png" >/dev/null 2>&1; q_sh "rm -f /data/local/tmp/o1.png /data/local/tmp/o2.png"
+}
+q_note() { q_sh "dumpsys notification --noredact" | grep -A40 "pkg=$QA_PKG" | grep -E 'android.text='; }
+
+# Games: the folder is scanned when asked, nothing is sent by itself, and the one game picked goes up and comes down.
+# The game is made up, a few bytes. It stays on the server: whoever runs this takes it off there. QA_ROMS is the games folder.
+s_games() {
+    q_begin "Games: found by a scan, moved only when asked"
+    local name="PixelRelay test game $(q_fresh).gba" file sum from; file="$QA_ROMS/gba/$name"
+    q_sh "head -c 4096 /dev/urandom > '$file'"; sum=$(q_md5 "$file"); from=$(q_now)
+    q_open folders 8; q_press Scan 1 2
+    q_expect "the scan ends and says what it found" "$(q_until 60 "Nothing new|found|added" q_ui)" "^[0-9]+$"; q_shot games-scan
+    q_pass; q_expect "nothing is sent by itself" "$(q_since "$from" | grep -cE 'game[s]? (up|down)loaded')" "^0$"
+    q_open "game|gba/$name" 12; q_shot games-before
+    q_expect "it is shown as not on the server" "$(q_ui)" "Not on your server"
+    q_press Upload 1 2
+    q_expect "picked, it goes up and is listed" "$(q_until 120 "Matched by name" q_ui)" "^[0-9]+$"
+    q_sh "rm '$file'"; q_open folders 6; q_press Scan 1 20
+    q_open "game|gba/$name" 12; q_expect "gone here, it stays on the server and is not fetched by itself" "$(q_ui)" "Not on this device"
+    q_press Download 1 2
+    q_expect "picked, it comes down whole" "$(q_until 60 "^$sum" q_md5 "$file")" "^[0-9]+$"
+    q_expect "one up, one down, no other" "$(q_since "$from" | grep -E 'game[s]? (up|down)loaded' | tr '\n' ' ')" "^1 game uploaded\. 1 game downloaded\. $"
+    q_sh "rm '$file'"; echo "$name" > "$QA_OUT/test-game.txt"
+}
 
 # The pages as a device that was never unlocked shows them.
 s_locked_screens() {

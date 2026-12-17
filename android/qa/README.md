@@ -20,8 +20,11 @@ once with `b_pair`, which prints a code for you to approve on the server.
 ```sh
 . android/qa/lib.sh         # helpers: q_open, q_shot, q_pass, q_status, b_sync ...
 . android/qa/scenarios.sh   # the checks, one function each
-s_all                       # run every check that changes nothing but test saves
+s_restore                   # run one
 ```
+
+`bash android/qa/check.sh --device` builds the app, installs it, runs all of them
+and prints the ship report. See [docs/RELEASING.md](../../docs/RELEASING.md).
 
 Each check says PASS or FAIL for every step and writes a line to
 `report.txt` in `QA_OUT`, with pictures of the screens it looked at beside it.

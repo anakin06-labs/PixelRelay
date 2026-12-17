@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import io.github.anakin06labs.pixelrelay.core.LastSave
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -151,7 +152,7 @@ object Diag {
         part("SETTINGS") {
             listOf(
                 "Setup done: " + store.setupDone, "First sync done: " + store.firstSyncDone, "Paused: " + store.pausedAll, "Save states: " + engine.statesOn,
-                "Emulator list refresh: " + !store.flag("listOff"), "May add games to your server: " + engine.canUpload,
+                "No new save flagged after: ${engine.flagAfter} openings, ${engine.flagHours} h apart", "Emulator list refresh: " + !store.flag("listOff"), "May add games to your server: " + engine.canUpload,
                 "Pass running: " + state.running + ", waiting for a save to settle: " + state.settling,
                 "Problem shown: " + (state.problem ?: "none"), "Last problem: " + (store.lastProblem ?: "none"),
             ).joinToString("\n")
@@ -267,6 +268,23 @@ private fun AboutLine(icon: PxIcon, name: String, value: String = "", action: St
     }
 }
 
+/** A line with a number on it, and a button each way. */
+@Composable
+internal fun StepLine(icon: PxIcon, name: String, value: String, less: Boolean, more: Boolean, step: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(icon, 20.dp, Px.Ink)
+        Column(Modifier.weight(1f)) {
+            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+        }
+        PixelButton("Less", { step(false) }, primary = false, enabled = less)
+        PixelButton("More", { step(true) }, primary = false, enabled = more)
+    }
+}
+
 /**
  * What the app is, what it has written down for when something goes wrong, and, for those who want
  * them, the tools used to build and test it. It is the last line of Settings, out of the way.
@@ -313,6 +331,17 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
             if (developer) {
                 AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
                     Diag.setDetailed(!detailed); detailed = !detailed
+                }
+                // When an emulator without a new save is flagged (R18). The usual numbers stand beside any other.
+                var after by remember { mutableIntStateOf(engine.flagAfter) }
+                var hours by remember { mutableIntStateOf(engine.flagHours) }
+                StepLine(PxIcon.Alert, "No new save: openings", "$after in a row" + if (after != LastSave.ENOUGH) " · usually ${LastSave.ENOUGH}" else "", after > 1, after < 20) { up ->
+                    engine.flagAfter = after + if (up) 1 else -1; after = engine.flagAfter
+                }
+                val steps = listOf(0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 36, 48, 72)
+                val usual = (LastSave.APART_MILLIS / 3_600_000L).toInt()
+                StepLine(PxIcon.Clock, "No new save: hours apart", (if (hours == 0) "Every opening" else if (hours == 1) "1 hour" else "$hours hours") + if (hours != usual) " · usually $usual" else "", hours > 0, hours < 72) { up ->
+                    engine.flagHours = if (up) steps.first { it > hours } else steps.last { it < hours }; hours = engine.flagHours
                 }
                 AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
                 AboutLine(PxIcon.Server, "First sync", "Shows the plan again", "Replay") { engine.askAgain(); engine.activity.add("First sync will be shown again.") }

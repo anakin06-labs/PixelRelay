@@ -115,7 +115,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
     val held = id == Engine.RETROARCH && line.place != null && engine.retroArchHeld != null
     val followed = id == Engine.RETROARCH && engine.followed(states = false)
     if (held) return PlaceRow(name, if (icon) line.found.icon else null, engine.retroArchWants?.let { shortPlace(it) + " · cannot be reached" } ?: "RetroArch's settings cannot be read", true, null) {}
-    // Opened without a new save: the two facts, lit, beside the folder they are about and the button that changes it (R18).
+    // Opened without a new save: the two facts, beside the folder they are about and the button that changes it. Lit once it is flagged (R18).
     val use = engine.useOf(id)
     val unseen = line.kind == RowKind.READY && use.noNewSave
     PlaceRow(
@@ -130,7 +130,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
             RowKind.READY -> listOfNotNull(line.place?.let(::shortPlace), if (line.count == 1) "1 save" else if (line.count > 1) "${line.count} saves" else null).joinToString(" · ") + if (unseen) "\nOpened ${ago(use.openedAt)}. " + lastSave(use) else ""
         },
         line.kind.needsUser, line.kind.button.takeUnless { followed && (line.kind == RowKind.READY || line.kind == RowKind.NEEDS_PICK) },
-        lit = line.kind.needsUser || unseen,
+        lit = line.kind.needsUser || (unseen && use.flagged),
     ) {
         when (line.kind) {
             RowKind.NEEDS_UNLOCK -> open("unlock:$id")
@@ -174,11 +174,13 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     val held = remember(tick, snapshot) { id == Engine.RETROARCH && engine.chosen(id) && engine.retroArchHeld != null }
     val use = remember(tick, snapshot) { engine.useOf(id) }
     val follows = remember(tick, snapshot) { id == Engine.RETROARCH && engine.followed(states = false) }
-    LaunchedEffect(use.noNewSave, use.openedAt) { if (use.noNewSave) engine.useSeen(id) }
+    LaunchedEffect(use.flagged) { if (use.flagged) engine.useSeen(id) }
     val (mood, say) = when {
         held -> Mood.ALERT to if (engine.retroArchWants != null) "I can't get to where it saves." else "I can't read its settings. Open it once for me."
         want != null -> Mood.ALERT to "This one needs you."
-        use.noNewSave -> Mood.ALERT to "You opened it, but I saw no new save."
+        use.flagged -> Mood.ALERT to "I saw no new save. If you did save, check your save folder."
+        // Once is not a flag, and not "all good" either: what was last seen.
+        use.noNewSave -> Mood.HAPPY to lastSave(use)
         // Not allowed to see what is opened, it cannot say that all is well: only what it saw last.
         !use.known && !follows && engine.chosen(id) -> Mood.HAPPY to lastSave(use)
         else -> Mood.HAPPY to "All good here."

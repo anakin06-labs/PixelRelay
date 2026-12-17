@@ -290,7 +290,7 @@ class EngineRulesTest {
 
     // ---- R18 ----
 
-    private fun opened(app: String, at: Long, front: String = "home") { Foreground.openingsForTest = { io.github.anakin06labs.pixelrelay.core.Openings(mapOf(app to at), front) } }
+    private fun opened(app: String, vararg at: Long, front: String = "home") { Foreground.openingsForTest = { io.github.anakin06labs.pixelrelay.core.Openings(mapOf(app to at.toList()), front) } }
 
     @Test
     fun `an emulator opened without a new save no longer counts as all good, until a save or a folder comes`() {
@@ -304,19 +304,60 @@ class EngineRulesTest {
         opened("org.ppsspp.ppsspp", now - 600_000)
         engine.sync()
         assertTrue(engine.useOf("ppsspp").noNewSave)
-        assertEquals(listOf("ppsspp"), engine.unsaidUses())
-        engine.useSeen("ppsspp")
-        engine.sync()
-        assertEquals(emptyList(), engine.unsaidUses(), "said once on the home page")
-        assertTrue(engine.useOf("ppsspp").noNewSave, "its own page goes on saying it")
+        assertFalse(engine.useOf("ppsspp").flagged, "once is not a flag")
+        assertEquals(emptyList(), engine.unsaidUses())
         file.setLastModified(now - 300_000)
         engine.sync()
         assertFalse(engine.useOf("ppsspp").noNewSave, "a save came")
         opened("org.ppsspp.ppsspp", now - 200_000)
         engine.sync()
-        assertEquals(listOf("ppsspp"), engine.unsaidUses(), "another time is said again")
+        assertTrue(engine.useOf("ppsspp").noNewSave)
         engine.give("ppsspp", folder("moved").path, "PPSSPP")
         assertFalse(engine.useOf("ppsspp").noNewSave, "another folder was given")
+    }
+
+    @Test
+    fun `it is flagged at the fifth opening in a row, said once on the home page, and a save ends it`() {
+        val now = System.currentTimeMillis(); fun ago(hours: Int) = now - hours * 3_600_000L
+        val file = File(saves, "ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { 7 }); setLastModified(ago(200)) }
+        engine.give("ppsspp", saves.path, "PPSSPP")
+        engine.store.setText("use:given:ppsspp", ago(300).toString())
+        opened("org.ppsspp.ppsspp", ago(100), ago(99), ago(98), ago(76), ago(52), ago(28))
+        engine.startFirstSync()
+        assertFalse(engine.useOf("ppsspp").flagged, "four days, however many openings")
+        assertEquals(emptyList(), engine.unsaidUses())
+        opened("org.ppsspp.ppsspp", ago(100), ago(99), ago(98), ago(76), ago(52), ago(28), ago(4))
+        engine.sync()
+        assertTrue(engine.useOf("ppsspp").flagged)
+        assertEquals(listOf("ppsspp"), engine.unsaidUses())
+        engine.useSeen("ppsspp")
+        opened("org.ppsspp.ppsspp", ago(28), ago(4), ago(1))
+        engine.sync()
+        assertEquals(emptyList(), engine.unsaidUses(), "said once")
+        assertTrue(engine.useOf("ppsspp").flagged, "its own page goes on saying it")
+        file.setLastModified(now - 300_000)
+        engine.sync()
+        assertFalse(engine.useOf("ppsspp").flagged); assertFalse(engine.useOf("ppsspp").noNewSave)
+    }
+
+    @Test
+    fun `both numbers can be changed, and what was counted is counted again by them`() {
+        val now = System.currentTimeMillis(); fun ago(hours: Int) = now - hours * 3_600_000L
+        File(saves, "ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { 7 }); setLastModified(ago(200)) }
+        engine.give("ppsspp", saves.path, "PPSSPP")
+        engine.store.setText("use:given:ppsspp", ago(300).toString())
+        opened("org.ppsspp.ppsspp", ago(10), ago(8), ago(6))
+        assertEquals(5, engine.flagAfter); assertEquals(12, engine.flagHours)
+        engine.startFirstSync()
+        assertFalse(engine.useOf("ppsspp").flagged)
+        engine.flagAfter = 3
+        assertFalse(engine.useOf("ppsspp").flagged, "they are still one opening")
+        engine.flagHours = 2
+        engine.sync()
+        assertTrue(engine.useOf("ppsspp").flagged)
+        engine.flagAfter = 4
+        assertFalse(engine.useOf("ppsspp").flagged)
+        engine.flagAfter = 0; assertEquals(1, engine.flagAfter, "never none")
     }
 
     @Test

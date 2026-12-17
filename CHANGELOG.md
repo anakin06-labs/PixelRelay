@@ -19,7 +19,11 @@ All notable changes to this project are documented here. The format follows
   cannot be reached, RetroArch waits; no other folder is used instead.
 - An emulator that was opened without a new save no longer says "All good
   here". Its page shows when it was opened and when the last save was, beside
-  the folder, so a folder changed inside the emulator does not go unnoticed.
+  the folder. After five openings in a row without one, at least 12 hours
+  apart, the home page says so, so a folder changed inside the emulator does
+  not go unnoticed.
+- Settings has the number of earlier saves kept for each game: 5, 10, 20 or
+  50. Developer tools has the two numbers the warning above goes by.
 - Fixed: changing RetroArch to an empty saves folder stopped its sync when
   another emulator was synced too.
 - Fixed: after changing the save states folder to an empty one, the states

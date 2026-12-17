@@ -124,6 +124,16 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         var statesOn by remember { mutableStateOf(engine.statesOn) }
         SettingLine(PxIcon.Save, "Save states", "RetroArch", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
 
+        // How far back a save can be restored. Fewer takes the oldest ones away, which is said when it is asked for.
+        var versions by remember { mutableIntStateOf(engine.versionsKept) }
+        var fewer by remember { mutableStateOf(false) }
+        val amounts = listOf(5, 10, 20, 50)
+        StepLine(PxIcon.Clock, "Earlier saves", "$versions kept for each game" + if (fewer) ". Older ones will be deleted" else "", versions > amounts.first(), versions < amounts.last()) { up ->
+            fewer = !up
+            versions = if (up) amounts.first { it > versions } else amounts.last { it < versions }
+            engine.versionsKept = versions
+        }
+
         var listOn by remember { mutableStateOf(!store.flag("listOff")) }
         SettingLine(PxIcon.Pad, "Emulator list", "Updated once a day", null, if (listOn) "On" else "Off") { listOn = !listOn; store.setFlag("listOff", !listOn) }
 

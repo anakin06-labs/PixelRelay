@@ -220,8 +220,8 @@ enum class MovedWhy {
 /** A folder of RetroArch's the app moved to by itself, until the user has seen it said. */
 data class MovedFolder(val states: Boolean, val why: MovedWhy, val from: String, val to: String)
 
-/** What is known of an emulator's use (R18). Times are zero for never. [known] is false when Android does not let the app see what is opened. */
-data class Use(val openedAt: Long, val savedAt: Long, val noNewSave: Boolean, val known: Boolean)
+/** What is known of an emulator's use (R18). Times are zero for never. [flagged] once that has happened often enough to say. [known] is false when Android does not let the app see what is opened. */
+data class Use(val openedAt: Long, val savedAt: Long, val noNewSave: Boolean, val flagged: Boolean, val known: Boolean)
 
 /** Everything a sync pass needs, built from the stored settings. One per process. */
 class Engine private constructor(private val context: Context) {
@@ -230,7 +230,12 @@ class Engine private constructor(private val context: Context) {
     val store = Store(context)
     // The theme is read here, not by a screen: the mascot at the screen's edge is drawn with no screen open.
     init { Px.load(store); Diag.init(context, store) }
-    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger")) }
+    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger"), maxVersions = { versionsKept }) }
+
+    /** How many versions of each save are kept on this device. The user may keep more than the usual five, never fewer. */
+    var versionsKept: Int
+        get() = (store.text("versions")?.toIntOrNull() ?: 0).coerceAtLeast(io.github.anakin06labs.pixelrelay.core.FEWEST_VERSIONS)
+        set(value) = store.setText("versions", value.toString())
     val activity = ActivityLog(File(context.filesDir, "activity.log"))
 
     private val romCache = File(context.filesDir, "roms.json")
@@ -511,15 +516,30 @@ class Engine private constructor(private val context: Context) {
     private fun use(what: String, id: String): Long = store.text("use:$what:$id")?.toLongOrNull() ?: 0
     private fun setUse(what: String, id: String, value: Long) { if (use(what, id) != value) store.setText("use:$what:$id", value.toString()) }
 
-    /** How an emulator's last use stands, as of the last look. */
-    fun useOf(id: String): Use = Use(use("opened", id), use("saved", id), use("missing", id) == 1L, store.text("use:known") != "0")
+    /** How many openings in a row without a new save are flagged. Changed only under Developer tools. */
+    var flagAfter: Int
+        get() = store.text("use:after")?.toIntOrNull() ?: io.github.anakin06labs.pixelrelay.core.LastSave.ENOUGH
+        set(value) = store.setText("use:after", value.coerceIn(1, 20).toString())
 
-    /** The emulators last opened without a new save, not looked at since: said once for each time. */
+    /** The hours from one counted opening to the next. What was counted by other hours is counted again, as far back as Android remembers. */
+    var flagHours: Int
+        get() = store.text("use:hours")?.toIntOrNull() ?: (io.github.anakin06labs.pixelrelay.core.LastSave.APART_MILLIS / 3_600_000L).toInt()
+        set(value) {
+            store.setText("use:hours", value.coerceIn(0, 72).toString())
+            for (id in SaveSources.all.map { it.emulator } + CARD_EMULATORS + RETROARCH) { setUse("count", id, 0); setUse("counted", id, 0) }
+        }
+
+    /** How an emulator's last use stands, as of the last look. */
+    private fun streakOf(id: String) = io.github.anakin06labs.pixelrelay.core.Streak(use("count", id).toInt(), use("counted", id))
+
+    fun useOf(id: String): Use = Use(use("opened", id), use("saved", id), use("missing", id) == 1L, use("missing", id) == 1L && streakOf(id).flagged(flagAfter), store.text("use:known") != "0")
+
+    /** The emulators flagged and not looked at since: said once, until a save has come and it happens again. */
     fun unsaidUses(): List<String> = (SaveSources.all.map { it.emulator } + CARD_EMULATORS + RETROARCH).distinct()
-        .filter { chosen(it) && useOf(it).noNewSave && use("seen", it) != use("opened", it) }
+        .filter { chosen(it) && useOf(it).flagged && use("seen", it) == 0L }
 
     /** Its page was looked at, where the two facts are shown. */
-    fun useSeen(id: String) = setUse("seen", id, use("opened", id))
+    fun useSeen(id: String) = setUse("seen", id, 1)
 
     /** When the newest save in an emulator's folder was changed. Zero when there is none; null when the folder cannot be read now. */
     private fun newestSave(id: String): Long? = runCatching {
@@ -538,11 +558,16 @@ class Engine private constructor(private val context: Context) {
             if (!chosen(id)) continue
             if (id == RETROARCH && followed(states = false)) { setUse("missing", id, 0); continue }
             val apps = if (id == RETROARCH) RETROARCH_PACKAGES else Emulators.known.firstOrNull { it.id == id }?.packages.orEmpty().toSet()
-            val opened = maxOf(use("opened", id), seen?.at?.filterKeys { it in apps }?.values?.maxOrNull() ?: 0)
+            val times = seen?.at?.filterKeys { it in apps }?.values?.flatten().orEmpty()
+            val opened = maxOf(use("opened", id), times.maxOrNull() ?: 0)
             setUse("opened", id, opened)
             // The folder is read only when there is something to find out: it can mean going through the unlock.
             if (seen == null || use("saved", id) == 0L || use("saved", id) < opened) setUse("saved", id, newestSave(id) ?: continue)
             setUse("missing", id, if (seen != null && io.github.anakin06labs.pixelrelay.core.LastSave.missing(opened, use("saved", id), use("given", id), seen.front in apps)) 1 else 0)
+            if (seen == null) continue
+            val streak = io.github.anakin06labs.pixelrelay.core.LastSave.streak(streakOf(id), times, use("saved", id), use("given", id), seen.front in apps, flagHours * 3_600_000L)
+            setUse("count", id, streak.count.toLong()); setUse("counted", id, streak.lastAt)
+            if (!streak.flagged(flagAfter)) setUse("seen", id, 0)
         }
     }
 

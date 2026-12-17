@@ -638,8 +638,8 @@ fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> 
     val roots = remember(tick, refresh) { engine.library.romsRoots }
     val ready = all.count { it.kind == RowKind.READY }
     val needs = all.count { it.kind.needsUser }
-    // Opened without a new save: their rows say so here, so the home page need not any more (R18).
-    val unseen = all.filter { it.kind == RowKind.READY && engine.useOf(it.found.emulator.id).noNewSave }
+    // Flagged for want of a new save: their rows say so here, so the home page need not any more (R18).
+    val unseen = all.filter { it.kind == RowKind.READY && engine.useOf(it.found.emulator.id).flagged }
     LaunchedEffect(unseen.map { it.found.emulator.id }) { unseen.forEach { engine.useSeen(it.found.emulator.id) } }
     // What the mascot says is counted from the rows, so it can never say other than they do.
     // Just unlocked: said, shown by an open padlock, and the card it opened is lit and brought into view.

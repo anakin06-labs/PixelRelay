@@ -33,6 +33,9 @@ data class SaveVersion(
 @Serializable
 data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
 
+/** The versions of a save that are always kept. */
+const val FEWEST_VERSIONS = 5
+
 @Serializable
 data class SaveRecord(
     val versions: MutableList<SaveVersion> = mutableListOf(),
@@ -118,7 +121,8 @@ class BackupLedger(
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
     /** How many versions of each save are kept on the device. */
-    private val maxVersions: Int = 5,
+    /** How many versions of each save are kept. Never fewer than [FEWEST_VERSIONS], whatever is asked for. */
+    private val maxVersions: () -> Int = { FEWEST_VERSIONS },
 ) {
     private val stateFile = File(directory, "ledger.json")
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
@@ -269,7 +273,8 @@ class BackupLedger(
         // History is bounded: the oldest versions go first, but never one the server holds, one waiting
         // for a decision, or the newest few.
         val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash, record.replacedHash)
-        while (record.versions.size > maxVersions) {
+        val most = maxVersions().coerceAtLeast(FEWEST_VERSIONS)
+        while (record.versions.size > most) {
             val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
             record.versions.remove(drop)
             versionFile(key, drop.hash).delete()

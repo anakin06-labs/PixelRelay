@@ -42,12 +42,14 @@ Decided: 2026-12-14, changed 2026-12-15 and 2026-12-16
 ### R03 Nothing is lost
 A save is never overwritten without a copy being kept first, on the device and
 on the server. When two saves disagree and the app cannot tell which is
-progress, it asks.
-Decided: before 2026-12-12
+progress, it asks. The last five versions of each save are kept on the device,
+or more when the user chose more in Settings.
+Decided: before 2026-12-12, added to 2026-12-16
 - pc: two or three devices through random plays and syncs never lose a save
 - pc: both devices changed one game, and neither is lost
 - pc: the version replaced by a fetch is kept on the device
 - pc: a new device with its own different save never overwrites the server or itself
+- pc: as many versions of a save are kept as the user chose, and never fewer than five
 - device: s_clash
 
 ### R04 Sync needs no one
@@ -177,17 +179,26 @@ Decided: 2026-12-16
 ### R18 All is well only when a save was seen
 When an emulator was opened and left, and no save in its folder has changed
 since it was opened, its page says those two facts in place of "All good
-here": when it was opened, and when the last save was. Why is not said, as it
-cannot be known: the folder may have been changed in the emulator, or nothing
-was saved. Disko says it once on the home page for each time, until its page
-is looked at. Nothing is stopped, changed or popped up, and it ends with the
-next save or with another folder. Without usage access only the last save is
+here": when it was opened, and when the last save was. That alone asks
+nothing: people often play without saving. After five openings in a row
+without a new save, each at least 12 hours after the one counted before it,
+it is flagged: the facts are lit, Disko says to check the save folder, and he
+says it once on the home page, until it is looked at. Openings closer together
+count as one. Why is not claimed, as it cannot be known. Nothing is stopped,
+changed or popped up, and any new save, or another folder, starts the count
+again from nothing. Both numbers can be changed under Developer tools, where
+the usual ones are shown beside them. Without usage access only the last save is
 said. The same for every emulator; RetroArch, while its folder is followed
 (R17), needs none of it.
 Decided: 2026-12-16
 - pc: an emulator is opened when it comes up from another app, not each time its own pages change
 - pc: no new save is said only of an emulator that was left, opened after its last save and after its folder was given
+- pc: five openings without a save, each 12 hours after the last counted, are a flag, and openings close together are one
+- pc: a new save or another folder starts the count again
+- pc: the number of openings and the hours between them can be others
+- app: both numbers can be changed, and what was counted is counted again by them
 - app: an emulator opened without a new save no longer counts as all good, until a save or a folder comes
+- app: it is flagged at the fifth opening in a row, said once on the home page, and a save ends it
 - app: without usage access nothing is claimed of an emulator
 - app: RetroArch is not asked about while its folder is followed
 

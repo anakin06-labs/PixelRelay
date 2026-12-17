@@ -240,8 +240,8 @@ emulator is looked after from that moment. You can add one later from
 If you later change where an emulator saves, change it in PixelRelay too.
 PixelRelay keeps looking at the folder you pointed at and cannot tell that
 the emulator now saves somewhere else. The Saves page says so as well. What it
-does say is when you opened an emulator and no new save followed: check the
-folder then, unless you simply did not save.
+does say is when you opened an emulator on five days or so and no new save
+followed: check the folder then, unless you simply did not save.
 RetroArch is the exception: its folder is followed automatically, and the home
 page tells you when it changed and why. If that folder cannot be reached, with
 the SD card out for example, RetroArch waits and nothing else is used instead.
@@ -279,7 +279,8 @@ or when two devices both changed it. Every other game carries on syncing, and
 both sides are kept whatever you choose.
 
 **It keeps the versions.** Every game has a page with its file, its saves, and
-one timeline of the versions kept on the device and on RomM. Any of them can
+one timeline of the versions kept on the device (five for each save, or more if
+you choose) and on RomM. Any of them can
 be put back; the save it replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares

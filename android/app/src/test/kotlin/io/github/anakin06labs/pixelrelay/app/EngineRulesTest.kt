@@ -1017,6 +1017,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a server that goes away in the middle of a look is said the same one way`() {
+        three()
+        val before = engine.activity.entries().size
+        // It still lists its games, and is gone by the time it is asked for saves.
+        server.trouble = { asked -> if (asked.startsWith("GET /api/saves")) throw java.io.IOException("Failed to connect") else null }
+        repeat(2) { engine.sync(); Thread.sleep(200) }
+        val said = engine.activity.entries().let { it.take(it.size - before) }.map { it.second }
+        assertEquals(listOf("Offline. Will sync later."), said)
+    }
+
+    @Test
     fun `with the server out of reach a change is recorded, and sent when it is back`() {
         val file = save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")

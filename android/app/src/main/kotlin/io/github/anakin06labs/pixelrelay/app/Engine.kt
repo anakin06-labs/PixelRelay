@@ -791,7 +791,7 @@ class Engine private constructor(private val context: Context) {
                 inSaves(write = true) {
                     (files?.run(root!!, paused) ?: emptyList()).also { done ->
                         // What a core keeps beside a save goes with it (R28). Its trouble is its own: the saves have been seen to.
-                        if (!paused && reached) runCatching { beside(roms).follow(done, root!!) }.onFailure { Diag.error("beside a save", it) }
+                        if (!paused && reached && !away) runCatching { beside(roms).follow(done, root!!) }.onFailure { Diag.error("beside a save", it) }
                     }
                 }
             } catch (error: SavesFolderUnavailable) {
@@ -825,6 +825,7 @@ class Engine private constructor(private val context: Context) {
             }
             // A save of any emulator still being written means another look is owed soon.
             if (bundled.values.any { list -> list.any { it.state == GameState.WRITING } }) settling = true
+            if (away && problem == null && !paused) problem = "Offline. Will sync later."
         } catch (error: SavesFolderUnavailable) {
             problem = "Saves cannot sync: ${error.message}. Is the SD card in?"
         } catch (error: RommException) {
@@ -1055,6 +1056,9 @@ class Engine private constructor(private val context: Context) {
 
     /** The server's saves, with each one that goes or comes shown on its way. */
     private fun watched(server: SaveServer, roms: List<RemoteRom>): SaveServer = object : SaveServer by server {
+        // Out of reach in the middle of a look, after it had listed its games: it is away, and the look says so
+        // in its one way when it ends (R44). An answer that is wrong is another matter, and is said as it is.
+        override fun currentSaves() = try { server.currentSaves() } catch (error: java.io.IOException) { away = true; throw error }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) =
             onItsWay(true, rom) { server.upload(rom, fileName, data, core, overwrite) }
         override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) =

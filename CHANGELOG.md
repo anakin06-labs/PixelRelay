@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- A game that was uploaded is waited for up to five minutes to show in
+  RomM's list. A server with a large folder takes longer than the 90 seconds
+  allowed before, and the game's page went on saying it was not on the
+  server.
 - RetroArch: a Game Boy game's clock file (`.rtc`) goes with its save. It is
   sent when the save is sent and arrives when the save arrives, so the time
   in the game matches the save on every device.

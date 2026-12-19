@@ -332,7 +332,9 @@ s_games() {
     q_open "game|gba/$name" 12; q_shot games-before
     q_expect "it is shown as not on the server" "$(q_ui)" "Not on your server"
     q_press Upload 1 2
-    q_expect "picked, it goes up and is listed" "$(q_until 120 "Matched by name" q_ui)" "^[0-9]+$"
+    # Sent is not listed: the page goes on saying the server lacks it until the server has looked at its folder again.
+    local shown=0; while [ $shown -lt 330 ] && q_ui | grep -q "Not on your server"; do sleep 5; shown=$((shown + 5)); done
+    q_expect "picked, it goes up and is listed" "$(q_ui | grep -c "Not on your server") $(q_since "$from" | grep -c "1 game uploaded")" "^0 1$"
     q_sh "rm '$file'"; q_open folders 6; q_press Scan 1 20
     q_open "game|gba/$name" 12; q_expect "gone here, it stays on the server and is not fetched by itself" "$(q_ui)" "Not on this device"
     q_press Download 1 2

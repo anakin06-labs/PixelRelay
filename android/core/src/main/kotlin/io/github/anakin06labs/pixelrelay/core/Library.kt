@@ -76,8 +76,11 @@ object GameFiles {
     private val GDI = Regex("^\\d+\\s+\\d+\\s+\\d+\\s+\\d+\\s+(?:\"([^\"]+)\"|(\\S+))")
     private val DRIVE = Regex("^[A-Za-z]:")
 
-    /** The files [entry] names that are here, in the order it names them. Empty for a file that names none. */
-    fun named(entry: File): List<File> {
+    /**
+     * The files [entry] names that are here, in the order it names them. Empty for a file that names none.
+     * [listed] is what each folder holds, kept between calls: a folder of hundreds of playlists is read once, not once for each.
+     */
+    fun named(entry: File, listed: MutableMap<String, Array<File>> = mutableMapOf()): List<File> {
         val kind = entry.extension.lowercase()
         if (kind != "m3u" && kind !in SHEETS || entry.length() !in 1..262_144) return emptyList()
         val lines = runCatching { entry.readLines() }.getOrDefault(emptyList()).map { it.trim().removePrefix("\uFEFF") }
@@ -88,13 +91,12 @@ object GameFiles {
             else -> lines.drop(1).mapNotNull { GDI.find(it)?.let(::first) }
         }
         val folder = entry.parentFile ?: return emptyList()
-        val listed = mutableMapOf<String, Array<File>>()
         return names.mapNotNull { find(folder, it, listed) }.filter { it.path != entry.path }.distinctBy { it.path }
     }
 
     /** Every file of the game [entry] starts: what it names, and what each disc sheet among those names. */
-    fun members(entry: File): List<File> =
-        named(entry).flatMap { listOf(it) + if (it.extension.lowercase() in SHEETS) named(it) else emptyList() }.filter { it.path != entry.path }.distinctBy { it.path }
+    fun members(entry: File, listed: MutableMap<String, Array<File>> = mutableMapOf()): List<File> =
+        named(entry, listed).flatMap { listOf(it) + if (it.extension.lowercase() in SHEETS) named(it, listed) else emptyList() }.filter { it.path != entry.path }.distinctBy { it.path }
 
     /** A name as an entry writes it, found below [folder]. Capitals are not held against it: lists written on Windows often differ. */
     private fun find(folder: File, name: String, listed: MutableMap<String, Array<File>>): File? {
@@ -206,15 +208,17 @@ object RomFolders {
                 members = parts.map { GameFiles.below(entry.parentFile, it) }, playlist = playlist,
             )
             val taken = mutableSetOf<String>()
+            // What each folder holds, read once for the whole system however many playlists and sheets name files in it.
+            val listed = mutableMapOf<String, Array<File>>()
             for (list in playlists.sortedBy { it.name.lowercase() }) {
-                val named = GameFiles.named(list)
+                val named = GameFiles.named(list, listed)
                 // A playlist naming one file is only another way to start that file: the file stays the game.
                 if (named.size < 2) continue
-                val parts = GameFiles.members(list)
+                val parts = GameFiles.members(list, listed)
                 taken += parts.map { it.path }
-                games += whole(list, parts, named.map { whole(it, GameFiles.named(it).takeIf { _ -> it.extension.lowercase() in GameFiles.SHEETS }.orEmpty(), playlist = list.nameWithoutExtension) })
+                games += whole(list, parts, named.map { whole(it, GameFiles.named(it, listed).takeIf { _ -> it.extension.lowercase() in GameFiles.SHEETS }.orEmpty(), playlist = list.nameWithoutExtension) })
             }
-            val tracks = files.filter { it.extension.lowercase() in GameFiles.SHEETS && it.path !in taken }.associateWith(GameFiles::named)
+            val tracks = files.filter { it.extension.lowercase() in GameFiles.SHEETS && it.path !in taken }.associateWith { GameFiles.named(it, listed) }
             taken += tracks.values.flatten().map { it.path }
             for (file in files.sortedBy { it.name.lowercase() }) {
                 if (file.path in taken) continue

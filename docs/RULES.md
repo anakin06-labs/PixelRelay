@@ -479,6 +479,7 @@ Decided: 2026-12-15
 - pc: a server found away is not tried again for a moment, then is
 - app: the server being away is one line in the activity list, however many emulators and looks there are
 - app: save states found the server away before any look did, and say nothing of their own
+- app: a server that goes away in the middle of a look is said the same one way
 - device: s_offline
 
 ## 6. Memory cards (PS2)

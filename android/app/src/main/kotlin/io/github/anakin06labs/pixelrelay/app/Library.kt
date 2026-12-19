@@ -364,7 +364,8 @@ class Library(private val context: Context, private val engine: Engine) {
                 // goes on to look every game up online, and can run for minutes after the list is right.
                 val task = runCatching { client.startScan(touched.toList()) }
                     .onFailure { engine.activity.add("Your server has the files but did not rescan: ${it.message}. Run a scan on your server.") }.getOrNull()
-                val until = System.currentTimeMillis() + 90_000
+                // A folder of a thousand games takes a server minutes to look through: seen to take over 90 seconds.
+                val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
                 while (task != null && System.currentTimeMillis() < until) {
                     Thread.sleep(2_500)
                     val listed = runCatching {
@@ -384,7 +385,7 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Has the server look at a system's folder, and waits for a file just sent to be listed as a game. Its number there, or null. */
     private fun listedAs(client: RommClient, platform: RemotePlatform, fileName: String): Long? {
         val task = client.startScan(listOf(platform.id))
-        val until = System.currentTimeMillis() + 90_000
+        val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
         while (System.currentTimeMillis() < until && !stop) {
             runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()?.let { return it }
             if (runCatching { client.taskEnded(task) }.getOrDefault(false)) return runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()
@@ -471,7 +472,7 @@ class Library(private val context: Context, private val engine: Engine) {
             // every file at the top of the folder that no disc sheet names, as the server itself does for a download.
             val top = part.listFiles().orEmpty().filter { it.isFile }
             if (top.none { it.extension.equals("m3u", ignoreCase = true) }) {
-                val tracks = top.filter { it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }.flatMap(io.github.anakin06labs.pixelrelay.core.GameFiles::named).map { it.path }.toSet()
+                val tracks = top.filter { it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }.flatMap { io.github.anakin06labs.pixelrelay.core.GameFiles.named(it) }.map { it.path }.toSet()
                 val starts = top.filter { it.path !in tracks }.sortedBy { it.name.lowercase() }
                 if (starts.size > 1) File(part, rom.nameNoExtension + ".m3u").writeText(starts.joinToString("\n", postfix = "\n") { it.name })
             }
@@ -561,6 +562,8 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     companion object {
+        /** How long a game that was sent is waited for to show in the server's list, before the wait is given up. */
+        const val LISTING_WAIT_MILLIS = 300_000L
         /** Shown as an emulator on the home screen: games no chosen emulator plays. */
         const val OTHER = "other"
 

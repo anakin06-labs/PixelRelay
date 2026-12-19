@@ -50,7 +50,11 @@ class Beside(
                     status.state == GameState.IN_SYNC && !file.exists() && mayWrite(file) ->
                         onServer()[rom.id]?.takeIf { it.fileName.endsWith(ending, ignoreCase = true) }?.let { file.writeBytes(server.download(it)) }
                 }
-            }.onFailure { log("${rom.nameNoExtension}: the file kept beside its save could not be synced (${it.message ?: it.javaClass.simpleName})") }
+            }.onFailure {
+                // The server is out of reach: that is the whole look's news, said by the look. Nothing more is tried now.
+                if (it is java.io.IOException) return
+                log("${rom.nameNoExtension}: the file kept beside its save could not be synced (${it.message ?: it.javaClass.simpleName})")
+            }
         }
     }
 

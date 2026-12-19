@@ -217,17 +217,6 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /**
-     * The user says which game on RomM a game file is: a game's id, [LinkLedger.NONE] for none of them,
-     * or null to go back to matching by name and contents.
-     */
-    fun matchRom(game: LibraryGame, romId: Long?) {
-        val file = game.local ?: return
-        if (romId == null) links.unlinkRom(file.path) else links.linkRom(file.path, file.sizeBytes, romId, Linked.HAND)
-        links.persist()
-        refresh()
-    }
-
-    /**
      * The emulator a system's games are listed under when no save says: a chosen one that plays it, else
      * RetroArch, else [OTHER]. Only for listing games. Nothing about syncing a save goes by it.
      */

@@ -125,6 +125,34 @@ class AppRulesTest {
     }
 
     @Test
+    fun `a game's page has the same parts for every game`() {
+        val page = app.first { it.name == "Games.kt" }.readText()
+        val all = app.joinToString("\n") { it.readText() }
+        // Nothing says how sure the app is of a game, and nothing asks which game a file is.
+        assertTrue("Matched by" !in all, "a page still says how a game was matched")
+        assertTrue("MatchScreen" !in all && "\"match|\"" !in all, "a page still asks which game a file is")
+        wrong(Regex("PixelButton\\(\"(Change|Match)\"").findAll(page).map { it.value }.toList(), "buttons only some games have")
+        // The emulator is named on a save however many saves the game has, and the states are always listed.
+        assertTrue("if (saves.size > 1)" !in page, "the emulator is named only when a game has several saves")
+        assertTrue("if (gameStates.isNotEmpty())" !in page, "save states are left off the page when there are none")
+    }
+
+    @Test
+    fun `the server helper brings the server back after a restart`() {
+        val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
+        fun part(name: String) = helper.substringAfter("function $name", "").substringBefore("\nfunction ")
+        // It registers itself to run at sign-in, under its own name, and asks first.
+        assertTrue("CurrentVersion\\Run' -Name 'PixelRelayServer'" in part("Set-StartAtSignIn"), "nothing starts the server at sign-in")
+        assertTrue("Start RomM when you sign in to Windows?" in helper, "starting at sign-in is not asked about")
+        // Run that way it only starts: no administrator rights, no questions, nothing installed.
+        assertTrue("'^-Start$'" in helper && part("Start-Server").isNotEmpty(), "there is no way to only start the server")
+        assertTrue("Ask-Yes" !in part("Start-Server") && "Test-Admin" !in part("Start-Server"), "starting alone asks for something")
+        // Docker Desktop is found wherever it was installed, for every user or for one.
+        assertTrue("Programs\\DockerDesktop" in part("Find-DockerDesktop"), "Docker Desktop installed for one user is not found")
+        assertTrue("which starts when you sign in to Windows" !in helper, "the notes still promise what Docker's own setting may not do")
+    }
+
+    @Test
     fun `the home page has a line that opens the games that are only on this device`() {
         val home = app.first { it.name == "LibraryScreens.kt" }.readText()
         assertTrue("only on this device" in home, "the count is no longer said")

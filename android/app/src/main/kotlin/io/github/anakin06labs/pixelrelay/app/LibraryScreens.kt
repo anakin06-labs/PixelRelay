@@ -1304,7 +1304,19 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
                         Text(if (sending) folder ?: "" else list.firstNotNullOfOrNull { it.game?.rom?.platform }.orEmpty(), style = TechText, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         PixelIcon(PxIcon.Right, 12.dp, Px.Dim)
                         PixelIcon(if (sending) PxIcon.Server else PxIcon.Handheld, 14.dp, Px.Dim)
-                        if (!sending) Text(folder ?: "", style = TechText, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (!sending) Text(folder ?: "", style = TechText, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Box(Modifier.weight(1f))
+                        // What is done with the list sits above it, always in the same place, so the list has the page to its foot.
+                        val idle = library.active.isEmpty()
+                        if (ticked.isNotEmpty()) Text(size(ticked.sumOf { it.sizeBytes }), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                        val every = movable.isNotEmpty() && movable.all { it.key in picked }
+                        PixelButton(if (every) "None" else "All", { engine.library.toggle(movable.map { it.key }, !every) }, primary = false, enabled = idle && movable.isNotEmpty(), compact = true)
+                        when {
+                            sending && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key, compact = true)
+                            !sending && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, icon = PxIcon.Folder, compact = true)
+                            sending -> PixelButton("Upload", { engine.library.upload(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Upload, compact = true)
+                            else -> PixelButton("Download", { engine.library.download(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Download, compact = true)
+                        }
                     }
                 }
                 if (list.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().pixelPanel(Px.Panel, shadow = false), contentAlignment = Alignment.Center) {
@@ -1330,82 +1342,6 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
                             Text(if (moving != null) "${moving.percent}%" else if (!can) "Not supported yet" else size(game.sizeBytes), style = MaterialTheme.typography.bodySmall, color = if (moving != null) Px.Ink else Px.Dim)
                         }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val idle = library.active.isEmpty()
-                    when {
-                        !idle || ticked.isEmpty() -> Unit
-                        sending && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
-                        !sending && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, icon = PxIcon.Folder)
-                        sending -> PixelButton("Upload", { engine.library.upload(ticked); engine.library.toggle(ticked.map { it.key }, false) }, icon = PxIcon.Upload)
-                        else -> PixelButton("Download", { engine.library.download(ticked); engine.library.toggle(ticked.map { it.key }, false) }, icon = PxIcon.Download)
-                    }
-                    if (ticked.isNotEmpty()) Text(size(ticked.sumOf { it.sizeBytes }), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-                    Box(Modifier.weight(1f))
-                    if (idle && movable.isNotEmpty()) {
-                        PixelButton("All", { engine.library.toggle(movable.map { it.key }, true) }, primary = false)
-                        if (ticked.isNotEmpty()) PixelButton("None", { engine.library.toggle(ticked.map { it.key }, false) }, primary = false)
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-// ----------------------------------------------------------------------------- which game is this?
-
-/**
- * Where the user corrects the app: which of RomM's games a game file on this device is. The likeliest
- * are listed first; a search finds any other of its system. "None" says it is none of them, and "Auto"
- * hands the question back to the app. Only what this device shows changes: nothing is sent or removed.
- */
-@Composable
-fun MatchScreen(engine: Engine, key: String, back: () -> Unit) {
-    val library by engine.library.flow.collectAsState()
-    val file = library.games.firstOrNull { it.key == key }
-    val name = file?.local?.stem ?: key
-    val now: Long? = file?.rom?.id
-    val byHand = file?.how == io.github.anakin06labs.pixelrelay.core.Linked.HAND
-    // A game file can only be a game of its own system.
-    val candidates = remember(library.games, file?.system) { library.games.filter { it.rom != null && it.system == file?.system }.distinctBy { it.rom!!.id } }
-    fun parts(text: String) = shortTitle(text).lowercase().split(Regex("[^a-z0-9]+")).filter { it.length > 1 }.toSet()
-    var query by remember { mutableStateOf("") }
-    val words = query.trim().lowercase()
-    val shown = remember(words, candidates, name) {
-        val mine = parts(name)
-        candidates.filter { words.length < 2 || words in it.rom!!.nameNoExtension.lowercase() }
-            .sortedWith(compareBy({ -parts(it.rom!!.nameNoExtension).intersect(mine).size }, { it.rom!!.nameNoExtension.lowercase() })).take(200)
-    }
-    fun choose(id: Long?) { file?.let { engine.library.matchRom(it, id) }; back() }
-    Page("Which game?", back) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Badge(PxIcon.Pad, Tone.QUIET, 26.dp)
-            Text(file?.local?.fileName ?: key, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            PixelButton("None", { choose(io.github.anakin06labs.pixelrelay.core.LinkLedger.NONE) }, primary = false)
-            if (byHand) PixelButton("Auto", { choose(null) }, primary = false)
-        }
-        SearchField(query, { query = it }, Modifier.fillMaxWidth())
-        if (shown.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-            Mascot(Mood.ASLEEP, 64.dp)
-            Text("NO MATCH", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-        }
-        else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(shown, key = { it.rom!!.id }) { game ->
-                val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
-                val current = game.rom!!.id == now
-                Row(
-                    Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp)
-                        .pixelPanel(if (current) Px.PanelHi else Px.Panel, border = if (focused) Px.Focus else if (current) Px.Ink else Px.Rim, shadow = false, borderWidth = if (focused) 4.dp else 2.dp)
-                        .clickable(interactionSource = source, indication = null, role = Role.Button) { choose(game.rom!!.id) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // The name RomM has for it: a file here may be called something else.
-                    Text(game.rom!!.nameNoExtension, style = MaterialTheme.typography.bodyMedium, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(Systems.name(game.system), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-                    if (current) Badge(PxIcon.Check, Tone.FINE, 22.dp)
                 }
             }
         }

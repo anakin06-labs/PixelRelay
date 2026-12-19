@@ -9,6 +9,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Two versions of one emulator on a device, such as Eden and Eden Nightly, are
+  each their own row, pointed at their own saves folder. They share one save
+  for each game, on one device and across devices. Before, only the first one
+  found was looked after. RetroArch's builds and the PS2 emulators' forks are
+  still one to a device.
+- The helper that sets up a server on a Windows PC asks whether RomM should
+  start when you sign in to Windows, and then starts it itself at every
+  sign-in. Run again by a double-click it only starts the server. It finds
+  Docker Desktop wherever it was installed, and keeps a copy of itself beside
+  the server.
+- The release check counts the server helper as part of the app, which carries
+  a copy of it.
 - RetroArch: a game has one save, whichever core plays it, and it is put in
   the folder that device opens it from. Two devices that play a game with
   different cores, or sort saves differently, now share its save. Before, the
@@ -37,6 +49,8 @@ All notable changes to this project are documented here. The format follows
 - Fixed: the app could close by itself when a game's page was open while its
   save was being synced.
 - Fixed: being offline filled the activity list with the same line.
+- Fixed: with the server out of reach, save states could add a line of their
+  own to the activity list beside "Offline".
 - Fixed: a game with saves in two emulators had no picture on one of them, and
   pictures missed while offline stayed missing.
 - Fixed: an old save that differed from a kept version only in the empty

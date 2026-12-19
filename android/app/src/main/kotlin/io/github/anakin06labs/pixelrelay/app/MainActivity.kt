@@ -135,7 +135,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "emulators" -> EmulatorsScreen(engine, { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "settings" -> SettingsScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "history" -> HistoryScreen(engine) { up() }
-                    "match" -> MatchScreen(engine, shown.substringAfter('|')) { up() }
                     "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     "server" -> ServerScreen(engine) { up(); refresh++ }

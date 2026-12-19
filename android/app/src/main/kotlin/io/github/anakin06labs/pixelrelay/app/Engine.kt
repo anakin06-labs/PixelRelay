@@ -1088,7 +1088,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** The name of an emulator's own line of saves on the server. */
-    private fun slotOf(source: SaveSource) = "pixelrelay-${source.id}"
+    private fun slotOf(source: SaveSource) = "pixelrelay-${source.line}"
 
     /** The server's number for the game a save's record is about, whichever emulator keeps the save. */
     fun romIdOf(status: GameStatus): Long? = status.key.substringAfter(':').substringBefore('@').toLongOrNull()
@@ -1211,7 +1211,9 @@ class Engine private constructor(private val context: Context) {
             ).joinToString(" ").replace(": ", ": ").replace(" uploaded ", " uploaded, ").replace(" downloaded ", " downloaded, ") + ".")
         } catch (error: Exception) {
             if (stateList.value.isEmpty()) stateList.value = listed()
-            if (!away) activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
+            // A server out of reach is said once, by the look that finds it (R44), and never by the states as well:
+            // they may be the first to find out, before any look has said so.
+            if (!away && error !is java.io.IOException) activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
         }
     }
 

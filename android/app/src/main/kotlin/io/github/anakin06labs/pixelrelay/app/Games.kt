@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -182,14 +183,10 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                         ) {
                             if (wide) Column(Modifier.width(170.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(Modifier.fillMaxWidth().height(170.dp)) { Cover(engine, entry, 96.dp, fit = true) }
-                                // Under the art: what system it is for, how big, and what plays it.
+                                // Under the art: what system it is for, and how big. What plays it is named on each save.
                                 Text(
                                     listOfNotNull(Systems.name(entry.system).takeIf { entry.system != Library.OTHER_SAVES }, game?.let { size(it.sizeBytes) }?.ifEmpty { null }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodyMedium, color = Px.Ink,
-                                )
-                                Text(
-                                    (saves.getOrNull(which)?.let { engine.library.saveOwner(it) } ?: engine.library.owner(entry.system)).let { id -> if (Emulators.known.any { it.id == id }) Emulators.nameOf(id) else "" },
-                                    style = MaterialTheme.typography.bodySmall, color = Px.Dim,
                                 )
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -199,8 +196,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                     RomRow(engine, game, library, open)
                                 }
                                 Heading("Saves", saves.size.toString())
-                                if (saves.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    // One button per save. A game has one in each emulator, so the emulator's name tells them apart.
+                                if (saves.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    // One button per save, however many there are: a save is always named by the emulator that keeps it (R79).
                                     val owners = remember(saves) { saves.map { engine.library.saveOwner(it) } }
                                     // Read from the ledger once for each look at the saves, not each time the page is drawn.
                                     val playedAt = remember(saves, snapshot.lastRunMillis) { saves.map { save -> runCatching { engine.ledger.look(save.status!!.key)?.versions?.maxOfOrNull { it.seenAtMillis } }.getOrNull() ?: 0L } }
@@ -248,8 +245,10 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                             }
                         }
                     }
-                    if (gameStates.isNotEmpty()) {
+                    // Always there, in the same place, with or without any (R79).
+                    run {
                         item { Heading("States", gameStates.size.toString()) }
+                        if (gameStates.isEmpty()) item { Text("None", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         items(gameStates, key = { "state:" + it.romId + ":" + it.slot }) { state ->
                             Row(
                                 Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -380,20 +379,20 @@ private fun PartLine(icon: PxIcon, tone: Tone, what: String, path: String?, tag:
     }
 }
 
-/** One place a ROM can be, as a line: the place's name in words, a mark for whether it is there, and what is there. */
+/**
+ * One place a ROM can be, as one line: a mark for whether it is there, the place's name in words, and what
+ * is there. The same line for every game: the name always starts in the same column, and so does the file.
+ */
 @Composable
-private fun PlaceLine(place: String, present: Boolean, what: String, note: String? = null, trailing: @Composable () -> Unit = {}) {
+private fun PlaceLine(place: String, present: Boolean, what: String, trailing: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Badge(if (present) PxIcon.Check else PxIcon.Warn, if (present) Tone.FINE else Tone.SOFT, 26.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The place is said in words, above what is there, so no icon has to be decoded.
-            Text(place.uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-            Text(what, style = if (present) TechText else MaterialTheme.typography.bodyMedium, color = if (present) Px.Ink else Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-        }
+        // The place is said in words, so no icon has to be decoded.
+        Text(place.uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.width(112.dp))
+        Text(what, style = if (present) TechText else MaterialTheme.typography.bodyMedium, color = if (present) Px.Ink else Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         trailing()
     }
 }
@@ -417,40 +416,30 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
         )
         // Where nothing can be pressed, the line says why.
         val several = "Several files: not supported yet"
-        PlaceLine(
-            "This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not on this device",
-            if (game == null || here || !there) null else if (engine.library.romsRoots.isEmpty()) "No games folder" else if (!game.rom!!.singleFile) several else null,
-        ) {
+        PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not on this device") {
             when {
                 game == null || here -> Unit
+                there && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, primary = false, icon = PxIcon.Folder, compact = true)
+                there && !game.rom!!.singleFile -> Text(several, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     MovingMark(moving)
                 }
-                there && engine.library.romsRoots.isNotEmpty() && game.rom!!.singleFile -> PixelButton("Download", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download)
+                there -> PixelButton("Download", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download, compact = true)
             }
         }
-        PlaceLine(
-            "Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on your server",
-            // How this file and that entry were tied together.
-            if (here && there) when (game?.how) { "contents" -> "Matched by contents"; "hand" -> "Matched by hand"; "loose" -> "Matched by similar name"; else -> "Matched by name" }
-            else if (game != null && here && !there && engine.store.paired && engine.canUpload && !game.local!!.singleFile) several else null,
-        ) {
+        PlaceLine("Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on your server") {
             when {
-                // Tied to a game on RomM: the user can say it is a different one.
-                game != null && there && here -> PixelButton("Change", { open("match|" + game.key) }, Modifier.place("match"), primary = false)
                 game == null || there || !here -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     MovingMark(moving)
                 }
-                !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server)
-                !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Not found on RomM by the app; the user can point at the game it is, or send it as a new one.
-                    PixelButton("Match", { open("match|" + game.key) }, primary = false)
-                    if (game.local!!.singleFile) PixelButton("Upload", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload)
-                }
+                !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server, compact = true)
+                !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key, compact = true)
+                !game.local!!.singleFile -> Text(several, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                // Not on the server: it is sent as the game it is. The app never asks which game a file is (R79).
+                else -> PixelButton("Upload", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload, compact = true)
             }
         }
     }

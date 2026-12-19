@@ -47,6 +47,7 @@ class EngineRulesTest {
         engine = Engine.forTest(RuntimeEnvironment.getApplication())
         // The list of emulators is not fetched from the network in a test.
         engine.store.setFlag("listOff", true)
+        Emulators.forgetForTest(RuntimeEnvironment.getApplication())
         engine.connect("http://server.test", "token", "this-device")
     }
 
@@ -785,17 +786,15 @@ class EngineRulesTest {
     private fun gamesBy(how: (io.github.anakin06labs.pixelrelay.core.LibraryGame) -> Boolean) = engine.library.flow.value.games.filter(how).map { it.title }.sorted()
 
     @Test
-    fun `games are the files in the folders given, tied to the server's, and a tie made by hand stays`() {
+    fun `games are the files in the folders given, tied to the server's by the app itself`() {
         rom("gba/Game.zip"); rom("gba/My own.gba"); rom("notes/readme.gba")
         engine.library.addFolder(roms.path); engine.library.refreshNow()
         assertEquals(listOf("Game", "My own"), gamesBy { it.here })
         assertEquals(listOf("Game"), gamesBy { it.here && it.onServer })
-        engine.library.matchRom(engine.library.flow.value.games.single { it.title == "My own" }, 6); engine.library.refreshNow()
-        assertEquals(listOf("Game", "My own"), gamesBy { it.here && it.onServer })
-        engine.library.matchRom(engine.library.flow.value.games.single { it.title == "Game" }, io.github.anakin06labs.pixelrelay.core.LinkLedger.NONE)
+        // The tie holds while the server is away, and after.
         server.down = true; engine.library.refreshNow(); server.down = false
         repeat(2) { engine.library.refreshNow() }
-        assertEquals(listOf("My own"), gamesBy { it.here && it.onServer }, "what was said by hand did not stay")
+        assertEquals(listOf("Game"), gamesBy { it.here && it.onServer }, "the tie did not stay")
         // A second folder adds to the first, and taking it away takes only its own.
         val more = Files.createTempDirectory("more").toFile(); File(more, "snes").mkdirs(); File(more, "snes/Third.zip").writeBytes(ByteArray(10))
         engine.library.addFolder(more.path); engine.library.refreshNow()
@@ -803,6 +802,58 @@ class EngineRulesTest {
         engine.library.removeFolder(more.path); engine.library.refreshNow()
         assertEquals(listOf("Game", "My own"), gamesBy { it.here })
         assertTrue(File(more, "snes/Third.zip").isFile)
+    }
+
+    // ---- R26 ----
+
+    private fun install(packageName: String, label: String) {
+        val app = RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            this.packageName = packageName
+            applicationInfo = android.content.pm.ApplicationInfo().apply { this.packageName = packageName; nonLocalizedLabel = label }
+        })
+        Emulators.forgetForTest(app, members = false)
+    }
+    private fun installedOf(family: String) = Emulators.installed(RuntimeEnvironment.getApplication()).filter { Emulators.familyOf(it.emulator.id) == family }
+
+    @Test
+    fun `two versions of one emulator are two rows that share one save`() {
+        server.games += FakeServer.Game(9, "nds", "Zelda")
+        rom("nds/Zelda.nds"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        install("me.magnum.melonds", "melonDS"); install("me.magnum.melonds.nightly", "melonDS Nightly")
+        val found = installedOf("melonds")
+        assertEquals(listOf("melonDS", "melonDS Nightly"), found.map { it.label }, "each version is its own row, under its own name")
+        assertEquals(2, found.map { it.emulator.id }.toSet().size)
+        assertTrue(found.all { Emulators.synced(it.emulator.id) })
+        val first = Files.createTempDirectory("melonds").toFile(); val second = Files.createTempDirectory("melonds-nightly").toFile()
+        val mine = save(first, "Zelda.sav", 3)
+        engine.give(found[0].emulator.id, first.path, found[0].label); engine.give(found[1].emulator.id, second.path, found[1].label)
+        engine.compare(); until("the first sync") { engine.store.firstSyncDone && !engine.snapshot.value.running }
+        engine.sync(); engine.sync()
+        val other = File(second, "Zelda.sav")
+        assertTrue(other.isFile, "the save made in one version is not in the other: ${engine.snapshot.value.statuses.map { it.source + " " + it.state + " " + it.detail }}")
+        assertTrue(mine.readBytes().contentEquals(other.readBytes()))
+        assertEquals(setOf("pixelrelay-melonds"), server.saves.map { it.slot }.toSet(), "they are one emulator's saves on the server")
+        // And back: played in the second, it is in the first.
+        play(other); engine.sync(); engine.sync()
+        assertTrue(mine.readBytes().contentEquals(other.readBytes()), "a save made in the second version did not reach the first")
+        assertTrue(engine.snapshot.value.needUser.isEmpty(), "sharing asked for a decision: ${engine.snapshot.value.needUser.map { it.detail }}")
+    }
+
+    @Test
+    fun `a version beside another keeps what the first one was given`() {
+        install("me.magnum.melonds.nightly", "melonDS Nightly")
+        val only = installedOf("melonds").single()
+        assertEquals("melonds", only.emulator.id, "the one version here goes by the emulator's own name")
+        val folder = Files.createTempDirectory("melonds").toFile()
+        engine.give(only.emulator.id, folder.path, only.label)
+        install("me.magnum.melonds", "melonDS")
+        val both = installedOf("melonds")
+        assertEquals(2, both.size)
+        val nightly = both.single { it.packageName == "me.magnum.melonds.nightly" }
+        assertEquals("melonds", nightly.emulator.id, "the version that was here first lost its name")
+        assertEquals(folder.path, engine.given(nightly.emulator.id))
+        assertFalse(engine.chosen(both.single { it !== nightly }.emulator.id), "the new version was added without being pointed at a folder")
     }
 
     @Test
@@ -835,6 +886,18 @@ class EngineRulesTest {
     }
 
     // ---- offline ----
+
+    @Test
+    fun `save states found the server away before any look did, and say nothing of their own`() {
+        three()
+        val before = engine.activity.entries().size
+        server.down = true
+        // No look has run since it went away, so nothing has said so yet: the states are the first to find out.
+        engine.giveStates(Files.createTempDirectory("states").toFile().path)
+        repeat(3) { engine.syncStatesSoon(); Thread.sleep(300) }
+        val said = engine.activity.entries().let { it.take(it.size - before) }.map { it.second }
+        assertTrue(said.none { it.startsWith("Save states could not") }, "said: $said")
+    }
 
     @Test
     fun `the server being away is one line in the activity list, however many emulators and looks there are`() {

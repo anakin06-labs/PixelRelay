@@ -211,7 +211,8 @@ RetroArch is one emulator, whichever core plays the game. The save that counts
 is the one in the folder RetroArch plays the game from. Any other file of that
 game's, such as a copy the user made, is left exactly as it is: not sent, not
 written, not asked about. The same game in two emulators is two saves, each
-with its own history, and neither is merged into the other.
+with its own history, and neither is merged into the other. Versions of one
+emulator are not two emulators (R26).
 Decided: 2026-12-15 (before: a save was a game and its folder)
 - pc: two cores on two devices play one save, and it goes back and forth between them
 - pc: a copy the user made beside the save is never sent and never written
@@ -283,6 +284,18 @@ Decided: 2026-12-14
 - pc: a game's folders are packed into one bundle, and a bundle the sync replaced is unpacked over them
 - pc: each emulator's rule says which game a save file belongs to, and leaves other files alone
 - device: s_every_emulator
+
+### R26 Versions of one emulator share its saves
+An emulator and its forks keep saves the same way, each in a folder of its
+own. Each one that is installed is its own row, added by pointing at its saves
+folder like any emulator (R10). They share one save for each game: on one
+device and across devices, a save made in one is put in the others, by the
+same rules as between two devices (R30, R31, R41). Which apps are versions of
+which emulator is in the list of emulators (R81). That list is data: a new
+fork needs a line in it, and no new version of the app.
+Decided: 2026-12-18 (before: one version to a device, the first found)
+- app: two versions of one emulator are two rows that share one save
+- app: a version beside another keeps what the first one was given
 
 ### R24 A save arrives only for a game that is here
 A save is brought to a device only when that game's file is on the device.
@@ -432,6 +445,7 @@ ends saying "Offline". It does not wait on each thing it would have asked.
 Decided: 2026-12-15
 - pc: a server found away is not tried again for a moment, then is
 - app: the server being away is one line in the activity list, however many emulators and looks there are
+- app: save states found the server away before any look did, and say nothing of their own
 - device: s_offline
 
 ## 6. Memory cards (PS2)
@@ -559,6 +573,18 @@ screen, looked at as a newcomer would, says what the rules say.
 Decided: 2026-12-15
 - person: walk
 
+### R79 A page keeps its shape
+A page has one structure, the same for every game and every emulator: the
+same parts, in the same places, each said the same way. What changes is what
+is in them. A part with nothing in it says so and stays where it is. A game's
+page is always its picture, its file here and on the server, its saves with
+the emulator named on each, its save states, and its earlier saves. The app
+ties a file to the server's game itself (R90): it does not say how sure it
+is, and it does not ask which game a file is.
+Decided: 2026-12-18
+- pc: a game's page has the same parts for every game
+- person: walk
+
 ### R78 A controller is enough
 Everything can be reached and pressed with a controller alone, and what it is
 on is always marked. Opening a list stands on its first line. Coming back to a
@@ -588,12 +614,12 @@ Decided: 2026-12-14
 
 ### R90 Games are listed from the folders the user gives
 The games on a device are the files in its games folders. Each is tied to the
-server's game by name or by contents, and a tie made by hand stays.
-Decided: before 2026-12-12
+server's game by name or by contents. The app does this itself and never asks
+which game a file is (R79).
+Decided: before 2026-12-12, changed 2026-12-18 (before: a tie could be made by hand)
 - pc: device and server games are put side by side
-- pc: a game file tied by hand stays tied, and one said to be none is left untied
 - pc: links are kept on the device and dropped only for a reason
-- app: games are the files in the folders given, tied to the server's, and a tie made by hand stays
+- app: games are the files in the folders given, tied to the server's by the app itself
 - app: a game with saves in two emulators is the same game for both, and has its picture on each page
 
 ### R91 Games folders are looked for, and the user can add or scan again
@@ -613,6 +639,16 @@ Decided: before 2026-12-12
 - app: no game moves by itself, and one that is picked moves alone
 - device: s_games
 
+### R93 The server comes back after a restart
+The helper that sets a server up on a Windows PC asks once whether the server
+should start when the user signs in to Windows, and then sees to it itself: it
+does not rely on Docker Desktop's own setting. Run that way, or run again by
+hand, the helper only starts the server: it asks nothing, installs nothing and
+changes nothing of the server's. Docker Desktop is found wherever it was
+installed. The server still needs someone to sign in to Windows.
+Decided: 2026-12-18
+- pc: the server helper brings the server back after a restart
+
 ## 11. Not done yet
 
 Known limits, written down so they are not rediscovered. None of these has a
@@ -629,3 +665,5 @@ check, because none of them is built.
   memory card between games (the PS2 core, for one), are not synced.
 - Files that sit beside a save, such as a Game Boy clock file, are not synced.
 - A newer PS2 save lands only once its emulator is fully closed (R42).
+- Two builds of RetroArch, or two forks of a PS2 emulator, on one device: one
+  of them is looked after (R26 covers every other emulator).

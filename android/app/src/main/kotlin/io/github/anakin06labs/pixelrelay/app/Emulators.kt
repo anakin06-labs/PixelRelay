@@ -44,8 +44,61 @@ object Emulators {
 
     private val builtIn: List<KnownEmulator> = parse(Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString())!!.second
 
+    /** Each emulator with every app it may be installed as: the list as it is written. */
+    @Volatile private var families: List<KnownEmulator> = builtIn
+
+    /**
+     * A version of an emulator installed beside another version of it. Each version keeps its saves in a
+     * folder of its own, so each is its own row, pointed at its own folder. They share the emulator's saves.
+     */
+    class Member(val family: String, val packageName: String) { val id: String get() = "$family~$packageName" }
+
+    /** The versions that have a row of their own, as last seen. A new list is made when it changes, never changed in place. */
+    @Volatile var members: List<Member> = emptyList()
+        private set
+
+    /** For each emulator with versions, the app that goes by the emulator's own name here: the first one seen. */
+    @Volatile private var holders: Map<String, String> = emptyMap()
+
+    /**
+     * Every emulator as the app looks after it: one entry for each, and one more for each version that has
+     * a row of its own. An emulator's own entry no longer names the apps that have theirs.
+     */
     @Volatile var known: List<KnownEmulator> = builtIn
         private set
+
+    /** The emulator a row is a version of: itself, for most. */
+    fun familyOf(id: String): String = id.substringBefore('~')
+
+    /** RetroArch and the memory card emulators are looked after one to a device still. */
+    private fun shares(family: String) = family != Engine.RETROARCH && family !in Engine.CARD_EMULATORS
+
+    private fun rebuild() {
+        val apart = members.groupBy { it.family }
+        known = families.map { family -> apart[family.id]?.let { own -> KnownEmulator(family.id, family.name, family.packages - own.map { it.packageName }.toSet(), family.systems, family.plays) } ?: family } +
+            members.mapNotNull { member -> families.firstOrNull { it.id == member.family }?.let { KnownEmulator(member.id, it.name, listOf(member.packageName), it.systems, it.plays) } }
+    }
+
+    private const val VERSIONS = "versions.txt"
+
+    private fun readVersions(context: Context) {
+        val lines = runCatching { File(context.filesDir, VERSIONS).readLines() }.getOrDefault(emptyList()).map { it.split('\t') }.filter { it.size == 3 && PACKAGE.matches(it[2]) }
+        holders = lines.filter { it[0] == "first" }.associate { it[1] to it[2] }
+        members = lines.filter { it[0] == "beside" }.map { Member(it[1], it[2]) }
+        rebuild()
+    }
+
+    private fun writeVersions(context: Context) {
+        runCatching {
+            File(context.filesDir, VERSIONS).writeText((holders.map { "first\t${it.key}\t${it.value}" } + members.map { "beside\t${it.family}\t${it.packageName}" }).joinToString("\n"))
+        }
+    }
+
+    /** Tests only: what was seen of the installed apps is forgotten, and the versions too unless told otherwise. */
+    fun forgetForTest(context: Context, members: Boolean = true) {
+        lastLook = null; labels.clear()
+        if (members) { this.members = emptyList(); holders = emptyMap(); families = builtIn; File(context.filesDir, VERSIONS).delete(); rebuild() }
+    }
 
     /** Reads a list. Null for anything that is not one: every name in it is checked, since it may have come from outside. */
     fun parse(text: String): Pair<Int, List<KnownEmulator>>? = runCatching {
@@ -78,7 +131,8 @@ object Emulators {
 
     /** Uses the list kept from the last look, when there is one. */
     fun load(context: Context) {
-        runCatching { File(context.filesDir, KEPT).takeIf { it.isFile }?.readText()?.let(::parse) }.getOrNull()?.let { known = merged(it.second) }
+        runCatching { File(context.filesDir, KEPT).takeIf { it.isFile }?.readText()?.let(::parse) }.getOrNull()?.let { families = merged(it.second) }
+        readVersions(context)
     }
 
     /** Looks for a newer list, at most once a day. Nothing about this device is sent: it is one plain download. */
@@ -93,7 +147,8 @@ object Emulators {
                 val text = link.inputStream.use { it.readNBytes(200_001) }.decodeToString()
                 val read = parse(text) ?: return
                 File(context.filesDir, KEPT).writeText(text)
-                known = merged(read.second)
+                families = merged(read.second)
+                rebuild()
             } finally { link.disconnect() }
         }
     }
@@ -126,8 +181,28 @@ object Emulators {
 
     private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /**
+     * Gives every installed version of an emulator a row: the first one seen goes by the emulator's own
+     * name, as it always did, and keeps it; each other one gets a name of its own. What was given to a
+     * version is never moved to another.
+     */
+    private fun sortVersions(context: Context) {
+        val packages = context.packageManager
+        var first = holders; var beside = members
+        for (family in families) {
+            if (!shares(family.id)) continue
+            val here = family.packages.filter { name -> runCatching { packages.getApplicationInfo(name, 0) }.isSuccess }
+            if (here.isEmpty()) continue
+            val holder = first[family.id] ?: here.first().also { first = first + (family.id to it) }
+            for (name in here) if (name != holder && beside.none { it.family == family.id && it.packageName == name }) beside = beside + Member(family.id, name)
+        }
+        if (first != holders || beside !== members) { holders = first; members = beside; rebuild(); writeVersions(context) }
+    }
+
+    @Synchronized
     private fun look(context: Context): List<InstalledEmulator> {
         val packages = context.packageManager
+        sortVersions(context)
         return known.mapNotNull { emulator ->
             emulator.packages.firstNotNullOfOrNull { name ->
                 runCatching {

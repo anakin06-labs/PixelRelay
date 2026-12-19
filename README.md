@@ -5,14 +5,9 @@
 <h3 align="center">Your save follows you.</h3>
 
 <p align="center">
-  Emulator save sync for Android handhelds, through a
-  <a href="https://romm.app">RomM</a> server you host yourself.<br>
+  PixelRelay keeps your saves and your games in step across your Android handhelds,<br>
+  through your own RomM server.<br>
   <b>Open source. No ads. No account. No analytics.</b>
-</p>
-
-<p align="center">
-  <a href="https://github.com/anakin06-labs/PixelRelay/releases"><img alt="Download the APK" height="64" src="docs/img/button-download.svg"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D"><img alt="Get it on Obtainium" height="64" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a>
 </p>
 
 <p align="center">
@@ -20,15 +15,47 @@
   <a href="LICENSE"><img alt="GPL version 3 licence" src="https://img.shields.io/badge/licence-GPL--3.0-1A1A1A?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <b><a href="#start-here">Start here</a></b> ·
-  <a href="#install">Install</a> ·
-  <a href="#no-server-yet">Set up a server</a> ·
-  <a href="#set-it-up">Set up the app</a> ·
-  <a href="#supported-apps">Supported apps</a> ·
-  <a href="#protected-saves">Protected saves</a> ·
-  <a href="#help">Help</a>
-</p>
+---
+
+- **Pick up where you left off.** Play on one handheld, carry on with another.
+  Your save is already there.
+- **Your whole library, on any handheld.** See every game you own, and pull the
+  one you want onto the handheld in your hands.
+- **Never lose progress.** Every save is kept with its history, so a mistake
+  can be undone.
+- **Keep what you already use.** Your emulators and your launcher stay exactly
+  as they are.
+
+---
+
+## Start here
+
+<table>
+  <tr>
+    <td></td>
+    <td align="center" valign="top" width="31%"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="225"></a><br><b>Set up RomM server</b></td>
+    <td align="center" valign="top" width="31%"><a href="#install-the-app"><img src="docs/img/step-2.svg" alt="Step 2: the app, on your handheld" width="225"></a><br><b>Install PixelRelay</b> - It syncs saves and manages games on your device.</td>
+    <td align="center" valign="top" width="31%"><a href="#connect-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app on your handheld connects to the server on your PC" width="225"></a><br><b>Connect the app</b> to your server and point to your games and saves folder.</td>
+  </tr>
+  <tr>
+    <td><b>What you need</b></td>
+    <td valign="top">A PC at home, on Windows 10 or 11.</td>
+    <td valign="top">An Android handheld, on Android 13 or newer.<br><br>A <a href="#supported-emulators">supported emulator</a>.</td>
+    <td valign="top">The handheld and the server on the same network.<br><br>Your games on the handheld.</td>
+  </tr>
+  <tr>
+    <td><b>Setup guide</b></td>
+    <td valign="top">1. Run the auto-setup script.<br>2. Make your RomM account.<br>3. Add your games to RomM.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
+    <td valign="top">1. Download the APK on your handheld.<br>2. Allow the install when Android asks.</td>
+    <td valign="top">1. Connect to RomM.<br>2. Point at your games folder.<br>3. Point at your saves folders.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
+  </tr>
+  <tr>
+    <td><b>Get it</b></td>
+    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd"><img alt="Download the server setup" height="68" src="docs/img/button-server.svg"></a></td>
+    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="68" src="docs/img/button-download.svg"></a><br><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D"><img alt="Get it on Obtainium" height="68" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
+    <td></td>
+  </tr>
+</table>
 
 ---
 
@@ -36,27 +63,13 @@
   <img src="docs/img/screen-home.png" alt="PixelRelay's home screen on a 4:3 handheld: a rail of apps, the game last played with Disko playing it on a small television, and the games played lately" width="760">
 </p>
 
-**PixelRelay keeps your emulator saves in step between handhelds.** Save on
-one device, and the save is on the others before you open the game there.
-
-- Your saves are kept on your own RomM server, with earlier versions of each.
+- Your saves are kept on your own server, with earlier versions of each.
 - You keep the launcher and the emulators you already use.
 - Everything is kept by game: its saves, its save states and its file.
 
 > [!NOTE]
 > PixelRelay is an independent, unofficial companion to RomM. It is not made
 > by, affiliated with or endorsed by the RomM project.
-
-## Start here
-
-1. **[Check your apps](#supported-apps)** are on the list.
-2. **[Have a RomM server](#no-server-yet).** None yet? A helper sets one up on
-   a Windows PC in about 15 minutes.
-3. **[Install the app](#install)** on your handheld.
-4. **[Set it up](#set-it-up).** Five steps, led by Disko.
-
-After that it runs by itself. [What it does](#what-it-does) has the detail,
-and [Help](#help) is there if something goes wrong.
 
 ## Why I made it
 
@@ -121,7 +134,7 @@ accent colour is yours to pick.
   <img src="docs/img/screen-light.png" alt="An emulator's page in the light theme" width="640">
 </p>
 
-## Supported apps
+## Supported emulators
 
 | System | Works now | Coming soon |
 | --- | --- | --- |
@@ -129,19 +142,21 @@ accent colour is yours to pick.
 | **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
 | **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
 | **Nintendo 3DS** | Azahar<br>Azahar RF |  |
-| **GameCube** | Dolphin<br>RetroArch |  |
+| **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
 | **Wii** |  | Dolphin |
 | **Wii U** |  | Cemu |
-| **Nintendo Switch** | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron | Peanuts Native |
-| **PlayStation** | RetroArch | ARMSX1 |
-| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
+| **Nintendo Switch** | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron | Lemon<br>Peanuts Native |
+| **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
+| **PlayStation 2** | ARMSX2<br>NetherSX2 | Play! |
 | **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
 | **PSP** | PPSSPP<br>RetroArch |  |
 | **PS Vita** |  | Vita3K |
 | **Dreamcast** | Flycast |  |
 | **Sega Saturn** |  | Yaba Sanshiro 2 |
 | **Xbox** |  | hakuX<br>xemu |
+| **Xbox 360** |  | X360 Mobile<br>Xendroid |
 | **Pokémon games** | PokeDaisy |  |
+| **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
 
 <details>
 <summary>What is synced for each</summary>
@@ -166,47 +181,48 @@ accent colour is yours to pick.
 New forks of these are recognised without an app update. Missing yours?
 [Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
 
-## Install
-
-**Get the newest version from the
-[Releases page](https://github.com/anakin06-labs/PixelRelay/releases)**, or
-use the Obtainium button at the top of this page to get updates too.
-
-1. On your handheld, download the `.apk` file from the newest release.
-2. Open it. If Android asks, allow your browser or file manager to install
-   apps.
-3. Open PixelRelay and follow the setup below.
-
-You need:
-
-- an Android handheld or phone, on Android 13 or newer;
-- at least one emulator or app from the [list above](#supported-apps);
-- a RomM server, 5.5 or newer, on your home network.
-
-**No server yet?** [Set one up on a Windows PC](#no-server-yet) in about 15
-minutes.
-
-## No server yet?
+## Set up the server
 
 PixelRelay keeps your saves on [RomM](https://romm.app), a free server you run
 on a computer at home. If you have none, a helper sets one up on a Windows 10
 or 11 PC.
 
-1. **Get `PixelRelay-Server-Setup.cmd` onto the PC.** Download it from the
-   [Releases page](https://github.com/anakin06-labs/PixelRelay/releases), or
-   in the app choose **Guide** on the server step and copy it across by USB.
+1. **Get [`PixelRelay-Server-Setup.cmd`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd)
+   onto the PC.** Download it there, or in the app choose **Guide** on the
+   server step and copy it across by USB.
 2. **Double-click it.** Windows asks once for permission. The helper says what
    it is about to do and asks before it installs anything.
 3. **Let it work.** It installs Docker Desktop if the PC has none; Windows may
    restart once, and the helper carries on by itself afterwards. If Docker
    asks you to sign in, skip that.
-4. **Make your account** on the page it opens when it is done.
-5. **Pick up your handheld.** PixelRelay finds the new server by itself.
+4. **Answer its last question.** It asks whether RomM should start when you
+   sign in to Windows. Say yes, and the server is back after every restart.
+5. **Make your account** on the page it opens when it is done.
+6. **Add your games.** Copy them into the folder the helper names, one folder
+   for each console, then choose Scan in RomM.
+7. **Pick up your handheld.** PixelRelay finds the new server by itself.
 
-The helper sets the server up once and then leaves it to you. The PC has to
-be on for your handhelds to sync.
+The helper sets the server up once and then leaves it to you. For your
+handhelds to sync, the PC has to be on and you have to be signed in to
+Windows. Server not answering? Double-click the helper again: it starts the
+server and changes nothing else.
 
-## Set it up
+## Install the app
+
+1. On your handheld, download the `.apk` file from the
+   [newest release](https://github.com/anakin06-labs/PixelRelay/releases/latest). With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)
+   you get updates too.
+2. Open it. If Android asks, allow your browser or file manager to install
+   apps.
+3. Open PixelRelay and [connect it](#connect-the-app).
+
+You need:
+
+- an Android handheld or phone, on Android 13 or newer;
+- at least one emulator or app from the [list above](#supported-emulators);
+- the [server](#set-up-the-server) on your home network: RomM, 5.5 or newer.
+
+## Connect the app
 
 Open PixelRelay on the handheld. Disko, the mascot, takes you through five
 steps:
@@ -234,8 +250,9 @@ PixelRelay does not look for save folders and does not check whether an
 emulator is set up. RetroArch writes down where it saves, so for RetroArch the
 right folder is already open and you confirm it. For every other emulator it
 takes the folder you point at exactly as it is. An
-emulator is looked after from that moment. You can add one later from
-**Apps** on the home screen, and remove one from its own page.
+emulator is looked after from that moment. You can add one later from the
+side of the home screen, where each emulator not yet added is listed, and
+remove one from its own page.
 
 If you later change where an emulator saves, change it in PixelRelay too.
 PixelRelay keeps looking at the folder you pointed at and cannot tell that
@@ -295,7 +312,7 @@ Games move when you ask.
 - **Sends a save the moment you close a game,** once you allow "Usage". Without
   it, the save goes about a minute after it was last written.
 - **Shows the first sync before it happens,** so you can look over what will
-  move and skip anything.
+  move before you press Start.
 - **RetroArch save states,** every slot and the automatic one.
 - **PlayStation 2 memory cards,** every card in the folder you point at. One
   game can be put back into a card without touching the others.
@@ -357,10 +374,14 @@ one thing to settle at a time.
 - The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
   Pocket Nova) and 16:9 (AYN Odin 2 Portal).
 
+## Known limitations
+
+To be written.
+
 ## Coming later
 
 - Save states for more emulators, where the emulator has them.
-- More apps: the ones listed as coming soon [above](#supported-apps).
+- More apps: the ones listed as coming soon [above](#supported-emulators).
 
 Two things are goals and are not solved yet:
 

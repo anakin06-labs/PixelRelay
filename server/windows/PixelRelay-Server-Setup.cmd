@@ -7,6 +7,8 @@ set "PR_SELF=%~f0"
 set "PR_ARGS=%*"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -Raw -LiteralPath $env:PR_SELF) -split '(?m)^#PSSTART.*$',2)[1]"
 set "PR_CODE=%ERRORLEVEL%"
+rem Started at sign-in, and all went well: the window closes by itself.
+if /i "%~1"=="-Start" if "%PR_CODE%"=="0" exit 0
 echo.
 if not defined PR_NOPAUSE pause
 exit /b %PR_CODE%
@@ -18,18 +20,21 @@ exit /b %PR_CODE%
 #   3. makes a folder for RomM and writes its settings, with passwords made up on the spot;
 #   4. starts RomM and waits until it answers;
 #   5. lets other devices on the home network reach it (asks first);
-#   6. shows the address and opens the page where the account is made.
+#   6. sees to it that RomM starts again when you sign in to Windows (asks first);
+#   7. shows the address and opens the page where the account is made.
 # It never sends anything about this PC anywhere. It downloads Docker Desktop from Microsoft's
 # package service or Docker, RomM's own images from Docker Hub, and one small text file from the
 # PixelRelay repository that says which RomM version was last tested.
 #
 # Run again at any time: a RomM it has already set up is started, never set up afresh.
+# Run with -Start, as it is at sign-in, it only starts the server: it asks nothing, installs nothing
+# and needs no administrator rights.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 # ---- options (for testing; a double-click uses none of them) ----
-$opt = @{ Root = $null; Port = 0; Name = 'pixelrelay-romm'; Version = $null; Yes = $false; NoBrowser = $false; NoFirewall = $false; SkipDocker = $false; Resumed = $false }
+$opt = @{ Root = $null; Port = 0; Name = 'pixelrelay-romm'; Version = $null; Yes = $false; NoBrowser = $false; NoFirewall = $false; SkipDocker = $false; Resumed = $false; Start = $false; NoStartup = $false }
 $tokens = [regex]::Matches([string]$env:PR_ARGS, '"([^"]*)"|(\S+)') | ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } }
 for ($i = 0; $i -lt @($tokens).Count; $i++) {
     switch -Regex ($tokens[$i]) {
@@ -42,6 +47,8 @@ for ($i = 0; $i -lt @($tokens).Count; $i++) {
         '^-NoFirewall$' { $opt.NoFirewall = $true }
         '^-SkipDocker$' { $opt.SkipDocker = $true }
         '^-Resumed$'    { $opt.Resumed = $true }
+        '^-Start$'      { $opt.Start = $true }
+        '^-NoStartup$'  { $opt.NoStartup = $true }
     }
 }
 
@@ -72,8 +79,98 @@ function Test-Admin { return ([Security.Principal.WindowsPrincipal][Security.Pri
 function Find-Docker {
     $found = Get-Command docker -ErrorAction SilentlyContinue
     if ($found) { return $found.Source }
-    foreach ($path in @("$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe")) { if (Test-Path $path) { return $path } }
+    foreach ($path in @("$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe", "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe")) { if (Test-Path $path) { return $path } }
     return $null
+}
+function Find-DockerDesktop([string]$docker) {
+    # Docker Desktop is installed for every user of the PC or for one, and its own program sits two folders above "docker".
+    $places = @("$env:ProgramFiles\Docker\Docker\Docker Desktop.exe", "$env:LOCALAPPDATA\Programs\DockerDesktop\Docker Desktop.exe")
+    if ($docker) { try { $places = @((Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $docker))) 'Docker Desktop.exe')) + $places } catch { } }
+    foreach ($path in $places) { if (Test-Path -LiteralPath $path) { return $path } }
+    return $null
+}
+function Test-DockerOpen {
+    return [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Docker Desktop*' -or $_.Name -like 'com.docker.*' })
+}
+function Start-DockerDesktop([string]$docker, [int]$minutes, [bool]$quiet) {
+    # Opens Docker Desktop and waits until its engine answers. True when it does.
+    if (-not (Test-DockerOpen)) {
+        $started = $false
+        if ($quiet) {
+            # Docker's own way to start without opening its window. Older versions do not have it.
+            $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            try { & $docker desktop start --detach 2>$null | Out-Null; $started = ($LASTEXITCODE -eq 0) } catch { } finally { $ErrorActionPreference = $old }
+        }
+        if (-not $started) {
+            $desktop = Find-DockerDesktop $docker
+            if ($desktop) { Start-Process -FilePath $desktop } else { Log 'Docker Desktop itself was not found.' }
+        }
+    }
+    $deadline = (Get-Date).AddMinutes($minutes)
+    while (-not (Test-DockerRuns $docker) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5; Write-Host '.' -NoNewline }
+    Write-Host ''
+    return (Test-DockerRuns $docker)
+}
+function Wait-RomM([int]$port, [int]$minutes) {
+    # RomM's version once it answers, or null when it has not in time.
+    $deadline = (Get-Date).AddMinutes($minutes)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $reply = Invoke-WebRequest -Uri "http://localhost:$port/api/heartbeat" -UseBasicParsing -TimeoutSec 4
+            if ($reply.StatusCode -eq 200 -and $reply.Content -match '"VERSION"\s*:\s*"([^"]+)"') { Write-Host ''; return $Matches[1] }
+        } catch { }
+        Start-Sleep -Seconds 4; Write-Host '.' -NoNewline
+    }
+    Write-Host ''
+    return $null
+}
+function Read-Settings([string]$compose) {
+    # The port and the name a server that is already set up goes by, from its own settings file.
+    $text = Get-Content -Raw -LiteralPath $compose
+    $found = @{ Port = 0; Name = $null }
+    $match = [regex]::Match($text, '(?m)^\s*-\s*"?(\d+):8080"?')
+    if ($match.Success) { $found.Port = [int]$match.Groups[1].Value }
+    $match = [regex]::Match($text, '(?m)^\s*container_name:\s*"?([A-Za-z0-9][A-Za-z0-9_.-]*)')
+    if ($match.Success) { $found.Name = $match.Groups[1].Value }
+    return $found
+}
+function Keep-Helper([string]$root) {
+    # A copy of this file beside the server, so it is still there when the download has gone.
+    $kept = Join-Path $root 'PixelRelay-Server-Setup.cmd'
+    if ([IO.Path]::GetFullPath($self) -ne [IO.Path]::GetFullPath($kept)) { Copy-Item -LiteralPath $self -Destination $kept -Force }
+    return $kept
+}
+function Set-StartAtSignIn([string]$root, [string]$name) {
+    # Windows runs this file, minimised, each time this person signs in. Docker Desktop's own setting is not relied on.
+    $command = 'cmd /c start "" /min "' + (Keep-Helper $root) + '" -Start -Root "' + $root + '" -Name ' + $name
+    New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PixelRelayServer' -Value $command -PropertyType String -Force | Out-Null
+    Log ('Set to start at sign-in: ' + $command)
+}
+function Start-Server {
+    # Only starts a server that is already set up: nothing is asked, installed or changed.
+    $root = [string]$opt.Root
+    $compose = if ($root) { Join-Path $root 'docker-compose.yml' } else { $null }
+    if (-not $compose -or -not (Test-Path -LiteralPath $compose)) { Stop-Here "No RomM server was found in '$root'. Double-click this file to set one up." }
+    $docker = Find-Docker
+    if (-not $docker) { Stop-Here 'Docker Desktop is not on this PC any more. Double-click this file to set the server up again. Your saves and games are kept.' }
+    $settings = Read-Settings $compose
+    $name = if ($settings.Name) { $settings.Name } else { $opt.Name }
+    Say 'Starting your RomM server...'
+    if (-not (Test-DockerRuns $docker)) {
+        if (-not (Start-DockerDesktop $docker 6 $true)) {
+            Stop-Here 'Docker Desktop did not start. Open Docker Desktop yourself. If it shows an error, choose Quit, restart this PC and sign in again.'
+        }
+    }
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & $docker compose -p $name -f $compose up -d
+    $upCode = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    Log ('docker compose up ended with ' + $upCode)
+    if ($upCode -ne 0) { Stop-Here 'RomM did not start. The lines above say why; they are in the log too.' }
+    if ($settings.Port -and -not (Wait-RomM $settings.Port 4)) { Stop-Here 'RomM started but did not answer in time. Running this again often gets it going.' }
+    Say 'RomM is running.' 'Green'
+    Log '---- started well'
+    exit 0
 }
 function Test-DockerRuns([string]$docker) {
     if (-not $docker) { return $false }
@@ -94,6 +191,7 @@ function Resume-AfterRestart {
 
 try {
     Log ('---- run started; options: ' + [string]$env:PR_ARGS)
+    if ($opt.Start) { Start-Server }
     Write-Host ''
     Write-Host 'PixelRelay: set up a RomM server on this PC' -ForegroundColor White
     Write-Host 'Your saves are kept on this PC.' -ForegroundColor Gray
@@ -186,17 +284,12 @@ try {
             Stop-Here 'Restart the PC when you can. This setup carries on by itself after you sign in.' 0
         }
         # Start it and wait until it answers.
-        $desktop = "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
-        if (Test-Path $desktop) { Start-Process -FilePath $desktop }
         Say 'Docker Desktop is opening. If it asks:' 'Yellow'
         Say '  - Agreement: Accept' 'Yellow'
         Say '  - Sign in: Skip, or "Continue without signing in"' 'Yellow'
         Say 'Then leave it open. This window carries on by itself once Docker is running.' 'Yellow'
         Say 'Waiting for Docker (up to 8 minutes)...'
-        $deadline = (Get-Date).AddMinutes(8)
-        while (-not (Test-DockerRuns $docker) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5; Write-Host '.' -NoNewline }
-        Write-Host ''
-        if (-not (Test-DockerRuns $docker)) {
+        if (-not (Start-DockerDesktop $docker 8 $false)) {
             Resume-AfterRestart
             Say 'Docker is installed but not running yet. That usually means Windows needs a restart.' 'Yellow'
             if (Ask-Yes 'Restart this PC now? This setup carries on by itself after you sign in.') { Restart-Computer -Force; exit 0 }
@@ -239,8 +332,10 @@ try {
     if (Test-Path $compose) {
         # Already set up here: start it as it is. New passwords would lock it out of its own database.
         Say 'RomM is already set up here. Its settings are kept.' 'Green'
-        $match = [regex]::Match((Get-Content -Raw -LiteralPath $compose), '(?m)^\s*-\s*"?(\d+):8080"?')
-        if ($match.Success) { $port = [int]$match.Groups[1].Value }
+        $settings = Read-Settings $compose
+        $port = $settings.Port
+        # The name it was set up under, which is not always this helper's usual one.
+        if ($settings.Name) { $opt.Name = $settings.Name }
     } else {
         # Which RomM: the newest version PixelRelay has been tested against, read from PixelRelay's repository.
         $version = $opt.Version
@@ -337,15 +432,7 @@ services:
     if ($upCode -ne 0) { Stop-Here 'RomM did not start. The lines above say why; they are in the log too.' }
 
     Say 'Waiting for RomM (up to 6 minutes)...'
-    $answered = $null
-    $deadline = (Get-Date).AddMinutes(6)
-    while (-not $answered -and (Get-Date) -lt $deadline) {
-        try {
-            $reply = Invoke-WebRequest -Uri "http://localhost:$port/api/heartbeat" -UseBasicParsing -TimeoutSec 4
-            if ($reply.StatusCode -eq 200 -and $reply.Content -match '"VERSION"\s*:\s*"([^"]+)"') { $answered = $Matches[1] }
-        } catch { Start-Sleep -Seconds 4; Write-Host '.' -NoNewline }
-    }
-    Write-Host ''
+    $answered = Wait-RomM $port 6
     if (-not $answered) {
         $ErrorActionPreference = 'Continue'; $tail = (& $docker logs --tail 25 $opt.Name 2>&1 | Out-String); $ErrorActionPreference = $old
         Log ("RomM's last lines:`n" + $tail)
@@ -381,7 +468,18 @@ services:
         }
     }
 
-    # ---------------------------------------------------------------- 6. what next
+    # ---------------------------------------------------------------- 6. back after a restart
+    $kept = Keep-Helper $root
+    if (-not $opt.NoStartup) {
+        Step 'After a restart'
+        $already = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PixelRelayServer' -ErrorAction SilentlyContinue
+        if ($already -or (Ask-Yes 'Start RomM when you sign in to Windows?')) {
+            Set-StartAtSignIn $root $opt.Name
+            Say 'RomM starts when you sign in to Windows.' 'Green'
+        } else { Say "Left off. After a restart, double-click $kept to start RomM." 'Yellow' }
+    }
+
+    # ---------------------------------------------------------------- 7. what next
     $shown = if ($address) { "http://${address}:$port" } else { "http://<this PC's address>:$port" }
     $games = Join-Path $root 'library\roms'
     $readme = Join-Path $root 'README.txt'
@@ -410,8 +508,12 @@ WHERE YOUR SAVES ARE KEPT
   $root\assets
 
 GOOD TO KNOW
-  RomM runs inside Docker Desktop, which starts when you sign in to Windows, and
-  RomM starts with it. This PC has to be on for your handhelds to sync.
+  RomM runs inside Docker Desktop. For your handhelds to sync, this PC has to be on
+  and you have to be signed in to Windows.
+
+  Server not answering? Double-click this file:
+      $kept
+  It starts the server again and changes nothing else.
 
   This server is yours to look after. PixelRelay set it up and does not change it again.
 

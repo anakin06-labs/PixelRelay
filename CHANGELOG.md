@@ -9,6 +9,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Games on several discs. A game is its entry file and every file that names:
+  a playlist (`.m3u`) names its discs, and a disc sheet (`.cue`, `.gdi`) its
+  tracks. The whole set is one game, listed once, and is uploaded and
+  downloaded whole, into one folder on RomM. A download becomes a game on the
+  device only once every file has arrived; an upload that stopped halfway
+  sends only what is missing the next time. Before, a game of several files
+  could not be moved at all, and a playlist was shown disc by disc unless
+  RomM already held it as one game.
 - RetroArch: a Game Boy game's clock file (`.rtc`) goes with its save. It is
   sent when the save is sent and arrives when the save arrives, so the time
   in the game matches the save on every device.

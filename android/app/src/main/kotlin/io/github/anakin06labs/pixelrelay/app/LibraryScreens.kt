@@ -265,10 +265,10 @@ private var keptLinks: Map<String, Link> = emptyMap()
 private val keptEmulator = java.util.concurrent.ConcurrentHashMap<String, List<Game>>()
 
 private fun uploadable(entries: List<Entry>): List<LibraryGame> =
-    entries.mapNotNull { it.game }.filter { it.here && !it.onServer && it.local!!.singleFile }
+    entries.mapNotNull { it.game }.filter { it.canSend }
 
 private fun downloadable(entries: List<Entry>): List<LibraryGame> =
-    entries.mapNotNull { it.game }.filter { !it.here && it.onServer && it.rom!!.singleFile && it.rom!!.fileName.isNotEmpty() }
+    entries.mapNotNull { it.game }.filter { it.canFetch }
 
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */
 private fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->

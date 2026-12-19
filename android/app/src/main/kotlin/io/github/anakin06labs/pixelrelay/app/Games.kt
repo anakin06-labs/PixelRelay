@@ -414,13 +414,10 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
             (if (failed.upload) "The upload failed: " else "The download failed: ") + failed.why + ".",
             style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(bottom = 6.dp),
         )
-        // Where nothing can be pressed, the line says why.
-        val several = "Several files: not supported yet"
         PlaceLine("This device", here, game?.local?.path?.let { it.trimEnd('/').split('/').takeLast(2).joinToString("/") } ?: "Not on this device") {
             when {
                 game == null || here -> Unit
                 there && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, primary = false, icon = PxIcon.Folder, compact = true)
-                there && !game.rom!!.singleFile -> Text(several, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     MovingMark(moving)
@@ -430,14 +427,13 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
         }
         PlaceLine("Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on your server") {
             when {
-                game == null || there || !here -> Unit
+                game == null || !game.canSend -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same worker as everywhere else something is being moved.
                     MovingMark(moving)
                 }
                 !engine.store.paired -> PixelButton("Connect", { open("server") }, primary = false, icon = PxIcon.Server, compact = true)
                 !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key, compact = true)
-                !game.local!!.singleFile -> Text(several, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                 // Not on the server: it is sent as the game it is. The app never asks which game a file is (R79).
                 else -> PixelButton("Upload", { engine.library.upload(listOf(game)) }, icon = PxIcon.Upload, compact = true)
             }
@@ -465,8 +461,8 @@ private fun MovingMark(moving: Transfer) {
  */
 @Composable
 private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
-    val toSend = discs.filter { it.here && !it.onServer && it.local!!.singleFile }
-    val toGet = discs.filter { !it.here && it.onServer && it.rom!!.singleFile && it.rom!!.fileName.isNotEmpty() }
+    val toSend = discs.filter { it.canSend }
+    val toGet = discs.filter { it.canFetch }
     val moving = discs.firstNotNullOfOrNull { disc -> library.transfer(disc.key)?.takeIf { !it.done && it.error == null } }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Heading("ROM", "${discs.size} discs", Modifier.weight(1f))

@@ -11,7 +11,10 @@ import java.io.IOException
  * "nothing was sent" or "the server was not asked again".
  */
 class FakeServer : HttpTransport {
-    class Game(val id: Long, val system: String, val name: String)
+    class Game(val id: Long, val system: String, val name: String, val fileName: String? = null) {
+        /** The files of a game kept as a folder, by their path below it. Empty for a game that is one file. */
+        val files = java.util.concurrent.CopyOnWriteArrayList<Triple<Long, String, ByteArray>>()
+    }
     class Save(val id: Long, val romId: Long, val slot: String, val fileName: String, val data: ByteArray, val at: Long, val device: String?)
 
     val games = java.util.concurrent.CopyOnWriteArrayList<Game>()
@@ -63,7 +66,7 @@ class FakeServer : HttpTransport {
             method == "GET" && plain == "/api/roms" -> {
                 val system = games.map { it.system }.distinct().getOrNull((query["platform_ids"]?.toIntOrNull() ?: 0) - 1)
                 val items = games.filter { it.system == system }
-                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(it.name)},\"fs_name\":${quoted(it.name + ".zip")},\"fs_size_bytes\":10,\"has_multiple_files\":false}" } + ",\"total\":${items.size}}")
+                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(it.name)},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else gameData[it.name]?.size ?: 10},\"has_multiple_files\":${it.files.size > 1}}" } + ",\"total\":${items.size}}")
             }
             method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]", transform = ::saveJson))
             method == "POST" && plain == "/api/saves" -> {
@@ -81,18 +84,39 @@ class FakeServer : HttpTransport {
                 saves.firstOrNull { it.id == plain.split('/')[3].toLong() }?.let { HttpResponse(200, it.data) } ?: HttpResponse(404, ByteArray(0))
             method == "POST" && plain.endsWith("/downloaded") -> json("{}")
             method == "GET" && plain in setOf("/api/devices", "/api/snapshots", "/api/channels") -> json("[]")
-            method == "POST" && plain == "/api/roms/upload/start" -> "up${nextId++}".let { coming[it] = headers to java.io.ByteArrayOutputStream(); json("{\"upload_id\":\"$it\"}") }
+            // A file of that name is already in the system's folder: refused, as the real one does.
+            method == "POST" && plain == "/api/roms/upload/start" && "rom_id" !in String(body ?: ByteArray(0)) && (games + unlisted).any { it.fileName == headers["x-upload-filename"] } ->
+                HttpResponse(400, "{\"detail\":\"File ${headers["x-upload-filename"]} already exists\"}".toByteArray())
+            method == "POST" && plain == "/api/roms/upload/start" -> "up${nextId++}".let {
+                coming[it] = (headers + ("body" to String(body ?: ByteArray(0)))) to java.io.ByteArrayOutputStream(); json("{\"upload_id\":\"$it\"}")
+            }
+            method == "GET" && Regex("/api/roms/\\d+").matches(plain) -> games.firstOrNull { it.id == plain.substringAfterLast('/').toLong() }?.let { game ->
+                val own = "roms/${game.system}/${game.name}"
+                val files = if (game.files.isEmpty()) listOf(Triple(game.id, game.fileName ?: (game.name + ".zip"), ByteArray(0))) else game.files
+                json("{\"fs_path\":\"roms/${game.system}\",\"fs_name\":${quoted(if (game.files.isEmpty()) files[0].second else game.name)},\"files\":" + files.joinToString(",", "[", "]") { (id, path, data) ->
+                    "{\"id\":$id,\"file_name\":${quoted(path.substringAfterLast('/'))},\"file_path\":${quoted(if (game.files.isEmpty()) "roms/${game.system}" else (own + "/" + path.substringBeforeLast('/', "")).trimEnd('/'))},\"file_size_bytes\":${data.size}}" } + "}")
+            } ?: HttpResponse(404, ByteArray(0))
             method == "PUT" && plain.startsWith("/api/roms/upload/") -> { coming.getValue(plain.substringAfterLast('/')).second.write(body ?: ByteArray(0)); json("{}") }
             method == "POST" && plain.endsWith("/complete") -> {
                 val (said, data) = coming.remove(plain.split('/')[4])!!
                 val name = said.getValue("x-upload-filename")
-                unlisted += Game(nextId++, games.map { it.system }.distinct()[said.getValue("x-upload-platform").toInt() - 1], name.substringBeforeLast('.'))
-                gameData[name.substringBeforeLast('.')] = data.toByteArray(); json("{}")
+                val into = Regex("\"rom_id\":(\\d+)").find(said.getValue("body"))?.groupValues?.get(1)?.toLong()
+                if (into != null) {
+                    // Into a game's own folder: a game that was one file becomes a folder holding that file first, as the real one does.
+                    val game = games.first { it.id == into }
+                    if (game.files.isEmpty()) game.files += Triple(nextId++, game.fileName ?: (game.name + ".zip"), gameData[game.name] ?: ByteArray(0))
+                    val folder = Regex("\"folder\":\"([^\"]*)\"").find(said.getValue("body"))?.groupValues?.get(1).orEmpty()
+                    game.files += Triple(nextId++, if (folder.isEmpty()) name else "$folder/$name", data.toByteArray())
+                } else {
+                    unlisted += Game(nextId++, games.map { it.system }.distinct()[said.getValue("x-upload-platform").toInt() - 1], name.substringBeforeLast('.'), name)
+                    gameData[name.substringBeforeLast('.')] = data.toByteArray()
+                }
+                json("{}")
             }
             method == "POST" && plain == "/api/tasks/scan" -> { games += unlisted; unlisted.clear(); json("{\"task_id\":\"scan\"}") }
             method == "GET" && plain.startsWith("/api/tasks/") -> json("{\"status\":\"finished\"}")
             method == "GET" && Regex("/api/roms/\\d+/content/.*").matches(plain) -> games.firstOrNull { it.id == plain.split('/')[3].toLong() }
-                ?.let { HttpResponse(200, gameData[it.name] ?: ByteArray(10) { 7 }) } ?: HttpResponse(404, ByteArray(0))
+                ?.let { game -> HttpResponse(200, query["file_ids"]?.let { id -> game.files.first { it.first == id.toLong() }.third } ?: gameData[game.name] ?: ByteArray(10) { 7 }) } ?: HttpResponse(404, ByteArray(0))
             method == "GET" && plain == "/api/states" -> json(states.values.joinToString(",", "[", "]"))
             method == "POST" && plain == "/api/states" -> {
                 val text = String(body ?: ByteArray(0), Charsets.ISO_8859_1)

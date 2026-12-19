@@ -68,6 +68,51 @@ object Discs {
     fun label(title: String): String? = MARK.find(title)?.groupValues?.get(1)?.let { "Disc ${it.uppercase()}" }
 }
 
+/**
+ * The files a game's entry file names. A playlist (`.m3u`) names its discs; a disc sheet (`.cue`, `.gdi`)
+ * names its tracks. Only what the entry itself says is gone by: no file is taken for part of a game
+ * because of its name or its place. A name is followed only inside the entry's own folder.
+ */
+object GameFiles {
+    val SHEETS = setOf("cue", "gdi")
+    private val CUE = Regex("^FILE\\s+(?:\"([^\"]+)\"|(\\S+))", RegexOption.IGNORE_CASE)
+    private val GDI = Regex("^\\d+\\s+\\d+\\s+\\d+\\s+\\d+\\s+(?:\"([^\"]+)\"|(\\S+))")
+    private val DRIVE = Regex("^[A-Za-z]:")
+
+    /** The files [entry] names that are here, in the order it names them. Empty for a file that names none. */
+    fun named(entry: File): List<File> {
+        val kind = entry.extension.lowercase()
+        if (kind != "m3u" && kind !in SHEETS || entry.length() !in 1..262_144) return emptyList()
+        val lines = runCatching { entry.readLines() }.getOrDefault(emptyList()).map { it.trim().removePrefix("\uFEFF") }
+        fun first(found: kotlin.text.MatchResult): String = found.groupValues[1].ifEmpty { found.groupValues[2] }
+        val names = when (kind) {
+            "m3u" -> lines.filter { it.isNotEmpty() && !it.startsWith("#") }
+            "cue" -> lines.mapNotNull { CUE.find(it)?.let(::first) }
+            else -> lines.drop(1).mapNotNull { GDI.find(it)?.let(::first) }
+        }
+        val folder = entry.parentFile ?: return emptyList()
+        val listed = mutableMapOf<String, Array<File>>()
+        return names.mapNotNull { find(folder, it, listed) }.filter { it.path != entry.path }.distinctBy { it.path }
+    }
+
+    /** Every file of the game [entry] starts: what it names, and what each disc sheet among those names. */
+    fun members(entry: File): List<File> =
+        named(entry).flatMap { listOf(it) + if (it.extension.lowercase() in SHEETS) named(it) else emptyList() }.filter { it.path != entry.path }.distinctBy { it.path }
+
+    /** A name as an entry writes it, found below [folder]. Capitals are not held against it: lists written on Windows often differ. */
+    private fun find(folder: File, name: String, listed: MutableMap<String, Array<File>>): File? {
+        val parts = name.replace('\\', '/').split('/').filter { it.isNotEmpty() && it != "." }
+        if (parts.isEmpty() || ".." in parts || name.startsWith("/") || name.startsWith("\\") || DRIVE.containsMatchIn(name)) return null
+        var at = folder
+        // The file as the folder itself spells it: where capitals do not count, asking for a name finds it under any spelling.
+        for (part in parts) at = listed.getOrPut(at.path) { at.listFiles() ?: emptyArray() }.let { inside -> inside.firstOrNull { it.name == part } ?: inside.firstOrNull { it.name.equals(part, ignoreCase = true) } } ?: return null
+        return at.takeIf { it.isFile }
+    }
+
+    /** [file]'s path below [folder], with forward slashes. */
+    fun below(folder: File, file: File): String = file.path.removePrefix(folder.path).replace('\\', '/').trimStart('/')
+}
+
 /** A game file found on this device. */
 data class LocalGame(
     /** The system's id, as [Systems.canon] gives it. */
@@ -76,10 +121,12 @@ data class LocalGame(
     val fileName: String,
     val path: String,
     val sizeBytes: Long,
-    /** False for a game made of several files, which this version does not send. */
+    /** False for a game made of several files: its entry file, here, and [members]. */
     val singleFile: Boolean = true,
     /** For a game that is a playlist of discs: each disc, as the game file it also is. */
     val discs: List<LocalGame> = emptyList(),
+    /** Every other file of the game, as the entry file names them: paths below the entry's folder. [sizeBytes] counts them. */
+    val members: List<String> = emptyList(),
 ) {
     val stem: String get() = fileName.substringBeforeLast('.', fileName)
 }
@@ -151,29 +198,28 @@ object RomFolders {
             val files = entries.filter(::isGame) +
                 entries.filter { it.isDirectory && it.name.lowercase() !in NOT_GAME_FOLDERS && !it.name.startsWith(".") }
                     .flatMap { it.listFiles().orEmpty().filter(::isGame) }
-            // A disc described by a .cue (or .gdi) comes with track files of the same folder: one game, several files.
-            val sheets = files.filter { it.extension.lowercase() in setOf("cue", "gdi") }
-            val sheetFolders = sheets.map { it.parentFile }.toSet()
-            // A playlist (.m3u) names the discs of one game: the game is shown once, under the playlist's name.
+            // A playlist (.m3u) names the discs of one game, and a disc sheet (.cue, .gdi) its tracks: the game is its
+            // entry file and every file that names. It is shown once, under the entry's name.
             val playlists = (entries.toList() + entries.filter { it.isDirectory && it.name.lowercase() !in NOT_GAME_FOLDERS }.flatMap { it.listFiles().orEmpty().toList() })
-                .filter { it.isFile && it.extension.equals("m3u", ignoreCase = true) && it.length() in 1..65_536 }
-            val discs = mutableSetOf<String>()
+                .filter { it.isFile && it.extension.equals("m3u", ignoreCase = true) }
+            fun whole(entry: File, parts: List<File>, discs: List<LocalGame> = emptyList()) = LocalGame(
+                system.id, entry.name, entry.path, entry.length() + parts.sumOf { it.length() }, singleFile = parts.isEmpty(), discs = discs,
+                members = parts.map { GameFiles.below(entry.parentFile, it) },
+            )
+            val taken = mutableSetOf<String>()
             for (list in playlists.sortedBy { it.name.lowercase() }) {
-                val named = runCatching { list.readLines() }.getOrDefault(emptyList()).map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-                    .map { File(list.parentFile, it) }.filter { it.isFile }.distinctBy { it.path }
+                val named = GameFiles.named(list)
                 // A playlist naming one file is only another way to start that file: the file stays the game.
                 if (named.size < 2) continue
-                discs += named.map { it.path }
-                games += LocalGame(
-                    system.id, list.name, list.path, named.sumOf { it.length() }, singleFile = false,
-                    discs = named.map { LocalGame(system.id, it.name, it.path, it.length(), singleFile = it.extension.lowercase() !in setOf("cue", "gdi")) },
-                )
+                val parts = GameFiles.members(list)
+                taken += parts.map { it.path }
+                games += whole(list, parts, named.map { whole(it, GameFiles.named(it).takeIf { _ -> it.extension.lowercase() in GameFiles.SHEETS }.orEmpty()) })
             }
+            val tracks = files.filter { it.extension.lowercase() in GameFiles.SHEETS && it.path !in taken }.associateWith(GameFiles::named)
+            taken += tracks.values.flatten().map { it.path }
             for (file in files.sortedBy { it.name.lowercase() }) {
-                val ext = file.extension.lowercase()
-                if (file.path in discs) continue
-                if (ext in setOf("bin", "img", "raw", "sub", "ccd") && file.parentFile in sheetFolders) continue
-                games += LocalGame(system.id, file.name, file.path, file.length(), singleFile = ext !in setOf("cue", "gdi"))
+                if (file.path in taken) continue
+                games += whole(file, tracks[file].orEmpty())
             }
         }
         return games
@@ -195,7 +241,13 @@ data class LibraryGame(
     val rom: RemoteRom?,
     /** How the file here and the game on the server were tied together; see [Linked]. Null when they are not. */
     val how: String? = null,
+    /** For a game of several files that is on both sides: the server holds only some of them. The rest can be sent. */
+    val partThere: Boolean = false,
 ) {
+    /** It is here and the server does not have it, or not all of it: it can be sent. */
+    val canSend: Boolean get() = here && (!onServer || partThere)
+    /** The server has it and this device does not: it can be fetched. */
+    val canFetch: Boolean get() = !here && onServer && rom!!.fileName.isNotEmpty()
     val key: String get() = system + "/" + (local?.fileName ?: rom?.fileName?.ifEmpty { rom.nameNoExtension } ?: title)
     val here: Boolean get() = local != null
     val onServer: Boolean get() = rom != null
@@ -220,11 +272,12 @@ object LibraryBuilder {
         val result = mutableListOf<LibraryGame>()
         // A stray text or picture file in the server's folder is listed there as a game; it is not one.
         val remoteBySystem = remote.filterNot { RomFolders.notAGame(it.fileName) }.groupBy { Systems.canon(it.platform) }
-        // A playlist of discs is shown as one game only where the server holds it as one game. Anywhere else
-        // its discs are listed one by one, as the files they are: each can be sent, and each has its own save.
+        // A playlist of discs is one game. Only where the server already lists its discs as games of their own is
+        // it shown disc by disc, as the server has it: each disc is then tied to its own game there.
         val remoteNames = remoteBySystem.mapValues { (_, roms) -> roms.map { relax(it.nameNoExtension) }.toSet() }
         val localBySystem = local.flatMap { game ->
-            if (game.discs.isNotEmpty() && relax(game.stem) !in remoteNames[game.system].orEmpty()) game.discs else listOf(game)
+            val there = remoteNames[game.system].orEmpty()
+            if (game.discs.isNotEmpty() && relax(game.stem) !in there && game.discs.any { relax(it.stem) in there }) game.discs else listOf(game)
         }.groupBy { it.system }
         for (system in (remoteBySystem.keys + localBySystem.keys)) {
             val left = remoteBySystem[system].orEmpty().toMutableList()

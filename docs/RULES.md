@@ -663,6 +663,22 @@ Decided: before 2026-12-12
 - app: no game moves by itself, and one that is picked moves alone
 - device: s_games
 
+### R94 A game of several files is one game
+A game is its entry file and every file the entry names: a playlist (`.m3u`)
+names its discs, and a disc sheet (`.cue`, `.gdi`) names its tracks. The whole
+set is listed, sent and fetched as one game, and is kept in one folder on the
+server. Nothing is taken for part of a game because of its name: discs that no
+playlist names are separate games. A playlist whose discs the server already
+lists as games of their own is shown disc by disc, as the server has it.
+Decided: 2026-12-19 (before: a game of several files could not be sent or fetched)
+- pc: a playlist is one game with every file it names, down to a disc's tracks
+- pc: a disc sheet and its tracks are one game, and a file no sheet names is its own
+- pc: a playlist of discs is one game, and a games folder is found on each storage
+- pc: a game's other files are sent into its folder on the server, and fetched one by one
+- app: a game of several files is sent whole into one folder on the server
+- app: a game of several files is fetched whole, and is a game here only once every file has arrived
+- app: a game of several files that was only partly sent is sent again, and only what is missing
+
 ### R93 The server comes back after a restart
 The helper that sets a server up on a Windows PC asks once whether the server
 should start when the user signs in to Windows, and then sees to it itself: it

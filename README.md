@@ -315,6 +315,10 @@ Games move when you ask.
 - **RetroArch save states,** every slot and the automatic one.
 - **PlayStation 2 memory cards,** every card in the folder you point at. One
   game can be put back into a card without touching the others.
+- **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
+  disc sheet (`.cue`, `.gdi`) and its tracks, are one game: listed once, and
+  uploaded and downloaded whole, into one folder on RomM.
+- **Game Boy clock files.** A game's clock (`.rtc`) goes with its save.
 - **More than one emulator for a system.** Each keeps its own saves, with
   their own history on the server.
 - **Pause** sync for the whole device or for one emulator.

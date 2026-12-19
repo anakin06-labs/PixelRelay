@@ -145,6 +145,17 @@ sealed interface PairingStatus {
 
 data class RemotePlatform(val id: Long, val folder: String, val name: String, val romCount: Long)
 
+/** One file of a game on the server. */
+data class RemoteFile(
+    val id: Long,
+    val name: String,
+    /** The folder it is in below the game's own folder, with forward slashes. Empty for the game's folder itself. */
+    val folder: String,
+    val sizeBytes: Long,
+) {
+    val path: String get() = if (folder.isEmpty()) name else "$folder/$name"
+}
+
 /** What the server holds for one game. */
 data class RemoteSave(
     val id: Long,
@@ -719,7 +730,13 @@ class RommClient(
      * sits in memory. [progress] is told how many bytes have gone. [cancelled] is asked between pieces.
      * @throws RommException with code 400 when the server already has a file of this name.
      */
-    fun uploadRom(platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false }) {
+    fun uploadRom(
+        platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false },
+        /** A game already on the server: the file goes into that game's own folder, beside its other files. Null for a new game. */
+        into: Long? = null,
+        /** The folder below the game's own folder the file belongs in, with forward slashes. Empty for the game's folder itself. */
+        folder: String = "",
+    ) {
         val total = file.length()
         val chunks = if (total == 0L) 0 else ((total + CHUNK_BYTES - 1) / CHUNK_BYTES)
         val chunkSize = if (chunks == 0L) 0 else (total + chunks - 1) / chunks
@@ -731,7 +748,10 @@ class RommClient(
             "x-upload-total-chunks" to chunks.toString(),
             "Content-Type" to "application/json",
         )
-        val start = transport.send("POST", "$base/api/roms/upload/start", headers, buildJsonObject { put("filename", file.name) }.toString().toByteArray())
+        val start = transport.send("POST", "$base/api/roms/upload/start", headers, buildJsonObject {
+            put("filename", file.name)
+            if (into != null) { put("rom_id", into); put("folder", folder) }
+        }.toString().toByteArray())
         if (start.code !in setOf(200, 201)) throw failure(start)
         val id = parse(start).jsonObject.string("upload_id")
         try {
@@ -779,6 +799,27 @@ class RommClient(
     fun downloadRom(rom: RemoteRom, into: java.io.OutputStream, progress: (Long) -> Unit = {}) {
         val name = encode(rom.fileName.ifEmpty { rom.nameNoExtension })
         val code = transport.download("$base/api/roms/${rom.id}/content/$name", authHeaders() - "Accept", into, progress)
+        if (code != 200) throw RommException(code, "the server answered $code")
+    }
+
+    /**
+     * The files of one game as the server keeps it: one for most, and every file of a game kept as a folder.
+     * The server's list of games does not say; it is asked game by game.
+     */
+    fun romFiles(romId: Long): List<RemoteFile> {
+        val rom = parse(get("/api/roms/$romId")).jsonObject
+        val own = (rom["fs_path"]?.jsonPrimitive?.contentOrNull.orEmpty().trim('/') + "/" + rom["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty()).trim('/')
+        return (rom["files"] as? JsonArray).orEmpty().map { it.jsonObject }
+            .filter { it["missing_from_fs"]?.jsonPrimitive?.contentOrNull != "true" }
+            .map { file ->
+                val at = file["file_path"]?.jsonPrimitive?.contentOrNull.orEmpty().trim('/')
+                RemoteFile(file.long("id"), file.string("file_name"), if (at.startsWith("$own/")) at.removePrefix("$own/") else "", file["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0)
+            }
+    }
+
+    /** Fetches one file of a game kept as a folder into [into], streaming. */
+    fun downloadRomFile(rom: RemoteRom, file: RemoteFile, into: java.io.OutputStream, progress: (Long) -> Unit = {}) {
+        val code = transport.download("$base/api/roms/${rom.id}/content/${encode(file.name)}?file_ids=${file.id}", authHeaders() - "Accept", into, progress)
         if (code != 200) throw RommException(code, "the server answered $code")
     }
 

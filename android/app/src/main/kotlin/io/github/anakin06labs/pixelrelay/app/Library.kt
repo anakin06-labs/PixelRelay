@@ -58,7 +58,7 @@ data class LibraryState(
 class Entry(val system: String, val title: String, val game: LibraryGame?, val status: GameStatus?) {
     val key: String get() = game?.key ?: ("save:" + status!!.key)
     /** The game file is on this device and not on the server: it can be uploaded. */
-    val onlyHere: Boolean get() = game?.let { it.here && !it.onServer } ?: false
+    val onlyHere: Boolean get() = game?.canSend ?: false
 
     /** A save whose game is nowhere to be found, on the device or the server. */
     val looseSave: Boolean get() = game == null && status?.state == GameState.NO_GAME
@@ -147,10 +147,12 @@ class Library(private val context: Context, private val engine: Engine) {
             val local = romsRoots.flatMap { runCatching { RomFolders.scanAny(it) }.getOrDefault(emptyList()) }.distinctBy { it.path }
             // A link made on an earlier look is read back; only files never seen before are matched by name or contents.
             links.useServer(store.serverUrl)
-            fun made(remote: List<io.github.anakin06labs.pixelrelay.core.RemoteRom>): List<LibraryGame> {
+            fun made(remote: List<io.github.anakin06labs.pixelrelay.core.RemoteRom>, reached: Boolean = false): List<LibraryGame> {
                 val games = LibraryBuilder.build(local, remote, kept = { links.rom(it.path, it.sizeBytes)?.romId }, md5Of = ::md5Of)
                     // A link kept from an earlier look still says how it was first made: by name, by contents or by hand.
                     .map { game -> if (game.how == "kept") game.copy(how = game.local?.let { links.rom(it.path, it.sizeBytes)?.how } ?: Linked.NAME) else game }
+                    // A game of several files that was only partly sent: said, so the rest can be (R94).
+                    .map { game -> if (reached && game.rom != null && game.local?.members?.isNotEmpty() == true && lacks(game)) game.copy(partThere = true) else game }
                 for (game in games) {
                     val file = game.local ?: continue
                     val rom = game.rom
@@ -162,12 +164,24 @@ class Library(private val context: Context, private val engine: Engine) {
             // Without this the home page stood empty until the server answered, or was found to be away.
             if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { state.value = state.value.copy(games = made(known)) } }
             val remote = if (store.paired) runCatching { engine.roms().first }.getOrDefault(emptyList()) else emptyList()
-            val games = made(remote)
+            val games = made(remote, reached = remote.isNotEmpty())
             // Links are dropped only while the server can be asked what it has; an offline look forgets nothing.
             if (remote.isNotEmpty()) links.prune(local.map { it.path }.toSet(), remote.map { it.id }.toSet())
             runCatching { links.persist() }
             state.value = state.value.copy(games = games, loading = false, romsFolder = store.romsFolder)
         }
+    }
+
+    /** The files the server holds of a game it keeps as a folder, by the game's number and size there: asked once, and again when that changes. */
+    private val filesThere = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    /** Whether the server lacks any of the files this game's entry names. One it could not be asked about lacks nothing, as far as anyone knows. */
+    private fun lacks(game: LibraryGame): Boolean {
+        val rom = game.rom ?: return false
+        // Held as one file, it is the entry alone.
+        val there = if (rom.singleFile) emptySet() else filesThere["${rom.id}|${rom.sizeBytes}"]
+            ?: runCatching { engine.client().romFiles(rom.id).map { it.path }.toSet() }.getOrNull()?.also { filesThere["${rom.id}|${rom.sizeBytes}"] = it } ?: return false
+        return game.local!!.members.any { it !in there }
     }
 
     private fun md5Of(game: LocalGame): String? {
@@ -273,7 +287,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Sends games on this device to the server, one after another, then has the server list them. */
     fun upload(games: List<LibraryGame>) {
-        val sendable = games.filter { it.here && !it.onServer && it.local!!.singleFile }
+        val sendable = games.filter { it.canSend }
         if (sendable.isEmpty() || !queue(sendable, upload = true)) return
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
@@ -288,10 +302,34 @@ class Library(private val context: Context, private val engine: Engine) {
                 var system: RemotePlatform? = null
                 try {
                     val platform = platformFor(client, game.system).also { system = it }
+                    val local = game.local!!
+                    val entry = File(local.path)
                     // Every byte gone is not the end: RomM still has to put the file together, so the bar turns to "Checking".
-                    client.uploadRom(platform.id, File(game.local!!.path), { done -> update(game.key) { it.copy(doneBytes = done, checking = done >= it.totalBytes) } }, { stop })
+                    var before = 0L
+                    val moved = { done: Long -> update(game.key) { it.copy(doneBytes = before + done, checking = before + done >= it.totalBytes) } }
+                    if (local.members.isEmpty()) {
+                        client.uploadRom(platform.id, entry, moved, { stop })
+                        arrived += platform to local.fileName
+                    } else {
+                        // A game of several files (R94): its entry file is sent as a game, and once the server lists it
+                        // every other file is sent into that game's own folder there. What it already holds is not sent again.
+                        var id = game.rom?.id
+                        if (id == null) {
+                            try { client.uploadRom(platform.id, entry, moved, { stop }) }
+                            catch (error: RommException) { if (!((error.code == 400 || error.code == 409) && "already" in (error.message ?: ""))) throw error }
+                            id = listedAs(client, platform, entry.name) ?: throw RommException(0, "your server did not list the game after its first file")
+                        }
+                        before = entry.length()
+                        val there = client.romFiles(id).map { it.path }.toSet()
+                        for (member in local.members) {
+                            if (stop) throw RommException(0, "stopped")
+                            val file = File(entry.parentFile, member)
+                            if (member !in there) client.uploadRom(platform.id, file, moved, { stop }, into = id, folder = member.substringBeforeLast('/', ""))
+                            before += file.length()
+                        }
+                        filesThere.keys.removeIf { it.startsWith("$id|") }
+                    }
                     touched += platform.id
-                    arrived += platform to game.local!!.fileName
                     sent++
                     // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
                     update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
@@ -340,6 +378,18 @@ class Library(private val context: Context, private val engine: Engine) {
         }
     }
 
+    /** Has the server look at a system's folder, and waits for a file just sent to be listed as a game. Its number there, or null. */
+    private fun listedAs(client: RommClient, platform: RemotePlatform, fileName: String): Long? {
+        val task = client.startScan(listOf(platform.id))
+        val until = System.currentTimeMillis() + 90_000
+        while (System.currentTimeMillis() < until && !stop) {
+            runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()?.let { return it }
+            if (runCatching { client.taskEnded(task) }.getOrDefault(false)) return runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()
+            Thread.sleep(500)
+        }
+        return null
+    }
+
     private fun platformFor(client: RommClient, system: String): RemotePlatform {
         if (platforms.none { Systems.canon(it.folder) == system }) platforms = client.platforms()
         return platforms.firstOrNull { Systems.canon(it.folder) == system }
@@ -349,7 +399,7 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Fetches games from the server into the games folder, in the system's own folder. */
     fun download(games: List<LibraryGame>) {
         val root = romsRoot ?: run { state.value = state.value.copy(message = "Choose a games folder first."); return }
-        val wanted = games.filter { !it.here && it.onServer && it.rom!!.singleFile && it.rom!!.fileName.isNotEmpty() }
+        val wanted = games.filter { it.canFetch }
         if (wanted.isEmpty() || !queue(wanted, upload = false)) return
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
@@ -368,6 +418,12 @@ class Library(private val context: Context, private val engine: Engine) {
                     check(io.github.anakin06labs.pixelrelay.core.safeFileName(rom.fileName)) { "the game's file name on the server cannot be used here" }
                     folder.mkdirs()
                     check(folder.usableSpace > rom.sizeBytes + 64L * 1024 * 1024) { "not enough space" }
+                    if (!rom.singleFile) {
+                        fetchWhole(client, game, folder)
+                        got++
+                        update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
+                        continue
+                    }
                     part.outputStream().use { out -> client.downloadRom(rom, out) { done -> if (stop) throw RommException(0, "stopped"); update(game.key) { it.copy(doneBytes = done) } } }
                     check(rom.sizeBytes == 0L || part.length() == rom.sizeBytes) { "the file arrived incomplete" }
                     check(!target.exists()) { "a file of this name is already here" }
@@ -384,6 +440,46 @@ class Library(private val context: Context, private val engine: Engine) {
             // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
             if (got > 0) { runCatching { refreshNow() }; engine.sync() }
             finish()
+        }
+    }
+
+    /**
+     * A game the server keeps as a folder (R94): every file of it is fetched into a folder of the game's own
+     * name. It is put together out of sight and becomes a game here only once every file has arrived.
+     */
+    private fun fetchWhole(client: RommClient, game: LibraryGame, folder: File) {
+        val rom = game.rom!!
+        val files = client.romFiles(rom.id)
+        check(files.isNotEmpty()) { "your server lists no files for this game" }
+        check(files.all { file -> file.path.split('/').all { io.github.anakin06labs.pixelrelay.core.safeFileName(it) } }) { "one of the game's file names on the server cannot be used here" }
+        val home = File(folder, rom.fileName)
+        val part = File(folder, "." + rom.fileName + ".part")
+        check(!home.exists()) { "a folder of this name is already here" }
+        part.deleteRecursively()
+        try {
+            var before = 0L
+            for (file in files) {
+                val to = File(part, file.path).apply { parentFile.mkdirs() }
+                to.outputStream().use { out -> client.downloadRomFile(rom, file, out) { done -> if (stop) throw RommException(0, "stopped"); update(game.key) { it.copy(doneBytes = before + done) } } }
+                check(to.length() == file.sizeBytes) { "a file arrived incomplete" }
+                before += file.sizeBytes
+            }
+            // What starts the game: its playlist. A server that keeps the discs without one is given one here, naming
+            // every file at the top of the folder that no disc sheet names, as the server itself does for a download.
+            val top = part.listFiles().orEmpty().filter { it.isFile }
+            if (top.none { it.extension.equals("m3u", ignoreCase = true) }) {
+                val tracks = top.filter { it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }.flatMap(io.github.anakin06labs.pixelrelay.core.GameFiles::named).map { it.path }.toSet()
+                val starts = top.filter { it.path !in tracks }.sortedBy { it.name.lowercase() }
+                if (starts.size > 1) File(part, rom.nameNoExtension + ".m3u").writeText(starts.joinToString("\n", postfix = "\n") { it.name })
+            }
+            check(part.renameTo(home)) { "the game could not be put in place" }
+        } catch (error: Exception) {
+            part.deleteRecursively()
+            throw error
+        }
+        // The game here is tied to the game there, whatever its entry file is called.
+        runCatching {
+            RomFolders.scan(folder.parentFile ?: folder, only = folder).firstOrNull { File(it.path).parentFile == home }?.let { links.linkRom(it.path, it.sizeBytes, rom.id, Linked.NAME) }
         }
     }
 

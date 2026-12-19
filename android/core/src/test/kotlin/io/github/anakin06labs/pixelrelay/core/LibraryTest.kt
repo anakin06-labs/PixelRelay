@@ -44,6 +44,7 @@ class LibraryTest {
         root.game("GBA/media/covers/Minish Cap (USA).png")
         root.game("psx/Crash/Crash.cue")
         root.game("psx/Crash/Crash.bin")
+        File(root, "psx/Crash/Crash.cue").writeText("FILE \"Crash.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n")
         root.game("ps2/Burnout.iso")
         root.game("notes/readme.txt")
         root.game("n3ds/config/play_time.bin")
@@ -160,6 +161,34 @@ class LibraryTest {
     }
 
     @Test
+    fun `a game's other files are sent into its folder on the server, and fetched one by one`() {
+        val file = temp().game("Long Game (Disc 2).chd", 10)
+        val asked = mutableListOf<String>()
+        val client = RommClient("http://s", "t", object : HttpTransport {
+            override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
+                asked += "$method ${url.removePrefix("http://s")}" + if (url.endsWith("/start")) " " + String(body!!) else ""
+                return when {
+                    url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
+                    url.endsWith("/api/roms/7") -> HttpResponse(200, ("{\"fs_path\":\"roms/psx\",\"fs_name\":\"Long Game\",\"files\":[" +
+                        "{\"id\":31,\"file_name\":\"Long Game.m3u\",\"file_path\":\"roms/psx/Long Game\",\"file_size_bytes\":40}," +
+                        "{\"id\":32,\"file_name\":\"Long Game (Disc 2).chd\",\"file_path\":\"roms/psx/Long Game/discs\",\"file_size_bytes\":10}," +
+                        "{\"id\":33,\"file_name\":\"Gone.chd\",\"file_path\":\"roms/psx/Long Game\",\"file_size_bytes\":1,\"missing_from_fs\":true}]}").toByteArray())
+                    else -> HttpResponse(200, "{}".toByteArray())
+                }
+            }
+            override fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
+                asked += "GET ${url.removePrefix("http://s")}"; into.write(byteArrayOf(1, 2, 3)); return 200
+            }
+        })
+        client.uploadRom(5, file, into = 7, folder = "discs")
+        assertTrue("\"rom_id\":7" in asked.first() && "\"folder\":\"discs\"" in asked.first(), asked.first())
+        val files = client.romFiles(7)
+        assertEquals(listOf("Long Game.m3u", "discs/Long Game (Disc 2).chd"), files.map { it.path })
+        client.downloadRomFile(RemoteRom(7, "psx", "Long Game", "Long Game", singleFile = false), files.last(), java.io.ByteArrayOutputStream())
+        assertEquals("GET /api/roms/7/content/Long%20Game%20%28Disc%202%29.chd?file_ids=32", asked.last())
+    }
+
+    @Test
     fun `a refused piece cancels the upload`() {
         val file = temp().game("a.gba", 10)
         val urls = mutableListOf<String>()
@@ -200,7 +229,8 @@ class LibraryTest {
         put(sd, "Games/snes/Super Game.sfc")
         val games = RomFolders.scan(File(internal, "ROMs"))
         assertEquals(listOf("Long Game.m3u", "Short Game.chd"), games.map { it.fileName })
-        assertEquals(7L, games.first().sizeBytes)
+        assertEquals(7L + File(internal, "ROMs/psx/Long Game.m3u").length(), games.first().sizeBytes)
+        assertEquals(listOf("Long Game (Disc 1).chd", "Long Game (Disc 2).chd"), games.first().members)
         assertEquals(false, games.first().singleFile)
         assertEquals(listOf(File(sd, "Games"), File(internal, "ROMs")), RomFolders.detectAll(listOf(internal, sd)))
         // A playlist that names one file changes nothing: the file is the game.
@@ -213,10 +243,38 @@ class LibraryTest {
         val whole = LibraryBuilder.build(games, listOf(RemoteRom(7, "psx", "Long Game", "Long Game", singleFile = false)))
         assertEquals(listOf("Long Game", "Short Game"), whole.map { it.title }.sorted())
         assertEquals(7L, whole.first { it.title == "Long Game" }.rom?.id)
-        // No server, or one without the game: the discs are listed, each a file that can be sent.
-        val apart = LibraryBuilder.build(games, emptyList())
-        assertEquals(listOf("Long Game (Disc 1)", "Long Game (Disc 2)", "Short Game"), apart.map { it.title }.sorted())
-        assertTrue(apart.all { it.local!!.singleFile })
+        // No server, or one without the game: it is one game still, and is sent whole.
+        val alone = LibraryBuilder.build(games, emptyList())
+        assertEquals(listOf("Long Game", "Short Game"), alone.map { it.title }.sorted())
+    }
+
+    @Test
+    fun `a playlist is one game with every file it names, down to a disc's tracks`() {
+        val root = temp()
+        fun put(path: String, text: String = "x") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        put("psx/Epic/Epic (Disc 1).cue", "FILE \"Epic (Disc 1) (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\nFILE \"epic (disc 1) (track 2).BIN\" BINARY\n  TRACK 02 AUDIO\n")
+        put("psx/Epic/Epic (Disc 1) (Track 1).bin", "11"); put("psx/Epic/Epic (Disc 1) (Track 2).bin", "12")
+        put("psx/Epic/discs/Epic (Disc 2).chd", "2222")
+        put("psx/Epic/Epic.m3u", "\uFEFFEpic (Disc 1).cue\r\ndiscs\\Epic (Disc 2).chd\r\n../../elsewhere.chd\r\nGone (Disc 3).chd\r\n")
+        val game = RomFolders.scan(root).single()
+        assertEquals("Epic.m3u", game.fileName)
+        assertEquals(listOf("Epic (Disc 1).cue", "Epic (Disc 1) (Track 1).bin", "Epic (Disc 1) (Track 2).bin", "discs/Epic (Disc 2).chd"), game.members)
+        assertEquals(File(root, "psx/Epic").walkTopDown().filter { it.isFile }.sumOf { it.length() }, game.sizeBytes)
+        assertEquals(listOf(false, true), game.discs.map { it.singleFile })
+    }
+
+    @Test
+    fun `a disc sheet and its tracks are one game, and a file no sheet names is its own`() {
+        val root = temp()
+        fun put(path: String, text: String = "x") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        put("dc/Racer/Racer.gdi", "3\n1 0 4 2352 track01.bin 0\n2 600 0 2352 \"track 02.raw\" 0\n3 45000 4 2352 track03.bin 0\n")
+        put("dc/Racer/track01.bin"); put("dc/Racer/track 02.raw"); put("dc/Racer/track03.bin")
+        put("psx/Solo.cue", "FILE \"Solo.bin\" BINARY\n"); put("psx/Solo.bin", "12345"); put("psx/Other.bin", "9")
+        val games = RomFolders.scan(root)
+        assertEquals(listOf("Racer.gdi", "Other.bin", "Solo.cue"), games.map { it.fileName })
+        assertEquals(listOf("track01.bin", "track 02.raw", "track03.bin"), games.first().members)
+        assertEquals(listOf(false, true, false), games.map { it.singleFile })
+        assertEquals(File(root, "psx/Solo.cue").length() + 5, games.last().sizeBytes)
     }
 
     @Test

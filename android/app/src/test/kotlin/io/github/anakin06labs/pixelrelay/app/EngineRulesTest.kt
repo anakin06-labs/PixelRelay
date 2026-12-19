@@ -922,6 +922,62 @@ class EngineRulesTest {
         assertFalse(File(roms, "snes/Third.zip").exists())
     }
 
+    // ---- R94 ----
+
+    private fun longGame(name: String) {
+        rom("psx/$name (Disc 1).chd"); rom("psx/discs/$name (Disc 2).chd")
+        File(roms, "psx/$name.m3u").writeText("$name (Disc 1).chd\ndiscs/$name (Disc 2).chd\n")
+        server.games += FakeServer.Game(8, "psx", "Elsewhere")
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+    }
+    private fun game(title: String) = engine.library.flow.value.games.single { it.title == title }
+
+    @Test
+    fun `a game of several files is sent whole into one folder on the server`() {
+        longGame("Long Game")
+        assertEquals(listOf("Long Game"), gamesBy { it.here && it.system == "psx" })
+        assertTrue(game("Long Game").canSend)
+        engine.library.upload(listOf(game("Long Game")))
+        until("the game is sent") { "Long Game" in gamesBy { it.onServer && it.here } && engine.library.flow.value.active.isEmpty() }
+        val there = server.games.single { it.name == "Long Game" }
+        assertEquals(listOf("Long Game.m3u", "Long Game (Disc 1).chd", "discs/Long Game (Disc 2).chd"), there.files.map { it.second })
+        assertTrue(File(roms, "psx/discs/Long Game (Disc 2).chd").readBytes().contentEquals(there.files.last().third))
+        assertFalse(game("Long Game").canSend)
+    }
+
+    @Test
+    fun `a game of several files is fetched whole, and is a game here only once every file has arrived`() {
+        rom("gba/Game.zip"); engine.library.addFolder(roms.path)
+        server.games += FakeServer.Game(9, "psx", "Far Game").apply { files += Triple(91L, "Far Game (Disc 1).chd", ByteArray(30) { 1 }); files += Triple(92L, "Far Game (Disc 2).chd", ByteArray(40) { 2 }) }
+        engine.library.refreshNow()
+        assertTrue(game("Far Game").canFetch)
+        // The second disc does not arrive: nothing of the game is left here.
+        server.trouble = { asked -> if ("file_ids=92" in asked) HttpResponse(500, ByteArray(0)) else null }
+        engine.library.download(listOf(game("Far Game")))
+        until("the fetch has failed") { engine.library.flow.value.transfers.any { it.error != null } }
+        assertTrue(File(roms, "psx").listFiles().orEmpty().isEmpty(), File(roms, "psx").list().orEmpty().toList().toString())
+        server.trouble = { null }
+        engine.library.download(listOf(game("Far Game")))
+        until("the game is fetched") { "Far Game" in gamesBy { it.onServer && it.here } && engine.library.flow.value.active.isEmpty() }
+        assertEquals(listOf("Far Game (Disc 1).chd", "Far Game (Disc 2).chd", "Far Game.m3u"), File(roms, "psx/Far Game").list()!!.sorted())
+        assertEquals(40L, File(roms, "psx/Far Game/Far Game (Disc 2).chd").length())
+        // The playlist it was given here is not something the server lacks: there is nothing to send.
+        assertFalse(game("Far Game").canSend)
+    }
+
+    @Test
+    fun `a game of several files that was only partly sent is sent again, and only what is missing`() {
+        longGame("Half Game")
+        // An earlier try got as far as the first file: the server holds the playlist and nothing else.
+        server.games += FakeServer.Game(10, "psx", "Half Game", "Half Game.m3u")
+        engine.library.refreshNow()
+        assertTrue(game("Half Game").canSend)
+        engine.library.upload(listOf(game("Half Game")))
+        until("the rest is sent") { engine.library.flow.value.active.isEmpty() && !game("Half Game").canSend }
+        assertEquals(1, server.games.count { it.name == "Half Game" })
+        assertEquals(listOf("Half Game.m3u", "Half Game (Disc 1).chd", "discs/Half Game (Disc 2).chd"), server.games.single { it.id == 10L }.files.map { it.second })
+    }
+
     // ---- offline ----
 
     @Test

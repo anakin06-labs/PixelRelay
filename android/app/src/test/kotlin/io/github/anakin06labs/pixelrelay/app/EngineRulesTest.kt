@@ -83,6 +83,21 @@ class EngineRulesTest {
         assertTrue(hint.indexOf("Wireless debugging") in 0 until hint.indexOf("Pair device with pairing code"))
     }
 
+    // ---- R28 ----
+
+    @Test
+    fun `a clock file beside a RetroArch save reaches the server with it`() {
+        save(saves, "mGBA/Game.srm", 3)
+        File(saves, "mGBA/Game.rtc").writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.compare()
+        until("the save and its clock are sent") { server.saves.size == 2 }
+        assertEquals(setOf("pixelrelay@mGBA", "pixelrelay-beside"), server.saves.map { it.slot }.toSet())
+        assertEquals("Game.rtc", server.saves.single { it.slot == "pixelrelay-beside" }.fileName)
+        // The save's own line, and what the app shows of it, hold nothing but the save.
+        assertEquals(1, engine.snapshot.value.statuses.size)
+    }
+
     // ---- R27 ----
 
     @Test

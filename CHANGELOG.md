@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- RetroArch: a Game Boy game's clock file (`.rtc`) goes with its save. It is
+  sent when the save is sent and arrives when the save arrives, so the time
+  in the game matches the save on every device.
+
 ### Changed
 
 - Nintendo Switch emulators (Eden and its family) are listed as "Soon". A

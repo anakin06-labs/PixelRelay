@@ -309,6 +309,22 @@ class Engine private constructor(private val context: Context) {
     private fun namesHere(): Map<Long, String> = library.flow.value.games
         .mapNotNull { game -> val id = game.rom?.id; val file = game.local?.fileName; if (id == null || file == null) null else id to file.substringBeforeLast('.') }.toMap()
 
+    @Volatile private var gamesListed: Map<Long, RemoteRom> = emptyMap()
+    private var besideFor: Pair<String?, io.github.anakin06labs.pixelrelay.core.Beside>? = null
+
+    /** What is kept beside RetroArch's saves, for the server this device is connected to now. It remembers what it saw of that server. */
+    private fun beside(roms: List<RemoteRom>): io.github.anakin06labs.pixelrelay.core.Beside {
+        gamesListed = roms.associateBy { it.id }
+        besideFor?.takeIf { it.first == store.serverUrl }?.let { return it.second }
+        val line = object : SaveServer {
+            override fun currentSaves() = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).currentSaves()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).upload(rom, fileName, data, core, overwrite)
+            override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).download(save)
+            override fun deleteAll(romId: Long) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).deleteAll(romId)
+        }
+        return io.github.anakin06labs.pixelrelay.core.Beside(line, { gamesListed[it] }, mayWrite = { !mayHold(RETROARCH_PACKAGES) }, log = ::note).also { besideFor = store.serverUrl to it }
+    }
+
     private fun retroArchSaves(romm: RommClient) = io.github.anakin06labs.pixelrelay.core.RetroArchSaves(romm, store.deviceId, ::remember)
 
     /**
@@ -353,7 +369,7 @@ class Engine private constructor(private val context: Context) {
     val savesRoot: File? get() = store.savesFolder?.takeIf { chosen(RETROARCH) }?.let { if (locked(it)) savesCopy else File(it) }
 
     /** RetroArch's own save files, as far down as it sorts them: what the working copy of a locked folder holds. */
-    private fun isSaveFile(path: String) = path.count { it == '/' } <= 3 && SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) }
+    private fun isSaveFile(path: String) = path.count { it == '/' } <= 3 && (SaveScanner.SAVE_EXTENSIONS + io.github.anakin06labs.pixelrelay.core.Beside.ENDINGS).any { path.endsWith(it, ignoreCase = true) }
 
     /**
      * Does [work] on a folder of RetroArch's. One that is an ordinary folder is worked on as it is. One
@@ -772,7 +788,12 @@ class Engine private constructor(private val context: Context) {
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } else try {
                 files = root?.let { retroArch(roms, it) }
-                inSaves(write = true) { files?.run(root!!, paused) ?: emptyList() }
+                inSaves(write = true) {
+                    (files?.run(root!!, paused) ?: emptyList()).also { done ->
+                        // What a core keeps beside a save goes with it (R28). Its trouble is its own: the saves have been seen to.
+                        if (!paused && reached) runCatching { beside(roms).follow(done, root!!) }.onFailure { Diag.error("beside a save", it) }
+                    }
+                }
             } catch (error: SavesFolderUnavailable) {
                 problem = "RetroArch cannot sync: ${error.message}. Is the SD card in?"
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }

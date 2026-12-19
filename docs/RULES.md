@@ -299,6 +299,19 @@ Decided: 2026-12-18 (before: one version to a device, the first found)
 - app: two versions of one emulator are two rows that share one save
 - app: a version beside another keeps what the first one was given
 
+### R28 What is kept beside a save goes with it
+Some cores keep a second file beside a game's save and read the two together:
+a Game Boy cartridge's clock (`.rtc`). It is not a save, has no history and is
+never asked about. It is sent when its save is sent and arrives when its save
+arrives, and at no other time, so two devices never send theirs back and
+forth. A save that is here without it is given it.
+Decided: 2026-12-19
+- pc: a clock file is sent with its save and arrives with it
+- pc: a clock moves only when its save moves, so two devices never send theirs back and forth
+- pc: the server is asked once however often a folder is looked at, and a clock is not written under an open emulator
+- pc: a save that is here without its clock is given it
+- app: a clock file beside a RetroArch save reaches the server with it
+
 ### R27 Switch is "Soon"
 A Switch save is filed under its game's title number, and most Switch game
 files give that number only with console keys, which the app does not carry.
@@ -674,7 +687,6 @@ check, because none of them is built.
   Cemu), which is a lead and has not been proved.
 - Other cores that are whole emulators inside RetroArch, or that share one
   memory card between games (the PS2 core, for one), are not synced.
-- Files that sit beside a save, such as a Game Boy clock file, are not synced.
 - A newer PS2 save lands only once its emulator is fully closed (R42).
 - Two builds of RetroArch, or two forks of a PS2 emulator, on one device: one
   of them is looked after (R26 covers every other emulator).

@@ -83,6 +83,19 @@ class EngineRulesTest {
         assertTrue(hint.indexOf("Wireless debugging") in 0 until hint.indexOf("Pair device with pairing code"))
     }
 
+    // ---- R29 ----
+
+    @Test
+    fun `the README names the same game files for each emulator as the app does`() {
+        val rows = File("../../README.md").readLines().filter { it.startsWith("| ") && it.count { c -> c == '|' } == 5 }.map { row -> row.split('|').map { it.trim() } }
+        fun said(emulator: String, system: String? = null) = rows.single { it[1].split(", ").first() == emulator && (system == null || it[2] == system) }[4]
+        for (source in SaveSources.all.filter { it.emulator != Engine.RETROARCH }) assertEquals(source.gameFiles, said(Emulators.nameOf(source.emulator)), source.id)
+        assertEquals(SaveSources.of("ppsspp-core")!!.gameFiles, said("RetroArch", "PSP"))
+        assertEquals(SaveSources.of("dolphin-core")!!.gameFiles, said("RetroArch", "GameCube"))
+        assertEquals(SaveSources.gameFiles(Engine.RETROARCH), said("RetroArch", "Many"))
+        for (card in Engine.CARD_EMULATORS) assertTrue(SaveSources.gameFiles(card) == rows.single { card in it[1].lowercase().split(", ") }[4], card)
+    }
+
     // ---- R28 ----
 
     @Test

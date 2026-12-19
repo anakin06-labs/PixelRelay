@@ -204,6 +204,8 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
             else {
                 SavesFolderRow(engine, shown, "Saves folder", false, open) { tick++ }
                 if (id == Engine.RETROARCH && shown.place != null) { StageRule(); StatesFolderRow(engine, "Save states folder", null, open) }
+                // The game files it is checked with (R29): the same line on every emulator's page.
+                if (Emulators.synced(id)) { StageRule(); StageRow("Game files", SaveSources.gameFiles(id)) }
             }
         }
         // Systems that keep their own folders inside this emulator: each is its own thing, counted on its own.

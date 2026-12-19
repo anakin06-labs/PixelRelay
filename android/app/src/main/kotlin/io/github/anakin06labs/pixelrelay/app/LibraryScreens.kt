@@ -342,15 +342,15 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
     val statesOf = states.value.filter { it.romId != null && it.path != null }.groupBy { it.romId!! }
     fun stated(entry: Entry) = entry.game?.rom?.id in statesOf
     return entries.filter { saved(it) || stated(it) || (!playedOnly && it.game?.here == true) }
-        // The discs of one game are one game: they are gathered under the game's name, without the disc.
-        .groupBy { it.system + "/" + relaxed(Discs.gameTitle(it.title)) }
+        // The discs one playlist names are one game: they are gathered under the playlist's name.
+        .groupBy { it.system + "/" + relaxed(it.gameName) }
         .map { (_, list) ->
             // On one emulator's page a game has that emulator's saves: a save is a game and the place it sits in.
             val saves = list.filter(::saved).filter { owner == null || library.saveOwner(it) == owner }.map { it to savedAt(it) }.sortedByDescending { it.second }
             val several = list.mapNotNull { it.game?.key }.distinct().size > 1
             val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }
             Game(
-                list.first().system, if (several) Discs.gameTitle(list.first().title) else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
+                list.first().system, if (several) list.first().gameName else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
                 stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size,
             )
         }

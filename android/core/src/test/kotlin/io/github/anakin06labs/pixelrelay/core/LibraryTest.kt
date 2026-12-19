@@ -278,13 +278,17 @@ class LibraryTest {
     }
 
     @Test
-    fun `a disc's name gives the game it belongs to and which disc it is`() {
-        assertEquals("Final Fantasy IX (USA) (Rev 1)", Discs.gameTitle("Final Fantasy IX (USA) (Disc 1) (Rev 1)"))
-        assertEquals("Alone in the Dark - The New Nightmare (USA)", Discs.gameTitle("Alone in the Dark - The New Nightmare (USA) (Disc 2)"))
-        assertEquals("Riven", Discs.gameTitle("Riven [CD 3 of 5]"))
+    fun `a disc's name says which disc it is, and its playlist which game it belongs to`() {
         assertEquals("Disc 2", Discs.label("Alone in the Dark (USA) (Disc 2)"))
         assertEquals("Disc B", Discs.label("Some Game (Disk b)"))
         assertNull(Discs.label("Disc Golf (USA)"))
-        assertEquals("Disc Golf (USA)", Discs.gameTitle("Disc Golf (USA)"))
+        val root = temp()
+        fun put(path: String, text: String = "x") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        put("psx/Saga (Disc 1).chd"); put("psx/Saga (Disc 2).chd"); put("psx/Saga.m3u", "Saga (Disc 1).chd\nSaga (Disc 2).chd\n")
+        put("psx/Loose (Disc 1).chd"); put("psx/Loose (Disc 2).chd")
+        val games = RomFolders.scan(root)
+        assertEquals(listOf("Saga", "Saga"), games.single { it.fileName == "Saga.m3u" }.discs.map { it.playlist })
+        // Discs that no playlist names are games of their own.
+        assertEquals(listOf(null, null), games.filter { it.fileName.startsWith("Loose") }.map { it.playlist })
     }
 }

@@ -111,12 +111,12 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     // A game can have more than one save: the same game saved in two cores, for one. They are all listed here.
     val saves = remember(all, key) {
         if (entry == null) emptyList()
-        else all.filter { it.status != null && it.status.state != GameState.EMPTY && it.system == entry.system && plain(Discs.gameTitle(it.title)) == plain(Discs.gameTitle(entry.title)) }
+        else all.filter { it.status != null && it.status.state != GameState.EMPTY && it.system == entry.system && plain(it.gameName) == plain(entry.gameName) }
     }
     // The files of the game: one, or one per disc for a game on several discs.
     val discs = remember(all, key) {
         if (entry == null) emptyList()
-        else all.filter { it.system == entry.system && plain(Discs.gameTitle(it.title)) == plain(Discs.gameTitle(entry.title)) }.mapNotNull { it.game }.distinctBy { it.key }.sortedBy { it.title.lowercase() }
+        else all.filter { it.system == entry.system && plain(it.gameName) == plain(entry.gameName) }.mapNotNull { it.game }.distinctBy { it.key }.sortedBy { it.title.lowercase() }
     }
     // The save the page was opened for comes first: on an emulator's page that is that emulator's save.
     var which by remember(key, saves.size) { mutableStateOf(saves.indexOfFirst { it.key == key }.coerceAtLeast(0)) }
@@ -131,7 +131,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(shortTitle((entry?.title ?: "").let { if (discs.size > 1) Discs.gameTitle(it) else it }).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (entry == null) return@Column
         val game = entry.game ?: saves.firstNotNullOfOrNull { it.game }

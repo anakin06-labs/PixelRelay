@@ -60,6 +60,9 @@ class Entry(val system: String, val title: String, val game: LibraryGame?, val s
     /** The game file is on this device and not on the server: it can be uploaded. */
     val onlyHere: Boolean get() = game?.canSend ?: false
 
+    /** The game this line belongs to: its playlist's, for a disc a playlist names (R94), else its own. Never worked out from a name. */
+    val gameName: String get() = game?.local?.playlist ?: title
+
     /** A save whose game is nowhere to be found, on the device or the server. */
     val looseSave: Boolean get() = game == null && status?.state == GameState.NO_GAME
     // A save here does not make the game here: a game whose file is gone from this device can be fetched again.

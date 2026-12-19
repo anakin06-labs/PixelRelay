@@ -312,6 +312,15 @@ Decided: 2026-12-19
 - pc: a save that is here without its clock is given it
 - app: a clock file beside a RetroArch save reaches the server with it
 
+### R29 Each emulator says which game files it is checked with
+An emulator is never called supported as a whole. Its page in the app and its
+line in the README name the kinds of game file a save can be tied to its game
+from: "Any" where a save is named after its game, else the kinds the game's
+code can be read out of. The two are one list, kept in the app.
+Decided: 2026-12-19
+- app: the README names the same game files for each emulator as the app does
+- person: an emulator's page shows its game files
+
 ### R27 Switch is "Soon"
 A Switch save is filed under its game's title number, and most Switch game
 files give that number only with console keys, which the app does not carry.
@@ -674,6 +683,7 @@ Decided: 2026-12-19 (before: a game of several files could not be sent or fetche
 - pc: a playlist is one game with every file it names, down to a disc's tracks
 - pc: a disc sheet and its tracks are one game, and a file no sheet names is its own
 - pc: a playlist of discs is one game, and a games folder is found on each storage
+- pc: a disc's name says which disc it is, and its playlist which game it belongs to
 - pc: a game's other files are sent into its folder on the server, and fetched one by one
 - app: a game of several files is sent whole into one folder on the server
 - app: a game of several files is fetched whole, and is a game here only once every file has arrived

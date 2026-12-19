@@ -57,12 +57,9 @@ object Systems {
     fun name(id: String): String = of(id)?.name ?: id.uppercase()
 }
 
-/** The discs of a multi-disc game, told by their names. */
+/** What a disc's name says of it. Only ever shown: which game a disc belongs to is what a playlist says (R94), never its name. */
 object Discs {
     private val MARK = Regex("\\s*[(\\[](?:disc|disk|cd)\\s*(\\d+|[a-d])(?:\\s*of\\s*\\d+)?[)\\]]", RegexOption.IGNORE_CASE)
-
-    /** A disc's name without the part that says which disc it is: the name of the game the disc belongs to. */
-    fun gameTitle(title: String): String = MARK.replace(title, "").trim().ifEmpty { title }
 
     /** "Disc 2" for a name that says so, null for a name that names no disc. */
     fun label(title: String): String? = MARK.find(title)?.groupValues?.get(1)?.let { "Disc ${it.uppercase()}" }
@@ -127,6 +124,8 @@ data class LocalGame(
     val discs: List<LocalGame> = emptyList(),
     /** Every other file of the game, as the entry file names them: paths below the entry's folder. [sizeBytes] counts them. */
     val members: List<String> = emptyList(),
+    /** For a disc a playlist names: the playlist's name without its ending, which is the game the disc belongs to. */
+    val playlist: String? = null,
 ) {
     val stem: String get() = fileName.substringBeforeLast('.', fileName)
 }
@@ -202,9 +201,9 @@ object RomFolders {
             // entry file and every file that names. It is shown once, under the entry's name.
             val playlists = (entries.toList() + entries.filter { it.isDirectory && it.name.lowercase() !in NOT_GAME_FOLDERS }.flatMap { it.listFiles().orEmpty().toList() })
                 .filter { it.isFile && it.extension.equals("m3u", ignoreCase = true) }
-            fun whole(entry: File, parts: List<File>, discs: List<LocalGame> = emptyList()) = LocalGame(
+            fun whole(entry: File, parts: List<File>, discs: List<LocalGame> = emptyList(), playlist: String? = null) = LocalGame(
                 system.id, entry.name, entry.path, entry.length() + parts.sumOf { it.length() }, singleFile = parts.isEmpty(), discs = discs,
-                members = parts.map { GameFiles.below(entry.parentFile, it) },
+                members = parts.map { GameFiles.below(entry.parentFile, it) }, playlist = playlist,
             )
             val taken = mutableSetOf<String>()
             for (list in playlists.sortedBy { it.name.lowercase() }) {
@@ -213,7 +212,7 @@ object RomFolders {
                 if (named.size < 2) continue
                 val parts = GameFiles.members(list)
                 taken += parts.map { it.path }
-                games += whole(list, parts, named.map { whole(it, GameFiles.named(it).takeIf { _ -> it.extension.lowercase() in GameFiles.SHEETS }.orEmpty()) })
+                games += whole(list, parts, named.map { whole(it, GameFiles.named(it).takeIf { _ -> it.extension.lowercase() in GameFiles.SHEETS }.orEmpty(), playlist = list.nameWithoutExtension) })
             }
             val tracks = files.filter { it.extension.lowercase() in GameFiles.SHEETS && it.path !in taken }.associateWith(GameFiles::named)
             taken += tracks.values.flatten().map { it.path }

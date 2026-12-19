@@ -162,18 +162,23 @@ accent colour is yours to pick.
 <summary>What is synced for each</summary>
 <br>
 
-| Emulator | System | What is synced |
-| --- | --- | --- |
-| RetroArch | Many | Saves and save states, however RetroArch sorts them into folders |
-| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder |
-| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time |
-| PPSSPP | PSP | Each game's save folders |
-| Dolphin | GameCube | One file per save (Dolphin's default) |
-| Azahar, Azahar RF | Nintendo 3DS | Each game's save data |
-| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` |
-| Flycast | Dreamcast | The memory card Flycast keeps for each game |
-| Gopher64 | Nintendo 64 | Each game's save files |
-| PokeDaisy | Pokémon games | Each game's save |
+| Emulator | System | What is synced | Game files |
+| --- | --- | --- | --- |
+| RetroArch | Many | Saves and save states, however RetroArch sorts them into folders | Any |
+| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder | .iso |
+| RetroArch, GameCube games | GameCube | The folders GameCube games keep inside RetroArch's saves folder | .iso, .gcm, .rvz, .wia |
+| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time | .iso |
+| PPSSPP | PSP | Each game's save folders | .iso |
+| Dolphin | GameCube | One file per save (Dolphin's default) | .iso, .gcm, .rvz, .wia |
+| Azahar, Azahar RF | Nintendo 3DS | Each game's save data | .3ds, .cci |
+| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` | Any |
+| Flycast | Dreamcast | The memory card Flycast keeps for each game | .gdi, .cdi |
+| Gopher64 | Nintendo 64 | Each game's save files | .z64, .n64, .v64 |
+| PokeDaisy | Pokémon games | Each game's save | Any |
+
+"Game files" are the kinds of game file a save can be tied to its game from.
+"Any" means the save is named after its game, so the kind of file does not
+matter.
 
 </details>
 

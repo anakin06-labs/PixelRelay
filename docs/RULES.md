@@ -110,8 +110,10 @@ Emulators that keep saves in app storage are named behind one Unlock while
 the device is locked. Unlocking is optional and opens all of them at once.
 When it is done the user is back on the Saves page, which shows what was
 opened. Each step that is done in Android's settings opens them at the line
-to press.
-Decided: 2026-12-14
+to press. Android opens no further than that line, so a step that needs a
+second press there names both, in order.
+Decided: 2026-12-14 (the second press: 2026-12-19)
+- app: the pairing step names both presses, in order
 - pc: the gate holds exactly the app-storage emulators that are not added, while the device is locked
 - pc: unlocking opens the gate for every emulator behind it at once
 - pc: the quiet line and the gate have no button and ask nothing
@@ -296,6 +298,15 @@ fork needs a line in it, and no new version of the app.
 Decided: 2026-12-18 (before: one version to a device, the first found)
 - app: two versions of one emulator are two rows that share one save
 - app: a version beside another keeps what the first one was given
+
+### R27 Switch is "Soon"
+A Switch save is filed under its game's title number, and most Switch game
+files give that number only with console keys, which the app does not carry.
+An emulator works for every game file of its system or it is "Soon" (R13), so
+Eden and its family are "Soon". One that was added before is no longer looked
+after; its saves and what the server holds stay as they are.
+Decided: 2026-12-19
+- app: a Switch emulator is Soon, and one added before is no longer looked after
 
 ### R24 A save arrives only for a game that is here
 A save is brought to a device only when that game's file is on the device.

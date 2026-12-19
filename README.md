@@ -145,7 +145,7 @@ accent colour is yours to pick.
 | **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
 | **Wii** |  | Dolphin |
 | **Wii U** |  | Cemu |
-| **Nintendo Switch** | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron | Lemon<br>Peanuts Native |
+| **Nintendo Switch** |  | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon<br>Peanuts Native |
 | **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
 | **PlayStation 2** | ARMSX2<br>NetherSX2 | Play! |
 | **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
@@ -170,7 +170,6 @@ accent colour is yours to pick.
 | PPSSPP | PSP | Each game's save folders |
 | Dolphin | GameCube | One file per save (Dolphin's default) |
 | Azahar, Azahar RF | Nintendo 3DS | Each game's save data |
-| Eden, Eden Nightly, Eden Legacy, Citron | Nintendo Switch | Each game's save data |
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` |
 | Flycast | Dreamcast | The memory card Flycast keeps for each game |
 | Gopher64 | Nintendo 64 | Each game's save files |

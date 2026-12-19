@@ -456,7 +456,7 @@ class PairingService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pairing", NotificationManager.IMPORTANCE_HIGH))
         val text = when (val now = state.value) {
-            Stage.Idle, Stage.WaitingForDialog -> "Tap \"Pair device with pairing code\""
+            Stage.Idle, Stage.WaitingForDialog -> PAIR_HINT
             Stage.CodeNeeded -> "Type the 6-digit code"
             Stage.Working -> "Pairing…"
             Stage.Done -> "Paired."
@@ -482,6 +482,12 @@ class PairingService : Service() {
     }
 
     companion object {
+        /**
+         * What to press in Android's settings to pair. Android opens them at the "Wireless debugging" line and no
+         * further: the page behind it, where the pairing button is, cannot be opened from outside. So both presses
+         * are named. The words of the line open the page; its switch would only turn Wireless debugging off.
+         */
+        const val PAIR_HINT = "Tap the words \"Wireless debugging\", then \"Pair device with pairing code\""
         private const val CHANNEL = "pairing"
         private const val NOTIFICATION = 2
         private const val KEY_CODE = "code"

@@ -75,6 +75,28 @@ class EngineRulesTest {
         assertEquals(Engine.CARD_EMULATORS, proven.filter { it[1] == "card" }.map { it[0] }.toSet())
     }
 
+    // ---- R12 ----
+
+    @Test
+    fun `the pairing step names both presses, in order`() {
+        val hint = PairingService.PAIR_HINT
+        assertTrue(hint.indexOf("Wireless debugging") in 0 until hint.indexOf("Pair device with pairing code"))
+    }
+
+    // ---- R27 ----
+
+    @Test
+    fun `a Switch emulator is Soon, and one added before is no longer looked after`() {
+        assertFalse(Emulators.synced("eden"))
+        val folder = Files.createTempDirectory("eden").toFile()
+        save(folder, "0000000000000000/0123456789ABCDEFFEDCBA9876543210/0100DCD01F306000/saveData.yc", 3)
+        engine.give("eden", folder.path, "Eden")
+        assertFalse(engine.chosen("eden"))
+        engine.sync()
+        assertEquals(0, server.uploads)
+        assertTrue(engine.snapshot.value.statuses.none { it.source == "eden" })
+    }
+
     // ---- R34 ----
 
     @Test

@@ -257,7 +257,7 @@ class Engine private constructor(private val context: Context) {
      * Whether this emulator is one the user added. There is one way to add one: pointing at its saves
      * folder. Nothing is looked after until then, and one with no folder is not added, whatever else is so.
      */
-    fun chosen(emulatorId: String): Boolean = store.chosen(emulatorId) == true && given(emulatorId) != null
+    fun chosen(emulatorId: String): Boolean = store.chosen(emulatorId) == true && given(emulatorId) != null && Emulators.synced(emulatorId)
 
     /** True when sending games to the server is allowed for this device. */
     val canUpload: Boolean get() = store.paired && store.scopes.containsAll(RommClient.LIBRARY_SCOPES.take(1))

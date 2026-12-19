@@ -4,7 +4,6 @@ import io.github.anakin06labs.pixelrelay.core.FileTree
 import io.github.anakin06labs.pixelrelay.core.GameIds
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import io.github.anakin06labs.pixelrelay.core.MappedTree
-import io.github.anakin06labs.pixelrelay.core.SwitchSaves
 import io.github.anakin06labs.pixelrelay.core.PspDisc
 import io.github.anakin06labs.pixelrelay.core.PspStaging
 import io.github.anakin06labs.pixelrelay.core.SaveRules
@@ -114,27 +113,7 @@ object SaveSources {
             "pokedaisy", "pokedaisy", null, SaveRules.EXTENSION, SaveRules::namedForGame,
             gameKey = { null }, protected = true,
         ) { engine, emulator -> given(engine, emulator) },
-        // Eden and the other Switch emulators of its family: a folder per game under its title's number, inside a
-        // profile whose own number differs on every device. Saves are kept under names every device agrees on.
-        SaveSource(
-            "eden", "eden", setOf("switch"), SaveRules.EXTENSION, SwitchSaves::keyOf,
-            gameKey = { game -> file(game)?.let(GameIds::switch) }, protected = true,
-            named = { paths -> SwitchSaves.profileIn(paths).let { profile -> { path: String -> SwitchSaves.shared(path, profile) } } },
-        ) { engine, emulator ->
-            engine.given(emulator)?.let { folder ->
-                // The profile is found when the saves are first asked for, never while a screen is being drawn:
-                // from the emulator's own list beside its saves, else from where its saves already are.
-                DeferredTree({ folder }) {
-                    val inner = engine.treeAt(folder) ?: return@DeferredTree null
-                    val profile by lazy {
-                        folder.takeIf { it.endsWith("/" + SwitchSaves.ROOT) }?.removeSuffix("/" + SwitchSaves.ROOT)
-                            ?.let { nand -> runCatching { SwitchSaves.profileOf(engine.treeAt(nand)!!.read(SwitchSaves.PROFILES)) }.getOrNull() }
-                            ?: SwitchSaves.profileIn(inner.files().keys)
-                    }
-                    MappedTree(inner, { SwitchSaves.shared(it, profile) }, { SwitchSaves.local(it, profile) })
-                }
-            }
-        },
+        // Switch emulators (Eden and its family) are not here: R27. How their saves are laid out is in SwitchSaves.
         // melonDS: one `.sav` named after the game.
         SaveSource(
             "melonds", "melonds", setOf("nds"), SaveRules.EXTENSION, SaveRules::melonDs,

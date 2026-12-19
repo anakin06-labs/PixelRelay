@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Nintendo Switch emulators (Eden and its family) are listed as "Soon". A
+  Switch save is filed under its game's title number, and most Switch game
+  files give that number only with console keys, which the app does not
+  carry. One that was added before is no longer looked after; its saves, on
+  the device and on the server, stay as they are.
+- Unlocking, step 4: the hint names both presses in Android's settings, the
+  words "Wireless debugging" and then "Pair device with pairing code".
+  Android opens its settings at that line and no further.
+
 ### Added
 
 - Two versions of one emulator on a device, such as Eden and Eden Nightly, are

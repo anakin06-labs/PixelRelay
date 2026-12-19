@@ -7,7 +7,6 @@ ppsspp files
 azahar files
 dolphin files
 pokedaisy files
-eden files
 melonds files
 flycast files
 gopher64 files

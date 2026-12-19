@@ -357,7 +357,7 @@ fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) 
             StageRow(
                 "Pair",
                 when (val now = stage) {
-                    PairingService.Stage.WaitingForDialog -> "Tap \"Pair device with pairing code\""
+                    PairingService.Stage.WaitingForDialog -> PairingService.PAIR_HINT
                     PairingService.Stage.CodeNeeded -> "Type the 6 digits into the notification"
                     PairingService.Stage.Working -> "Pairing…"
                     is PairingService.Stage.Failed -> now.reason

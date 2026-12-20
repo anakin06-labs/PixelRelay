@@ -1220,6 +1220,9 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var raStates: List<io.github.anakin06labs.pixelrelay.core.StateStatus> =
         stateList.value.filter { it.path == null || io.github.anakin06labs.pixelrelay.core.StateScanner.parse(it.path!!.substringAfterLast('/')) != null }
 
+    /** Tests only: the save states as a look would have left them. */
+    internal fun statesForTest(list: List<io.github.anakin06labs.pixelrelay.core.StateStatus>) { stateList.value = list }
+
     private fun stateServer(): io.github.anakin06labs.pixelrelay.core.StateServer {
         val romm = client()
         return object : io.github.anakin06labs.pixelrelay.core.StateServer {
@@ -1252,7 +1255,7 @@ class Engine private constructor(private val context: Context) {
         val root = if (locked(folder)) copy else File(folder).takeIf(File::isDirectory) ?: return emptyList()
         fun mine(path: String) = kind.parse(path.substringAfterLast('/')) != null
         fun listed() = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(root, kind.parse).map {
-            io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, source.platforms?.firstOrNull(), it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.file.length(), it.file.lastModified(), false)
+            io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, source.platforms?.firstOrNull(), it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.file.length(), it.file.lastModified(), false, source.emulator)
         }
         if (!(store.paired && store.firstSyncDone && statesOn && !store.pausedAll && !store.paused(source.emulator))) return listed()
         val games = keysOf(source)
@@ -1269,7 +1272,7 @@ class Engine private constructor(private val context: Context) {
             romFor = { state -> kind.parse(state.file.name)?.first?.let { games[it]?.rom } },
             nameHere = { rom, slot, sent -> kind.named(names[rom.id], slot, sent) },
         )
-        return inFolder(folder, copy, ::mine, write = true) { runner.run(root) }.also { moved += it }
+        return inFolder(folder, copy, ::mine, write = true) { runner.run(root) }.map { it.copy(source = source.emulator) }.also { moved += it }
     }
 
     private fun syncRetroArchStates(moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>) {

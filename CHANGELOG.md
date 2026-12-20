@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- "Local only" on the home page opens a page of its own that lists every
+  local-only game, whichever emulator it belongs to. Before, it opened the
+  page of the one emulator with the most, and the others' games were counted
+  on the button but not shown.
+- A game played only on save states is listed under the emulator that made
+  the states. Before, it was always listed under RetroArch.
 - Sending a game of several files waits until the server has taken in the
   first file before sending the rest. Sent sooner, the server answered 500.
 - A game that was uploaded is waited for up to five minutes to show in

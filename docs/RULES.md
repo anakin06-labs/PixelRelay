@@ -689,6 +689,17 @@ Decided: before 2026-12-12
 - app: no game moves by itself, and one that is picked moves alone
 - device: s_games
 
+### R95 A number is the number of things behind it
+A count shown on a control is the number of items on the page that control
+opens. The two are one list, worked out once, never two workings-out that
+happen to agree. A control that gathers games from several emulators opens a
+page of its own, which lists them all; it never opens one emulator's page.
+Decided: 2026-12-20
+- app: every number on the home rail is the number of games on the page it opens, for libraries of every shape
+- app: a local-only game is on the Local only page whichever emulator its save is in
+- app: a game played only on save states is counted under the emulator that made them
+- device: s_walk
+
 ### R94 A game of several files is one game
 A game is its entry file and every file the entry names: a playlist (`.m3u`)
 names its discs, and a disc sheet (`.cue`, `.gdi`) names its tracks. The whole

@@ -89,6 +89,8 @@ data class StateStatus(
     val path: String?,
     val outcome: StateOutcome, val detail: String, val sizeBytes: Long, val atMillis: Long,
     val onServer: Boolean,
+    /** The emulator whose state it is, for one other than RetroArch (R61). Null for RetroArch's. */
+    val source: String? = null,
 )
 
 @Serializable

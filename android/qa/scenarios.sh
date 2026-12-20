@@ -172,7 +172,7 @@ s_release() {
     QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
     s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
     local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
-    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_tidy
+    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_walk; s_tidy
     q_say ""; q_say "Failures: $QA_FAILS"
 }
 
@@ -372,5 +372,26 @@ s_states_azahar() {
     q_pass; q_expect "put back, it goes up again" "$(q_until 120 "^$mine$" env QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" sum "$rom" "$name")" "^[0-9]+$"
     q_expect "and the device holds the state it had" "$(q_md5 "$path")" "^$mine$"
     rm -f "$tmp" "$tmp.2"
+    q_done
+}
+
+# Every number on the home page's rail is the number of games on the page it opens (R95). Nothing here knows which
+# emulators or games a device has: each line that shows a number is pressed, whatever it is called, and the page it
+# opens is asked how many games it lists. "Review" opens the tray and "Recent" only scrolls, so they are left out.
+s_walk() {
+    q_begin "Every number on the home page is the number of games behind it"
+    q_open home 14
+    local lines walked=0 label x y number listed
+    # A line's name and its number are on one row: the name on the left, the number at the rail's right edge.
+    lines=$(q_ui | awk -F' [|] ' '$2<240 && $3>250 {name[$3]=$1; nx[$3]=$2} $2>=240 && $2<320 && $1 ~ /^[0-9]+$/ {num[$3]=$1}
+        END {for (a in name) for (b in num) if (a-b<26 && b-a<26) print name[a] "|" nx[a] "|" a "|" num[b]}' | grep -viE '^(review|recent)\|' | sort -t'|' -k3 -n)
+    q_expect "the rail has lines with numbers" "$(grep -c . <<< "$lines")" "^[1-9]"
+    while IFS='|' read -r label x y number <&7; do
+        [ -n "$label" ] || continue
+        q_tap "$x" "$y" 8
+        listed=$(q_until 20 "Games listed: [0-9]+" q_ui >/dev/null; q_ui | sed -n 's/^Games listed: \([0-9]*\).*/\1/p' | head -1)
+        q_expect "$label says $number" "$listed" "^$number$"
+        walked=$((walked + 1)); q_open home 12
+    done 7<<< "$lines"
     q_done
 }

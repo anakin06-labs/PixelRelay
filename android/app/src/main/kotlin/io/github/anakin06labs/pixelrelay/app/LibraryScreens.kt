@@ -306,6 +306,8 @@ class Game(
     val entries: List<Entry> = emptyList(),
     /** When the newest save state for the game was made, and how many it has. Zero when it has none. */
     val stateAt: Long = 0, val stateCount: Int = 0,
+    /** The emulators its save states were made by. */
+    val stateOwners: Set<String> = emptySet(),
 ) {
     /** The entry that stands for the game: for its cover, its page, and for sending its ROM. */
     val face: Entry = saves.firstOrNull { it.first.game != null }?.first ?: saves.firstOrNull()?.first ?: Entry(system, title, rom, null)
@@ -348,17 +350,37 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
             // On one emulator's page a game has that emulator's saves: a save is a game and the place it sits in.
             val saves = list.filter(::saved).filter { owner == null || library.saveOwner(it) == owner }.map { it to savedAt(it) }.sortedByDescending { it.second }
             val several = list.mapNotNull { it.game?.key }.distinct().size > 1
-            val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }
+            // A state is the emulator's that made it: known from where it was found, like a save.
+            val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }.filter { owner == null || stateOwner(it) == owner }
             Game(
                 list.first().system, if (several) list.first().gameName else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
-                stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size,
+                stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size, stateOwners = theirStates.map(::stateOwner).toSet(),
             )
         }
         .filter { game ->
-            // Save states are RetroArch's so far: a game with states and no save belongs to RetroArch.
-            owner == null || game.saves.isNotEmpty() || (game.stateCount > 0 && owner == Engine.RETROARCH) || owner in library.owners(game.system)
+            owner == null || game.saves.isNotEmpty() || game.stateCount > 0 || owner in library.owners(game.system)
         }
 }
+
+/** The emulator a save state was made by: the one whose states folder it was found in. One with none named is RetroArch's. */
+internal fun stateOwner(state: io.github.anakin06labs.pixelrelay.core.StateStatus): String = state.source ?: Engine.RETROARCH
+
+/** The page behind "Local only" (R95): every emulator's local-only games at once. It is no emulator, and has no folder and no pause. */
+const val LOCAL_PAGE = "local"
+
+/** Every game that has been played here, whichever emulator played it: what the home page lists, and what its rail counts. */
+internal fun Engine.homeGames(entries: List<Entry>): List<Game> = games(entries, null, playedOnly = true).playedFirst()
+
+/** The games whose saves cannot sync, their game not being on the server. The rail's number and the page behind it are this list (R95). */
+internal fun localOnly(home: List<Game>): List<Game> = home.filter { it.standing == Standing.LOCAL }
+
+/** Whose each played game is, for the rail: a game is under every emulator it has a save or a save state in, and only those that were added. */
+internal fun Engine.ownedBy(home: List<Game>): Map<String, List<Game>> =
+    home.flatMap { game -> (game.saves.map { library.saveOwner(it.first) } + game.stateOwners).distinct().filter(::chosen).map { it to game } }.groupBy({ it.first }, { it.second })
+
+/** The games a page lists: an emulator's own, A to Z, or every emulator's local-only ones for [LOCAL_PAGE]. Orphan saves are not games. */
+internal fun Engine.pageGames(entries: List<Entry>, id: String): List<Game> =
+    (if (id == LOCAL_PAGE) localOnly(homeGames(entries)) else games(entries, id).filter { !it.orphan }).sortedBy { it.title.lowercase() }
 
 /** The games that have been played, newest first, with any that need the user before the rest. Orphan saves are not games and are left out. */
 private fun List<Game>.playedFirst(): List<Game> = filter { it.played && !it.orphan }
@@ -745,7 +767,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     LaunchedEffect(Unit) { SyncService.ensureRunning(context); engine.library.refreshSoon(); while (true) { delay(6_000); tick++ } }
     val stateStatuses by engine.states.collectAsState()
     // Null until the games have been read once: an app that has only just opened has not found "nothing".
-    val loaded by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.games(entries, null, playedOnly = true).playedFirst() }.also { keptHome = it } }
+    val loaded by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
     val games = loaded.orEmpty()
     val loading = loaded == null
     val recent = games.filter { it.at > 0 }.take(18)
@@ -760,9 +782,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val noGamesFolder by produceState(false, tick) { value = withContext(Dispatchers.IO) { engine.library.romsRoots.isEmpty() } }
     // Whose each game is, counted once for the whole rail.
     // A game with saves in two emulators is counted under each.
-    val owned = remember(games) {
-        games.flatMap { game -> game.saves.map { engine.library.saveOwner(it.first) }.distinct().ifEmpty { listOf(Engine.RETROARCH) }.map { it to game } }.groupBy({ it.first }, { it.second })
-    }
+    val owned = remember(games, picked.size) { engine.ownedBy(games) }
     // A newer save that cannot be put in place while its emulator is open: the emulator's name, so the user knows what to close.
     val blockedBy = snapshot.statuses.firstOrNull { it.state == GameState.WAITING_FOR_EMULATOR && it.path != null }
         ?.let { Emulators.nameOf(engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it))) }
@@ -864,7 +884,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // Counted in games, as the rail and every list count: a game is safe when all of its saves are on the server.
     val played = games.size
     val safe = games.count { it.standing == Standing.SYNCED || it.standing == null }
-    val localOnly = games.count { it.standing == Standing.LOCAL }
+    val localOnly = localOnly(games).size
     val busy = when {
         moving != null -> "Transferring games: ${library.transfers.count { it.done } + 1} of ${library.transfers.size}."
         snapshot.running -> "Syncing your saves."
@@ -948,13 +968,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                     if (required > 0) RailLine("Review", required.toString(), false, need = true, small = narrow) { trayAt = 0; trayOpen = true }
                     RailLine("Recent", if (loading) "" else recent.size.toString(), true, small = narrow) { scope.launch { grid.animateScrollToItem(0) } }
                     // Games whose saves cannot sync, as the games are not on the server. The mascot counts them; this opens them.
-                    val stay = games.filter { it.standing == Standing.LOCAL }
-                    if (stay.isNotEmpty()) RailLine("Local only", stay.size.toString(), false, small = narrow) {
-                        val owner = stay.flatMap { game -> game.saves.filter { it.first.status?.state == GameState.NO_GAME }.map { engine.library.saveOwner(it.first) } }
-                            .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: Engine.RETROARCH
-                        sticky("emu:$owner:games", "played").value = Standing.LOCAL.name
-                        open("emu|$owner")
-                    }
+                    // They are every emulator's, so they have a page of their own: the number here is the number of games on it (R95).
+                    if (localOnly > 0) RailLine("Local only", localOnly.toString(), false, small = narrow) { open("emu|$LOCAL_PAGE") }
                     Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(2.dp).drawBehind { drawRect(Px.Dim.copy(alpha = 0.3f)) })
                     for (found in picked) {
                         val id = found.emulator.id
@@ -1018,14 +1033,16 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     // Every game on this device for this emulator, A to Z. Orphan saves are not games: they are on the folder page.
     val stateStatuses by engine.states.collectAsState()
     val all by produceState(keptEmulator[id].orEmpty(), entries, stateStatuses) {
-        value = withContext(Dispatchers.IO) { engine.games(entries, id).filter { !it.orphan }.sortedBy { it.title.lowercase() } }.also { keptEmulator[id] = it }
+        value = withContext(Dispatchers.IO) { engine.pageGames(entries, id) }.also { keptEmulator[id] = it }
     }
     val played = remember(all) { all.playedFirst() }
     val local = remember(played) { played.filter { it.standing == Standing.LOCAL } }
     val needs = remember(played) { played.filter { it.standing == Standing.NEEDS } }
     // Which games are being looked at: the played ones, all of them, or the ones a filter picks out.
     val placeKept = remember(id) { sticky("emu:$id:games", "played") }
-    var place by remember { mutableStateOf(placeKept.value) }
+    // The Local only page shows what its name says, and nothing else is offered on it.
+    val every = id == LOCAL_PAGE
+    var place by remember { mutableStateOf(if (every) Standing.LOCAL.name else placeKept.value) }
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.trim().length >= 2
     val picked by engine.library.picked.collectAsState()
@@ -1061,7 +1078,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val chosenKept = remember(id) { sticky("emu:$id:section", if (card) "card1" else "recent") }
     var chosen by remember { mutableStateOf(chosenKept.value) }
     val current = sections.firstOrNull { it.first == chosen && it.third != null } ?: sections.firstOrNull() ?: Triple("none", "Games", emptyList<Game>())
-    LaunchedEffect(place, chosen) { placeKept.value = place; chosenKept.value = chosen }
+    LaunchedEffect(place, chosen) { if (!every) placeKept.value = place; chosenKept.value = chosen }
     // The first time Local is opened, every game that can be fixed starts ticked; after that the ticks are the user's.
     LaunchedEffect(place, fixable.size) {
         val once = sticky("emu:$id:ticked", "")
@@ -1072,9 +1089,12 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
             found?.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-            Text((found?.label ?: Emulators.nameOf(id)).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text((if (every) "Local only" else found?.label ?: Emulators.nameOf(id)).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (snapshot.running && !paused) Mascot(Mood.WORKING, 26.dp)
-            IconButton(PxIcon.Folder, "Saves folder", { open("link|$id") }, dot = link != Link.READY)
+            // How many games the page lists as it opens, said for a screen reader, and for the check that every number
+            // on the home page is the number of games behind it (R95). Nothing is drawn.
+            Box(Modifier.size(1.dp).semantics { contentDescription = "Games listed: " + (if (every) all.size else played.size) })
+            if (!every) IconButton(PxIcon.Folder, "Saves folder", { open("link|$id") }, dot = link != Link.READY)
             if (link == Link.READY) PixelSwitch(!paused, { on ->
                 paused = !on
                 store.setPaused(id, !on)
@@ -1104,9 +1124,9 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         }
         // Which games are shown. These choose among games; how a game's saves stand is the mark on its tile.
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            PlaceToggle(PxIcon.Save, "Played", played.size, place == "played" && !searching) { place = "played"; query = "" }
-            PlaceToggle(PxIcon.Pad, "All", all.size, place == "all" && !searching) { place = "all"; query = "" }
-            if (needs.isNotEmpty()) PlaceToggle(PxIcon.Alert, "Review", needs.size, place == Standing.NEEDS.name && !searching, alert = true) { place = Standing.NEEDS.name; query = "" }
+            if (!every) PlaceToggle(PxIcon.Save, "Played", played.size, place == "played" && !searching) { place = "played"; query = "" }
+            if (!every) PlaceToggle(PxIcon.Pad, "All", all.size, place == "all" && !searching) { place = "all"; query = "" }
+            if (!every && needs.isNotEmpty()) PlaceToggle(PxIcon.Alert, "Review", needs.size, place == Standing.NEEDS.name && !searching, alert = true) { place = Standing.NEEDS.name; query = "" }
             if (local.isNotEmpty()) PlaceToggle(PxIcon.Warn, "Local only", local.size, place == Standing.LOCAL.name && !searching, soft = true) { place = Standing.LOCAL.name; query = "" }
             // Finds a game by name among all of this emulator's games, whichever of them are being shown.
             SearchField(query, { query = it }, Modifier.weight(1f).padding(start = 6.dp))

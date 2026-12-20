@@ -205,7 +205,7 @@ object OpenDisko {
                 else -> false
             }
         }
-        row.contentDescription = "PixelRelay: " + (words?.replace('\n', ' ') ?: if (mark == Mark.DONE) "your saves are up to date" else "your server cannot be reached")
+        row.contentDescription = "PixelRelay: " + (words?.replace('\n', ' ') ?: when (mark) { Mark.DONE -> "your saves are up to date"; Mark.NOTE -> "not everything is synced"; else -> "your server cannot be reached" })
         val params = WindowManager.LayoutParams(
             wrap, wrap, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT,

@@ -375,23 +375,51 @@ s_states_azahar() {
     q_done
 }
 
-# Every number on the home page's rail is the number of games on the page it opens (R95). Nothing here knows which
-# emulators or games a device has: each line that shows a number is pressed, whatever it is called, and the page it
-# opens is asked how many games it lists. "Review" opens the tray and "Recent" only scrolls, so they are left out.
+# A control does what its words say (R95). Nothing here knows which emulators, games or pages a device has. Every
+# control on the home page is pressed, whatever it is called; and so is every control on the top row of each page that
+# opens. Where a page opens, the words at its top must be words the control carries; where the control shows a number,
+# the page must list that many. A control that opens no page (it does something, or opens a tray) is not judged here.
+# Words that do something to saves, games or settings are never pressed: QA_NOT_PRESSED adds to them.
 s_walk() {
-    q_begin "Every number on the home page is the number of games behind it"
+    q_begin "A control opens the page its words name"
+    local skip="^(BACK|ON|OFF|PAUSED|SYNC|UPLOAD|DOWNLOAD|USE|REMOVE|KEEP|RESTORE|DELETE|DISCONNECT|SCAN|ADD|CHANGE|NONE|ALL|MANAGE|OPEN|VIEW|CLOSE${QA_NOT_PRESSED:+|$QA_NOT_PRESSED})\$"
+    plain() { tr 'A-Z' 'a-z' <<< "$1" | tr -cd 'a-z0-9'; }
+    # The controls of the page on screen that may be pressed: by their words alone, never by where they are.
+    pressable() { q_controls | awk -F' [|] ' -v skip="$skip" 'toupper($1) !~ skip && !seen[$1]++' ; }
+    words() { q_ui | cut -d'|' -f1 | sort | md5sum | cut -c1-12; }
+    # Presses one control of the page on screen and judges the page it opens. Fails (quietly) when none opened.
+    press() {
+        local label=$1 x=$2 y=$3 number=$4 all=$5 before heading listed b part ok=no
+        before=$(words); q_tap "$x" "$y" 7
+        # The same words as before, or nothing with a way back: no page was opened that has a name to hold to.
+        if [ "$(words)" = "$before" ] || ! q_ui | grep -q '^BACK |'; then q_ui | grep -q '^CLOSE |' && q_press CLOSE 1 2; return 1; fi
+        heading=$(q_heading); b=$(plain "$heading")
+        while IFS= read -r part; do part=$(plain "$part"); [ -n "$part" ] && [ -n "$b" ] && { [[ "$part" == *"$b"* ]] || [[ "$b" == *"$part"* ]]; } && ok=yes; done <<< "${all//;;/$'\n'}"
+        q_expect "\"$label\" opens a page called that (it is called \"$heading\")" "$ok" "^yes$"
+        if [ -n "$number" ]; then
+            listed=$(q_ui | sed -n 's/^Games listed: \([0-9]*\).*/\1/p' | head -1)
+            [ -n "$listed" ] && q_expect "\"$label\" says $number, and its page lists as many" "$listed" "^$number$"
+        fi
+        return 0
+    }
+    field() { sed 's/^ *//; s/ *$//' <<< "$1"; }
     q_open home 14
-    local lines walked=0 label x y number listed
-    # A line's name and its number are on one row: the name on the left, the number at the rail's right edge.
-    lines=$(q_ui | awk -F' [|] ' '$2<240 && $3>250 {name[$3]=$1; nx[$3]=$2} $2>=240 && $2<320 && $1 ~ /^[0-9]+$/ {num[$3]=$1}
-        END {for (a in name) for (b in num) if (a-b<26 && b-a<26) print name[a] "|" nx[a] "|" a "|" num[b]}' | grep -viE '^(review|recent)\|' | sort -t'|' -k3 -n)
-    q_expect "the rail has lines with numbers" "$(grep -c . <<< "$lines")" "^[1-9]"
-    while IFS='|' read -r label x y number <&7; do
-        [ -n "$label" ] || continue
-        q_tap "$x" "$y" 8
-        listed=$(q_until 20 "Games listed: [0-9]+" q_ui >/dev/null; q_ui | sed -n 's/^Games listed: \([0-9]*\).*/\1/p' | head -1)
-        q_expect "$label says $number" "$listed" "^$number$"
-        walked=$((walked + 1)); q_open home 12
-    done 7<<< "$lines"
+    local home tops label x y number all tl tx ty tn ta count=0
+    home=$(pressable)
+    q_expect "the home page has controls to press" "$(grep -c . <<< "$home")" "^[1-9]"
+    while IFS='|' read -r label x y number all <&7; do
+        label=$(field "$label"); [ -n "$label" ] || continue
+        q_open home 10
+        press "$label" "$(field "$x")" "$(field "$y")" "$(field "$number")" "$all" || continue
+        count=$((count + 1))
+        # The controls along the top of the page that opened. Each is reached afresh, from the home page.
+        tops=$(pressable | awk -F' [|] ' '$3<135')
+        while IFS='|' read -r tl tx ty tn ta <&8; do
+            tl=$(field "$tl"); [ -n "$tl" ] || continue
+            q_open home 10; q_tap "$(field "$x")" "$(field "$y")" 7
+            press "$label > $tl" "$(field "$tx")" "$(field "$ty")" "" "$ta"
+        done 8<<< "$tops"
+    done 7<<< "$home"
+    q_expect "pages were opened" "$count" "^[1-9]"
     q_done
 }

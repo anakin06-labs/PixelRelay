@@ -57,6 +57,24 @@ for n in re.findall(r'<node [^>]*>', sys.stdin.buffer.read().decode('utf-8','rep
     if at.get('package')!=want or not (at.get('text') or at.get('content-desc')): continue
     a,b,c,d=map(int,re.findall(r'-?\d+', at['bounds']))
     print(html.unescape(at.get('text') or at['content-desc']).replace('\n',' ')+' | %d | %d' % ((a+c)//2,(b+d)//2))" "$QA_PKG"; }
+# Every control on the app's page that can be pressed, one to a line: its words | middle across | middle down | the number
+# beside the words, if it shows one | every set of words inside it, parted by ';;'. A control's words are its own, or the
+# first words inside it.
+q_controls() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | python -I -X utf8 -c "
+import sys,re,xml.etree.ElementTree as ET
+want=sys.argv[1]
+root=ET.fromstring(sys.stdin.buffer.read().decode('utf-8','replace'))
+def said(node): return (node.get('text') or node.get('content-desc') or '').replace('\\n',' ').strip()
+for node in root.iter('node'):
+    if node.get('package')!=want or node.get('clickable')!='true': continue
+    words=[said(n) for n in node.iter('node') if said(n)]
+    name=next((w for w in words if not re.fullmatch(r'[0-9!]+',w)),'')
+    number=next((w for w in words if re.fullmatch(r'[0-9]+',w)),'')
+    if not name: continue
+    a,b,c,d=map(int,re.findall(r'-?\\d+',node.get('bounds')))
+    print('%s | %d | %d | %s | %s' % (name,(a+c)//2,(b+d)//2,number,' ;; '.join(w for w in words if not re.fullmatch(r'[0-9!]+',w))))" "$QA_PKG"; }
+# The words at the top of a page: the first on its top row that are not the way back, the app's own name, or a note for a check.
+q_heading() { q_ui | awk -F' [|] ' '$3<135 && $1!="BACK" && $1!="PIXELRELAY" && $1 !~ /^Games listed/ {print $2 "|" $1}' | sort -t'|' -k1 -n | head -1 | cut -d'|' -f2-; }
 # Presses what says this, whole and in any case: q_press "Restore" [which one, from 1] [seconds to wait]. Fails when it is not on screen.
 q_press() {
     local at; at=$(q_ui | awk -F' [|] ' -v want="$1" -v which="${2:-1}" 'tolower($1)==tolower(want) && ++n==which {print $2, $3}')

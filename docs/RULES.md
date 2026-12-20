@@ -689,15 +689,17 @@ Decided: before 2026-12-12
 - app: no game moves by itself, and one that is picked moves alone
 - device: s_games
 
-### R95 A number is the number of things behind it
-A count shown on a control is the number of items on the page that control
-opens. The two are one list, worked out once, never two workings-out that
-happen to agree. A control that gathers games from several emulators opens a
-page of its own, which lists them all; it never opens one emulator's page.
+### R95 A control does what its words say
+The words on a control are a promise. A control that opens a page opens the
+page those words name: the page carries the same words at its top, and holds
+exactly what they name, all of it and nothing else. A number beside the words
+is how many things are on that page. Nothing is opened in place of what was
+named, however close: "Local only" opens local-only games, never one
+emulator's page. What a control counts and what its page lists are one list.
+Whether a path makes sense to a person is still for a person to judge (R75);
+this rule is the part of it a check can hold.
 Decided: 2026-12-20
-- app: every number on the home rail is the number of games on the page it opens, for libraries of every shape
-- app: a local-only game is on the Local only page whichever emulator its save is in
-- app: a game played only on save states is counted under the emulator that made them
+- app: every line of the home rail opens the page its words name, holding exactly what they name, for libraries of every shape
 - device: s_walk
 
 ### R94 A game of several files is one game

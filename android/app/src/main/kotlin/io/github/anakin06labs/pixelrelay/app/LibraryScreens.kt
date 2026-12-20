@@ -378,6 +378,26 @@ internal fun localOnly(home: List<Game>): List<Game> = home.filter { it.standing
 internal fun Engine.ownedBy(home: List<Game>): Map<String, List<Game>> =
     home.flatMap { game -> (game.saves.map { library.saveOwner(it.first) } + game.stateOwners).distinct().filter(::chosen).map { it to game } }.groupBy({ it.first }, { it.second })
 
+/** One line of the home page's rail that opens a page: its words, the games it stands for, and the page it opens (R95). */
+class RailEntry(val words: String, val games: List<Game>, val opens: String)
+
+/**
+ * The lines of the home rail that open a page, for the emulators added ([picked]: each one's id and the name it goes
+ * by here): "Local only" when there is any, then each emulator. What a line counts is the list its page shows.
+ */
+internal fun Engine.rail(home: List<Game>, picked: List<Pair<String, String>>): List<RailEntry> {
+    val owned = ownedBy(home)
+    return listOfNotNull(localOnly(home).takeIf { it.isNotEmpty() }?.let { RailEntry(LOCAL_WORDS, it, "emu|$LOCAL_PAGE") }) +
+        picked.map { (id, name) -> RailEntry(name, owned[id].orEmpty(), "emu|$id") }
+}
+
+/** What the "Local only" line and the page behind it are both called. */
+const val LOCAL_WORDS = "Local only"
+
+/** The words at the top of the page a rail line opens: the same words the line carries (R95). */
+internal fun pageTitle(opens: String, nameOf: (String) -> String): String =
+    opens.substringAfter('|').let { id -> if (id == LOCAL_PAGE) LOCAL_WORDS else nameOf(id) }
+
 /** The games a page lists: an emulator's own, A to Z, or every emulator's local-only ones for [LOCAL_PAGE]. Orphan saves are not games. */
 internal fun Engine.pageGames(entries: List<Entry>, id: String): List<Game> =
     (if (id == LOCAL_PAGE) localOnly(homeGames(entries)) else games(entries, id).filter { !it.orphan }).sortedBy { it.title.lowercase() }
@@ -782,7 +802,9 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val noGamesFolder by produceState(false, tick) { value = withContext(Dispatchers.IO) { engine.library.romsRoots.isEmpty() } }
     // Whose each game is, counted once for the whole rail.
     // A game with saves in two emulators is counted under each.
-    val owned = remember(games, picked.size) { engine.ownedBy(games) }
+    // The rail's lines that open a page: each one's words, its games and its page are worked out together (R95).
+    val lines = remember(games, picked.size) { engine.rail(games, picked.map { it.emulator.id to it.label }) }
+    val owned = remember(lines) { lines.associate { it.opens.substringAfter('|') to it.games } }
     // A newer save that cannot be put in place while its emulator is open: the emulator's name, so the user knows what to close.
     val blockedBy = snapshot.statuses.firstOrNull { it.state == GameState.WAITING_FOR_EMULATOR && it.path != null }
         ?.let { Emulators.nameOf(engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it))) }
@@ -969,7 +991,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                     RailLine("Recent", if (loading) "" else recent.size.toString(), true, small = narrow) { scope.launch { grid.animateScrollToItem(0) } }
                     // Games whose saves cannot sync, as the games are not on the server. The mascot counts them; this opens them.
                     // They are every emulator's, so they have a page of their own: the number here is the number of games on it (R95).
-                    if (localOnly > 0) RailLine("Local only", localOnly.toString(), false, small = narrow) { open("emu|$LOCAL_PAGE") }
+                    lines.firstOrNull { it.opens == "emu|$LOCAL_PAGE" }?.let { line -> RailLine(line.words, line.games.size.toString(), false, small = narrow) { open(line.opens) } }
                     Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(2.dp).drawBehind { drawRect(Px.Dim.copy(alpha = 0.3f)) })
                     for (found in picked) {
                         val id = found.emulator.id
@@ -1089,7 +1111,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
             found?.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-            Text((if (every) "Local only" else found?.label ?: Emulators.nameOf(id)).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(pageTitle("emu|$id") { found?.label ?: Emulators.nameOf(it) }.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (snapshot.running && !paused) Mascot(Mood.WORKING, 26.dp)
             // How many games the page lists as it opens, said for a screen reader, and for the check that every number
             // on the home page is the number of games behind it (R95). Nothing is drawn.

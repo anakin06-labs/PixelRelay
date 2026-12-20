@@ -36,7 +36,8 @@ class ShapesTest {
         Kind("pokedaisy", "pokedaisy", "gba"), Kind("azahar", "azahar", "3ds"), Kind("ppsspp", "ppsspp", "psp"), Kind("gopher64", "gopher64", "n64"),
     )
 
-    private class Shape(val games: List<LibraryGame>, val statuses: List<GameStatus>, val states: List<StateStatus>, val added: Set<String>)
+    /** A made-up library, and what it was made of: for each emulator the games played in it, and the games that are only on the device. */
+    private class Shape(val games: List<LibraryGame>, val statuses: List<GameStatus>, val states: List<StateStatus>, val added: Set<String>, val playedIn: Map<String, Set<String>>, val local: Set<String>)
 
     /** A library made up from [seed]: which emulators are added, and for each a handful of games, each in a state picked by chance. */
     private fun shape(seed: Long): Shape {
@@ -44,6 +45,8 @@ class ShapesTest {
         val added = kinds.map { it.id }.distinct().filter { random.nextInt(3) > 0 }.ifEmpty { listOf(kinds[random.nextInt(kinds.size)].id) }.toSet()
         val games = mutableListOf<LibraryGame>(); val statuses = mutableListOf<GameStatus>(); val states = mutableListOf<StateStatus>()
         var number = 0L
+        val playedIn = mutableMapOf<String, MutableSet<String>>(); val onlyHere = mutableSetOf<String>()
+        fun played(kind: Kind, title: String) { playedIn.getOrPut(kind.id) { mutableSetOf() } += title }
         for (kind in kinds.filter { it.id in added }) repeat(random.nextInt(7)) {
             val id = ++number
             val title = "Game $id"
@@ -53,23 +56,23 @@ class ShapesTest {
             fun save(state: GameState, onServer: Boolean) =
                 GameStatus(if (onServer) key else "${kind.folder}/$title.srm", title, kind.system.takeIf { onServer || kind.source != null }, "${kind.folder}/$title.srm", state, "", kind.source)
             when (random.nextInt(8)) {
-                0 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.IN_SYNC, true) }
+                0 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.IN_SYNC, true); played(kind, title) }
                 // Only on this device, with its file here: it can be sent.
-                1 -> { games += LibraryGame(kind.system, title, local, null); statuses += save(GameState.NO_GAME, false) }
+                1 -> { games += LibraryGame(kind.system, title, local, null); statuses += save(GameState.NO_GAME, false); played(kind, title); onlyHere += title }
                 // A save whose game is nowhere.
                 2 -> statuses += save(GameState.NO_GAME, false)
-                3 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.HELD, true) }
+                3 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.HELD, true); played(kind, title) }
                 // Never played.
                 4 -> games += LibraryGame(kind.system, title, local, rom)
                 // On the server and not here.
                 5 -> games += LibraryGame(kind.system, title, null, rom)
                 // Played on save states alone.
-                6 -> { games += LibraryGame(kind.system, title, local, rom); states += StateStatus(id, title, kind.system, "1", "$title.state", StateOutcome.IN_SYNC, "", 10, 1_000 + id, true, kind.id.takeIf { it != Engine.RETROARCH }) }
+                6 -> { games += LibraryGame(kind.system, title, local, rom); states += StateStatus(id, title, kind.system, "1", "$title.state", StateOutcome.IN_SYNC, "", 10, 1_000 + id, true, kind.id.takeIf { it != Engine.RETROARCH }); played(kind, title) }
                 // Waiting for something.
-                else -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.WAITING_FOR_SERVER, true) }
+                else -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.WAITING_FOR_SERVER, true); played(kind, title) }
             }
         }
-        return Shape(games, statuses, states, added)
+        return Shape(games, statuses, states, added, playedIn, onlyHere)
     }
 
     private fun use(shape: Shape): List<Entry> {
@@ -89,46 +92,33 @@ class ShapesTest {
     @After
     fun tearDown() { Engine.filesAllowed = null }
 
+    /**
+     * The one thing checked (R95): a line's words name a page, and that page is what opens, carrying the same words and
+     * holding exactly what they name. What each line ought to hold is said from what the library was made of, never from
+     * what the app worked out, so the app cannot agree with itself and still be wrong.
+     */
     @Test
-    fun `every number on the home rail is the number of games on the page it opens, for libraries of every shape`() {
-        for (seed in 1L..150L) {
+    fun `every line of the home rail opens the page its words name, holding exactly what they name, for libraries of every shape`() {
+        var localInSeveral = 0; var onStatesAlone = 0
+        for (seed in 1L..200L) {
             val shape = shape(seed); val entries = use(shape)
-            val home = engine.homeGames(entries)
-            val rail = engine.ownedBy(home)
-            for (id in shape.added) assertEquals(engine.pageGames(entries, id).count { it.played }, rail[id].orEmpty().size, "library $seed, $id: its rail number against its page")
-            assertEquals(engine.pageGames(entries, LOCAL_PAGE).size, localOnly(home).size, "library $seed: Local only")
-            // Nothing is counted under an emulator that was not added, and no played game is under none.
-            assertTrue(rail.keys.all { it in shape.added }, "library $seed: counted under ${rail.keys - shape.added}")
-            assertEquals(home.map { it.key }.toSet(), rail.values.flatten().map { it.key }.toSet(), "library $seed: every played game is under an emulator")
-        }
-    }
-
-    @Test
-    fun `a local-only game is on the Local only page whichever emulator its save is in`() {
-        var several = 0
-        for (seed in 1L..150L) {
-            val shape = shape(seed); val entries = use(shape)
-            // Said from what the library was made of, not from what the app worked out: a game file here whose save has no game on the server.
-            val wanted = shape.games.filter { it.rom == null }.map { it.title }.toSet()
-            assertEquals(wanted, engine.pageGames(entries, LOCAL_PAGE).map { it.title }.toSet(), "library $seed")
-            if (shape.statuses.filter { it.state == GameState.NO_GAME && it.title in wanted }.map { it.source }.distinct().size > 1) several++
-        }
-        assertTrue(several > 20, "the libraries made up must often have local-only games in more than one emulator: $several did")
-    }
-
-    @Test
-    fun `a game played only on save states is counted under the emulator that made them`() {
-        var seen = 0
-        for (seed in 1L..150L) {
-            val shape = shape(seed); val entries = use(shape)
-            val rail = engine.ownedBy(engine.homeGames(entries))
-            for (state in shape.states) {
-                val owner = state.source ?: Engine.RETROARCH
-                assertTrue(rail[owner].orEmpty().any { it.title == state.title }, "library $seed: ${state.title}, whose states are $owner's")
-                assertTrue(rail.filterKeys { it != owner }.values.flatten().none { it.title == state.title }, "library $seed: ${state.title} is under another emulator too")
-                seen++
+            val names = shape.added.associateWith { "The $it app" }
+            val lines = engine.rail(engine.homeGames(entries), shape.added.map { it to names.getValue(it) })
+            // What a person would expect behind each set of words.
+            val promised = shape.added.associate { names.getValue(it) to shape.playedIn[it].orEmpty() } + (LOCAL_WORDS to shape.local).takeIf { shape.local.isNotEmpty() }.let(::listOfNotNull)
+            assertEquals(promised.keys, lines.map { it.words }.toSet(), "library $seed: the lines there are")
+            for (line in lines) {
+                val id = line.opens.substringAfter('|')
+                val page = engine.pageGames(entries, id).filter { id == LOCAL_PAGE || it.played }.map { it.title }.toSet()
+                assertEquals(line.words, pageTitle(line.opens) { names.getValue(it) }, "library $seed: the page \"${line.words}\" opens is called something else")
+                assertEquals(promised.getValue(line.words), page, "library $seed: what the page behind \"${line.words}\" holds")
+                assertEquals(page, line.games.map { it.title }.toSet(), "library $seed: \"${line.words}\" counts other games than its page lists")
             }
+            if (shape.statuses.filter { it.state == GameState.NO_GAME && it.title in shape.local }.map { it.source }.distinct().size > 1) localInSeveral++
+            onStatesAlone += shape.states.size
         }
-        assertTrue(seen > 20)
+        // The libraries made up are of many shapes, the awkward ones included: or the check above proves little.
+        assertTrue(localInSeveral > 25, "local-only games in more than one emulator: $localInSeveral libraries")
+        assertTrue(onStatesAlone > 25, "games played on save states alone: $onStatesAlone")
     }
 }

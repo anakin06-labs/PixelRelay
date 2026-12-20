@@ -569,6 +569,58 @@ class EngineRulesTest {
         assertTrue(engine.serverMoved())
     }
 
+    // ---- R61 ----
+
+    private val smash = "00040000000EDF00.01.cst"
+
+    /** Azahar added, with a game of its own here and on the server, and one real-looking state in a folder not yet given. */
+    private fun n3dsStates(): File {
+        three()
+        server.games += FakeServer.Game(9, "3ds", "Smash")
+        // A 3DS game file says which title it is at a fixed place: the same number its states are named by.
+        File(roms, "3ds/Smash.3ds").apply { parentFile.mkdirs(); writeBytes(ByteArray(0x200).also { "NCSD".toByteArray().copyInto(it, 0x100); byteArrayOf(0x00, 0xDF.toByte(), 0x0E, 0x00).copyInto(it, 0x108) }) }
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.give("azahar", Files.createTempDirectory("azahar").toFile().path, "Azahar")
+        return Files.createTempDirectory("3ds-states").toFile().also { File(it, smash).apply { writeBytes(ByteArray(900) { 5 }); setLastModified(System.currentTimeMillis() - 600_000) } }
+    }
+
+    @Test
+    fun `an emulator's states sync once its states folder is given, and its saves never wait for it`() {
+        val folder = n3dsStates()
+        // No states folder yet: saves have synced all the same, and no state has gone anywhere.
+        assertTrue(server.saves.any { it.romId == 8L })
+        engine.syncStatesSoon(); Thread.sleep(400)
+        assertTrue(server.states.isEmpty())
+        engine.giveStatesOf("azahar", folder.path)
+        until("the state goes up") { server.states.keys == setOf("9/$smash") }
+        assertTrue(engine.states.value.any { it.romId == 9L && it.slot == "1" })
+        // Another device saved over that slot later: it arrives, under the name Azahar reads.
+        server.holdState(9, smash, ByteArray(700) { 9 })
+        engine.syncStatesSoon()
+        until("the newer state arrives") { File(folder, smash).length() == 700L }
+        // RetroArch's own states are not mixed up with it.
+        assertTrue(engine.states.value.none { it.romId == 5L })
+    }
+
+    @Test
+    fun `a states folder taken away again leaves the states on both sides as they are`() {
+        val folder = n3dsStates()
+        engine.giveStatesOf("azahar", folder.path)
+        until("the state goes up") { server.states.keys == setOf("9/$smash") }
+        engine.giveStatesOf("azahar", null)
+        until("its states leave the list") { engine.states.value.isEmpty() }
+        assertEquals(900L, File(folder, smash).length())
+        assertEquals(setOf("9/$smash"), server.states.keys.toSet())
+        // Saves go on as before.
+        val before = server.saves.size
+        save(File(engine.given("melonds")!!), "Fourth.sav", 11); engine.sync()
+        until("a save still goes") { server.saves.size == before + 1 }
+        // Given again, nothing is lost.
+        engine.giveStatesOf("azahar", folder.path)
+        until("it is listed again") { engine.states.value.any { it.romId == 9L } }
+        assertEquals(900L, File(folder, smash).length())
+    }
+
     // ---- R35 ----
 
     @Test

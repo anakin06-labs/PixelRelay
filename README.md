@@ -170,7 +170,7 @@ accent colour is yours to pick.
 | ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time | .iso |
 | PPSSPP | PSP | Each game's save folders | .iso |
 | Dolphin | GameCube | One file per save (Dolphin's default) | .iso, .gcm, .rvz, .wia |
-| Azahar, Azahar RF | Nintendo 3DS | Each game's save data | .3ds, .cci |
+| Azahar, Azahar RF | Nintendo 3DS | Each game's save data, and save states | .3ds, .cci |
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` | Any |
 | Flycast | Dreamcast | The memory card Flycast keeps for each game | .gdi, .cdi |
 | Gopher64 | Nintendo 64 | Each game's save files | .z64, .n64, .v64 |
@@ -318,6 +318,8 @@ Games move when you ask.
 - **Shows the first sync before it happens,** so you can look over what will
   move before you press Start.
 - **RetroArch save states,** every slot and the automatic one.
+- **Azahar save states** (`.cst`), once you point at its states folder. It is
+  optional: left out, saves sync as before.
 - **PlayStation 2 memory cards,** every card in the folder you point at. One
   game can be put back into a card without touching the others.
 - **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
@@ -378,7 +380,9 @@ one thing to settle at a time.
 - Syncing between devices needs your RomM server, which the app reaches on
   your home network.
 - A save follows its game: the game has to be in your RomM library.
-- Save states sync for RetroArch.
+- Save states sync for RetroArch and Azahar. Each has a second folder row
+  for them. RetroArch's is followed from its own settings; Azahar keeps its
+  states in a `states` folder inside the folder you chose for it in Azahar.
 - The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
   Pocket Nova) and 16:9 (AYN Odin 2 Portal).
 

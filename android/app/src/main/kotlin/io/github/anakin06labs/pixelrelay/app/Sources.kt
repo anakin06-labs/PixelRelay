@@ -53,6 +53,8 @@ class SaveSource(
      * named after its game and the game file is never opened; else the kinds the game's code can be read out of.
      */
     val gameFiles: String = ANY_FILE,
+    /** How it names its save states, when it makes them and a real one has been through (R61). Null for one whose states are not synced. */
+    val states: StateKind? = null,
     /** Where the saves are: the folder the user pointed at for the emulator named. Null until they have. */
     private val place: (Engine, String) -> SaveTree?,
 ) {
@@ -61,7 +63,7 @@ class SaveSource(
 
     /** The same line of saves for a version of the emulator that has a row of its own. */
     fun beside(member: Emulators.Member): SaveSource =
-        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKey, protected, label, named, line, gameFiles, place)
+        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKey, protected, label, named, line, gameFiles, states, place)
 
     /** How many games have saves in a folder, by this emulator's layout, given every file below it. */
     fun count(paths: Collection<String>): Int = io.github.anakin06labs.pixelrelay.core.SavePlaces.count(paths.mapNotNull(named(paths)), keyOf)
@@ -70,6 +72,15 @@ class SaveSource(
     val packages: Set<String> get() = Emulators.known.firstOrNull { it.id == emulator }?.packages.orEmpty().toSet()
     val name: String get() = Emulators.nameOf(emulator)
 }
+
+/**
+ * How one emulator names its save states: [parse] gives the game's code and the slot a file name stands for;
+ * [named] gives the file name a slot has on this device, from the name of the game's file here (null when the
+ * game is not here), the slot, and the name the state was sent under.
+ */
+// PPSSPP (StateRules.ppsspp, the name kept as sent) and melonDS (StateRules.melonDs, named after the game file here) are
+// read and checked in :core, and are switched on here once a real state of each has been through a device (R13).
+class StateKind(val parse: (String) -> Pair<String, String>?, val named: (String?, String, String) -> String?)
 
 /** What is said of an emulator whose saves are named after their games: any game file will do. */
 const val ANY_FILE = "Any"
@@ -119,7 +130,7 @@ object SaveSources {
         // Azahar and Citra: on the emulator's memory card, Nintendo 3DS/.../title/00040000/<number>/data.
         SaveSource(
             "azahar", "azahar", setOf("3ds"), SaveRules.EXTENSION, SaveRules::n3ds,
-            gameKey = { game -> file(game)?.let(GameIds::n3ds) }, protected = false, gameFiles = ".3ds, .cci",
+            gameKey = { game -> file(game)?.let(GameIds::n3ds) }, protected = false, states = StateKind(io.github.anakin06labs.pixelrelay.core.StateRules::azahar) { _, _, sent -> sent }, gameFiles = ".3ds, .cci",
         ) { engine, emulator -> given(engine, emulator) },
         // Dolphin: GameCube saves as files carrying the game's code, Wii saves as a folder per title.
         SaveSource(

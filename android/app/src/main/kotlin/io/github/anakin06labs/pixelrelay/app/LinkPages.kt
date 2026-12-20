@@ -143,13 +143,16 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
 /** When the last save was, as a fact and no more. */
 fun lastSave(use: Use): String = if (use.savedAt <= 0) "No save yet." else "Last save ${ago(use.savedAt)}."
 
-/** RetroArch's save states folder: the same row, for the second folder RetroArch has. */
+/** An emulator's save states folder: the same row, for the second folder an emulator has (R60, R61). */
 @Composable
-fun StatesFolderRow(engine: Engine, name: String, icon: ImageBitmap?, open: (String) -> Unit) {
-    val states = engine.store.text("src:states")
+fun StatesFolderRow(engine: Engine, name: String, icon: ImageBitmap?, open: (String) -> Unit, id: String = Engine.RETROARCH) {
+    val states = engine.statesFolderOf(id)
     // Pointed at in the same browser as the saves folder.
-    PlaceRow(name, icon, states?.let(::shortPlace) ?: "Not added", false, if (states == null) "Add" else if (engine.followed(states = true)) null else "Change") { open("browse:${Engine.RETROARCH}/states") }
+    PlaceRow(name, icon, states?.let(::shortPlace) ?: "Not added", false, if (states == null) "Add" else if (id == Engine.RETROARCH && engine.followed(states = true)) null else "Change") { open("browse:$id/states") }
 }
+
+/** True for an emulator whose save states the app syncs: RetroArch, and each one a real state has been through. */
+fun hasStates(id: String): Boolean = id == Engine.RETROARCH || SaveSources.under(id).any { it.states != null }
 
 /**
  * What the app looks after for one emulator, and where. The same rows for every emulator, in the
@@ -203,7 +206,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
             else if (shown == null) StageRow("Saves folder", "")
             else {
                 SavesFolderRow(engine, shown, "Saves folder", false, open) { tick++ }
-                if (id == Engine.RETROARCH && shown.place != null) { StageRule(); StatesFolderRow(engine, "Save states folder", null, open) }
+                if (hasStates(id) && shown.place != null) { StageRule(); StatesFolderRow(engine, "Save states folder", null, open, id) }
                 // The game files it is checked with (R29): the same line on every emulator's page.
                 if (Emulators.synced(id)) { StageRule(); StageRow("Game files", SaveSources.gameFiles(id)) }
             }
@@ -342,7 +345,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
 
     // How many saves a folder holds, by the emulator's own layout, given every file below it.
     fun savesIn(below: Collection<String>): Int = when {
-        states -> below.count { io.github.anakin06labs.pixelrelay.core.StateScanner.parse(it.substringAfterLast('/')) != null }
+        states -> (source?.states?.parse ?: io.github.anakin06labs.pixelrelay.core.StateScanner::parse).let { parse -> below.count { parse(it.substringAfterLast('/')) != null } }
         card -> below.count { '/' !in it && it.endsWith(".ps2", ignoreCase = true) }
         source != null -> source.count(below)
         // A game's save is counted once, however many cores have a copy of it in a folder of their own.
@@ -395,9 +398,11 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         },
         footer = {
             PixelButton("Back", up, primary = false, icon = PxIcon.Left)
+            // An emulator's states folder is its to have or not (R61): one that was added can be taken away again, here.
+            if (states && id != Engine.RETROARCH && engine.statesFolderOf(id) != null) PixelButton("Remove", { engine.giveStatesOf(id, null); back() }, primary = false)
             PixelButton("Use", {
                 val folder = at ?: return@PixelButton
-                if (states) engine.giveStates(folder)
+                if (states) engine.giveStatesOf(id, folder)
                 else { engine.give(id, folder, name); scope.launch(Dispatchers.IO) { runCatching { engine.sync() } } }
                 back()
             }, enabled = at != null && here != null && !atTop, icon = PxIcon.Check, iconAfter = true)

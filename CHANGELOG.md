@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Azahar's save states (`.cst`) sync, once its states folder is added on
+  Azahar's page. The row is optional and can be added, changed or removed at
+  any time; saves do not depend on it. Like RetroArch's states, the newest
+  one wins and nothing is asked.
 - Games on several discs. A game is its entry file and every file that names:
   a playlist (`.m3u`) names its discs, and a disc sheet (`.cue`, `.gdi`) its
   tracks. The whole set is one game, listed once, and is uploaded and

@@ -172,7 +172,7 @@ s_release() {
     QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
     s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
     local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
-    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; s_tidy
+    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_tidy
     q_say ""; q_say "Failures: $QA_FAILS"
 }
 
@@ -351,5 +351,26 @@ s_locked_screens() {
     for page in emulators home; do q_open_locked "$page" 10; q_shot "locked-$page"; done
     q_open home 5
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
+    q_done
+}
+
+# An emulator's own save states (R61), with a real state Azahar made. QA_STATE is "<the state's path on the device>|<its
+# game's number on the server>"; the states folder has been given in the app. The state is put back as it was at the end.
+s_states_azahar() {
+    q_begin "Azahar's save states go up, come down, and are put back"
+    local path=${QA_STATE%%|*} rom=${QA_STATE##*|} name tmp="$QA_OUT/.state.tmp" mine theirs
+    name=${path##*/}
+    q_expect "its states folder is given" "$(q_pref 'src:states:azahar' | grep -c "${path%/*}")" "^1$"
+    q_adb exec-out "cat '$path'" > "$tmp"; mine=$(md5sum "$tmp" | cut -c1-32)
+    q_pass; q_expect "the state is on the server as it is here" "$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" sum "$rom" "$name")" "^$mine$"
+    # Another device saves over the slot: the same state with one byte more.
+    cp "$tmp" "$tmp.2"; printf 'x' >> "$tmp.2"
+    theirs=$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" put "$rom" "$name" "$tmp.2")
+    q_pass; q_expect "another device's newer state arrives" "$(q_until 90 "^$theirs" q_md5 "$path")" "^[0-9]+$"
+    # Put back as it was: written again now, it is the newer one and goes up.
+    q_adb push "$tmp" "$path" >/dev/null 2>&1; q_sh "touch '$path'"; sleep 65
+    q_pass; q_expect "put back, it goes up again" "$(q_until 120 "^$mine$" env QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" sum "$rom" "$name")" "^[0-9]+$"
+    q_expect "and the device holds the state it had" "$(q_md5 "$path")" "^$mine$"
+    rm -f "$tmp" "$tmp.2"
     q_done
 }

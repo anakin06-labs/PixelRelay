@@ -683,9 +683,9 @@ fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> 
                         if (line !== folders.first()) StageRule()
                         row(line)
                         // RetroArch keeps its save states in a folder of their own: a second row, the same kind.
-                        if (line.found.emulator.id == Engine.RETROARCH && line.place != null) {
+                        if (hasStates(line.found.emulator.id) && line.place != null) {
                             StageRule()
-                            StatesFolderRow(engine, line.found.label + " save states", line.found.icon, open)
+                            StatesFolderRow(engine, line.found.label + " save states", line.found.icon, open, line.found.emulator.id)
                         }
                     }
                 }

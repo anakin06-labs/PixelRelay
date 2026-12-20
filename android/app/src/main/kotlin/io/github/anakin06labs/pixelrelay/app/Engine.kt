@@ -871,7 +871,7 @@ class Engine private constructor(private val context: Context) {
         val mark = runCatching {
             val romm = client()
             // Save states are a list of their own there, asked for only where they are looked after.
-            romm.savesMark() + if (statesOn && statesRoot() != null) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode() else ""
+            romm.savesMark() + if (statesOn && (statesRoot() != null || SaveSources.all.any { it.states != null && statesFolderOf(it.emulator) != null })) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode() else ""
         }.getOrNull() ?: return false
         val before = serverMark
         serverMark = mark
@@ -1197,7 +1197,83 @@ class Engine private constructor(private val context: Context) {
      * states on this device are only listed: nothing moves.
      */
     private fun syncStates() {
-        val root = statesRoot() ?: run { stateList.value = emptyList(); stateFile.delete(); return }
+        val moved = mutableListOf<io.github.anakin06labs.pixelrelay.core.StateStatus>()
+        syncRetroArchStates(moved)
+        // Every other emulator whose states are synced (R61). Its trouble is its own: RetroArch's states have been seen to.
+        val others = SaveSources.all.filter { it.states != null }.flatMap { source ->
+            runCatching { syncStatesOf(source, moved) }.onFailure { if (!away && it !is java.io.IOException) activity.add("${source.name} save states could not be synced: ${it.message ?: it.javaClass.simpleName}") }.getOrDefault(emptyList())
+        }
+        val all = raStates + others
+        stateList.value = all
+        if (all.isEmpty()) stateFile.delete() else runCatching { io.github.anakin06labs.pixelrelay.core.StateCache.write(stateFile, all) }
+        val sent = moved.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }
+        val got = moved.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED }
+        val failed = moved.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED }
+        if (sent > 0) store.serverUrl?.let(Nudge::send)
+        if (sent + got + failed > 0) activity.add(listOfNotNull(
+            "Save states:",
+            "$sent uploaded".takeIf { sent > 0 }, "$got downloaded".takeIf { got > 0 }, "$failed failed".takeIf { failed > 0 },
+        ).joinToString(" ").replace(": ", ": ").replace(" uploaded ", " uploaded, ").replace(" downloaded ", " downloaded, ") + ".")
+    }
+
+    /** RetroArch's states as last seen: kept between looks, so a pause does not make the marks forget what is on the server. */
+    @Volatile private var raStates: List<io.github.anakin06labs.pixelrelay.core.StateStatus> =
+        stateList.value.filter { it.path == null || io.github.anakin06labs.pixelrelay.core.StateScanner.parse(it.path!!.substringAfterLast('/')) != null }
+
+    private fun stateServer(): io.github.anakin06labs.pixelrelay.core.StateServer {
+        val romm = client()
+        return object : io.github.anakin06labs.pixelrelay.core.StateServer {
+            override fun states() = romm.states()
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = romm.uploadState(rom.id, fileName, data, core, store.deviceId)
+            override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState) = romm.downloadState(state.id)
+        }
+    }
+
+    /** The states folder the user gave for an emulator other than RetroArch. Null until they have, and once it is taken away again. */
+    fun statesFolderOf(emulatorId: String): String? = if (emulatorId == RETROARCH) store.text("src:states") else store.text("src:states:$emulatorId")?.ifEmpty { null }
+
+    /** Points the app at an emulator's save states folder, exactly as given; null takes it away again. Nothing in the folder or on the server is touched. */
+    fun giveStatesOf(emulatorId: String, folder: String?) {
+        if (emulatorId == RETROARCH) { if (folder != null) giveStates(folder); return }
+        val changed = folder != statesFolderOf(emulatorId)
+        store.setText("src:states:$emulatorId", folder.orEmpty())
+        // What was recorded of the states in the old folder goes too, in turn with the passes: a state that is
+        // not in the new folder would otherwise be taken for deleted here and never brought down.
+        if (changed) stateWorker.execute { for (source in SaveSources.under(emulatorId)) { File(context.filesDir, "mirror/states-${source.id}").deleteRecursively(); File(context.filesDir, "states-${source.id}.json").delete() } }
+        syncStatesSoon()
+    }
+
+    /** One pass over one emulator's save states, in the folder the user gave for them. Empty when none was given. */
+    private fun syncStatesOf(source: SaveSource, moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>): List<io.github.anakin06labs.pixelrelay.core.StateStatus> {
+        val kind = source.states ?: return emptyList()
+        val folder = statesFolderOf(source.emulator)?.takeIf { chosen(source.emulator) } ?: return emptyList()
+        if (!hasAllFilesAccess()) return emptyList()
+        val copy = File(context.filesDir, "mirror/states-${source.id}")
+        val root = if (locked(folder)) copy else File(folder).takeIf(File::isDirectory) ?: return emptyList()
+        fun mine(path: String) = kind.parse(path.substringAfterLast('/')) != null
+        fun listed() = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(root, kind.parse).map {
+            io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, source.platforms?.firstOrNull(), it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.file.length(), it.file.lastModified(), false)
+        }
+        if (!(store.paired && store.firstSyncDone && statesOn && !store.pausedAll && !store.paused(source.emulator))) return listed()
+        val games = keysOf(source)
+        val names = namesHere()
+        val here = gamesHere()
+        val runner = io.github.anakin06labs.pixelrelay.core.StateSyncRunner(
+            io.github.anakin06labs.pixelrelay.core.StateLedger(File(context.filesDir, "states-${source.id}.json")), roms().first, stateServer(), File(context.filesDir, "states-kept/${source.id}"),
+            mayWrite = { !mayHold(source.packages) },
+            wanted = { rom -> here == null || rom.id in here },
+            quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000,
+            log = { line -> if (STATE_TROUBLE.containsMatchIn(line)) activity.add(line) },
+            parse = kind.parse,
+            // A state belongs to the game its code is the code of: the same as that emulator's saves.
+            romFor = { state -> kind.parse(state.file.name)?.first?.let { games[it]?.rom } },
+            nameHere = { rom, slot, sent -> kind.named(names[rom.id], slot, sent) },
+        )
+        return inFolder(folder, copy, ::mine, write = true) { runner.run(root) }.also { moved += it }
+    }
+
+    private fun syncRetroArchStates(moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>) {
+        val root = statesRoot() ?: run { raStates = emptyList(); return }
         if (!hasAllFilesAccess() || statesHeld) return
         fun listed() = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(root).map {
             io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, null, it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.file.length(), it.file.lastModified(), false)
@@ -1205,7 +1281,7 @@ class Engine private constructor(private val context: Context) {
         val moving = store.paired && store.firstSyncDone && statesOn && !store.pausedAll && !store.paused(RETROARCH)
         if (!moving) {
             // Kept as last known when they were synced before: a pause does not make the marks forget what is on RomM.
-            if (stateList.value.isEmpty()) stateList.value = listed()
+            if (raStates.isEmpty()) raStates = listed()
             return
         }
         try {
@@ -1224,18 +1300,10 @@ class Engine private constructor(private val context: Context) {
                 // Each state that moved is counted below; only what went wrong is said in full, so it can be found.
                 log = { line -> if (STATE_TROUBLE.containsMatchIn(line)) activity.add(line) },
             ).let { runner -> inFolder(store.text("src:states"), statesCopy, { path -> io.github.anakin06labs.pixelrelay.core.StateScanner.parse(path.substringAfterLast('/')) != null }, write = true) { runner.run(root) } }
-            stateList.value = result
-            runCatching { io.github.anakin06labs.pixelrelay.core.StateCache.write(stateFile, result) }
-            val sent = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }
-            val got = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED }
-            val failed = result.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED }
-            if (sent > 0) store.serverUrl?.let(Nudge::send)
-            if (sent + got + failed > 0) activity.add(listOfNotNull(
-                "Save states:",
-                "$sent uploaded".takeIf { sent > 0 }, "$got downloaded".takeIf { got > 0 }, "$failed failed".takeIf { failed > 0 },
-            ).joinToString(" ").replace(": ", ": ").replace(" uploaded ", " uploaded, ").replace(" downloaded ", " downloaded, ") + ".")
+            raStates = result
+            moved += result
         } catch (error: Exception) {
-            if (stateList.value.isEmpty()) stateList.value = listed()
+            if (raStates.isEmpty()) raStates = listed()
             // A server out of reach is said once, by the look that finds it (R44), and never by the states as well:
             // they may be the first to find out, before any look has said so.
             if (!away && error !is java.io.IOException) activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")

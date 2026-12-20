@@ -48,6 +48,49 @@ class StateSyncTest {
         assertEquals("Game.state", StateScanner.fileName("Game", "0"))
     }
 
+    // ---- R61 ----
+
+    @Test
+    fun `each emulator's state names give the game and the slot`() {
+        assertEquals("UCUS98737" to "0", StateRules.ppsspp("UCUS98737_2.00_0.ppst"))
+        assertNull(StateRules.ppsspp("UCUS98737_2.00_0.jpg"))
+        assertEquals("000ec300" to "0", StateRules.azahar("00040000000EC300.00.cst"))
+        assertEquals("00033500" to "1", StateRules.azahar("0004000000033500.01.cst"))
+        assertNull(StateRules.azahar("00033500.01.cst"))
+        assertEquals("Origin Heart Gold (4.0.3-EN-1.0.0-RC8)" to "1", StateRules.melonDs("Origin Heart Gold (4.0.3-EN-1.0.0-RC8).ml1"))
+        assertNull(StateRules.melonDs("Game.sav"))
+        // None of them takes another's file, or RetroArch's, for its own.
+        for (name in listOf("Game.state", "Game.state1", "Game.srm")) assertNull(StateRules.ppsspp(name) ?: StateRules.azahar(name) ?: StateRules.melonDs(name))
+        assertNull(StateScanner.parse("UCUS98737_2.00_0.ppst") ?: StateScanner.parse("Game.ml1"))
+    }
+
+    @Test
+    fun `a state of another emulator goes to a second device under the name the emulator there reads`() {
+        val server = Server()
+        val psp = RemoteRom(7, "psp", "Daxter (USA)"); val ds = RemoteRom(8, "nds", "Heart Gold")
+        fun device(dsName: String?): Pair<File, () -> List<StateStatus>> {
+            val root = Files.createTempDirectory("states").toFile()
+            val ledgers = Files.createTempDirectory("ledger").toFile()
+            fun run(kind: String, parse: (String) -> Pair<String, String>?, rom: RemoteRom, key: String?, name: (String, String) -> String?) = StateSyncRunner(
+                StateLedger(File(ledgers, "$kind.json")), listOf(psp, ds), server, File(ledgers, "keep-$kind"), clock = { now }, parse = parse,
+                romFor = { state -> rom.takeIf { parse(state.file.name)?.first == key } }, nameHere = { _, slot, sent -> name(slot, sent) },
+            ).run(root)
+            return root to { run("ppsspp", StateRules::ppsspp, psp, "UCUS98737") { _, sent -> sent } + run("melonds", StateRules::melonDs, ds, dsName) { slot, _ -> dsName?.let { "$it.ml$slot" } } }
+        }
+        val (a, syncA) = device("Heart Gold (USA)"); val (b, syncB) = device("heart gold")
+        File(a, "UCUS98737_2.00_0.ppst").apply { writeBytes(ByteArray(300) { 1 }); setLastModified(now - 300_000) }
+        File(a, "Heart Gold (USA).ml1").apply { writeBytes(ByteArray(200) { 2 }); setLastModified(now - 300_000) }
+        // A RetroArch state in the same folder is not theirs.
+        File(a, "Daxter (USA).state").apply { writeBytes(ByteArray(100) { 3 }); setLastModified(now - 300_000) }
+        assertEquals(listOf(StateOutcome.SENT, StateOutcome.SENT), syncA().map { it.outcome })
+        assertEquals(setOf("UCUS98737_2.00_0.ppst", "Heart Gold (USA).ml1"), server.held.keys)
+        assertEquals(listOf(StateOutcome.RECEIVED, StateOutcome.RECEIVED), syncB().map { it.outcome })
+        // PPSSPP's keeps the name it was given; melonDS's takes the name of the game file on that device.
+        assertContentEquals(ByteArray(300) { 1 }, File(b, "UCUS98737_2.00_0.ppst").readBytes())
+        assertContentEquals(ByteArray(200) { 2 }, File(b, "heart gold.ml1").readBytes())
+        assertEquals(listOf(StateOutcome.IN_SYNC, StateOutcome.IN_SYNC), syncB().map { it.outcome })
+    }
+
     @Test
     fun `a state arrives in the folder it was sent from on a device with no states yet`() {
         val server = Server()

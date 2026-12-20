@@ -513,6 +513,22 @@ Decided: 2026-12-13, added to 2026-12-16
 - pc: a state that has not been touched is not read again
 - pc: what the last look at the states found is the same when read back
 
+### R61 Save states of other emulators
+An emulator that makes save states has a second folder row, for its states.
+It is optional. Left out, the emulator's saves sync as before; added later,
+changed or taken away again, nothing else is disturbed. Its states follow R60.
+A state is tied to its game by the same code that emulator's saves go by, and
+is put on another device under the name the emulator there reads. An
+emulator's states are synced only after a real state of its own has been
+through (R13): today Azahar (`.cst`). PPSSPP's (`.ppst`) and melonDS's
+(`.ml0` to `.ml9`) are read and checked, and wait for that.
+Decided: 2026-12-19
+- pc: each emulator's state names give the game and the slot
+- pc: a state of another emulator goes to a second device under the name the emulator there reads
+- app: an emulator's states sync once its states folder is given, and its saves never wait for it
+- app: a states folder taken away again leaves the states on both sides as they are
+- device: s_states_azahar
+
 ## 8. Screens
 
 ### R70 One row, one button, one word

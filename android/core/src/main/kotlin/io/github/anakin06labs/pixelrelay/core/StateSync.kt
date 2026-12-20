@@ -31,7 +31,7 @@ object StateScanner {
     /** The file name a slot of a game has. */
     fun fileName(gameStem: String, slot: String): String = gameStem + when (slot) { "0" -> ".state"; "auto" -> ".state.auto"; else -> ".state$slot" }
 
-    fun scan(root: File): List<LocalState> {
+    fun scan(root: File, parse: (String) -> Pair<String, String>? = ::parse): List<LocalState> {
         val found = mutableListOf<LocalState>()
         fun walk(folder: File, folders: List<String>) {
             for (entry in folder.listFiles().orEmpty().sortedBy { it.name }) {
@@ -43,6 +43,25 @@ object StateScanner {
         if (root.isDirectory) walk(root, emptyList())
         return found
     }
+}
+
+/**
+ * How emulators other than RetroArch name their save states (R61): the game a file belongs to, by the same
+ * code that emulator's saves go by, and the slot. Each was read off real files an emulator made.
+ */
+object StateRules {
+    private val PPSSPP = Regex("^([A-Za-z]{4}\\d{5})_\\d+\\.\\d+_(\\d+)\\.ppst$")
+    private val AZAHAR = Regex("^[0-9A-Fa-f]{8}([0-9A-Fa-f]{8})\\.(\\d{2})\\.cst$")
+    private val MELONDS = Regex("^(.+)\\.ml(\\d)$", RegexOption.IGNORE_CASE)
+
+    /** PPSSPP: `ULUS10025_1.00_0.ppst`, the disc's code, the game's version and the slot. */
+    fun ppsspp(fileName: String): Pair<String, String>? = PPSSPP.matchEntire(fileName)?.let { it.groupValues[1].uppercase() to it.groupValues[2] }
+
+    /** Azahar: `00040000000EC300.01.cst`, the title's sixteen-digit number and the slot. Its saves go by the last eight digits. */
+    fun azahar(fileName: String): Pair<String, String>? = AZAHAR.matchEntire(fileName)?.let { it.groupValues[1].lowercase() to it.groupValues[2].trimStart('0').ifEmpty { "0" } }
+
+    /** melonDS: `Game.ml1`, the game file's own name and the slot. */
+    fun melonDs(fileName: String): Pair<String, String>? = MELONDS.matchEntire(fileName)?.let { it.groupValues[1] to it.groupValues[2] }
 }
 
 /** A save state as the server holds it. The server keeps one per game and file name, and no earlier copies. */
@@ -131,6 +150,15 @@ class StateSyncRunner(
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
     private val read: (File) -> ByteArray = { it.readBytes() },
+    /** The game and the slot a file name stands for, by this emulator's way of naming states. RetroArch's, unless said. */
+    private val parse: (String) -> Pair<String, String>? = StateScanner::parse,
+    /** The game a state found here belongs to. Null for RetroArch, whose states are named after their games. */
+    private val romFor: ((LocalState) -> RemoteRom?)? = null,
+    /**
+     * The file name a slot of a game has on this device, given the name it was sent under. Null when it
+     * cannot be told here; the state then stays on the server.
+     */
+    private val nameHere: (RemoteRom, String, String) -> String? = { rom, slot, _ -> StateScanner.fileName(rom.nameNoExtension, slot) },
 ) {
     private val matcher = Matcher(roms, corePlatforms)
     private val romsById = roms.associateBy { it.id }
@@ -138,7 +166,7 @@ class StateSyncRunner(
     private fun key(romId: Long, slot: String) = "rom:$romId|$slot"
 
     fun run(root: File): List<StateStatus> {
-        val local = StateScanner.scan(root)
+        val local = StateScanner.scan(root, parse)
         val remote = server.states()
         val statuses = mutableListOf<StateStatus>()
         val seen = mutableSetOf<String>()
@@ -147,14 +175,14 @@ class StateSyncRunner(
 
         for (state in local) {
             val asSave = LocalSave(state.folder, state.gameStem, state.relativePath, state.file)
-            val rom = (matcher.match(asSave) as? MatchResult.Matched)?.rom
+            val rom = if (romFor != null) romFor.invoke(state) else (matcher.match(asSave) as? MatchResult.Matched)?.rom
             fun status(outcome: StateOutcome, detail: String, onServer: Boolean) =
                 StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.file.length(), state.file.lastModified(), onServer)
             if (rom == null) { statuses += status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
             folderOf.getOrPut(rom.id) { state.folder }
             val key = key(rom.id, state.slot)
             seen += key
-            val theirs = remote.filter { it.romId == rom.id && StateScanner.parse(it.fileName)?.second == state.slot }.maxByOrNull { it.updatedAtMillis }
+            val theirs = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.maxByOrNull { it.updatedAtMillis }
             statuses += try {
                 one(rom, state, key, theirs, ::status)
             } catch (error: Exception) {
@@ -164,9 +192,9 @@ class StateSyncRunner(
         }
 
         // States the server has for slots that are not on this device.
-        for (theirs in remote.groupBy { it.romId to StateScanner.parse(it.fileName)?.second }.mapNotNull { (id, list) -> if (id.second == null) null else list.maxBy { it.updatedAtMillis } }) {
+        for (theirs in remote.groupBy { it.romId to parse(it.fileName)?.second }.mapNotNull { (id, list) -> if (id.second == null) null else list.maxBy { it.updatedAtMillis } }) {
             val rom = romsById[theirs.romId] ?: continue
-            val slot = StateScanner.parse(theirs.fileName)!!.second
+            val slot = parse(theirs.fileName)!!.second
             val key = key(rom.id, slot)
             if (key in seen) continue
             fun status(outcome: StateOutcome, detail: String, path: String? = null) =
@@ -181,7 +209,7 @@ class StateSyncRunner(
             if (theirs.folder != null && !safeFolderName(theirs.folder)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the folder it came from has a name that cannot be used here."); continue }
             val sent = theirs.folder
             val folder: String? = sent?.let { name -> root.listFiles().orEmpty().firstOrNull { it.isDirectory && it.name.equals(name, ignoreCase = true) }?.name ?: name }
-            val name = StateScanner.fileName(rom.nameNoExtension, slot)
+            val name = nameHere(rom, slot, theirs.fileName) ?: continue
             if (!safeFileName(name)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the game's name on the server cannot be used as a file name here."); continue }
             val target = if (folder == null) File(root, name) else File(File(root, folder), name)
             val relative = target.relativeTo(root).invariantSeparatorsPath

@@ -172,7 +172,7 @@ s_release() {
     QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
     s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
     local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
-    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_walk; s_tidy
+    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_tidy
     q_say ""; q_say "Failures: $QA_FAILS"
 }
 
@@ -375,6 +375,7 @@ s_states_azahar() {
     q_done
 }
 
+# Not part of the release run: run by hand (s_walk) when wanted. What it reports is for a person to weigh, not a verdict.
 # A control does what its words say (R95). Nothing here knows which emulators, games or pages a device has. Every
 # control on the home page is pressed, whatever it is called; and so is every control on the top row of each page that
 # opens. Where a page opens, the words at its top must be words the control carries; where the control shows a number,

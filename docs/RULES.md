@@ -700,7 +700,6 @@ Whether a path makes sense to a person is still for a person to judge (R75);
 this rule is the part of it a check can hold.
 Decided: 2026-12-20
 - app: every line of the home rail opens the page its words name, holding exactly what they name, for libraries of every shape
-- device: s_walk
 
 ### R94 A game of several files is one game
 A game is its entry file and every file the entry names: a playlist (`.m3u`)

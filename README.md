@@ -309,6 +309,45 @@ it with RomM. A game only on the device can be uploaded; a game only on RomM
 can be downloaded into the folder the device already uses for that system.
 Games move when you ask.
 
+### When you open an emulator
+
+Each time an emulator comes to the front, PixelRelay checks your server and
+Disko answers at the edge of the screen, over the emulator. You do not have to
+open PixelRelay to know whether your latest save is in place.
+
+| What you see | What it means | What you do |
+| --- | --- | --- |
+| Disko with a check mark | Your saves are up to date | Nothing. He leaves after two seconds. |
+| Disko, a game's name and **Load it** | Your server has a newer save for that game | Tap **Load it**, then **Restart** |
+| Disko, "5 games" and **Load them** | Newer saves for a few games | The same: **Load them**, then **Restart** |
+| Disko, "500 games" and **Open PixelRelay** | Newer saves for many games, as on a device being set up | Tap it. PixelRelay opens on that emulator and loads them there. |
+| Disko with a waiting mark | Your server cannot be reached | Nothing. Your saves may not be the latest. |
+
+**Load it, then Restart.** A newer save cannot go in while the emulator is
+open, because the emulator would write its own copy back over it. So Disko
+asks once more with **Restart**. PixelRelay then closes the emulator, puts the
+save in place and opens the emulator again, and Disko says "Saves loaded".
+Restart needs the Unlock (see [Protected saves](#protected-saves)); without it
+Disko tells you to close the emulator, and the save goes in as soon as you do.
+
+**Many games at once.** Disko never lists games over an emulator. He says how
+many; with more than five, his button opens PixelRelay instead, where the
+saves load with the app's own progress and anything that needs your decision
+is shown. Tapping Disko himself, when he has something to show, opens
+PixelRelay on that emulator's games.
+
+**Sending him away.** Swipe Disko towards the edge of the screen at any time.
+If you do nothing he leaves by himself, and you carry on with the save you
+have; nothing is lost. He answers once each time an emulator opens and never
+appears while you play. To switch him off, use Settings, "When an emulator
+opens".
+
+**What he needs.** "Usage", so PixelRelay can see an emulator open, and
+"Appear on top", so Disko can be shown over it. Without "Appear on top" the
+same answers come as Android's own short messages, without the buttons. With a
+controller alone you cannot press Disko; close the emulator yourself and the
+save goes in.
+
 <details>
 <summary><b>More</b></summary>
 

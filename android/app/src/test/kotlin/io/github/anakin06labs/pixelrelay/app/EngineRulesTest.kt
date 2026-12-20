@@ -52,7 +52,7 @@ class EngineRulesTest {
     }
 
     @After
-    fun tearDown() { Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
+    fun tearDown() { Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     // ---- R10 ----
 
@@ -165,6 +165,64 @@ class EngineRulesTest {
         assertTrue(engine.severalPlaces("melonds").isEmpty())
         until("the chosen folder's save is sent") { sentFourth() }
         assertTrue(File(place, "backup/old saves/Fourth.sav").isFile)
+    }
+
+    // ---- R45 ----
+
+    private val retroArchApp = "com.retroarch.aarch64"
+    private fun retroArchOpen(): InstalledEmulator {
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.compare(); until("the first sync") { server.uploads == 1 && !engine.snapshot.value.running }
+        return InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+    }
+
+    @Test
+    fun `an emulator that opens with its saves in place is told so`() {
+        val app = retroArchOpen()
+        Foreground.frontForTest = { retroArchApp }
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        // Asked again with nothing changed anywhere, the answer is the same, and it costs one question to the server.
+        val before = server.asked.size
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        assertEquals(1, server.asked.size - before)
+    }
+
+    @Test
+    fun `one that opens while a newer save is on the server is told which game, and the save lands once it is left`() {
+        val app = retroArchOpen()
+        val newer = ByteArray(400) { (it * 5 % 250 + 1).toByte() }
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", newer)
+        Foreground.frontForTest = { retroArchApp }
+        assertEquals(Engine.OpenAnswer.Newer(listOf("Game")), engine.atOpen(app))
+        // Nothing was put in under the open emulator.
+        assertFalse(File(saves, "mGBA/Game.srm").readBytes().contentEquals(newer))
+        Foreground.frontForTest = { "home" }
+        engine.sync()
+        assertTrue(File(saves, "mGBA/Game.srm").readBytes().contentEquals(newer))
+        Foreground.frontForTest = { retroArchApp }
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+    }
+
+    @Test
+    fun `with the server out of reach that is the answer, never that all is well`() {
+        val app = retroArchOpen()
+        Foreground.frontForTest = { retroArchApp }
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        server.down = true
+        assertEquals(Engine.OpenAnswer.Away, engine.atOpen(app))
+    }
+
+    @Test
+    fun `switched off or paused, nothing is said`() {
+        val app = retroArchOpen()
+        Foreground.frontForTest = { retroArchApp }
+        engine.store.setFlag("openOff", true)
+        assertNull(engine.atOpen(app))
+        engine.store.setFlag("openOff", false); engine.store.setPaused(Engine.RETROARCH, true)
+        assertNull(engine.atOpen(app))
+        engine.store.setPaused(Engine.RETROARCH, false)
+        assertNotNull(engine.atOpen(app))
     }
 
     // ---- R27 ----

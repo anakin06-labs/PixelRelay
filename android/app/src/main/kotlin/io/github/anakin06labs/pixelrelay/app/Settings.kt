@@ -123,6 +123,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
 
         var statesOn by remember { mutableStateOf(engine.statesOn) }
         SettingLine(PxIcon.Save, "Save states", "RetroArch", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
+        // Disko's answer when an emulator opens (R45): on unless switched off.
+        var atOpen by remember { mutableStateOf(!engine.store.flag("openOff")) }
+        SettingLine(PxIcon.Pad, "When an emulator opens", "Says whether your saves are up to date", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }
 
         // How far back a save can be restored. Fewer takes the oldest ones away, which is said when it is asked for.
         var versions by remember { mutableIntStateOf(engine.versionsKept) }

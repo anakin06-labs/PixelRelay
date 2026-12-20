@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- When an emulator opens, PixelRelay checks the server and Disko answers at
+  the edge of the screen: a check mark when your saves are up to date, the
+  game's name and "Load it" when the server has a newer save, a waiting mark
+  when the server cannot be reached. "Load it" asks once more with "Restart",
+  then closes the emulator, puts the save in place, opens the emulator again
+  and says "Saves loaded". A swipe sends Disko away, and Settings has a
+  switch for it. Before, nothing was said outside the app, and a newer save
+  waited silently until the emulator was closed.
 - The app finds an emulator's saves. A place you point at may be any level
   above them: the SD card, the emulator's top folder, or the exact folder. The
   app looks below it, by the emulator's own way of keeping saves, and says

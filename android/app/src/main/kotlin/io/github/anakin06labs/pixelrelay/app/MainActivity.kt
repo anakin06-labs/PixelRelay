@@ -32,6 +32,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** A page asked for from outside the app: one emulator's games, and nothing else. */
+        val wanted = androidx.compose.runtime.mutableStateOf<String?>(null)
+        private val EMULATOR_PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}")
+    }
+
+    private fun asked(intent: android.content.Intent?) { intent?.getStringExtra("open")?.takeIf { EMULATOR_PAGE.matches(it) }?.let { wanted.value = it } }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); asked(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app's own background runs under the status bar and the gesture bar, so no black bands.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -44,6 +54,8 @@ class MainActivity : ComponentActivity() {
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         val startPage = intent.getIntExtra("setupPage", -1).takeIf { debuggable && it >= 0 }
         val startScreen = intent.getStringExtra("screen").takeIf { debuggable }
+        // Disko, pressed at the edge of the screen, opens the app at one emulator's games (R45).
+        asked(intent)
         if (startPage != null) engine.store.setupDone = false
         // Debug builds only: `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
         val skipSetup = debuggable && intent.getBooleanExtra("skipSetup", false)
@@ -110,6 +122,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     }
     fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
     BackHandler(enabled = screen != "home") { up() }
+    // A page asked for from outside the app, while it was open or as it opens: gone to once.
+    val wanted = MainActivity.wanted.value
+    androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
 
     // No side rail: the home screen's own bar leads to Activity and Settings, and every other page has Back.
     FitToScreen { _ ->

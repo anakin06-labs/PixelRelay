@@ -655,6 +655,66 @@ class Engine private constructor(private val context: Context) {
         }
     }
 
+    // ---- the answer when an emulator opens (R45) ----
+
+    /** What there is to say of an emulator's saves at the moment it opens. */
+    sealed interface OpenAnswer {
+        /** The latest saves are in place. */
+        object UpToDate : OpenAnswer
+        /** The server holds a newer save for these games than the one here, and it cannot go in under the open emulator. */
+        data class Newer(val games: List<String>) : OpenAnswer
+        /** The server cannot be reached: whether the saves here are the latest is not known. */
+        object Away : OpenAnswer
+    }
+
+    /** The server's saves as they stood when an emulator's opening was last answered with a whole look. */
+    private var openMark: String?
+        get() = store.text("openMark")?.ifEmpty { null }
+        set(value) = store.setText("openMark", value.orEmpty())
+
+    /**
+     * An emulator has come to the front: the server is asked, and what there is to say of that emulator's saves
+     * is the answer. One the app has not met, that keeps its saves in its own app storage, is added at this
+     * moment (R19). Null when there is nothing to say: no server, sync paused, the answer switched off, or an
+     * emulator the app does not look after.
+     */
+    fun atOpen(found: InstalledEmulator): OpenAnswer? {
+        val id = found.emulator.id
+        if (!store.paired || !store.firstSyncDone || store.flag("openOff") || !Emulators.synced(id) || store.pausedAll || store.paused(id)) return null
+        if (!chosen(id) && id != RETROARCH && keepsInAppStorage(id) && ProtectedAccess.paired(context)) addByLooking(found)
+        if (!chosen(id)) return null
+        fun waiting() = state.value.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR && library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == id }.map { it.title }
+        val mark = runCatching { client().savesMark() }.getOrNull() ?: return OpenAnswer.Away
+        // Nothing has changed on the server since the last whole look, and nothing of this emulator's is waiting: said at once.
+        if (mark == openMark && waiting().isEmpty() && !looking(id)) return OpenAnswer.UpToDate
+        sync("opened")
+        if (away || state.value.problem?.startsWith("Offline") == true) return OpenAnswer.Away
+        openMark = mark
+        return waiting().let { if (it.isEmpty()) OpenAnswer.UpToDate else OpenAnswer.Newer(it) }
+    }
+
+    /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
+    fun canRestart(): Boolean = ProtectedAccess.paired(context)
+
+    /**
+     * Closes an emulator, lets a look put its newer saves in place, and opens it again: what "Restart" does when
+     * a newer save was found as the emulator opened (R45). The same for every emulator: an app is closed and
+     * opened by its name. True when nothing of that emulator's is left waiting.
+     */
+    fun restartToLoad(found: InstalledEmulator): Boolean {
+        val id = found.emulator.id
+        val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
+        if (!closed) return false
+        // Android says a moment later that the emulator has left the screen.
+        val until = System.currentTimeMillis() + 8_000
+        while (mayHold(setOf(found.packageName)) && System.currentTimeMillis() < until) Thread.sleep(300)
+        closedAt = System.currentTimeMillis()
+        sync("restart")
+        val left = state.value.statuses.any { it.state == GameState.WAITING_FOR_EMULATOR && library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == id }
+        runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
+        return !left
+    }
+
     // ---- finding an emulator's saves below the place it was pointed at (R19) ----
 
     /**
@@ -1716,7 +1776,10 @@ object Foreground {
      * Whether one of these apps is the app on screen: the last one brought to the front, however long ago
      * that was, so a game left open through a long sleep still counts. False when nothing is known.
      */
-    fun onScreen(context: Context, packages: Set<String>): Boolean = allowed(context) && front(context) in packages
+    /** For tests: the app in front, in place of asking Android. */
+    @Volatile var frontForTest: (() -> String?)? = null
+
+    fun onScreen(context: Context, packages: Set<String>): Boolean = frontForTest?.let { it() in packages } ?: (allowed(context) && front(context) in packages)
 
     private var knownFront: String? = null
     private var knownAt = 0L

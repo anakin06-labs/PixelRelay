@@ -504,6 +504,28 @@ Decided: 2026-12-15
 
 ## 6. Memory cards (PS2)
 
+### R45 The app answers when an emulator opens
+The moment an emulator comes to the front, the app asks the server and Disko
+answers at the screen's edge, over the emulator, once: the saves are up to
+date; a newer save is on the server, naming the game; or the server cannot be
+reached. Silence never stands for "up to date". A newer save found then is not
+put in under the open emulator. Disko offers "Load it" and, pressed, asks once
+more with "Restart"; then the app closes the emulator, puts the save in place,
+opens the emulator again, and Disko says the saves are loaded. Where the app
+cannot close an emulator by itself, he says to close it. He never lists
+games: he says how many, and with more than five his button opens the app at
+that emulator instead, as pressing Disko himself does. The answer comes once
+for each opening and never during play; it leaves by itself, a swipe sends it
+away, and it can be switched off in Settings. It works the same for every
+emulator: it goes only by which app is in front. An emulator the app has not
+met, that keeps its saves in app storage, is added at that moment (R19).
+Decided: 2026-12-20
+- app: an emulator that opens with its saves in place is told so
+- app: one that opens while a newer save is on the server is told which game, and the save lands once it is left
+- app: with the server out of reach that is the answer, never that all is well
+- app: switched off or paused, nothing is said
+- person: Disko at the edge when an emulator opens, and the restart
+
 ### R50 The cards are the card files in the folder given
 Decided: 2026-12-14
 - pc: a game on the second card is synced from the second card
@@ -603,8 +625,8 @@ Decided: 2026-12-15
 - device: s_popup
 
 ### R77 One event, one pop-up, with or without "On top"
-Nothing is said twice on the screen. Disko is seen outside the app only when
-a save needs a decision: for a few seconds, and again when a game is closed
+Nothing is said twice on the screen. Disko is seen outside the app when an
+emulator opens (R45), and otherwise only when a save needs a decision: for a few seconds, and again when a game is closed
 or the device is woken, until it is settled. Where the app may not appear
 over others, every one of these is Android's own message at the same
 moment. The notification is a silent line, never a pop-up, and opens the app.

@@ -192,7 +192,7 @@ object Feedback {
     }
 
     /** A mark in square dots. An arrow travels the way it points, round and round; the others stand still. */
-    private class MarkView(context: Context, private val mark: Mark, colour: Int) : android.view.View(context) {
+    internal class MarkView(context: Context, private val mark: Mark, colour: Int) : android.view.View(context) {
         private val cell = 2 * context.resources.displayMetrics.density
         private val paint = android.graphics.Paint().apply { color = colour }
         private var tick = 0

@@ -44,6 +44,10 @@ class SyncService : Service() {
     private val scope = CoroutineScope(Dispatchers.Default + Job())
     private val worker = HandlerThread("pixelrelay-sync").apply { start() }
     private val handler by lazy { Handler(worker.looper) }
+    // Which app is in front is watched on a thread of its own: a look that is under way must not hold up the answer
+    // an emulator is owed the moment it opens (R45).
+    private val watcher = HandlerThread("pixelrelay-watch").apply { start() }
+    private val watching by lazy { Handler(watcher.looper) }
     private val engine by lazy { Engine.get(this) }
     private var observer: FileObserver? = null
     private var observedRoot: String? = null
@@ -125,10 +129,11 @@ class SyncService : Service() {
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
         // for every emulator, instead of a minute after the file was last written. Without it, the minute stands.
-        handler.postDelayed(object : Runnable {
+        watching.postDelayed(object : Runnable {
             private var looked = System.currentTimeMillis()
             private var inGame = false
             private var wasFree = false
+            private var opened: String? = null
             override fun run() {
                 val now = System.currentTimeMillis()
                 val front = runCatching { Foreground.frontSince(this@SyncService, looked - 1_000) }.getOrNull()
@@ -141,6 +146,11 @@ class SyncService : Service() {
                         handler.postDelayed({ Feedback.remind(this@SyncService, overGame = inGame) }, CLOSED_MILLIS + 6_000)
                     }
                     inGame = game
+                    // An emulator has come to the front: the server is asked and Disko answers, once for each opening (R45).
+                    if (game && front != opened) {
+                        opened = front
+                        scope.launch(Dispatchers.IO) { runCatching { Emulators.installed(this@SyncService).firstOrNull { it.packageName == front }?.let { OpenDisko.opened(this@SyncService, engine, it) } }.onFailure { Diag.error("answer at open", it) } }
+                    } else if (!game) { if (opened != null) OpenDisko.left(this@SyncService); opened = null }
                 }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
@@ -149,9 +159,9 @@ class SyncService : Service() {
                 if (free != wasFree) Diag.detail("waiting saves: " + if (free) "their emulator was left" else "their emulator is on screen")
                 if (free && !wasFree) request(500)
                 wasFree = free
-                handler.postDelayed(this, 4_000)
+                watching.postDelayed(this, 1_000)
             }
-        }, 4_000)
+        }, 1_000)
         watchFolder()
         request(0)
     }

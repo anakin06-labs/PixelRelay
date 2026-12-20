@@ -314,6 +314,14 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
             Text("Kept on this device, without your server or sign-in", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             if (crash == null) AboutLine(PxIcon.Check, "Last crash", "None")
             else AboutLine(PxIcon.Alert, "Last crash", ago(crash.first), "View") { open("crash") }
+            // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (R45), one answer for
+            // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
+            if (debug && Feedback.canShowPill(context)) {
+                var shown by remember { mutableStateOf("Not shown yet") }
+                AboutLine(PxIcon.Pad, "Disko at the edge", shown, "Show") {
+                    shown = OpenDisko.rehearse(context)
+                }
+            }
             // Gathering the file asks the server a question and looks into folders, so it is done off the screen's own thread.
             var saved by remember { mutableStateOf<String?>(null) }
             AboutLine(PxIcon.Download, "Save logs", saved ?: "To the Download folder", "Save", primary = true) {

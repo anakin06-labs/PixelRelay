@@ -97,6 +97,35 @@ object OpenDisko {
         }
     }
 
+    /** What a rehearsal shows, in turn: every answer he can give. */
+    val REHEARSALS = listOf("Up to date", "One newer save", "A few newer saves", "Many newer saves", "Server out of reach")
+    private var rehearsed = -1
+
+    /**
+     * Test builds only: shows the next of his answers over whatever is on the screen, as he would look when an
+     * emulator opens, so it can be looked at without arranging a newer save. The buttons go through their steps and
+     * change nothing: no emulator is closed, and no save is moved. Returns what was shown.
+     */
+    fun rehearse(context: Context): String {
+        val app = context.applicationContext
+        rehearsed = (rehearsed + 1) % REHEARSALS.size
+        val kind = REHEARSALS[rehearsed]
+        fun load(emulator: String) = show(app, null, "Restart $emulator?", "Restart" to {
+            show(app, Mark.DOWN, LOADING, null, 4_000)
+            main.postDelayed({ show(app, Mark.DONE, "Saves loaded", null, 2_500) }, 2_500)
+        }, ASKING_MILLIS)
+        main.post {
+            when (rehearsed) {
+                0 -> show(app, Mark.DONE, null, null, UP_TO_DATE_MILLIS)
+                1 -> show(app, null, newer(listOf("Burnout Revenge")), "Load it" to { load("ARMSX2") }, ASKING_MILLIS)
+                2 -> show(app, null, newer(List(4) { "Game" }), "Load them" to { load("RetroArch") }, ASKING_MILLIS)
+                3 -> show(app, null, newer(List(500) { "Game" }), "Open PixelRelay" to { remove(app) }, ASKING_MILLIS)
+                else -> show(app, Mark.PAUSED, null, null, AWAY_MILLIS)
+            }
+        }
+        return kind
+    }
+
     /** Opens the app at one emulator's games. */
     private fun openApp(app: Context, emulatorId: String) {
         runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("open", "emu|$emulatorId")) }

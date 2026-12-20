@@ -38,7 +38,11 @@ class MainActivity : ComponentActivity() {
         private val EMULATOR_PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}")
     }
 
-    private fun asked(intent: android.content.Intent?) { intent?.getStringExtra("open")?.takeIf { EMULATOR_PAGE.matches(it) }?.let { wanted.value = it } }
+    private fun asked(intent: android.content.Intent?) {
+        intent?.getStringExtra("open")?.takeIf { EMULATOR_PAGE.matches(it) }?.let { wanted.value = it }
+        // Debug builds only: `--ez disko true` shows the next of Disko's answers at the edge of the screen, for looking at them.
+        if (intent?.getBooleanExtra("disko", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) OpenDisko.rehearse(this)
+    }
 
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); asked(intent) }
 

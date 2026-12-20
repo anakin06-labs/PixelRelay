@@ -23,8 +23,9 @@ All notable changes to this project are documented here. The format follows
   RomM already held it as one game.
 - When an emulator opens, PixelRelay checks the server and Disko answers at
   the edge of the screen: a check mark when your saves are up to date, the
-  game's name and "Load it" when the server has a newer save, a waiting mark
-  when the server cannot be reached. "Load it" asks once more with "Restart",
+  game's name (or how many games) and "Load" when the server has newer saves,
+  a waiting mark when the server cannot be reached. "Load" asks once more
+  with "Restart",
   then closes the emulator, puts the save in place, opens the emulator again
   and says "Saves loaded". A swipe sends Disko away, and Settings has a
   switch for it. Before, nothing was said outside the app, and a newer save

@@ -509,12 +509,13 @@ The moment an emulator comes to the front, the app asks the server and Disko
 answers at the screen's edge, over the emulator, once: the saves are up to
 date; a newer save is on the server, naming the game; or the server cannot be
 reached. Silence never stands for "up to date". A newer save found then is not
-put in under the open emulator. Disko offers "Load it" and, pressed, asks once
+put in under the open emulator. Disko offers "Load" and, pressed, asks once
 more with "Restart"; then the app closes the emulator, puts the save in place,
 opens the emulator again, and Disko says the saves are loaded. Where the app
 cannot close an emulator by itself, he says to close it. He never lists
-games: he says how many, and with more than five his button opens the app at
-that emulator instead, as pressing Disko himself does. The answer comes once
+games: he names the one, or says how many, and the one button deals with them
+all, whatever their number. Pressing Disko himself opens the app at that
+emulator. The answer comes once
 for each opening and never during play; it leaves by itself, a swipe sends it
 away, and it can be switched off in Settings. It works the same for every
 emulator: it goes only by which app is in front. An emulator the app has not

@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 /**
  * Disko's answer when an emulator opens (R45): at the screen's edge, over the emulator, once. Up to date is
  * Disko and a check mark with no words, gone in two seconds. A newer save on the server is Disko naming the
- * game with one button, "Load it"; pressed, he asks once more with "Restart", and then the app closes the
+ * game, or saying how many, with one button, "Load"; pressed, he asks once more with "Restart", and then the app closes the
  * emulator, puts the save in place and opens the emulator again, and he says the saves are loaded. Out of
  * reach is Disko and the waiting mark. He never takes the controller, leaves by himself, and a swipe towards
  * the edge sends him away at any time. He is never shown again while that emulator stays open.
@@ -38,8 +38,6 @@ object OpenDisko {
     private const val UP_TO_DATE_MILLIS = 2_000L
     private const val AWAY_MILLIS = 3_000L
     private const val ASKING_MILLIS = 12_000L
-    /** More newer saves than this are loaded from the app's own pages, not from the edge of the screen. */
-    const val MANY = 5
 
     /** An emulator has come to the front. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator) {
@@ -68,13 +66,10 @@ object OpenDisko {
             Engine.OpenAnswer.UpToDate -> show(app, Mark.DONE, null, null, UP_TO_DATE_MILLIS)
             Engine.OpenAnswer.Away -> show(app, Mark.PAUSED, null, null, AWAY_MILLIS)
             is Engine.OpenAnswer.Newer ->
-                // However many games it is, he never lists them: he says how many, and one press deals with them all.
-                // Pressing Disko himself opens the app at that emulator, where a list belongs.
-                // Many at once (a device being set up, for one) take minutes, and may hold some that need a decision: that
-                // belongs on the app's own pages, not in a bubble over an emulator. So the one button opens the app there.
-                if (answer.games.size > MANY) show(app, null, newer(answer.games), "Open PixelRelay" to { remove(app); openApp(app, found.emulator.id) }, ASKING_MILLIS, found.emulator.id)
-                else if (engine.canRestart()) show(app, null, newer(answer.games), (if (answer.games.size == 1) "Load it" else "Load them") to { confirm(app, engine, found) }, ASKING_MILLIS, found.emulator.id)
-                else show(app, Mark.NOTE, newer(answer.games) + "\nClose ${found.label} to load " + (if (answer.games.size == 1) "it" else "them"), null, ASKING_MILLIS, found.emulator.id)
+                // However many games it is, he never lists them, and there is one thing to press: he says the game, or how
+                // many, and "Load" deals with them all. Pressing Disko himself opens the app at that emulator, where a list belongs.
+                if (engine.canRestart()) show(app, null, newer(answer.games), "Load" to { confirm(app, engine, found) }, ASKING_MILLIS, found.emulator.id)
+                else show(app, Mark.NOTE, newer(answer.games) + "\nClose ${found.label} to load", null, ASKING_MILLIS, found.emulator.id)
         }
     }
 
@@ -98,7 +93,7 @@ object OpenDisko {
     }
 
     /** What a rehearsal shows, in turn: every answer he can give. */
-    val REHEARSALS = listOf("Up to date", "One newer save", "A few newer saves", "Many newer saves", "Server out of reach")
+    val REHEARSALS = listOf("Up to date", "One newer save", "Many newer saves", "Server out of reach")
     private var rehearsed = -1
 
     /**
@@ -117,9 +112,8 @@ object OpenDisko {
         main.post {
             when (rehearsed) {
                 0 -> show(app, Mark.DONE, null, null, UP_TO_DATE_MILLIS)
-                1 -> show(app, null, newer(listOf("Burnout Revenge")), "Load it" to { load("ARMSX2") }, ASKING_MILLIS)
-                2 -> show(app, null, newer(List(4) { "Game" }), "Load them" to { load("RetroArch") }, ASKING_MILLIS)
-                3 -> show(app, null, newer(List(500) { "Game" }), "Open PixelRelay" to { remove(app) }, ASKING_MILLIS)
+                1 -> show(app, null, newer(listOf("Burnout Revenge")), "Load" to { load("ARMSX2") }, ASKING_MILLIS)
+                2 -> show(app, null, newer(List(500) { "Game" }), "Load" to { load("RetroArch") }, ASKING_MILLIS)
                 else -> show(app, Mark.PAUSED, null, null, AWAY_MILLIS)
             }
         }

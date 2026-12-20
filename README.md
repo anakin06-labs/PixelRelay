@@ -318,23 +318,23 @@ open PixelRelay to know whether your latest save is in place.
 | What you see | What it means | What you do |
 | --- | --- | --- |
 | Disko with a check mark | Your saves are up to date | Nothing. He leaves after two seconds. |
-| Disko, a game's name and **Load it** | Your server has a newer save for that game | Tap **Load it**, then **Restart** |
-| Disko, "5 games" and **Load them** | Newer saves for a few games | The same: **Load them**, then **Restart** |
-| Disko, "500 games" and **Open PixelRelay** | Newer saves for many games, as on a device being set up | Tap it. PixelRelay opens on that emulator and loads them there. |
+| Disko, a game's name or a number of games, and **Load** | Your server has newer saves | Tap **Load**, then **Restart** |
 | Disko with a waiting mark | Your server cannot be reached | Nothing. Your saves may not be the latest. |
 
-**Load it, then Restart.** A newer save cannot go in while the emulator is
+**Load, then Restart.** A newer save cannot go in while the emulator is
 open, because the emulator would write its own copy back over it. So Disko
 asks once more with **Restart**. PixelRelay then closes the emulator, puts the
 save in place and opens the emulator again, and Disko says "Saves loaded".
 Restart needs the Unlock (see [Protected saves](#protected-saves)); without it
 Disko tells you to close the emulator, and the save goes in as soon as you do.
 
-**Many games at once.** Disko never lists games over an emulator. He says how
-many; with more than five, his button opens PixelRelay instead, where the
-saves load with the app's own progress and anything that needs your decision
-is shown. Tapping Disko himself, when he has something to show, opens
-PixelRelay on that emulator's games.
+**Any number of games.** Normally a newer save is already in place before you
+open the emulator, and Disko only confirms it. A save can still be waiting
+when the emulator was left running in the background, when the device has
+only just woken or come home, or when the emulator has only just been added.
+Disko never lists games: he names the one, or says how many, and **Load**
+deals with all of them. Tapping Disko himself opens PixelRelay on that
+emulator's games.
 
 **Sending him away.** Swipe Disko towards the edge of the screen at any time.
 If you do nothing he leaves by himself, and you carry on with the save you
@@ -419,6 +419,9 @@ one thing to settle at a time.
 - Syncing between devices needs your RomM server, which the app reaches on
   your home network.
 - A save follows its game: the game has to be in your RomM library.
+- Saves carry across emulator versions. Save states do not always: a state
+  made by one version of an emulator may not load in another, so keep an
+  emulator on the same version on your devices if you share states.
 - Save states sync for RetroArch and Azahar. Each has a second folder row
   for them. RetroArch's is followed from its own settings; Azahar keeps its
   states in a `states` folder inside the folder you chose for it in Azahar.

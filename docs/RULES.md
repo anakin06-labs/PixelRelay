@@ -506,25 +506,38 @@ Decided: 2026-12-15
 
 ### R45 The app answers when an emulator opens
 The moment an emulator comes to the front, the app asks the server and Disko
-answers at the screen's edge, over the emulator, once: the saves are up to
-date; a newer save is on the server, naming the game; or the server cannot be
-reached. Silence never stands for "up to date". A newer save found then is not
-put in under the open emulator. Disko offers "Load" and, pressed, asks once
-more with "Restart"; then the app closes the emulator, puts the save in place,
-opens the emulator again, and Disko says the saves are loaded. Where the app
-cannot close an emulator by itself, he says to close it. He never lists
-games: he names the one, or says how many, and the one button deals with them
-all, whatever their number. Pressing Disko himself opens the app at that
-emulator. The answer comes once
-for each opening and never during play; it leaves by itself, a swipe sends it
-away, and it can be switched off in Settings. It works the same for every
-emulator: it goes only by which app is in front. An emulator the app has not
-met, that keeps its saves in app storage, is added at that moment (R19).
+answers at the screen's edge, over the emulator. He is one figure, there
+whenever an emulator is open, with one of four things to say, and never with
+silence: a check mark, the yellow mark, a newer save, or the waiting mark when
+the server cannot be reached.
+
+The check mark is for the whole emulator or it is not shown. It means all of
+this: the folder is the emulator's own, which is known only once the emulator
+has been seen to save there; every game it has a save for is on the server and
+agrees with it; nothing is waiting, has failed or wants a decision; and the
+same holds for its save states where the app syncs them. One game short of
+that, an emulator that is paused, not set up or not supported yet, and it is
+the yellow mark. Why is said in the app, never here (R46): the yellow mark
+carries no words.
+
+A newer save is not put in under the open emulator. Disko names the game, or
+says how many, with "Load"; pressed, he asks once more with "Restart", and the
+app closes the emulator, puts the saves in place, opens the emulator again,
+and he says they are loaded. Where the app cannot close an emulator by itself,
+he says to close it.
+
+He stays until he is sent away, by his close button or a swipe, or until the
+emulator is left. Pressing him opens the app at that emulator. It works the
+same for every emulator: it goes only by which app is in front. An emulator
+the app has not met, that keeps its saves in app storage, is added at that
+moment (R19). The whole of it can be switched off in Settings.
 Decided: 2026-12-20
 - app: an emulator that opens with its saves in place is told so
 - app: one that opens while a newer save is on the server is told which game, and the save lands once it is left
 - app: with the server out of reach that is the answer, never that all is well
-- app: switched off or paused, nothing is said
+- app: switched off, nothing is said, and nothing else is ever met with silence
+- app: up to date is said only when every game of the emulator is in sync
+- app: a folder is the emulator's own only once it has been seen to save there
 - person: Disko at the edge when an emulator opens, and the restart
 
 ### R46 What is not set up is said, until it is

@@ -647,6 +647,8 @@ class Engine private constructor(private val context: Context) {
         if (before != folder || store.chosen(emulatorId) != true) { setUse("given", emulatorId, System.currentTimeMillis()); setUse("saved", emulatorId, 0); setUse("missing", emulatorId, 0) }
         if (store.chosen(emulatorId) != true) { store.setChosen(emulatorId, true); activity.add("$label added.") }
         store.setFlag("skip:$emulatorId", false)
+        // Another folder has yet to be seen written to by its emulator.
+        if (before != folder) store.setFlag("live:$emulatorId", false)
         // A plan made before this folder was given does not show it: it is let go of, and made again.
         if (!store.firstSyncDone) firstPlan.value = null
         // The place pointed at may be anywhere above the saves (R19): they are looked for below it, from the next look on.
@@ -681,6 +683,41 @@ class Engine private constructor(private val context: Context) {
         data class Newer(val games: List<String>) : OpenAnswer
         /** The server cannot be reached: whether the saves here are the latest is not known. */
         object Away : OpenAnswer
+        /** Not everything of this emulator is in sync, or the app cannot say that it is. Why is said in the app, never here. */
+        object NotAll : OpenAnswer
+    }
+
+    /**
+     * Whether the folder an emulator was given is the one it saves in: known only once the app has seen a save
+     * there change after it had agreed with the server, which is the emulator's doing and nobody else's. A folder
+     * that holds saves and is never written to is a copy. RetroArch's folder, followed from its own settings, is
+     * its own by that.
+     */
+    fun live(emulatorId: String): Boolean = store.flag("live:$emulatorId") || (emulatorId == RETROARCH && followed(states = false))
+
+    /** Notes the emulators seen to have saved: a save that was in step and has now been sent again was changed here. */
+    private fun noteLive(before: List<GameStatus>, now: List<GameStatus>) {
+        val agreed = before.filter { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED }.map { it.key }.toSet()
+        for (status in now) if (status.state == GameState.SENT && status.key in agreed) {
+            val owner = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
+            if (!store.flag("live:$owner")) store.setFlag("live:$owner", true)
+        }
+    }
+
+    private fun ownedBy(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
+
+    /**
+     * Whether everything of one emulator is in sync (R45): its folder is its own, every game it has a save for
+     * is on the server and agrees with it, nothing is waiting, failed or wants a decision, and the same holds for
+     * its save states where the app syncs them. One game short of that and it is not so.
+     */
+    fun allInSync(emulatorId: String): Boolean {
+        if (!chosen(emulatorId) || !live(emulatorId) || looking(emulatorId) || severalPlaces(emulatorId).isNotEmpty()) return false
+        val fine = setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED, GameState.EMPTY, GameState.OTHER_COPY)
+        if (state.value.problem != null && emulatorId == RETROARCH && retroArchHeld != null) return false
+        if (state.value.statuses.any { ownedBy(it) == emulatorId && it.state !in fine }) return false
+        val bad = setOf(io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED, io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING)
+        return states.value.none { stateOwner(it) == emulatorId && it.outcome in bad }
     }
 
     /** The server's saves as they stood when an emulator's opening was last answered with a whole look. */
@@ -696,17 +733,19 @@ class Engine private constructor(private val context: Context) {
      */
     fun atOpen(found: InstalledEmulator): OpenAnswer? {
         val id = found.emulator.id
-        if (!store.paired || !store.firstSyncDone || store.flag("openOff") || !Emulators.synced(id) || store.pausedAll || store.paused(id)) return null
+        if (store.flag("openOff")) return null
+        // Never silence: an emulator that is not looked after, for whatever reason, is not in sync, and that is said.
+        if (!store.paired || !store.firstSyncDone || !Emulators.synced(id) || store.pausedAll || store.paused(id)) return OpenAnswer.NotAll
         if (!chosen(id) && id != RETROARCH && keepsInAppStorage(id) && ProtectedAccess.paired(context)) addByLooking(found)
-        if (!chosen(id)) return null
-        fun waiting() = state.value.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR && library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == id }.map { it.title }
+        if (!chosen(id)) return OpenAnswer.NotAll
+        fun waiting() = state.value.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR && ownedBy(it) == id }.map { it.title }
         val mark = runCatching { client().savesMark() }.getOrNull() ?: return OpenAnswer.Away
         // Nothing has changed on the server since the last whole look, and nothing of this emulator's is waiting: said at once.
-        if (mark == openMark && waiting().isEmpty() && !looking(id)) return OpenAnswer.UpToDate
+        if (mark == openMark && waiting().isEmpty() && !looking(id)) return if (allInSync(id)) OpenAnswer.UpToDate else OpenAnswer.NotAll
         sync("opened")
         if (away || state.value.problem?.startsWith("Offline") == true) return OpenAnswer.Away
         openMark = mark
-        return waiting().let { if (it.isEmpty()) OpenAnswer.UpToDate else OpenAnswer.Newer(it) }
+        return waiting().let { if (it.isNotEmpty()) OpenAnswer.Newer(it) else if (allInSync(id)) OpenAnswer.UpToDate else OpenAnswer.NotAll }
     }
 
     /** Whether the app can close an emulator and open it again by itself: it does that through the unlock. */
@@ -791,7 +830,7 @@ class Engine private constructor(private val context: Context) {
                 val (folder, saves) = found.single()
                 // Nothing was recorded of the place above: no save was seen in it. So nothing has to be checked again for the move.
                 val moved = folder != given(id)
-                if (moved) store.setText("src:$id", folder)
+                if (moved) { store.setText("src:$id", folder); store.setFlag("live:$id", false) }
                 store.setFlag("look:$id", false)
                 val what = if (card) (if (saves == 1) "1 memory card" else "$saves memory cards") else (if (saves == 1) "1 save" else "$saves saves")
                 // Said when the app found something the user did not point at; a folder that was right as given needs no saying.
@@ -1583,6 +1622,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     private fun publish(all: List<GameStatus>, problem: String?) {
+        runCatching { noteLive(state.value.statuses, all) }
         store.lastRunMillis = System.currentTimeMillis()
         store.lastProblem = problem
         // One funnel: a save of an emulator that is not added is never shown, whoever handed it in.

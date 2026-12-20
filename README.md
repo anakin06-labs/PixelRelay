@@ -312,41 +312,41 @@ Games move when you ask.
 ### When you open an emulator
 
 Each time an emulator comes to the front, PixelRelay checks your server and
-Disko answers at the edge of the screen, over the emulator. You do not have to
-open PixelRelay to know whether your latest save is in place.
+Disko appears at the edge of the screen, over the emulator. He always has one
+of four things to say, so you never have to open PixelRelay to find out
+whether you can play.
 
 | What you see | What it means | What you do |
 | --- | --- | --- |
-| Disko with a check mark | Your saves are up to date | Nothing. He leaves after two seconds. |
+| Disko with a check mark | Every game of this emulator is in sync | Play |
+| Disko with a yellow mark | Not everything of this emulator is in sync | Tap him: PixelRelay opens and says why |
 | Disko, a game's name or a number of games, and **Load** | Your server has newer saves | Tap **Load**, then **Restart** |
-| Disko with a waiting mark | Your server cannot be reached | Nothing. Your saves may not be the latest. |
+| Disko with a waiting mark | Your server cannot be reached | Your saves may not be the latest |
+
+**The check mark means everything, or it is not shown.** The folder is the one
+the emulator really saves in (PixelRelay knows that once it has seen the
+emulator save there), every game you have played in it is on your server and
+matches it, and nothing is waiting, failed or in need of your decision. One
+game short of that and you get the yellow mark instead. A game that is only on
+this device, an emulator that is not set up or is paused, a folder the
+emulator has never saved into: each of these is the yellow mark.
 
 **Load, then Restart.** A newer save cannot go in while the emulator is
 open, because the emulator would write its own copy back over it. So Disko
 asks once more with **Restart**. PixelRelay then closes the emulator, puts the
-save in place and opens the emulator again, and Disko says "Saves loaded".
+saves in place and opens the emulator again, and Disko says "Saves loaded".
 Restart needs the Unlock (see [Protected saves](#protected-saves)); without it
-Disko tells you to close the emulator, and the save goes in as soon as you do.
+Disko tells you to close the emulator, and the saves go in as soon as you do.
 
-**Any number of games.** Normally a newer save is already in place before you
-open the emulator, and Disko only confirms it. A save can still be waiting
-when the emulator was left running in the background, when the device has
-only just woken or come home, or when the emulator has only just been added.
-Disko never lists games: he names the one, or says how many, and **Load**
-deals with all of them. Tapping Disko himself opens PixelRelay on that
-emulator's games.
-
-**Sending him away.** Swipe Disko towards the edge of the screen at any time.
-If you do nothing he leaves by himself, and you carry on with the save you
-have; nothing is lost. He answers once each time an emulator opens and never
-appears while you play. To switch him off, use Settings, "When an emulator
-opens".
+**He stays until you send him away.** Press his **X**, or swipe him towards
+the edge of the screen. He also leaves when you leave the emulator. Tapping
+Disko himself opens PixelRelay on that emulator. To switch him off altogether,
+use Settings, "When an emulator opens".
 
 **What he needs.** "Usage", so PixelRelay can see an emulator open, and
 "Appear on top", so Disko can be shown over it. Without "Appear on top" the
-same answers come as Android's own short messages, without the buttons. With a
-controller alone you cannot press Disko; close the emulator yourself and the
-save goes in.
+same answers come as Android's own short messages. Disko cannot be pressed
+with a controller while an emulator has it; use the touchscreen.
 
 <details>
 <summary><b>More</b></summary>

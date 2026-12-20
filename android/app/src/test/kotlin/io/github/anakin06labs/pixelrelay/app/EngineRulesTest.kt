@@ -174,6 +174,9 @@ class EngineRulesTest {
         save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")
         engine.compare(); until("the first sync") { server.uploads == 1 && !engine.snapshot.value.running }
+        // The game is played and saved: from then on the folder is known to be the one RetroArch saves in.
+        save(saves, "mGBA/Game.srm", 4); engine.sync()
+        until("the save made in the emulator is sent") { server.uploads == 2 && !engine.snapshot.value.running }
         return InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
     }
 
@@ -214,15 +217,56 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `switched off or paused, nothing is said`() {
+    fun `switched off, nothing is said, and nothing else is ever met with silence`() {
         val app = retroArchOpen()
         Foreground.frontForTest = { retroArchApp }
         engine.store.setFlag("openOff", true)
         assertNull(engine.atOpen(app))
-        engine.store.setFlag("openOff", false); engine.store.setPaused(Engine.RETROARCH, true)
-        assertNull(engine.atOpen(app))
+        engine.store.setFlag("openOff", false)
+        // Paused, not set up, or one the app cannot look after yet: none of them is in sync, and that is the answer.
+        engine.store.setPaused(Engine.RETROARCH, true)
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(app))
         engine.store.setPaused(Engine.RETROARCH, false)
-        assertNotNull(engine.atOpen(app))
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        fun other(id: String) = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", id, null)
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(other("ppsspp")))
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(other("eden")))
+    }
+
+    @Test
+    fun `up to date is said only when every game of the emulator is in sync`() {
+        val app = retroArchOpen()
+        Foreground.frontForTest = { "home" }
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        // One game that is only on this device, among however many that are in sync, and it is not so.
+        val stray = save(saves, "mGBA/Only here.srm", 9)
+        engine.sync()
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(app))
+        stray.delete(); engine.sync()
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        // A save that wants a decision, and it is not so.
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6)
+        engine.sync()
+        assertTrue(engine.snapshot.value.needUser.isNotEmpty())
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(app))
+    }
+
+    @Test
+    fun `a folder is the emulator's own only once it has been seen to save there`() {
+        // Saves that were lying in a folder and went up at the first sync say nothing about who writes there: it may be a copy.
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.compare(); until("the first sync") { server.uploads == 1 && !engine.snapshot.value.running }
+        val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        assertFalse(engine.live(Engine.RETROARCH))
+        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(app))
+        save(saves, "mGBA/Game.srm", 4); engine.sync()
+        until("the save made in the emulator is sent") { server.uploads == 2 && !engine.snapshot.value.running }
+        assertTrue(engine.live(Engine.RETROARCH))
+        assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
+        // Pointed somewhere else, it has to be seen again.
+        engine.give(Engine.RETROARCH, Files.createTempDirectory("elsewhere").toFile().path, "RetroArch")
+        assertFalse(engine.live(Engine.RETROARCH))
     }
 
     // ---- R46 ----

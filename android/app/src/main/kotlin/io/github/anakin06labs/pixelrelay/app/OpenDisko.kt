@@ -14,8 +14,9 @@ import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 
 /**
- * Disko's answer when an emulator opens (R45): at the screen's edge, over the emulator, once. Up to date is
- * Disko and a check mark with no words, gone in two seconds. A newer save on the server is Disko naming the
+ * Disko's answer when an emulator opens (R45): at the screen's edge, over the emulator, once. He is one figure
+ * with whatever he has to say, and he stays until he is sent away or the emulator is left. Up to date is
+ * Disko and a check mark with no words; not everything in sync is Disko and the yellow mark. A newer save on the server is Disko naming the
  * game, or saying how many, with one button, "Load"; pressed, he asks once more with "Restart", and then the app closes the
  * emulator, puts the save in place and opens the emulator again, and he says the saves are loaded. Out of
  * reach is Disko and the waiting mark. He never takes the controller, leaves by himself, and a swipe towards
@@ -35,9 +36,9 @@ object OpenDisko {
     @Volatile var said: String? = null
         private set
 
-    private const val UP_TO_DATE_MILLIS = 2_000L
-    private const val AWAY_MILLIS = 3_000L
     private const val ASKING_MILLIS = 12_000L
+    /** For what stays until it is sent away. */
+    private const val STAYS = 0L
 
     /** An emulator has come to the front. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator) {
@@ -48,7 +49,8 @@ object OpenDisko {
     }
 
     /** The emulator was left: he has nothing more to say about it. */
-    fun left(context: Context) { val app = context.applicationContext; main.post { if (said != LOADING) remove(app) } }
+    fun left(context: Context) { val app = context.applicationContext; main.post { if (said != LOADING && !rehearsing) remove(app) } }
+    private var rehearsing = false
 
     private const val LOADING = "Loading your save"
 
@@ -58,18 +60,23 @@ object OpenDisko {
             when (answer) {
                 is Engine.OpenAnswer.Newer -> android.widget.Toast.makeText(app, "Newer save for ${named(answer.games)}. Close ${found.label} to load it.", android.widget.Toast.LENGTH_LONG).show()
                 Engine.OpenAnswer.Away -> android.widget.Toast.makeText(app, "Your server cannot be reached. Your saves may not be the latest.", android.widget.Toast.LENGTH_LONG).show()
+                Engine.OpenAnswer.NotAll -> android.widget.Toast.makeText(app, "Not everything of ${found.label} is synced. Open PixelRelay.", android.widget.Toast.LENGTH_LONG).show()
                 Engine.OpenAnswer.UpToDate -> Unit
             }
             return
         }
         when (answer) {
-            Engine.OpenAnswer.UpToDate -> show(app, Mark.DONE, null, null, UP_TO_DATE_MILLIS)
-            Engine.OpenAnswer.Away -> show(app, Mark.PAUSED, null, null, AWAY_MILLIS)
+            Engine.OpenAnswer.UpToDate -> show(app, Mark.DONE, null, null, STAYS, found.emulator.id)
+            // He is one figure that is there whenever an emulator is open, with whatever he has to say. He stays until he is
+            // sent away or the emulator is left: nobody is waiting for him to appear, so he must not be gone before he is seen.
+            Engine.OpenAnswer.Away -> show(app, Mark.PAUSED, null, null, STAYS, found.emulator.id)
+            // Not everything is in sync: the yellow mark and nothing else. Why is in the app, which he opens when pressed.
+            Engine.OpenAnswer.NotAll -> show(app, Mark.NOTE, null, null, STAYS, found.emulator.id)
             is Engine.OpenAnswer.Newer ->
                 // However many games it is, he never lists them, and there is one thing to press: he says the game, or how
                 // many, and "Load" deals with them all. Pressing Disko himself opens the app at that emulator, where a list belongs.
-                if (engine.canRestart()) show(app, null, newer(answer.games), "Load" to { confirm(app, engine, found) }, ASKING_MILLIS, found.emulator.id)
-                else show(app, Mark.NOTE, newer(answer.games) + "\nClose ${found.label} to load", null, ASKING_MILLIS, found.emulator.id)
+                if (engine.canRestart()) show(app, null, newer(answer.games), "Load" to { confirm(app, engine, found) }, STAYS, found.emulator.id)
+                else show(app, Mark.NOTE, newer(answer.games) + "\nClose ${found.label} to load", null, STAYS, found.emulator.id)
         }
     }
 
@@ -77,7 +84,7 @@ object OpenDisko {
     private fun named(games: List<String>) = if (games.size == 1) shortTitle(games.single()) else "${games.size} games"
 
     private fun confirm(app: Context, engine: Engine, found: InstalledEmulator) =
-        show(app, null, "Restart ${found.label}?", "Restart" to { restart(app, engine, found) }, ASKING_MILLIS)
+        show(app, null, "Restart ${found.label}?", "Restart" to { restart(app, engine, found) }, STAYS, found.emulator.id)
 
     private fun restart(app: Context, engine: Engine, found: InstalledEmulator) {
         show(app, Mark.DOWN, LOADING, null, 90_000)
@@ -86,14 +93,14 @@ object OpenDisko {
             val loaded = runCatching { engine.restartToLoad(found) }.getOrDefault(false)
             quietUntil = System.currentTimeMillis() + 20_000
             main.post {
-                if (loaded) show(app, Mark.DONE, "Saves loaded", null, 2_500)
-                else show(app, Mark.NOTE, "Not loaded\nClose ${found.label} and it will load", null, 6_000)
+                if (loaded) show(app, Mark.DONE, "Saves loaded", null, STAYS, found.emulator.id)
+                else show(app, Mark.NOTE, "Not loaded\nClose ${found.label} and it will load", null, STAYS, found.emulator.id)
             }
         }
     }
 
     /** What a rehearsal shows, in turn: every answer he can give. */
-    val REHEARSALS = listOf("Up to date", "One newer save", "Many newer saves", "Server out of reach")
+    val REHEARSALS = listOf("Up to date", "Not everything is synced", "One newer save", "Many newer saves", "Server out of reach")
     private var rehearsed = -1
 
     /**
@@ -107,15 +114,17 @@ object OpenDisko {
         val kind = REHEARSALS[rehearsed]
         fun load(emulator: String) = show(app, null, "Restart $emulator?", "Restart" to {
             show(app, Mark.DOWN, LOADING, null, 4_000)
-            main.postDelayed({ show(app, Mark.DONE, "Saves loaded", null, 2_500) }, 2_500)
-        }, ASKING_MILLIS)
+            main.postDelayed({ rehearsing = true; show(app, Mark.DONE, "Saves loaded", null, STAYS, emulator.lowercase()) }, 2_500)
+        }, STAYS)
         main.post {
             when (rehearsed) {
-                0 -> show(app, Mark.DONE, null, null, UP_TO_DATE_MILLIS)
-                1 -> show(app, null, newer(listOf("Burnout Revenge")), "Load" to { load("ARMSX2") }, ASKING_MILLIS)
-                2 -> show(app, null, newer(List(500) { "Game" }), "Load" to { load("RetroArch") }, ASKING_MILLIS)
-                else -> show(app, Mark.PAUSED, null, null, AWAY_MILLIS)
+                0 -> show(app, Mark.DONE, null, null, STAYS, "retroarch")
+                1 -> show(app, Mark.NOTE, null, null, STAYS, "retroarch")
+                2 -> show(app, null, newer(listOf("Burnout Revenge")), "Load" to { load("ARMSX2") }, STAYS, "armsx2")
+                3 -> show(app, null, newer(List(500) { "Game" }), "Load" to { load("RetroArch") }, STAYS, "retroarch")
+                else -> show(app, Mark.PAUSED, null, null, STAYS, "retroarch")
             }
+            rehearsing = true
         }
         return kind
     }
@@ -128,7 +137,7 @@ object OpenDisko {
     private fun remove(app: Context) {
         leaving?.let(main::removeCallbacks); leaving = null
         view?.let { old -> runCatching { (shownIn ?: app).getSystemService(WindowManager::class.java).removeViewImmediate(old) } }
-        view = null; said = null
+        view = null; said = null; rehearsing = false
     }
 
     /** Puts him at the edge with a mark or words, and a button when there is something to press. There is only ever one of him. */
@@ -141,6 +150,8 @@ object OpenDisko {
         val row = LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (words != null || mark != null) row.addView(
             LinearLayout(app).apply {
+                // With nothing of its own to press, the whole of it opens the app, as Disko does.
+                if (button == null && opens != null) setOnClickListener { remove(app); openApp(app, opens) }
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(12), dp(9), dp(12), dp(9))
@@ -165,6 +176,17 @@ object OpenDisko {
                 )
             },
             LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(6) },
+        )
+        // Sent away by this, or by a swipe: he is not wanted over a game by everyone, and that is theirs to say.
+        row.addView(
+            TextView(app).apply {
+                text = "X"; typeface = font; setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); setTextColor(0xFFB4B4C0.toInt()); gravity = Gravity.CENTER
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                background = GradientDrawable().apply { setColor(0xFF101010.toInt()); setStroke(dp(2), 0xFF77777F.toInt()) }
+                contentDescription = "Dismiss"
+                setOnClickListener { remove(app) }
+            },
+            0, LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(6) },
         )
         row.addView(Face(app).apply {
             // Pressed, he opens the app at that emulator's games. Only where there is something to look at.
@@ -192,7 +214,7 @@ object OpenDisko {
             app.getSystemService(WindowManager::class.java).addView(row, params)
             row.translationX = dp(120).toFloat(); row.animate().translationX(0f).setDuration(220).start()
             view = row; shownIn = app; said = words ?: mark?.name
-            leaving = Runnable { remove(app) }.also { main.postDelayed(it, millis) }
+            if (millis > 0) leaving = Runnable { remove(app) }.also { main.postDelayed(it, millis) }
         }
     }
 

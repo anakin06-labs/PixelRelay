@@ -21,6 +21,11 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- An emulator found on the device that could be synced and has not been set
+  up is now said on the home page: Disko names it, it counts under Review, and
+  its line on the rail is marked and opens its page. "Do not sync" on that
+  page ends it. Before, it was a quiet line that was easy to miss, and an
+  emulator nobody had set up looked like one that was broken.
 - When an emulator opens, PixelRelay checks the server and Disko answers at
   the edge of the screen: a check mark when your saves are up to date, the
   game's name (or how many games) and "Load" when the server has newer saves,

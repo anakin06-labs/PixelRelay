@@ -225,6 +225,23 @@ class EngineRulesTest {
         assertNotNull(engine.atOpen(app))
     }
 
+    // ---- R46 ----
+
+    @Test
+    fun `an emulator that could be synced and is not is asked for, until it is set up or told not to be`() {
+        fun app(id: String, name: String) = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", name, null)
+        val here = listOf(app("melonds", "melonDS"), app("ppsspp", "PPSSPP"), app("eden", "Eden"))
+        // One the app cannot look after yet is not something the user can do anything about.
+        assertEquals(listOf("melonds", "ppsspp"), engine.notSetUp(here).map { it.emulator.id })
+        engine.give("melonds", Files.createTempDirectory("ds").toFile().path, "melonDS")
+        assertEquals(listOf("ppsspp"), engine.notSetUp(here).map { it.emulator.id })
+        engine.doNotSync("ppsspp", "PPSSPP")
+        assertTrue(engine.notSetUp(here).isEmpty())
+        // Changing their mind is giving it a folder: it is then looked after like any other.
+        engine.give("ppsspp", Files.createTempDirectory("psp").toFile().path, "PPSSPP")
+        assertFalse(engine.skipped("ppsspp")); assertTrue(engine.chosen("ppsspp"))
+    }
+
     // ---- R27 ----
 
     @Test

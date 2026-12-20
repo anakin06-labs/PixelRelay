@@ -646,6 +646,7 @@ class Engine private constructor(private val context: Context) {
         // What was seen of the old folder is not said of this one.
         if (before != folder || store.chosen(emulatorId) != true) { setUse("given", emulatorId, System.currentTimeMillis()); setUse("saved", emulatorId, 0); setUse("missing", emulatorId, 0) }
         if (store.chosen(emulatorId) != true) { store.setChosen(emulatorId, true); activity.add("$label added.") }
+        store.setFlag("skip:$emulatorId", false)
         // A plan made before this folder was given does not show it: it is let go of, and made again.
         if (!store.firstSyncDone) firstPlan.value = null
         // The place pointed at may be anywhere above the saves (R19): they are looked for below it, from the next look on.
@@ -654,6 +655,21 @@ class Engine private constructor(private val context: Context) {
             store.setFlag("look:$emulatorId", layoutOf(emulatorId) != null); lookedAt.remove(emulatorId)
         }
     }
+
+    // ---- emulators the app could look after and does not (R46) ----
+
+    /**
+     * The emulators found on this device that the app can look after and has not been given: each is something
+     * the user has to do, and is said as one, because left alone its saves do not sync and that looks like a fault.
+     * One the user said not to sync is not among them.
+     */
+    fun notSetUp(installed: List<InstalledEmulator>): List<InstalledEmulator> =
+        installed.filter { !chosen(it.emulator.id) && Emulators.synced(it.emulator.id) && !store.flag("skip:${it.emulator.id}") }
+
+    /** The user does not want this emulator synced: it is not brought up again. Giving it a folder later takes that back. */
+    fun doNotSync(emulatorId: String, label: String) { store.setFlag("skip:$emulatorId", true); activity.add("$label will not be synced.") }
+
+    fun skipped(emulatorId: String): Boolean = store.flag("skip:$emulatorId")
 
     // ---- the answer when an emulator opens (R45) ----
 

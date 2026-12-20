@@ -793,7 +793,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val recent = games.filter { it.at > 0 }.take(18)
     val picked = installed.filter { engine.chosen(it.emulator.id) }
     // Found on the device, could be looked after, and is not: offered, never pressed on the user.
-    val offered = installed.filter { !engine.chosen(it.emulator.id) && Emulators.synced(it.emulator.id) }
+    val offered = engine.notSetUp(installed)
     // How each emulator stands is worked out off the screen's own thread: it means looking at folders.
     // Kept by the name each is installed under: the list of what is installed is read afresh every few seconds.
     val links by produceState(keptLinks, tick, snapshot, picked.size) { value = withContext(Dispatchers.IO) { picked.associate { it.packageName to engine.linkOf(context, it) } }.also { keptLinks = it } }
@@ -843,6 +843,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 when (want.second) { "Unlock" -> open("pairing|$id"); "Choose" -> open("link|$id"); "Connect" -> open("server"); else -> Emulators.open(context, found.packageName) }
             })
         }
+        // An emulator found here that could be synced and is not (R46): left alone it looks like a fault, so it is asked for like any other.
+        for (found in offered) add(Pending("${found.label} is not synced yet.", "Set up", true) { open("link|${found.emulator.id}") })
     }
     // A folder the app moved to by itself is said until it has been seen.
     val movedFolders = remember(snapshot, tick) { engine.movedFolders() }
@@ -1003,7 +1005,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                         RailLine(found.label, if (wants) "!" else if (loading) "" else mine.size.toString(), false, icon = found.icon, small = narrow, paused = pausedAll || engine.store.paused(id)) { open("emu|$id") }
                     }
                     // What could be added: each emulator found and not yet looked after, by name.
-                    for (found in offered) RailLine(found.label, "", false, add = true, small = narrow) { open("emulators") }
+                    // Each is marked as wanting the user, and opens its own page, where it is set up or told not to be synced (R46).
+                    for (found in offered) RailLine(found.label, "!", false, need = true, icon = found.icon, small = narrow) { open("link|${found.emulator.id}") }
                     if (offered.isEmpty()) RailLine("Emulators", "", false, add = true, small = narrow) { open("emulators") }
                 }
             }

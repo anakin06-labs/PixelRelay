@@ -527,6 +527,19 @@ Decided: 2026-12-20
 - app: switched off or paused, nothing is said
 - person: Disko at the edge when an emulator opens, and the restart
 
+### R46 What is not set up is said, until it is
+An emulator found on the device that the app could look after and has not
+been given is something the user has to do: left alone, its saves do not sync,
+and that looks like a fault. So it is said like anything else that needs the
+user: Disko names it on the home page, it counts under Review, and its line on
+the rail carries the mark and opens its own page. It goes on being said until
+the emulator is set up, or the user presses "Do not sync" on that page. The
+answer at the edge of the screen when an emulator opens (R45) is not used for
+this, or for anything else that needs fixing: what needs fixing is said in the
+app, in one place.
+Decided: 2026-12-20 (before: such an emulator was offered quietly and never pressed on the user)
+- app: an emulator that could be synced and is not is asked for, until it is set up or told not to be
+
 ### R50 The cards are the card files in the folder given
 Decided: 2026-12-14
 - pc: a game on the second card is synced from the second card

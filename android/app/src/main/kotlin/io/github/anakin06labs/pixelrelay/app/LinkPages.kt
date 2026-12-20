@@ -203,6 +203,8 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
             // Taking an emulator out again is done here, on its own page. Its folder and its saves are left as they are.
             if (engine.chosen(id)) PixelButton("Remove", { engine.remove(id, name); back() }, primary = false)
+            // One that could be synced and is not is asked for on the home page until it is set up, or until this is pressed (R46).
+            else if (found != null && Emulators.synced(id) && !engine.skipped(id)) PixelButton("Do not sync", { engine.doNotSync(id, name); back() }, primary = false)
         },
     ) {
         StageCard(Modifier.fillMaxWidth()) {

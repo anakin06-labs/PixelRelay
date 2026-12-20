@@ -323,7 +323,13 @@ class Library(private val context: Context, private val engine: Engine) {
                             id = listedAs(client, platform, entry.name) ?: throw RommException(0, "your server did not list the game after its first file")
                         }
                         before = entry.length()
-                        val there = client.romFiles(id).map { it.path }.toSet()
+                        // A game the server has only just listed has no files written down yet, for a moment. Sent a second
+                        // file then, it takes the game's one file for a folder and fails (seen: it answers 500). So the rest
+                        // waits until the server says which file the game is.
+                        val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
+                        var there = client.romFiles(id).map { it.path }.toSet()
+                        while (there.isEmpty() && System.currentTimeMillis() < until && !stop) { Thread.sleep(2_000); there = client.romFiles(id).map { it.path }.toSet() }
+                        if (there.isEmpty()) throw RommException(0, "your server has not finished taking in the game's first file")
                         for (member in local.members) {
                             if (stop) throw RommException(0, "stopped")
                             val file = File(entry.parentFile, member)
@@ -332,7 +338,9 @@ class Library(private val context: Context, private val engine: Engine) {
                         }
                         filesThere.keys.removeIf { it.startsWith("$id|") }
                     }
-                    touched += platform.id
+                    // A set is listed already, and each file sent into it is written down as it lands: only a single file
+                    // needs the server to look at the folder again.
+                    if (local.members.isEmpty()) touched += platform.id
                     sent++
                     // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
                     update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }

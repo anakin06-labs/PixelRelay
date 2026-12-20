@@ -592,7 +592,7 @@ class EngineRulesTest {
         engine.syncStatesSoon(); Thread.sleep(400)
         assertTrue(server.states.isEmpty())
         engine.giveStatesOf("azahar", folder.path)
-        until("the state goes up") { server.states.keys == setOf("9/$smash") }
+        until("the state goes up") { engine.syncStatesSoon(); server.states.keys == setOf("9/$smash") }
         assertTrue(engine.states.value.any { it.romId == 9L && it.slot == "1" })
         // Another device saved over that slot later: it arrives, under the name Azahar reads.
         server.holdState(9, smash, ByteArray(700) { 9 })
@@ -606,7 +606,7 @@ class EngineRulesTest {
     fun `a states folder taken away again leaves the states on both sides as they are`() {
         val folder = n3dsStates()
         engine.giveStatesOf("azahar", folder.path)
-        until("the state goes up") { server.states.keys == setOf("9/$smash") }
+        until("the state goes up") { engine.syncStatesSoon(); server.states.keys == setOf("9/$smash") }
         engine.giveStatesOf("azahar", null)
         until("its states leave the list") { engine.states.value.isEmpty() }
         assertEquals(900L, File(folder, smash).length())

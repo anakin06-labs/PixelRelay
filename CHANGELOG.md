@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- Sending a game of several files waits until the server has taken in the
+  first file before sending the rest. Sent sooner, the server answered 500.
 - A game that was uploaded is waited for up to five minutes to show in
   RomM's list. A server with a large folder takes longer than the 90 seconds
   allowed before, and the game's page went on saying it was not on the

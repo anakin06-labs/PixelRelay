@@ -156,7 +156,8 @@ class AppRulesTest {
     fun `the home page has a line that opens the games that are only on this device`() {
         val home = app.first { it.name == "LibraryScreens.kt" }.readText()
         assertTrue("only on this device" in home, "the count is no longer said")
-        assertTrue(Regex("RailLine\\(\"Local only\"[\\s\\S]{0,600}open\\(\"emu\\|").containsMatchIn(home), "the count is said with nowhere to go")
+        // The line is one of the rail's own (R95): its words, its games and the page it opens are worked out together, and it opens that page.
+        assertTrue(Regex("RailEntry\\(LOCAL_WORDS, it, \"emu\\|\\\$LOCAL_PAGE\"\\)").containsMatchIn(home) && Regex("RailLine\\(line\\.words[\\s\\S]{0,200}open\\(line\\.opens\\)").containsMatchIn(home), "the count is said with nowhere to go")
     }
 
     @Test

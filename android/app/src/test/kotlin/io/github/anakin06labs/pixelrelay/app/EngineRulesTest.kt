@@ -52,7 +52,7 @@ class EngineRulesTest {
     }
 
     @After
-    fun tearDown() { RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
+    fun tearDown() { Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     // ---- R10 ----
 
@@ -108,7 +108,63 @@ class EngineRulesTest {
         assertEquals(setOf("pixelrelay@mGBA", "pixelrelay-beside"), server.saves.map { it.slot }.toSet())
         assertEquals("Game.rtc", server.saves.single { it.slot == "pixelrelay-beside" }.fileName)
         // The save's own line, and what the app shows of it, hold nothing but the save.
+        until("the look has ended") { !engine.snapshot.value.running && engine.snapshot.value.statuses.isNotEmpty() }
         assertEquals(1, engine.snapshot.value.statuses.size)
+    }
+
+    // ---- R19 ----
+
+    /** melonDS, never added before, is pointed at [place]: any level above where its saves are. */
+    private fun pointMelonDsAt(place: File) {
+        server.games += FakeServer.Game(8, "nds", "Fourth"); Engine.lookEveryMillis = 0
+        engine.give("melonds", place.path, "melonDS")
+    }
+    /** A look, and the plan it owes after a folder was given: one with nothing to look over starts the sync by itself. */
+    private fun look() { engine.sync(); engine.compare(); until("the plan is settled") { engine.store.firstSyncDone || engine.firstPlan.value != null }; engine.sync() }
+    private fun sentFourth() = server.saves.any { it.romId == 8L }
+
+    @Test
+    fun `an emulator pointed at a place above its saves is synced from where they are, and the place is said`() {
+        val place = Files.createTempDirectory("card").toFile()
+        save(place, "emu/files/saves/Fourth.sav", 9); save(place, "emu/files/config.ini", 2); save(place, "Pictures/a.png", 4)
+        pointMelonDsAt(place)
+        look()
+        assertEquals(File(place, "emu/files/saves"), File(engine.given("melonds")!!))
+        assertFalse(engine.looking("melonds"))
+        until("the save found there is sent") { sentFourth() }
+        assertTrue(engine.activity.entries().any { "found in" in it.second && "melonDS" in it.second }, engine.activity.entries().takeLast(4).toString())
+    }
+
+    @Test
+    fun `with no save yet nothing is claimed, and a save that appears later is found by itself`() {
+        val place = Files.createTempDirectory("card").toFile()
+        save(place, "files/config.ini", 2)
+        pointMelonDsAt(place)
+        look()
+        assertTrue(engine.looking("melonds"))
+        assertFalse(sentFourth())
+        assertTrue(engine.snapshot.value.statuses.none { it.source == "melonds" })
+        // The emulator is played for the first time: nobody tells the app anything.
+        save(place, "files/saves/Fourth.sav", 9)
+        engine.sync(); engine.sync()
+        assertEquals(File(place, "files/saves"), File(engine.given("melonds")!!))
+        until("the new save is sent") { sentFourth() }
+    }
+
+    @Test
+    fun `saves found in two folders are asked about, and nothing moves until one is chosen`() {
+        val place = Files.createTempDirectory("card").toFile()
+        save(place, "files/saves/Fourth.sav", 9); save(place, "backup/old saves/Fourth.sav", 5)
+        pointMelonDsAt(place)
+        look()
+        assertEquals(setOf(File(place, "files/saves"), File(place, "backup/old saves")), engine.severalPlaces("melonds").map(::File).toSet())
+        assertFalse(sentFourth())
+        // The user says which: that folder is the one, and the other is left exactly as it is.
+        engine.give("melonds", File(place, "files/saves").path, "melonDS")
+        look()
+        assertTrue(engine.severalPlaces("melonds").isEmpty())
+        until("the chosen folder's save is sent") { sentFourth() }
+        assertTrue(File(place, "backup/old saves/Fourth.sav").isFile)
     }
 
     // ---- R27 ----

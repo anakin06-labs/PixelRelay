@@ -145,6 +145,9 @@ class Store(context: Context) {
 
     fun setChosen(emulatorId: String, chosen: Boolean) = prefs.edit().putBoolean("chosen:$emulatorId", chosen).apply()
 
+    /** Every emulator the user has picked. */
+    fun chosenIds(): List<String> = prefs.all.filter { it.key.startsWith("chosen:") && it.value == true }.map { it.key.removePrefix("chosen:") }
+
     val paired: Boolean get() = serverUrl != null && token != null
 
     /**
@@ -645,6 +648,83 @@ class Engine private constructor(private val context: Context) {
         if (store.chosen(emulatorId) != true) { store.setChosen(emulatorId, true); activity.add("$label added.") }
         // A plan made before this folder was given does not show it: it is let go of, and made again.
         if (!store.firstSyncDone) firstPlan.value = null
+        // The place pointed at may be anywhere above the saves (R19): they are looked for below it, from the next look on.
+        if (emulatorId != RETROARCH) {
+            store.setText("root:$emulatorId", folder); store.setText("several:$emulatorId", "")
+            store.setFlag("look:$emulatorId", layoutOf(emulatorId) != null); lookedAt.remove(emulatorId)
+        }
+    }
+
+    // ---- finding an emulator's saves below the place it was pointed at (R19) ----
+
+    /**
+     * How many saves an emulator's own layout sees in a folder, from the files below that folder: the same way of
+     * telling its saves that they are synced by. Null for RetroArch, whose folder is the one in its own settings
+     * (R17), and for an emulator whose saves cannot be told from other files by where and how they are named:
+     * that one is taken at the folder given.
+     */
+    private fun layoutOf(emulatorId: String): ((List<String>) -> Int)? = when {
+        emulatorId == RETROARCH -> null
+        Emulators.familyOf(emulatorId) in CARD_EMULATORS -> { below -> below.count { '/' !in it && it.endsWith(".ps2", ignoreCase = true) } }
+        else -> SaveSources.under(emulatorId).firstOrNull()?.takeIf { it.keyOf("any folder/any file") == null }?.let { source -> { below: List<String> -> source.count(below) } }
+    }
+
+    /** True while an emulator's saves are still being looked for: none has been found below the place it was pointed at. */
+    fun looking(emulatorId: String): Boolean = store.flag("look:$emulatorId") && store.chosen(emulatorId) == true
+
+    /** The folders an emulator's saves were found in, when that is more than one: the user says which it uses. Empty otherwise. */
+    fun severalPlaces(emulatorId: String): List<String> = store.text("several:$emulatorId").orEmpty().split('\n').filter { it.isNotEmpty() }
+
+    private val lookedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Adds an emulator that keeps its saves in its own app storage, without asking where (R19): that storage,
+     * on the device and on each card, is what is looked through.
+     */
+    fun addByLooking(found: InstalledEmulator) {
+        val roots = Storage.roots().map { "${it.path}/Android/data/${found.packageName}" }
+        give(found.emulator.id, roots.first(), found.label)
+        store.setText("root:${found.emulator.id}", roots.joinToString("\n"))
+    }
+
+    /**
+     * Looks for the saves of every emulator they have not been found for yet, below the place each was pointed
+     * at. One folder found is the folder; several are for the user to choose between; none is nothing yet, and
+     * is looked for again on a later look. Nothing is chosen by guessing.
+     */
+    private fun findSaves() {
+        for (id in store.chosenIds()) {
+            // One added before places were looked through: the folder it was given then is the place, looked through once.
+            if (store.text("root:$id") == null && id != RETROARCH) given(id)?.let { store.setText("root:$id", it); store.setFlag("look:$id", layoutOf(id) != null) }
+            if (!looking(id)) continue
+            val count = layoutOf(id) ?: continue
+            if (System.currentTimeMillis() - (lookedAt[id] ?: 0) < lookEveryMillis) continue
+            lookedAt[id] = System.currentTimeMillis()
+            val roots = store.text("root:$id").orEmpty().split('\n').filter { it.isNotEmpty() }
+            var reached = false
+            val found = roots.flatMap { root ->
+                val files = runCatching { treeAt(root)?.files()?.keys }.getOrNull() ?: return@flatMap emptyList()
+                reached = true
+                io.github.anakin06labs.pixelrelay.core.SaveFinder.find(files, count).map { (if (it.folder.isEmpty()) root else "$root/${it.folder}") to it.saves }
+            }
+            // A place that cannot be read right now says nothing about what is in it.
+            if (!reached || found.isEmpty()) continue
+            val name = Emulators.nameOf(id)
+            val card = Emulators.familyOf(id) in CARD_EMULATORS
+            if (found.size == 1) {
+                val (folder, saves) = found.single()
+                // Nothing was recorded of the place above: no save was seen in it. So nothing has to be checked again for the move.
+                val moved = folder != given(id)
+                if (moved) store.setText("src:$id", folder)
+                store.setFlag("look:$id", false)
+                val what = if (card) (if (saves == 1) "1 memory card" else "$saves memory cards") else (if (saves == 1) "1 save" else "$saves saves")
+                // Said when the app found something the user did not point at; a folder that was right as given needs no saying.
+                if (moved) activity.add("$name: $what found in ${shortPlace(folder)}.")
+            } else {
+                store.setText("several:$id", found.joinToString("\n") { it.first }); store.setFlag("look:$id", false)
+                activity.add("$name: its saves are in ${found.size} folders. Choose the one it uses.")
+            }
+        }
     }
 
     // ---- games on a shared memory card ----
@@ -753,6 +833,7 @@ class Engine private constructor(private val context: Context) {
             library.refreshSoon()
             return@synchronized
         }
+        runCatching { findSaves() }.onFailure { Diag.error("finding saves", it) }
         settleFolderChange()
         if (!hasAllFilesAccess()) {
             // Said out loud: a revoked permission must not look like "all synced".
@@ -1517,6 +1598,8 @@ class Engine private constructor(private val context: Context) {
     }
 
     companion object {
+        /** How long an emulator whose saves were not found is left before it is looked through again. Tests shorten it. */
+        @Volatile var lookEveryMillis = 30_000L
         private val STATE_TROUBLE = Regex(" state [^:]+: ")
         const val RETROARCH = "retroarch"
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."

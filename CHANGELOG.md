@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format follows
   sends only what is missing the next time. Before, a game of several files
   could not be moved at all, and a playlist was shown disc by disc unless
   RomM already held it as one game.
+- The app finds an emulator's saves. A place you point at may be any level
+  above them: the SD card, the emulator's top folder, or the exact folder. The
+  app looks below it, by the emulator's own way of keeping saves, and says
+  what it found. An emulator that keeps saves in its own app storage is added
+  with one press and no folder to pick. Where there is no save yet, it says
+  so and keeps looking; where saves are in more than one folder, it asks
+  which. Before, the folder was taken exactly as given, and one level too
+  high meant nothing synced and nothing was said.
 - "Local only" on the home page opens a page of its own that lists every
   local-only game, whichever emulator it belongs to. Before, it opened the
   page of the one emulator with the most, and the others' games were counted

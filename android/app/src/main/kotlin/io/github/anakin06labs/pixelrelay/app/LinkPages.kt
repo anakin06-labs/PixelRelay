@@ -111,6 +111,7 @@ fun PlaceRow(name: String, icon: ImageBitmap?, line: String, need: Boolean, butt
 @Composable
 fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, open: (String) -> Unit, changed: () -> Unit) {
     val id = line.found.emulator.id
+    val context = LocalContext.current
     // RetroArch's folder is the one in its own settings (R17): when that cannot be used it is said here, and there is nothing to choose.
     val held = id == Engine.RETROARCH && line.place != null && engine.retroArchHeld != null
     val followed = id == Engine.RETROARCH && engine.followed(states = false)
@@ -118,6 +119,10 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
     // Opened without a new save: the two facts, beside the folder they are about and the button that changes it. Lit once it is flagged (R18).
     val use = engine.useOf(id)
     val unseen = line.kind == RowKind.READY && use.noNewSave
+    // Its saves were found in more than one folder (R19): the app does not choose. The folders are shown, the ones with saves first.
+    val several = if (line.kind == RowKind.READY) engine.severalPlaces(id) else emptyList()
+    if (several.isNotEmpty()) return PlaceRow(name, if (icon) line.found.icon else null, "Saves are in ${several.size} folders", true, "Choose") { open("browse:$id") }
+    val looking = line.kind == RowKind.READY && line.count == 0 && engine.looking(id)
     PlaceRow(
         name, if (icon) line.found.icon else null,
         when (line.kind) {
@@ -127,7 +132,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
             RowKind.NEEDS_SERVER -> "No server connected"
             RowKind.LOCKED -> "Locked by Android"
             RowKind.SOON -> "Soon"
-            RowKind.READY -> listOfNotNull(line.place?.let(::shortPlace), if (line.count == 1) "1 save" else if (line.count > 1) "${line.count} saves" else null).joinToString(" · ") + if (unseen) "\nOpened ${ago(use.openedAt)}. " + lastSave(use) else ""
+            RowKind.READY -> listOfNotNull(line.place?.let(::shortPlace), if (line.count == 1) "1 save" else if (line.count > 1) "${line.count} saves" else if (looking) "no save found yet" else null).joinToString(" · ") + if (unseen) "\nOpened ${ago(use.openedAt)}. " + lastSave(use) else ""
         },
         line.kind.needsUser, line.kind.button.takeUnless { followed && (line.kind == RowKind.READY || line.kind == RowKind.NEEDS_PICK) },
         lit = line.kind.needsUser || (unseen && use.flagged),
@@ -135,6 +140,8 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
         when (line.kind) {
             RowKind.NEEDS_UNLOCK -> open("unlock:$id")
             RowKind.NEEDS_SERVER -> open("server:")
+            // One that keeps its saves in its own app storage is added without asking where (R19): the app looks through it.
+            RowKind.PICK -> if (engine.keepsInAppStorage(id) && ProtectedAccess.paired(context)) kotlin.concurrent.thread { engine.addByLooking(line.found); runCatching { engine.sync() }; changed() } else open("browse:$id")
             else -> open("browse:$id")
         }
     }

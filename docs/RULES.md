@@ -208,6 +208,26 @@ Decided: 2026-12-16
 - app: without usage access nothing is claimed of an emulator
 - app: RetroArch is not asked about while its folder is followed
 
+### R19 The app finds an emulator's saves
+Nobody is expected to know where an emulator keeps its saves. An emulator
+that keeps them in its own app storage is added with one press and no
+question: the app looks through that storage, on the device and on each card.
+A place the user points at may be any level above the saves: the app looks
+below it. It tells an emulator's saves by that emulator's own way of keeping
+them, the same one it syncs them by. What it finds, it says. Finding none yet,
+it says so, claims nothing, and looks again on later looks; a save that
+appears is synced by itself. Finding saves in more than one folder, it does
+not choose: the user is asked once, with those folders shown. An emulator
+whose saves cannot be told from other files by their names is taken at the
+folder given. RetroArch's folder is the one in its own settings (R17).
+Decided: 2026-12-20 (before: the folder given was taken exactly as it was)
+- pc: saves are found below a place by the emulator's own layout, however deep
+- pc: saves in two folders are two answers, and none is chosen
+- pc: where there is no save yet there is no answer
+- app: an emulator pointed at a place above its saves is synced from where they are, and the place is said
+- app: with no save yet nothing is claimed, and a save that appears later is found by itself
+- app: saves found in two folders are asked about, and nothing moves until one is chosen
+
 ### R20 A game has one save in each emulator
 RetroArch is one emulator, whichever core plays the game. The save that counts
 is the one in the folder RetroArch plays the game from. Any other file of that

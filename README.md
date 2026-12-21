@@ -319,7 +319,9 @@ saved in that RomM does not have goes up by itself, over Wi-Fi only, with its
 save after it. An upload that is cut off carries on from where it stopped. Any
 other game moves when you ask, on the **Games** page: a game only on the
 device can be uploaded, and a game only on RomM downloaded into the folder the
-device already uses for that system. No game is ever downloaded by itself.
+device already uses for that system. Picked games can also wait: **Later**
+sends them while the device charges on Wi-Fi, so a large batch goes overnight.
+No game is ever downloaded by itself.
 
 ### When you open an emulator
 

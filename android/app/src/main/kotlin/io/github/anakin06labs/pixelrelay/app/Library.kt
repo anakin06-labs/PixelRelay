@@ -324,6 +324,34 @@ class Library(private val context: Context, private val engine: Engine) {
         if (games.isNotEmpty()) upload(games)
     }
 
+    // ---- games picked to go up later, while the device charges on Wi-Fi (R98) ----
+
+    private val laterFile get() = File(context.filesDir, "upload-later.txt")
+
+    /** The games picked to go up later, by key, kept on the device across a restart. */
+    fun later(): List<String> = runCatching { laterFile.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+
+    private fun writeLater(keys: List<String>) { runCatching { laterFile.writeText(keys.distinct().joinToString("\n")) } }
+
+    /** Keeps games to go up later: while the device charges on Wi-Fi, smallest first (R98). */
+    @Synchronized fun uploadLater(games: List<LibraryGame>) {
+        val sendable = games.filter { it.canSend }
+        if (sendable.isEmpty()) return
+        writeLater(later() + sendable.map { it.key })
+        engine.activity.add((if (sendable.size == 1) "${sendable.single().title} goes" else "${sendable.size} games go") + " to your server later, while this device charges on Wi-Fi.")
+    }
+
+    /** Sends what was picked for later and is not moving now. Only called while the device charges on Wi-Fi. */
+    @Synchronized fun kickLater() {
+        val waiting = later()
+        if (waiting.isEmpty()) return
+        val moving = state.value.active.map { it.key }.toSet()
+        val gone = waiting.filter { key -> state.value.games.none { it.key == key && it.canSend } && key !in moving }
+        if (gone.isNotEmpty() && state.value.games.isNotEmpty()) writeLater(waiting - gone.toSet())
+        val games = state.value.games.filter { it.key in waiting && it.key !in moving && it.canSend }.sortedBy { it.sizeBytes }
+        if (games.isNotEmpty()) upload(games)
+    }
+
     /** One upload's progress, kept in a file of its own so it can be carried on after a restart (R96). */
     private fun memoryFor(file: File): io.github.anakin06labs.pixelrelay.core.UploadMemory {
         val kept = File(context.filesDir, "uploads/" + RommClient.md5((file.path + "|" + file.length()).toByteArray()))
@@ -393,7 +421,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     // needs the server to look at the folder again.
                     if (local.members.isEmpty()) touched += platform.id
                     sent++
-                    writeQueue(queued() - game.key)
+                    writeQueue(queued() - game.key); writeLater(later() - game.key)
                     // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
                     update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
                 } catch (error: Exception) {

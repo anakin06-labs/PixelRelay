@@ -798,6 +798,16 @@ Decided: 2026-12-20
 - pc: an upload the server no longer holds starts again from the first piece
 - app: the queue is kept across a restart, and goes smallest first
 
+### R98 A pick can go up later, while the device charges
+In Games, games picked to send can go now, or later: "Later" keeps them in a
+queue of their own on the device, across a restart, and they go up, smallest
+first, only while the device is charging and on Wi-Fi, so a large upload is
+done overnight and not on the battery. Activity says when they were put
+there.
+Decided: 2026-12-21 (agreed on 2026-12-20: the schedule is for bulk uploads in Games)
+- app: a game picked for later goes up only while the device charges on Wi-Fi
+- app: games picked for later are kept across a restart
+
 ### R97 Games is where games are moved on purpose
 The page for moving games between this device and the server is called
 Games, and is opened by name from the status page. It lists them by emulator,

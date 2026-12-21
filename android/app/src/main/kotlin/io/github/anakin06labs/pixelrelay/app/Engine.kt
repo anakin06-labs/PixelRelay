@@ -1166,6 +1166,8 @@ class Engine private constructor(private val context: Context) {
             // No emulator's saves to look at yet. The game library can still be shown.
             publish(emptyList(), null)
             library.refreshSoon()
+            // Games picked to go later go all the same: they need no emulator (R98).
+            runCatching { if (store.paired && charging() && onWifi()) library.kickLater() }.onFailure { Diag.error("games for later", it) }
             return@synchronized
         }
         settleFolderChange()
@@ -1275,6 +1277,8 @@ class Engine private constructor(private val context: Context) {
         library.refreshSoon()
         // A game with a save that the server lacks goes up by itself, its save after it (R92).
         runCatching { sendGamesWithSaves() }.onFailure { Diag.error("games with saves", it) }
+        // What was picked to go later goes while the device charges on Wi-Fi (R98).
+        runCatching { if (store.paired && charging() && onWifi()) library.kickLater() }.onFailure { Diag.error("games for later", it) }
         // An emulator that started syncing is said outside the app, once (R104).
         val news = liveNews()
         if (news.isNotEmpty()) runCatching {
@@ -1290,6 +1294,11 @@ class Engine private constructor(private val context: Context) {
     fun onWifi(): Boolean = wifiForTest?.invoke() ?: runCatching {
         val net = context.getSystemService(android.net.ConnectivityManager::class.java)
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    }.getOrDefault(false)
+
+    /** Whether the device is charging now. A test says its own. */
+    fun charging(): Boolean = chargingForTest?.invoke() ?: runCatching {
+        context.getSystemService(android.os.BatteryManager::class.java).isCharging
     }.getOrDefault(false)
 
     /** The games on this device with a save and nothing on the server to file it under: each one that can be sent. */
@@ -1970,6 +1979,9 @@ class Engine private constructor(private val context: Context) {
 
         /** For tests: whether the device is on Wi-Fi, in place of asking Android. */
         @Volatile var wifiForTest: (() -> Boolean)? = null
+
+        /** For tests: whether the device is charging, in place of asking Android. */
+        @Volatile var chargingForTest: (() -> Boolean)? = null
         private val STATE_TROUBLE = Regex(" state [^:]+: ")
         const val RETROARCH = "retroarch"
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."

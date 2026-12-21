@@ -43,6 +43,9 @@ Settings.
   answer, "Save once", is for an emulator whose saves PixelRelay has not found
   yet. When such an emulator starts syncing, Disko says so for a few seconds
   and a notification stays.
+- **Later**, in Games: picked games wait in a queue of their own and go up
+  while the device charges on Wi-Fi, smallest first, so a large batch goes
+  overnight and not on the battery.
 - **Off and On** on an emulator's own page replace Remove and Do not sync.
   Only an emulator you turned off is off; one that an earlier setup merely did
   not pick is looked for again.

@@ -52,7 +52,7 @@ class EngineRulesTest {
     }
 
     @After
-    fun tearDown() { Engine.installedForTest = null; Engine.wifiForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
+    fun tearDown() { Engine.installedForTest = null; Engine.wifiForTest = null; Engine.chargingForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     // ---- R10 ----
 
@@ -601,6 +601,31 @@ class EngineRulesTest {
         val again = Engine.forTest(RuntimeEnvironment.getApplication())
         assertEquals(engine.library.queued().toSet(), again.library.queued().toSet())
         assertEquals(2, again.library.queued().size)
+    }
+
+    // ---- R98 ----
+
+    @Test
+    fun `a game picked for later goes up only while the device charges on Wi-Fi`() {
+        rom("gba/Mine.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        Engine.wifiForTest = { true }; Engine.chargingForTest = { false }
+        engine.library.uploadLater(engine.library.flow.value.games.filter { it.title == "Mine" })
+        repeat(2) { engine.sync() }; Thread.sleep(500)
+        assertEquals(0, server.gamesSent)
+        assertTrue(engine.activity.entries().any { "later" in it.second.lowercase() }, engine.activity.entries().takeLast(3).toString())
+        Engine.chargingForTest = { true }
+        engine.sync()
+        until("the game goes up while charging") { server.gamesSent == 1 && engine.library.flow.value.active.isEmpty() }
+        assertTrue(engine.library.later().isEmpty())
+    }
+
+    @Test
+    fun `games picked for later are kept across a restart`() {
+        rom("gba/Mine.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.library.uploadLater(engine.library.flow.value.games.filter { it.title == "Mine" })
+        val again = Engine.forTest(RuntimeEnvironment.getApplication())
+        assertEquals(engine.library.later(), again.library.later())
+        assertEquals(1, again.library.later().size)
     }
 
     // ---- R105 ----

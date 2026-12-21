@@ -296,26 +296,38 @@ fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 30.dp) {
     }
 }
 
-/** An emulator on the status page (R100): its icon, its name, a few words, and its mark in the corner. Dimmed while it waits, is paused or is off. */
+/**
+ * An emulator on the status page (R100), as a square card in the way frontends show what they hold: its own
+ * logo large on top, its name and a few words below, and its mark (R71) on the corner. Greyed and dimmed
+ * while it waits for its first save, is paused or is off.
+ */
 @Composable
 private fun EmulatorTile(tile: Engine.Tile, icon: androidx.compose.ui.graphics.ImageBitmap?, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, end = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(92.dp).padding(end = 4.dp, bottom = 4.dp)
-                .graphicsLayer { alpha = if (tile.dimmed) 0.55f else 1f }
-                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else if (tile.mark == Engine.Mark.NEEDS) Px.Need else Px.Rim, shadow = !tile.dimmed, borderWidth = if (focused) 5.dp else 3.dp)
+        Column(
+            Modifier.fillMaxWidth().aspectRatio(0.86f).padding(end = 4.dp, bottom = 4.dp)
+                .pixelPanel(if (focused) Px.PanelHi else Px.Panel, border = if (focused) Px.Focus else if (tile.mark == Engine.Mark.NEEDS) Px.Need else Px.Rim, shadow = !tile.dimmed, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = tile.name + ": " + tile.words }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                .padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(44.dp)) else Box(Modifier.size(44.dp).pixelPanel(Px.PanelHi, shadow = false, borderWidth = 2.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tile.name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tile.words, color = if (tile.mark == Engine.Mark.NEEDS) Px.Need else if (tile.dimmed) Px.Dim else Px.Ink, fontFamily = BodyFont, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The logo, as large as the card allows, on a well of its own so every logo stands the same.
+            Box(
+                Modifier.fillMaxWidth().weight(1f).pixelPanel(if (Px.dark) Color(0x55000000) else Px.PanelHi, shadow = false, borderWidth = 0.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) Image(
+                    icon, contentDescription = null, colorFilter = if (tile.dimmed) grey else null,
+                    modifier = Modifier.fillMaxSize(0.72f).aspectRatio(1f).graphicsLayer { alpha = if (tile.dimmed) 0.55f else 1f },
+                )
+                else PixelIcon(PxIcon.Pad, 44.dp, Px.Dim)
             }
+            Text(tile.name.uppercase(), color = if (tile.dimmed) Px.Dim else Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Text(tile.words, color = if (tile.mark == Engine.Mark.NEEDS) Px.Need else if (tile.dimmed) Px.Dim else Px.Ink, fontFamily = BodyFont, fontSize = 18.sp, lineHeight = 17.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         if (tile.mark != null) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-8).dp)) { MarkBadge(tile.mark) }
     }
@@ -1064,7 +1076,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 }
                 item(span = full) { Heading("Your emulators", tiles.size.toString()) }
                 if (tiles.isEmpty()) item(span = full) { Text("No emulator found yet", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
-                items(tiles, key = { "tile:" + it.id }, span = { GridItemSpan(minOf(2, maxLineSpan)) }) { tile ->
+                items(tiles, key = { "tile:" + it.id }) { tile ->
                     val found = installed.firstOrNull { it.emulator.id == tile.id }
                     EmulatorTile(tile, found?.icon) { open(if (engine.chosen(tile.id) && !tile.dimmed) "emu|${tile.id}" else "link|${tile.id}") }
                 }

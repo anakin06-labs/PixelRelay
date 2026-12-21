@@ -7,6 +7,52 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: the redesign of 2026-12-20
+
+PixelRelay is now an app you almost never open. Its face is Disko when an
+emulator opens; the app behind him is a status page, Games, Activity and
+Settings.
+
+- **The app finds your saves.** Setup no longer asks where any emulator keeps
+  its saves. After the games folder, PixelRelay looks for every emulator's
+  saves, in the emulator's own storage and where your games are kept, and says
+  what it found. An emulator whose saves it cannot find yet waits for your
+  first save in it and is picked up then. Saves found in two folders are not
+  asked about: the folder the emulator saves in next is the one. A folder
+  changed inside an emulator is followed at the next save there. Setup is the
+  same on a first device and on one you add.
+- **The check mark is earned.** An emulator's folder counts as its own when
+  PixelRelay found its saves there alone, or saw the emulator save there.
+  Before that nothing of it is called synced.
+- **No first-sync plan.** Saves move from the first look. A save that differs
+  from your server's is asked about on its own, and nothing is overwritten.
+- **A game you have saved in goes to your server by itself,** over Wi-Fi only,
+  with its save after it, so the save can sync. The queue is kept across a
+  restart, goes smallest first, and an upload that is cut off carries on from
+  the last piece your server took. Before, such a save stayed on the device
+  until you uploaded the game yourself.
+- **The home page is a status page:** one tile per emulator with one of three
+  marks (a check in a square, an exclamation in a diamond, an arrow in a
+  circle), and the games played last. Games, Activity and Settings are named
+  at the top. An emulator's page shows its saves as Needs you, Going to your
+  server, and Your saves; its other games are behind All games and its
+  settings behind one button. "Transfer games" is now **Games**.
+- **Disko over an emulator is one shape:** Disko with the mark on his corner
+  and his words beside him. After answering he shrinks to the edge and fades.
+  Drag him anywhere; drag him onto the X at the bottom to send him away. A new
+  answer, "Save once", is for an emulator whose saves PixelRelay has not found
+  yet. When such an emulator starts syncing, Disko says so for a few seconds
+  and a notification stays.
+- **Off and On** on an emulator's own page replace Remove and Do not sync.
+  Only an emulator you turned off is off; one that an earlier setup merely did
+  not pick is looked for again.
+
+### Removed
+
+- The first-sync plan and its Review on the home page.
+- Being asked to set up each emulator found on the device, and the "Local
+  only" line on the home page.
+
 ### Added
 
 - Azahar's save states (`.cst`) sync, once its states folder is added on

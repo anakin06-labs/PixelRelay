@@ -35,7 +35,7 @@
     <td></td>
     <td align="center" valign="top" width="31%"><a href="#set-up-the-server"><img src="docs/img/step-1.svg" alt="Step 1: the server, on your PC" width="225"></a><br><b>Set up RomM server</b></td>
     <td align="center" valign="top" width="31%"><a href="#install-the-app"><img src="docs/img/step-2.svg" alt="Step 2: the app, on your handheld" width="225"></a><br><b>Install PixelRelay</b> - It syncs saves and manages games on your device.</td>
-    <td align="center" valign="top" width="31%"><a href="#connect-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app on your handheld connects to the server on your PC" width="225"></a><br><b>Connect the app</b> to your server and point to your games and saves folder.</td>
+    <td align="center" valign="top" width="31%"><a href="#connect-the-app"><img src="docs/img/step-3.svg" alt="Step 3: the app on your handheld connects to the server on your PC" width="225"></a><br><b>Connect the app</b> to your server and point to your games folder. It finds your saves.</td>
   </tr>
   <tr>
     <td><b>What you need</b></td>
@@ -47,7 +47,7 @@
     <td><b>Setup guide</b></td>
     <td valign="top">1. Run the auto-setup script.<br>2. Make your RomM account.<br>3. Add your games to RomM.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
     <td valign="top">1. Download the APK on your handheld.<br>2. Allow the install when Android asks.</td>
-    <td valign="top">1. Connect to RomM.<br>2. Point at your games folder.<br>3. Point at your saves folders.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
+    <td valign="top">1. Connect to RomM.<br>2. Point at your games folder.<br>3. PixelRelay finds your saves.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
   </tr>
   <tr>
     <td><b>Get it</b></td>
@@ -241,34 +241,43 @@ steps:
    running in the background. Three more are offered, each with what it adds.
 4. **Games.** The folders your games are in. It looks for them; **Scan**
    looks again and **Add** lets you show it one.
-5. **Saves.** Where each emulator you play keeps its saves. Every emulator
-   has one row and one button, **Pick**, and you point at its saves folder.
-   - **Your folders** are open from the start.
-   - **App storage** is locked by Android. One **Unlock** opens it for every
-     emulator that keeps saves there.
-   - Pick opens PixelRelay's own browser, the same for every emulator. It
-     opens the device's storage and the SD card, and app storage once
-     unlocked, and shows how many saves each folder holds.
+5. **Found.** PixelRelay looks for every emulator's saves, in the emulator's
+   own storage and where your games are kept, and says what it found. You do
+   not point at any saves folder. An emulator whose saves it cannot find yet
+   waits: play and save once in it, and it is picked up then.
 
-PixelRelay does not look for save folders and does not check whether an
-emulator is set up. RetroArch writes down where it saves, so for RetroArch the
-right folder is already open and you confirm it. For every other emulator it
-takes the folder you point at exactly as it is. An
-emulator is looked after from that moment. You can add one later from the
-side of the home screen, where each emulator not yet added is listed, and
-remove one from its own page.
+Setup is the same on your first device and on every one you add. Nothing is
+asked about an emulator. RetroArch writes down where it saves, so its folder is
+read from its own settings. App storage, where some emulators keep their saves,
+is locked by Android; one **Unlock** opens it for all of them (see
+[Protected saves](#protected-saves)), and PixelRelay looks there again once it
+is open.
 
-If you later change where an emulator saves, change it in PixelRelay too.
-PixelRelay keeps looking at the folder you pointed at and cannot tell that
-the emulator now saves somewhere else. The Saves page says so as well. What it
-does say is when you opened an emulator on five days or so and no new save
-followed: check the folder then, unless you simply did not save.
-RetroArch is the exception: its folder is followed automatically, and the home
-page tells you when it changed and why. If that folder cannot be reached, with
-the SD card out for example, RetroArch waits and nothing else is used instead.
+**Saves found in two folders** (a copy you made, say) are not asked about:
+the folder the emulator saves in next is the one. **If you change where an
+emulator saves**, PixelRelay follows it at your next save there. If the app
+cannot find an emulator's saves at all because you keep them somewhere unusual,
+point at that place on the emulator's own page. An emulator you do not want
+synced is turned **Off** on its own page.
 
-After that the home screen is your library, and sync carries on in the
+After setup the app opens on a status page, and sync carries on in the
 background behind one silent notification.
+
+### The status page
+
+One tile for each emulator, with one of three marks, each its own shape:
+
+| Mark | Means |
+| --- | --- |
+| A check in a square | Every save of this emulator is synced |
+| An exclamation in a diamond | Something needs you: open the emulator |
+| An arrow in a circle | Games are going to your server, their saves after them |
+
+A tile without a mark is dimmed: the emulator waits for its first save, is
+paused, or is off. Tap a tile to see its saves in three parts: what needs you,
+what is going to your server, and the rest. Below the tiles are the games you
+played last. **Games** at the top moves games between the device and your
+server; **Activity** is everything the app did.
 
 ## Protected saves
 
@@ -305,16 +314,19 @@ you choose) and on RomM. Any of them can
 be put back; the save it replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares
-it with RomM. A game only on the device can be uploaded; a game only on RomM
-can be downloaded into the folder the device already uses for that system.
-Games move when you ask.
+it with RomM. A save cannot sync until its game is on RomM, so a game you have
+saved in that RomM does not have goes up by itself, over Wi-Fi only, with its
+save after it. An upload that is cut off carries on from where it stopped. Any
+other game moves when you ask, on the **Games** page: a game only on the
+device can be uploaded, and a game only on RomM downloaded into the folder the
+device already uses for that system. No game is ever downloaded by itself.
 
 ### When you open an emulator
 
 Each time an emulator comes to the front, PixelRelay checks your server and
-Disko appears at the edge of the screen, over the emulator. He always has one
-of four things to say, so you never have to open PixelRelay to find out
-whether you can play.
+Disko appears at the edge of the screen, over the emulator. He always has
+something to say, so you never have to open PixelRelay to find out whether you
+can play.
 
 | What you see | What it means | What you do |
 | --- | --- | --- |
@@ -322,14 +334,15 @@ whether you can play.
 | Disko with a yellow mark | Not everything of this emulator is in sync | Tap him: PixelRelay opens and says why |
 | Disko, a game's name or a number of games, and **Load** | Your server has newer saves | Tap **Load**, then **Restart** |
 | Disko with a waiting mark | Your server cannot be reached | Your saves may not be the latest |
+| Disko and "Save once" | PixelRelay has not found this emulator's saves yet | Save once in any game: from then on its saves sync |
 
 **The check mark means everything, or it is not shown.** The folder is the one
-the emulator really saves in (PixelRelay knows that once it has seen the
-emulator save there), every game you have played in it is on your server and
-matches it, and nothing is waiting, failed or in need of your decision. One
-game short of that and you get the yellow mark instead. A game that is only on
-this device, an emulator that is not set up or is paused, a folder the
-emulator has never saved into: each of these is the yellow mark.
+the emulator really saves in (PixelRelay found its saves there alone, or saw
+the emulator save there), every game you have played in it is on your server
+and matches it, and nothing is waiting, failed or in need of your decision. One
+game short of that and you get the yellow mark instead. A game still on its way
+to your server, a paused emulator, or a folder picked by hand that the
+emulator has not saved into yet: each of these is the yellow mark.
 
 **Load, then Restart.** A newer save cannot go in while the emulator is
 open, because the emulator would write its own copy back over it. So Disko
@@ -338,10 +351,15 @@ saves in place and opens the emulator again, and Disko says "Saves loaded".
 Restart needs the Unlock (see [Protected saves](#protected-saves)); without it
 Disko tells you to close the emulator, and the saves go in as soon as you do.
 
-**He stays until you send him away.** Press his **X**, or swipe him towards
-the edge of the screen. He also leaves when you leave the emulator. Tapping
-Disko himself opens PixelRelay on that emulator. To switch him off altogether,
-use Settings, "When an emulator opens".
+**He stays until you send him away.** After answering he shrinks to the edge
+of the screen and fades, out of your way. Drag him anywhere; drag him onto the
+**X** that appears at the bottom to send him away. While something needs you,
+his words stay open. He also leaves when you leave the emulator. Tapping Disko
+opens PixelRelay on that emulator. To switch him off altogether, use Settings,
+"When an emulator opens".
+
+**When an emulator starts syncing,** for one PixelRelay had to wait for, Disko
+says so for a few seconds and leaves by himself, and a notification stays.
 
 **What he needs.** "Usage", so PixelRelay can see an emulator open, and
 "Appear on top", so Disko can be shown over it. Without "Appear on top" the
@@ -354,8 +372,8 @@ with a controller while an emulator has it; use the touchscreen.
 - **Finds your server** on your network; you can also type its address.
 - **Sends a save the moment you close a game,** once you allow "Usage". Without
   it, the save goes about a minute after it was last written.
-- **Shows the first sync before it happens,** so you can look over what will
-  move before you press Start.
+- **Saves move from the first look.** Where a save here and the one on your
+  server differ, you choose; nothing is overwritten.
 - **RetroArch save states,** every slot and the automatic one.
 - **Azahar save states** (`.cst`), once you point at its states folder. It is
   optional: left out, saves sync as before.

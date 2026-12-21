@@ -185,8 +185,12 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     val use = remember(tick, snapshot) { engine.useOf(id) }
     val follows = remember(tick, snapshot) { id == Engine.RETROARCH && engine.followed(states = false) }
     LaunchedEffect(use.flagged) { if (use.flagged) engine.useSeen(id) }
+    // Waiting for its first save (R46): nothing is wrong and nothing is asked. Pointing at a place is only the way out (R11).
+    val waiting = remember(tick, snapshot) { engine.waiting(id) }
     val (mood, say) = when {
         held -> Mood.ALERT to if (engine.retroArchWants != null) "I can't get to where it saves." else "I can't read its settings. Open it once for me."
+        engine.skipped(id) -> Mood.ASLEEP to "It's off. I'm not looking after it."
+        waiting -> Mood.HAPPY to "Save once in it, and I'll find its saves."
         want != null -> Mood.ALERT to "This one needs you."
         use.flagged -> Mood.ALERT to "I saw no new save. If you did save, check your save folder."
         // Once is not a flag, and not "all good" either: what was last seen.
@@ -197,7 +201,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     }
     StagePage(
         mood, say, if (want != null || held) Prop.DRAWER else Prop.DRAWER_OPEN, name,
-        if (held) "Not syncing" else if (want != null) "Not syncing yet" else "",
+        if (held) "Not syncing" else if (engine.skipped(id)) "Off" else if (waiting) "Waiting for a first save" else if (want != null) "Not syncing yet" else "",
         icon = found?.icon,
         footer = {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)

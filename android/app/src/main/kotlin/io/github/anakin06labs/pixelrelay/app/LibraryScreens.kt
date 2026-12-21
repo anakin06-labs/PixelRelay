@@ -345,8 +345,8 @@ private fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->
 enum class Standing(val icon: PxIcon, val tone: Tone, val word: String) {
     /** A save was held, or two devices disagree. The only one that is coloured. */
     NEEDS(PxIcon.Alert, Tone.NEEDS, "Review"),
-    /** The game is not on RomM, so none of its saves can go there. Fixed by adding the game. */
-    LOCAL(PxIcon.Warn, Tone.SOFT, "Local only"),
+    /** The game is not on RomM, so none of its saves can go there yet: the game goes there, its saves after it (R92). */
+    LOCAL(PxIcon.Upload, Tone.SOFT, "To send"),
     /** The game is on RomM but a save has not gone yet. It clears by itself when sync next runs. */
     WAITING(PxIcon.Clock, Tone.QUIET, "Waiting"),
     /** Every save is on this device and on RomM. */

@@ -81,7 +81,7 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.GONE -> Triple(PxIcon.Alert, Px.Need, "Decision needed")
     GameState.PAUSED -> Triple(PxIcon.Pause, Px.Dim, "Paused")
     GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "No save")
-    GameState.NO_GAME -> Triple(PxIcon.Warn, Px.AccentSoft, "Local only")
+    GameState.NO_GAME -> Triple(PxIcon.Upload, Px.AccentSoft, "To send")
     GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Not synced")
     GameState.FAILED -> Triple(PxIcon.Alert, Px.Bad, "Retry")
 }

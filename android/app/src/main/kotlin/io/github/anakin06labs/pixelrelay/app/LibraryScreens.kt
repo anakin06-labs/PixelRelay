@@ -938,7 +938,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val unsaidUses = remember(snapshot, tick) { engine.unsaidUses() }
     // The tray: every decision and every detail, one after another.
     val tray = buildList {
-        for (status in snapshot.needUser) add(TrayItem(headline(status), true) { AttentionCard(engine, status, snapshot.running, mascot = false) })
+        for (status in snapshot.needUser) add(TrayItem(headline(status), true) { AttentionCard(engine, status, busy = false, mascot = false) })
         if (planReady) add(TrayItem("First sync", true) { FirstSyncCard(engine, firstPlan, planError) { engine.compare(again = true) } })
         if (transfers) add(TrayItem(if (moving != null) "Transferring games" else if (failed) "Transfer failed" else "Transfer complete", failed && moving == null) { TransferCard(engine, library, mascot = false) })
         for (ask in asks) add(TrayItem(if (ask.required) "Setup to finish" else "Found", ask.required) {

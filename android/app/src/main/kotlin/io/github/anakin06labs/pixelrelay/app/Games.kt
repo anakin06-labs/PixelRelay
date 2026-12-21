@@ -266,7 +266,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                     }
                     if (status != null) {
                         // A save that wants a decision gets its choices directly under the game.
-                        if (status.needsUser) item { AttentionCard(engine, status, snapshot.running) }
+                        if (status.needsUser) item { AttentionCard(engine, status, busy = false) }
                         // A second save file for a game that already has one synced: said plainly, since it is not backed up.
                         if (status.state == GameState.OTHER_COPY) item { Text("A second copy of this save", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         // (the game's save states are listed after its versions, below)

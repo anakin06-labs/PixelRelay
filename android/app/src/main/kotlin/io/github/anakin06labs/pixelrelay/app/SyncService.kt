@@ -85,6 +85,9 @@ class SyncService : Service() {
         ProtectedAccess.tidy(this)
         registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+        // A look as the service starts, whatever the network: with none, Android never says one is there, and a save
+        // changed away from the server would wait for the slow timer before it is even recorded (R04, R44).
+        request(0)
         scope.launch {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))

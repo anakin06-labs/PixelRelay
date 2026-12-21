@@ -303,7 +303,9 @@ class Library(private val context: Context, private val engine: Engine) {
         val more = games.map { it.key }.filter { it !in known }
         if (more.isNotEmpty()) {
             writeQueue(known + more)
-            for (game in games.filter { it.key in more }) engine.activity.add("${game.title}: game going to your server, its save after it.")
+            // One line for the batch: nothing is said thirty times (R74).
+            val named = games.filter { it.key in more }
+            engine.activity.add(if (named.size == 1) "${named.single().title}: game going to your server, its save after it." else "${named.size} games going to your server, their saves after them.")
         }
         kickQueue()
     }

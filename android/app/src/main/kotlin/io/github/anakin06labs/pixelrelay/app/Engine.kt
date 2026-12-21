@@ -689,7 +689,7 @@ class Engine private constructor(private val context: Context) {
     /** The user turned this emulator off: it is not looked for or synced. Turning it on again, or giving it a folder, takes that back. */
     fun doNotSync(emulatorId: String, label: String) { store.setFlag("skip:$emulatorId", true); store.setChosen(emulatorId, false); activity.add("$label is off.") }
 
-    fun skipped(emulatorId: String): Boolean = store.flag("skip:$emulatorId") || store.chosen(emulatorId) == false
+    fun skipped(emulatorId: String): Boolean = store.flag("skip:$emulatorId")
 
     /** Turns an emulator that was off on again: its saves are looked for at once (R10). */
     fun turnOn(emulatorId: String, label: String) {
@@ -882,6 +882,12 @@ class Engine private constructor(private val context: Context) {
      */
     private fun lookForSaves() {
         val installed = installedHere()
+        // Before the redesign, setup wrote every emulator it was not given as not picked. Off is now a choice the user
+        // makes (R14), so one that was only not picked is undecided again, and looked for like any other (R10).
+        if (!store.flag("undecided-once")) {
+            for (id in Emulators.known.map { it.id } + installed.map { it.emulator.id }) if (store.chosen(id) == false && !store.flag("skip:$id")) store.undecide(id)
+            store.setFlag("undecided-once", true)
+        }
         // App storage opened since an emulator was last looked for: those that could not be looked in there are looked for again.
         if (ProtectedAccess.paired(context)) for (id in store.textsStarting("relook:").filterValues { it == "1" }.keys) { store.setText("relook:$id", "0"); due(id, 0) }
         for (found in installed) {
@@ -896,6 +902,10 @@ class Engine private constructor(private val context: Context) {
                 }
             }
             if (id != RETROARCH && store.chosen(id) == null && !skipped(id) && Emulators.synced(id) && !store.flag("looked:$id") && (store.text("due:$id")?.toLongOrNull() ?: -1) < 0) due(id, 0)
+            // A folder given by hand before the app looked by itself: looked at once, to see whether it is the one found (R08, R19).
+            if (id != RETROARCH && store.chosen(id) == true && !trusted(id) && !store.flag("pointed:$id") && !looking(id) && !store.flag("checked:$id")) {
+                store.setFlag("checked:$id", true); store.setFlag("confirm:$id", true); due(id, 0)
+            }
         }
         val owed = store.textsStarting("due:").mapNotNull { (id, since) -> since.toLongOrNull()?.takeIf { it >= 0 }?.let { id to it } }
         if (owed.isEmpty()) return
@@ -924,6 +934,13 @@ class Engine private constructor(private val context: Context) {
 
     /** What a look found for one emulator. [written] when it went by what changed while the emulator was open. */
     private fun settleFound(id: String, label: String, hits: List<Pair<String, Int>>, written: Boolean) {
+        // A folder given before the app looked by itself: trusted when the look finds its saves there alone, and never moved by it.
+        if (store.flag("confirm:$id") && !written) {
+            store.setFlag("confirm:$id", false)
+            val given = given(id)
+            if (hits.size == 1 && given != null && sameFolder(given, hits.single().first)) store.setFlag("alone:$id", true)
+            return
+        }
         val card = Emulators.familyOf(id) in CARD_EMULATORS
         fun what(n: Int) = if (card) (if (n == 1) "1 memory card" else "$n memory cards") else (if (n == 1) "1 save" else "$n saves")
         if (hits.isEmpty()) return
@@ -974,12 +991,24 @@ class Engine private constructor(private val context: Context) {
     data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean)
 
     /** A save's own mark: what an emulator's tile takes the worst of (R71). Null for one that says nothing yet. */
-    fun markOf(status: GameStatus): Mark? = when {
+    fun markOf(status: GameStatus, sendable: Set<String> = sendableKeys()): Mark? = when {
         status.needsUser || status.state == GameState.FAILED -> Mark.NEEDS
-        status.state == GameState.NO_GAME || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR -> Mark.GOING
+        // A save whose game the server lacks goes up with its game, when that game's file is here to send (R92).
+        status.state == GameState.NO_GAME -> if (status.key in sendable) Mark.GOING else null
+        status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR -> Mark.GOING
         calledSynced(status) -> Mark.SYNCED
         else -> null
     }
+
+    /** The saves whose game the server lacks and whose game file is here to send, by key. */
+    fun sendableKeys(): Set<String> {
+        val statuses = state.value.statuses.filter { it.state == GameState.NO_GAME }
+        if (statuses.isEmpty()) return emptySet()
+        return library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME && it.game?.canSend == true }.mapNotNull { it.status?.key }.toSet()
+    }
+
+    /** Whether games with a save go up by themselves right now: allowed, on Wi-Fi, and not held (R92). */
+    fun sendingNow(): Boolean = !store.flag("autoSendOff") && store.paired && canUpload && !store.pausedAll && onWifi()
 
     /** The saves of one emulator, as the last look left them. */
     fun savesOf(emulatorId: String): List<GameStatus> = state.value.statuses.filter { ownedBy(it) == emulatorId && it.state != GameState.OTHER_COPY }
@@ -992,17 +1021,20 @@ class Engine private constructor(private val context: Context) {
         val ids = (installed.map { it.emulator.id } + store.chosenIds()).distinct().filter { Emulators.synced(it) }
         fun name(id: String) = installed.firstOrNull { it.emulator.id == id }?.label ?: Emulators.nameOf(id)
         fun games(n: Int) = if (n == 1) "1 game" else "$n games"
+        val sendable = sendableKeys()
+        val now = sendingNow()
         val tiles = ids.map { id ->
             val saves = savesOf(id)
-            val marks = saves.map(::markOf)
-            val needs = marks.count { it == Mark.NEEDS }
-            val going = marks.count { it == Mark.GOING }
+            val marks = saves.map { markOf(it, sendable) }
+            val needs = saves.filter { markOf(it, sendable) == Mark.NEEDS }.map { it.title }.distinct().size
+            // Counted in games, as everything else is: a game with two saves is one game.
+            val going = saves.filter { markOf(it, sendable) == Mark.GOING }.map { it.title }.distinct().size
             when {
                 skipped(id) -> Tile(id, name(id), null, "Off", true)
                 store.pausedAll || store.paused(id) -> Tile(id, name(id), null, "Paused", true)
                 waiting(id) || !chosen(id) -> Tile(id, name(id), null, "Save once to start", true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, games(needs) + (if (needs == 1) " needs you" else " need you"), false)
-                going > 0 -> Tile(id, name(id), Mark.GOING, "Sending " + games(going), false)
+                going > 0 -> Tile(id, name(id), Mark.GOING, if (now) "Sending " + games(going) else games(going) + " to send", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
                 // Every save agrees with the server, but the folder has not been seen written to (R08).
                 else -> Tile(id, name(id), null, "Save once to confirm", true)
@@ -1016,7 +1048,9 @@ class Engine private constructor(private val context: Context) {
 
     fun partsOf(emulatorId: String): Parts {
         val saves = savesOf(emulatorId)
-        return Parts(saves.filter { markOf(it) == Mark.NEEDS }, saves.filter { markOf(it) == Mark.GOING }, saves.filter { markOf(it) != Mark.NEEDS && markOf(it) != Mark.GOING })
+        val sendable = sendableKeys()
+        val marks = saves.associateWith { markOf(it, sendable) }
+        return Parts(saves.filter { marks[it] == Mark.NEEDS }, saves.filter { marks[it] == Mark.GOING }, saves.filter { marks[it] != Mark.NEEDS && marks[it] != Mark.GOING })
     }
 
     /** Said once per emulator, and only once setup is behind: what setup found is said at its end instead (R105). */
@@ -1267,6 +1301,8 @@ class Engine private constructor(private val context: Context) {
 
     /** Puts every game with a save that the server lacks in the queue, when it may go now. */
     private fun sendGamesWithSaves() {
+        // Held on this device until its owner says otherwise: set under Developer tools.
+        if (store.flag("autoSendOff")) return
         if (!store.paired || !canUpload || store.pausedAll) return
         val games = gamesWithSaves()
         if (games.isEmpty() || !onWifi()) return

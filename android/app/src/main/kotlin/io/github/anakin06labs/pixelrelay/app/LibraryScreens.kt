@@ -991,7 +991,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         blockedBy != null -> "A newer save is ready. Close $blockedBy and I'll download it."
         started.isNotEmpty() -> "I'm looking after ${started.joinToString(" and ") { Emulators.nameOf(it) }} now."
         tiles.any { it.mark == Engine.Mark.NEEDS } -> tiles.first { it.mark == Engine.Mark.NEEDS }.let { "${it.name}: ${it.words.lowercase()}." }
-        tiles.any { it.mark == Engine.Mark.GOING } -> "Sending games to your server, so their saves can follow."
+        tiles.any { it.mark == Engine.Mark.GOING && it.words.startsWith("Sending") } -> "Sending games to your server, so their saves can follow."
+        tiles.any { it.mark == Engine.Mark.GOING } -> "Some games wait to go to your server. Their saves follow them."
         tiles.none { it.mark == Engine.Mark.SYNCED } && tiles.any { it.words == "Save once to start" } -> "Play and save once. I'll pick it up."
         loading -> "Looking at your saves."
         played == 0 -> "Play something. I'll look after the save."

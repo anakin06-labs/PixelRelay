@@ -487,7 +487,8 @@ class EngineRulesTest {
     fun `an emulator's mark is the worst of its games`() {
         retroArchOpen()
         assertEquals(Engine.Mark.SYNCED, engine.tiles(listOf(raHere)).single().mark)
-        // A save for a game the server lacks: on its way there.
+        // A save for a game the server lacks, whose game file is here: on its way there.
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
         save(saves, "mGBA/Only here.srm", 9); engine.sync()
         assertEquals(Engine.Mark.GOING, engine.tiles(listOf(raHere)).single().mark)
         // A clash as well: that is the worst.
@@ -517,6 +518,7 @@ class EngineRulesTest {
     @Test
     fun `an emulator's page puts what needs the user first, then what is going up, then the rest`() {
         retroArchOpen()
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
         save(saves, "mGBA/Other.srm", 5); save(saves, "mGBA/Only here.srm", 9); engine.sync()
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
         val parts = engine.partsOf(Engine.RETROARCH)

@@ -352,7 +352,12 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                     engine.flagHours = if (up) steps.first { it > hours } else steps.last { it < hours }; hours = engine.flagHours
                 }
                 AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
-                AboutLine(PxIcon.Server, "First sync", "Shows the plan again", "Replay") { engine.askAgain(); engine.activity.add("First sync will be shown again.") }
+                // Games with a save go up by themselves (R92). On a test device this can be held, so nothing is sent unasked.
+                var held by remember { mutableStateOf(store.flag("autoSendOff")) }
+                AboutLine(PxIcon.Upload, "Games go up by themselves", if (held) "Held on this device" else "Over Wi-Fi", if (held) "Off" else "On") {
+                    held = !held; store.setFlag("autoSendOff", held)
+                    engine.activity.add(if (held) "Games no longer go up by themselves on this device." else "Games go up by themselves again on this device.")
+                }
                 AboutLine(PxIcon.Left, "Setup", "Nothing is erased", "Open") { store.setupDone = false; runSetup() }
                 var sure by remember { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }

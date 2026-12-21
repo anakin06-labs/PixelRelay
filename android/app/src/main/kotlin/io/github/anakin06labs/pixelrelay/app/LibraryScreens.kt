@@ -296,6 +296,15 @@ fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 30.dp) {
     }
 }
 
+/** The few words on an emulator's card: none when all is well, the fewest that say what is not. */
+private fun cardWords(tile: Engine.Tile): String = when {
+    tile.mark == Engine.Mark.SYNCED -> ""
+    tile.mark == Engine.Mark.NEEDS -> tile.words.substringBefore(' ') + " needs you"
+    tile.mark == Engine.Mark.GOING -> tile.words.replace(" games", "").replace(" game", "")
+    tile.words == "Save once to start" || tile.words == "Save once to confirm" -> "Save once"
+    else -> tile.words
+}
+
 /**
  * An emulator on the status page (R100), as a square card in the way frontends show what they hold: its own
  * logo large on top, its name and a few words below, and its mark (R71) on the corner. Greyed and dimmed
@@ -327,7 +336,9 @@ private fun EmulatorTile(tile: Engine.Tile, icon: androidx.compose.ui.graphics.I
                 else PixelIcon(PxIcon.Pad, 44.dp, Px.Dim)
             }
             Text(tile.name.uppercase(), color = if (tile.dimmed) Px.Dim else Px.Ink, fontFamily = HeadFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-            Text(tile.words, color = if (tile.mark == Engine.Mark.NEEDS) Px.Need else if (tile.dimmed) Px.Dim else Px.Ink, fontFamily = BodyFont, fontSize = 18.sp, lineHeight = 17.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // Quiet when all is well, loud only for what is out of the ordinary: a card that is all synced has its
+            // check and no words, so the one that needs the user stands out (R71). The full words are read aloud.
+            Text(cardWords(tile), color = if (tile.mark == Engine.Mark.NEEDS) Px.Need else Px.Dim, fontFamily = BodyFont, fontSize = 18.sp, lineHeight = 17.sp, maxLines = 1, minLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         if (tile.mark != null) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-8).dp)) { MarkBadge(tile.mark) }
     }

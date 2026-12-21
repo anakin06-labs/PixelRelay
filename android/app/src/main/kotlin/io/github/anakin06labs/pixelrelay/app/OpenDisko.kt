@@ -203,14 +203,15 @@ object OpenDisko {
         // Disko, with the mark on his corner: one figure.
         val face = Face(app)
         val figure = android.widget.FrameLayout(app).apply {
-            setPadding(0, dp(10), dp(10), 0)
+            setPadding(0, dp(14), dp(14), 0)
             addView(face)
             if (mark != null) addView(
                 Feedback.MarkView(app, mark, when (mark) { Mark.DONE -> 0xFFFFFFFF.toInt(); Mark.PAUSED -> 0xFFB4B4C0.toInt(); Mark.NOTE -> Px.NeedFill.toArgb(); else -> Px.Accent.toArgb() }).apply {
                     background = GradientDrawable().apply { setColor(0xFF101010.toInt()); setStroke(dp(2), 0xFF000000.toInt()) }
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
                 },
-                android.widget.FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END).apply { topMargin = -dp(10); marginEnd = -dp(10) },
+                // In the corner the figure leaves for it: drawn whole, over the corner of his face.
+                android.widget.FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END),
             )
         }
         row.addView(figure)
@@ -263,7 +264,11 @@ object OpenDisko {
         shrinking?.let(main::removeCallbacks)
         shrinking = Runnable {
             if (row.childCount > 1) row.getChildAt(0).visibility = android.view.View.GONE
-            row.animate().scaleX(0.7f).scaleY(0.7f).alpha(0.45f).translationX(row.width * 0.18f).setDuration(300).start()
+            // Smaller and fainter where he stands, at the edge: still there, whole, and out of the way.
+            row.post {
+                row.pivotX = row.width.toFloat(); row.pivotY = row.height / 2f
+                row.animate().scaleX(0.7f).scaleY(0.7f).alpha(0.5f).translationX(0f).setDuration(300).start()
+            }
         }.also { main.postDelayed(it, WORDS_MILLIS) }
     }
 

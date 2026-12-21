@@ -1466,6 +1466,20 @@ class EngineRulesTest {
     // ---- offline ----
 
     @Test
+    fun `away from the server, the games are its kept list, and no game's files are asked about`() {
+        longGame("Half Game")
+        server.games += FakeServer.Game(10, "psx", "Half Game", "Half Game.m3u")
+        engine.library.refreshNow()
+        assertTrue(game("Half Game").canSend)
+        server.down = true; server.asked.clear()
+        val started = System.currentTimeMillis()
+        engine.library.refreshNow()
+        assertTrue(System.currentTimeMillis() - started < 5_000)
+        assertEquals(listOf("Elsewhere", "Game", "Other", "Third"), gamesBy { it.onServer && !it.here }, "the kept list stands for the server's")
+        assertTrue(server.asked.none { Regex("GET /api/roms/\\d+$").matches(it) }, server.asked.toString())
+    }
+
+    @Test
     fun `save states found the server away before any look did, and say nothing of their own`() {
         three()
         val before = engine.activity.entries().size

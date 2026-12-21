@@ -166,10 +166,12 @@ class Library(private val context: Context, private val engine: Engine) {
             // On opening, the games are shown from what was known last time, at once; the server is asked after.
             // Without this the home page stood empty until the server answered, or was found to be away.
             if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { state.value = state.value.copy(games = made(known)) } }
-            val remote = if (store.paired) runCatching { engine.roms().first }.getOrDefault(emptyList()) else emptyList()
-            val games = made(remote, reached = remote.isNotEmpty())
+            // Away from the server, its list is the copy kept from last time: the server did not answer, and is not
+            // asked about each game's files one by one, each waiting out its time (R44, R94).
+            val (remote, reached) = if (store.paired) runCatching { engine.roms() }.getOrDefault(emptyList<io.github.anakin06labs.pixelrelay.core.RemoteRom>() to false) else emptyList<io.github.anakin06labs.pixelrelay.core.RemoteRom>() to false
+            val games = made(remote, reached = reached && remote.isNotEmpty())
             // Links are dropped only while the server can be asked what it has; an offline look forgets nothing.
-            if (remote.isNotEmpty()) links.prune(local.map { it.path }.toSet(), remote.map { it.id }.toSet())
+            if (reached && remote.isNotEmpty()) links.prune(local.map { it.path }.toSet(), remote.map { it.id }.toSet())
             runCatching { links.persist() }
             state.value = state.value.copy(games = games, loading = false, romsFolder = store.romsFolder)
         }

@@ -883,7 +883,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // The plan is worked out once and kept by the engine, and everything that speaks of the first sync goes by
     // it: until it is made the page says it is comparing and offers nothing to press.
     val kept by engine.firstPlan.collectAsState()
-    LaunchedEffect(snapshot.awaitingFirstSync) { engine.compare() }
+    // There is no plan to ask for (R34): opening the page starts nothing of its own; the service looks when it should.
     val firstPlan = kept?.getOrNull()
     val planError = kept?.exceptionOrNull()?.let { it.message ?: "The plan could not be worked out." }
     val comparing = snapshot.awaitingFirstSync && firstPlan == null && planError == null
@@ -1003,7 +1003,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // The one button under its words: "View" while games move, else the word for what it is asking.
     val action: Pair<String, () -> Unit>? = when {
         moving != null -> "View" to { trayAt = snapshot.needUser.size + (if (planReady) 1 else 0); trayOpen = true }
-        busy != null -> null
+        // While a look runs, a decision that is waiting can still be opened: the button stays.
+        busy != null && required == 0 -> null
         else -> now?.let { it.button to it.act }
     }
     // How far along, when the work has a known end: games being moved do, a sync pass does not.

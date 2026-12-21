@@ -524,6 +524,7 @@ Decided: 2026-12-15
 - app: save states found the server away before any look did, and say nothing of their own
 - app: a server that goes away in the middle of a look is said the same one way
 - device: s_offline
+- app: away from the server, the games are its kept list, and no game's files are asked about
 
 ## 6. Memory cards (PS2)
 

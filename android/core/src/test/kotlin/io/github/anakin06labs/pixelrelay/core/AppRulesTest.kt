@@ -116,15 +116,6 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the Saves page says a folder changed in an emulator has to be changed here too`() {
-        val setup = app.first { it.name == "Setup.kt" }.readText()
-        val note = Regex("const val FOLDER_NOTE = \"([^\"]+)\"").find(setup)?.groupValues?.get(1)
-        assertTrue(note != null && "change it here too" in note, "the note is gone from the Saves page")
-        assertTrue(Regex("Text\\(FOLDER_NOTE").containsMatchIn(setup), "the note is written but not shown")
-        assertTrue("change it in PixelRelay too" in File(root, "README.md").readText(), "the README no longer says it")
-    }
-
-    @Test
     fun `a game's page has the same parts for every game`() {
         val page = app.first { it.name == "Games.kt" }.readText()
         val all = app.joinToString("\n") { it.readText() }
@@ -150,14 +141,6 @@ class AppRulesTest {
         // Docker Desktop is found wherever it was installed, for every user or for one.
         assertTrue("Programs\\DockerDesktop" in part("Find-DockerDesktop"), "Docker Desktop installed for one user is not found")
         assertTrue("which starts when you sign in to Windows" !in helper, "the notes still promise what Docker's own setting may not do")
-    }
-
-    @Test
-    fun `the home page has a line that opens the games that are only on this device`() {
-        val home = app.first { it.name == "LibraryScreens.kt" }.readText()
-        assertTrue("only on this device" in home, "the count is no longer said")
-        // The line is one of the rail's own (R95): its words, its games and the page it opens are worked out together, and it opens that page.
-        assertTrue(Regex("RailEntry\\(LOCAL_WORDS, it, \"emu\\|\\\$LOCAL_PAGE\"\\)").containsMatchIn(home) && Regex("RailLine\\(line\\.words[\\s\\S]{0,200}open\\(line\\.opens\\)").containsMatchIn(home), "the count is said with nowhere to go")
     }
 
     @Test

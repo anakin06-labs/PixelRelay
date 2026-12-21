@@ -29,14 +29,15 @@ Decided: 2026-12-14
 - pc: whether an emulator is set up is never part of a row
 - pc: a decision about one emulator's save is carried out on that emulator's card
 
-### R02 Nothing is worked out for the user
-The app does not look for save folders, does not check whether an emulator is
-set up, and does not decide by itself that something changed. It takes what
-the user points at, exactly as given. The one thing it reads besides the
-folder is RetroArch's own list of what was played with which core, how
-RetroArch sorts its saves (R22), and which folders it saves to (R17). That is
-a record, not a guess: where it says nothing, nothing is made up.
-Decided: 2026-12-14, changed 2026-12-15 and 2026-12-16
+### R02 The app works out where saves are, from what emulators do
+Nobody is asked where an emulator keeps its saves. The app looks for them
+itself, in each emulator's own storage and where the games are kept, and goes
+by that emulator's own way of keeping saves (R19). A folder found by looking
+is taken; a save the emulator is then seen to write settles it (R15). Besides
+saves, the one app whose settings it reads is RetroArch: which folders it
+saves to (R17), how it sorts its saves, and what was played with which core
+(R22). That is a record, not a guess: where it says nothing, nothing is made up.
+Decided: 2026-12-14, changed 2026-12-15, 2026-12-16 and 2026-12-20 (before: it took what the user pointed at, exactly as given)
 - pc: counting changes nothing on the storage, and makes no folder
 - pc: whether an emulator is set up is never part of a row
 - pc: the app reads no settings file but RetroArch's
@@ -68,32 +69,58 @@ Decided: before 2026-12-12
 PixelRelay syncs through the user's own server. There is no mode that works
 without one: setup does not finish until a server is connected.
 Decided: 2026-12-14
-- app: nothing is sent before the first-sync plan, however often a pass runs
+- app: nothing is sent or fetched before a server is connected
 
-### R06 What is added is synced, all of it
-You point at where an emulator saves, and every game's save there is the same
-on every device you own. That is the whole of what the app does. There is no choice
-per game: no save in an added folder is skipped, kept off a device, or kept
-off the server. What is not to be synced is not added. Pause stops
-everything for a while; it does not set anything apart. A save deleted on a
-device is brought back or deleted everywhere, on the user's word.
-Decided: 2026-12-15
+### R06 What is looked after is synced, all of it
+Once an emulator's saves are found, every game's save there is the same on
+every device you own. That is the whole of what the app does. There is no
+choice per game: no save in a looked-after folder is skipped, kept off a
+device, or kept off the server. An emulator that is not to be synced is
+turned off. Pause stops everything for a while; it does not set anything
+apart. A save deleted on a device is brought back or deleted everywhere, on
+the user's word.
+Decided: 2026-12-15, changed 2026-12-20
 - pc: no screen and no part of the engine keeps one save out of sync
 - pc: a save deleted here is brought back or deleted everywhere, and nothing else
 - pc: a save deleted from the card is brought back or deleted everywhere, and nothing else
 
+### R07 An app you almost never open
+PixelRelay works in the background. What it needs to do its job, it does
+without the user opening it. The app itself is for checking, for moving games
+on purpose, and for the rare decision. Its face is Disko when an emulator
+opens (R45).
+Decided: 2026-12-20
+- app: saves sync from the first look after a server is connected, with no plan
+- person: walk
+
+### R08 A check mark is earned by a seen save
+Nothing is called synced, on a tile, a game or in Disko's words, until its
+emulator has been seen to write a save in the folder the app holds for it:
+a save that appeared or changed there after the app first looked. RetroArch's
+folder, read from its own settings, is its own from the start. Before that, a
+save that agrees with the server is on the server, and is not called synced.
+Decided: 2026-12-20
+- app: a game is called synced only once its emulator was seen to save in its folder
+- app: an emulator is seen to save by a save that appears or changes after it was first looked at
+
 ## 2. Adding an emulator
 
-### R10 Pointing at the saves folder is what adds an emulator
-An emulator is looked after from the moment the user points at its saves
-folder. There is no other way in, and nothing to tick.
-Decided: 2026-12-14
+### R10 An emulator is added by finding its saves
+An installed emulator the app can look after is added by itself as soon as its
+saves are found (R19). There is nothing to tick and no folder to pick. Until
+its saves are found it is shown as waiting for its first save (R46), and
+nothing is asked. One the user turned off stays off.
+Decided: 2026-12-14, changed 2026-12-20 (before: pointing at its saves folder was the only way in)
 - pc: giving a folder makes it Ready, and removing it offers it again
-- pc: an emulator not added is offered and never asks for the user
-- app: an emulator is added by pointing at its saves folder, and by nothing else
+- app: an installed emulator whose saves are found is added by itself, with nothing asked
+- app: an installed emulator with no saves found waits, and is added at its first save
+- app: an emulator turned off is not added again by finding its saves
 
-### R11 One place to pick a folder
-Every emulator's saves folder, and RetroArch's save states folder, is picked
+### R11 Pointing at a place is the way out
+Where the app cannot find an emulator's saves because they are kept somewhere
+it does not look, a place can be pointed at in that emulator's settings. Any
+level above the saves will do: the app looks below it (R19). Every place,
+and RetroArch's save states folder, is picked
 in PixelRelay's own browser, locked or not. The browser opens ordinary
 storage always, and app storage once the device is unlocked. Android's own
 picker is not used for saves. The browser shows the way walked as steps, and
@@ -101,7 +128,7 @@ sets the folder stood in apart from the folders inside it, by look and not
 in words. A folder says how many saves are in it, however far down, so the
 numbers lead to the right one; the one stood in counts only what it would
 itself be looked after with.
-Decided: 2026-12-14
+Decided: 2026-12-14, changed 2026-12-20 (before: it was the way every emulator was added)
 - pc: the number on a folder leads to the saves below it, and nothing else is counted
 - device: s_screens
 
@@ -129,35 +156,36 @@ Decided: 2026-12-13
 - device: s_every_emulator
 - device: s_card_wait
 
-### R14 Removing an emulator touches nothing of its own
-Remove stops the app looking after an emulator. Its folder and its saves are
-left exactly as they are, and its saves leave every list at once.
-Decided: 2026-12-14
-- pc: giving a folder makes it Ready, and removing it offers it again
+### R14 Turning an emulator off touches nothing of its own
+Off, in an emulator's settings, stops the app looking after it. Its folder and
+its saves are left exactly as they are, its saves leave every list at once,
+and its tile says Off.
+Decided: 2026-12-14, changed 2026-12-20
 - app: removing an emulator takes its saves off every list at once and leaves its files alone
 
-### R15 Changing a folder starts that emulator afresh
-When an emulator's folder is changed, nothing recorded about the old folder
-is held against the new one, the plan is shown again before anything moves,
-and no other emulator is touched.
-Decided: 2026-12-14
+### R15 A folder is changed by a save
+When the app holds one folder for an emulator and the emulator is seen to save
+in another (R16), the other is its folder from then on. Nothing recorded about
+the old folder is held against the new one, a different save there is a clash
+for the user (R31), and no other emulator is touched. A place pointed at by
+hand (R11) is taken the same way. Nothing waits for a plan.
+Decided: 2026-12-14, changed 2026-12-20 (before: the user changed it, and the first-sync plan was shown again)
 - pc: changed to an empty folder, sync goes on and the save comes down into it
 - pc: an empty folder is not refused because another emulator has saves
 - pc: changed to a folder with a different save, the person is asked and nothing is overwritten
 - pc: a folder that lost its saves by itself is not taken for an empty one
-- app: changing a folder shows the plan again, and a different save there is asked about, not sent
 - app: changing to an empty folder does not stop sync, and the save comes down into it
 - app: what was said of the saves in the old folder goes with it
+- app: a save seen in another folder moves the emulator there, and a different save there is a clash
 
-### R16 A folder changed inside an emulator is the user's to change here
-The app keeps looking at the folder it was given. It cannot tell that an
-emulator was pointed somewhere else, and it does not guess: no counting
-plays, no searching. It only stops saying that all is well when it saw no new
-save (R18). The Saves page says, in one line, to change it here too. Following it automatically, in one way for every emulator, is a
-future goal written in the README, and is not solved. RetroArch is the one
-exception (R17).
-Decided: 2026-12-14, changed 2026-12-16
-- pc: the Saves page says a folder changed in an emulator has to be changed here too
+### R16 A folder changed inside an emulator is followed
+When an emulator was used and no new save appeared in its folder, the app
+looks again where it looks first (R19), for saves of that emulator written
+while it was open. One found in another folder moves the emulator there
+(R15). None found says nothing new: people often play without saving (R18).
+Decided: 2026-12-14, changed 2026-12-16 and 2026-12-20 (before: the user had to change it here too)
+- app: an emulator used with no new save in its folder is looked for again, and followed to a save written elsewhere
+- app: a look after a use goes by what changed during it, not by what was there before
 
 ### R17 RetroArch's folders are the ones in its own settings
 RetroArch writes down where it saves, and that is read on every pass, for its
@@ -208,25 +236,25 @@ Decided: 2026-12-16
 - app: without usage access nothing is claimed of an emulator
 - app: RetroArch is not asked about while its folder is followed
 
-### R19 The app finds an emulator's saves
-Nobody is expected to know where an emulator keeps its saves. An emulator
-that keeps them in its own app storage is added with one press and no
-question: the app looks through that storage, on the device and on each card.
-A place the user points at may be any level above the saves: the app looks
-below it. It tells an emulator's saves by that emulator's own way of keeping
-them, the same one it syncs them by. What it finds, it says. Finding none yet,
-it says so, claims nothing, and looks again on later looks; a save that
-appears is synced by itself. Finding saves in more than one folder, it does
-not choose: the user is asked once, with those folders shown. An emulator
-whose saves cannot be told from other files by their names is taken at the
-folder given. RetroArch's folder is the one in its own settings (R17).
-Decided: 2026-12-20 (before: the folder given was taken exactly as it was)
+### R19 Where the app looks, and when
+The app looks for an emulator's saves in two places only: the emulator's own
+app storage, on the device and on each card, and the places where the games
+are kept. It tells an emulator's saves by that emulator's own way of keeping
+them, the same one they are synced by. It looks when a server is connected and
+when an emulator is newly installed; after that only right after an emulator
+that is waiting, or whose folder got no new save, has been used. Never on a
+timer. Saves found in one folder: that is the folder. In more than one: none
+is chosen and nobody is asked; the one the emulator is next seen to write in
+is the one. None: the emulator waits for its first save. RetroArch's folder is
+the one in its own settings (R17). An emulator whose saves cannot be told from
+other files by their names is found only by a save seen being written.
+Decided: 2026-12-20, changed the same day (before: the place the user pointed at was looked below, and several folders were asked about)
 - pc: saves are found below a place by the emulator's own layout, however deep
 - pc: saves in two folders are two answers, and none is chosen
 - pc: where there is no save yet there is no answer
-- app: an emulator pointed at a place above its saves is synced from where they are, and the place is said
-- app: with no save yet nothing is claimed, and a save that appears later is found by itself
-- app: saves found in two folders are asked about, and nothing moves until one is chosen
+- app: an emulator's saves are looked for in its own storage and where the games are, and nowhere else
+- app: saves found in two folders are not asked about, and the one the emulator writes to next is taken
+- app: an emulator is not looked for again on a timer, only after it was used
 
 ### R20 A game has one save in each emulator
 RetroArch is one emulator, whichever core plays the game. The save that counts
@@ -309,8 +337,8 @@ Decided: 2026-12-14
 
 ### R26 Versions of one emulator share its saves
 An emulator and its forks keep saves the same way, each in a folder of its
-own. Each one that is installed is its own row, added by pointing at its saves
-folder like any emulator (R10). They share one save for each game: on one
+own. Each one that is installed is its own tile, added when its saves are
+found like any emulator (R10). They share one save for each game: on one
 device and across devices, a save made in one is put in the others, by the
 same rules as between two devices (R30, R31, R41). Which apps are versions of
 which emulator is in the list of emulators (R81). That list is data: a new
@@ -421,23 +449,16 @@ Decided: before 2026-12-12, added to 2026-12-16
 - app: an earlier save that could not be put back says why, and is never called restored
 - device: s_restore
 
-### R34 Nothing moves before the first-sync plan
-After connecting a server, or changing a folder, nothing is sent or fetched
-until the plan has been worked out. If nothing would arrive and nothing
-differs, it starts by itself; otherwise the user sees the plan and presses
-Start. The plan is worked out once and kept.
-Until the first sync has started, no save is called synced.
-The plan lists every game under what would happen to its save: sent, fetched,
-matching or differing.
-Decided: 2026-12-14
-- pc: a plan says what would be sent and fetched, and does neither
-- pc: a plan shows a save that was changed a moment ago too
-- app: nothing is sent before the first-sync plan, however often a pass runs
-- app: a plan made before a folder was given is let go of
-- app: before the first sync no save is called synced
-- app: a plan with nothing to look over starts the first sync by itself
-- app: a plan with something to look over waits, is worked out once
-- app: a plan that cannot be made says so, starts nothing, and can be tried again
+### R34 There is no plan: saves move from the first look
+Once a server is connected, saves sync from the first look, with nothing to
+look over first. A game whose save here and on the server differ, and neither
+came from the other, is a clash for the user (R31), asked about on its own;
+nothing is overwritten. So a save made on a new device, in a game the server
+already has a different save for, is never an upload over the server's.
+Decided: 2026-12-14, changed 2026-12-20 (before: nothing moved until the user had seen the first-sync plan)
+- pc: a new device with its own different save never overwrites the server or itself
+- app: saves sync from the first look after a server is connected, with no plan
+- app: on a new device, a differing save is a clash, not an upload over the server's
 
 ### R35 One emulator's trouble does not stop the others
 Decided: 2026-12-14
@@ -526,12 +547,17 @@ app closes the emulator, puts the saves in place, opens the emulator again,
 and he says they are loaded. Where the app cannot close an emulator by itself,
 he says to close it.
 
-He stays until he is sent away, by his close button or a swipe, or until the
-emulator is left. Pressing him opens the app at that emulator. It works the
+He is one figure: Disko with the mark on his corner, and his words opening
+beside him. Once he has answered he shrinks to the screen's edge and fades,
+and stays there until he is sent away, by dragging him onto the X that
+appears at the bottom, or until the emulator is left. He can be dragged
+anywhere. While something needs the user, his words stay open. Pressing him opens the app at that emulator. It works the
 same for every emulator: it goes only by which app is in front. An emulator
 the app has not met, that keeps its saves in app storage, is added at that
 moment (R19). The whole of it can be switched off in Settings.
-Decided: 2026-12-20
+An emulator still waiting for its first save is told so: one save starts it.
+Decided: 2026-12-20, changed the same day (his shape)
+- app: an emulator still waiting for its first save is told to save once when it opens
 - app: an emulator that opens with its saves in place is told so
 - app: one that opens while a newer save is on the server is told which game, and the save lands once it is left
 - app: with the server out of reach that is the answer, never that all is well
@@ -540,18 +566,13 @@ Decided: 2026-12-20
 - app: a folder is the emulator's own only once it has been seen to save there
 - person: Disko at the edge when an emulator opens, and the restart
 
-### R46 What is not set up is said, until it is
-An emulator found on the device that the app could look after and has not
-been given is something the user has to do: left alone, its saves do not sync,
-and that looks like a fault. So it is said like anything else that needs the
-user: Disko names it on the home page, it counts under Review, and its line on
-the rail carries the mark and opens its own page. It goes on being said until
-the emulator is set up, or the user presses "Do not sync" on that page. The
-answer at the edge of the screen when an emulator opens (R45) is not used for
-this, or for anything else that needs fixing: what needs fixing is said in the
-app, in one place.
-Decided: 2026-12-20 (before: such an emulator was offered quietly and never pressed on the user)
-- app: an emulator that could be synced and is not is asked for, until it is set up or told not to be
+### R46 What is waiting is shown, never asked
+An installed emulator the app can look after whose saves have not been found
+is shown on the status page (R100) as waiting: its tile says "Save once to
+start", dimmed and without a mark. It is not asked about, and there is
+nothing to set up. One turned off says Off (R14).
+Decided: 2026-12-20, changed the same day (before: it was asked for on the home page until set up or declined)
+- app: an emulator waiting for its first save is shown, and nothing is asked
 
 ### R50 The cards are the card files in the folder given
 Decided: 2026-12-14
@@ -607,18 +628,20 @@ Decided: 2026-12-14
 - pc: every button is one word
 - pc: every button in the app is one word
 
-### R71 Only what needs the user is marked
-An emulator not added never asks for anything. A mark means the user gave a
-folder and something is now in the way. A save that cannot sync because its
-game is not on the server asks nothing either, but is never only a number: where
-the home page counts it, there is a line to press that opens those games.
-Decided: 2026-12-14, added to 2026-12-16
-- pc: the home page has a line that opens the games that are only on this device
+### R71 Three marks, each its own shape
+A tile, a game and Disko carry one of three marks, each its own shape so that
+colour is never needed: a check in a square for all synced, an exclamation in
+a diamond for something that needs the user, and an arrow in a circle for
+games on their way to the server. A tile carries the worst of its games. A
+mark carries no number; the words beside it say how many. An emulator waiting
+for its first save, paused or off carries no mark and is dimmed.
+Decided: 2026-12-14, changed 2026-12-16 and 2026-12-20
+- app: an emulator's mark is the worst of its games
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
 
 ### R72 Every screen says the same thing
-What home says, what the Saves page says, and what a card behind a button
+What the status page says, what an emulator's page says, and what a card behind a button
 shows are worked out from the same facts at the same moment. A save that was
 downloaded is as old as it was on the server: arriving is not playing.
 Decided: 2026-12-14
@@ -626,12 +649,12 @@ Decided: 2026-12-14
 - pc: what a screen reads of a save does not change while it is being read
 - pc: a save that was downloaded is as old as it was on the server
 - pc: a state that was downloaded is as old as it was on the server
-- app: a plan with something to look over waits, is worked out once
 
-### R73 Disko is in charge
-Guidance and the next thing to do come through the mascot. One mascot per
-screen.
-Decided: 2026-12-13
+### R73 Disko helps; the screen does not need him
+Disko stays, with his speech bubble, saying the one line that matters most.
+Every screen is still understood without reading him: what each thing is and
+what to press is on the thing itself. One mascot per screen.
+Decided: 2026-12-13, changed 2026-12-20
 - person: walk
 
 ### R76 Trust is earned outside the app
@@ -742,21 +765,43 @@ Decided: before 2026-12-12, changed 2026-12-18 (before: a tie could be made by h
 - app: a game with saves in two emulators is the same game for both, and has its picture on each page
 
 ### R91 Games folders are looked for, and the user can add or scan again
-This is the one place the app looks for something by itself.
 Decided: before 2026-12-12
 - pc: the games folder is found by what it holds
 - pc: a playlist of discs is one game, and a games folder is found on each storage
 - device: s_games
 
-### R92 Games move only when asked
-A game is sent to the server or fetched from it only when the user picks it.
-Saves sync by themselves; games never do.
-Decided: before 2026-12-12
+### R92 A game goes to the server when it has a save
+A save cannot sync until its game is on the server. So a game on this device
+that has a save and is not on the server is sent there by itself, its save
+after it, and it is said: on its emulator's tile, on its own line, and in the
+notification. It goes only over Wi-Fi, never over mobile data. Any other game
+moves only when the user picks it in Games (R97). No game is fetched by itself.
+Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself)
 - pc: a game is sent in exact pieces and then completed
 - pc: a game is fetched into a stream
 - pc: a refused piece cancels the upload
-- app: no game moves by itself, and one that is picked moves alone
+- app: a game with a save that is not on the server is sent by itself, and its save after it
+- app: no game is sent by itself over mobile data
+- app: a game without a save, or one already on the server, does not move by itself
 - device: s_games
+
+### R96 Games go up in a queue that survives
+Every game on its way to the server waits in one queue kept on the device,
+smallest first, one at a time. A game cut off on its way, by the connection,
+sleep or a restart, carries on from the last piece the server took while the
+server still holds them (a day), and starts again after that.
+Decided: 2026-12-20
+- pc: an upload cut off carries on from the last piece the server took
+- pc: an upload the server no longer holds starts again from the first piece
+- app: the queue is kept across a restart, and goes smallest first
+
+### R97 Games is where games are moved on purpose
+The page for moving games between this device and the server is called
+Games, and is opened by name from the status page. It lists them by emulator,
+then system, to send and to fetch, with a box for each and one for all, and
+shows the queue.
+Decided: 2026-12-20 (before: it was called Transfer games, behind an icon)
+- person: walk
 
 ### R95 A control does what its words say
 The words on a control are a promise. A control that opens a page opens the
@@ -802,9 +847,10 @@ Decided: 2026-12-18
 Known limits, written down so they are not rediscovered. None of these has a
 check, because none of them is built.
 
-- A save folder changed inside an emulator is not followed (R16). The goal is
-  a link between the app and the emulators that is not one piece of code per
-  emulator.
+- An emulator whose saves are kept somewhere other than its own storage and
+  the games folders is found only when a place is pointed at (R11).
+- melonDS and PokeDaisy saves carry nothing of their own to be found by; they
+  are found by a save seen being written (R19).
 - App storage is reached through Wireless debugging. The goal is a way that
   needs no debugging setting. Some emulators offer their own files to
   Android's folder picker (on the test devices: RetroArch, Dolphin, Eden,
@@ -814,3 +860,43 @@ check, because none of them is built.
 - A newer PS2 save lands only once its emulator is fully closed (R42).
 - Two builds of RetroArch, or two forks of a PS2 emulator, on one device: one
   of them is looked after (R26 covers every other emulator).
+
+## 12. The app's pages
+
+### R100 The status page
+The app opens on the status page: one tile per installed emulator the app can
+look after, each with its mark (R71) and a few words, those that need the
+user first; then the last games played. Its top bar names Games, Activity and
+Settings. Disko says the one line that matters most. No page the app opens on
+is a list of every game.
+Decided: 2026-12-20
+- app: the status page has one tile per emulator the app can look after, those that need the user first
+- app: a tile says all synced only when everything of that emulator is in sync and its folder was seen written
+- person: walk
+
+### R101 Inside an emulator
+An emulator's page is its games in three parts, always in this order: Needs
+you (only when there is something), Going to your server, and Your saves.
+Each game is its cover, its name, its mark and when it last moved. Its other
+games are behind All games, and its settings behind one button.
+Decided: 2026-12-20
+- app: an emulator's page puts what needs the user first, then what is going up, then the rest
+- person: walk
+
+### R104 An emulator that starts syncing is said once
+The moment the app first knows where an emulator saves, it says so outside
+the app: Disko at the edge for a few seconds, gone by himself, and a
+notification that stays. Activity writes it down, and the next time the app is
+opened Disko says it once more. Once per emulator, never per save.
+Decided: 2026-12-20
+- app: an emulator that starts syncing is said once, and not again at its next save
+- app: an emulator that starts syncing is written in Activity
+
+### R105 Setup
+Setup is the same on a first device and an added one: the server, access (the
+permissions and the unlock), where the games are, the app looks, and what it
+found, with the emulators that wait for a first save. It asks nothing about
+emulators, picks no saves folder and shows no plan. It ends on the status page.
+Decided: 2026-12-20 (before: each emulator was set up during setup, and the first sync waited for a plan)
+- app: setup asks nothing about emulators, and ends with what the app found
+- person: walk

@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** How many steps setup has. Welcome, the server, access, the games, the saves. */
+/** How many steps setup has. Welcome, the server, access, the games, and what the app found (R105). */
 const val SETUP_STEPS = 5
 
 /** The file that sets a server up on a Windows PC, as it is named inside the app and when handed over. */
@@ -82,10 +82,10 @@ private const val HELPER = "PixelRelay-Server-Setup.cmd"
 fun backgroundAllowed(context: Context): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
 /**
- * First-run setup, led by the mascot, in five steps: what the app is, the server the saves are kept
- * on, what Android has to allow, where the games are, and where each emulator keeps its saves. The
- * games come before the emulators, because nothing about an emulator is asked until that is known.
- * The server, file access, running in the background, a games folder and one emulator are needed.
+ * First-run setup, led by the mascot, the same on a first device and an added one (R105): what the app is,
+ * the server the saves are kept on, what Android has to allow, where the games are, and then the app looks
+ * for every emulator's saves and says what it found. Nothing is asked about an emulator, and no saves folder
+ * is picked: an emulator whose saves are not found waits for its first save, and is picked up then.
  */
 @Composable
 fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: () -> Unit) {
@@ -108,8 +108,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     // A page opened from a step: the guide to a server, an emulator's links, its unlock, a folder to pick.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
-        // What was not picked is written down as not picked, so nothing joins later by a rule of its own.
-        for (found in Emulators.installed(context)) if (store.chosen(found.emulator.id) == null) store.setChosen(found.emulator.id, false)
+        // An emulator not found yet is left undecided: it is picked up at its first save (R10).
         store.setupDone = true
         store.setFlag("fromStart", false)
         engine.activity.add("Setup finished.")
@@ -142,9 +141,57 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
             1 -> ServerStep(engine, refresh, back, { sub = "guide" }, changed) { index = 2 }
             2 -> AccessStep(refresh, back, changed) { index = 3 }
             3 -> FoldersScreen(engine, {}, step = 4, backButton = back) { index = 4 }
-            else -> SavesPage(engine, refresh, 5, back, { sub = it }, changed, finish)
+            else -> FoundPage(engine, back, finish)
         }
     } }
+}
+
+/**
+ * Setup's last step (R105): the app looks for every emulator's saves, in each one's own storage and where the
+ * games are, and says what it found. Nothing is asked. One whose saves are not found waits for its first save.
+ */
+@Composable
+private fun FoundPage(engine: Engine, back: @Composable () -> Unit, finish: () -> Unit) {
+    var looked by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { engine.sync("setup") } }; looked = true; while (true) { delay(3_000); tick++ } }
+    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles() } }
+    val waiting = tiles.filter { it.words == "Save once to start" }
+    val found = tiles.filter { it !in waiting && it.words != "Off" }
+    val (mood, say) = when {
+        !looked -> Mood.WORKING to "Looking for your saves."
+        tiles.isEmpty() -> Mood.ASLEEP to "I can't find an emulator."
+        found.isEmpty() -> Mood.HAPPY to "Play and save once in each. I'll pick them up."
+        waiting.isEmpty() -> Mood.DONE to "Found them all!"
+        else -> Mood.HAPPY to "Found ${found.size}. The rest start at their first save."
+    }
+    StagePage(
+        mood, say, if (found.isEmpty()) Prop.SHELF_EMPTY else Prop.SHELF, "Found", "", step = SETUP_STEPS, of = SETUP_STEPS,
+        footer = {
+            back()
+            PixelButton("Done", finish, enabled = looked, icon = PxIcon.Check, iconAfter = true, autoFocus = if (looked) true else null)
+        },
+    ) {
+        if (found.isNotEmpty()) {
+            StageLabel("Syncing")
+            StageCard(Modifier.fillMaxWidth()) {
+                for (tile in found) {
+                    if (tile !== found.first()) StageRule()
+                    StageRow(tile.name, tile.words, lead = tile.mark?.let { mark -> { MarkBadge(mark, 24.dp) } })
+                }
+            }
+        }
+        if (waiting.isNotEmpty()) {
+            StageLabel("Waiting for a first save")
+            StageCard(Modifier.fillMaxWidth()) {
+                for (tile in waiting) {
+                    if (tile !== waiting.first()) StageRule()
+                    StageRow(tile.name, "Save once in it")
+                }
+            }
+        }
+        if (looked) Text("Disko will appear when you open an emulator.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+    }
 }
 
 // ------------------------------------------------------------------------------------- 1. welcome

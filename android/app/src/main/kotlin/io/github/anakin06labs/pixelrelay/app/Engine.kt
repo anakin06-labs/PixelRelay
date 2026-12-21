@@ -882,6 +882,8 @@ class Engine private constructor(private val context: Context) {
      */
     private fun lookForSaves() {
         val installed = installedHere()
+        // App storage opened since an emulator was last looked for: those that could not be looked in there are looked for again.
+        if (ProtectedAccess.paired(context)) for (id in store.textsStarting("relook:").filterValues { it == "1" }.keys) { store.setText("relook:$id", "0"); due(id, 0) }
         for (found in installed) {
             val id = found.emulator.id
             // RetroArch's folder is the one its own settings name (R17): found there, it is added at once.
@@ -913,6 +915,8 @@ class Engine private constructor(private val context: Context) {
             }.distinctBy { it.first }
             // A place that cannot be read right now says nothing about what is in it: the look is owed again.
             if (!reached) { due(id, since); continue }
+            // Its own storage is behind the unlock: once that is opened, it is looked in (R12, R19).
+            if (hits.isEmpty() && placesFor(id, found).any { locked(it) && listed[it] == null }) store.setText("relook:$id", "1")
             if (since == 0L) store.setFlag("looked:$id", true)
             settleFound(id, found?.label ?: Emulators.nameOf(id), hits, written = since > 0)
         }

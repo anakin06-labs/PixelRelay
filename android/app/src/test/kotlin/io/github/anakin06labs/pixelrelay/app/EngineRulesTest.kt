@@ -601,6 +601,24 @@ class EngineRulesTest {
         assertEquals(2, again.library.queued().size)
     }
 
+    // ---- R105 ----
+
+    @Test
+    fun `setup asks nothing about emulators, and ends with what the app found`() {
+        // Its steps, as the app has them: nothing about an emulator, no folder to pick, and the last says what was found.
+        val setup = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
+        val steps = setup.substringAfter("when (index) {").substringBefore("\n        }")
+        assertTrue("FoundPage" in steps && "SavesPage" !in steps && "EmulatorLinkPage" !in steps, steps)
+        assertFalse("setChosen" in setup.substringAfter("val finish = {").substringBefore("\n    }"))
+        // What its last step does: looks, and an emulator not found waits, undecided, for its first save.
+        save(games, "nds/Fourth.sav", 9)
+        Engine.installedForTest = { listOf(app("melonds", "melonDS"), app("ppsspp", "PPSSPP")) }
+        engine.library.addFolder(games.path); engine.library.refreshNow()
+        engine.sync("setup")
+        assertTrue(engine.chosen("melonds"))
+        assertNull(engine.store.chosen("ppsspp")); assertEquals("Save once to start", engine.tiles().single { it.id == "ppsspp" }.words)
+    }
+
     // ---- R27 ----
 
     @Test

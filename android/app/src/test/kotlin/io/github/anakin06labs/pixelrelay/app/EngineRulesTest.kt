@@ -52,19 +52,9 @@ class EngineRulesTest {
     }
 
     @After
-    fun tearDown() { Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
+    fun tearDown() { Engine.installedForTest = null; Engine.wifiForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     // ---- R10 ----
-
-    @Test
-    fun `an emulator is added by pointing at its saves folder, and by nothing else`() {
-        assertFalse(engine.chosen(Engine.RETROARCH))
-        engine.store.setChosen(Engine.RETROARCH, true)
-        assertFalse(engine.chosen(Engine.RETROARCH), "ticked without a folder is not added")
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        assertTrue(engine.chosen(Engine.RETROARCH))
-        assertEquals(saves.path, engine.given(Engine.RETROARCH))
-    }
 
     // ---- R13 ----
 
@@ -144,27 +134,14 @@ class EngineRulesTest {
         assertTrue(engine.looking("melonds"))
         assertFalse(sentFourth())
         assertTrue(engine.snapshot.value.statuses.none { it.source == "melonds" })
-        // The emulator is played for the first time: nobody tells the app anything.
-        save(place, "files/saves/Fourth.sav", 9)
-        engine.sync(); engine.sync()
+        // The emulator is played for the first time: it was on the screen, and left.
+        val opened = System.currentTimeMillis() - 1_000
+        File(place, "files/saves/Fourth.sav").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { (it * 9 % 250 + 1).toByte() }) }
+        engine.used("melonds", opened)
+        engine.sync()
         assertEquals(File(place, "files/saves"), File(engine.given("melonds")!!))
+        settled(place)
         until("the new save is sent") { sentFourth() }
-    }
-
-    @Test
-    fun `saves found in two folders are asked about, and nothing moves until one is chosen`() {
-        val place = Files.createTempDirectory("card").toFile()
-        save(place, "files/saves/Fourth.sav", 9); save(place, "backup/old saves/Fourth.sav", 5)
-        pointMelonDsAt(place)
-        look()
-        assertEquals(setOf(File(place, "files/saves"), File(place, "backup/old saves")), engine.severalPlaces("melonds").map(::File).toSet())
-        assertFalse(sentFourth())
-        // The user says which: that folder is the one, and the other is left exactly as it is.
-        engine.give("melonds", File(place, "files/saves").path, "melonDS")
-        look()
-        assertTrue(engine.severalPlaces("melonds").isEmpty())
-        until("the chosen folder's save is sent") { sentFourth() }
-        assertTrue(File(place, "backup/old saves/Fourth.sav").isFile)
     }
 
     // ---- R45 ----
@@ -229,7 +206,8 @@ class EngineRulesTest {
         engine.store.setPaused(Engine.RETROARCH, false)
         assertEquals(Engine.OpenAnswer.UpToDate, engine.atOpen(app))
         fun other(id: String) = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", id, null)
-        assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(other("ppsspp")))
+        // One whose saves are not found yet is told what starts it; one the app cannot look after is not in sync.
+        assertEquals(Engine.OpenAnswer.FirstSave, engine.atOpen(other("ppsspp")))
         assertEquals(Engine.OpenAnswer.NotAll, engine.atOpen(other("eden")))
     }
 
@@ -271,19 +249,356 @@ class EngineRulesTest {
 
     // ---- R46 ----
 
+    // ---- the redesign of 2026-12-20: the app finds saves itself (R08, R10, R15, R16, R19, R46) ----
+
+    private fun app(id: String, name: String) = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", name, null)
+    private val games: File = Files.createTempDirectory("games").toFile()
+    /** melonDS is installed, and the games are kept in [games]. */
+    private fun melonDsHere() {
+        server.games += FakeServer.Game(8, "nds", "Fourth")
+        Engine.installedForTest = { listOf(app("melonds", "melonDS")) }
+        File(games, "nds/Fourth.nds").apply { parentFile.mkdirs(); writeBytes(ByteArray(64) { 1 }) }
+        engine.library.addFolder(games.path); engine.library.refreshNow()
+    }
+    /** A save written just now, as an emulator that is being played writes it. */
+    private fun written(folder: File, path: String, seed: Int) = File(folder, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }) }
+    /** The minute a save just written is left alone (R40) has passed: every save in [folder] is as old as that. */
+    private fun settled(folder: File) { folder.walkTopDown().filter { it.isFile }.forEach { it.setLastModified(System.currentTimeMillis() - 600_000) }; engine.sync() }
+
     @Test
-    fun `an emulator that could be synced and is not is asked for, until it is set up or told not to be`() {
-        fun app(id: String, name: String) = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", name, null)
-        val here = listOf(app("melonds", "melonDS"), app("ppsspp", "PPSSPP"), app("eden", "Eden"))
-        // One the app cannot look after yet is not something the user can do anything about.
-        assertEquals(listOf("melonds", "ppsspp"), engine.notSetUp(here).map { it.emulator.id })
-        engine.give("melonds", Files.createTempDirectory("ds").toFile().path, "melonDS")
-        assertEquals(listOf("ppsspp"), engine.notSetUp(here).map { it.emulator.id })
-        engine.doNotSync("ppsspp", "PPSSPP")
-        assertTrue(engine.notSetUp(here).isEmpty())
-        // Changing their mind is giving it a folder: it is then looked after like any other.
-        engine.give("ppsspp", Files.createTempDirectory("psp").toFile().path, "PPSSPP")
-        assertFalse(engine.skipped("ppsspp")); assertTrue(engine.chosen("ppsspp"))
+    fun `an installed emulator whose saves are found is added by itself, with nothing asked`() {
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync()
+        assertTrue(engine.chosen("melonds"))
+        assertEquals(File(games, "nds"), File(engine.given("melonds")!!))
+        until("its save is sent") { sentFourth() }
+        assertTrue(engine.snapshot.value.needUser.isEmpty())
+        assertTrue(engine.activity.entries().any { "melonDS" in it.second && "found in" in it.second }, engine.activity.entries().takeLast(4).toString())
+    }
+
+    @Test
+    fun `an installed emulator with no saves found waits, and is added at its first save`() {
+        melonDsHere()
+        engine.sync()
+        assertFalse(engine.chosen("melonds")); assertTrue(engine.waiting("melonds"))
+        val opened = System.currentTimeMillis() - 1_000
+        written(games, "nds/Fourth.sav", 9)
+        engine.used("melonds", opened)
+        engine.sync()
+        assertTrue(engine.chosen("melonds")); assertTrue(engine.live("melonds"))
+        settled(games)
+        until("its first save is sent") { sentFourth() }
+    }
+
+    @Test
+    fun `an emulator turned off is not added again by finding its saves`() {
+        save(games, "nds/Fourth.sav", 9)
+        engine.doNotSync("melonds", "melonDS")
+        melonDsHere()
+        engine.sync()
+        engine.used("melonds", 0); engine.sync()
+        assertFalse(engine.chosen("melonds"))
+        assertEquals("Off", engine.tiles().single().words)
+        assertFalse(sentFourth())
+    }
+
+    @Test
+    fun `an emulator's saves are looked for in its own storage and where the games are, and nowhere else`() {
+        val elsewhere = Files.createTempDirectory("elsewhere").toFile()
+        save(elsewhere, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync()
+        assertFalse(engine.chosen("melonds"))
+        save(games, "saves/Fourth.sav", 9)
+        engine.store.clearFlags("looked:"); engine.sync()
+        assertEquals(File(games, "saves"), File(engine.given("melonds")!!))
+    }
+
+    @Test
+    fun `saves found in two folders are not asked about, and the one the emulator writes to next is taken`() {
+        save(games, "nds/Fourth.sav", 9); save(games, "backup/Fourth.sav", 5)
+        melonDsHere()
+        engine.sync()
+        assertEquals(setOf(File(games, "nds"), File(games, "backup")), engine.severalPlaces("melonds").map(::File).toSet())
+        assertFalse(engine.chosen("melonds")); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        assertEquals(Engine.OpenAnswer.FirstSave, engine.atOpen(app("melonds", "melonDS")))
+        assertFalse(sentFourth())
+        val opened = System.currentTimeMillis() - 1_000
+        written(games, "nds/Fourth.sav", 11)
+        engine.used("melonds", opened); engine.sync()
+        assertEquals(File(games, "nds"), File(engine.given("melonds")!!))
+        assertTrue(engine.severalPlaces("melonds").isEmpty()); assertTrue(engine.live("melonds"))
+        settled(File(games, "nds"))
+        until("the save it wrote is sent") { sentFourth() }
+        assertTrue(File(games, "backup/Fourth.sav").isFile)
+    }
+
+    @Test
+    fun `an emulator is not looked for again on a timer, only after it was used`() {
+        Engine.lookEveryMillis = 0
+        melonDsHere()
+        engine.sync()
+        val opened = System.currentTimeMillis() - 1_000
+        written(games, "nds/Fourth.sav", 9)
+        repeat(3) { engine.sync() }
+        assertFalse(engine.chosen("melonds"))
+        engine.used("melonds", opened); engine.sync()
+        assertTrue(engine.chosen("melonds"))
+    }
+
+    @Test
+    fun `an emulator used with no new save in its folder is looked for again, and followed to a save written elsewhere`() {
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
+        val opened = System.currentTimeMillis() - 1_000
+        // Its folder was changed inside the emulator: the next save goes to the new one.
+        written(games, "moved/Fourth.sav", 9)
+        engine.used("melonds", opened); engine.sync()
+        assertEquals(File(games, "moved"), File(engine.given("melonds")!!))
+        assertTrue(engine.live("melonds"))
+        assertTrue(engine.activity.entries().any { "saves are now in" in it.second }, engine.activity.entries().takeLast(4).toString())
+    }
+
+    @Test
+    fun `a look after a use goes by what changed during it, not by what was there before`() {
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
+        // An old copy elsewhere, not written while the emulator was open.
+        save(games, "old/Fourth.sav", 5)
+        engine.used("melonds", System.currentTimeMillis() - 1_000); engine.sync()
+        assertEquals(File(games, "nds"), File(engine.given("melonds")!!))
+    }
+
+    @Test
+    fun `a save seen in another folder moves the emulator there, and a different save there is a clash`() {
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
+        val there = server.saves.single { it.romId == 8L }.data
+        val opened = System.currentTimeMillis() - 1_000
+        written(games, "moved/Fourth.sav", 13)
+        engine.used("melonds", opened); engine.sync()
+        assertEquals(File(games, "moved"), File(engine.given("melonds")!!))
+        settled(File(games, "moved"))
+        assertEquals(GameState.CONFLICT, engine.snapshot.value.statuses.single { it.source == "melonds" }.state)
+        assertTrue(server.saves.filter { it.romId == 8L }.last().data.contentEquals(there))
+    }
+
+    @Test
+    fun `an emulator waiting for its first save is shown, and nothing is asked`() {
+        melonDsHere()
+        engine.sync()
+        val tile = engine.tiles().single()
+        assertEquals("melonds", tile.id); assertNull(tile.mark); assertTrue(tile.dimmed); assertEquals("Save once to start", tile.words)
+        assertTrue(engine.notSetUp(listOf(app("melonds", "melonDS"))).isEmpty())
+        assertTrue(engine.snapshot.value.needUser.isEmpty())
+    }
+
+    @Test
+    fun `an emulator still waiting for its first save is told to save once when it opens`() {
+        melonDsHere()
+        engine.sync()
+        assertEquals(Engine.OpenAnswer.FirstSave, engine.atOpen(app("melonds", "melonDS")))
+    }
+
+    // ---- R08 ----
+
+    @Test
+    fun `a folder found alone by looking is trusted at once, and a place pointed at only once a save is seen there`() {
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync()
+        assertTrue(engine.trusted("melonds"))
+        val place = Files.createTempDirectory("card").toFile()
+        save(place, "emu/files/saves/Fourth.sav", 9)
+        engine.give("melonds", place.path, "melonDS")
+        engine.sync()
+        assertEquals(File(place, "emu/files/saves"), File(engine.given("melonds")!!))
+        assertFalse(engine.trusted("melonds"))
+        val opened = System.currentTimeMillis() - 1_000
+        written(place, "emu/files/saves/Fourth.sav", 15)
+        engine.used("melonds", opened); engine.sync()
+        assertTrue(engine.trusted("melonds"))
+    }
+
+    @Test
+    fun `a game is called synced only once its emulator's folder is trusted`() {
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        val first = engine.snapshot.value.statuses.single()
+        assertTrue(first.state == GameState.SENT || first.state == GameState.IN_SYNC)
+        assertFalse(engine.calledSynced(first))
+        save(saves, "mGBA/Game.srm", 4); engine.sync()
+        assertTrue(engine.calledSynced(engine.snapshot.value.statuses.single()))
+    }
+
+    @Test
+    fun `an emulator is seen to save by a save that appears or changes after it was first looked at`() {
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        assertFalse(engine.live(Engine.RETROARCH))
+        // A save for another game appears: only the emulator makes one.
+        save(saves, "mGBA/Other.srm", 7); engine.sync()
+        assertTrue(engine.live(Engine.RETROARCH))
+    }
+
+    // ---- R05, R07, R34 ----
+
+    @Test
+    fun `nothing is sent or fetched before a server is connected`() {
+        engine.disconnect()
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync(); engine.sync()
+        assertEquals(0, server.uploads)
+        assertTrue(server.asked.none { it.startsWith("GET /api/saves") })
+    }
+
+    @Test
+    fun `saves sync from the first look after a server is connected, with no plan`() {
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        assertEquals(1, server.uploads)
+        assertNull(engine.firstPlan.value); assertFalse(engine.snapshot.value.awaitingFirstSync)
+    }
+
+    @Test
+    fun `on a new device, a differing save is a clash, not an upload over the server's`() {
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 })
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        assertEquals(GameState.CONFLICT, statesOf()["Game"])
+        assertEquals(0, server.uploads)
+        assertTrue(server.saves.single().data.all { it == 9.toByte() })
+    }
+
+    // ---- R71, R100, R101 ----
+
+    private val raHere get() = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+
+    @Test
+    fun `an emulator's mark is the worst of its games`() {
+        retroArchOpen()
+        assertEquals(Engine.Mark.SYNCED, engine.tiles(listOf(raHere)).single().mark)
+        // A save for a game the server lacks: on its way there.
+        save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        assertEquals(Engine.Mark.GOING, engine.tiles(listOf(raHere)).single().mark)
+        // A clash as well: that is the worst.
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
+        assertEquals(Engine.Mark.NEEDS, engine.tiles(listOf(raHere)).single().mark)
+    }
+
+    @Test
+    fun `the status page has one tile per emulator the app can look after, those that need the user first`() {
+        retroArchOpen()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
+        val tiles = engine.tiles(listOf(app("melonds", "melonDS"), raHere, app("eden", "Eden")))
+        assertEquals(listOf(Engine.RETROARCH, "melonds"), tiles.map { it.id })
+        assertEquals(Engine.Mark.NEEDS, tiles.first().mark)
+    }
+
+    @Test
+    fun `a tile says all synced only when everything of that emulator is in sync and its folder is trusted`() {
+        save(saves, "mGBA/Game.srm", 3)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        assertTrue(engine.tiles(listOf(raHere)).single().mark != Engine.Mark.SYNCED)
+        save(saves, "mGBA/Game.srm", 4); engine.sync()
+        assertEquals(Engine.Mark.SYNCED to "All synced", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
+    }
+
+    @Test
+    fun `an emulator's page puts what needs the user first, then what is going up, then the rest`() {
+        retroArchOpen()
+        save(saves, "mGBA/Other.srm", 5); save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
+        val parts = engine.partsOf(Engine.RETROARCH)
+        assertEquals(listOf("Game"), parts.needs.map { it.title })
+        assertEquals(listOf("Only here"), parts.going.map { it.title })
+        assertEquals(listOf("Other"), parts.saves.map { it.title })
+    }
+
+    // ---- R104 ----
+
+    @Test
+    fun `an emulator that starts syncing is said once, and not again at its next save`() {
+        engine.store.setupDone = true
+        melonDsHere()
+        engine.sync()
+        val opened = System.currentTimeMillis() - 1_000
+        written(games, "nds/Fourth.sav", 9)
+        engine.used("melonds", opened); engine.sync()
+        assertEquals(listOf("melonds"), engine.takeLiveNewsForApp())
+        written(games, "nds/Fourth.sav", 10); engine.sync()
+        assertTrue(engine.takeLiveNewsForApp().isEmpty()); assertTrue(engine.liveNews().isEmpty())
+    }
+
+    @Test
+    fun `an emulator that starts syncing is written in Activity`() {
+        engine.store.setupDone = true
+        save(games, "nds/Fourth.sav", 9)
+        melonDsHere()
+        engine.sync()
+        assertTrue(engine.activity.entries().any { "melonDS" in it.second && "synced from now on" in it.second }, engine.activity.entries().takeLast(4).toString())
+    }
+
+    // ---- R92, R96 ----
+
+    @Test
+    fun `a game with a save that is not on the server is sent by itself, and its save after it`() {
+        Engine.wifiForTest = { true }
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet()
+        rom("gba/Mine.gba"); save(saves, "mGBA/Mine.srm", 3)
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        engine.sync()
+        until("the game is sent, and its save after it", seconds = 30) { server.gamesSent == 1 && server.saves.any { save -> server.games.any { it.name == "Mine" && it.id == save.romId } } }
+    }
+
+    @Test
+    fun `no game is sent by itself over mobile data`() {
+        Engine.wifiForTest = { false }
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet()
+        rom("gba/Mine.gba"); save(saves, "mGBA/Mine.srm", 3)
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        repeat(3) { engine.sync() }
+        Thread.sleep(500)
+        assertEquals(0, server.gamesSent)
+    }
+
+    @Test
+    fun `a game without a save, or one already on the server, does not move by itself`() {
+        Engine.wifiForTest = { true }
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet()
+        rom("gba/Game.zip"); rom("gba/Unplayed.gba"); save(saves, "mGBA/Game.srm", 3)
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        repeat(3) { engine.sync() }
+        Thread.sleep(500)
+        assertEquals(0, server.gamesSent)
+    }
+
+    @Test
+    fun `the queue is kept across a restart, and goes smallest first`() {
+        File(roms, "gba/Big.gba").apply { parentFile.mkdirs(); writeBytes(ByteArray(5_000) { 1 }) }
+        File(roms, "gba/Small.gba").apply { parentFile.mkdirs(); writeBytes(ByteArray(50) { 2 }) }
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        server.down = true
+        engine.library.sendByItself(engine.library.flow.value.games.filter { it.title in setOf("Big", "Small") })
+        until("both have tried") { engine.library.flow.value.transfers.size == 2 && engine.library.flow.value.active.isEmpty() }
+        assertEquals(listOf("Small", "Big"), engine.library.flow.value.transfers.map { it.title })
+        // The app starts again: the queue is still there.
+        val again = Engine.forTest(RuntimeEnvironment.getApplication())
+        assertEquals(engine.library.queued().toSet(), again.library.queued().toSet())
+        assertEquals(2, again.library.queued().size)
     }
 
     // ---- R27 ----
@@ -302,74 +617,7 @@ class EngineRulesTest {
 
     // ---- R34 ----
 
-    @Test
-    fun `nothing is sent before the first-sync plan, however often a pass runs`() {
-        save(saves, "mGBA/Game.srm", 3)
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.sync(); engine.sync()
-        assertEquals(0, server.uploads)
-        assertTrue(engine.snapshot.value.awaitingFirstSync)
-    }
-
-    @Test
-    fun `a plan with nothing to look over starts the first sync by itself`() {
-        save(saves, "mGBA/Game.srm", 3)
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.compare()
-        until("the first sync starts") { engine.store.firstSyncDone && server.uploads == 1 }
-        assertEquals("pixelrelay@mGBA", server.saves.single().slot)
-        assertNull(engine.firstPlan.value)
-    }
-
-    @Test
-    fun `a plan with something to look over waits, is worked out once, and is the same however often it is asked for`() {
-        save(saves, "mGBA/Game.srm", 3)
-        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 })
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.compare()
-        until("the plan is made") { engine.firstPlan.value != null }
-        val plan = engine.firstPlan.value!!.getOrThrow()
-        assertEquals(GameState.CONFLICT, plan.single().state)
-        val asked = server.asked.size
-        repeat(3) { engine.compare() }
-        Thread.sleep(300)
-        assertTrue(plan === engine.firstPlan.value!!.getOrThrow(), "the plan was worked out again")
-        assertEquals(asked, server.asked.size, "the server was asked again")
-        assertEquals(0, server.uploads)
-        assertFalse(engine.store.firstSyncDone)
-    }
-
-    @Test
-    fun `a plan that cannot be made says so, starts nothing, and can be tried again`() {
-        save(saves, "mGBA/Game.srm", 3)
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        server.down = true
-        engine.compare()
-        until("the failure is known") { engine.firstPlan.value?.isFailure == true }
-        assertFalse(engine.store.firstSyncDone)
-        server.down = false
-        engine.compare(again = true)
-        until("the first sync starts") { engine.store.firstSyncDone && server.uploads == 1 }
-    }
-
     // ---- R15 ----
-
-    @Test
-    fun `changing a folder shows the plan again, and a different save there is asked about, not sent`() {
-        save(saves, "mGBA/Game.srm", 3)
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.compare()
-        until("the first sync") { server.uploads == 1 }
-        val other = Files.createTempDirectory("other").toFile()
-        save(other, "mGBA/Game.srm", 7)
-        engine.give(Engine.RETROARCH, other.path, "RetroArch")
-        engine.sync()
-        assertFalse(engine.store.firstSyncDone, "the plan is owed again after a folder change")
-        assertEquals(1, server.uploads)
-        engine.compare()
-        until("the plan is made") { engine.firstPlan.value != null }
-        assertEquals(GameState.CONFLICT, engine.firstPlan.value!!.getOrThrow().single().state)
-    }
 
     @Test
     fun `changing to an empty folder does not stop sync, and the save comes down into it`() {
@@ -379,10 +627,8 @@ class EngineRulesTest {
         until("the first sync") { server.uploads == 1 }
         val empty = Files.createTempDirectory("empty").toFile()
         engine.give(Engine.RETROARCH, empty.path, "RetroArch")
-        engine.compare()
-        until("the plan is made") { engine.firstPlan.value != null }
-        assertEquals(GameState.RECEIVED, engine.firstPlan.value!!.getOrThrow().single().state)
-        engine.startFirstSync()
+        engine.sync()
+        assertEquals(GameState.RECEIVED, engine.snapshot.value.statuses.single().state)
         assertTrue(File(empty, "mGBA/Game.srm").isFile)
         assertNull(engine.snapshot.value.problem)
     }
@@ -391,11 +637,12 @@ class EngineRulesTest {
     fun `what was said of the saves in the old folder goes with it`() {
         save(saves, "mGBA/Game.srm", 3); save(saves, "mGBA/Not on the server.srm", 4)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.startFirstSync()
+        engine.sync()
         assertEquals(2, engine.snapshot.value.statuses.size)
         engine.give(Engine.RETROARCH, Files.createTempDirectory("empty").toFile().path, "RetroArch")
         engine.sync()
-        assertEquals(emptyList(), engine.snapshot.value.statuses)
+        // Nothing said of the old folder's saves stands: the save that was only there is not listed, and the one the server has came down.
+        assertEquals(listOf("Game" to GameState.RECEIVED), engine.snapshot.value.statuses.map { it.title to it.state })
     }
 
     // ---- R17 ----
@@ -809,28 +1056,6 @@ class EngineRulesTest {
         assertNotNull(engine.snapshot.value.problem)
         assertFalse(engine.snapshot.value.running)
         assertEquals(1, server.saves.size, "nothing on the server was touched")
-    }
-
-    @Test
-    fun `a plan made before a folder was given is let go of`() {
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        // A plan is on show, and the first sync has not been started.
-        engine.askAgain()
-        engine.firstPlan.value = Result.success(emptyList())
-        val other = Files.createTempDirectory("ppsspp").toFile()
-        engine.give("ppsspp", other.path, "PPSSPP")
-        assertEquals(null, engine.firstPlan.value, "Start would sync an emulator the plan never showed")
-    }
-
-    @Test
-    fun `before the first sync no save is called synced`() {
-        save(saves, "mGBA/Game.srm", 3)
-        engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        engine.compare()
-        until("the first sync") { server.uploads == 1 && engine.snapshot.value.statuses.any { it.state in SYNCED } }
-        // The server is connected afresh: what an earlier sync said is no longer known to be so.
-        engine.askAgain()
-        assertEquals(emptyList(), engine.snapshot.value.statuses.filter { it.state in SYNCED }.map { it.title }, "saves called synced before the first sync")
     }
 
     // ---- R76, R77: what is said outside the app ----

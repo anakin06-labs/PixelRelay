@@ -134,6 +134,7 @@ class SyncService : Service() {
             private var inGame = false
             private var wasFree = false
             private var opened: String? = null
+            private var openedAt = 0L
             override fun run() {
                 val now = System.currentTimeMillis()
                 val front = runCatching { Foreground.frontSince(this@SyncService, looked - 1_000) }.getOrNull()
@@ -148,9 +149,19 @@ class SyncService : Service() {
                     inGame = game
                     // An emulator has come to the front: the server is asked and Disko answers, once for each opening (R45).
                     if (game && front != opened) {
-                        opened = front
+                        // Another emulator straight after one: the one left was used, all the same.
+                        opened?.let { left -> val since = openedAt; scope.launch(Dispatchers.IO) { usedApp(left, since) } }
+                        opened = front; openedAt = now
                         scope.launch(Dispatchers.IO) { runCatching { Emulators.installed(this@SyncService).firstOrNull { it.packageName == front }?.let { OpenDisko.opened(this@SyncService, engine, it) } }.onFailure { Diag.error("answer at open", it) } }
-                    } else if (!game) { if (opened != null) OpenDisko.left(this@SyncService); opened = null }
+                    } else if (!game) {
+                        if (opened != null) {
+                            OpenDisko.left(this@SyncService)
+                            // What it wrote while it was open is looked for, where its saves are not known yet (R16, R19).
+                            val left = opened!!; val since = openedAt
+                            scope.launch(Dispatchers.IO) { usedApp(left, since) }
+                        }
+                        opened = null
+                    }
                 }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
@@ -163,6 +174,13 @@ class SyncService : Service() {
             }
         }, 1_000)
         watchFolder()
+
+    }
+
+    /** An emulator app was on the screen from [since] and has been left: the engine is told, before the look that follows. */
+    private fun usedApp(packageName: String, since: Long) {
+        runCatching { Emulators.installed(this).firstOrNull { it.packageName == packageName }?.let { engine.used(it.emulator.id, since - 5_000) } }
+            .onFailure { Diag.error("an emulator used", it) }
         request(0)
     }
 
@@ -250,6 +268,22 @@ class SyncService : Service() {
         private fun service(context: Context, action: String, code: Int): PendingIntent = PendingIntent.getForegroundService(
             context, code, Intent(context, SyncService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
         )
+
+        private const val NEWS_CHANNEL = "news"
+        private const val NEWS = 4
+
+        /** An emulator started syncing (R104): a notification that stays, besides Disko for a moment. Opens the app. */
+        fun startedSyncing(context: Context, names: List<String>) {
+            if (names.isEmpty()) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(NEWS_CHANNEL, "Emulators that start syncing", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            val open = PendingIntent.getActivity(context, 4, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val text = if (names.size == 1) "${names.single()}: its saves sync from now on" else names.joinToString(", ") + ": their saves sync from now on"
+            runCatching {
+                manager.notify(NEWS, Notification.Builder(context, NEWS_CHANNEL).setSmallIcon(R.drawable.ic_stat_pixelrelay)
+                    .setContentTitle("PixelRelay").setContentText(text).setContentIntent(open).setAutoCancel(true).build())
+            }
+        }
 
         /** The one ongoing notification: silent, says how things stand, and offers Sync and Pause. */
         fun notification(context: Context, snapshot: Snapshot): Notification {

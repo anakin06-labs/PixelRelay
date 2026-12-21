@@ -93,17 +93,18 @@ Decided: 2026-12-20
 - app: saves sync from the first look after a server is connected, with no plan
 - person: walk
 
-### R08 A check mark is earned by a seen save
-Nothing is called synced, on a tile, a game or in Disko's words, until its
-emulator has been seen to write a save in the folder the app holds for it:
-a save that appeared or changed there after the app first looked. RetroArch's
-folder, read from its own settings, is its own from the start. Before that, a
-save that agrees with the server is on the server, and is not called synced.
-Decided: 2026-12-20
-- app: a game is called synced only once its emulator was seen to save in its folder
+### R08 A check mark is earned: by finding the saves, or by seeing one written
+An emulator's folder is trusted when the app found that emulator's saves in
+that one folder by looking (R19), when it saw the emulator write a save there,
+or, for RetroArch, when its own settings name it (R17). A place pointed at by
+hand (R11), and a folder among several, is trusted only once a save is seen
+written there. Nothing is called synced, on a tile, a game or in Disko's
+words, while its emulator's folder is not trusted: a save that agrees with
+the server is then on the server, and is not called synced.
+Decided: 2026-12-20 (as agreed that night: look first, and let the first save correct it)
+- app: a folder found alone by looking is trusted at once, and a place pointed at only once a save is seen there
+- app: a game is called synced only once its emulator's folder is trusted
 - app: an emulator is seen to save by a save that appears or changes after it was first looked at
-
-## 2. Adding an emulator
 
 ### R10 An emulator is added by finding its saves
 An installed emulator the app can look after is added by itself as soon as its
@@ -871,7 +872,7 @@ Settings. Disko says the one line that matters most. No page the app opens on
 is a list of every game.
 Decided: 2026-12-20
 - app: the status page has one tile per emulator the app can look after, those that need the user first
-- app: a tile says all synced only when everything of that emulator is in sync and its folder was seen written
+- app: a tile says all synced only when everything of that emulator is in sync and its folder is trusted
 - person: walk
 
 ### R101 Inside an emulator

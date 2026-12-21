@@ -288,6 +288,53 @@ class Library(private val context: Context, private val engine: Engine) {
         return true
     }
 
+    // ---- the queue of games going up by themselves (R92, R96) ----
+
+    private val queueFile get() = File(context.filesDir, "upload-queue.txt")
+
+    /** The games waiting to go up by themselves, by key, kept on the device across a restart. */
+    fun queued(): List<String> = runCatching { queueFile.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+
+    private fun writeQueue(keys: List<String>) { runCatching { queueFile.writeText(keys.distinct().joinToString("\n")) } }
+
+    /** Puts games with a save that the server lacks in the queue, and starts it (R92). */
+    @Synchronized fun sendByItself(games: List<LibraryGame>) {
+        val known = queued()
+        val more = games.map { it.key }.filter { it !in known }
+        if (more.isNotEmpty()) {
+            writeQueue(known + more)
+            for (game in games.filter { it.key in more }) engine.activity.add("${game.title}: game going to your server, its save after it.")
+        }
+        kickQueue()
+    }
+
+    /** Sends what waits in the queue and is not moving now: smallest first, one at a time (R96). */
+    @Synchronized fun kickQueue() {
+        val waiting = queued()
+        if (waiting.isEmpty()) return
+        val moving = state.value.active.map { it.key }.toSet()
+        val games = state.value.games.filter { it.key in waiting && it.key !in moving && it.canSend }.sortedBy { it.sizeBytes }
+        // What is in the queue and no longer needs sending leaves it.
+        val gone = waiting.filter { key -> state.value.games.none { it.key == key && it.canSend } && key !in moving }
+        if (gone.isNotEmpty() && state.value.games.isNotEmpty()) writeQueue(waiting - gone.toSet())
+        if (games.isNotEmpty()) upload(games)
+    }
+
+    /** One upload's progress, kept in a file of its own so it can be carried on after a restart (R96). */
+    private fun memoryFor(file: File): io.github.anakin06labs.pixelrelay.core.UploadMemory {
+        val kept = File(context.filesDir, "uploads/" + RommClient.md5((file.path + "|" + file.length()).toByteArray()))
+        return object : io.github.anakin06labs.pixelrelay.core.UploadMemory {
+            override fun recall(): Pair<String, Set<Int>>? = runCatching {
+                val (id, pieces) = kept.readText().split('\t', limit = 2)
+                // A day after it was begun the server no longer holds it; asking would find that out too.
+                if (System.currentTimeMillis() - kept.lastModified() > 23 * 3_600_000L) null
+                else id to pieces.split(',').filter { it.isNotEmpty() }.map { it.toInt() }.toSet()
+            }.getOrNull()
+            override fun note(id: String, taken: Set<Int>) { runCatching { kept.parentFile?.mkdirs(); kept.writeText(id + "\t" + taken.sorted().joinToString(",")) } }
+            override fun forget() { kept.delete() }
+        }
+    }
+
     /** Sends games on this device to the server, one after another, then has the server list them. */
     fun upload(games: List<LibraryGame>) {
         val sendable = games.filter { it.canSend }
@@ -311,7 +358,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     var before = 0L
                     val moved = { done: Long -> update(game.key) { it.copy(doneBytes = before + done, checking = before + done >= it.totalBytes) } }
                     if (local.members.isEmpty()) {
-                        client.uploadRom(platform.id, entry, moved, { stop })
+                        client.uploadRom(platform.id, entry, moved, { stop }, memory = memoryFor(entry))
                         arrived += platform to local.fileName
                     } else {
                         // A game of several files (R94): its entry file is sent as a game, and once the server lists it
@@ -333,7 +380,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         for (member in local.members) {
                             if (stop) throw RommException(0, "stopped")
                             val file = File(entry.parentFile, member)
-                            if (member !in there) client.uploadRom(platform.id, file, moved, { stop }, into = id, folder = member.substringBeforeLast('/', ""))
+                            if (member !in there) client.uploadRom(platform.id, file, moved, { stop }, into = id, folder = member.substringBeforeLast('/', ""), memory = memoryFor(file))
                             before += file.length()
                         }
                         filesThere.keys.removeIf { it.startsWith("$id|") }
@@ -342,6 +389,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     // needs the server to look at the folder again.
                     if (local.members.isEmpty()) touched += platform.id
                     sent++
+                    writeQueue(queued() - game.key)
                     // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
                     update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
                 } catch (error: Exception) {
@@ -355,7 +403,9 @@ class Library(private val context: Context, private val engine: Engine) {
                         update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
                         continue
                     }
-                    update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else "Failed", why = if (stop) null else reason(error), checking = false) }
+                    // Cut off on the way, it stays in the queue and carries on from where it was (R96); anything else leaves it.
+                    if (error !is java.io.IOException) writeQueue(queued() - game.key)
+                    update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else if (error is java.io.IOException) "Waiting" else "Failed", why = if (stop) null else reason(error), checking = false) }
                     engine.activity.add("Could not upload ${game.title}: ${error.message ?: error.javaClass.simpleName}")
                     if (refused) {
                         // The server said no: the rest would fail the same way.

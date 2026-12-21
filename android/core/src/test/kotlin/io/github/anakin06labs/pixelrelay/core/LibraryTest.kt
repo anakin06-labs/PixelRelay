@@ -205,6 +205,59 @@ class LibraryTest {
         assertTrue(urls.last().endsWith("/cancel"))
     }
 
+    /** An upload's progress kept in memory, as the app keeps it in a file: the server's id for it and the pieces it took. */
+    private class Kept : UploadMemory {
+        var held: Pair<String, Set<Int>>? = null
+        override fun recall() = held
+        override fun note(id: String, taken: Set<Int>) { held = id to taken }
+        override fun forget() { held = null }
+    }
+
+    @Test
+    fun `an upload cut off carries on from the last piece the server took`() {
+        val file = temp().game("a.gba", 10)
+        val calls = mutableListOf<String>()
+        var cut = true
+        val client = RommClient("http://s", "t") { method, url, headers, _ ->
+            val piece = headers["x-chunk-index"]
+            calls += method + " " + url.substringAfterLast("/api/roms/upload") + (piece?.let { " #$it" } ?: "")
+            when {
+                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
+                method == "PUT" && piece == "1" && cut -> throw java.io.IOException("connection lost")
+                else -> HttpResponse(200, "{}".toByteArray())
+            }
+        }
+        val kept = Kept()
+        assertTrue(runCatching { client.uploadRom(7, file, memory = kept, pieceBytes = 4) }.exceptionOrNull() is java.io.IOException)
+        // The server is not told to drop it: what it took is still there to build on.
+        assertTrue(calls.none { it.endsWith("/cancel") }, calls.toString())
+        assertEquals("u1" to setOf(0), kept.held)
+        calls.clear(); cut = false
+        client.uploadRom(7, file, memory = kept, pieceBytes = 4)
+        assertEquals(listOf("PUT /u1 #1", "PUT /u1 #2", "POST /u1/complete"), calls)
+        assertNull(kept.held)
+    }
+
+    @Test
+    fun `an upload the server no longer holds starts again from the first piece`() {
+        val file = temp().game("a.gba", 10)
+        val calls = mutableListOf<String>()
+        val client = RommClient("http://s", "t") { method, url, headers, _ ->
+            val piece = headers["x-chunk-index"]
+            calls += method + " " + url.substringAfterLast("/api/roms/upload") + (piece?.let { " #$it" } ?: "")
+            when {
+                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u2\"}".toByteArray())
+                // A day has passed: the server dropped what it had taken.
+                "/u1" in url -> HttpResponse(404, "{\"detail\":\"Upload session not found or expired\"}".toByteArray())
+                else -> HttpResponse(200, "{}".toByteArray())
+            }
+        }
+        val kept = Kept().apply { held = "u1" to setOf(0) }
+        client.uploadRom(7, file, memory = kept, pieceBytes = 4)
+        assertEquals(listOf("PUT /u1 #1", "POST /start", "PUT /u2 #0", "PUT /u2 #1", "PUT /u2 #2", "POST /u2/complete"), calls)
+        assertNull(kept.held)
+    }
+
     @Test
     fun `a game is fetched into a stream`() {
         val client = RommClient("http://s", "t") { _, url, _, _ ->

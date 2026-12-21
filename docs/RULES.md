@@ -248,7 +248,8 @@ timer. Saves found in one folder: that is the folder. In more than one: none
 is chosen and nobody is asked; the one the emulator is next seen to write in
 is the one. None: the emulator waits for its first save. RetroArch's folder is
 the one in its own settings (R17). An emulator whose saves cannot be told from
-other files by their names is found only by a save seen being written.
+other files by their names is not found by looking: a place is pointed at for
+it (R11), until a way is found to tell its saves apart.
 Decided: 2026-12-20, changed the same day (before: the place the user pointed at was looked below, and several folders were asked about)
 - pc: saves are found below a place by the emulator's own layout, however deep
 - pc: saves in two folders are two answers, and none is chosen
@@ -850,8 +851,9 @@ check, because none of them is built.
 
 - An emulator whose saves are kept somewhere other than its own storage and
   the games folders is found only when a place is pointed at (R11).
-- melonDS and PokeDaisy saves carry nothing of their own to be found by; they
-  are found by a save seen being written (R19).
+- PokeDaisy's saves carry nothing of their own to be found by: it is set up by
+  pointing at a place (R11). melonDS's are told by their ending alone, and a
+  save is tied to its game by the game file's name.
 - App storage is reached through Wireless debugging. The goal is a way that
   needs no debugging setting. Some emulators offer their own files to
   Android's folder picker (on the test devices: RetroArch, Dolphin, Eden,

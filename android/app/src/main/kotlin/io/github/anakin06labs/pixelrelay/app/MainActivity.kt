@@ -106,6 +106,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         refresh++
         onPauseOrDispose { }
     }
+    // The games are read as the app opens, whatever page it opens on: a page opened straight from outside
+    // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (R44).
+    androidx.compose.runtime.LaunchedEffect(Unit) { engine.library.refreshSoon() }
     val store = engine.store
     // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess() || !store.paired) }

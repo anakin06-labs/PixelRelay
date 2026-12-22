@@ -486,6 +486,7 @@ class EngineRulesTest {
     @Test
     fun `an emulator's mark is the worst of its games`() {
         retroArchOpen()
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet(); Engine.wifiForTest = { false }
         assertEquals(Engine.Mark.SYNCED, engine.tiles(listOf(raHere)).single().mark)
         // A save for a game the server lacks, whose game file is here: on its way there.
         rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
@@ -516,15 +517,91 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `an emulator's page puts what needs the user first, then what is going up, then the rest`() {
+    fun `an emulator's page is what needs the user, then its saves, a save whose game is uploading among them`() {
         retroArchOpen()
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet(); Engine.wifiForTest = { false }
         rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
         save(saves, "mGBA/Other.srm", 5); save(saves, "mGBA/Only here.srm", 9); engine.sync()
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
         val parts = engine.partsOf(Engine.RETROARCH)
         assertEquals(listOf("Game"), parts.needs.map { it.title })
-        assertEquals(listOf("Only here"), parts.going.map { it.title })
-        assertEquals(listOf("Other"), parts.saves.map { it.title })
+        assertEquals(listOf("Only here", "Other"), parts.saves.map { it.title }.sorted())
+        assertEquals(Engine.Mark.GOING, parts.saves.first { it.title == "Only here" }.let { engine.markOf(it) })
+    }
+
+    @Test
+    fun `a save whose game cannot go up by itself needs the user`() {
+        retroArchOpen()
+        engine.store.setFlag("autoSendOff", true)
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        assertEquals(listOf("Only here"), engine.partsOf(Engine.RETROARCH).needs.map { it.title })
+        assertEquals(Engine.Mark.NEEDS, engine.tiles(listOf(raHere)).single().mark)
+    }
+
+    @Test
+    fun `a game on its way up is said as an upload, never as a sync`() {
+        retroArchOpen()
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet(); Engine.wifiForTest = { false }
+        engine.store.setFlag("autoSendOff", true)
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        engine.store.setFlag("autoSendOff", false)
+        Engine.wifiForTest = { true }
+        assertEquals(Engine.Mark.GOING to "Uploading 1 game", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
+        Engine.wifiForTest = { false }
+        assertEquals(Engine.Mark.GOING to "Waiting for Wi-Fi", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
+    }
+
+    // ---- R106 ----
+
+    @Test
+    fun `setup says how many games the server holds, and which of this device's games it lacks, by folder`() {
+        rom("gba/Game.zip"); rom("gba/Mine.gba"); rom("snes/Other.sfc")
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        val gap = engine.library.serverGap()!!
+        assertEquals(server.games.size.toLong(), gap.serverGames)
+        assertEquals(mapOf("gba" to 1, "snes" to 1), gap.lacking)
+    }
+
+    @Test
+    fun `Scan asks the server to look for games copied to it`() {
+        rom("gba/Mine.gba")
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        assertEquals(mapOf("gba" to 1), engine.library.serverGap()!!.lacking)
+        server.copiedOnPc("gba", "Mine.gba")
+        assertTrue(engine.library.scanServer())
+        assertEquals(emptyMap<String, Int>(), engine.library.serverGap()!!.lacking)
+    }
+
+    @Test
+    fun `two new devices with different games need no first sync between them`() {
+        Engine.wifiForTest = { true }
+        val scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet()
+        fun onServer(name: String) = server.games.firstOrNull { it.name == name }
+        fun saveOn(name: String) = onServer(name)?.let { game -> server.saves.any { it.romId == game.id } } == true
+        // Device A: its own games, each with a save, set up against the server first.
+        engine.store.scopes = scopes
+        rom("gba/Shared.gba"); rom("gba/Only A.gba"); save(saves, "mGBA/Shared.srm", 3); save(saves, "mGBA/Only A.srm", 4)
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
+        until("device A's games and saves are on the server", seconds = 60) { saveOn("Shared") && saveOn("Only A") }
+        // Device B: a new device with nothing of A's but the server. One game in common, the same file, with its own save.
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("pixelrelay", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        app.filesDir.listFiles()?.forEach { it.deleteRecursively() }
+        engine = Engine.forTest(app); engine.store.setFlag("listOff", true); engine.connect("http://server.test", "token", "device-b"); engine.store.scopes = scopes
+        val romsB = Files.createTempDirectory("romsB").toFile(); val savesB = Files.createTempDirectory("savesB").toFile()
+        File(roms, "gba/Shared.gba").copyTo(File(romsB, "gba/Shared.gba")); File(romsB, "gba/Only B.gba").writeBytes(ByteArray(12) { (it + 40).toByte() })
+        save(savesB, "mGBA/Shared.srm", 7); save(savesB, "mGBA/Only B.srm", 8)
+        engine.library.addFolder(romsB.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, savesB.path, "RetroArch"); engine.sync()
+        until("device B's own game and save are on the server", seconds = 60) { saveOn("Only B") }
+        engine.sync()
+        // The game they share is one game on the server; its two saves are a question for this one game, nothing overwritten.
+        assertEquals(1, server.games.count { it.name == "Shared" })
+        assertEquals(GameState.CONFLICT, statesOf()["Shared"])
+        assertTrue(saveOn("Only A"), "device A's own game was touched")
     }
 
     // ---- R104 ----

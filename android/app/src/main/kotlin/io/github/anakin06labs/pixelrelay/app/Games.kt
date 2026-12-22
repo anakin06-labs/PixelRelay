@@ -81,7 +81,7 @@ fun look(state: GameState): Triple<PxIcon, Color, String> = when (state) {
     GameState.GONE -> Triple(PxIcon.Alert, Px.Need, "Decision needed")
     GameState.PAUSED -> Triple(PxIcon.Pause, Px.Dim, "Paused")
     GameState.EMPTY -> Triple(PxIcon.Folder, Px.Dim, "No save")
-    GameState.NO_GAME -> Triple(PxIcon.Upload, Px.AccentSoft, "To send")
+    GameState.NO_GAME -> Triple(PxIcon.Upload, Px.AccentSoft, "Not on server")
     GameState.OTHER_COPY -> Triple(PxIcon.Folder, Px.Dim, "Not synced")
     GameState.FAILED -> Triple(PxIcon.Alert, Px.Bad, "Retry")
 }
@@ -425,7 +425,7 @@ private fun RomRow(engine: Engine, game: io.github.anakin06labs.pixelrelay.core.
                 there -> PixelButton("Download", { engine.library.download(listOf(game)) }, primary = false, icon = PxIcon.Download, compact = true)
             }
         }
-        PlaceLine("Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on your server") {
+        PlaceLine("Server", there, game?.rom?.let { it.platform + "/" + it.fileName.ifEmpty { it.nameNoExtension } } ?: "Not on server") {
             when {
                 game == null || !game.canSend -> Unit
                 moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

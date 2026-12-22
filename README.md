@@ -206,6 +206,25 @@ or 11 PC.
    for each console, then choose Scan in RomM.
 7. **Pick up your handheld.** PixelRelay finds the new server by itself.
 
+### Your games on the server
+
+Put your games on the server from your PC, all at once: copy them into its
+games folder (`library/roms`), one folder for each console (`gba`, `snes`,
+`psx`), then scan. This is the way RomM itself recommends, and the only one
+that suits a large library. RomM can also upload games through its own page
+(your account menu, then **Upload ROMs**), one console at a time, which is
+fine for a few.
+
+Copy the **same files** you play on your devices. A game is known by its file,
+so a different copy (another region, or a `.zip` against a `.7z`) is a
+different game on the server, and its saves do not meet the ones on your
+handheld.
+
+A game that is only on a handheld needs nothing from you: it uploads by itself
+the first time you save in it, so the save can sync. Two devices with
+different games need no first sync between them either; each settles its own
+saves, and a save that differs from the server's is asked about on its own.
+
 The helper sets the server up once and then leaves it to you. For your
 handhelds to sync, the PC has to be on and you have to be signed in to
 Windows. Server not answering? Double-click the helper again: it starts the
@@ -228,7 +247,7 @@ You need:
 
 ## Connect the app
 
-Open PixelRelay on the handheld. Disko, the mascot, takes you through five
+Open PixelRelay on the handheld. Disko, the mascot, takes you through six
 steps:
 
 1. **Welcome.**
@@ -239,9 +258,13 @@ steps:
    data for this step.
 3. **Access.** Two things Android has to allow: reading your files, and
    running in the background. Three more are offered, each with what it adds.
-4. **Games.** The folders your games are in. It looks for them; **Scan**
-   looks again and **Add** lets you show it one.
-5. **Found.** PixelRelay looks for every emulator's saves, in the emulator's
+4. **Games folder.** The folders your games are in. It looks for them;
+   **Scan** looks again and **Add** lets you show it one.
+5. **Games.** How many games your server holds, and which of this device's
+   games it lacks, with the folder each goes in on the server. Copy them on
+   your PC and choose **Scan**, or carry on: each one uploads at its first
+   save.
+6. **Found.** PixelRelay looks for every emulator's saves, in the emulator's
    own storage and where your games are kept, and says what it found. You do
    not point at any saves folder. An emulator whose saves it cannot find yet
    waits: play and save once in it, and it is picked up then.
@@ -271,11 +294,13 @@ One tile for each emulator, with one of three marks, each its own shape:
 | --- | --- |
 | A check in a square | Every save of this emulator is synced |
 | An exclamation in a diamond | Something needs you: open the emulator |
-| An arrow in a circle | Games are going to your server, their saves after them |
+| An arrow in a circle | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
 
 A tile without a mark is dimmed: the emulator waits for its first save, is
-paused, or is off. Tap a tile to see its saves in three parts: what needs you,
-what is going to your server, and the rest. Below the tiles are the games you
+paused, or is off. Tap a tile to see its saves in two parts: what needs you,
+and the saves, each with its mark. A save whose game cannot upload by itself
+(automatic upload is off, or the server takes no games from this device)
+needs you, and its game's page has **Upload**. Below the tiles are the games you
 played last. **Games** at the top moves games between the device and your
 server; **Activity** is everything the app did.
 
@@ -315,8 +340,9 @@ be put back; the save it replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares
 it with RomM. A save cannot sync until its game is on RomM, so a game you have
-saved in that RomM does not have goes up by itself, over Wi-Fi only, with its
-save after it. An upload that is cut off carries on from where it stopped. Any
+saved in that RomM does not have uploads by itself, over Wi-Fi only, with its
+save after it. That is a safety net: a library belongs on the server from your
+PC ([Your games on the server](#your-games-on-the-server)). An upload that is cut off carries on from where it stopped. Any
 other game moves when you ask, on the **Games** page: a game only on the
 device can be uploaded, and a game only on RomM downloaded into the folder the
 device already uses for that system. Picked games can also wait: **Later**

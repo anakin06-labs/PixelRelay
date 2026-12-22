@@ -112,6 +112,10 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
 
         Section("Server")
         SettingLine(PxIcon.Server, "Server", store.serverUrl.orEmpty() + if (engine.canUpload) "" else "\nUploads not allowed", if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
+        // The server's own pages open in the device's browser, never inside the app (R106).
+        if (store.paired) SettingLine(PxIcon.Server, "Server page", "In the browser", null, "Open") {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
+        }
 
         Section("Emulators and games")
         SettingLine(PxIcon.Pad, "Saves", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.label }, null, "Change") { open("emulators") }
@@ -243,7 +247,7 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
                 var approved by remember { mutableStateOf(false) }
                 if (!approved) PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
                     Text("ALLOW UPLOADS", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                    Text("Needs one more approval on your server", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                    Text("Approval pending on server", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     if (approving) ConnectPanel(engine, fixedUrl = engine.store.serverUrl) { approving = false; approved = engine.canUpload; if (!approved) engine.activity.add("Your server approved this device but did not allow uploads. The account needs permission to add games.") }
                     else PixelButton("Approve", { approving = true }, icon = PxIcon.Key)
                 }

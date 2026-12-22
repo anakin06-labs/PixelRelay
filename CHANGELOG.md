@@ -7,6 +7,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: games and the server (2026-12-21)
+
+- **Setup has a Games step:** how many games your server holds, and which of
+  this device's games it lacks, by the folder each goes in. Copy them on your
+  PC and choose **Scan**, or carry on. The README says how to fill a server.
+- **Games are uploaded and downloaded; only saves sync.** An emulator's card
+  says "Uploading 2 games" or "Waiting for Wi-Fi", never "Sending".
+- **An emulator's page has two parts:** Needs you, and Saves. The part "Going
+  to your server" is gone; a save whose game is uploading carries its mark.
+- **A save whose game cannot upload by itself needs you**, with **Upload** on
+  its game's page.
+- **Labels are names, not sentences:** "Not on server", "Changed on both",
+  "Blank save". The setting is now **Automatic game upload**.
+
 ### Changed: the redesign of 2026-12-20
 
 PixelRelay is now an app you almost never open. Its face is Disko when an
@@ -34,8 +48,7 @@ Settings.
 - **The home page is a status page:** one tile per emulator with one of three
   marks (a check in a square, an exclamation in a diamond, an arrow in a
   circle), and the games played last. Games, Activity and Settings are named
-  at the top. An emulator's page shows its saves as Needs you, Going to your
-  server, and Your saves; its other games are behind All games and its
+  at the top. An emulator's page shows what needs you, then its saves; its other games are behind All games and its
   settings behind one button. "Transfer games" is now **Games**.
 - **Disko over an emulator is one shape:** Disko with the mark on his corner
   and his words beside him. After answering he shrinks to the edge and fades.

@@ -130,6 +130,25 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /** Reads the library again and waits until that is done. Not for the main thread. */
+    /** What the server holds against this device (R106): how many games it has, and this device's games it lacks, by console folder. */
+    data class ServerGap(val serverGames: Long, val lacking: Map<String, Int>)
+
+    /** Null when the server cannot be asked. Read from the last look at this device's games. */
+    fun serverGap(): ServerGap? = runCatching {
+        val count = engine.client().platforms().sumOf { it.romCount }
+        ServerGap(count, state.value.games.filter { it.here && !it.onServer }.groupingBy { it.system }.eachCount().toSortedMap())
+    }.getOrNull()
+
+    /** Has the server look in its games folder again, for games copied there on the PC, then looks at the games again. False when it could not be asked. */
+    fun scanServer(): Boolean = runCatching {
+        val client = engine.client()
+        val task = client.startScan(emptyList())
+        val until = System.currentTimeMillis() + SCAN_WAIT_MILLIS
+        while (!runCatching { client.taskEnded(task) }.getOrDefault(false) && System.currentTimeMillis() < until) Thread.sleep(2_000)
+        refreshNow()
+        true
+    }.getOrDefault(false)
+
     fun refreshNow() {
         refresh()
         runCatching { worker.submit {}.get(90, java.util.concurrent.TimeUnit.SECONDS) }
@@ -399,7 +418,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         if (id == null) {
                             try { client.uploadRom(platform.id, entry, moved, { stop }) }
                             catch (error: RommException) { if (!((error.code == 400 || error.code == 409) && "already" in (error.message ?: ""))) throw error }
-                            id = listedAs(client, platform, entry.name) ?: throw RommException(0, "your server did not list the game after its first file")
+                            id = listedAs(client, platform, entry.name) ?: throw RommException(0, "the server did not list the game after its first file")
                         }
                         before = entry.length()
                         // A game the server has only just listed has no files written down yet, for a moment. Sent a second
@@ -408,7 +427,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
                         var there = client.romFiles(id).map { it.path }.toSet()
                         while (there.isEmpty() && System.currentTimeMillis() < until && !stop) { Thread.sleep(2_000); there = client.romFiles(id).map { it.path }.toSet() }
-                        if (there.isEmpty()) throw RommException(0, "your server has not finished taking in the game's first file")
+                        if (there.isEmpty()) throw RommException(0, "the server has not finished taking in the game's first file")
                         for (member in local.members) {
                             if (stop) throw RommException(0, "stopped")
                             val file = File(entry.parentFile, member)
@@ -544,7 +563,7 @@ class Library(private val context: Context, private val engine: Engine) {
     private fun fetchWhole(client: RommClient, game: LibraryGame, folder: File) {
         val rom = game.rom!!
         val files = client.romFiles(rom.id)
-        check(files.isNotEmpty()) { "your server lists no files for this game" }
+        check(files.isNotEmpty()) { "the server lists no files for this game" }
         check(files.all { file -> file.path.split('/').all { io.github.anakin06labs.pixelrelay.core.safeFileName(it) } }) { "one of the game's file names on the server cannot be used here" }
         val home = File(folder, rom.fileName)
         val part = File(folder, "." + rom.fileName + ".part")
@@ -654,6 +673,8 @@ class Library(private val context: Context, private val engine: Engine) {
     companion object {
         /** How long a game that was sent is waited for to show in the server's list, before the wait is given up. */
         const val LISTING_WAIT_MILLIS = 300_000L
+        /** How long Scan waits for the server to finish looking at its games folder. */
+        const val SCAN_WAIT_MILLIS = 600_000L
         /** Shown as an emulator on the home screen: games no chosen emulator plays. */
         const val OTHER = "other"
 

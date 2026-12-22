@@ -29,6 +29,8 @@ class FakeServer : HttpTransport {
     private val coming = java.util.concurrent.ConcurrentHashMap<String, Pair<Map<String, String>, java.io.ByteArrayOutputStream>>()
     private val unlisted = mutableListOf<Game>()
     val gameData = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    /** A game copied into the server's games folder on the PC: listed only once the server scans. */
+    fun copiedOnPc(system: String, fileName: String) { unlisted += Game(nextId++, system, fileName.substringBeforeLast('.'), fileName) }
     /** How many games were sent here, and fetched from here. */
     val gamesSent get() = asked.count { it == "POST /api/roms/upload/start" }
     val gamesFetched get() = asked.count { Regex("GET /api/roms/\\d+/content/.*").matches(it) }

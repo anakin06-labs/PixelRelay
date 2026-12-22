@@ -984,7 +984,7 @@ class Engine private constructor(private val context: Context) {
 
     // ---- the status page and an emulator's page (R71, R100, R101) ----
 
-    /** The three marks (R71): all synced, something needs the user, games on their way to the server. */
+    /** The three marks (R71): all synced, something needs the user, something on its way (a save syncing, or its game uploading). */
     enum class Mark { SYNCED, NEEDS, GOING }
 
     /** One emulator on the status page: its mark, or none when it is dimmed, and the few words beside it. */
@@ -993,8 +993,10 @@ class Engine private constructor(private val context: Context) {
     /** A save's own mark: what an emulator's tile takes the worst of (R71). Null for one that says nothing yet. */
     fun markOf(status: GameStatus, sendable: Set<String> = sendableKeys()): Mark? = when {
         status.needsUser || status.state == GameState.FAILED -> Mark.NEEDS
-        // A save whose game the server lacks goes up with its game, when that game's file is here to send (R92).
-        status.state == GameState.NO_GAME -> if (status.key in sendable) Mark.GOING else null
+        // A save whose game the server lacks goes up with its game, when that game's file is here to upload (R92).
+        // When the game cannot go up by itself (automatic upload off, or the server takes no games from this device),
+        // the save will not travel: it needs the user, who can upload it from the game's page (R46).
+        status.state == GameState.NO_GAME -> if (status.key !in sendable) null else if (uploadsByItself()) Mark.GOING else Mark.NEEDS
         status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR -> Mark.GOING
         calledSynced(status) -> Mark.SYNCED
         else -> null
@@ -1008,7 +1010,10 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Whether games with a save go up by themselves right now: allowed, on Wi-Fi, and not held (R92). */
-    fun sendingNow(): Boolean = !store.flag("autoSendOff") && store.paired && canUpload && !store.pausedAll && onWifi()
+    fun sendingNow(): Boolean = uploadsByItself() && !store.pausedAll && onWifi()
+
+    /** Whether a game with a save can go up without the user: automatic upload is on and the server takes games from this device. */
+    fun uploadsByItself(): Boolean = !store.flag("autoSendOff") && store.paired && canUpload
 
     /** The saves of one emulator, as the last look left them. */
     fun savesOf(emulatorId: String): List<GameStatus> = state.value.statuses.filter { ownedBy(it) == emulatorId && it.state != GameState.OTHER_COPY }
@@ -1028,13 +1033,16 @@ class Engine private constructor(private val context: Context) {
             val marks = saves.map { markOf(it, sendable) }
             val needs = saves.filter { markOf(it, sendable) == Mark.NEEDS }.map { it.title }.distinct().size
             // Counted in games, as everything else is: a game with two saves is one game.
-            val going = saves.filter { markOf(it, sendable) == Mark.GOING }.map { it.title }.distinct().size
+            val going = saves.filter { markOf(it, sendable) == Mark.GOING }
+            // A game on its way up is an upload; a save on its way is a sync. The two are never called by one word (R74).
+            val uploading = going.filter { it.state == GameState.NO_GAME }.map { it.title }.distinct().size
             when {
                 skipped(id) -> Tile(id, name(id), null, "Off", true)
                 store.pausedAll || store.paused(id) -> Tile(id, name(id), null, "Paused", true)
                 waiting(id) || !chosen(id) -> Tile(id, name(id), null, "Save once to start", true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, games(needs) + (if (needs == 1) " needs you" else " need you"), false)
-                going > 0 -> Tile(id, name(id), Mark.GOING, if (now) "Sending " + games(going) else games(going) + " to send", false)
+                uploading > 0 -> Tile(id, name(id), Mark.GOING, if (now) "Uploading " + games(uploading) else "Waiting for Wi-Fi", false)
+                going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, "Syncing", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
                 // Every save agrees with the server, but the folder has not been seen written to (R08).
                 else -> Tile(id, name(id), null, "Save once to confirm", true)
@@ -1043,14 +1051,14 @@ class Engine private constructor(private val context: Context) {
         return tiles.sortedBy { when { it.mark == Mark.NEEDS -> 0; it.mark == Mark.GOING -> 1; it.mark == Mark.SYNCED -> 2; else -> 3 } }
     }
 
-    /** An emulator's page (R101): what needs the user, what is on its way to the server, and the rest, in that order. */
-    data class Parts(val needs: List<GameStatus>, val going: List<GameStatus>, val saves: List<GameStatus>)
+    /** An emulator's page (R101): what needs the user, then its saves, each with its own mark. */
+    data class Parts(val needs: List<GameStatus>, val saves: List<GameStatus>)
 
     fun partsOf(emulatorId: String): Parts {
         val saves = savesOf(emulatorId)
         val sendable = sendableKeys()
         val marks = saves.associateWith { markOf(it, sendable) }
-        return Parts(saves.filter { marks[it] == Mark.NEEDS }, saves.filter { marks[it] == Mark.GOING }, saves.filter { marks[it] != Mark.NEEDS && marks[it] != Mark.GOING })
+        return Parts(saves.filter { marks[it] == Mark.NEEDS }, saves.filter { marks[it] != Mark.NEEDS })
     }
 
     /** Said once per emulator, and only once setup is behind: what setup found is said at its end instead (R105). */
@@ -1485,8 +1493,8 @@ class Engine private constructor(private val context: Context) {
                 else -> {
                     Feedback.nothingMoved()
                     // Nothing was sent, but a save did change: say where it stands, so silence is never mistaken for a sync.
-                    if (newlyWaiting.isEmpty() && keptOnly.size == 1) Feedback.show(context, "${shortTitle(keptOnly.single())}: game not on your server")
-                    else if (newlyWaiting.isEmpty() && keptOnly.size in 2..3) Feedback.show(context, "${keptOnly.size} saves: games not on your server")
+                    if (newlyWaiting.isEmpty() && keptOnly.size == 1) Feedback.show(context, "${shortTitle(keptOnly.single())}: not on server")
+                    else if (newlyWaiting.isEmpty() && keptOnly.size in 2..3) Feedback.show(context, "${keptOnly.size} saves: games not on server")
                 }
             }
             unsaid.clear(); unsaidStuck.clear()
@@ -1808,8 +1816,8 @@ class Engine private constructor(private val context: Context) {
      */
     fun restoreServerVersion(status: GameStatus, version: io.github.anakin06labs.pixelrelay.core.ServerVersion): String? {
         if (onCard(status.platform)) {
-            val channel = version.channelId ?: return "Not found on your server"
-            val snapshot = version.snapshotId ?: return "Not found on your server"
+            val channel = version.channelId ?: return "Not found on server"
+            val snapshot = version.snapshotId ?: return "Not found on server"
             val save = ChannelSave(channel, snapshot, version.saveId, version.md5.orEmpty(), version.device)
             var result: GameStatus? = null
             decideCard(status.key) { runner, file -> runner.takeVersion(status.key, file, save).also { result = it } }

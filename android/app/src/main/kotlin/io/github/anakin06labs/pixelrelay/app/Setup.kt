@@ -66,6 +66,7 @@ import io.github.anakin06labs.pixelrelay.core.PairingStart
 import io.github.anakin06labs.pixelrelay.core.PairingStatus
 import io.github.anakin06labs.pixelrelay.core.RommClient
 import io.github.anakin06labs.pixelrelay.core.SaveScanner
+import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -74,7 +75,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** How many steps setup has. Welcome, the server, access, the games, and what the app found (R105). */
-const val SETUP_STEPS = 5
+const val SETUP_STEPS = 6
 
 /** The file that sets a server up on a Windows PC, as it is named inside the app and when handed over. */
 private const val HELPER = "PixelRelay-Server-Setup.cmd"
@@ -141,9 +142,79 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
             1 -> ServerStep(engine, refresh, back, { sub = "guide" }, changed) { index = 2 }
             2 -> AccessStep(refresh, back, changed) { index = 3 }
             3 -> FoldersScreen(engine, {}, step = 4, backButton = back) { index = 4 }
+            4 -> ServerGamesPage(engine, back) { index = 5 }
             else -> FoundPage(engine, back, finish)
         }
     } }
+}
+
+/**
+ * Setup's games step (R106): how many games the server holds, and this device's games it lacks, by the folder each
+ * goes in on the server. A server is filled from the PC, in bulk; Scan has it look again. Nothing here is required:
+ * a game only on this device uploads by itself at its first save (R92).
+ */
+@Composable
+private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: () -> Unit) {
+    var gap by remember { mutableStateOf<Library.ServerGap?>(null) }
+    var looked by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { gap = withContext(Dispatchers.IO) { engine.library.refreshNow(); engine.library.serverGap() }; looked = true }
+    val lacking = gap?.lacking.orEmpty()
+    val missing = lacking.values.sum()
+    val held = gap?.serverGames ?: 0L
+    fun games(n: Number) = if (n.toLong() == 1L) "1 game" else "%,d games".format(n.toLong())
+    val (mood, say) = when {
+        scanning -> Mood.WORKING to "Scanning your server."
+        !looked -> Mood.WORKING to "Looking at your server."
+        gap == null -> Mood.ASLEEP to "I can't reach your server."
+        held == 0L && missing == 0 -> Mood.HAPPY to "No games anywhere yet."
+        held == 0L -> Mood.ALERT to "Your server has no games yet."
+        missing == 0 -> Mood.DONE to "Your server has them all!"
+        else -> Mood.HAPPY to "Your server lacks some of yours."
+    }
+    StagePage(
+        mood, say, if (held > 0) Prop.SHELF else Prop.SHELF_EMPTY, "Games", "", step = 5, of = SETUP_STEPS,
+        footer = {
+            back()
+            PixelButton("Next", next, enabled = looked && !scanning, icon = PxIcon.Right, iconAfter = true, autoFocus = if (looked && !scanning) true else null)
+        },
+    ) {
+        StageLabel("Server")
+        StageCard(Modifier.fillMaxWidth()) {
+            StageRow("Games", if (gap == null) (if (looked) "Not reachable" else "…") else games(held))
+            StageRule()
+            StageRow("Not on server", if (missing == 0) "None from this device" else games(missing) + " from this device")
+        }
+        if (missing > 0) {
+            // What is missing, by the folder it goes in on the server: the names the server reads, one per console.
+            StageLabel("Folders they go in")
+            StageCard(Modifier.fillMaxWidth()) {
+                val shown = lacking.entries.take(5)
+                for ((at, entry) in shown.withIndex()) {
+                    if (at > 0) StageRule()
+                    StageRow("library/roms/" + entry.key, (Systems.of(entry.key)?.name ?: entry.key.uppercase()) + " · " + games(entry.value))
+                }
+                if (lacking.size > shown.size) { StageRule(); StageRow("+" + (lacking.size - shown.size), "More folders") }
+            }
+            StageLabel("What you do")
+            StageCard(Modifier.fillMaxWidth()) {
+                StageRow("On your PC", if (scanFailed) "The scan could not start" else "Copy them into those folders, then scan", lineColour = if (scanFailed) Px.Need else Px.Dim) {
+                    PixelButton("Scan", {
+                        scanning = true; scanFailed = false
+                        scope.launch {
+                            val done = withContext(Dispatchers.IO) { engine.library.scanServer() }
+                            gap = withContext(Dispatchers.IO) { engine.library.serverGap() } ?: gap
+                            scanFailed = !done; scanning = false
+                        }
+                    }, enabled = !scanning, primary = false, icon = PxIcon.Server)
+                }
+                StageRule()
+                StageRow("Or play", "Each game uploads at its first save")
+            }
+        }
+    }
 }
 
 /**

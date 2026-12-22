@@ -703,12 +703,17 @@ what is asked and what each button does. A button names what it
 does. One action has one word everywhere: Upload and Download for anything
 that moves, Restore only for an earlier save, Keep for choosing between two
 saves, Review for opening what needs a decision. No word has two meanings,
-and nothing is said twice on one card.
-Decided: 2026-12-13
+and nothing is said twice on one card. A game is uploaded or downloaded, never
+sent and never synced; only saves sync. A label, a heading and a state are
+names, not sentences ("Not on server", not "Going to your server"). Sentences
+are left to Disko, to Activity, which is a log, and to the warning before
+something that cannot be undone.
+Decided: 2026-12-13, added to 2026-12-21 (games upload and download, labels are names)
 - pc: the word core is never shown
 - pc: no label or button is slang
 - pc: one action has one word on every button
 - pc: no screen has a sentence longer than a glance, and a decision has none
+- pc: a game is uploaded or downloaded, never sent, and no label says your server
 
 ### R75 A screen is read by someone who was told nothing
 A person works out what the app does from what a screen offers. So every
@@ -775,17 +780,24 @@ Decided: before 2026-12-12
 
 ### R92 A game goes to the server when it has a save
 A save cannot sync until its game is on the server. So a game on this device
-that has a save and is not on the server is sent there by itself, its save
-after it, and it is said: on its emulator's tile, on its own line, and in the
-notification. It goes only over Wi-Fi, never over mobile data. Any other game
-moves only when the user picks it in Games (R97). No game is fetched by itself.
-Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself)
+that has a save and is not on the server is uploaded by itself, its save after
+it. This is the safety net, not the way a server is filled (R106). It is not a
+part of any page: the save carries the mark of something on its way, and its
+emulator's card says "Uploading" and how many games, or "Waiting for Wi-Fi".
+It goes only over Wi-Fi, never over mobile data. When it cannot go by itself
+(automatic upload is off, or the server takes no games from this device), the
+save will not travel, so it needs the user (R46), who uploads it from the
+game's page. Any other game moves only when the user picks it in Games (R97).
+No game is downloaded by itself.
+Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself), 2026-12-21 (no part of its own; a game that cannot go by itself needs the user)
 - pc: a game is sent in exact pieces and then completed
 - pc: a game is fetched into a stream
 - pc: a refused piece cancels the upload
 - app: a game with a save that is not on the server is sent by itself, and its save after it
 - app: no game is sent by itself over mobile data
 - app: a game without a save, or one already on the server, does not move by itself
+- app: a save whose game cannot go up by itself needs the user
+- app: a game on its way up is said as an upload, never as a sync
 - device: s_games
 
 ### R96 Games go up in a queue that survives
@@ -855,6 +867,26 @@ installed. The server still needs someone to sign in to Windows.
 Decided: 2026-12-18
 - pc: the server helper brings the server back after a restart
 
+### R106 The server's games come from the PC
+A server is filled from the PC: the games are copied in bulk into its games
+folder, one folder per console, and the server scans them. That is what RomM
+recommends, and it is the only way that suits a large library. PixelRelay does
+not stand in for it, and does not show the server's own pages inside the app:
+Settings has Server page, which opens them in the device's browser.
+Setup has a step for it: how many games the server holds, and this device's
+games it lacks, by the folder each goes in. Scan asks the server to look again.
+A game only on this device needs nothing: it uploads by itself at its first
+save (R92). A game copied to the server from a different file than the one on
+a device is a different game, and their saves do not meet; the README says so.
+Two devices need no first sync between them: each settles its own saves, and a
+save that differs from the server's is asked about on its own (R34).
+Decided: 2026-12-21
+- app: setup says how many games the server holds, and which of this device's games it lacks, by folder
+- app: Scan asks the server to look for games copied to it
+- pc: the server's own pages open in the browser, never inside the app
+- app: two new devices with different games need no first sync between them
+- person: walk
+
 ## 11. Not done yet
 
 Known limits, written down so they are not rediscovered. None of these has a
@@ -889,12 +921,13 @@ Decided: 2026-12-20
 - person: walk
 
 ### R101 Inside an emulator
-An emulator's page is its games in three parts, always in this order: Needs
-you (only when there is something), Going to your server, and Your saves.
-Each game is its cover, its name, its mark and when it last moved. Its other
-games are behind All games, and its settings behind one button.
-Decided: 2026-12-20
-- app: an emulator's page puts what needs the user first, then what is going up, then the rest
+An emulator's page is its games in two parts, always in this order: Needs you
+(only when there is something) and Saves. A save whose game is uploading is
+among the saves, with its mark; the upload itself is on the game's page. Each
+game is its cover, its name, its mark and when it last moved. Its other games
+are behind All games, and its settings behind one button.
+Decided: 2026-12-20, changed 2026-12-21 (before: a third part, Going to your server, that was empty on any settled setup)
+- app: an emulator's page is what needs the user, then its saves, a save whose game is uploading among them
 - person: walk
 
 ### R104 An emulator that starts syncing is said once
@@ -908,8 +941,8 @@ Decided: 2026-12-20
 
 ### R105 Setup
 Setup is the same on a first device and an added one: the server, access (the
-permissions and the unlock), where the games are, the app looks, and what it
-found, with the emulators that wait for a first save. It asks nothing about
+permissions and the unlock), where the games are, the server's games (R106),
+the app looks, and what it found, with the emulators that wait for a first save. It asks nothing about
 emulators, picks no saves folder and shows no plan. It ends on the status page.
 Decided: 2026-12-20 (before: each emulator was set up during setup, and the first sync waited for a plan)
 - app: setup asks nothing about emulators, and ends with what the app found

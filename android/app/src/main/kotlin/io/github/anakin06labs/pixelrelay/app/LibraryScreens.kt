@@ -300,7 +300,7 @@ fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 30.dp) {
 private fun cardWords(tile: Engine.Tile): String = when {
     tile.mark == Engine.Mark.SYNCED -> ""
     tile.mark == Engine.Mark.NEEDS -> tile.words.substringBefore(' ') + " needs you"
-    tile.mark == Engine.Mark.GOING -> tile.words.replace(" games", "").replace(" game", "")
+    tile.mark == Engine.Mark.GOING -> tile.words
     tile.words == "Save once to start" || tile.words == "Save once to confirm" -> "Save once"
     else -> tile.words
 }
@@ -369,7 +369,7 @@ enum class Standing(val icon: PxIcon, val tone: Tone, val word: String) {
     /** A save was held, or two devices disagree. The only one that is coloured. */
     NEEDS(PxIcon.Alert, Tone.NEEDS, "Review"),
     /** The game is not on RomM, so none of its saves can go there yet: the game goes there, its saves after it (R92). */
-    LOCAL(PxIcon.Upload, Tone.SOFT, "To send"),
+    LOCAL(PxIcon.Upload, Tone.SOFT, "Not on server"),
     /** The game is on RomM but a save has not gone yet. It clears by itself when sync next runs. */
     WAITING(PxIcon.Clock, Tone.QUIET, "Waiting"),
     /** Every save is on this device and on RomM. */
@@ -651,7 +651,7 @@ private fun RecentCover(engine: Engine, game: Game, onClick: () -> Unit) {
         val system = Systems.of(game.system)?.name ?: game.system.uppercase()
         val (word, colour) = when (game.standing) {
             Standing.NEEDS -> "decision needed" to Px.Need
-            Standing.LOCAL -> "not on your server" to Px.AccentSoft
+            Standing.LOCAL -> "not on server" to Px.AccentSoft
             Standing.WAITING -> "waiting" to Px.Dim
             else -> short(game.at) to Px.Dim
         }
@@ -1014,8 +1014,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         blockedBy != null -> "A newer save is ready. Close $blockedBy and I'll download it."
         started.isNotEmpty() -> "I'm looking after ${started.joinToString(" and ") { Emulators.nameOf(it) }} now."
         tiles.any { it.mark == Engine.Mark.NEEDS } -> tiles.first { it.mark == Engine.Mark.NEEDS }.let { "${it.name}: ${it.words.lowercase()}." }
-        tiles.any { it.mark == Engine.Mark.GOING && it.words.startsWith("Sending") } -> "Sending games to your server, so their saves can follow."
-        tiles.any { it.mark == Engine.Mark.GOING } -> "Some games wait to go to your server."
+        tiles.any { it.mark == Engine.Mark.GOING && it.words.startsWith("Uploading") } -> "Uploading games, so their saves can follow."
+        tiles.any { it.mark == Engine.Mark.GOING } -> "Some games wait for Wi-Fi to upload."
         tiles.none { it.mark == Engine.Mark.SYNCED } && tiles.any { it.words == "Save once to start" } -> "Play and save once. I'll pick it up."
         loading -> "Looking at your saves."
         played == 0 -> "Play something. I'll look after the save."
@@ -1226,7 +1226,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         ) {
             Badge(PxIcon.Warn, Tone.SOFT, 26.dp)
             Column(Modifier.weight(1f)) {
-                Text("Upload these games to sync their saves", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
+                Text("Not on server", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
                 Text("${chosenGames.size} of ${fixable.size} chosen · ${size(chosenGames.sumOf { it.sizeBytes })}", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             if (fixable.isNotEmpty()) {
@@ -1234,23 +1234,19 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 PixelButton("Upload", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
             }
         }
-        // Its saves in three parts, always in this order (R101): what needs the user, what is on its way to the server, the rest.
+        // Its saves in two parts, always in this order (R101): what needs the user, then the saves, each with its mark.
         if (!every && place != "all" && !searching) {
             val parts = remember(snapshot) { engine.partsOf(id) }
             fun gamesOf(statuses: List<GameStatus>) = statuses.mapNotNull { status -> played.firstOrNull { game -> game.keys.contains(status.key) } }.distinct()
             val needGames = remember(parts, played) { gamesOf(parts.needs) }
-            val goingGames = remember(parts, played) { gamesOf(parts.going).filter { it !in needGames } }
-            val restGames = remember(parts, played) { played.filter { it !in needGames && it !in goingGames } }
+            val restGames = remember(parts, played) { played.filter { it !in needGames } }
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (needGames.isNotEmpty()) {
                     item(span = full) { Heading("Needs you", needGames.size.toString()) }
                     items(needGames, key = { "need:" + it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } }
                 }
-                item(span = full) { Heading("Going to your server", goingGames.size.toString()) }
-                if (goingGames.isEmpty()) item(span = full) { Text("Nothing on its way", style = MaterialTheme.typography.bodySmall, color = Px.Dim) }
-                items(goingGames, key = { "going:" + it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } }
-                item(span = full) { Heading("Your saves", restGames.size.toString()) }
+                item(span = full) { Heading("Saves", restGames.size.toString()) }
                 if (restGames.isEmpty()) item(span = full) { Text("No saves yet", style = MaterialTheme.typography.bodySmall, color = Px.Dim) }
                 items(restGames, key = { "save:" + it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } }
             }

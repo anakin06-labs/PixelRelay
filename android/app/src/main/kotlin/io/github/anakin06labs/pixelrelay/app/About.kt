@@ -311,7 +311,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
             }
 
             Heading("Logs")
-            Text("Kept on this device, without your server or sign-in", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Text("Stored on this device", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             if (crash == null) AboutLine(PxIcon.Check, "Last crash", "None")
             else AboutLine(PxIcon.Alert, "Last crash", ago(crash.first), "View") { open("crash") }
             // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (R45), one answer for

@@ -77,6 +77,25 @@ class AppRulesTest {
     }
 
     @Test
+    fun `a game is uploaded or downloaded, never sent, and no label says your server`() {
+        // Labels, headings, states and buttons: the pieces of text that name something. Disko and Activity speak in sentences; these do not.
+        val labels = Regex("Heading\\(|StageLabel\\(|StageRow\\(|PlaceLine\\(|PixelButton\\(|PlaceToggle\\(|\\(PxIcon\\.|Tile\\(id")
+        val words = Regex("(?i)\\b(send|sending|sent|to send)\\b|your server")
+        wrong(app.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line ->
+                if (!labels.containsMatchIn(line)) emptyList() else quoted(line).filter { words.containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }
+            }
+        }, "a game said as sent, or a label that says your server")
+    }
+
+    @Test
+    fun `the server's own pages open in the browser, never inside the app`() {
+        wrong(app.filter { "WebView" in it.readText() }.map { it.name }, "the server's pages shown inside the app")
+        val settings = app.first { it.name == "Settings.kt" }.readLines()
+        assertTrue(settings.any { "\"Server page\"" in it } && settings.dropWhile { "\"Server page\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no Server page that opens the browser")
+    }
+
+    @Test
     fun `no label or button is slang`() {
         // Words that have been on a label or a button and were not plain, standard words. A whole piece of text that is one of them is refused.
         val slang = setOf("Gone", "Clash", "Wiped", "Shrunk", "Sure?", "Yep", "Nope", "Oops", "Okay", "OK", "Nuke", "Forget")

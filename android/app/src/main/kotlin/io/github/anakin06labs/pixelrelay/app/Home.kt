@@ -85,17 +85,17 @@ fun Engine.choose(status: GameStatus, choice: Choice) {
 /** What happened to a save, in a few plain words. The exact figures are in History. */
 fun plain(status: GameStatus): String = when (status.state) {
     GameState.HELD -> when {
-        "blank" in status.detail -> "This save appears to be blank."
-        "shrank" in status.detail -> "This save is much smaller than before."
-        "changed in one step" in status.detail -> "This appears to be a new game over your save."
-        else -> "This save changed in an unexpected way."
+        "blank" in status.detail -> "Blank save"
+        "shrank" in status.detail -> "Much smaller than before"
+        "changed in one step" in status.detail -> "Possibly a new game over this save"
+        else -> "Unexpected change"
     }
     GameState.CONFLICT -> when {
-        "still open" in status.detail -> "A newer save arrived while this game was open here."
-        "is empty" in status.detail -> "The save on your server is empty. The one here is not."
-        else -> "Changed here and on your server. Pick the one to keep."
+        "still open" in status.detail -> "Newer save arrived while open"
+        "is empty" in status.detail -> "Server save is empty"
+        else -> "Changed on both"
     }
-    GameState.GONE -> "On your server, but not on this device."
+    GameState.GONE -> "On server only"
     else -> status.detail
 }
 
@@ -169,7 +169,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
     fun pick(choice: Choice) {
         doing = when (choice) {
             Choice.MINE, Choice.SEND -> "Uploading the save on this device"
-            Choice.THEIRS, Choice.BRING_BACK -> "Downloading the save from your server"
+            Choice.THEIRS, Choice.BRING_BACK -> "Downloading the save"
             Choice.PUT_BACK -> "Restoring the earlier save"
             Choice.DELETE -> "Deleting the save"
             else -> "Working"
@@ -247,7 +247,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
                 PixelButton("Download", { pick(Choice.BRING_BACK) }, enabled = !busy, icon = PxIcon.Download)
                 PixelButton(if (sure) "Confirm" else "Delete", { if (sure) { sure = false; pick(Choice.DELETE) } else sure = true }, enabled = !busy, primary = false)
                 // What cannot be undone is said when it is about to be done, and only then.
-                if (sure) Text("Deletes it from your server too", style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(top = 12.dp))
+                if (sure) Text("Also deletes it from the server", style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
@@ -300,7 +300,7 @@ fun FirstSyncCard(engine: Engine, made: List<GameStatus>?, error: String?, retry
             }
             items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (starting) "Starting…" else "Comparing with your server…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
+                    Text(if (starting) "Starting…" else "Comparing…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
                     // No known end, so a bar that keeps moving in place of one that fills.
                     WorkingBar(Modifier.width(220.dp))
                 }

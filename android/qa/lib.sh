@@ -37,7 +37,7 @@ q_wake() { q_sh "svc power stayon usb; input keyevent KEYCODE_WAKEUP; wm dismiss
 q_rest() { q_sh "input keyevent KEYCODE_HOME; svc power stayon false" >/dev/null 2>&1; }
 
 # Opens the app at one of its pages by route ("home", "emulators", "settings", "link|<id>", "browse|<id>", "emu|<id>").
-q_open() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_ACT --es screen '$1'" >/dev/null 2>&1; sleep "${2:-6}"; }
+q_open() { q_wake; q_sh "am start -S --activity-clear-task -n $QA_PKG/$QA_ACT --es screen '$1'" >/dev/null 2>&1; sleep "${2:-6}"; }
 # The same, as a device that was never unlocked shows it. Nothing about the real unlock is touched; it ends when the app restarts.
 q_open_locked() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_ACT --es screen '$1' --ez locked true" >/dev/null 2>&1; sleep "${2:-6}"; }
 # Brings the app forward without restarting it.

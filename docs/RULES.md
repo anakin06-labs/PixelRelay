@@ -657,23 +657,24 @@ Decided: 2026-12-14
 - pc: every button is one word
 - pc: every button in the app is one word
 
-### R71 One cloud, four marks
-An emulator, a game and the top bar carry the same small cloud, which changes
-where it is: an arrow in it for what is on its way to the server, a check in
-it for all synced, an exclamation for something that needs the user, and
-struck through for a game that is not on the server and will not go there by
-itself. Only the exclamation is coloured as a warning, and it is kept for a
+### R71 A check, or a cloud that says why not
+An emulator, a game and the top bar carry the same small mark. What is synced
+is a plain check, without a cloud. A cloud is for what is not: an arrow in it
+for what is on its way to the server, an exclamation for something that needs
+the user, and struck through for a game that is not on the server and will not
+go there by itself. Only the exclamation is coloured as a warning, and it is kept for a
 decision or a failure: what the user has to do nothing about is never raised
-as if they had to. The four differ by shape, so that colour is never needed. A card carries the
+as if they had to. The four differ by shape, so that colour is never needed, and the check and the struck cloud, which mean
+the opposite of each other, by their whole outline. A card carries the
 worst of its games, and the bar the worst of all cards: a game, its emulator
-and the bar are judged by one test and never disagree. The cloud carries no number; the words on the card say
+and the bar are judged by one test and never disagree. The mark carries no number; the words on the card say
 how many. An emulator waiting for its first save, paused or off carries none
 and is dimmed.
-Decided: 2026-12-14, changed 2026-12-16, 2026-12-20, 2026-12-21 (one cloud, also on what is synced) and 2026-12-22 (a mark of its own for not on the server, which was an exclamation)
+Decided: 2026-12-14, changed 2026-12-16, 2026-12-20, 2026-12-21 (one cloud, also on what is synced) and 2026-12-22 (a mark of its own for not on the server, which was an exclamation; the check lost its cloud, because the two looked alike)
 - app: an emulator's mark is the worst of its games
 - app: a game's card and its emulator's card never disagree on what needs the user
 - app: the marks as the app opens are those it closed with, until it has looked again
-- pc: every mark is the same cloud, with its own shape in it
+- pc: synced is a plain check, and every other mark is the same cloud with its own shape in it
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
 
@@ -1028,8 +1029,11 @@ Decided: 2026-12-20, changed 2026-12-21 (one slim bar, after NeoStation; no row 
 
 ### R101 Inside an emulator
 An emulator's page has two tabs in its bar. Saves is every game with a save, in
-one run of cards: what needs the user first, told by its mark and not by a
-heading. A save whose game is uploading is among them, with its mark; the
+one run of cards: what needs the user first, then what is not on the server,
+then the rest, told by their marks and not by a heading. In front of the games
+that are not on the server stands a card that says Upload and how many they
+are, and opens the page where they are uploaded: the page shows what to do, and
+not only how things stand. A save whose game is uploading is among them, with its mark; the
 upload itself is on the game's page. All games is every game it can open. An
 emulator of several systems shows a card for each system there, and opening one
 shows its games; an emulator of one system shows its games at once, because
@@ -1037,6 +1041,7 @@ there is nothing to choose. Each game is its cover, its name, its mark and when
 it last moved. Search, pause and settings are icons in the bar.
 Decided: 2026-12-20, changed 2026-12-21 (before: headings, a second row of controls, and a list of systems down the side)
 - app: an emulator's page is what needs the user, then its saves, a save whose game is uploading among them
+- app: an emulator's page lists what needs the user, then what is not on the server, then the rest
 - app: systems are a choice only where there is more than one
 - person: walk
 

@@ -100,8 +100,15 @@ class AppRulesTest {
         app.first { it.name == file }.readText().substringAfter(signature, "").substringBefore("\n}")
 
     @Test
-    fun `every mark is the same cloud, with its own shape in it`() {
+    fun `synced is a plain check, and every other mark is the same cloud with its own shape in it`() {
         val cloud = body("Frame.kt", "enum class Cloud(")
+        // Drawn on the grid: the clouds have one outline, and the check shares less than half of its cells with it.
+        val marks = Regex("""([A-Z]+)\(((?:"[.#o]+"(?:, )?)+)\)""").findAll(cloud).associate { m -> m.groupValues[1] to Regex("[.#o]+").findAll(m.groupValues[2]).joinToString("") { it.value } }
+        val outline = marks.getValue("ARROW").map { it != '.' }
+        fun differs(name: String) = marks.getValue(name).map { it != '.' }.zip(outline).count { (a, b) -> a != b }
+        // The stroke through the cloud may stand out of it by a cell at each end.
+        for (name in listOf("NEEDS", "OFF", "AWAY")) assertTrue(differs(name) <= 3, "$name is not the same cloud")
+        assertTrue(differs("CHECK") > outline.count { it } / 2, "the check looks like a cloud")
         wrong(listOf("ARROW(", "CHECK(", "NEEDS(", "OFF(").filter { it !in cloud }, "the cloud lacks")
         val badge = body("LibraryScreens.kt", "fun MarkBadge(")
         assertTrue("CloudMark(" in badge && "CircleShape" !in badge && "rotate(" !in badge, "a mark is not the cloud")

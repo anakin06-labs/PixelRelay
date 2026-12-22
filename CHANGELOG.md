@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: marks that differ, and a page that shows what to do (2026-12-22)
+
+- **Synced is a plain check without a cloud.** Inside a cloud it looked like the
+  stroke that means "not on server".
+- **An emulator's page starts with what is not settled:** decisions, then an
+  **Upload** card with the games that are not on the server, then the rest.
+
 ### Changed: no game is uploaded unasked (2026-12-22)
 
 - **Automatic game upload is off until you turn it on,** and is now in Settings.

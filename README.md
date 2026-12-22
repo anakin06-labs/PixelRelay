@@ -290,20 +290,20 @@ background behind one silent notification.
 
 ### The status page
 
-One tile for each emulator, with one cloud that has a shape of its own for each of four things:
+One tile for each emulator, with a mark: a check when it is synced, or a cloud that says why it is not:
 
 | Mark | Means |
 | --- | --- |
 | A check | Every save of this emulator is synced |
-| An exclamation | Something needs you: open the emulator |
-| An arrow | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
-| Struck through | Not on the server: these games, and so their saves, are only on this device |
+| A cloud with an exclamation | Something needs you: open the emulator |
+| A cloud with an arrow | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
+| A cloud struck through | Not on the server: these games, and so their saves, are only on this device |
 
 A tile without a mark is dimmed: the emulator waits for its first save, is
 paused, or is off. Tap a tile to see its saves in two parts: what needs you,
 and the saves, each with its mark. A game that is not on the server and cannot
 upload by itself (automatic upload is off, or the server takes no games from
-this device) is not a fault, and nothing asks about it. **Upload** at the top of
+this device) is not a fault, and nothing asks about it. The **Upload** card on
 the emulator's page has all of them, with their size. Below the tiles are the games you
 played last. **Games** at the top moves games between the device and your
 server; **Activity** is everything the app did.

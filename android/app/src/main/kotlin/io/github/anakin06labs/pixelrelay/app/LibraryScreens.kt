@@ -227,7 +227,7 @@ private var keptLinks: Map<String, Link> = emptyMap()
 /** The status page's tiles as last worked out, so the page opens with them at once. */
 private var keptTiles: List<Engine.Tile> = emptyList()
 
-/** The mark in a picture's corner (R71): the one cloud on a dark square, so it is as plain on a pale picture as on a dark one. */
+/** The mark in a picture's corner (R71): the check or the cloud on a dark square, so it is as plain on a pale picture as on a dark one. */
 @Composable
 fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 28.dp) {
     Box(Modifier.size(size).background(Color(0xE6120E0B)), contentAlignment = Alignment.Center) {
@@ -247,6 +247,10 @@ internal fun Engine.markOf(game: Game): Engine.Mark? {
     if (marks.isEmpty() && game.standing == Standing.LOCAL) return Engine.Mark.OFF
     return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.OFF, Engine.Mark.SYNCED).firstOrNull { it in marks }
 }
+
+/** An emulator's games as its page lists them (R101): what needs the user, then what is not on the server, then the rest, each as it came. */
+internal fun Engine.byNeed(games: List<Game>): List<Game> =
+    games.sortedBy { when (markOf(it)) { Engine.Mark.NEEDS -> 0; Engine.Mark.OFF -> 1; else -> 2 } }
 
 /** The few words on an emulator's card: none when all is well, the fewest that say what is not. */
 private fun cardWords(tile: Engine.Tile): String = when {
@@ -885,7 +889,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val canFix = remember(fixable) { fixable.map { it.key }.toSet() }
     val chosenGames = fixable.filter { it.key in picked }
     // Any of its games not on the server, and not going there by itself (R92).
-    val off = remember(played) { played.any { engine.markOf(it) == Engine.Mark.OFF } }
+    val off = remember(played) { played.count { engine.markOf(it) == Engine.Mark.OFF } }
     // The system being looked at among all games, where the emulator has more than one (R101).
     var system by rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -914,8 +918,6 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                         PixelButton("Upload", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
                     }
                 } else {
-                    // Its games that are not on the server, all at once: a page with their size, where they are uploaded (R92).
-                    if (ready && !searchOpen && off) Chip("Upload", { open("romm|needed|$id") }) { PixelIcon(PxIcon.Upload, 20.dp, Px.Ink) }
                     if (ready) Chip("Search", { searchOpen = !searchOpen; query = "" }, on = searchOpen) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.Edge else Px.Ink) }
                     if (link == Link.READY) Chip(if (paused) "Resume" else "Pause", {
                         paused = !paused
@@ -957,8 +959,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         val words = query.trim().lowercase()
         // Search looks through every game of this emulator, played ones first.
         val matches = remember(words, all) { if (words.length < 2) emptyList() else all.filter { words in it.title.lowercase() }.sortedBy { !it.played }.take(300) }
-        // What needs the user comes first, told by its mark; then the saves, the last played first.
-        val saves = remember(played) { played.sortedBy { engine.markOf(it) != Engine.Mark.NEEDS } }
+        // What needs the user comes first, then what is not on the server, then the rest; the last played first in each.
+        val saves = remember(played) { engine.byNeed(played) }
 
         val choosing = place == "all" && !searching && systems.isNotEmpty() && within == null
         val shown = when {
@@ -976,8 +978,14 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             else if (shown.isEmpty()) Empty(if (searching) "NO MATCH" else "NOTHING YET")
             // A list of its own for each thing shown, so each keeps the page it was on.
             else androidx.compose.runtime.key(if (searching) words else within ?: place) {
-                CardPages(shown.size, if (place == "all" && !searching) remember(shown) { shown.map { letterOf(it.title) } } else null) { at ->
-                    val game = shown[at]
+                // What to do about the games that are not on the server is a card of its own, in front of them: all of them
+                // at once, on a page with their size (R92, R101).
+                val uploadAt = if (shown === saves && off > 0) remember(saves) { saves.count { engine.markOf(it) == Engine.Mark.NEEDS } } else -1
+                CardPages(shown.size + (if (uploadAt >= 0) 1 else 0), if (place == "all" && !searching) remember(shown) { shown.map { letterOf(it.title) } } else null) { at ->
+                    if (at == uploadAt) return@CardPages ArtCard("Upload", "$off not on server", null, Modifier.place("upload"), spoken = "Upload: " + (if (off == 1) "1 game" else "$off games") + " not on server", onClick = { open("romm|needed|$id") }) {
+                        Box(Modifier.fillMaxSize().background(Px.Accent), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Upload, 56.dp, Px.OnAccent) }
+                    }
+                    val game = shown[if (uploadAt in 0 until at) at - 1 else at]
                     // Every file of the game that can be sent: one, or one per disc.
                     val sendable = if (every && !searching) game.entries.mapNotNull { it.game?.key }.distinct().filter { it in canFix } else emptyList()
                     // Under Local, a game whose file can be sent has a tick box; tapping the tile still opens it.

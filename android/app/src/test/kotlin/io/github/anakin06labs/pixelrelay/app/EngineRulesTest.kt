@@ -626,6 +626,16 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `an emulator's page lists what needs the user, then what is not on the server, then the rest`() {
+        retroArchOpen()
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        save(saves, "mGBA/Only here.srm", 9); save(saves, "mGBA/Other.srm", 5); engine.sync()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
+        val page = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH).filter { it.played }
+        for (order in listOf(page, page.reversed())) assertEquals(listOf("Game", "Only here", "Other"), engine.byNeed(order).map { it.title })
+    }
+
+    @Test
     fun `Upload on an emulator's page has the games its cards say are not on the server`() {
         retroArchOpen()
         engine.autoUpload = false

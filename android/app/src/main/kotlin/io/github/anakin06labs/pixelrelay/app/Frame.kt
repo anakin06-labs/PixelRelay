@@ -307,10 +307,13 @@ fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean =
     }
 }
 
-/** The one cloud (R71), cell by cell: # the cloud, o the shape in it. */
+/**
+ * The marks (R71), cell by cell: # the mark, o the shape in it. A cloud is for what is not settled, with the reason in
+ * it; what is synced is a plain check and no cloud, so the two are told apart by outline alone, at any size.
+ */
 enum class Cloud(vararg val rows: String) {
     ARROW("....###....", "..#######..", ".####o####.", "####ooo####", "###ooooo###", "#####o#####", ".####o####."),
-    CHECK("....###....", "..#######..", ".#######o#.", "#######o###", "##o###o####", "###o#o#####", ".###o#####."),
+    CHECK(".........##", "........###", ".......###.", "##....###..", "###..###...", ".######....", "..####....."),
     NEEDS("....###....", "..###o###..", ".####o####.", "#####o#####", "#####o#####", "###########", ".####o####."),
     /** Its game is not on the server: the cloud struck through. */
     OFF("....###....", "..#######o.", ".#######o#.", "######oo###", "###oo######", "##o########", ".o#######.."),

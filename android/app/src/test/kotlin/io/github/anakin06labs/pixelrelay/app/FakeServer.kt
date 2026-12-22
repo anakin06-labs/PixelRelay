@@ -26,8 +26,8 @@ class FakeServer : HttpTransport {
     /** A question that goes wrong, as "GET /api/saves": answered with what this returns instead. Null answers as usual. */
     var trouble: (String) -> HttpResponse? = { null }
     /** Games being sent, by the number given to each; and those sent whole, which are listed only after a scan, as on the real one. */
-    private val coming = java.util.concurrent.ConcurrentHashMap<String, Pair<Map<String, String>, java.io.ByteArrayOutputStream>>()
-    private val unlisted = mutableListOf<Game>()
+    private val coming = java.util.concurrent.ConcurrentHashMap<String, Pair<Map<String, String>, java.util.concurrent.ConcurrentSkipListMap<Int, ByteArray>>>()
+    private val unlisted = java.util.concurrent.CopyOnWriteArrayList<Game>()
     val gameData = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
     /** A game copied into the server's games folder on the PC: listed only once the server scans. */
     fun copiedOnPc(system: String, fileName: String) { unlisted += Game(nextId++, system, fileName.substringBeforeLast('.'), fileName) }
@@ -90,7 +90,7 @@ class FakeServer : HttpTransport {
             method == "POST" && plain == "/api/roms/upload/start" && "rom_id" !in String(body ?: ByteArray(0)) && (games + unlisted).any { it.fileName == headers["x-upload-filename"] } ->
                 HttpResponse(400, "{\"detail\":\"File ${headers["x-upload-filename"]} already exists\"}".toByteArray())
             method == "POST" && plain == "/api/roms/upload/start" -> "up${nextId++}".let {
-                coming[it] = (headers + ("body" to String(body ?: ByteArray(0)))) to java.io.ByteArrayOutputStream(); json("{\"upload_id\":\"$it\"}")
+                coming[it] = (headers + ("body" to String(body ?: ByteArray(0)))) to java.util.concurrent.ConcurrentSkipListMap(); json("{\"upload_id\":\"$it\"}")
             }
             method == "GET" && Regex("/api/roms/\\d+").matches(plain) -> games.firstOrNull { it.id == plain.substringAfterLast('/').toLong() }?.let { game ->
                 val own = "roms/${game.system}/${game.name}"
@@ -98,9 +98,10 @@ class FakeServer : HttpTransport {
                 json("{\"fs_path\":\"roms/${game.system}\",\"fs_name\":${quoted(if (game.files.isEmpty()) files[0].second else game.name)},\"files\":" + files.joinToString(",", "[", "]") { (id, path, data) ->
                     "{\"id\":$id,\"file_name\":${quoted(path.substringAfterLast('/'))},\"file_path\":${quoted(if (game.files.isEmpty()) "roms/${game.system}" else (own + "/" + path.substringBeforeLast('/', "")).trimEnd('/'))},\"file_size_bytes\":${data.size}}" } + "}")
             } ?: HttpResponse(404, ByteArray(0))
-            method == "PUT" && plain.startsWith("/api/roms/upload/") -> { coming.getValue(plain.substringAfterLast('/')).second.write(body ?: ByteArray(0)); json("{}") }
+            method == "PUT" && plain.startsWith("/api/roms/upload/") -> { coming.getValue(plain.substringAfterLast('/')).second[headers.getValue("x-chunk-index").toInt()] = body ?: ByteArray(0); json("{}") }
             method == "POST" && plain.endsWith("/complete") -> {
-                val (said, data) = coming.remove(plain.split('/')[4])!!
+                val (said, pieces) = coming.remove(plain.split('/')[4])!!
+                val data = java.io.ByteArrayOutputStream().apply { pieces.values.forEach { write(it) } }
                 val name = said.getValue("x-upload-filename")
                 val into = Regex("\"rom_id\":(\\d+)").find(said.getValue("body"))?.groupValues?.get(1)?.toLong()
                 if (into != null) {

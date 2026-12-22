@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -80,10 +84,30 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = pixelColors(), typography = PixelType) {
                 Surface(Modifier.fillMaxSize(), color = Px.Bg) {
                     Backdrop()
-                    Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(engine, startPage, startScreen ?: "home", skipSetup) }
+                    // Clear of a camera hole and the keyboard. Android's bars are put away and take no room, so nothing moves as they go.
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.ime))) { App(engine, startPage, startScreen ?: "home", skipSetup) }
                 }
             }
         }
+    }
+
+    // Android's own bars are put away, so the whole screen is the app's (R100): a swipe from the edge shows them for a
+    // moment. Android brings them back with the keyboard or another app, so they are put away again on every return.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    // A shoulder button that nothing on screen took still moves between the status page's tabs (R100).
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (super.dispatchKeyEvent(event)) return true
+        val side = when (event.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_L1 -> -1; android.view.KeyEvent.KEYCODE_BUTTON_R1 -> 1; else -> return false }
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) Shoulders.pressed.value = side to System.nanoTime()
+        return true
     }
 
     override fun onStart() {
@@ -133,9 +157,26 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
 
-    // No side rail: the home screen's own bar leads to Activity and Settings, and every other page has Back.
+    // The five sections (R100): the first two are the status page's own, the others a page on top of it, one at a time.
+    val tab = rememberSaveable { mutableIntStateOf(0) }
+    fun section(to: Section) {
+        if (to.page == "home") { tab.intValue = to.ordinal; if (screen != "home") go("home") }
+        else if (screen != to.page) { if (screen != "home") pages.removeState(stack.size.toString() + ":" + stack.last()); stack = listOf("home", to.page) }
+    }
+    // LB and RB move between them, from any of them and from nowhere else.
+    val shoulder = Shoulders.pressed.value
+    androidx.compose.runtime.LaunchedEffect(shoulder) {
+        if (shoulder == null) return@LaunchedEffect
+        Shoulders.pressed.value = null
+        val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen } ?: return@LaunchedEffect
+        Section.entries.getOrNull(here.ordinal + shoulder.first)?.let { section(it) }
+    }
+
+    // No side rail: every section carries the same bar, and every other page has Back.
     FitToScreen { _ ->
-        Box(Modifier.fillMaxSize().padding(16.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(PagePadding)) {
+            val room = maxWidth to wholeHeight(maxWidth, maxHeight)
+            val card = remember(room) { cardSize(room.first, room.second - BarHeight - CardGap) }
             // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
             // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
             val shown = screen
@@ -146,7 +187,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalCard provides card, LocalGo provides { section(it) }) {
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
@@ -155,15 +196,15 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
                     "folders" -> FoldersScreen(engine, { up() })
                     "emulators" -> EmulatorsScreen(engine, { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
-                    "settings" -> SettingsScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                    "history" -> HistoryScreen(engine) { up() }
+                    "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
+                    "history" -> HistoryScreen(engine)
                     "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     "server" -> ServerScreen(engine) { up(); refresh++ }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "crash" -> CrashScreen { up() }
                     "mascots" -> MascotsScreen(engine) { up() }
-                    else -> HomeScreen(engine) { go(it) }
+                    else -> HomeScreen(engine, tab) { go(it) }
                 }
                 }
                 }

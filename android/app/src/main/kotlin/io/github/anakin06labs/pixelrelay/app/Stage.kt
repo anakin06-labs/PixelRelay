@@ -260,8 +260,8 @@ fun StageSteps(step: Int, of: Int) {
 fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, step: Int? = null, of: Int = 5) {
     Column(modifier.padding(end = 14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 18.sp, maxLines = 1)
-            Box(Modifier.size(width = 9.dp, height = 18.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
+            Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 13.sp, maxLines = 1)
+            Box(Modifier.size(width = 7.dp, height = 13.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
         }
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             StageSpeech(say, Modifier.padding(start = 4.dp))
@@ -301,10 +301,10 @@ fun StagePage(
         val main: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
-                    Text(title.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 28.sp, lineHeight = 30.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
+                    Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 22.sp, lineHeight = 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp)
+                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
                 pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
@@ -353,7 +353,7 @@ fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@
     Row(modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp)
+            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp)
             if (line.isNotEmpty()) Text(line, color = lineColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
         }
         trail?.invoke()
@@ -375,7 +375,7 @@ fun StageRule() {
 /** A small heading over a card: what the rows under it have in common. */
 @Composable
 fun StageLabel(text: String, colour: Color = Px.Dim) {
-    Text(text.uppercase(), color = colour, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(text, color = colour, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** The yellow mark that says a row wants the user. */

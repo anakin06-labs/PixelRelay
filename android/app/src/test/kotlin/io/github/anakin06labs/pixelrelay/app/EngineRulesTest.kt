@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertEquals
+import androidx.compose.ui.unit.dp
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -498,6 +499,39 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game's card and its emulator's card never disagree on what needs the user`() {
+        retroArchOpen()
+        engine.store.scopes = io.github.anakin06labs.pixelrelay.core.RommClient.LIBRARY_SCOPES.toSet(); Engine.wifiForTest = { false }
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        // However the games stand: uploads by themselves or not, with a clash or without.
+        for (clash in listOf(false, true)) {
+            if (clash) { server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync() }
+            for (off in listOf(false, true)) {
+                engine.store.setFlag("autoSendOff", off)
+                val entries = engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)
+                val cards = engine.pageGames(entries, Engine.RETROARCH).filter { engine.markOf(it) == Engine.Mark.NEEDS }.map { it.title }.sorted()
+                assertEquals(engine.partsOf(Engine.RETROARCH).needs.map { it.title }.distinct().sorted(), cards, "clash $clash, upload off $off")
+                assertEquals(listOfNotNull("Game".takeIf { clash }, "Only here".takeIf { off }), cards)
+            }
+        }
+    }
+
+    @Test
+    fun `the marks as the app opens are those it closed with, until it has looked again`() {
+        retroArchOpen()
+        engine.store.setFlag("autoSendOff", true)
+        rom("gba/Only here.gba"); engine.library.addFolder(roms.path); engine.library.refreshNow()
+        save(saves, "mGBA/Only here.srm", 9); engine.sync()
+        val closedWith = engine.tiles(listOf(raHere)).single()
+        assertEquals(Engine.Mark.NEEDS, closedWith.mark)
+        // Opened again: the games on this device have not been read yet.
+        engine = Engine.forTest(RuntimeEnvironment.getApplication())
+        assertTrue(engine.library.flow.value.games.isEmpty())
+        assertEquals(closedWith, engine.tiles(listOf(raHere)).single())
+    }
+
+    @Test
     fun `the status page has one tile per emulator the app can look after, those that need the user first`() {
         retroArchOpen()
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
@@ -589,7 +623,8 @@ class EngineRulesTest {
         // Device B: a new device with nothing of A's but the server. One game in common, the same file, with its own save.
         val app = RuntimeEnvironment.getApplication()
         app.getSharedPreferences("pixelrelay", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        app.filesDir.listFiles()?.forEach { it.deleteRecursively() }
+        // Device A's background work may still be writing or tidying its files: one that vanishes mid-wipe is already gone.
+        app.filesDir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
         engine = Engine.forTest(app); engine.store.setFlag("listOff", true); engine.connect("http://server.test", "token", "device-b"); engine.store.scopes = scopes
         val romsB = Files.createTempDirectory("romsB").toFile(); val savesB = Files.createTempDirectory("savesB").toFile()
         File(roms, "gba/Shared.gba").copyTo(File(romsB, "gba/Shared.gba")); File(romsB, "gba/Only B.gba").writeBytes(ByteArray(12) { (it + 40).toByte() })
@@ -678,6 +713,40 @@ class EngineRulesTest {
         val again = Engine.forTest(RuntimeEnvironment.getApplication())
         assertEquals(engine.library.queued().toSet(), again.library.queued().toSet())
         assertEquals(2, again.library.queued().size)
+    }
+
+    /** Two games ready to be sent, the smaller first. */
+    private fun twoToSend(): List<io.github.anakin06labs.pixelrelay.core.LibraryGame> {
+        File(roms, "gba/Big.gba").apply { parentFile.mkdirs(); writeBytes(ByteArray(5_000) { 1 }) }
+        File(roms, "gba/Small.gba").apply { writeBytes(ByteArray(50) { 2 }) }
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        return engine.library.flow.value.games.filter { it.title in setOf("Big", "Small") }.sortedBy { it.sizeBytes }
+    }
+
+    @Test
+    fun `the next game is sent while the server puts the last one together`() {
+        val games = twoToSend()
+        val joined = java.util.concurrent.CountDownLatch(1)
+        server.trouble = { if (it.endsWith("/complete")) joined.await(20, java.util.concurrent.TimeUnit.SECONDS); null }
+        try {
+            engine.library.upload(games)
+            until("the second is sent while the first is still being put together") { server.gamesSent == 2 }
+        } finally { joined.countDown() }
+        until("both are there") { engine.library.flow.value.active.isEmpty() && server.games.count { it.name in setOf("Big", "Small") } == 2 }
+        assertTrue(engine.library.flow.value.transfers.all { it.error == null })
+    }
+
+    @Test
+    fun `a game is done when the server lists it, not when the whole batch is`() {
+        val games = twoToSend()
+        val second = java.util.concurrent.CountDownLatch(1)
+        // The second game's bytes take their time.
+        server.trouble = { if (it.startsWith("PUT") && server.gamesSent == 2) second.await(20, java.util.concurrent.TimeUnit.SECONDS); null }
+        try {
+            engine.library.upload(games)
+            until("the first is done while the second is on its way") { engine.library.flow.value.let { now -> now.transfers.any { it.title == "Small" && it.done } && now.active.map { it.title } == listOf("Big") } }
+        } finally { second.countDown() }
+        until("both are done") { engine.library.flow.value.active.isEmpty() }
     }
 
     // ---- R98 ----
@@ -1137,7 +1206,7 @@ class EngineRulesTest {
         assertTrue(server.states.isEmpty())
         engine.giveStatesOf("azahar", folder.path)
         until("the state goes up") { engine.syncStatesSoon(); server.states.keys == setOf("9/$smash") }
-        assertTrue(engine.states.value.any { it.romId == 9L && it.slot == "1" })
+        until("the app says so too") { engine.states.value.any { it.romId == 9L && it.slot == "1" } }
         // Another device saved over that slot later: it arrives, under the name Azahar reads.
         server.holdState(9, smash, ByteArray(700) { 9 })
         engine.syncStatesSoon()
@@ -1628,5 +1697,20 @@ class EngineRulesTest {
         server.down = false
         engine.sync()
         assertEquals(2, server.saves.size)
+    }
+
+    // ---- R107 ----
+
+    @Test
+    fun `a card is the largest of which three rows fit, on a square and on a wide screen`() {
+        for (width in 300..1500 step 37) for (height in 260..900 step 23) {
+            val card = cardSize(width.dp, height.dp)
+            assertTrue(card.width * card.across + CardGap * (card.across - 1) <= width.dp + 0.1.dp, "$width x $height: too wide")
+            if (card.across == 16) continue
+            assertTrue(card.height * 3 + CardGap * 2 <= height.dp, "$width x $height: three rows do not fit")
+            // One card fewer across, and so larger, would not have fitted.
+            val larger = (width.dp - CardGap * (card.across - 2)) / (card.across - 1)
+            if (card.across > 2) assertTrue((larger + (card.height - card.width)) * 3 + CardGap * 2 > height.dp, "$width x $height: a larger card fits")
+        }
     }
 }

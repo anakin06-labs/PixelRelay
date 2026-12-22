@@ -261,7 +261,7 @@ private fun AboutLine(icon: PxIcon, name: String, value: String = "", action: St
     ) {
         PixelIcon(icon, 20.dp, Px.Ink)
         Column(Modifier.weight(1f)) {
-            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         }
         if (action != null) PixelButton(action, onClick, primary = primary)
@@ -277,7 +277,7 @@ internal fun StepLine(icon: PxIcon, name: String, value: String, less: Boolean, 
     ) {
         PixelIcon(icon, 20.dp, Px.Ink)
         Column(Modifier.weight(1f)) {
-            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
             Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         }
         PixelButton("Less", { step(false) }, primary = false, enabled = less)
@@ -399,7 +399,7 @@ fun MascotsScreen(engine: Engine, back: () -> Unit) {
             for ((mood, name) in listOf(Mood.PLAY to "Playing", Mood.WORKING to "Syncing", Mood.CARRY to "Carrying", Mood.DONE to "Done", Mood.ALERT to "Needs you", Mood.ASLEEP to "Asleep", Mood.HAPPY to "Happy")) {
                 Column(Modifier.pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(start = 12.dp, end = 12.dp, top = 26.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null)
-                    Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                    Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 }
             }
         }

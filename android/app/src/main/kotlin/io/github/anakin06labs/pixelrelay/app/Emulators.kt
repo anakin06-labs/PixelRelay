@@ -209,11 +209,29 @@ object Emulators {
                     val info = packages.getApplicationInfo(name, 0)
                     InstalledEmulator(
                         emulator, name, packages.getApplicationLabel(info).toString().trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
-                        runCatching { packages.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap() }.getOrNull(),
+                        runCatching { squareIcon(packages.getApplicationIcon(info)).asImageBitmap() }.getOrNull(),
                     )
                 }.getOrNull()
             }
         }.sortedBy { !synced(it.emulator.id) }
+    }
+
+    /**
+     * An app's icon as a full square (R107), every one the same size. Android cuts an icon into the launcher's
+     * circle, but gives its two layers whole, larger than what is shown: the middle two thirds is what it means to
+     * be seen. An older icon has no layers and is set on a plain square of its own.
+     */
+    private fun squareIcon(icon: android.graphics.drawable.Drawable, side: Int = 192): android.graphics.Bitmap {
+        val made = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(made)
+        val layers = (icon as? android.graphics.drawable.AdaptiveIconDrawable)?.let { listOfNotNull(it.background, it.foreground) }.orEmpty()
+        if (layers.isEmpty()) {
+            canvas.drawColor(0xFF262626.toInt())
+            val inset = side / 10
+            canvas.drawBitmap(icon.toBitmap(side - inset * 2, side - inset * 2), inset.toFloat(), inset.toFloat(), null)
+        }
+        for (layer in layers) { layer.setBounds(-side / 4, -side / 4, side + side / 4, side + side / 4); layer.draw(canvas) }
+        return made
     }
 
     /** Brings an emulator to the front, for the user to finish its own first-run setup. */
@@ -253,7 +271,7 @@ fun EmulatorTile(
                 PixelIcon(PxIcon.Question, 20.dp, Px.Dim)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 Text(systems, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             tag()

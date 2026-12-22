@@ -631,15 +631,20 @@ Decided: 2026-12-14
 - pc: every button is one word
 - pc: every button in the app is one word
 
-### R71 Three marks, each its own shape
-A tile, a game and Disko carry one of three marks, each its own shape so that
-colour is never needed: a check in a square for all synced, an exclamation in
-a diamond for something that needs the user, and an arrow in a circle for
-games on their way to the server. A tile carries the worst of its games. A
-mark carries no number; the words beside it say how many. An emulator waiting
-for its first save, paused or off carries no mark and is dimmed.
-Decided: 2026-12-14, changed 2026-12-16 and 2026-12-20
+### R71 One cloud, three marks
+An emulator, a game and the top bar carry the same small cloud, which changes
+where it is: an arrow in it for what is on its way to the server, a check in
+it for all synced, and an exclamation for something that needs the user. The
+three differ by shape, so that colour is never needed. A card carries the
+worst of its games, and the bar the worst of all cards: a game, its emulator
+and the bar are judged by one test and never disagree. The cloud carries no number; the words on the card say
+how many. An emulator waiting for its first save, paused or off carries none
+and is dimmed.
+Decided: 2026-12-14, changed 2026-12-16, 2026-12-20 and 2026-12-21 (one cloud, also on what is synced)
 - app: an emulator's mark is the worst of its games
+- app: a game's card and its emulator's card never disagree on what needs the user
+- app: the marks as the app opens are those it closed with, until it has looked again
+- pc: every mark is the same cloud, with its own shape in it
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
 
@@ -735,6 +740,28 @@ Decided: 2026-12-18
 - pc: a game's page has the same parts for every game
 - person: walk
 
+### R107 One look
+Every page is drawn the same way: a dark, warm page with an orange glow
+behind it and nothing else, no lines or pattern; panels that are flat and straight-edged, standing off the page by
+one hard shadow, with no outline; and the outline in the accent only around
+what the controller is on. An emulator and a game are the same card
+everywhere: one size, chosen as the largest of which three rows fit the
+screen, with its picture filling the same square at the top, whatever shape
+the picture came in. There is one scale: every page, bar, card, button and
+line of text is drawn to it, chosen from the screen alone, and no page has
+sizes of its own. The keyboard covers part of a page; it never shrinks it. Text is in the app's pixel faces: blocky
+capitals for names and buttons, a terminal face for sentences, the arcade face
+for the app's name. Colour is the accent for
+what the controller is on and for the main button, and orange for what needs
+the user; nothing else is coloured.
+Decided: 2026-12-21 (from the landscape mockups: "Warm", with straight edges)
+- pc: panels have no outline except around what the controller is on
+- pc: emulators and games are drawn by the same card
+- pc: every page is drawn at the one scale, in the same few sizes of text
+- app: a card is the largest of which three rows fit, on a square and on a wide screen
+- pc: the page behind everything is a plain colour and its glow, with no lines across it
+- person: walk
+
 ### R78 A controller is enough
 Everything can be reached and pressed with a controller alone, and what it is
 on is always marked. Opening a list stands on its first line. Coming back to a
@@ -802,13 +829,19 @@ Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself)
 
 ### R96 Games go up in a queue that survives
 Every game on its way to the server waits in one queue kept on the device,
-smallest first, one at a time. A game cut off on its way, by the connection,
+smallest first. One game is sent at a time, several of its pieces side by
+side. The server then needs a while to put a large game together and list
+it; the next game is sent meanwhile, and each game is done as soon as the
+server lists it, never held back by the rest. A game cut off on its way, by the connection,
 sleep or a restart, carries on from the last piece the server took while the
 server still holds them (a day), and starts again after that.
-Decided: 2026-12-20
+Decided: 2026-12-20, changed 2026-12-21 (before: each game waited for the one before it to be listed)
 - pc: an upload cut off carries on from the last piece the server took
 - pc: an upload the server no longer holds starts again from the first piece
 - app: the queue is kept across a restart, and goes smallest first
+- pc: pieces go side by side, and each is sent once and whole
+- app: the next game is sent while the server puts the last one together
+- app: a game is done when the server lists it, not when the whole batch is
 
 ### R98 A pick can go up later, while the device charges
 In Games, games picked to send can go now, or later: "Later" keeps them in a
@@ -910,12 +943,22 @@ check, because none of them is built.
 ## 12. The app's pages
 
 ### R100 The status page
-The app opens on the status page: one tile per installed emulator the app can
-look after, each with its mark (R71) and a few words, those that need the
-user first; then the last games played. Its top bar names Games, Activity and
-Settings. Disko says the one line that matters most. No page the app opens on
-is a list of every game.
-Decided: 2026-12-20
+The app opens on the status page. What the user came for, the emulators and
+the games, takes the screen; everything else is one slim bar along the top,
+and Android's own bars are hidden. In the bar's middle are the app's five
+sections as icons, Emulators, Recent, Games, Activity and Settings, the one
+on show with its name, moved between with LB and RB or a touch; the bar and
+its sections are the same on each of them. On its left is Disko beside the
+app's name; what he has to say takes the name's place, so nothing on the page
+moves, and pressing him opens it. On its right are search and the cloud
+(R71), which syncs when pressed.
+Emulators is one card per installed emulator the app can look after, those
+that need the user first; Recent is the last games played. Both are pages of
+one grid of the same card (R107), swiped to left and right. No page the app
+opens on is a list of every game.
+Decided: 2026-12-20, changed 2026-12-21 (one slim bar, after NeoStation; no row for Disko)
+- pc: the status page is one slim bar with the five sections, and pages of cards under it
+- pc: Android's own bars are hidden while the app is open
 - app: the status page has one tile per emulator the app can look after, those that need the user first
 - app: a tile says all synced only when everything of that emulator is in sync and its folder is trusted
 - person: walk

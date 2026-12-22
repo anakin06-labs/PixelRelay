@@ -120,7 +120,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     val leave = { sub = null; changed() }
     sub?.let { page ->
         BackHandler { leave() }
-        FitToScreen { Box(Modifier.fillMaxSize().padding(16.dp)) {
+        FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding)) {
             val id = page.substringAfter(':', "")
             when (page.substringBefore(':')) {
                 "guide" -> ServerGuide(leave)
@@ -136,7 +136,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     BackHandler(enabled = index > 0) { index-- }
     val back: @Composable () -> Unit = { if (index > 0) PixelButton("Back", { index-- }, primary = false, icon = PxIcon.Left) else Spacer(Modifier.width(1.dp)) }
 
-    FitToScreen { Box(Modifier.fillMaxSize().padding(16.dp)) {
+    FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding)) {
         when (index) {
             0 -> Welcome { index = 1 }
             1 -> ServerStep(engine, refresh, back, { sub = "guide" }, changed) { index = 2 }
@@ -329,7 +329,7 @@ private fun Welcome(start: () -> Unit) {
                 for ((number, words) in listOf("1" to "You save", "2" to "It's kept safe", "3" to "Ready when you are")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(number, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
-                        Text(words.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
+                        Text(words, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
                     }
                 }
             }
@@ -560,7 +560,7 @@ private fun GuideTile(number: String, prop: Prop, name: String, line: String, mo
             StageProp(prop, Modifier.size(width = 58.dp, height = 62.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp, maxLines = 1)
+            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp, maxLines = 1)
             Text(line, color = lineColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
             extra?.invoke()
         }

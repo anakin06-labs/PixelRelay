@@ -73,8 +73,11 @@ for node in root.iter('node'):
     if not name: continue
     a,b,c,d=map(int,re.findall(r'-?\\d+',node.get('bounds')))
     print('%s | %d | %d | %s | %s' % (name,(a+c)//2,(b+d)//2,number,' ;; '.join(w for w in words if not re.fullmatch(r'[0-9!]+',w))))" "$QA_PKG"; }
-# The words at the top of a page: the first on its top row that are not the way back, the app's own name, or a note for a check.
-q_heading() { q_ui | awk -F' [|] ' '$3<135 && $1!="BACK" && $1!="PIXELRELAY" && $1 !~ /^Games listed/ {print $2 "|" $1}' | sort -t'|' -k1 -n | head -1 | cut -d'|' -f2-; }
+# The section of the app on screen: the one in the bar along the top that cannot be pressed, being open. Nothing on a page without the bar.
+q_section() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | grep -oE '<node [^>]*>' | grep "package=\"$QA_PKG\"" | grep ' clickable="false"' | grep -oE 'content-desc="(Emulators|Recent|Games|Activity|Settings)"' | head -1 | cut -d'"' -f2; }
+# The words at the top of a page: its section's name in the bar, or the first on its top row that are not the way back, the app's own name, or a note for a check.
+q_heading() { local at; at=$(q_section); [ -n "$at" ] && { echo "$at"; return; }
+    q_ui | awk -F' [|] ' '$3<135 && $1!="BACK" && $1!="PIXELRELAY" && $1 !~ /^Games listed/ {print $2 "|" $1}' | sort -t'|' -k1 -n | head -1 | cut -d'|' -f2-; }
 # Presses what says this, whole and in any case: q_press "Restore" [which one, from 1] [seconds to wait]. Fails when it is not on screen.
 q_press() {
     local at; at=$(q_ui | awk -F' [|] ' -v want="$1" -v which="${2:-1}" 'tolower($1)==tolower(want) && ++n==which {print $2, $3}')

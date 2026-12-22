@@ -296,9 +296,9 @@ class SyncService : Service() {
             val store = Engine.get(context).store
             val waiting = snapshot.needUser.size
             val library = Engine.get(context).library.flow.value
-            val moving = library.active.firstOrNull()
+            val moving = library.current
             val text = when {
-                moving != null -> "Transferring games: ${library.transfers.count { it.done } + 1} of ${library.transfers.size}"
+                moving != null -> "Transferring games: ${library.place} of ${library.transfers.size}"
                 snapshot.awaitingFirstSync -> "First sync is ready"
                 store.pausedAll -> "Paused"
                 snapshot.running -> "Syncing…"

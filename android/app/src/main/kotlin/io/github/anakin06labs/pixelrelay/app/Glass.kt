@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -52,7 +53,7 @@ fun Px.choose(store: Store, light: Boolean = !dark, colour: Color = picked) {
 @Composable
 fun Backdrop() {
     // With no cover to take a colour from, the left glow is the accent again, but fainter, so the page is not all one colour.
-    val left = Px.glow ?: Px.Accent.copy(alpha = 0.5f)
+    val left = Color(0xFFFF9628)
     val right = Px.Accent
     val strength = if (Px.dark) 1f else 0.7f
     val stage = Px.stage > 0 && Px.dark
@@ -62,11 +63,11 @@ fun Backdrop() {
             drawRect(Brush.horizontalGradient(0f to Color(0xFF403D35), 0.24f to Color(0xFF2E2B25), 0.5f to Color(0xFF191713), 0.76f to Color(0xFF0A0908), 1f to Color(0xFF020202)))
             return@drawBehind
         }
+        // Warm (R107): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
         drawRect(Px.Bg)
-        val a = Offset(size.width * 0.18f, size.height * 0.28f)
-        drawRect(Brush.radialGradient(listOf(left.copy(alpha = left.alpha * 0.32f * strength), Color.Transparent), a, size.width * 0.55f))
-        val b = Offset(size.width * 0.98f, size.height * 0.3f)
-        drawRect(Brush.radialGradient(listOf(right.copy(alpha = 0.20f * strength), Color.Transparent), b, size.width * 0.42f))
+        val corner = Offset(size.width, size.height)
+        drawRect(Brush.radialGradient(0f to right.copy(alpha = 0.42f * strength), 0.55f to right.copy(alpha = 0.10f * strength), 1f to Color.Transparent, center = corner, radius = size.width * 0.75f))
+        drawRect(Brush.radialGradient(listOf(left.copy(alpha = 0.14f * strength), Color.Transparent), Offset.Zero, size.width * 0.5f))
     })
 }
 
@@ -105,8 +106,9 @@ fun MascotBar(fraction: Float?, width: Dp) {
 /**
  * Where the mascot lives: a corner of the home screen's top card. Left alone it sits at a small
  * television and plays the game last played, whose cover is on the screen. When there is work it
- * puts the controller down and gets up, its bar over its head; when something wants the user it
- * turns and hops; when sync is paused or the server is away it sleeps where it sat.
+ * puts the controller down, gets up and walks the floor to and fro with its parcel, its bar over its
+ * head; when something wants the user it turns and hops; when sync is paused or the server is away it
+ * sleeps where it sat.
  */
 @Composable
 fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Modifier = Modifier) {
@@ -114,11 +116,17 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
     val playing = mood == Mood.PLAY
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(playing) { while (playing) { delay(420); tick++ } }
+    // Its walk: one step each time its feet move, along the floor and back, turned the way it goes.
+    var walk by remember { mutableIntStateOf(0) }
+    LaunchedEffect(working) { walk = 0; while (working) { delay(160); walk++ } }
+    val leg = 40
+    val back = working && (walk / leg) % 2 == 1
+    val along = if (!working) 0 else if (back) leg - walk % leg else walk % leg
     val line = Color.White.copy(alpha = if (Px.dark) 0.55f else 1f)
     val edge = if (Px.dark) line else Px.Ink
     Box(modifier.size(width = 196.dp, height = 112.dp)) {
         // The floor it all stands on.
-        Box(Modifier.align(Alignment.BottomStart).width(196.dp).height(2.dp).drawBehind { drawRect(Px.Rim) })
+        Box(Modifier.align(Alignment.BottomStart).width(196.dp).height(3.dp).drawBehind { drawRect(Px.PanelHi) })
         // The television, its legs, and the game on its screen.
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).size(width = 92.dp, height = 68.dp).drawBehind {
             // The screen's light, falling toward the player.
@@ -146,8 +154,8 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
             val i = size.height * 0.2f
             drawRect(Color(0xFFD9D9E0), Offset(i, i), Size(size.width * 0.72f - i * 2, size.height - i * 2))
         })
-        Box(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (playing) 0.dp else 2.dp)) {
-            Mascot(mood, 54.dp)
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (playing) 0.dp else 3.dp).offset(x = (along * 3).dp)) {
+            Mascot(mood, 54.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
             if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 46.dp) }
         }
     }
@@ -155,13 +163,15 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
 
 /** What the mascot says: one short sentence in a box with a tail that points at it. */
 @Composable
-fun Speech(text: String, modifier: Modifier = Modifier) {
+fun Speech(text: String, modifier: Modifier = Modifier, left: Boolean = false) {
     val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
     val ink = if (Px.dark) Color(0xFF111111) else Color.White
-    Box(modifier.padding(end = 10.dp).drawBehind {
+    // The tail points at the mascot: out of the right side, or the left when it stands on that side.
+    Box(modifier.padding(start = if (left) 10.dp else 0.dp, end = if (left) 0.dp else 10.dp).drawBehind {
         drawRect(fill)
         val t = 10.dp.toPx()
-        drawRect(fill, Offset(size.width, size.height - t * 2.2f), Size(t, t))
+        if (left) drawRect(fill, Offset(-t, size.height / 2 - t / 2), Size(t, t))
+        else drawRect(fill, Offset(size.width, size.height - t * 2.2f), Size(t, t))
     }.padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(text, color = ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }

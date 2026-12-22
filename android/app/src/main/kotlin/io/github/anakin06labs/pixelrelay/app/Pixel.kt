@@ -68,8 +68,8 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The app's palette. Two themes, dark and light, and one accent colour the user picks; everything on
- * screen uses these. The dark theme is true black, so an OLED screen is off wherever nothing is drawn,
- * and its panels are glass: a faint see-through white over the glow behind them.
+ * screen uses these (R107). The dark theme is a warm near-black with an orange glow behind it, and its
+ * panels are flat warm brown slabs: no outline, one hard shadow.
  */
 object Px {
     /** Dark or light. Read by everything drawn, so changing it redraws the app. */
@@ -82,15 +82,19 @@ object Px {
     /** Above zero while a page the mascot leads is on screen: the backdrop is then that page's own. See [Backdrop]. */
     var stage by androidx.compose.runtime.mutableIntStateOf(0)
 
-    val Bg get() = if (dark) Color(0xFF000000) else Color(0xFFECE7DD)
-    val Panel get() = if (dark) Color(0x1FFFFFFF) else Color(0x8CFFFFFF)
-    val PanelHi get() = if (dark) Color(0x33FFFFFF) else Color(0xC8FFFFFF)
+    val Bg get() = if (dark) Color(0xFF120E0B) else Color(0xFFECE7DD)
+    val Panel get() = if (dark) Color(0xEB3A2D24) else Color(0xE6FFFCF5)
+    /** The card an emulator or a game is on: darker than a panel, so its picture stands out. */
+    val Card get() = if (dark) Color(0xFF2A201A) else Color(0xFFFFFCF5)
+    val PanelHi get() = if (dark) Color(0xFF4A3A2E) else Color(0xFFFFFFFF)
+    /** Darker than a panel: what is quieter than the panels round it. */
+    val PanelLow get() = if (dark) Color(0xF21E1712) else Color(0xFFE2DACB)
     /** The opposite of [Ink]: what is written on something filled with Ink. */
     val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
     val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
     val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
-    /** The outline of a panel: dark on both themes, which is what makes a panel look chunky. */
-    val Rim get() = if (dark) Color(0xFF000000) else Color(0xB31B1A17)
+    /** The outline of a panel at rest: none (R107). A panel stands off the page by its shadow; only what the controller is on is outlined. */
+    val Rim get() = Color.Transparent
     val Accent get() = picked
     /** What is written on something filled with the accent. */
     val OnAccent get() = if (0.299f * picked.red + 0.587f * picked.green + 0.114f * picked.blue > 0.55f) Color(0xFF000000) else Color(0xFFFFFFFF)
@@ -99,9 +103,9 @@ object Px {
      * "This wants you". It is never the accent: the accent is decoration and the user may pick any colour
      * for it, so the one mark that must not be missed has a colour of its own.
      */
-    val Need get() = if (dark) Color(0xFFFFD23F) else Color(0xFFA85F00)
+    val Need get() = if (dark) Color(0xFFFF8C1A) else Color(0xFFA85F00)
     /** The fill of a mark that wants the user; what is drawn on it is black. */
-    val NeedFill = Color(0xFFFFD23F)
+    val NeedFill = Color(0xFFFF8C1A)
     /** A soft warning: nothing is wrong and nothing is urgent, but it is not as it should be. */
     val AccentSoft get() = if (dark) Color(0xFFE9D08A) else Color(0xFF8A6A1E)
 
@@ -164,15 +168,27 @@ val PixelType = Typography(
 )
 
 /**
- * Lays a screen out for the space it has. Screens are drawn for a 520dp-tall landscape or a 400dp-wide
- * portrait display; on anything smaller, everything shrinks together (never below 70%), so a short 16:9
- * handheld and a narrow phone show the same page without clipping. [content] is told which layout to use.
+ * The height a page has without the keyboard: the most it has had at this width. The keyboard leaves less
+ * room, and no size is taken from that.
+ */
+@Composable
+fun wholeHeight(width: Dp, height: Dp): Dp {
+    val most = remember(width) { floatArrayOf(0f) }
+    most[0] = maxOf(most[0], height.value)
+    return Dp(most[0])
+}
+
+/**
+ * The one scale (R107): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
+ * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
+ * phone show the same page without clipping. A phone is held in the hand and touched, so it shrinks less. [content] is told which layout to use.
  */
 @Composable
 fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 560.dp && maxWidth > maxHeight
-        val scale = (if (wide) maxHeight / 520.dp else maxWidth / 400.dp).coerceIn(0.7f, 1f)
+        val height = wholeHeight(maxWidth, maxHeight)
+        val wide = maxWidth >= 560.dp && maxWidth > height
+        val scale = if (wide) (height / 720.dp).coerceIn(0.5f, 0.72f) else (maxWidth / 470.dp).coerceIn(0.6f, 0.85f)
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
             content(wide)
@@ -186,29 +202,19 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
  * black, so a filled panel's shadow is the side of the slab: a darker cut of what it is filled with.
  * It is drawn only where it shows, never under the glass itself.
  */
-fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp): Modifier =
+fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp): Modifier =
     drawBehind {
-        if (shadow) {
-            val d = 5.dp.toPx()
-            val side = when {
-                fill.alpha > 0.9f -> Color(fill.red * 0.42f, fill.green * 0.42f, fill.blue * 0.42f)
-                Px.dark -> Color(0xFF000000)
-                else -> Color(0x991B1A17)
-            }
+        // One hard shadow, down and to the right, and only under something that is filled.
+        if (shadow && fill.alpha > 0f) {
+            val d = drop.toPx()
+            val side = if (Px.dark) Color(0x8C000000) else Color(0x401B1A17)
             drawRect(side, Offset(size.width, d), Size(d, size.height))
             drawRect(side, Offset(d, size.height), Size(size.width - d, d))
         }
         drawRect(fill)
         val b = borderWidth.toPx()
-        if (b > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
-        // A dark outline cannot be seen where the page behind is plain black, so glass also catches the
-        // light along its top and left, just inside the outline. That keeps its shape wherever it sits.
-        if (Px.dark && fill.alpha in 0.01f..0.9f) {
-            val t = 1.5.dp.toPx()
-            val light = Color(0x30FFFFFF)
-            drawRect(light, Offset(b, b), Size(size.width - b * 2, t))
-            drawRect(light, Offset(b, b + t), Size(t, size.height - b * 2 - t))
-        }
+        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (R107).
+        if (b > 0f && border.alpha > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
     }
 
 /** Small pictures drawn on a 9 by 9 grid, in one colour. */
@@ -225,6 +231,7 @@ fun Modifier.reachable(): Modifier {
 }
 
 enum class PxIcon(vararg val rows: String) {
+    Grid("####.####", "####.####", "####.####", "####.####", ".........", "####.####", "####.####", "####.####", "####.####"),
     Server("#########", "#.......#", "#.##..#.#", "#########", "#.......#", "#.##..#.#", "#########", "...#.#...", ".#######."),
     Folder(".........", ".####....", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#########", "........."),
     Bell("....#....", "...###...", "..#####..", "..#####..", "..#####..", ".#######.", "#########", ".........", "...###..."),
@@ -331,13 +338,13 @@ fun PixelButton(
             )
             .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = if (compact) 40.dp else 50.dp)
+            .defaultMinSize(minHeight = if (compact) 36.dp else ChipSize)
             .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null && !iconAfter) PixelIcon(icon, 18.dp, ink)
-        Text(text.uppercase(), color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 16.sp)
+        Text(text, color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 16.sp)
         if (icon != null && iconAfter) PixelIcon(icon, 18.dp, ink)
     }
 }
@@ -367,7 +374,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
             modifier.padding(end = 4.dp, bottom = 4.dp)
                 .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
-                .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+                .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(value.ifBlank { hint }, style = TechText, color = if (value.isBlank()) Px.Dim else Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
@@ -379,7 +386,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
     var had by remember { mutableStateOf(false) }
     Row(
         modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Focus, shadow = false, borderWidth = 5.dp)
-            .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+            .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NativeTextBox(
@@ -418,7 +425,7 @@ fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) PixelIcon(icon, 12.dp, color)
-        Text(text.uppercase(), color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 13.sp)
+        Text(text, color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 13.sp)
     }
 }
 
@@ -513,7 +520,7 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
                 PixelIcon(icon, 22.dp, if (on) Px.Edge else Px.Ink)
                 if (id == "home" && badge > 0 && !on) Box(Modifier.size(8.dp).offset(18.dp, (-2).dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 1.dp))
             }
-            Text(label.uppercase(), color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+            Text(label, color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
         }
     }
     if (wide) Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.fillMaxWidth()) }
@@ -525,7 +532,7 @@ fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Uni
 @Composable
 fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.fillMaxWidth()) {
     Row(modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+        Text(text, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
         if (count != null) Text(count, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp)
         Box(Modifier.weight(1f).height(2.dp).pixelPanel(Px.PanelHi, border = Px.PanelHi, shadow = false, borderWidth = 0.dp))
     }

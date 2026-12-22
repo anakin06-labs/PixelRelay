@@ -131,7 +131,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()).uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (entry == null) return@Column
         val game = entry.game ?: saves.firstNotNullOfOrNull { it.game }
@@ -369,7 +369,7 @@ private fun PartLine(icon: PxIcon, tone: Tone, what: String, path: String?, tag:
         Badge(icon, tone, 26.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(what.uppercase(), color = if (tone == Tone.NEEDS) Px.Need else Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
+                Text(what, color = if (tone == Tone.NEEDS) Px.Need else Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
                 // The kind of save, when it is not a plain file: it is looked after differently, and says so.
                 if (tag != null) KeptTag(tag, true)
             }
@@ -391,7 +391,7 @@ private fun PlaceLine(place: String, present: Boolean, what: String, trailing: @
     ) {
         Badge(if (present) PxIcon.Check else PxIcon.Warn, if (present) Tone.FINE else Tone.SOFT, 26.dp)
         // The place is said in words, so no icon has to be decoded.
-        Text(place.uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.width(112.dp))
+        Text(place, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.width(112.dp))
         Text(what, style = if (present) TechText else MaterialTheme.typography.bodyMedium, color = if (present) Px.Ink else Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         trailing()
     }
@@ -480,7 +480,7 @@ private fun DiscRows(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(if (disc.here && disc.onServer) PxIcon.Check else PxIcon.Warn, if (disc.here && disc.onServer) Tone.FINE else Tone.SOFT, 22.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text((Discs.label(disc.title) ?: "File").uppercase(), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+                Text((Discs.label(disc.title) ?: "File"), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
                 Text(disc.local?.fileName ?: disc.rom?.fileName?.ifEmpty { null } ?: disc.title, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             KeptTag("Local", disc.here, tick = true)
@@ -586,7 +586,7 @@ private fun KeptTag(word: String, there: Boolean, tick: Boolean = false) {
     ) {
         // A tick says a copy is there. With no copy the tick's space is kept empty, so the boxes stay one width and line up.
         if (tick) PixelIcon(PxIcon.Check, 12.dp, if (there) Px.Ink else androidx.compose.ui.graphics.Color.Transparent)
-        Text(word.uppercase(), color = color, fontFamily = HeadFont, fontSize = 13.sp)
+        Text(word, color = color, fontFamily = HeadFont, fontSize = 13.sp)
     }
 }
 

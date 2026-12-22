@@ -19,6 +19,7 @@ import io.github.anakin06labs.pixelrelay.core.RommException
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -52,6 +53,10 @@ data class LibraryState(
 ) {
     val active: List<Transfer> get() = transfers.filter { !it.done && it.error == null }
     fun transfer(key: String): Transfer? = transfers.lastOrNull { it.key == key }
+    /** The one to show: bytes on their way before one the server is taking in. */
+    val current: Transfer? get() = active.firstOrNull { it.doneBytes > 0 && !it.checking } ?: active.firstOrNull { it.checking } ?: active.firstOrNull()
+    /** Its place in the batch, from 1. */
+    val place: Int get() = (transfers.count { it.done || (it.checking && it !== current && current?.checking == false) } + 1).coerceAtMost(transfers.size)
 }
 
 /** One line of a system's list: a game file, a save, or both. */
@@ -88,6 +93,9 @@ class Library(private val context: Context, private val engine: Engine) {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val mover = Executors.newSingleThreadExecutor()
+    /** What the server does with a game after its bytes: put it together, then list it. Each beside the sending (R96). */
+    private val joiner = Executors.newSingleThreadExecutor()
+    private val lister = Executors.newSingleThreadExecutor()
     private val hashes = ConcurrentHashMap<String, String>()
     @Volatile private var lastRefresh = 0L
     @Volatile private var stop = false
@@ -165,7 +173,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 if (found.size > 1) store.moreRoms = store.moreRoms + found.drop(1).map { it.path }
                 store.romsAsked = true
             }
-            state.value = state.value.copy(loading = true, romsFolder = store.romsFolder)
+            state.update { it.copy(loading = true, romsFolder = store.romsFolder) }
             val local = romsRoots.flatMap { runCatching { RomFolders.scanAny(it) }.getOrDefault(emptyList()) }.distinctBy { it.path }
             // A link made on an earlier look is read back; only files never seen before are matched by name or contents.
             links.useServer(store.serverUrl)
@@ -184,7 +192,7 @@ class Library(private val context: Context, private val engine: Engine) {
             }
             // On opening, the games are shown from what was known last time, at once; the server is asked after.
             // Without this the home page stood empty until the server answered, or was found to be away.
-            if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { state.value = state.value.copy(games = made(known)) } }
+            if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { val games = made(known); state.update { it.copy(games = games) } } }
             // Away from the server, its list is the copy kept from last time: the server did not answer, and is not
             // asked about each game's files one by one, each waiting out its time (R44, R94).
             val (remote, reached) = if (store.paired) runCatching { engine.roms() }.getOrDefault(emptyList<io.github.anakin06labs.pixelrelay.core.RemoteRom>() to false) else emptyList<io.github.anakin06labs.pixelrelay.core.RemoteRom>() to false
@@ -192,7 +200,7 @@ class Library(private val context: Context, private val engine: Engine) {
             // Links are dropped only while the server can be asked what it has; an offline look forgets nothing.
             if (reached && remote.isNotEmpty()) links.prune(local.map { it.path }.toSet(), remote.map { it.id }.toSet())
             runCatching { links.persist() }
-            state.value = state.value.copy(games = games, loading = false, romsFolder = store.romsFolder)
+            state.update { it.copy(games = games, loading = false, romsFolder = store.romsFolder) }
         }
     }
 
@@ -283,7 +291,7 @@ class Library(private val context: Context, private val engine: Engine) {
     // ---- moving games ----
 
     private fun update(key: String, change: (Transfer) -> Transfer) {
-        state.value = state.value.copy(transfers = state.value.transfers.map { if (it.key == key && !it.done && it.error == null) change(it) else it })
+        state.update { now -> now.copy(transfers = now.transfers.map { if (it.key == key && !it.done && it.error == null) change(it) else it }) }
     }
 
     /** Why a game could not be moved, said so the user knows what to do about it. */
@@ -300,11 +308,13 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     private fun queue(games: List<LibraryGame>, upload: Boolean): Boolean {
-        val waiting = state.value.active.map { it.key }.toSet()
-        val added = games.filter { it.key !in waiting }.map { Transfer(it.key, it.title, upload, 0, it.sizeBytes) }
-        // Finished and failed lines from an earlier batch are cleared when a new one starts.
-        val kept = if (state.value.active.isEmpty()) emptyList() else state.value.transfers
-        state.value = state.value.copy(transfers = kept.filter { old -> added.none { it.key == old.key } } + added, message = null)
+        state.update { now ->
+            val waiting = now.active.map { it.key }.toSet()
+            val added = games.filter { it.key !in waiting }.map { Transfer(it.key, it.title, upload, 0, it.sizeBytes) }
+            // Finished and failed lines from an earlier batch are cleared when a new one starts.
+            val kept = if (now.active.isEmpty()) emptyList() else now.transfers
+            now.copy(transfers = kept.filter { old -> added.none { it.key == old.key } } + added, message = null)
+        }
         stop = false
         return true
     }
@@ -331,7 +341,7 @@ class Library(private val context: Context, private val engine: Engine) {
         kickQueue()
     }
 
-    /** Sends what waits in the queue and is not moving now: smallest first, one at a time (R96). */
+    /** Sends what waits in the queue and is not moving now: smallest first (R96). */
     @Synchronized fun kickQueue() {
         val waiting = queued()
         if (waiting.isEmpty()) return
@@ -386,18 +396,55 @@ class Library(private val context: Context, private val engine: Engine) {
         }
     }
 
-    /** Sends games on this device to the server, one after another, then has the server list them. */
+    /** A game the server holds whole, waiting to show in its list. No file name: it is listed already. */
+    private class Arrival(val game: LibraryGame, val client: RommClient, val platform: RemotePlatform, val fileName: String?, val at: Long = System.currentTimeMillis())
+    private val arrived = java.util.concurrent.ConcurrentLinkedQueue<Arrival>()
+
+    /** The server puts one game together at a time, and at most this many wait for it: their pieces take room there. */
+    private val toJoin = java.util.concurrent.Semaphore(2)
+
+    /** A game is with the server, or cannot go: it leaves the queues kept on the device. */
+    @Synchronized private fun leaveQueues(key: String) { writeQueue(queued() - key); writeLater(later() - key) }
+
+    private fun landed(arrival: Arrival) {
+        // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
+        update(arrival.game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
+        arrived += arrival
+        lister.execute { listArrived() }
+    }
+
+    /** A game did not go up. True when the server refused this device, so the rest would fail the same way. */
+    private fun notSent(game: LibraryGame, client: RommClient, platform: RemotePlatform?, error: Exception): Boolean {
+        if (platform != null && error is RommException && (error.code == 400 || error.code == 409) && "already" in (error.message ?: "")) {
+            // RomM already has the file but does not list it: an earlier try got that far. It only
+            // needs RomM to look at its folder again, the same as a file just sent.
+            leaveQueues(game.key)
+            landed(Arrival(game, client, platform, game.local!!.fileName))
+            return false
+        }
+        val refused = error is RommException && (error.code == 401 || error.code == 403)
+        // Cut off on the way, it stays in the queue and carries on from where it was (R96); anything else leaves it.
+        if (error !is java.io.IOException) synchronized(this) { writeQueue(queued() - game.key) }
+        update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else if (error is java.io.IOException) "Waiting" else "Failed", why = if (stop) null else reason(error), checking = false) }
+        engine.activity.add("Could not upload ${game.title}: ${error.message ?: error.javaClass.simpleName}")
+        if (refused) {
+            store.scopes = store.scopes - RommClient.LIBRARY_SCOPES.toSet()
+            state.update { it.copy(message = "Your server did not allow it. Approve this device again in Settings.") }
+        }
+        return refused
+    }
+
+    /**
+     * Sends games on this device to the server, one after another. What the server then does by itself, putting a
+     * game together and listing it, goes on beside the next game's sending (R96).
+     */
     fun upload(games: List<LibraryGame>) {
         val sendable = games.filter { it.canSend }
         if (sendable.isEmpty() || !queue(sendable, upload = true)) return
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
             val client = runCatching { engine.client() }.getOrNull()
-                ?: run { state.value = state.value.copy(transfers = emptyList(), message = "Connect a server first."); return@execute }
-            val touched = mutableSetOf<Long>()
-            // What was sent, by the system it went to: the wait afterwards is for these to show up there.
-            val arrived = mutableListOf<Pair<RemotePlatform, String>>()
-            var sent = 0
+                ?: run { state.update { it.copy(transfers = emptyList(), message = "Connect a server first.") }; return@execute }
             for (game in sendable) {
                 if (stop) break
                 var system: RemotePlatform? = null
@@ -409,14 +456,20 @@ class Library(private val context: Context, private val engine: Engine) {
                     var before = 0L
                     val moved = { done: Long -> update(game.key) { it.copy(doneBytes = before + done, checking = before + done >= it.totalBytes) } }
                     if (local.members.isEmpty()) {
-                        client.uploadRom(platform.id, entry, moved, { stop }, memory = memoryFor(entry))
-                        arrived += platform to local.fileName
+                        while (!toJoin.tryAcquire(500, java.util.concurrent.TimeUnit.MILLISECONDS)) if (stop) throw RommException(0, "stopped")
+                        val join = try { client.sendRom(platform.id, entry, moved, { stop }, memory = memoryFor(entry), lanes = RommClient.LANES) }
+                            catch (error: Exception) { toJoin.release(); throw error }
+                        joiner.execute {
+                            try { join(); leaveQueues(game.key); landed(Arrival(game, client, platform, local.fileName)) }
+                            catch (error: Exception) { notSent(game, client, platform, error) }
+                            finally { toJoin.release() }
+                        }
                     } else {
                         // A game of several files (R94): its entry file is sent as a game, and once the server lists it
                         // every other file is sent into that game's own folder there. What it already holds is not sent again.
                         var id = game.rom?.id
                         if (id == null) {
-                            try { client.uploadRom(platform.id, entry, moved, { stop }) }
+                            try { client.uploadRom(platform.id, entry, moved, { stop }, lanes = RommClient.LANES) }
                             catch (error: RommException) { if (!((error.code == 400 || error.code == 409) && "already" in (error.message ?: ""))) throw error }
                             id = listedAs(client, platform, entry.name) ?: throw RommException(0, "the server did not list the game after its first file")
                         }
@@ -431,73 +484,74 @@ class Library(private val context: Context, private val engine: Engine) {
                         for (member in local.members) {
                             if (stop) throw RommException(0, "stopped")
                             val file = File(entry.parentFile, member)
-                            if (member !in there) client.uploadRom(platform.id, file, moved, { stop }, into = id, folder = member.substringBeforeLast('/', ""), memory = memoryFor(file))
+                            if (member !in there) client.uploadRom(platform.id, file, moved, { stop }, into = id, folder = member.substringBeforeLast('/', ""), memory = memoryFor(file), lanes = RommClient.LANES)
                             before += file.length()
                         }
                         filesThere.keys.removeIf { it.startsWith("$id|") }
+                        leaveQueues(game.key)
+                        // A set is listed already, and each file sent into it is written down as it lands.
+                        landed(Arrival(game, client, platform, null))
                     }
-                    // A set is listed already, and each file sent into it is written down as it lands: only a single file
-                    // needs the server to look at the folder again.
-                    if (local.members.isEmpty()) touched += platform.id
-                    sent++
-                    writeQueue(queued() - game.key); writeLater(later() - game.key)
-                    // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
-                    update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
                 } catch (error: Exception) {
-                    val refused = error is RommException && (error.code == 401 || error.code == 403)
-                    val there = error is RommException && (error.code == 400 || error.code == 409) && "already" in (error.message ?: "")
-                    if (there) {
-                        // RomM already has the file but does not list it: an earlier try got that far. It only
-                        // needs RomM to look at its folder again, the same as a file just sent.
-                        system?.let { touched += it.id; arrived += it to game.local!!.fileName }
-                        sent++
-                        update(game.key) { it.copy(doneBytes = it.totalBytes, checking = true) }
-                        continue
-                    }
-                    // Cut off on the way, it stays in the queue and carries on from where it was (R96); anything else leaves it.
-                    if (error !is java.io.IOException) writeQueue(queued() - game.key)
-                    update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else if (error is java.io.IOException) "Waiting" else "Failed", why = if (stop) null else reason(error), checking = false) }
-                    engine.activity.add("Could not upload ${game.title}: ${error.message ?: error.javaClass.simpleName}")
-                    if (refused) {
-                        // The server said no: the rest would fail the same way.
-                        store.scopes = store.scopes - RommClient.LIBRARY_SCOPES.toSet()
-                        state.value = state.value.copy(message = "Your server did not allow it. Approve this device again in Settings.")
-                        break
-                    }
+                    if (notSent(game, client, system, error)) break
                 }
             }
-            if (sent > 0) {
-                engine.activity.add(if (sent == 1) "1 game uploaded." else "$sent games uploaded.")
-                // The server lists a new file only after it has looked at the folder again. What is waited for
-                // is the game appearing in its list, which takes seconds. The whole job is not waited for: it
-                // goes on to look every game up online, and can run for minutes after the list is right.
-                val task = runCatching { client.startScan(touched.toList()) }
-                    .onFailure { engine.activity.add("Your server has the files but did not rescan: ${it.message}. Run a scan on your server.") }.getOrNull()
-                // A folder of a thousand games takes a server minutes to look through: seen to take over 90 seconds.
-                val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
-                while (task != null && System.currentTimeMillis() < until) {
-                    Thread.sleep(2_500)
-                    val listed = runCatching {
-                        arrived.groupBy({ it.first }, { it.second }).all { (platform, names) -> client.roms(platform).map { it.fileName }.containsAll(names) }
-                    }.getOrDefault(false)
-                    if (listed || runCatching { client.taskEnded(task) }.getOrDefault(false)) break
-                }
+            runCatching { refreshNow() }
+        }
+    }
+
+    /** Asks the server to look at these folders. Null while it is busy with another look, which it refuses a second one beside. */
+    private fun scan(client: RommClient, platforms: List<Long>): String? =
+        try { client.startScan(platforms) } catch (error: RommException) { if (error.code == 409) null else throw error }
+
+    /**
+     * Waits for the games that arrived to show in the server's list, which takes seconds, and ends each as it does. The
+     * server's whole job is not waited for: it goes on to look every game up online, and can run for minutes after the
+     * list is right. Games that arrive meanwhile join in, so many small ones share one look.
+     */
+    private fun listArrived() {
+        var listed = 0
+        var task: String? = null
+        var covered = emptySet<Arrival>()
+        while (arrived.isNotEmpty()) {
+            val waiting = arrived.toList()
+            val client = waiting.first().client
+            val unlisted = waiting.filter { it.fileName != null }
+            var gaveUp = false
+            if (task == null && unlisted.isNotEmpty()) {
+                try { task = scan(client, unlisted.map { it.platform.id }.distinct()); if (task != null) covered = unlisted.toSet() }
+                catch (error: Exception) { gaveUp = true; engine.activity.add("Your server has the files but did not rescan: ${error.message}. Run a scan on your server.") }
             }
+            val ended = task?.let { runCatching { client.taskEnded(it) }.getOrDefault(false) } == true
+            val there = unlisted.groupBy { it.platform.id }.values.flatMap { of ->
+                val names = runCatching { client.roms(of.first().platform).map { it.fileName }.toSet() }.getOrDefault(emptySet())
+                of.filter { it.fileName in names }
+            }.toSet()
+            // A folder of a thousand games takes a server minutes to look through: seen to take over 90 seconds.
+            val ready = waiting.filter { it.fileName == null || gaveUp || it in there || (ended && it in covered) || System.currentTimeMillis() - it.at > LISTING_WAIT_MILLIS }
+            if (ended) { task = null; covered = emptySet() }
+            if (ready.isEmpty()) { Thread.sleep(1_500); continue }
             // The library is read again first, so a game shows as on RomM in the same moment its transfer ends.
             runCatching { refreshNow() }
-            state.value = state.value.copy(transfers = state.value.transfers.map { if (it.checking) it.copy(checking = false, done = true) else it })
-            // New games on the server mean their saves have somewhere to go.
-            if (sent > 0) engine.sync()
+            ready.forEach { one -> update(one.game.key) { it.copy(checking = false, done = true) } }
+            arrived.removeAll(ready.toSet())
+            listed += ready.size
         }
+        if (listed == 0) return
+        engine.activity.add(if (listed == 1) "1 game uploaded." else "$listed games uploaded.")
+        // New games on the server mean their saves have somewhere to go.
+        engine.sync()
     }
 
     /** Has the server look at a system's folder, and waits for a file just sent to be listed as a game. Its number there, or null. */
     private fun listedAs(client: RommClient, platform: RemotePlatform, fileName: String): Long? {
-        val task = client.startScan(listOf(platform.id))
+        var task: String? = null
         val until = System.currentTimeMillis() + LISTING_WAIT_MILLIS
         while (System.currentTimeMillis() < until && !stop) {
+            if (task == null) task = scan(client, listOf(platform.id))
+            val ended = task?.let { runCatching { client.taskEnded(it) }.getOrDefault(false) } == true
             runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()?.let { return it }
-            if (runCatching { client.taskEnded(task) }.getOrDefault(false)) return runCatching { client.roms(platform).firstOrNull { it.fileName == fileName }?.id }.getOrNull()
+            if (ended) return null
             Thread.sleep(500)
         }
         return null
@@ -609,7 +663,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     fun stopTransfers() {
         stop = true
-        state.value = state.value.copy(transfers = state.value.transfers.map { if (!it.done && it.error == null && it.doneBytes == 0L) it.copy(error = "Stopped") else it })
+        state.update { now -> now.copy(transfers = now.transfers.map { if (!it.done && it.error == null && it.doneBytes == 0L) it.copy(error = "Stopped") else it }) }
     }
 
     // ---- pictures ----

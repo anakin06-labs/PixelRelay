@@ -1006,7 +1006,10 @@ class Engine private constructor(private val context: Context) {
     fun sendableKeys(): Set<String> {
         val statuses = state.value.statuses.filter { it.state == GameState.NO_GAME }
         if (statuses.isEmpty()) return emptySet()
+        // As the app opens, the games here have not been read yet: what was true when it closed stands until they are.
+        if (library.flow.value.games.isEmpty() && library.romsRoots.isNotEmpty()) return store.text("sendable").orEmpty().lines().filter { it.isNotEmpty() }.toSet()
         return library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME && it.game?.canSend == true }.mapNotNull { it.status?.key }.toSet()
+            .also { keys -> keys.sorted().joinToString("\n").let { if (it != store.text("sendable").orEmpty()) store.setText("sendable", it) } }
     }
 
     /** Whether games with a save go up by themselves right now: allowed, on Wi-Fi, and not held (R92). */

@@ -51,7 +51,7 @@ private fun KeptRow(name: String, count: Int?, path: String, note: String? = nul
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
+                Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
                 if (count != null) Text(count.toString(), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
             }
             if (path.isNotEmpty()) Text(path, style = TechText, color = Px.Ink)
@@ -478,7 +478,7 @@ private fun Crumbs(steps: List<String>, go: (Int) -> Unit) {
             val last = index == steps.lastIndex
             if (index > 0) PixelIcon(PxIcon.Right, 10.dp, Px.Dim)
             Text(
-                step.uppercase(), color = if (last) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1,
+                step, color = if (last) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1,
                 modifier = (if (last) Modifier.pixelPanel(Px.Ink, shadow = false, borderWidth = 2.dp) else Modifier.clickable { go(index) }).padding(horizontal = 8.dp, vertical = 5.dp),
             )
         }

@@ -62,7 +62,7 @@ class AppRulesTest {
 
     @Test
     fun `no screen has a sentence longer than a glance, and a decision has none`() {
-        val screens = setOf("Home.kt", "LibraryScreens.kt", "Games.kt", "LinkPages.kt", "Setup.kt", "Settings.kt", "Server.kt")
+        val screens = setOf("Home.kt", "LibraryScreens.kt", "Games.kt", "LinkPages.kt", "Setup.kt", "Settings.kt", "Server.kt", "Frame.kt")
         // What goes into the log, and what is said by a screen reader, is not read on a page.
         val unseen = Regex("activity\\.add|Diag\\.|contentDescription|Regex\\(|http|putExtra|shell\\(|Intent\\(")
         fun length(text: String) = text.replace(Regex("\\$\\{[^}]*\\}|\\$\\w+"), "######").replace("\\\"", "\"").length
@@ -93,6 +93,77 @@ class AppRulesTest {
         wrong(app.filter { "WebView" in it.readText() }.map { it.name }, "the server's pages shown inside the app")
         val settings = app.first { it.name == "Settings.kt" }.readLines()
         assertTrue(settings.any { "\"Server page\"" in it } && settings.dropWhile { "\"Server page\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no Server page that opens the browser")
+    }
+
+    /** The body of one composable function in [file]: from its signature to the first line that closes it. */
+    private fun body(file: String, signature: String): String =
+        app.first { it.name == file }.readText().substringAfter(signature, "").substringBefore("\n}")
+
+    @Test
+    fun `every mark is the same cloud, with its own shape in it`() {
+        val cloud = body("Frame.kt", "enum class Cloud(")
+        wrong(listOf("ARROW(", "CHECK(", "NEEDS(").filter { it !in cloud }, "the cloud lacks")
+        val badge = body("LibraryScreens.kt", "fun MarkBadge(")
+        assertTrue("CloudMark(" in badge && "CircleShape" !in badge && "rotate(" !in badge, "a mark is not the cloud")
+        assertTrue("MarkBadge(" in body("Frame.kt", "fun ArtCard("), "a card does not carry the cloud")
+    }
+
+    @Test
+    fun `emulators and games are drawn by the same card`() {
+        for (name in listOf("fun EmulatorTile(", "fun RecentCover(", "fun GameTile(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
+        assertTrue("aspectRatio(1f)" in body("Frame.kt", "fun ArtCard("), "a card's picture is not a square")
+    }
+
+    @Test
+    fun `the status page is one slim bar with the five sections, and pages of cards under it`() {
+        val sections = body("Frame.kt", "enum class Section(")
+        wrong(listOf("\"Emulators\"", "\"Recent\"", "\"Games\"", "\"Activity\"", "\"Settings\"").filter { it !in sections }, "the sections lack")
+        val home = body("LibraryScreens.kt", "fun HomeScreen(")
+        assertTrue(home.split("CardPages(").size == 3, "emulators and games are not pages of the same grid")
+        wrong(listOf("TopBar(", "\"Sync\"", "\"Search\"").filter { it !in home }, "the status page lacks")
+        assertTrue("MascotAtHome(" !in app.first { it.name == "LibraryScreens.kt" }.readText(), "Disko takes a row of his own")
+        // The same bar on every section, not a page title and Back.
+        assertTrue("TopBar(" in body("LibraryScreens.kt", "fun RommScreen("), "Games has a bar of its own")
+        for (page in listOf("fun SettingsScreen(", "fun HistoryScreen(")) assertTrue("TopBar(" in body("Settings.kt", page), "$page has a bar of its own")
+    }
+
+    @Test
+    fun `Android's own bars are hidden while the app is open`() {
+        val main = app.first { it.name == "MainActivity.kt" }.readText()
+        assertTrue("hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())" in main && "onWindowFocusChanged" in main, "Android's bars stay on screen")
+    }
+
+    @Test
+    fun `every page is drawn at the one scale, in the same few sizes of text`() {
+        // The scale is set in one place, and every page is inside it.
+        wrong(app.filter { it.name != "Pixel.kt" && Regex("LocalDensity provides").containsMatchIn(it.readText()) }.map { it.name }, "a scale of its own")
+        wrong(listOf("MainActivity.kt", "Setup.kt").filter { name -> app.first { it.name == name }.readText().let { "FitToScreen" !in it || "PagePadding" !in it } }, "pages outside the scale")
+        // Taken from the whole screen: the keyboard coming up leaves less room and changes no size.
+        assertTrue("wholeHeight(" in body("Pixel.kt", "fun FitToScreen(") && "wholeHeight(" in app.first { it.name == "MainActivity.kt" }.readText(), "the keyboard shrinks the page")
+        // Capitals and sentences come in these sizes; the arcade face is the app's name and the pairing code.
+        val sizes = setOf(13, 16, 19, 22, 24, 28)
+        wrong(app.flatMap { file -> file.readLines().flatMapIndexed { at, line ->
+            if ("ArcadeFont" in line) emptyList() else Regex("fontSize = ([0-9.]+)\\.sp").findAll(line).filter { it.groupValues[1].toFloat() !in sizes.map { s -> s.toFloat() } }.map { "${file.name}:${at + 1} ${it.value}" }.toList()
+        } }, "a size of text used nowhere else")
+        // A button is as tall as a button in the bar.
+        assertTrue("minHeight = if (compact) 36.dp else ChipSize" in body("Pixel.kt", "fun PixelButton("), "a button has a height of its own")
+    }
+
+    @Test
+    fun `the page behind everything is a plain colour and its glow, with no lines across it`() {
+        val back = body("Glass.kt", "fun Backdrop(")
+        assertTrue("radialGradient" in back, "the page has no glow")
+        assertTrue("while (" !in back && "for (" !in back && "drawLine" !in back, "the page draws a pattern")
+    }
+
+    @Test
+    fun `panels have no outline except around what the controller is on`() {
+        val pixel = app.first { it.name == "Pixel.kt" }.readLines()
+        val rim = pixel.firstOrNull { "val Rim get()" in it }.orEmpty()
+        assertTrue("Color.Transparent" in rim && "0x" !in rim, "a panel's resting outline is drawn: $rim")
+        // A transparent outline is not drawn at all: nothing of it may show at an edge.
+        val panel = body("Pixel.kt", "fun Modifier.pixelPanel(")
+        assertTrue("border.alpha" in panel, "pixelPanel draws an outline it should skip")
     }
 
     @Test

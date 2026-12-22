@@ -52,6 +52,13 @@ android {
             applicationIdSuffix = ".fresh"
             matchingFallbacks += "debug"
         }
+        // The app as users get it, not as a debug build runs, signed with the debug key so it installs over the
+        // debug app and keeps its data: for judging how fast and smooth the screens are.
+        create("quick") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     // The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB.

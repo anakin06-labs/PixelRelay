@@ -742,7 +742,18 @@ class RommClient(
         folder: String = "",
         memory: UploadMemory? = null,
         pieceBytes: Long = CHUNK_BYTES,
-    ) {
+        /** How many pieces go at once. The server takes them in any order. */
+        lanes: Int = 1,
+    ) = sendRom(platformId, file, progress, cancelled, into, folder, memory, pieceBytes, lanes)()
+
+    /**
+     * The first half of [uploadRom]: every piece is with the server when this returns. What it returns is the second
+     * half: the server puts the pieces together, which for a large game takes it a long time and needs nothing from here.
+     */
+    fun sendRom(
+        platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false },
+        into: Long? = null, folder: String = "", memory: UploadMemory? = null, pieceBytes: Long = CHUNK_BYTES, lanes: Int = 1,
+    ): () -> Unit {
         val total = file.length()
         val chunks = if (total == 0L) 0 else ((total + pieceBytes - 1) / pieceBytes)
         val chunkSize = if (chunks == 0L) 0 else (total + chunks - 1) / chunks
@@ -762,45 +773,70 @@ class RommClient(
             if (start.code !in setOf(200, 201)) throw failure(start)
             return parse(start).jsonObject.string("upload_id").also { memory?.note(it, emptySet()) }
         }
-        /** Sends every piece the server has not taken. False when the server no longer holds this upload. */
+        /** Sends every piece the server has not taken, [lanes] at a time. False when the server no longer holds this upload. */
         fun send(id: String, taken: Set<Int>): Boolean {
             val have = taken.toMutableSet()
-            file.inputStream().use { input ->
-                var read = 0L
-                for (index in 0 until chunks.toInt()) {
-                    if (cancelled()) throw RommException(0, "stopped")
-                    val piece = input.readNBytes(minOf(chunkSize, total - read).toInt())
-                    read += piece.size
-                    if (index in have) { progress(read); continue }
-                    val reply = transport.send(
-                        "PUT", "$base/api/roms/upload/$id",
-                        authHeaders() + mapOf("x-chunk-index" to index.toString(), "Content-Type" to "application/octet-stream"), piece,
-                    )
-                    // Held by the server no more: only an upload being carried on can find that, and it starts again.
-                    if (reply.code == 404 && taken.isNotEmpty()) return false
-                    if (reply.code != 200) throw failure(reply)
-                    have += index
-                    memory?.note(id, have)
-                    progress(read)
+            fun sizeOf(index: Int) = minOf(chunkSize, total - index * chunkSize)
+            var sent = have.sumOf { sizeOf(it) }
+            if (have.isNotEmpty()) progress(sent)
+            val todo = java.util.concurrent.ConcurrentLinkedQueue((0 until chunks.toInt()).filter { it !in have })
+            val lock = Any()
+            var wrong: Throwable? = null
+            var gone = false
+            fun lane() {
+                try {
+                    java.io.RandomAccessFile(file, "r").use { input ->
+                        while (synchronized(lock) { wrong == null && !gone }) {
+                            val index = todo.poll() ?: return
+                            if (cancelled()) throw RommException(0, "stopped")
+                            val piece = ByteArray(sizeOf(index).toInt())
+                            input.seek(index * chunkSize); input.readFully(piece)
+                            val reply = transport.send(
+                                "PUT", "$base/api/roms/upload/$id",
+                                authHeaders() + mapOf("x-chunk-index" to index.toString(), "Content-Type" to "application/octet-stream"), piece,
+                            )
+                            // Held by the server no more: only an upload being carried on can find that, and it starts again.
+                            if (reply.code == 404 && taken.isNotEmpty()) { synchronized(lock) { gone = true }; return }
+                            if (reply.code != 200) throw failure(reply)
+                            synchronized(lock) { have += index; sent += piece.size; memory?.note(id, have); progress(sent) }
+                        }
+                    }
+                } catch (error: Throwable) {
+                    // The server's own refusal says more than a connection that broke beside it.
+                    synchronized(lock) { if (wrong == null || (wrong is java.io.IOException && error is RommException)) wrong = error }
                 }
             }
-            return true
+            val beside = List(minOf(lanes, todo.size) - 1) { kotlin.concurrent.thread { lane() } }
+            lane()
+            beside.forEach { it.join() }
+            wrong?.let { throw it }
+            return !gone
         }
-        val kept = memory?.recall()
-        var id = kept?.first ?: begin()
-        try {
-            if (!send(id, kept?.second.orEmpty())) { memory?.forget(); id = begin(); send(id, emptySet()) }
-            // The server now joins the pieces into the file. For a game of a few GB that takes longer than
-            // any ordinary request, so this one waits as long as it needs.
-            val done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
-            if (done.code !in setOf(200, 201)) throw failure(done)
-            memory?.forget()
-        } catch (error: Exception) {
+        var id = ""
+        fun <T> held(work: () -> T): T = try { work() } catch (error: Exception) {
             // Cut off on the way: what the server took is kept to carry on from. Anything else ends it there too.
             if (memory != null && error is java.io.IOException) throw error
             memory?.forget()
             runCatching { transport.send("POST", "$base/api/roms/upload/$id/cancel", authHeaders(), ByteArray(0)) }
             throw error
+        }
+        val kept = memory?.recall()
+        id = kept?.first ?: begin()
+        held { if (!send(id, kept?.second.orEmpty())) { memory?.forget(); id = begin(); send(id, emptySet()) } }
+        return {
+            held {
+                // The server now joins the pieces into the file. For a game of a few GB that takes longer than
+                // any ordinary request, so this one waits as long as it needs.
+                var done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
+                // Carried on after the app was closed while the server joined it: that upload is finished there and no longer
+                // known by its number. Begun again, the server says it already has the file, or takes it anew.
+                if (done.code == 404 && kept != null) {
+                    memory?.forget(); id = begin(); send(id, emptySet())
+                    done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
+                }
+                if (done.code !in setOf(200, 201)) throw failure(done)
+                memory?.forget()
+            }
         }
     }
 
@@ -916,6 +952,8 @@ class RommClient(
 
         /** Games are sent in pieces of about this size. */
         const val CHUNK_BYTES = 4L * 1024 * 1024
+        /** Pieces of one game on their way at once: while the server writes one down, the next is already coming. */
+        const val LANES = 3
 
         /** RomM identifies save content by lower-case MD5. */
         fun md5(data: ByteArray): String =

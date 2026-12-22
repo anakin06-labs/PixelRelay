@@ -383,17 +383,17 @@ s_states_azahar() {
 # Words that do something to saves, games or settings are never pressed: QA_NOT_PRESSED adds to them.
 s_walk() {
     q_begin "A control opens the page its words name"
-    local skip="^(BACK|ON|OFF|PAUSED|SYNC|UPLOAD|DOWNLOAD|USE|REMOVE|KEEP|RESTORE|DELETE|DISCONNECT|SCAN|ADD|CHANGE|NONE|ALL|MANAGE|OPEN|VIEW|CLOSE${QA_NOT_PRESSED:+|$QA_NOT_PRESSED})\$"
+    local skip="^(BACK|ON|OFF|PAUSED|SYNC|RESUME|UPLOAD|DOWNLOAD|USE|REMOVE|KEEP|RESTORE|DELETE|DISCONNECT|SCAN|ADD|CHANGE|NONE|ALL|MANAGE|OPEN|VIEW|CLOSE${QA_NOT_PRESSED:+|$QA_NOT_PRESSED})\$"
     plain() { tr 'A-Z' 'a-z' <<< "$1" | tr -cd 'a-z0-9'; }
     # The controls of the page on screen that may be pressed: by their words alone, never by where they are.
     pressable() { q_controls | awk -F' [|] ' -v skip="$skip" 'toupper($1) !~ skip && !seen[$1]++' ; }
     words() { q_ui | cut -d'|' -f1 | sort | md5sum | cut -c1-12; }
     # Presses one control of the page on screen and judges the page it opens. Fails (quietly) when none opened.
     press() {
-        local label=$1 x=$2 y=$3 number=$4 all=$5 before heading listed b part ok=no
-        before=$(words); q_tap "$x" "$y" 7
-        # The same words as before, or nothing with a way back: no page was opened that has a name to hold to.
-        if [ "$(words)" = "$before" ] || ! q_ui | grep -q '^BACK |'; then q_ui | grep -q '^CLOSE |' && q_press CLOSE 1 2; return 1; fi
+        local label=$1 x=$2 y=$3 number=$4 all=$5 before section heading listed b part ok=no
+        section=$(q_section); before=$(words); q_tap "$x" "$y" 7
+        # The same words as before, or neither a way back nor another section: no page was opened that has a name to hold to.
+        if [ "$(words)" = "$before" ] || { ! q_ui | grep -qi '^BACK |' && [ "$(q_section)" = "$section" ]; }; then q_ui | grep -q '^CLOSE |' && q_press CLOSE 1 2; return 1; fi
         heading=$(q_heading); b=$(plain "$heading")
         while IFS= read -r part; do part=$(plain "$part"); [ -n "$part" ] && [ -n "$b" ] && { [[ "$part" == *"$b"* ]] || [[ "$b" == *"$part"* ]]; } && ok=yes; done <<< "${all//;;/$'\n'}"
         q_expect "\"$label\" opens a page called that (it is called \"$heading\")" "$ok" "^yes$"

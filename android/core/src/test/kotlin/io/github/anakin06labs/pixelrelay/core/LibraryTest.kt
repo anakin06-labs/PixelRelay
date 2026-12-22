@@ -214,6 +214,35 @@ class LibraryTest {
     }
 
     @Test
+    fun `pieces go side by side, and each is sent once and whole`() {
+        val file = temp().game("a.gba", 41)
+        val taken = java.util.concurrent.ConcurrentHashMap<Int, ByteArray>()
+        val sends = java.util.concurrent.atomic.AtomicInteger()
+        // Every piece waits until another is on its way too: one at a time, this would never end.
+        val together = java.util.concurrent.CyclicBarrier(2)
+        var completedWith = -1
+        val client = RommClient("http://s", "t") { method, url, headers, body ->
+            when {
+                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
+                method == "PUT" -> {
+                    together.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    sends.incrementAndGet(); taken[headers.getValue("x-chunk-index").toInt()] = body!!
+                    HttpResponse(200, "{}".toByteArray())
+                }
+                else -> { completedWith = taken.size; HttpResponse(201, ByteArray(0)) }
+            }
+        }
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Long>())
+        val kept = Kept()
+        client.uploadRom(7, file, { seen += it }, memory = kept, pieceBytes = 11, lanes = 2)
+        assertEquals(4, sends.get()); assertEquals(4, completedWith)
+        assertEquals(file.readBytes().toList(), (0 until 4).flatMap { taken.getValue(it).toList() })
+        // What is said of how far it has come only grows, and ends at the whole file.
+        assertEquals(seen.sorted(), seen.toList()); assertEquals(41L, seen.last())
+        assertNull(kept.held)
+    }
+
+    @Test
     fun `an upload cut off carries on from the last piece the server took`() {
         val file = temp().game("a.gba", 10)
         val calls = mutableListOf<String>()

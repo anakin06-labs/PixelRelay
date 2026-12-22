@@ -136,7 +136,7 @@ private fun Side(icon: PxIcon, name: String, at: Long?, tag: String?, tagged: Bo
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelIcon(icon, 18.dp, Px.Ink)
-            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         // On a line of its own, so that neither it nor the name is ever cut short; kept free on the side without one,
         // so that the lines below sit level.
@@ -356,6 +356,6 @@ private fun PlanCount(icon: PxIcon, count: Int, label: String, on: Boolean, onCl
             PixelIcon(icon, 18.dp, ink)
             Text(count.toString(), fontFamily = ArcadeFont, fontSize = 18.sp, color = ink)
         }
-        Text(label.uppercase(), style = MaterialTheme.typography.bodySmall, color = if (on) Px.Edge else Px.Dim)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = if (on) Px.Edge else Px.Dim)
     }
 }

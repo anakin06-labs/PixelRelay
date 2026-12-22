@@ -56,7 +56,7 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(title.uppercase(), style = MaterialTheme.typography.titleLarge, color = Px.Ink)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Px.Ink)
         }
         content()
     }
@@ -75,7 +75,7 @@ private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Bo
     ) {
         PixelIcon(icon, 20.dp, Px.Ink)
         Column(Modifier.weight(1f)) {
-            Text(name.uppercase(), style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
             if (value.isNotEmpty()) Text(value, style = TechText, color = Px.Dim, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
         when {
@@ -89,7 +89,7 @@ private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Bo
 private fun Section(title: String) = Heading(title)
 
 @Composable
-fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> Unit = {}, runSetup: () -> Unit) {
+fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
     val store = engine.store
     val snapshot by engine.snapshot.collectAsState()
@@ -104,11 +104,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
     val paired = remember(tick) { ProtectedAccess.paired(context) }
     val hasCardEmulator = remember(tick) { paired || Emulators.installed(context).any { Emulators.synced(it.emulator.id) && engine.appStorage(it.emulator.id) } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Back", runSetupBack, primary = false, icon = PxIcon.Left)
-            Text("SETTINGS", style = MaterialTheme.typography.titleLarge, color = Px.Ink)
-        }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+    TopBar({ Section.SETTINGS })
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 
         Section("Server")
         SettingLine(PxIcon.Server, "Server", store.serverUrl.orEmpty() + if (engine.canUpload) "" else "\nUploads not allowed", if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
@@ -202,14 +200,16 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetupBack: () -> U
         // What the app is, its logs and its developer tools are one page, behind the last line.
         SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
     }
+    }
 }
 
 /** What the app has done, newest first, in plain words. */
 @Composable
-fun HistoryScreen(engine: Engine, back: () -> Unit) {
+fun HistoryScreen(engine: Engine) {
     val snapshot by engine.snapshot.collectAsState()
     val entries = remember(snapshot) { engine.activity.entries() }
-    Page("Activity", back) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        TopBar({ Section.ACTIVITY })
         if (entries.isEmpty()) Text("No activity yet.", color = Px.Dim, style = MaterialTheme.typography.bodyMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(entries) { (at, message) ->
@@ -277,7 +277,7 @@ private fun StepLine(number: String, title: String, done: Boolean, hint: String,
     ) {
         if (done) PixelIcon(PxIcon.Check, 20.dp, Px.Ink) else Text(number, color = Px.Accent, style = TechText)
         Column(Modifier.weight(1f)) {
-            Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, color = if (done) Px.Dim else Px.Ink)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (done) Px.Dim else Px.Ink)
             if (!done) Text(hint, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         }
         if (!done && action != null) PixelButton(action, onClick, primary = false)

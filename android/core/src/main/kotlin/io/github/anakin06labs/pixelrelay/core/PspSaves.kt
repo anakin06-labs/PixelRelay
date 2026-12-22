@@ -11,19 +11,26 @@ object PspDisc {
     private const val SECTOR = 2048
 
     /** The game's code, or null when the file is not a plain disc image with one in it. */
-    fun idOf(iso: File): String? = runCatching {
+    fun idOf(iso: File): String? = fileOn(iso, "PSP_GAME", "PARAM.SFO")?.let { Sfo.read(it)["DISC_ID"] }?.takeIf { it.isNotBlank() }
+
+    private val BOOT = Regex("BOOT2\\s*=\\s*cdrom0:\\\\?([A-Za-z]{4})_(\\d{3})\\.(\\d{2})", RegexOption.IGNORE_CASE)
+
+    /** A PS2 game's code, `SLUS-21242`, from the program its disc says to start. Null when the file is not a plain disc image with one in it. */
+    fun ps2(iso: File): String? = fileOn(iso, "SYSTEM.CNF")?.let { BOOT.find(String(it, Charsets.US_ASCII)) }?.destructured?.let { (letters, first, last) -> "${letters.uppercase()}-$first$last" }
+
+    /** The start of one file on a plain disc image, by the folders down to it. */
+    private fun fileOn(iso: File, vararg path: String): ByteArray? = runCatching {
         RandomAccessFile(iso, "r").use { disc ->
             val volume = ByteArray(SECTOR).also { disc.seek(16L * SECTOR); disc.readFully(it) }
             if (String(volume, 1, 5, Charsets.US_ASCII) != "CD001") return null
             // The root folder's own entry sits inside the volume descriptor.
             var (sector, length) = extent(volume, 156)
-            for (name in listOf("PSP_GAME", "PARAM.SFO")) {
+            for (name in path) {
                 val folder = ByteArray(length.coerceAtMost(64 * SECTOR)).also { disc.seek(sector.toLong() * SECTOR); disc.readFully(it) }
                 val found = entries(folder).firstOrNull { it.first.substringBefore(';').equals(name, ignoreCase = true) } ?: return null
                 sector = found.second; length = found.third
             }
-            val sfo = ByteArray(length.coerceAtMost(SECTOR * 8)).also { disc.seek(sector.toLong() * SECTOR); disc.readFully(it) }
-            Sfo.read(sfo)["DISC_ID"]?.takeIf { it.isNotBlank() }
+            ByteArray(length.coerceAtMost(SECTOR * 8)).also { disc.seek(sector.toLong() * SECTOR); disc.readFully(it) }
         }
     }.getOrNull()
 
@@ -493,6 +500,14 @@ object GameIds {
             }
         }
         null
+    }.getOrNull()
+
+    /** A game file's checksum, as eight characters. Of the game inside, for one that is zipped: its archive says it without unpacking. */
+    fun checksum(file: File): String? = runCatching {
+        if (file.extension.equals("zip", ignoreCase = true)) return java.util.zip.ZipFile(file).use { zip -> zip.entries().toList().filter { !it.isDirectory }.maxByOrNull { it.size }?.crc }?.let { "%08x".format(it) }
+        val sum = java.util.zip.CRC32(); val block = ByteArray(1 shl 18)
+        file.inputStream().use { stream -> while (true) { val got = stream.read(block); if (got < 0) break; sum.update(block, 0, got) } }
+        "%08x".format(sum.value)
     }.getOrNull()
 
     /** An N64 game's fingerprint, as Gopher64 names its saves by: the SHA-256 of the game in its natural byte order. */

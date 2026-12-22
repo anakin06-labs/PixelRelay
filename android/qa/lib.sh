@@ -84,6 +84,13 @@ q_press() {
     [ -n "$at" ] || { echo "not on screen: $1 (${2:-1})" >&2; return 1; }
     q_tap $at "${3:-3}"
 }
+# Presses "Keep" in the column headed "This device", on a page that asks which save to keep. It must be seen without
+# scrolling (R79). The file's own row says "This device" too, higher up: the lowest is the question's.
+q_keep_mine() {
+    local at; at=$(q_ui | awk -F' [|] ' 'tolower($1)=="this device" && $3+0>y {y=$3+0; x=$2+0} tolower($1)=="keep" {k[$2+0]=$3+0} END {best=1e9; for (b in k) {d=b-x; if (d<0) d=-d; if (d<best) {best=d; bx=b}} if (y && best<1e9) print bx, k[bx]}')
+    [ -n "$at" ] || { echo "no Keep on screen" >&2; return 1; }
+    q_tap $at "${1:-3}"
+}
 # Presses a button in the row that says something: q_press_row "16 Dec 01:53" Restore. Scrolls to it. Fails when there is none.
 q_press_row() {
     local i at; for i in 1 2 3 4 5 6 7 8; do

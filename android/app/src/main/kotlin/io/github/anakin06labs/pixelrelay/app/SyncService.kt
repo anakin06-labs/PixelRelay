@@ -64,8 +64,11 @@ class SyncService : Service() {
         }
     }
 
+    @Volatile private var atStart: Network? = null
     private val network = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = request(2_000)
+        // Android names the network that is already there as soon as it is asked: that is not one coming back, and the
+        // look at the start is enough (R103).
+        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else request(2_000) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -83,8 +86,9 @@ class SyncService : Service() {
         }
         started = true
         ProtectedAccess.tidy(this)
+        scope.launch(Dispatchers.IO) { runCatching { StayRunning.ensure(this@SyncService) }.onFailure { Diag.error("stay running", it) } }
         registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
-        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+        getSystemService(ConnectivityManager::class.java).run { atStart = activeNetwork; registerDefaultNetworkCallback(network) }
         // A look as the service starts, whatever the network: with none, Android never says one is there, and a save
         // changed away from the server would wait for the slow timer before it is even recorded (R04, R44).
         request(0)
@@ -189,7 +193,7 @@ class SyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_SYNC -> request(0)
+            ACTION_SYNC -> { engine.pressed = true; request(0) }
             ACTION_PAUSE -> { engine.store.pausedAll = true; engine.activity.add("Sync paused on this device."); request(0) }
             ACTION_RESUME -> { engine.store.pausedAll = false; engine.activity.add("Sync resumed on this device."); request(0) }
         }
@@ -301,7 +305,7 @@ class SyncService : Service() {
                 moving != null -> "Transferring games: ${library.place} of ${library.transfers.size}"
                 snapshot.awaitingFirstSync -> "First sync is ready"
                 store.pausedAll -> "Paused"
-                snapshot.running -> "Syncing…"
+                snapshot.syncing -> "Syncing…"
                 waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"
                 snapshot.problem != null -> snapshot.problem
                 // The last save that moved, by name: the proof, on a device picked up later, that its save followed.

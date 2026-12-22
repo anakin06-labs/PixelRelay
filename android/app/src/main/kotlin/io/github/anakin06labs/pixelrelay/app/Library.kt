@@ -353,6 +353,24 @@ class Library(private val context: Context, private val engine: Engine) {
         if (games.isNotEmpty()) upload(games)
     }
 
+    // ---- games picked to go up now (R96) ----
+
+    private val pickedFile get() = File(context.filesDir, "upload-picked.txt")
+
+    /** The games the user picked that are not with the server yet, by key, kept on the device across a restart. */
+    fun pickedToGo(): List<String> = runCatching { pickedFile.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+
+    private fun writePicked(keys: List<String>) { runCatching { pickedFile.writeText(keys.distinct().joinToString("\n")) } }
+
+    /** Goes on with what was picked and cut off, and is not moving now. */
+    @Synchronized fun kickPicked() {
+        val waiting = pickedToGo()
+        if (waiting.isEmpty() || state.value.active.isNotEmpty()) return
+        val games = state.value.games.filter { it.key in waiting && it.canSend }.sortedBy { it.sizeBytes }
+        if (state.value.games.isNotEmpty()) writePicked(games.map { it.key })
+        if (games.isNotEmpty()) upload(games)
+    }
+
     // ---- games picked to go up later, while the device charges on Wi-Fi (R98) ----
 
     private val laterFile get() = File(context.filesDir, "upload-later.txt")
@@ -404,7 +422,7 @@ class Library(private val context: Context, private val engine: Engine) {
     private val toJoin = java.util.concurrent.Semaphore(2)
 
     /** A game is with the server, or cannot go: it leaves the queues kept on the device. */
-    @Synchronized private fun leaveQueues(key: String) { writeQueue(queued() - key); writeLater(later() - key) }
+    @Synchronized private fun leaveQueues(key: String) { writeQueue(queued() - key); writeLater(later() - key); writePicked(pickedToGo() - key) }
 
     private fun landed(arrival: Arrival) {
         // Sent, but not done: RomM lists a new file only after it has looked at its folder again.
@@ -424,7 +442,7 @@ class Library(private val context: Context, private val engine: Engine) {
         }
         val refused = error is RommException && (error.code == 401 || error.code == 403)
         // Cut off on the way, it stays in the queue and carries on from where it was (R96); anything else leaves it.
-        if (error !is java.io.IOException) synchronized(this) { writeQueue(queued() - game.key) }
+        if (error !is java.io.IOException) synchronized(this) { writeQueue(queued() - game.key); writePicked(pickedToGo() - game.key) }
         update(game.key) { it.copy(error = if (stop) "Stopped" else if (refused) "Not allowed" else if (error is java.io.IOException) "Waiting" else "Failed", why = if (stop) null else reason(error), checking = false) }
         engine.activity.add("Could not upload ${game.title}: ${error.message ?: error.javaClass.simpleName}")
         if (refused) {
@@ -441,6 +459,8 @@ class Library(private val context: Context, private val engine: Engine) {
     fun upload(games: List<LibraryGame>) {
         val sendable = games.filter { it.canSend }
         if (sendable.isEmpty() || !queue(sendable, upload = true)) return
+        // What waits in neither of the other queues was picked by the user just now, and is gone on with if it is cut off.
+        synchronized(this) { val others = queued() + later(); writePicked(pickedToGo() + sendable.map { it.key }.filter { it !in others }) }
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
             val client = runCatching { engine.client() }.getOrNull()
@@ -662,7 +682,7 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     fun stopTransfers() {
-        stop = true
+        stop = true; synchronized(this) { writePicked(emptyList()) }
         state.update { now -> now.copy(transfers = now.transfers.map { if (!it.done && it.error == null && it.doneBytes == 0L) it.copy(error = "Stopped") else it }) }
     }
 

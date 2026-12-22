@@ -151,7 +151,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
 /**
  * Setup's games step (R106): how many games the server holds, and this device's games it lacks, by the folder each
  * goes in on the server. A server is filled from the PC, in bulk; Scan has it look again. Nothing here is required:
- * a game only on this device uploads by itself at its first save (R92).
+ * a game only on this device can be uploaded from it at any time (R92, R97).
  */
 @Composable
 private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: () -> Unit) {
@@ -211,7 +211,7 @@ private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: 
                     }, enabled = !scanning, primary = false, icon = PxIcon.Server)
                 }
                 StageRule()
-                StageRow("Or play", "Each game uploads at its first save")
+                StageRow("On this device", "Or upload them in Games, after setup")
             }
         }
     }

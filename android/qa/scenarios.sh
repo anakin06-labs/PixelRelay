@@ -60,11 +60,11 @@ s_clash() {
 }
 
 # The person keeps this device's save in a clash: it is sent, and the other device takes it.
-# Run after s_clash. The tap is where "Keep" under "This device" is on a 1280x960 screen; set QA_KEEP_MINE for another.
+# Run after s_clash.
 s_clash_keep() {
     q_begin "The person keeps this device's save"
     local mine; mine=$(a_byte)
-    q_open home 10; q_tap ${QA_PICK:-1155 452} 4; q_shot clash-pick; q_tap ${QA_KEEP_MINE:-385 595} 12
+    q_open "game|$QA_GAME" 10; q_shot clash-pick; q_keep_mine 12
     q_expect "the device's save is sent" "$(a_line)" "SENT|IN_SYNC"
     q_expect "the other device takes it" "$(b_sync)" "RECEIVED: 1"
     q_expect "both hold the save that was kept" "$(b_byte)" "^$mine$"
@@ -134,12 +134,11 @@ s_two_cores() {
 
 # Puts the test save back as it was before the checks, and settles what that raises. A save going back to
 # an earlier version is held, as it should be, so the person's answer is given: keep it.
-# The taps are where "Pick" and the right-hand "Keep" are on a 1280x960 screen.
 s_tidy() {
     q_begin "The test save is put back as it was"
     a_touch ${QA_ORIGINAL_MARK:-ffffffff} >/dev/null; q_pass
     q_expect "going back to an earlier save is held, not sent" "$(a_line)" "HELD|IN_SYNC"
-    if a_line | grep -q HELD; then q_open home 10; q_tap ${QA_PICK:-1155 452} 4; q_tap ${QA_KEEP_CHANGED:-865 588} 14; fi
+    if a_line | grep -q HELD; then q_open "game|$QA_GAME" 10; q_keep_mine 14; fi
     q_expect "kept on the person's word, and sent" "$(a_line)" "SENT|IN_SYNC"
     b_sync >/dev/null
     q_rest
@@ -171,7 +170,7 @@ s_release() {
     QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
     s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
     local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
-    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_tidy
+    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_states_held; s_closed; s_tidy
     q_say ""; q_say "Failures: $QA_FAILS"
 }
 
@@ -372,6 +371,42 @@ s_states_azahar() {
     q_expect "and the device holds the state it had" "$(q_md5 "$path")" "^$mine$"
     rm -f "$tmp" "$tmp.2"
     q_done
+}
+
+# Every state the app calls synced is on the server as it is here (R61), whichever emulators the device has. Nothing is
+# changed. All states of the other emulators are compared, and five of RetroArch's.
+s_states_held() {
+    q_begin "A state called synced is the same on the device and the server"
+    local rom source path here none=1
+    while IFS='|' read -r rom source path <&7; do
+        [ -n "$rom" ] || continue; none=0
+        here=$(q_sh "find /storage/emulated/0 /storage/????-???? -type f -path '*/${path//\'/?}' -exec md5sum {} + 2>/dev/null" | cut -c1-32)
+        q_expect "$source: ${path##*/}" "$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" held "$rom" | tr -d '\r' | grep -cxF "${here:-missing}")" "^[1-9]"
+    done 7<<< "$(q_own "cat files/states-last.json" | python -I -X utf8 -c "
+import sys,json
+held=[s for s in json.load(sys.stdin) if s['outcome'] in ('IN_SYNC','SENT','RECEIVED') and s.get('path')]
+for s in [s for s in held if s.get('source')]+[s for s in held if not s.get('source')][:5]: print(s['romId'],s.get('source') or 'retroarch',s['path'],sep='|')" | tr -d '\r')"
+    [ $none = 0 ] || q_say "  no synced state on this device"
+    q_expect "no crash" "$(q_crashes)" "^0$"
+    q_done
+}
+
+# Taken off the recent apps screen, the app goes on (R09): the same process, still looking after saves. The card is
+# swiped away as a person does it. Force-stopped by the launcher, there would be no process, or another one.
+s_closed() {
+    q_begin "Closed from the recent apps, the app goes on"
+    local before w h t
+    q_front 6; before=$(q_sh "pidof $QA_PKG" | tr -d '\r')
+    read -r w h <<< "$(q_sh "wm size" | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')"
+    [ "$w" -lt "$h" ] && { t=$w; w=$h; h=$t; }
+    q_sh "input keyevent KEYCODE_APP_SWITCH"; sleep 3; q_shot closed-recents
+    # Again when the first one came too soon: the app's own card is the one in the middle for as long as it is there.
+    for t in 1 2 3; do q_sh "input swipe $((w/2)) $((h/2)) $((w/2)) 10 200"; sleep 4; q_sh "dumpsys activity recents" | grep -q "Recent #0.*$QA_PKG" || break; done
+    q_expect "its card is gone" "$(q_sh "dumpsys activity recents" | grep -c "Recent #.*$QA_PKG")" "^0$"
+    q_expect "it was running" "${before:-none}" "^[0-9]+$"
+    q_expect "the same process goes on" "$(q_sh "pidof $QA_PKG" | tr -d '\r')" "^${before:-none}$"
+    q_expect "its service goes on" "$(q_sh "dumpsys activity services $QA_PKG" | grep -c 'isForeground=true')" "^[1-9]"
+    q_rest; q_done
 }
 
 # Not part of the release run: run by hand (s_walk) when wanted. What it reports is for a person to weigh, not a verdict.

@@ -102,7 +102,7 @@ class AppRulesTest {
     @Test
     fun `every mark is the same cloud, with its own shape in it`() {
         val cloud = body("Frame.kt", "enum class Cloud(")
-        wrong(listOf("ARROW(", "CHECK(", "NEEDS(").filter { it !in cloud }, "the cloud lacks")
+        wrong(listOf("ARROW(", "CHECK(", "NEEDS(", "OFF(").filter { it !in cloud }, "the cloud lacks")
         val badge = body("LibraryScreens.kt", "fun MarkBadge(")
         assertTrue("CloudMark(" in badge && "CircleShape" !in badge && "rotate(" !in badge, "a mark is not the cloud")
         assertTrue("MarkBadge(" in body("Frame.kt", "fun ArtCard("), "a card does not carry the cloud")
@@ -217,6 +217,14 @@ class AppRulesTest {
         wrong(packages.filter { !it.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){1,9}")) }, "app names the app would refuse")
         wrong(ids.groupingBy { it }.eachCount().filter { it.value > 1 }.keys.toList(), "emulators listed twice")
         wrong(packages.groupingBy { it }.eachCount().filter { it.value > 1 }.keys.toList(), "apps listed under two emulators")
+    }
+
+    @Test
+    fun `a decision stands directly under the game, above everything else on its page`() {
+        val page = app.first { it.name == "Games.kt" }.readText().substringAfter("fun GameScreen(")
+        val parts = listOf("AttentionCard(engine", "Heading(\"States\"", "Earlier saves").map { page.indexOf(it) }
+        assertTrue(parts.all { it >= 0 }, "a part of the page is gone: $parts")
+        assertTrue(parts == parts.sorted(), "the decision, the save states and the earlier saves are not in that order: $parts")
     }
 
     @Test

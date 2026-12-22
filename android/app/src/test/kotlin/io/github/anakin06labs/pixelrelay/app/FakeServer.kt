@@ -52,8 +52,8 @@ class FakeServer : HttpTransport {
     /** Save states by game and file name, as the server lists them. */
     val states = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val stateData = java.util.concurrent.ConcurrentHashMap<Long, ByteArray>()
-    fun holdState(romId: Long, name: String, data: ByteArray): String =
-        "{\"id\":${nextId.also { stateData[it] = data; nextId++ }},\"rom_id\":$romId,\"file_name\":${quoted(name)},\"content_hash\":\"${RommClient.md5(data)}\",\"updated_at\":\"${stamp(clock++)}\",\"file_size_bytes\":${data.size},\"core\":\"mGBA\"}".also { states["$romId/$name"] = it }
+    fun holdState(romId: Long, name: String, data: ByteArray, emulator: String = "retroarch", core: String? = null): String =
+        "{\"id\":${nextId.also { stateData[it] = data; nextId++ }},\"rom_id\":$romId,\"file_name\":${quoted(name)},\"content_hash\":\"${RommClient.md5(data)}\",\"updated_at\":\"${stamp(clock++)}\",\"file_size_bytes\":${data.size},\"core\":${core?.let(::quoted) ?: "null"},\"emulator\":${quoted(emulator)}}".also { states["$romId/$name"] = it }
 
     override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
         val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }
@@ -124,7 +124,7 @@ class FakeServer : HttpTransport {
             method == "POST" && plain == "/api/states" -> {
                 val text = String(body ?: ByteArray(0), Charsets.ISO_8859_1)
                 val data = text.substring(text.indexOf("\r\n\r\n") + 4, text.lastIndexOf("\r\n--")).toByteArray(Charsets.ISO_8859_1)
-                HttpResponse(201, holdState(query.getValue("rom_id").toLong(), Regex("filename=\"([^\"]*)\"").find(text)!!.groupValues[1], data).toByteArray())
+                HttpResponse(201, holdState(query.getValue("rom_id").toLong(), Regex("filename=\"([^\"]*)\"").find(text)!!.groupValues[1], data, query["emulator"].orEmpty(), query["core"]).toByteArray())
             }
             method == "GET" && Regex("/api/states/\\d+/content").matches(plain) ->
                 stateData[plain.split('/')[3].toLong()]?.let { HttpResponse(200, it) } ?: HttpResponse(404, ByteArray(0))

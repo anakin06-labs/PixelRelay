@@ -353,12 +353,6 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                     engine.flagHours = if (up) steps.first { it > hours } else steps.last { it < hours }; hours = engine.flagHours
                 }
                 AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
-                // Games with a save go up by themselves (R92). On a test device this can be held, so nothing is sent unasked.
-                var held by remember { mutableStateOf(store.flag("autoSendOff")) }
-                AboutLine(PxIcon.Upload, "Automatic game upload", if (held) "Paused on this device" else "Wi-Fi only", if (held) "Off" else "On") {
-                    held = !held; store.setFlag("autoSendOff", held)
-                    engine.activity.add(if (held) "Automatic game upload turned off for this device." else "Automatic game upload turned on for this device.")
-                }
                 AboutLine(PxIcon.Left, "Setup", "Nothing is erased", "Open") { store.setupDone = false; runSetup() }
                 var sure by remember { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }

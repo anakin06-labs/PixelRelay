@@ -106,6 +106,19 @@ Decided: 2026-12-20 (as agreed that night: look first, and let the first save co
 - app: a game is called synced only once its emulator's folder is trusted
 - app: an emulator is seen to save by a save that appears or changes after it was first looked at
 
+### R09 Closing the app does not stop it
+Taking PixelRelay off the recent apps screen clears its card and nothing else:
+saves go on syncing and Disko goes on answering. Some makers' launchers
+force-stop an app that is closed there, and Android then lets nothing of it run
+until it is opened by hand. Such a launcher keeps the maker's own list of apps
+it leaves alone, and an unlocked device has PixelRelay put on it. Whatever else
+is on that list stays. Giving up the unlock takes PixelRelay off it again.
+"Force stop" in Android's own settings is the user's word and is obeyed.
+Decided: 2026-12-22
+- app: put on the launcher's list, everything already on it stays, and it is put there once
+- app: only a launcher that can force-stop an app is dealt with
+- device: s_closed
+
 ### R10 An emulator is added by finding its saves
 An installed emulator the app can look after is added by itself as soon as its
 saves are found (R19). There is nothing to tick and no folder to pick. Until
@@ -596,10 +609,13 @@ Decided: 2026-12-14
 ## 7. Save states
 
 ### R60 Newest wins, nothing is asked
-Save states are RetroArch's only. The newest one wins on every device. A
+The newest save state of a slot wins on every device. A
 state travels as fast as a save does (R43): it goes when the emulator is
-left, other devices are told, and one that was not told notices.
-Decided: 2026-12-13, added to 2026-12-16
+left, other devices are told, and one that was not told notices. Only the core
+that made a state can open it, so another core's is never put over it.
+Decided: 2026-12-13, added to 2026-12-16 and 2026-12-22 (another core's state; two files for one slot)
+- pc: another core's state is never put over this one's
+- pc: a state is not replaced when the copy of it could not be kept
 - app: a state goes as soon as the emulator is left, and one sent by another device is noticed
 - pc: a state made on one device arrives on another, slot by slot
 - pc: a state is left alone while it is being written or the emulator is open, and one deleted here stays deleted
@@ -607,20 +623,30 @@ Decided: 2026-12-13, added to 2026-12-16
 - pc: what the last look at the states found is the same when read back
 
 ### R61 Save states of other emulators
-An emulator that makes save states has a second folder row, for its states.
-It is optional. Left out, the emulator's saves sync as before; added later,
-changed or taken away again, nothing else is disturbed. Its states follow R60.
-A state is tied to its game by the same code that emulator's saves go by, and
-is put on another device under the name the emulator there reads. An
-emulator's states are synced only after a real state of its own has been
-through (R13): today Azahar (`.cst`). PPSSPP's (`.ppst`) and melonDS's
-(`.ml0` to `.ml9`) are read and checked, and wait for that.
-Decided: 2026-12-19
+The states of every emulator the app looks after are synced, as its saves are.
+Its states folder is not asked for: an emulator keeps it beside its saves
+folder, so the one says where the other is. The second folder row on its page
+shows it, and there it can be changed or taken away; nothing else is disturbed.
+Its states follow R60. A state is tied to its game by the code in its name, and
+is put on another device under the name the emulator there reads. Two emulators
+that name their states alike keep them apart on the server, because neither
+opens the other's. The copies an emulator keeps for its own use (a backup, an
+undo) are not states and stay where they are. A game with states only does not
+upload by itself (R92): it is said to be not on the server.
+What has been through a real device, and what has not, is said in the README.
+Decided: 2026-12-19, changed 2026-12-22 (before: only after a real state of its own had been through, and in a folder the user added)
+- pc: two emulators that name their states alike keep them apart on the server
+- pc: a state whose fingerprint on the server is not the file's own is still in step, and moves only when it changes
+- app: every emulator's states are found from where its saves are, and sync without being asked about
+- app: a state in a folder of its own for each game goes back to that folder
+- app: states of two emulators for one game are told apart on its page
+- app: PS2 states go by the disc's code, and those of a game the server lacks are said to be not on the server
 - pc: each emulator's state names give the game and the slot
 - pc: a state of another emulator goes to a second device under the name the emulator there reads
-- app: an emulator's states sync once its states folder is given, and its saves never wait for it
+- app: a states folder given by the user is the one used, and saves never wait for it
 - app: a states folder taken away again leaves the states on both sides as they are
 - device: s_states_azahar
+- device: s_states_held
 
 ## 8. Screens
 
@@ -631,22 +657,33 @@ Decided: 2026-12-14
 - pc: every button is one word
 - pc: every button in the app is one word
 
-### R71 One cloud, three marks
+### R71 One cloud, four marks
 An emulator, a game and the top bar carry the same small cloud, which changes
 where it is: an arrow in it for what is on its way to the server, a check in
-it for all synced, and an exclamation for something that needs the user. The
-three differ by shape, so that colour is never needed. A card carries the
+it for all synced, an exclamation for something that needs the user, and
+struck through for a game that is not on the server and will not go there by
+itself. Only the exclamation is coloured as a warning, and it is kept for a
+decision or a failure: what the user has to do nothing about is never raised
+as if they had to. The four differ by shape, so that colour is never needed. A card carries the
 worst of its games, and the bar the worst of all cards: a game, its emulator
 and the bar are judged by one test and never disagree. The cloud carries no number; the words on the card say
 how many. An emulator waiting for its first save, paused or off carries none
 and is dimmed.
-Decided: 2026-12-14, changed 2026-12-16, 2026-12-20 and 2026-12-21 (one cloud, also on what is synced)
+Decided: 2026-12-14, changed 2026-12-16, 2026-12-20, 2026-12-21 (one cloud, also on what is synced) and 2026-12-22 (a mark of its own for not on the server, which was an exclamation)
 - app: an emulator's mark is the worst of its games
 - app: a game's card and its emulator's card never disagree on what needs the user
 - app: the marks as the app opens are those it closed with, until it has looked again
 - pc: every mark is the same cloud, with its own shape in it
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
+
+### R103 Syncing is said while a save moves
+A look that finds nothing to do is not a sync and is not shown: no words, no
+arrow, no working Disko. They appear from the moment a save or a save state
+goes up or comes down, until that look ends, and when the user has pressed Sync.
+The start of the app is one look, not two.
+Decided: 2026-12-22
+- app: a look that moves nothing never says syncing, one that moves a save does, and so does one that was asked for
 
 ### R72 Every screen says the same thing
 What the status page says, what an emulator's page says, and what a card behind a button
@@ -735,9 +772,12 @@ is in them. A part with nothing in it says so and stays where it is. A game's
 page is always its picture, its file here and on the server, its saves with
 the emulator named on each, its save states, and its earlier saves. The app
 ties a file to the server's game itself (R90): it does not say how sure it
-is, and it does not ask which game a file is.
-Decided: 2026-12-18
+is, and it does not ask which game a file is. The one part that comes and goes
+is a decision the user has to make: it stands directly under the game, above
+the save states, so it is seen without scrolling.
+Decided: 2026-12-18, added to 2026-12-22 (where a decision stands)
 - pc: a game's page has the same parts for every game
+- pc: a decision stands directly under the game, above everything else on its page
 - person: walk
 
 ### R108 An inner page is the home page's frame
@@ -820,24 +860,31 @@ Decided: before 2026-12-12
 - device: s_games
 
 ### R92 A game goes to the server when it has a save
-A save cannot sync until its game is on the server. So a game on this device
-that has a save and is not on the server is uploaded by itself, its save after
-it. This is the safety net, not the way a server is filled (R106). It is not a
-part of any page: the save carries the mark of something on its way, and its
+A save cannot sync until its game is on the server. A game is large, and which
+of them go to the server is the user's to say: nothing is uploaded unasked.
+Settings has Automatic game upload, which is off until it is turned on. On, a
+game on this device that has a save and is not on the server is uploaded by
+itself, its save after it. This is a convenience, not the way a server is
+filled (R106). It is not a part of any page: the save carries the mark of something on its way, and its
 emulator's card says "Uploading" and how many games, or "Waiting for Wi-Fi".
 It goes only over Wi-Fi, never over mobile data. When it cannot go by itself
 (automatic upload is off, or the server takes no games from this device), the
-save will not travel, so it needs the user (R46), who uploads it from the
-game's page. Any other game moves only when the user picks it in Games (R97).
+save stays on this device. That is a fact and not a warning: the game and its
+emulator carry the struck-through cloud (R71) and the words "Not on server",
+nothing is raised, and Disko does not speak of it. The emulator's page has one
+Upload for all of them, which shows how much they are before anything goes.
+Any other game moves only when the user picks it in Games (R97).
 No game is downloaded by itself.
-Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself), 2026-12-21 (no part of its own; a game that cannot go by itself needs the user)
+Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself), 2026-12-21 (no part of its own), 2026-12-22 (a game that cannot go by itself no longer asks for the user; automatic upload is off until it is turned on, where it was on)
+- app: nothing is uploaded unasked on a new device, and Settings turns it on
+- app: a save whose game cannot go up by itself is said to be not on the server, and never asks
+- app: Upload on an emulator's page has the games its cards say are not on the server
 - pc: a game is sent in exact pieces and then completed
 - pc: a game is fetched into a stream
 - pc: a refused piece cancels the upload
 - app: a game with a save that is not on the server is sent by itself, and its save after it
 - app: no game is sent by itself over mobile data
 - app: a game without a save, or one already on the server, does not move by itself
-- app: a save whose game cannot go up by itself needs the user
 - app: a game on its way up is said as an upload, never as a sync
 - device: s_games
 
@@ -848,11 +895,13 @@ side. The server then needs a while to put a large game together and list
 it; the next game is sent meanwhile, and each game is done as soon as the
 server lists it, never held back by the rest. A game cut off on its way, by the connection,
 sleep or a restart, carries on from the last piece the server took while the
-server still holds them (a day), and starts again after that.
+server still holds them (a day), and starts again after that. That holds for a game the
+user picked whatever Automatic game upload is set to. Stop ends it for good.
 Decided: 2026-12-20, changed 2026-12-21 (before: each game waited for the one before it to be listed)
 - pc: an upload cut off carries on from the last piece the server took
 - pc: an upload the server no longer holds starts again from the first piece
 - app: the queue is kept across a restart, and goes smallest first
+- app: a picked game that was cut off goes on by itself, with automatic upload off
 - pc: pieces go side by side, and each is sent once and whole
 - app: the next game is sent while the server puts the last one together
 - app: a game is done when the server lists it, not when the whole batch is
@@ -922,8 +971,8 @@ not stand in for it, and does not show the server's own pages inside the app:
 Settings has Server page, which opens them in the device's browser.
 Setup has a step for it: how many games the server holds, and this device's
 games it lacks, by the folder each goes in. Scan asks the server to look again.
-A game only on this device needs nothing: it uploads by itself at its first
-save (R92). A game copied to the server from a different file than the one on
+A game only on this device can be uploaded from it, in Games or on its
+emulator's page (R92, R97). A game copied to the server from a different file than the one on
 a device is a different game, and their saves do not meet; the README says so.
 Two devices need no first sync between them: each settles its own saves, and a
 save that differs from the server's is asked about on its own (R34).

@@ -236,6 +236,7 @@ fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 28.dp) {
             Engine.Mark.SYNCED -> CloudMark(Cloud.CHECK, size * 0.7f, Color(0xFFF2EBE4), ink)
             Engine.Mark.NEEDS -> CloudMark(Cloud.NEEDS, size * 0.7f, Px.NeedFill, ink)
             Engine.Mark.GOING -> CloudMark(Cloud.ARROW, size * 0.7f, Px.Accent, ink)
+            Engine.Mark.OFF -> CloudMark(Cloud.OFF, size * 0.7f, Color(0xFFA89C90), ink)
         }
     }
 }
@@ -243,13 +244,14 @@ fun MarkBadge(mark: Engine.Mark, size: androidx.compose.ui.unit.Dp = 28.dp) {
 /** A game's mark (R71): the worst of its saves, by the same test that marks its emulator. None for a game never played. */
 internal fun Engine.markOf(game: Game): Engine.Mark? {
     val marks = game.saves.mapNotNull { (entry, _) -> entry.status?.let { markOf(it, if (entry.game?.canSend == true) setOf(it.key) else emptySet()) } }
-    return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.SYNCED).firstOrNull { it in marks }
+    if (marks.isEmpty() && game.standing == Standing.LOCAL) return Engine.Mark.OFF
+    return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.OFF, Engine.Mark.SYNCED).firstOrNull { it in marks }
 }
 
 /** The few words on an emulator's card: none when all is well, the fewest that say what is not. */
 private fun cardWords(tile: Engine.Tile): String = when {
     tile.mark == Engine.Mark.SYNCED -> ""
-    tile.mark == Engine.Mark.NEEDS -> tile.words.replace(Regex(" games?"), "")
+    tile.mark == Engine.Mark.NEEDS || tile.mark == Engine.Mark.OFF -> tile.words.replace(Regex(" games?"), "")
     tile.mark == Engine.Mark.GOING -> tile.words
     tile.words == "Save once to start" || tile.words == "Save once to confirm" -> "Save once"
     else -> tile.words
@@ -327,8 +329,8 @@ class Game(
     val orphan: Boolean get() = rom == null
     val at: Long = maxOf(saves.maxOfOrNull { it.second } ?: 0, stateAt)
     val keys: List<String> = saves.mapNotNull { it.first.status?.key }
-    /** How the game's progress stands, over all of its saves. Null for a game with no save: there is nothing to stand. */
-    val standing: Standing? = if (saves.isEmpty()) null else run {
+    /** How the game's progress stands, over all of its saves; for one with save states only, whether they can go anywhere. Null for a game never played. */
+    val standing: Standing? = if (saves.isEmpty()) Standing.LOCAL.takeIf { stateCount > 0 && rom != null && rom.here && !rom.onServer } else run {
         val states = saves.mapNotNull { it.first.status?.state }
         when {
             saves.any { it.first.status?.needsUser == true } -> Standing.NEEDS
@@ -351,7 +353,10 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
     fun saved(entry: Entry) = entry.status != null && entry.status.state != GameState.EMPTY
     // A game played only on save states has been played all the same: its states count, by the game they belong to.
     val statesOf = states.value.filter { it.romId != null && it.path != null }.groupBy { it.romId!! }
-    fun stated(entry: Entry) = entry.game?.rom?.id in statesOf
+    // One whose game is not on the server goes by the game's name, as the look that found it gave it.
+    val loose = states.value.filter { it.romId == null && it.path != null }.groupBy { it.title.lowercase() }
+    fun looseOf(entry: Entry) = entry.game?.takeIf { it.here && !it.onServer }?.let { game -> loose[game.title.lowercase()]?.filter { it.platform == null || it.platform == game.system } }.orEmpty()
+    fun stated(entry: Entry) = entry.game?.rom?.id in statesOf || looseOf(entry).isNotEmpty()
     return entries.filter { saved(it) || stated(it) || (!playedOnly && it.game?.here == true) }
         // The discs one playlist names are one game: they are gathered under the playlist's name.
         .groupBy { it.system + "/" + relaxed(it.gameName) }
@@ -360,7 +365,7 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
             val saves = list.filter(::saved).filter { owner == null || library.saveOwner(it) == owner }.map { it to savedAt(it) }.sortedByDescending { it.second }
             val several = list.mapNotNull { it.game?.key }.distinct().size > 1
             // A state is the emulator's that made it: known from where it was found, like a save.
-            val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }.filter { owner == null || stateOwner(it) == owner }
+            val theirStates = list.mapNotNull { it.game?.rom?.id }.distinct().flatMap { statesOf[it].orEmpty() }.plus(list.flatMap(::looseOf).distinct()).filter { owner == null || stateOwner(it) == owner }
             Game(
                 list.first().system, if (several) list.first().gameName else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
                 stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size, stateOwners = theirStates.map(::stateOwner).toSet(),
@@ -446,9 +451,9 @@ private fun GameArt(engine: Engine, game: Game) {
 
 /** How a game stands, in the fewest words, and their colour: when it was last played if all is well. */
 @Composable
-private fun wordOf(game: Game, mark: Engine.Mark?): Pair<String, Color> = when (game.standing) {
+private fun wordOf(game: Game): Pair<String, Color> = when (game.standing) {
     Standing.NEEDS -> "Decision needed" to Px.Need
-    Standing.LOCAL -> "Not on server" to (if (mark == Engine.Mark.NEEDS) Px.Need else Px.Dim)
+    Standing.LOCAL -> "Not on server" to Px.Dim
     Standing.WAITING -> "Waiting" to Px.Dim
     Standing.SYNCED -> short(game.at) to Px.Dim
     null -> "" to Px.Dim
@@ -458,7 +463,7 @@ private fun wordOf(game: Game, mark: Engine.Mark?): Pair<String, Color> = when (
 @Composable
 private fun GameTile(engine: Engine, game: Game, modifier: Modifier = Modifier, ticked: Boolean? = null, onTick: () -> Unit = {}, onClick: () -> Unit) {
     val mark = remember(game) { engine.markOf(game) }
-    val (word, colour) = wordOf(game, mark)
+    val (word, colour) = wordOf(game)
     ArtCard(
         shortTitle(game.title), word, if (ticked == null) mark else null, modifier.place("game:" + game.key), lineColour = colour, onClick = onClick,
         corners = {
@@ -525,7 +530,7 @@ fun TransferCard(engine: Engine, library: LibraryState, mascot: Boolean = true) 
 private fun RecentCover(engine: Engine, game: Game, onClick: () -> Unit) {
     val system = Systems.of(game.system)?.name ?: game.system.uppercase()
     val mark = remember(game) { engine.markOf(game) }
-    val (word, colour) = wordOf(game, mark)
+    val (word, colour) = wordOf(game)
     val well = game.standing == Standing.SYNCED || game.standing == null
     ArtCard(shortTitle(game.title), if (well) "$system · ${short(game.at)}" else word, mark, Modifier.place("game:" + game.key), lineColour = colour, onClick = onClick) { GameArt(engine, game) }
 }
@@ -726,11 +731,11 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
         if (wasRunning && !snapshot.running && moved && waiting == 0) { cheer = true; delay(2_600); cheer = false }
         wasRunning = snapshot.running
     }
-    // An emulator with games that will not travel by themselves (R46) wants the user as much as a decision does.
+    // An emulator with a decision or a failure wants the user. A game that is only not on the server does not (R92).
     val stuck = tiles.firstOrNull { it.mark == Engine.Mark.NEEDS }
     val mood = when {
         moving != null -> Mood.CARRY
-        snapshot.running -> Mood.WORKING
+        snapshot.syncing -> Mood.WORKING
         cheer -> Mood.DONE
         (required > 0 || stuck != null) && !pausedAll -> Mood.ALERT
         pausedAll || snapshot.problem != null -> Mood.ASLEEP
@@ -746,7 +751,7 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
     val localOnly = localOnly(games).size
     val busy = when {
         moving != null -> "Transferring games: ${library.place} of ${library.transfers.size}."
-        snapshot.running -> "Syncing your saves."
+        snapshot.syncing -> "Syncing your saves."
         comparing -> "Comparing with your server."
         cheer -> cheerSay
         else -> null
@@ -769,7 +774,8 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
         tiles.none { it.mark == Engine.Mark.SYNCED } && tiles.any { it.words == "Save once to start" } -> "Play and save once. I'll pick it up."
         loading -> null
         played == 0 -> "Play something. I'll look after the save."
-        safe < played -> "$safe of $played games are synced. The rest are waiting."
+        // Not on the server is said on the cards, and is no news for him (R92).
+        safe + localOnly < played -> "$safe of $played games are synced. The rest are waiting."
         else -> null
     }
     // Pressing him or his words: what is moving while games move, the page of something that is only worth a look, else his tray.
@@ -792,13 +798,15 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
                 // The cloud (R71): how everything stands, and pressed, a look at once. Paused, pressing it resumes.
                 Chip(if (pausedAll) "Resume" else "Sync", {
                     if (pausedAll) { pausedAll = false; store.pausedAll = false; engine.activity.add("Sync resumed on this device.") }
+                    engine.pressed = true
                     scope.background { engine.sync() }
                 }) {
-                    val working = moving != null || snapshot.running
+                    val working = moving != null || snapshot.syncing
                     when {
                         working -> CloudMark(Cloud.ARROW, 26.dp, Px.Accent, Px.OnAccent, moving = true)
                         pausedAll || snapshot.problem != null -> CloudMark(Cloud.AWAY, 26.dp, Px.Dim, Px.Edge)
                         required > 0 || stuck != null -> CloudMark(Cloud.NEEDS, 26.dp, Px.NeedFill, Color.Black)
+                        tiles.none { it.mark == Engine.Mark.GOING } && tiles.any { it.mark == Engine.Mark.OFF } -> CloudMark(Cloud.OFF, 26.dp, Px.Dim, Px.Edge)
                         else -> CloudMark(Cloud.CHECK, 26.dp, Px.Ink, Px.Edge)
                     }
                 }
@@ -876,6 +884,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val fixable = remember(local) { uploadable(local.flatMap { it.entries }).distinctBy { it.key } }
     val canFix = remember(fixable) { fixable.map { it.key }.toSet() }
     val chosenGames = fixable.filter { it.key in picked }
+    // Any of its games not on the server, and not going there by itself (R92).
+    val off = remember(played) { played.any { engine.markOf(it) == Engine.Mark.OFF } }
     // The system being looked at among all games, where the emulator has more than one (R101).
     var system by rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -904,6 +914,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                         PixelButton("Upload", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
                     }
                 } else {
+                    // Its games that are not on the server, all at once: a page with their size, where they are uploaded (R92).
+                    if (ready && !searchOpen && off) Chip("Upload", { open("romm|needed|$id") }) { PixelIcon(PxIcon.Upload, 20.dp, Px.Ink) }
                     if (ready) Chip("Search", { searchOpen = !searchOpen; query = "" }, on = searchOpen) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.Edge else Px.Ink) }
                     if (link == Link.READY) Chip(if (paused) "Resume" else "Pause", {
                         paused = !paused
@@ -947,6 +959,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         val matches = remember(words, all) { if (words.length < 2) emptyList() else all.filter { words in it.title.lowercase() }.sortedBy { !it.played }.take(300) }
         // What needs the user comes first, told by its mark; then the saves, the last played first.
         val saves = remember(played) { played.sortedBy { engine.markOf(it) != Engine.Mark.NEEDS } }
+
         val choosing = place == "all" && !searching && systems.isNotEmpty() && within == null
         val shown = when {
             searching -> matches
@@ -1008,13 +1021,15 @@ fun EmulatorsScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
  * system's games to tick.
  */
 @Composable
-fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: () -> Unit) {
+fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, of: String? = null, back: () -> Unit) {
     val library by engine.library.flow.collectAsState()
     val entries = rememberEntries(engine)
     val picked by engine.library.picked.collectAsState()
     LaunchedEffect(Unit) { engine.library.refreshSoon() }
     // Reached from "unsent" on the home screen, the list is only the games that saves are waiting on.
-    val toSend = remember(entries, needed) { entries.filter { it.onlyHere && (!needed || it.status?.state == GameState.NO_GAME) } }
+    // From an emulator's page, they are that emulator's: the same games its cards say are not on the server.
+    val theirs by produceState<Set<String>?>(null, entries, of) { value = of?.let { id -> withContext(Dispatchers.IO) { engine.pageGames(entries, id).filter { engine.markOf(it) == Engine.Mark.OFF }.flatMap { it.entries }.mapNotNull { it.game?.key }.toSet() } } }
+    val toSend = remember(entries, needed, theirs) { entries.filter { it.onlyHere && if (of != null && needed) it.game?.key in theirs.orEmpty() else !needed || it.status?.state == GameState.NO_GAME }.distinctBy { if (needed) it.game?.key else it } }
     val toGet = remember(entries) { entries.filter { it.onlyServer } }
     val sendingKept = remember { sticky("romm:tab", "send") }
     var sending by remember { mutableStateOf(sendingKept.value == "send") }
@@ -1054,7 +1069,7 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
                     }
                 }
             } else PageBar(
-                if (needed) "Upload games" else Systems.name(system!!), { if (system != null) chosen = null else back() }, note = list.size.toString(), below = true,
+                if (needed) "Not on server" else Systems.name(system!!), { if (system != null) chosen = null else back() }, note = list.size.toString(), below = true,
                 right = {
                     val all = movable.isNotEmpty() && movable.all { it.key in picked }
                     PixelButton(if (all) "None" else "All", { engine.library.toggle(movable.map { it.key }, !all) }, primary = false, enabled = idle && movable.isNotEmpty())

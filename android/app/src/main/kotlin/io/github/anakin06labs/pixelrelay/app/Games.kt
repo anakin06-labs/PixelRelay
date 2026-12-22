@@ -126,7 +126,8 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     val allStates by engine.states.collectAsState()
     val gameStates = remember(allStates, discs) {
         val ids = discs.mapNotNull { it.rom?.id }.toSet()
-        allStates.filter { it.romId != null && it.romId in ids }.sortedByDescending { it.atMillis }
+        val names = discs.filter { it.here && !it.onServer }.map { it.title.lowercase() }.toSet()
+        allStates.filter { if (it.romId != null) it.romId in ids else it.title.lowercase() in names }.sortedByDescending { it.atMillis }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageBar(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()), back)
@@ -242,11 +243,13 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                             }
                         }
                     }
+                    // A save that wants a decision gets its choices directly under the game (R79).
+                    if (status != null && status.needsUser) item { AttentionCard(engine, status, busy = false) }
                     // Always there, in the same place, with or without any (R79).
                     run {
                         item { Heading("States", gameStates.size.toString()) }
                         if (gameStates.isEmpty()) item { Text("None", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
-                        items(gameStates, key = { "state:" + it.romId + ":" + it.slot }) { state ->
+                        items(gameStates, key = { "state:" + it.source + ":" + it.romId + ":" + it.slot + ":" + it.path }) { state ->
                             Row(
                                 Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 2.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -254,16 +257,15 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 Badge(if (state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING) PxIcon.Clock else PxIcon.Save, Tone.QUIET, 26.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(if (state.slot == "auto") "AUTO" else "SLOT ${state.slot}", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-                                    Text(short(state.atMillis) + " · " + size(state.sizeBytes), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                                    // A state opens only in the emulator that made it, so that is part of what it is.
+                                    Text(listOf(short(state.atMillis), size(state.sizeBytes), Emulators.nameOf(stateOwner(state))).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                                 }
                                 KeptTag("Local", state.path != null, tick = true)
-                                KeptTag("Server", state.onServer || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.IN_SYNC || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED, tick = true)
+                                KeptTag("Server", state.onServer || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT || state.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED, tick = true)
                             }
                         }
                     }
                     if (status != null) {
-                        // A save that wants a decision gets its choices directly under the game.
-                        if (status.needsUser) item { AttentionCard(engine, status, busy = false) }
                         // A second save file for a game that already has one synced: said plainly, since it is not backed up.
                         if (status.state == GameState.OTHER_COPY) item { Text("A second copy of this save", style = MaterialTheme.typography.bodyMedium, color = Px.Dim) }
                         // (the game's save states are listed after its versions, below)
@@ -291,7 +293,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 // Whether it is the save in use, and the one exception worth marking: it was made on another device.
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (row.current) Text(if (fresh) "RESTORED" else "CURRENT", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-                                    if (!row.own) Text("OTHER DEVICE", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+                                    if (!row.own) Text(row.device, color = Px.Dim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 // Where it is kept.
                                 if (!onCard) {

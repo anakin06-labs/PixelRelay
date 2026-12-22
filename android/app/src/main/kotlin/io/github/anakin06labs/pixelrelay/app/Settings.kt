@@ -137,13 +137,19 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         SettingGroup("Emulators and games") {
         SettingLine(PxIcon.Pad, "Saves", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.label }, null, "Change") { open("emulators") }
         SettingLine(PxIcon.Folder, "Games", engine.library.romsRoots.joinToString("\n") { it.path }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
+        // Off until it is turned on here: a game is large, and which ones go to the server is the user's to say (R92).
+        var autoUpload by remember { mutableStateOf(engine.autoUpload) }
+        SettingLine(PxIcon.Upload, "Automatic game upload", "Games with a save, over Wi-Fi", null, if (autoUpload) "On" else "Off") {
+            autoUpload = !autoUpload; engine.autoUpload = autoUpload
+            if (autoUpload) kotlin.concurrent.thread { engine.sync() }
+        }
         if (hasCardEmulator) {
             if (paired) SettingLine(PxIcon.Key, "App storage", "Unlocked", null, "Manage") { open("pairing") }
             else SettingLine(PxIcon.Key, "App storage", "Locked by Android", false, "Unlock") { open("pairing") }
         }
 
         var statesOn by remember { mutableStateOf(engine.statesOn) }
-        SettingLine(PxIcon.Save, "Save states", "RetroArch", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
+        SettingLine(PxIcon.Save, "Save states", "Every emulator", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
         // Disko's answer when an emulator opens (R45): on unless switched off.
         var atOpen by remember { mutableStateOf(!engine.store.flag("openOff")) }
         SettingLine(PxIcon.Pad, "When an emulator opens", "Says whether your saves are up to date", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }

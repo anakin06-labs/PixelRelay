@@ -193,7 +193,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "browse" -> BrowsePage(engine, parts[1]) { up() }
                     "game" -> GameScreen(engine, shown.substringAfter('|'), { go(it) }) { up() }
-                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
+                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }, parts.getOrNull(2)) { up() }
                     "folders" -> FoldersScreen(engine, { up() })
                     "emulators" -> EmulatorsScreen(engine, { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }

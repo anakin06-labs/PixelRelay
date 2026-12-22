@@ -167,14 +167,14 @@ accent colour is yours to pick.
 | RetroArch | Many | Saves and save states, however RetroArch sorts them into folders | Any |
 | RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder | .iso |
 | RetroArch, GameCube games | GameCube | The folders GameCube games keep inside RetroArch's saves folder | .iso, .gcm, .rvz, .wia |
-| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time | .iso |
-| PPSSPP | PSP | Each game's save folders | .iso |
-| Dolphin | GameCube | One file per save (Dolphin's default) | .iso, .gcm, .rvz, .wia |
-| Azahar, Azahar RF | Nintendo 3DS | Each game's save data, and save states | .3ds, .cci |
-| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav` | Any |
-| Flycast | Dreamcast | The memory card Flycast keeps for each game | .gdi, .cdi |
-| Gopher64 | Nintendo 64 | Each game's save files | .z64, .n64, .v64 |
-| PokeDaisy | Pokémon games | Each game's save | Any |
+| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso |
+| PPSSPP | PSP | Each game's save folders; save states (`.ppst`) | .iso |
+| Dolphin | GameCube | One file per save (Dolphin's default); save states (`.s00` to `.s99`) | .iso, .gcm, .rvz, .wia |
+| Azahar, Azahar RF | Nintendo 3DS | Each game's save data; save states (`.cst`) | .3ds, .cci |
+| melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
+| Flycast | Dreamcast | The memory card Flycast keeps for each game; save states (`.state`) | .gdi, .cdi |
+| Gopher64 | Nintendo 64 | Each game's save files; save states (`.state0` to `.state9`) | .z64, .n64, .v64 |
+| PokeDaisy | Pokémon games | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
 
 "Game files" are the kinds of game file a save can be tied to its game from.
 "Any" means the save is named after its game, so the kind of file does not
@@ -220,8 +220,10 @@ so a different copy (another region, or a `.zip` against a `.7z`) is a
 different game on the server, and its saves do not meet the ones on your
 handheld.
 
-A game that is only on a handheld needs nothing from you: it uploads by itself
-the first time you save in it, so the save can sync. Two devices with
+A game that is only on a handheld can be uploaded from it: pick it in **Games**,
+or press **Upload** on its emulator's page. To have every game you save in go up
+by itself, turn on **Automatic game upload** in Settings; it is off until you
+do. Two devices with
 different games need no first sync between them either; each settles its own
 saves, and a save that differs from the server's is asked about on its own.
 
@@ -288,19 +290,21 @@ background behind one silent notification.
 
 ### The status page
 
-One tile for each emulator, with one of three marks, each its own shape:
+One tile for each emulator, with one cloud that has a shape of its own for each of four things:
 
 | Mark | Means |
 | --- | --- |
-| A check in a square | Every save of this emulator is synced |
-| An exclamation in a diamond | Something needs you: open the emulator |
-| An arrow in a circle | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
+| A check | Every save of this emulator is synced |
+| An exclamation | Something needs you: open the emulator |
+| An arrow | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
+| Struck through | Not on the server: these games, and so their saves, are only on this device |
 
 A tile without a mark is dimmed: the emulator waits for its first save, is
 paused, or is off. Tap a tile to see its saves in two parts: what needs you,
-and the saves, each with its mark. A save whose game cannot upload by itself
-(automatic upload is off, or the server takes no games from this device)
-needs you, and its game's page has **Upload**. Below the tiles are the games you
+and the saves, each with its mark. A game that is not on the server and cannot
+upload by itself (automatic upload is off, or the server takes no games from
+this device) is not a fault, and nothing asks about it. **Upload** at the top of
+the emulator's page has all of them, with their size. Below the tiles are the games you
 played last. **Games** at the top moves games between the device and your
 server; **Activity** is everything the app did.
 
@@ -339,10 +343,10 @@ you choose) and on RomM. Any of them can
 be put back; the save it replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares
-it with RomM. A save cannot sync until its game is on RomM, so a game you have
-saved in that RomM does not have uploads by itself, over Wi-Fi only, with its
-save after it. That is a safety net: a library belongs on the server from your
-PC ([Your games on the server](#your-games-on-the-server)). An upload that is cut off carries on from where it stopped. Any
+it with RomM. A save cannot sync until its game is on RomM. **Automatic game
+upload** in Settings sends each game you have saved in, over Wi-Fi only, with
+its save after it; it is off until you turn it on. A library belongs on the
+server from your PC ([Your games on the server](#your-games-on-the-server)). An upload that is cut off carries on from where it stopped. Any
 other game moves when you ask, on the **Games** page: a game only on the
 device can be uploaded, and a game only on RomM downloaded into the folder the
 device already uses for that system. Picked games can also wait: **Later**
@@ -402,9 +406,8 @@ with a controller while an emulator has it; use the touchscreen.
   it, the save goes about a minute after it was last written.
 - **Saves move from the first look.** Where a save here and the one on your
   server differ, you choose; nothing is overwritten.
-- **RetroArch save states,** every slot and the automatic one.
-- **Azahar save states** (`.cst`), once you point at its states folder. It is
-  optional: left out, saves sync as before.
+- **Save states of every supported emulator,** slot by slot. Their folder is
+  found from the saves folder, so there is nothing to set up.
 - **PlayStation 2 memory cards,** every card in the folder you point at. One
   game can be put back into a card without touching the others.
 - **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
@@ -468,9 +471,13 @@ one thing to settle at a time.
 - Saves carry across emulator versions. Save states do not always: a state
   made by one version of an emulator may not load in another, so keep an
   emulator on the same version on your devices if you share states.
-- Save states sync for RetroArch and Azahar. Each has a second folder row
-  for them. RetroArch's is followed from its own settings; Azahar keeps its
-  states in a `states` folder inside the folder you chose for it in Azahar.
+  Azahar and Dolphin are the strictest: any other version refuses the state.
+- A save state opens only in the emulator, and for RetroArch the core, that
+  made it. The newest state of a slot wins on every device; nothing is asked.
+- Each emulator's page shows its save states folder, where it can be changed.
+- Save states moved by PixelRelay on real devices so far: RetroArch, Azahar,
+  ARMSX2 and PokeDaisy. The others follow the emulator's own way of naming
+  states and are checked by tests only.
 - The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
   Pocket Nova) and 16:9 (AYN Odin 2 Portal).
 
@@ -480,7 +487,6 @@ To be written.
 
 ## Coming later
 
-- Save states for more emulators, where the emulator has them.
 - More apps: the ones listed as coming soon [above](#supported-emulators).
 
 Two things are goals and are not solved yet:

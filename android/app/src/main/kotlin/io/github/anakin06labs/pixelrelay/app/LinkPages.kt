@@ -158,8 +158,8 @@ fun StatesFolderRow(engine: Engine, name: String, icon: ImageBitmap?, open: (Str
     PlaceRow(name, icon, states?.let(::shortPlace) ?: "Not added", false, if (states == null) "Add" else if (id == Engine.RETROARCH && engine.followed(states = true)) null else "Change") { open("browse:$id/states") }
 }
 
-/** True for an emulator whose save states the app syncs: RetroArch, and each one a real state has been through. */
-fun hasStates(id: String): Boolean = id == Engine.RETROARCH || SaveSources.under(id).any { it.states != null }
+/** True for an emulator whose save states the app syncs. */
+fun hasStates(id: String): Boolean = id == Engine.RETROARCH || StateLines.of(id) != null
 
 /**
  * What the app looks after for one emulator, and where. The same rows for every emulator, in the
@@ -356,7 +356,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
 
     // How many saves a folder holds, by the emulator's own layout, given every file below it.
     fun savesIn(below: Collection<String>): Int = when {
-        states -> (source?.states?.parse ?: io.github.anakin06labs.pixelrelay.core.StateScanner::parse).let { parse -> below.count { parse(it.substringAfterLast('/')) != null } }
+        states -> StateLines.of(id)?.kind.let { kind -> below.count { path -> (if (kind == null) io.github.anakin06labs.pixelrelay.core.StateScanner.parse(path.substringAfterLast('/')) else kind.parse(kind.sentAs(path))) != null } }
         card -> below.count { '/' !in it && it.endsWith(".ps2", ignoreCase = true) }
         source != null -> source.count(below)
         // A game's save is counted once, however many cores have a copy of it in a folder of their own.

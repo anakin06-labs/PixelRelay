@@ -225,8 +225,11 @@ class RommClient(
      */
     private var slot: String = SLOT
 
+    /** Told each time a save or a save state is about to go up or come down: what "syncing" means to the user (R103). */
+    var onMove: () -> Unit = {}
+
     /** The same server and account, on another emulator's line of saves. */
-    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name; it.cardLabel = cardLabel }
+    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name; it.cardLabel = cardLabel; it.onMove = onMove }
 
     /**
      * The name of the line a memory-card game's saves are kept under on the server. One for each emulator:
@@ -235,7 +238,7 @@ class RommClient(
     private var cardLabel: String = CHANNEL_LABEL
 
     /** The same server and account, on one emulator's line of memory-card saves. */
-    fun forCards(label: String): RommClient = RommClient(base, token, transport).also { it.slot = slot; it.cardLabel = label }
+    fun forCards(label: String): RommClient = RommClient(base, token, transport).also { it.slot = slot; it.cardLabel = label; it.onMove = onMove }
 
     /** This emulator's line among a game's lines on the server, or null when it has none yet. */
     private fun ownChannel(channels: List<JsonObject>): JsonObject? =
@@ -367,6 +370,7 @@ class RommClient(
      * sent aside and its current save stays.
      */
     fun pushCard(game: CardGame, card: ByteArray, expected: ChannelSave?, deviceId: String?): ChannelSave? {
+        onMove()
         val manifest = buildJsonObject {
             put("rom_file_id", game.fileId)
             if (expected == null) {
@@ -401,6 +405,7 @@ class RommClient(
 
     /** Returns [card] with one game's saves replaced by the server's, every other game untouched. */
     fun mergeIntoCard(save: ChannelSave, card: ByteArray, deviceId: String?): ByteArray {
+        onMove()
         val boundary = "PixelRelay" + md5(card).take(16)
         val body = ByteArrayOutputStream().apply {
             write("--$boundary\r\nContent-Disposition: form-data; name=\"container\"; filename=\"card.ps2\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
@@ -430,6 +435,7 @@ class RommClient(
         /** Replace the server's current save even though another device changed it. Only ever set by the user's choice. */
         overwrite: Boolean = false,
     ): UploadResult {
+        onMove()
         val query = buildString {
             append("rom_id=$romId&emulator=retroarch&slot=${encode(slot)}&content_hash=${md5(data)}")
             if (overwrite) append("&overwrite=true")
@@ -578,6 +584,7 @@ class RommClient(
 
     /** Fetches a save's bytes. With [deviceId] the server records that this device now has it. */
     fun downloadSave(saveId: Long, deviceId: String?): ByteArray {
+        onMove()
         val query = deviceId?.let { "?device_id=${encode(it)}" }.orEmpty()
         val response = transport.send("GET", "$base/api/saves/$saveId/content$query", authHeaders() - "Accept", null)
         if (response.code != 200) throw failure(response)
@@ -615,6 +622,7 @@ class RommClient(
         updatedAtMillis = item["updated_at"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0,
         sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
         folder = item["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+        emulator = item["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
     )
 
     /** Every save state this account has on the server. */
@@ -624,9 +632,10 @@ class RommClient(
     }
 
     /** Stores a save state under its own file name, replacing the one of that name the game already has. */
-    fun uploadState(romId: Long, fileName: String, data: ByteArray, core: String?, deviceId: String?): RemoteState {
+    fun uploadState(romId: Long, fileName: String, data: ByteArray, core: String?, deviceId: String?, emulator: String = "retroarch"): RemoteState {
+        onMove()
         val query = buildString {
-            append("rom_id=$romId&emulator=retroarch")
+            append("rom_id=$romId&emulator=${encode(emulator)}")
             if (core != null) append("&core=${encode(core)}")
             if (deviceId != null) append("&device_id=${encode(deviceId)}")
         }
@@ -644,6 +653,7 @@ class RommClient(
     }
 
     fun downloadState(stateId: Long): ByteArray {
+        onMove()
         val response = transport.send("GET", "$base/api/states/$stateId/content", authHeaders() - "Accept", null)
         if (response.code != 200) throw failure(response)
         return response.body

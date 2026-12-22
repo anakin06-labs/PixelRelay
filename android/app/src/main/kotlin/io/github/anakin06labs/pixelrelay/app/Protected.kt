@@ -156,6 +156,7 @@ object ProtectedAccess {
      */
     fun forget(context: Context): Boolean {
         runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 7L * 24 * 60 * 60 * 1000) }
+        runCatching { StayRunning.giveUp(context) }
         val switchedOn = !wirelessDebuggingOn(context)
         val reached = runCatching {
             withDevice(context) { adb ->
@@ -375,6 +376,36 @@ class ProtectedTree(private val context: Context, private val root: String, priv
     override fun delete(path: String) { device { adb -> adb.shell("rm -f ${ProtectedAccess.quoted("$root/$path")}") } }
 }
 
+/** A folder of save states inside an emulator's protected data. A state is read only when it is asked for. */
+class ProtectedStateFolder(private val context: Context, private val root: String) : io.github.anakin06labs.pixelrelay.core.StateFolder {
+    private val tree = ProtectedTree(context, root, listOf("."))
+
+    private fun shell(command: String): String = (ProtectedAccess.withDevice(context) { adb -> adb.shell(command).output } ?: error("its folder cannot be reached right now"))
+
+    override fun files(): Map<String, io.github.anakin06labs.pixelrelay.core.StateStamp> {
+        // The last line says the folder was read to its end: one that could not be is never taken for an empty one.
+        // One the emulator has not made yet is neither.
+        val lines = shell("[ -d ${ProtectedAccess.quoted(root)} ] || echo '|none'; cd ${ProtectedAccess.quoted(root)} 2>/dev/null && { find . -maxdepth 4 -type f -exec stat -c '%s|%Y|%n' {} + 2>/dev/null; echo '|end'; }").lines()
+        if (lines.any { it.trim() == "|none" }) throw NoFolderYet()
+        check(lines.any { it.trim() == "|end" }) { "its folder cannot be reached right now" }
+        return lines.mapNotNull { line ->
+            val parts = line.split('|', limit = 3)
+            val size = parts.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+            val name = parts.getOrNull(2)?.removePrefix("./")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            name to io.github.anakin06labs.pixelrelay.core.StateStamp(size, (parts[1].toLongOrNull() ?: 0) * 1000)
+        }.toMap()
+    }
+
+    override fun read(path: String): ByteArray = tree.read(path)
+
+    override fun write(path: String, data: ByteArray, atMillis: Long): io.github.anakin06labs.pixelrelay.core.StateStamp {
+        tree.write(path, data)
+        val file = ProtectedAccess.quoted("$root/$path")
+        val said = shell((if (atMillis > 0) "touch -d @${atMillis / 1000} $file 2>/dev/null; " else "") + "stat -c '%s|%Y' $file").trim().lines().last().split('|')
+        return io.github.anakin06labs.pixelrelay.core.StateStamp(said[0].toLong(), said[1].toLong() * 1000)
+    }
+}
+
 /**
  * Walks the one-time pairing through from a notification, because Android's pairing code is only
  * valid while its dialog stays on screen, and the user cannot be in two apps at once. The service
@@ -429,6 +460,7 @@ class PairingService : Service() {
                 ProtectedAccess.unlockedAt = System.currentTimeMillis()
                 Engine.get(this).activity.add("App storage unlocked.")
                 finish(Stage.Done)
+                runCatching { StayRunning.ensure(this) }
                 Engine.get(this).sync()
             } else if (problem.startsWith("Android did not accept")) {
                 set(Stage.CodeNeeded)

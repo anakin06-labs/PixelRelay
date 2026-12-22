@@ -7,6 +7,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: no game is uploaded unasked (2026-12-22)
+
+- **Automatic game upload is off until you turn it on,** and is now in Settings.
+- A game you picked that was cut off goes on by itself once the server is back.
+
+### Fixed: closing the app stopped syncing (2026-12-22)
+
+- **Closed from the recent apps screen, PixelRelay goes on syncing.** The
+  launcher on Retroid and AYN handhelds force-stopped it. An unlocked device now
+  has PixelRelay on the launcher's own list of apps to leave alone.
+- **"Syncing" is shown only while a save moves,** or when Sync was pressed. A
+  look that finds nothing to do is no longer shown, and opening the app takes
+  one look instead of two.
+
+### Added: save states of every supported emulator (2026-12-22)
+
+- **Save states sync for ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Flycast,
+  Gopher64 and PokeDaisy** as well as RetroArch and Azahar. The states folder
+  is found from the saves folder; Azahar's no longer has to be pointed at.
+- **States are read only when they change,** and one inside app storage is no
+  longer copied into PixelRelay's own storage first.
+- **A state made by another RetroArch core is never put over yours.** Two cores'
+  states in one slot no longer take turns replacing each other.
+- A game's page says which emulator each state is of, and which device made each
+  earlier save.
+
+### Changed: "not on server" is no longer a warning (2026-12-22)
+
+- **A mark of its own:** a game that is not on the server and will not upload by
+  itself has a struck-through cloud and "Not on server". The exclamation is kept
+  for a decision or a failure.
+- **One Upload for an emulator's missing games,** at the top of its page, with
+  the size of each. Games with save states only are among them.
+- **A decision stands directly under the game** on its page, above its save
+  states, so it is seen without scrolling.
+
 ### Changed: games and the server (2026-12-21)
 
 - **Setup has a Games step:** how many games your server holds, and which of
@@ -16,8 +52,6 @@ All notable changes to this project are documented here. The format follows
   says "Uploading 2 games" or "Waiting for Wi-Fi", never "Sending".
 - **An emulator's page has two parts:** Needs you, and Saves. The part "Going
   to your server" is gone; a save whose game is uploading carries its mark.
-- **A save whose game cannot upload by itself needs you**, with **Upload** on
-  its game's page.
 - **Labels are names, not sentences:** "Not on server", "Changed on both",
   "Blank save". The setting is now **Automatic game upload**.
 

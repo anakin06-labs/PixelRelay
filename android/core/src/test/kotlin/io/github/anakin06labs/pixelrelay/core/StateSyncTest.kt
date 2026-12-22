@@ -59,6 +59,20 @@ class StateSyncTest {
         assertNull(StateRules.azahar("00033500.01.cst"))
         assertEquals("Origin Heart Gold (4.0.3-EN-1.0.0-RC8)" to "1", StateRules.melonDs("Origin Heart Gold (4.0.3-EN-1.0.0-RC8).ml1"))
         assertNull(StateRules.melonDs("Game.sav"))
+        assertEquals("SLUS-21242" to "0", StateRules.pcsx2("SLUS-21242 (D224D348).00.p2s"))
+        assertEquals("SCUS-97481" to "1", StateRules.pcsx2("SCUS-97481 (2F123FD8).01.armsx2.p2s"))
+        assertEquals("SCUS-97481" to "auto", StateRules.pcsx2("SCUS-97481 (2F123FD8).resume.p2s"))
+        for (not in listOf("SLUS-21242 (D224D348).00.p2s.backup", "SLUS-21242 (D224D348).autosave.p2s", "SLUS-21242 (D224D348).00.p2s.drop")) assertNull(StateRules.pcsx2(not), not)
+        assertEquals("GAFE" to "0", StateRules.dolphin("GAFE01.s00"))
+        assertEquals("GAFE" to "9", StateRules.dolphin("GAFE01.s09"))
+        assertNull(StateRules.dolphin("lastState.sav"))
+        assertEquals("Game (USA)" to "0", StateRules.flycast("Game (USA).flycast.state"))
+        assertEquals("Game (USA)" to "3", StateRules.flycast("Game (USA)_3.flycast.state"))
+        assertNull(StateRules.flycast("Game (USA).state")); assertNull(StateRules.flycast("Game (USA).flycast.net"))
+        val print = "0CA3CC4A85BE56220FD52BCB853010A1CC1A6C723CAAB68A04E03C5203B8EF58"
+        assertEquals(print to "2", StateRules.gopher64("EEPROMFS Test 4k-$print.state2"))
+        assertEquals("4b3d4957" to "0", StateRules.pokeDaisy("4b3d4957.ss0"))
+        for (not in listOf("4b3d4957.ss0.bak", "4b3d4957.ss0.png", "4b3d4957.resume", "4b3d4957.game.txt")) assertNull(StateRules.pokeDaisy(not), not)
         // None of them takes another's file, or RetroArch's, for its own.
         for (name in listOf("Game.state", "Game.state1", "Game.srm")) assertNull(StateRules.ppsspp(name) ?: StateRules.azahar(name) ?: StateRules.melonDs(name))
         assertNull(StateScanner.parse("UCUS98737_2.00_0.ppst") ?: StateScanner.parse("Game.ml1"))
@@ -73,7 +87,7 @@ class StateSyncTest {
             val ledgers = Files.createTempDirectory("ledger").toFile()
             fun run(kind: String, parse: (String) -> Pair<String, String>?, rom: RemoteRom, key: String?, name: (String, String) -> String?) = StateSyncRunner(
                 StateLedger(File(ledgers, "$kind.json")), listOf(psp, ds), server, File(ledgers, "keep-$kind"), clock = { now }, parse = parse,
-                romFor = { state -> rom.takeIf { parse(state.file.name)?.first == key } }, nameHere = { _, slot, sent -> name(slot, sent) },
+                romFor = { state -> rom.takeIf { state.gameStem == key } }, nameHere = { _, slot, sent -> name(slot, sent) },
             ).run(root)
             return root to { run("ppsspp", StateRules::ppsspp, psp, "UCUS98737") { _, sent -> sent } + run("melonds", StateRules::melonDs, ds, dsName) { slot, _ -> dsName?.let { "$it.ml$slot" } } }
         }
@@ -92,12 +106,86 @@ class StateSyncTest {
     }
 
     @Test
+    fun `two emulators that name their states alike keep them apart on the server`() {
+        val name = "SLUS-21242 (D224D348).00.p2s"
+        val a = StateRules.marked(name, "armsx2"); val b = StateRules.marked(name, "nethersx2")
+        assertTrue(a != b)
+        for ((sent, line) in listOf(a to "armsx2", b to "nethersx2")) { assertEquals("SLUS-21242" to "0", StateRules.pcsx2(sent)); assertEquals(name, StateRules.plain(sent, line)) }
+        assertEquals("Game_1.state", StateRules.plain(StateRules.marked("Game_1.state", "flycast"), "flycast"))
+    }
+
+    @Test
+    fun `a state whose fingerprint on the server is not the file's own is still in step, and moves only when it changes`() {
+        // The server reads into an archive and works out a fingerprint of its own.
+        val inner = Server()
+        val server = object : StateServer {
+            fun own(state: RemoteState) = state.copy(md5 = "of the archive " + state.md5)
+            override fun states() = inner.states().map(::own)
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = own(inner.upload(rom, fileName, data, core))
+            override fun download(state: RemoteState) = inner.download(state)
+        }
+        fun archive(fill: Int) = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4) + ByteArray(500) { fill.toByte() }
+        class Side { val root = Files.createTempDirectory("s").toFile(); val ledger = StateLedger(Files.createTempDirectory("l").toFile().resolve("s.json"))
+            fun sync() = StateSyncRunner(ledger, listOf(rom), server, Files.createTempDirectory("k").toFile(), clock = { now }).run(root).single().outcome }
+        val a = Side(); val b = Side()
+        File(a.root, "Game.state").apply { writeBytes(archive(1)); setLastModified(now - 300_000) }
+        inner.time = now - 300_000
+        assertEquals(listOf(StateOutcome.SENT, StateOutcome.IN_SYNC), listOf(a.sync(), a.sync()))
+        assertEquals(listOf(StateOutcome.RECEIVED, StateOutcome.IN_SYNC), listOf(b.sync(), b.sync()))
+        inner.time = now - 100_000
+        File(b.root, "Game.state").apply { writeBytes(archive(2)); setLastModified(now - 100_000) }
+        assertEquals(listOf(StateOutcome.SENT, StateOutcome.IN_SYNC), listOf(b.sync(), b.sync()))
+        assertEquals(listOf(StateOutcome.RECEIVED, StateOutcome.IN_SYNC), listOf(a.sync(), a.sync()))
+        assertContentEquals(archive(2), File(a.root, "Game.state").readBytes())
+    }
+
+    @Test
+    fun `another core's state is never put over this one's`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        server.time = now - 300_000
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
+        b.put("gpSP/Game.state", ByteArray(500) { 2 }, now - 100_000); server.time = now - 100_000
+        assertEquals(StateOutcome.SENT, b.sync()["0"])
+        a.sync(); a.sync()
+        assertContentEquals(ByteArray(500) { 1 }, File(a.root, "mGBA/Game.state").readBytes())
+        assertTrue(!File(a.root, "gpSP/Game.state").exists())
+        // One device with states of both: the slot is the one made last, and it settles.
+        val c = Device(Server())
+        c.put("mGBA/Game.state", ByteArray(500) { 1 }, now - 300_000); c.put("gpSP/Game.state", ByteArray(500) { 2 }, now - 200_000)
+        c.sync(); val sent = c.server.held.values.single().second
+        c.sync(); c.sync()
+        assertContentEquals(sent, c.server.held.values.single().second); assertEquals(2, sent[0].toInt())
+    }
+
+    @Test
+    fun `a state is not replaced when the copy of it could not be kept`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync(); b.sync()
+        // The place the older one is kept in cannot be written to.
+        b.keep.deleteRecursively(); b.keep.writeText("not a folder")
+        server.time = now - 100_000
+        a.put("mGBA/Game.state", ByteArray(500) { 2 }, now - 100_000); a.sync()
+        assertEquals(StateOutcome.FAILED, b.sync()["0"])
+        assertContentEquals(ByteArray(500) { 1 }, File(b.root, "mGBA/Game.state").readBytes())
+        // With room for it again, the newer one arrives and the older is kept.
+        b.keep.delete(); b.keep.mkdirs()
+        assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
+        assertContentEquals(ByteArray(500) { 1 }, b.keep.walkTopDown().single { it.isFile }.readBytes())
+    }
+
+    @Test
     fun `a state arrives in the folder it was sent from on a device with no states yet`() {
         val server = Server()
         val a = Device(server); val b = Device(server)
         a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync()
         assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
         assertContentEquals(ByteArray(500) { 1 }, File(b.root, "mGBA/Game.state").readBytes())
+        // One made a moment ago elsewhere has arrived whole: it is not taken for one still being written.
+        server.time = now - 5_000
+        a.put("mGBA/Game.state", ByteArray(500) { 2 }, now - 120_000); a.sync()
+        assertEquals(listOf(StateOutcome.RECEIVED, StateOutcome.IN_SYNC), listOf(b.sync()["0"], b.sync()["0"]))
     }
 
     @Test

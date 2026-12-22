@@ -17,14 +17,23 @@
 
 ---
 
+## Key features
+
+- **Syncs however you play.** Open a game from any launcher, or straight from
+  the emulator. PixelRelay works quietly in the background.
 - **Pick up where you left off.** Play on one handheld, carry on with another.
-  Your save is already there.
-- **Your whole library, on any handheld.** See every game you own, and pull the
-  one you want onto the handheld in your hands.
-- **Never lose progress.** Every save is kept with its history, so a mistake
-  can be undone.
-- **Keep what you already use.** Your emulators and your launcher stay exactly
-  as they are.
+  They never have to be on at the same time.
+- **Never lose progress.** Every save is kept with its history. If two saves
+  differ, you choose, and the other one is kept.
+- **Save states too.** Not only for RetroArch.
+- **Finds your saves by itself.** Even when two handhelds use different
+  RetroArch cores, each save goes where the game will look for it.
+- **Reaches hidden saves, without root.** Some emulators keep them where other
+  apps cannot see. [Unlock](#protected-saves) them once.
+- **PS2 memory cards, game by game.** One game's save moves, and the rest of
+  the card is untouched.
+- **Manages your games.** Download a game from your server, or upload one from
+  your handheld.
 
 ---
 
@@ -480,10 +489,6 @@ one thing to settle at a time.
   states and are checked by tests only.
 - The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
   Pocket Nova) and 16:9 (AYN Odin 2 Portal).
-
-## Known limitations
-
-To be written.
 
 ## Coming later
 

@@ -1699,6 +1699,32 @@ class EngineRulesTest {
         assertEquals(2, server.saves.size)
     }
 
+    // ---- R101, R108 ----
+
+    @Test
+    fun `systems are a choice only where there is more than one`() {
+        rom("psp/One.iso"); rom("psp/Two.iso")
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        fun games() = engine.games(engine.library.entries(engine.library.flow.value.games, emptyList()), null).filter { it.system in setOf("psp", "snes") }
+        assertTrue(systemsOf(games()).isEmpty(), "one system is no choice")
+        rom("snes/Three.sfc"); engine.library.refreshNow()
+        assertEquals(mapOf("psp" to 2, "snes" to 1), systemsOf(games()).associate { it.first to it.second.size })
+    }
+
+    @Test
+    fun `the letters along the foot lead to the page that holds them`() {
+        for (each in listOf(1, 6, 18, 21)) for (seed in 1..20) {
+            val random = kotlin.random.Random(seed)
+            val titles = List(random.nextInt(1, 300)) { (random.nextInt('0'.code, 'z'.code + 1).toChar()).toString() + it }.sortedBy { it.lowercase() }
+            val pages = letterPages(titles.map(::letterOf), each)
+            assertEquals(titles.map(::letterOf).toSet(), pages.keys)
+            for ((letter, page) in pages) {
+                assertTrue(titles.drop(page * each).take(each).any { letterOf(it) == letter }, "$letter is not on page $page")
+                assertTrue(titles.take(page * each).none { letterOf(it) == letter }, "$letter begins before page $page")
+            }
+        }
+    }
+
     // ---- R107 ----
 
     @Test

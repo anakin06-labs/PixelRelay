@@ -128,6 +128,20 @@ class AppRulesTest {
     }
 
     @Test
+    fun `every inner page has the one bar, with no list down the side and no second row of controls`() {
+        // Back is in the bar. Only setup, which has no bar, has a button for it.
+        wrong(app.filter { it.name !in setOf("Setup.kt", "Onboarding.kt", "Stage.kt") }.flatMap { file ->
+            file.readLines().mapIndexedNotNull { at, line -> if ("PixelButton(\"Back\"" in line) "${file.name}:${at + 1}" else null } }, "a way back of its own")
+        for ((file, page) in listOf("LibraryScreens.kt" to "fun EmulatorScreen(", "Games.kt" to "fun GameScreen(", "Settings.kt" to "fun Page(", "Stage.kt" to "fun StagePage(")) assertTrue("PageBar(" in body(file, page), "$page has no bar")
+        // What is under the bar is pages of the one card.
+        for (page in listOf("fun EmulatorScreen(", "fun RommScreen(")) body("LibraryScreens.kt", page).let { text ->
+            assertTrue("CardPages(" in text, "$page is not pages of cards")
+            assertTrue("LazyColumn(" !in text && "Heading(" !in text, "$page has a list or a heading beside its cards")
+        }
+        wrong(listOf("SideLine(", "SideHead(", "RailLine(", "BigTab(", "PlaceToggle(").filter { old -> app.any { old in it.readText() } }, "the old side lists and tabs are still there")
+    }
+
+    @Test
     fun `Android's own bars are hidden while the app is open`() {
         val main = app.first { it.name == "MainActivity.kt" }.readText()
         assertTrue("hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())" in main && "onWindowFocusChanged" in main, "Android's bars stay on screen")

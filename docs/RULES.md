@@ -740,6 +740,20 @@ Decided: 2026-12-18
 - pc: a game's page has the same parts for every game
 - person: walk
 
+### R108 An inner page is the home page's frame
+Every page opened from another has one bar, of the height the sections' bar
+has, and under it nothing but its content. In the bar: the way back and the
+page's name on the left, its tabs or what Disko says in the middle, its few
+actions on the right. There is no second row of controls, no list down the
+side and no scene beside the page: what was in one is a tab, an icon in the
+bar, or a card to open. Cards are in pages swiped to left and right, as on the
+status page; a long list has its letters along the foot. A setting is one line,
+pressed anywhere on it. Setup alone keeps Disko's scene, a page at a time.
+Decided: 2026-12-21 (the inner pages still looked like a desktop program)
+- pc: every inner page has the one bar, with no list down the side and no second row of controls
+- app: the letters along the foot lead to the page that holds them
+- person: walk
+
 ### R107 One look
 Every page is drawn the same way: a dark, warm page with an orange glow
 behind it and nothing else, no lines or pattern; panels that are flat and straight-edged, standing off the page by
@@ -855,10 +869,10 @@ Decided: 2026-12-21 (agreed on 2026-12-20: the schedule is for bulk uploads in G
 
 ### R97 Games is where games are moved on purpose
 The page for moving games between this device and the server is called
-Games, and is opened by name from the status page. It lists them by emulator,
-then system, to send and to fetch, with a box for each and one for all, and
-shows the queue.
-Decided: 2026-12-20 (before: it was called Transfer games, behind an icon)
+Games, and is opened by name from the status page. It lists them by system,
+to send and to fetch, with a box for each and one for all, and shows the
+queue. A system is a card; opening it shows its games.
+Decided: 2026-12-20, changed 2026-12-21 (before: a list of emulators and systems down the side)
 - person: walk
 
 ### R95 A control does what its words say
@@ -964,13 +978,17 @@ Decided: 2026-12-20, changed 2026-12-21 (one slim bar, after NeoStation; no row 
 - person: walk
 
 ### R101 Inside an emulator
-An emulator's page is its games in two parts, always in this order: Needs you
-(only when there is something) and Saves. A save whose game is uploading is
-among the saves, with its mark; the upload itself is on the game's page. Each
-game is its cover, its name, its mark and when it last moved. Its other games
-are behind All games, and its settings behind one button.
-Decided: 2026-12-20, changed 2026-12-21 (before: a third part, Going to your server, that was empty on any settled setup)
+An emulator's page has two tabs in its bar. Saves is every game with a save, in
+one run of cards: what needs the user first, told by its mark and not by a
+heading. A save whose game is uploading is among them, with its mark; the
+upload itself is on the game's page. All games is every game it can open. An
+emulator of several systems shows a card for each system there, and opening one
+shows its games; an emulator of one system shows its games at once, because
+there is nothing to choose. Each game is its cover, its name, its mark and when
+it last moved. Search, pause and settings are icons in the bar.
+Decided: 2026-12-20, changed 2026-12-21 (before: headings, a second row of controls, and a list of systems down the side)
 - app: an emulator's page is what needs the user, then its saves, a save whose game is uploading among them
+- app: systems are a choice only where there is more than one
 - person: walk
 
 ### R104 An emulator that starts syncing is said once

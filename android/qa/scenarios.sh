@@ -72,15 +72,14 @@ s_clash_keep() {
 }
 
 # Sync is paused for RetroArch on its own page: a change is recorded and nothing moves until it is resumed.
-# The tap is where the ON/PAUSED switch is on a 1280x960 screen; set QA_SWITCH for another.
 s_pause() {
     q_begin "Sync paused for one emulator"
-    q_open "emu|retroarch" 9; q_tap ${QA_SWITCH:-1195 120} 4
+    q_open "emu|retroarch" 9; q_press Pause 1 4
     q_expect "the pause is kept" "$(q_pref 'paused:retroarch')" 'value="true"'
     a_touch $(q_fresh) >/dev/null; q_pass
     q_expect "the change is recorded and waits" "$(a_line)" "PAUSED"
     q_expect "nothing reaches the other device" "$(b_sync | grep -c RECEIVED)" "^0$"
-    q_open "emu|retroarch" 9; q_tap ${QA_SWITCH:-1195 120} 30
+    q_open "emu|retroarch" 9; q_press Resume 1 30
     q_expect "resumed" "$(q_pref 'paused:retroarch')" 'value="false"'
     q_expect "the change reaches the other device" "$(b_sync)" "RECEIVED: 1"
     q_done

@@ -184,73 +184,24 @@ fun Cover(engine: Engine, entry: Entry, size: Dp, fill: Boolean = false, fit: Bo
     }
 }
 
-/** A game's cover filling its tile. With no cover, the game's name on a plain tile: nothing looks missing. */
+/** A game file's picture on its card: as [GameArt], for a game that is only a file so far. */
 @Composable
-private fun CoverOrName(engine: Engine, entry: Entry) {
+private fun FileArt(engine: Engine, entry: Entry) {
     val picture by produceState<ImageBitmap?>(null, entry.key) { value = withContext(Dispatchers.IO) { engine.library.cover(entry) } }
-    val shown = picture
-    if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-    else Box(Modifier.fillMaxSize().pixelPanel(Px.PanelHi, shadow = false, borderWidth = 2.dp).padding(6.dp), contentAlignment = Alignment.Center) {
-        Text(shortTitle(entry.title), color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    }
+    CardArt(picture, entry.system)
 }
 
-/** A square button holding one icon, with an optional word beside it. */
+/** A picture filling a card's square, kept from its top; without one, the system's kind of cartridge. */
 @Composable
-fun IconButton(icon: PxIcon, label: String, onClick: () -> Unit, dot: Boolean = false, word: String? = null) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    Box(
-        Modifier.place("icon:$label").padding(end = 4.dp, bottom = 4.dp).height(ChipSize)
-            .pixelPanel(Px.PanelHi, border = if (focused) Px.Focus else Px.Rim, borderWidth = if (focused) 5.dp else 3.dp)
-            // Said aloud by a screen reader: the button shows only a picture.
-            .semantics { contentDescription = label }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(Modifier.padding(horizontal = 13.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(icon, 20.dp, Px.Ink)
-            if (word != null) Text(word, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
-        }
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(9.dp).pixelPanel(Px.Need, shadow = false, borderWidth = 1.dp))
-    }
+private fun CardArt(picture: ImageBitmap?, system: String) {
+    if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+    else Box(Modifier.fillMaxSize().background(Px.Panel), contentAlignment = Alignment.Center) { PixelIcon(if (Systems.of(system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 56.dp, Px.Dim) }
 }
 
 /** A small word in an outline, for where something is or how it was found. */
 @Composable
 private fun Word(text: String, color: Color = Px.Dim) {
     Text(text, color = color, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.pixelPanel(Color.Transparent, border = color, shadow = false, borderWidth = 2.dp).padding(horizontal = 6.dp, vertical = 3.dp))
-}
-
-/** One line of a section list: a name and a count. It looks pressable because it is; the chosen one is white. */
-@Composable
-private fun SideLine(name: String, count: String, on: Boolean, alert: Boolean = false, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)?) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else if (on) Px.Rim else Px.Panel, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
-            .then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(name, style = MaterialTheme.typography.bodyMedium, color = if (on) Px.Edge else if (dim) Px.Dim else Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        when {
-            alert -> Badge(PxIcon.Alert, Tone.NEEDS, 18.dp)
-            done -> PixelIcon(PxIcon.Check, 12.dp, if (on) Px.Edge else Px.Dim)
-        }
-        if (count.isNotEmpty()) Text(count, style = MaterialTheme.typography.bodyMedium, color = if (on) Px.Edge else Px.Dim, maxLines = 1)
-    }
-}
-
-/** A heading inside a section list: an emulator's icon and name on the panel's own dark band. Not pressable, and it does not look it. */
-@Composable
-private fun SideHead(found: InstalledEmulator?, name: String) {
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        found?.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(16.dp)) }
-        Text(name, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-        Box(Modifier.weight(1f).height(2.dp).pixelPanel(Px.PanelHi, border = Px.PanelHi, shadow = false, borderWidth = 0.dp))
-    }
 }
 
 @Composable
@@ -486,31 +437,11 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
     }
 }
 
-/** A filter made of a badge, a word and a count. The row of them is also the key to what the badges mean. */
-@Composable
-private fun PlaceToggle(icon: PxIcon, word: String, count: Int, on: Boolean, alert: Boolean = false, soft: Boolean = false, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    Row(
-        Modifier.padding(end = 4.dp, bottom = 4.dp).height(40.dp)
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else if (alert && !on) Px.Need else Px.Rim, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
-            .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick).padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val ink = if (on) Px.Edge else if (alert) Px.Need else Px.Ink
-        PixelIcon(icon, 16.dp, if (soft && !on) Px.AccentSoft else ink)
-        Text(word, color = ink, fontFamily = HeadFont, fontSize = 13.sp)
-        Text(count.toString(), color = if (on) Px.Edge else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-    }
-}
-
 /** A game's picture on its card (R107): filling the square whatever shape it came in, kept from its top; without one, its system's kind of cartridge. */
 @Composable
 private fun GameArt(engine: Engine, game: Game) {
     val picture by produceState<ImageBitmap?>(null, game.key) { value = withContext(Dispatchers.IO) { engine.library.cover(game.face) } }
-    val shown = picture
-    if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-    else Box(Modifier.fillMaxSize().background(Px.Panel), contentAlignment = Alignment.Center) { PixelIcon(if (Systems.of(game.system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 56.dp, Px.Dim) }
+    CardArt(picture, game.system)
 }
 
 /** How a game stands, in the fewest words, and their colour: when it was last played if all is well. */
@@ -532,16 +463,7 @@ private fun GameTile(engine: Engine, game: Game, modifier: Modifier = Modifier, 
         shortTitle(game.title), word, if (ticked == null) mark else null, modifier.place("game:" + game.key), lineColour = colour, onClick = onClick,
         corners = {
             // A tick box of its own in the corner: ticking chooses the game, tapping the card still opens it.
-            if (ticked != null) {
-                val tickSource = remember { MutableInteractionSource() }
-                val tickFocused by tickSource.collectIsFocusedAsState()
-                Box(
-                    Modifier.align(Alignment.TopEnd).size(38.dp)
-                        .pixelPanel(if (ticked) Px.Ink else Px.PanelHi, border = if (tickFocused) Px.Accent else Px.Dim, shadow = false, borderWidth = 2.dp)
-                        .clickable(interactionSource = tickSource, indication = null, role = Role.Checkbox, onClick = onTick),
-                    contentAlignment = Alignment.Center,
-                ) { if (ticked) PixelIcon(PxIcon.Check, 19.dp, Px.Edge) }
-            }
+            if (ticked != null) TickBox(ticked, onTick)
             // More than one save for this game: say how many.
             if (game.saves.size > 1) Row(
                 Modifier.align(Alignment.TopStart).background(Color(0xE6120E0B)).padding(horizontal = 4.dp, vertical = 2.dp),
@@ -606,30 +528,6 @@ private fun RecentCover(engine: Engine, game: Game, onClick: () -> Unit) {
     val (word, colour) = wordOf(game, mark)
     val well = game.standing == Standing.SYNCED || game.standing == null
     ArtCard(shortTitle(game.title), if (well) "$system · ${short(game.at)}" else word, mark, Modifier.place("game:" + game.key), lineColour = colour, onClick = onClick) { GameArt(engine, game) }
-}
-
-/** One line of the home screen's rail: a group of games, an emulator, or something that can be added. */
-@Composable
-private fun RailLine(name: String, count: String, on: Boolean, need: Boolean = false, icon: ImageBitmap? = null, add: Boolean = false, small: Boolean = false, paused: Boolean = false, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    val fill = when { need -> if (Px.dark) Color(0x40FFD23F) else Color(0x66FFD23F); on -> Px.Ink; add -> Color.Transparent; else -> Px.PanelHi }
-    val ink = when { need -> Px.Need; on -> Px.Edge; add -> Px.Dim; else -> Px.Ink }
-    Row(
-        Modifier.place("rail:$name").fillMaxWidth().height(if (small) 36.dp else 40.dp)
-            .pixelPanel(fill, border = if (focused) Px.Focus else if (add) Px.Dim.copy(alpha = 0.5f) else Px.Rim, shadow = false, borderWidth = if (focused) 4.dp else 2.dp)
-            .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = if (small) 8.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (small) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (need) NeedMark(18.dp)
-        if (add) PixelIcon(PxIcon.Plus, 12.dp, ink)
-        icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(if (small) 18.dp else 20.dp)) }
-        Text(name, color = ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        // An emulator whose sync is paused says so here, where it is listed.
-        if (paused) PixelIcon(PxIcon.Pause, 12.dp, Px.Dim)
-        if (count == "!") NeedMark(18.dp) else if (count.isNotEmpty()) Text(count, color = if (need) Px.Need else if (on) Px.Edge else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
-    }
 }
 
 /** Something the mascot brings up on the home screen: what it says, and the one button that deals with it. */
@@ -945,10 +843,9 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
 // ----------------------------------------------------------------------------- one emulator
 
 /**
- * One emulator, as its own place: the games played in it. Its sections run down the left and differ
- * by emulator: RetroArch's are its systems; a PS2 emulator's are its memory cards and save states.
- * Across the top, how those games stand: synced, waiting, local, kept on RomM. Those cut across
- * every section, so they are filters, not folders.
+ * One emulator, as its own place (R101): its games with a save, and all its games, as the two tabs of the
+ * page's bar. All games of an emulator with several systems are a card for each system, and then that
+ * system's games.
  */
 @Composable
 fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () -> Unit) {
@@ -967,7 +864,6 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     }
     val played = remember(all) { all.playedFirst() }
     val local = remember(played) { played.filter { it.standing == Standing.LOCAL } }
-    val needs = remember(played) { played.filter { it.standing == Standing.NEEDS } }
     // Which games are being looked at: the played ones, all of them, or the ones a filter picks out.
     val placeKept = remember(id) { sticky("emu:$id:games", "played") }
     // The Local only page shows what its name says, and nothing else is offered on it.
@@ -976,63 +872,56 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.trim().length >= 2
     val picked by engine.library.picked.collectAsState()
-    val mine = when (place) {
-        "all" -> all
-        Standing.LOCAL.name -> local
-        Standing.NEEDS.name -> needs
-        else -> played
-    }
     // A local game can be fixed from here when its file is on this device: that file is what goes to RomM.
     val fixable = remember(local) { uploadable(local.flatMap { it.entries }).distinctBy { it.key } }
     val canFix = remember(fixable) { fixable.map { it.key }.toSet() }
     val chosenGames = fixable.filter { it.key in picked }
-    val card = id in Engine.CARD_EMULATORS
-    fun systems(list: List<Game>) = list.groupBy { it.system }.toList().sortedByDescending { it.second.size }
-        .map { (system, games) -> Triple(system, if (system == Library.OTHER_SAVES) "Other" else Systems.name(system), games as List<Game>?) }
-        .sortedBy { it.first == Library.OTHER_SAVES }
-    // Each section: its key, its name, its games (null for one that is seen but not synced yet).
-    val sections: List<Triple<String, String, List<Game>?>> = when {
-        place == "all" -> systems(mine)
-        card -> engine.cardPaths(id).let { paths ->
-            // One section per card in a slot; a game is on the card its save is on, and unplayed games are on the first.
-            if (paths.size < 2) listOf(Triple("card1", "Card 1", mine as List<Game>?))
-            else paths.mapIndexed { index, path ->
-                Triple("card${index + 1}", "Card ${index + 1}", mine.filter { game -> game.saves.any { it.first.status?.path == path } || (index == 0 && game.saves.none { it.first.status?.path in paths }) } as List<Game>?)
-            }
-        } + Triple("states", "States", null)
-        // RetroArch's save states are synced: the section lists the games that have any.
-        place == "played" -> listOf(Triple("recent", "Recent", mine.filter { it.at > 0 }.sortedByDescending { it.at }.take(12) as List<Game>?)) + systems(mine) +
-            Triple("states", "States", mine.filter { it.stateCount > 0 }.sortedByDescending { it.stateAt } as List<Game>?)
-        else -> listOf(Triple("all", "All", mine as List<Game>?)) + systems(mine)
-    }
-    val chosenKept = remember(id) { sticky("emu:$id:section", if (card) "card1" else "recent") }
-    var chosen by remember { mutableStateOf(chosenKept.value) }
-    val current = sections.firstOrNull { it.first == chosen && it.third != null } ?: sections.firstOrNull() ?: Triple("none", "Games", emptyList<Game>())
-    LaunchedEffect(place, chosen) { if (!every) placeKept.value = place; chosenKept.value = chosen }
+    // The system being looked at among all games, where the emulator has more than one (R101).
+    var system by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val systems = remember(all) { systemsOf(all) }
+    val within = system.takeIf { place == "all" && !searching && systems.any { one -> one.first == it } }
+    androidx.activity.compose.BackHandler(enabled = searchOpen || within != null) { if (searchOpen) { searchOpen = false; query = "" } else system = null }
+    LaunchedEffect(place) { if (!every) placeKept.value = place }
     // The first time Local is opened, every game that can be fixed starts ticked; after that the ticks are the user's.
     LaunchedEffect(place, fixable.size) {
         val once = sticky("emu:$id:ticked", "")
         if (place == Standing.LOCAL.name && fixable.isNotEmpty() && once.value.isEmpty()) { engine.library.toggle(fixable.map { it.key }, true); once.value = "yes" }
     }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            found?.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-            Text(pageTitle("emu|$id") { found?.label ?: Emulators.nameOf(it) }, style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (snapshot.running && !paused) Mascot(Mood.WORKING, 26.dp)
-            // How many games the page lists as it opens, said for a screen reader, and for the check that every number
-            // on the home page is the number of games behind it (R95). Nothing is drawn.
-            Box(Modifier.size(1.dp).semantics { contentDescription = "Games listed: " + (if (every) all.size else played.size) })
-            // Its settings, behind one button (R101): where its saves are, Off, and save states.
-            if (!every) IconButton(PxIcon.Gear, "Settings", { open("link|$id") }, dot = link != Link.READY, word = "Settings")
-            if (link == Link.READY) PixelSwitch(!paused, { on ->
-                paused = !on
-                store.setPaused(id, !on)
-                engine.activity.add(if (on) "${found?.label} sync resumed." else "${found?.label} sync paused.")
-                scope.background { engine.sync() }
-            }, onLabel = "ON", offLabel = "PAUSED")
-        }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        val ready = found == null || link == Link.READY
+        PageBar(
+            if (within != null) Systems.name(within) else shortTitle(pageTitle("emu|$id") { found?.label ?: Emulators.nameOf(it) }),
+            { if (within != null) system = null else back() }, found?.icon, if (paused && link == Link.READY) "Paused" else "", below = every,
+            right = {
+                // How many games the page lists as it opens, said for a screen reader, and for the check that every number
+                // on the home page is the number of games behind it (R95). Nothing is drawn.
+                Box(Modifier.size(1.dp).semantics { contentDescription = "Games listed: " + (if (every) all.size else played.size) })
+                if (every) {
+                    if (fixable.isNotEmpty()) {
+                        PixelButton(if (chosenGames.size == fixable.size) "None" else "All", { engine.library.toggle(fixable.map { it.key }, chosenGames.size != fixable.size) }, primary = false)
+                        PixelButton("Upload", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
+                    }
+                } else {
+                    if (ready) Chip("Search", { searchOpen = !searchOpen; query = "" }, on = searchOpen) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.Edge else Px.Ink) }
+                    if (link == Link.READY) Chip(if (paused) "Resume" else "Pause", {
+                        paused = !paused
+                        store.setPaused(id, paused)
+                        engine.activity.add(if (!paused) "${found?.label} sync resumed." else "${found?.label} sync paused.")
+                        scope.background { engine.sync() }
+                    }, on = paused) { PixelIcon(PxIcon.Pause, 20.dp, if (paused) Px.Edge else Px.Ink) }
+                    // Its settings, behind one button (R101): where its saves are, Off, and save states.
+                    Chip("Settings", { open("link|$id") }, dot = link != Link.READY) { PixelIcon(PxIcon.Gear, 20.dp, Px.Ink) }
+                }
+            },
+            middle = if (!ready) null else ({
+                if (searchOpen) SearchField(query, { query = it }, Modifier.widthIn(max = 340.dp), ready = true)
+                else if (every) Text("${chosenGames.size} of ${fixable.size} · ${size(chosenGames.sumOf { it.sizeBytes })}", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+                // Which games are shown. How a game's saves stand is the mark on its card.
+                else Tabs(listOf(Tab("Saves", PxIcon.Save, played.size), Tab("All games", PxIcon.Pad, all.size)), if (place == "all") 1 else 0) { place = if (it == 1) "all" else "played"; system = null }
+            }),
+        )
         if (found != null && link != Link.READY) {
             // Not ready: one card saying what it wants, with the one button that deals with it.
             val want = wantOf(link, found)
@@ -1053,104 +942,53 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             }
             return@Column
         }
-        // Which games are shown. These choose among games; how a game's saves stand is the mark on its tile.
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!every) PlaceToggle(PxIcon.Save, "Saves", played.size, place != "all" && !searching) { place = "played"; query = "" }
-            if (!every) PlaceToggle(PxIcon.Pad, "All games", all.size, place == "all" && !searching) { place = "all"; query = "" }
-            if (every && local.isNotEmpty()) PlaceToggle(PxIcon.Warn, "Local only", local.size, place == Standing.LOCAL.name && !searching, soft = true) { place = Standing.LOCAL.name; query = "" }
-            // Finds a game by name among all of this emulator's games, whichever of them are being shown.
-            SearchField(query, { query = it }, Modifier.weight(1f).padding(start = 6.dp))
+        val words = query.trim().lowercase()
+        // Search looks through every game of this emulator, played ones first.
+        val matches = remember(words, all) { if (words.length < 2) emptyList() else all.filter { words in it.title.lowercase() }.sortedBy { !it.played }.take(300) }
+        // What needs the user comes first, told by its mark; then the saves, the last played first.
+        val saves = remember(played) { played.sortedBy { engine.markOf(it) != Engine.Mark.NEEDS } }
+        val choosing = place == "all" && !searching && systems.isNotEmpty() && within == null
+        val shown = when {
+            searching -> matches
+            within != null -> systems.first { it.first == within }.second
+            place == "all" -> all
+            every -> local
+            else -> saves
         }
-        // Why a game is local, and the fix: tick the games, and they go to RomM; their saves follow by themselves.
-        if (place == Standing.LOCAL.name && !searching) Row(
-            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Badge(PxIcon.Warn, Tone.SOFT, 26.dp)
-            Column(Modifier.weight(1f)) {
-                Text("Not on server", style = MaterialTheme.typography.bodyMedium, color = Px.Ink)
-                Text("${chosenGames.size} of ${fixable.size} chosen · ${size(chosenGames.sumOf { it.sizeBytes })}", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (choosing) CardPages(systems.size) { at ->
+                val (one, games) = systems[at]
+                SystemCard(engine, one, games.firstOrNull { it.played }?.face ?: games.first().face, games.map { it.face }, games.size.toString() + if (games.size == 1) " game" else " games") { system = one }
             }
-            if (fixable.isNotEmpty()) {
-                PixelButton(if (chosenGames.size == fixable.size) "None" else "All", { engine.library.toggle(fixable.map { it.key }, chosenGames.size != fixable.size) }, primary = false)
-                PixelButton("Upload", { open("romm|needed") }, enabled = chosenGames.isNotEmpty(), icon = PxIcon.Upload)
-            }
-        }
-        // Its saves in two parts, always in this order (R101): what needs the user, then the saves, each with its mark.
-        if (!every && place != "all" && !searching) {
-            val (needGames, restGames) = remember(played) { played.partition { engine.markOf(it) == Engine.Mark.NEEDS } }
-            // Each part moves sideways (R100's way, for a screen held sideways): the page never scrolls down.
-            val card = LocalCard.current
-            if (needGames.isNotEmpty()) {
-                Heading("Needs you", needGames.size.toString())
-                LazyRow(Modifier.height(card.height).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                    items(needGames, key = { "need:" + it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } }
-                }
-            }
-            // Alone, the toggle above already names and counts them: the height goes to the cards.
-            if (needGames.isNotEmpty()) Heading("Saves", restGames.size.toString())
-            if (restGames.isEmpty()) Text("No saves yet", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-            // As many rows of the one card as the height left holds.
-            else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val rows = ((maxHeight + CardGap) / (card.height + CardGap)).toInt().coerceAtLeast(1)
-                androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
-                    GridCells.Fixed(rows), Modifier.fillMaxWidth().height(card.height * rows + CardGap * (rows - 1)),
-                    horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap),
-                ) { items(restGames, key = { "save:" + it.key }) { game -> GameTile(engine, game) { open("game|" + game.key) } } }
-            }
-            return@Column
-        }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LazyColumn(Modifier.width(210.dp).fillMaxHeight().pixelPanel(Px.Bg, shadow = false).padding(vertical = 4.dp)) {
-                items(sections, key = { it.first }) { (key, name, list) ->
-                    val need = list?.count { it.standing == Standing.NEEDS } ?: 0
-                    SideLine(
-                        name, if (list == null) "Soon" else list.size.toString(),
-                        // While searching, no section is the chosen one: the results come from all of them.
-                        on = key == current.first && !searching, alert = need > 0, dim = list == null,
-                        onClick = if (list == null) null else { { chosen = key; query = "" } },
-                    )
-                }
-            }
-            val words = query.trim().lowercase()
-            // Search looks through every game of this emulator, played ones first.
-            val matches = remember(words, all) { if (words.length < 2) emptyList() else all.filter { words in it.title.lowercase() }.sortedBy { !it.played }.take(300) }
-            val shown = if (searching) matches else current.third.orEmpty()
-            val grid = rememberLazyGridState()
-            LaunchedEffect(place, current.first, searching, words) { grid.scrollToItem(0) }
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Heading(if (searching) "Found" else current.second, shown.size.toString())
-                val ticking = place == Standing.LOCAL.name && !searching
-                // Nothing to show: the mascot says so, asleep, so an empty list never looks like a broken one.
-                if (shown.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Mascot(Mood.ASLEEP, 64.dp)
-                    Text(if (searching) "NO MATCH" else "NOTHING YET", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-                }
-                else LazyVerticalGrid(GridCells.FixedSize(LocalCard.current.width), Modifier.weight(1f).fillMaxWidth(), state = grid, horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                    items(shown, key = { it.key }) { game ->
-                        // Every file of the game that can be sent: one, or one per disc.
-                        val sendable = game.entries.mapNotNull { it.game?.key }.distinct().filter { it in canFix }
-                        // Under Local, a game whose file can be sent has a tick box; tapping the tile still opens it.
-                        if (ticking && sendable.isNotEmpty()) GameTile(engine, game, ticked = sendable.all { it in picked }, onTick = { engine.library.toggle(sendable, !sendable.all { it in picked }) }) { open("game|" + game.key) }
-                        else GameTile(engine, game) { open("game|" + game.key) }
-                    }
-                }
-            }
-            // A long A-to-Z list gets letters down its edge: pressing one jumps there.
-            if (place == "all" && !searching && shown.size > 60) {
-                fun letter(game: Game) = game.title.trim().firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
-                val firsts = remember(shown) { shown.withIndex().groupBy({ letter(it.value) }, { it.index }).mapValues { it.value.first() } }
-                Column(Modifier.width(34.dp).fillMaxHeight().padding(top = 28.dp).pixelPanel(Px.Bg, shadow = false, borderWidth = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    for (mark in listOf('#') + ('A'..'Z')) {
-                        val at = firsts[mark]
-                        Box(
-                            Modifier.weight(1f).fillMaxWidth().then(if (at != null) Modifier.clickable(role = Role.Button) { scope.launch { grid.scrollToItem(at) } } else Modifier),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(mark.toString(), color = if (at != null) Px.Ink else Px.PanelHi, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 11.sp, maxLines = 1) }
-                    }
+            else if (shown.isEmpty()) Empty(if (searching) "NO MATCH" else "NOTHING YET")
+            // A list of its own for each thing shown, so each keeps the page it was on.
+            else androidx.compose.runtime.key(if (searching) words else within ?: place) {
+                CardPages(shown.size, if (place == "all" && !searching) remember(shown) { shown.map { letterOf(it.title) } } else null) { at ->
+                    val game = shown[at]
+                    // Every file of the game that can be sent: one, or one per disc.
+                    val sendable = if (every && !searching) game.entries.mapNotNull { it.game?.key }.distinct().filter { it in canFix } else emptyList()
+                    // Under Local, a game whose file can be sent has a tick box; tapping the tile still opens it.
+                    if (sendable.isNotEmpty()) GameTile(engine, game, ticked = sendable.all { it in picked }, onTick = { engine.library.toggle(sendable, !sendable.all { it in picked }) }) { open("game|" + game.key) }
+                    else GameTile(engine, game) { open("game|" + game.key) }
                 }
             }
         }
+    }
+}
+
+/** The systems of these games, the one with the most first. Empty when they are all of one: there is nothing to choose then (R101). */
+internal fun systemsOf(games: List<Game>): List<Pair<String, List<Game>>> =
+    games.groupBy { it.system }.toList().sortedWith(compareBy({ it.first == Library.OTHER_SAVES }, { -it.second.size })).takeIf { it.size > 1 }.orEmpty()
+
+/** A system as the one card: the picture of one of its games, its name, and a line. */
+@Composable
+private fun SystemCard(engine: Engine, system: String, face: Entry, faces: List<Entry>, line: String, lineColour: Color = Px.Dim, done: Boolean = false, onClick: () -> Unit) {
+    // The first of its games that has a picture, looking no further than a few.
+    val picture by produceState<ImageBitmap?>(null, system, face.key) {
+        value = withContext(Dispatchers.IO) { (sequenceOf(face) + faces.asSequence()).take(12).firstNotNullOfOrNull { engine.library.cover(it) } }
+    }
+    ArtCard(if (system == Library.OTHER_SAVES) "Other" else Systems.name(system), line, if (done) Engine.Mark.SYNCED else null, Modifier.place("system:$system"), lineColour = lineColour, dimmed = done, onClick = onClick) {
+        CardArt(picture, system)
     }
 }
 
@@ -1158,36 +996,16 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 @Composable
 fun EmulatorsScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
-    SavesPage(engine, refresh, null, { PixelButton("Back", back, primary = false, icon = PxIcon.Left) }, open, { refresh++; engine.library.refresh() }, null)
+    SavesPage(engine, refresh, null, {}, open, { refresh++; engine.library.refresh() }, null, up = back)
 }
 
 // ------------------------------------------------------------------------------- RomM manager
 
-/** One of the two lists of the RomM screen, as a tall tab. The chosen one is white with an orange foot, so it cannot be missed. */
-@Composable
-private fun BigTab(icon: PxIcon, word: String, count: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    Column(
-        modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
-            .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick),
-    ) {
-        Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val ink = if (on) Px.Edge else Px.Dim
-            PixelIcon(icon, 24.dp, ink)
-            Text(word, color = ink, fontFamily = HeadFont, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            Text(count.toString(), color = ink, fontFamily = BodyFont, fontSize = 24.sp)
-        }
-        Box(Modifier.fillMaxWidth().height(6.dp).pixelPanel(if (on) Px.Accent else Px.Panel, border = if (on) Px.Accent else Px.Panel, shadow = false, borderWidth = 0.dp))
-    }
-}
-
 /**
  * The game files, apart from the saves. Two lists that never mix: Send is what this device has and
  * RomM does not; Get is what RomM has and this device does not. A game that is in both places is
- * not listed, because there is nothing to do with it. Down the left, the systems of the chosen
- * list under the emulator that plays them; on the right, that system's games to tick.
+ * not listed, because there is nothing to do with it. A system is a card (R97); opened, it is that
+ * system's games to tick.
  */
 @Composable
 fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: () -> Unit) {
@@ -1202,128 +1020,95 @@ fun RommScreen(engine: Engine, needed: Boolean, open: (String) -> Unit, back: ()
     var sending by remember { mutableStateOf(sendingKept.value == "send") }
     if (needed) sending = true
     val side = if (sending) toSend else toGet
-    val context = LocalContext.current
-    val installed = remember { Emulators.installed(context) }
     val bySystem = remember(side) { side.groupBy { it.system } }
-    val names = remember { Emulators.known.associate { it.id to Emulators.nameOf(it.id) } }
-    // Every system there is on the side being looked at, so nothing seems to have gone missing:
-    // Send lists every system with games on this device; Get, every system RomM has.
-    val everySystem = remember(entries, sending, needed) {
-        if (needed) toSend.map { it.system }.distinct()
-        else entries.filter { it.game != null && if (sending) it.game.here else it.game.onServer }.map { it.system }.distinct()
+    // Every system there is on the side being looked at, so nothing seems to have gone missing: Upload has every
+    // system with games on this device; Download, every system RomM has. Those with nothing to do come last.
+    val everySystem = remember(entries, sending, needed, bySystem) {
+        (if (needed) toSend.map { it.system }.distinct() else entries.filter { it.game != null && if (sending) it.game.here else it.game.onServer }.map { it.system }.distinct())
+            .sortedWith(compareBy({ it !in bySystem }, { Systems.name(it).lowercase() }))
     }
-    val groups = remember(everySystem) {
-        everySystem.groupBy { engine.library.owner(it) }.toList().sortedBy { names[it.first] ?: "~" }
-            .map { (owner, systems) -> owner to systems.sortedBy { Systems.name(it) } }
-    }
-    val chosenKept = remember(needed) { sticky("romm:system:$needed", "") }
-    var chosen by remember { mutableStateOf(chosenKept.value.ifEmpty { null }) }
-    LaunchedEffect(sending, chosen) { if (!needed) sendingKept.value = if (sending) "send" else "get"; chosenKept.value = chosen.orEmpty() }
-    val ordered = groups.flatMap { it.second }
-    val system = chosen?.takeIf { it in everySystem }
-        ?: ordered.firstOrNull { id -> bySystem[id].orEmpty().any { it.key in picked } }
-        ?: ordered.firstOrNull { it in bySystem } ?: ordered.firstOrNull()
-    val list = remember(system, bySystem) { bySystem[system].orEmpty().sortedBy { it.title.lowercase() } }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(sending) { if (!needed) sendingKept.value = if (sending) "send" else "get" }
+    val system = chosen?.takeIf { it in everySystem && !needed }
+    androidx.activity.compose.BackHandler(enabled = system != null) { chosen = null }
+    // The short list of games that saves wait on is one list; anything else is one system at a time.
+    val list = remember(system, bySystem, needed) { (if (needed) side else bySystem[system].orEmpty()).sortedBy { it.title.lowercase() } }
     val movable = if (sending) uploadable(list) else downloadable(list)
+    val can = remember(movable) { movable.map { it.key }.toSet() }
     val ticked = (if (sending) uploadable(side) else downloadable(side)).filter { it.key in picked }
+    val idle = library.active.isEmpty()
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (needed) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text("GAMES", style = MaterialTheme.typography.titleLarge, color = Px.Ink)
-        }
-        else TopBar({ Section.GAMES }) {
-            Chip("Games folders", { open("folders") }, dot = engine.library.romsRoots.isEmpty()) { PixelIcon(PxIcon.Folder, 20.dp, Px.Ink) }
-            Chip("Server connection", { open("server") }, dot = !engine.canUpload) { PixelIcon(PxIcon.Server, 20.dp, Px.Ink) }
-        }
-        if (needed) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // What this short list is, in plain words. The way to everything else is beside it.
-            Row(
-                Modifier.weight(1f).padding(end = 4.dp, bottom = 4.dp).height(60.dp).pixelPanel(Px.Panel, shadow = false).padding(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Badge(PxIcon.Cart, Tone.QUIET, 30.dp)
-                Column(Modifier.weight(1f)) {
-                    Text("UPLOAD GAMES", color = Px.Ink, fontFamily = HeadFont, fontSize = 22.sp)
-                }
-            }
-            PixelButton("All", { open("romm") }, primary = false, icon = PxIcon.Right, iconAfter = true)
-        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BigTab(PxIcon.Upload, "Upload", toSend.size, sending, Modifier.weight(1f)) { sending = true }
-            BigTab(PxIcon.Download, "Download", toGet.size, !sending, Modifier.weight(1f)) { sending = false }
-        }
-        if (library.transfers.isNotEmpty() || library.message != null) TransferCard(engine, library)
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LazyColumn(Modifier.width(220.dp).fillMaxHeight().pixelPanel(Px.Bg, shadow = false).padding(bottom = 6.dp)) {
-                for ((group, systems) in groups) {
-                    item(key = "g:$group") { SideHead(installed.firstOrNull { it.emulator.id == group }, names[group] ?: "Other") }
-                    items(systems, key = { "$group:$it" }) { id ->
-                        val all = bySystem[id].orEmpty()
-                        val count = all.size
-                        val ticks = all.count { it.key in picked }
-                        // How many of a system's games are ticked, so a selection made elsewhere is never a surprise.
-                        SideLine(Systems.name(id), if (count == 0) "" else if (ticks > 0) "$ticks/$count" else count.toString(), on = id == system, done = count == 0, onClick = { chosen = id })
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            if (system == null && !needed) {
+                val tabs: @Composable (Boolean) -> Unit = { named -> Tabs(listOf(Tab("Upload", PxIcon.Upload, toSend.size), Tab("Download", PxIcon.Download, toGet.size)), if (sending) 0 else 1, named) { sending = it == 0 } }
+                androidx.compose.foundation.layout.BoxWithConstraints {
+                    val roomy = maxWidth >= 720.dp
+                    Column {
+                        TopBar({ Section.GAMES }) {
+                            if (roomy) tabs(false)
+                            Chip("Games folders", { open("folders") }, dot = engine.library.romsRoots.isEmpty()) { PixelIcon(PxIcon.Folder, 20.dp, Px.Ink) }
+                            Chip("Server connection", { open("server") }, dot = !engine.canUpload) { PixelIcon(PxIcon.Server, 20.dp, Px.Ink) }
+                        }
+                        if (!roomy) tabs(true)
                     }
                 }
-                if (groups.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { PixelIcon(if (library.loading) PxIcon.Clock else PxIcon.Check, 22.dp, Px.Dim) } }
-            }
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (system != null) {
-                    Heading(Systems.name(system), list.size.toString())
-                    // Where this list comes from, and where it would go.
-                    val folder = remember(system, library.games) {
-                        list.firstNotNullOfOrNull { it.game?.local?.path }?.let { File(it).parent }
-                            ?: engine.library.romsRoots.flatMap { root -> if (Systems.of(root.name) != null) listOf(root) else root.listFiles().orEmpty().toList() }.firstOrNull { it.isDirectory && Systems.canon(it.name) == system }?.path
+            } else PageBar(
+                if (needed) "Upload games" else Systems.name(system!!), { if (system != null) chosen = null else back() }, note = list.size.toString(), below = true,
+                right = {
+                    val all = movable.isNotEmpty() && movable.all { it.key in picked }
+                    PixelButton(if (all) "None" else "All", { engine.library.toggle(movable.map { it.key }, !all) }, primary = false, enabled = idle && movable.isNotEmpty())
+                    when {
+                        sending && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key)
+                        !sending && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, icon = PxIcon.Folder)
+                        sending -> {
+                            // Later: they wait for the device to charge on Wi-Fi, so a large batch goes overnight (R98).
+                            PixelButton("Later", { engine.library.uploadLater(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = ticked.isNotEmpty(), primary = false, icon = PxIcon.Clock)
+                            PixelButton("Upload", { engine.library.upload(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Upload)
+                        }
+                        else -> PixelButton("Download", { engine.library.download(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Download)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PixelIcon(if (sending) PxIcon.Handheld else PxIcon.Server, 14.dp, Px.Dim)
-                        Text(if (sending) folder ?: "" else list.firstNotNullOfOrNull { it.game?.rom?.platform }.orEmpty(), style = TechText, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        PixelIcon(PxIcon.Right, 12.dp, Px.Dim)
-                        PixelIcon(if (sending) PxIcon.Server else PxIcon.Handheld, 14.dp, Px.Dim)
-                        if (!sending) Text(folder ?: "", style = TechText, color = Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Box(Modifier.weight(1f))
-                        // What is done with the list sits above it, always in the same place, so the list has the page to its foot.
-                        val idle = library.active.isEmpty()
-                        if (ticked.isNotEmpty()) Text(size(ticked.sumOf { it.sizeBytes }), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-                        val every = movable.isNotEmpty() && movable.all { it.key in picked }
-                        PixelButton(if (every) "None" else "All", { engine.library.toggle(movable.map { it.key }, !every) }, primary = false, enabled = idle && movable.isNotEmpty(), compact = true)
-                        when {
-                            sending && !engine.canUpload -> PixelButton("Allow", { open("server") }, icon = PxIcon.Key, compact = true)
-                            !sending && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, icon = PxIcon.Folder, compact = true)
-                            sending -> {
-                                // Later: they wait for the device to charge on Wi-Fi, so a large batch goes overnight (R98).
-                                PixelButton("Later", { engine.library.uploadLater(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = ticked.isNotEmpty(), primary = false, icon = PxIcon.Clock, compact = true)
-                                PixelButton("Upload", { engine.library.upload(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Upload, compact = true)
-                            }
-                            else -> PixelButton("Download", { engine.library.download(ticked); engine.library.toggle(ticked.map { it.key }, false) }, enabled = idle && ticked.isNotEmpty(), icon = PxIcon.Download, compact = true)
+                },
+                // Everything ticked, whichever system it is of: that is what goes.
+                middle = { Text(if (ticked.isEmpty()) "" else "${ticked.size} · ${size(ticked.sumOf { it.sizeBytes })}", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1) },
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (system == null && !needed) {
+                    if (everySystem.isEmpty()) Empty(if (library.loading) "LOOKING" else "NOTHING YET", if (library.loading) Mood.WORKING else Mood.ASLEEP)
+                    else androidx.compose.runtime.key(sending) {
+                        CardPages(everySystem.size) { at ->
+                            val one = everySystem[at]
+                            val here = bySystem[one].orEmpty()
+                            val ticks = here.count { it.key in picked }
+                            val faces = remember(entries, one) { entries.filter { it.system == one && it.game != null }.take(12) }
+                            // How many of a system's games are ticked, so a selection made elsewhere is never a surprise.
+                            SystemCard(
+                                engine, one, faces.first(), faces,
+                                if (here.isEmpty()) (if (sending) "All uploaded" else "All downloaded") else if (ticks > 0) "$ticks of ${here.size}" else "${here.size}" + if (here.size == 1) " game" else " games",
+                                if (ticks > 0) Px.Accent else Px.Dim, done = here.isEmpty(),
+                            ) { chosen = one }
                         }
                     }
                 }
-                if (list.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().pixelPanel(Px.Panel, shadow = false), contentAlignment = Alignment.Center) {
-                    if (!library.loading) Badge(PxIcon.Check, Tone.FINE, 44.dp)
-                } else LazyColumn(Modifier.weight(1f).fillMaxWidth().pixelPanel(Px.Panel, shadow = false)) {
-                    items(list, key = { it.key }) { entry ->
+                else if (list.isEmpty()) Empty(if (library.loading) "LOOKING" else if (sending) "ALL UPLOADED" else "ALL DOWNLOADED", if (library.loading) Mood.WORKING else Mood.DONE)
+                else androidx.compose.runtime.key(system, sending) {
+                    CardPages(list.size, remember(list) { list.map { letterOf(it.title) } }) { at ->
+                        val entry = list[at]
                         val game = entry.game!!
-                        val can = movable.any { it.key == game.key }
                         val moving = library.transfer(game.key)?.takeIf { !it.done && it.error == null }
-                        val source = remember { MutableInteractionSource() }
-                        val focused by source.collectIsFocusedAsState()
-                        Row(
-                            Modifier.fillMaxWidth().pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Color.Transparent, shadow = false, borderWidth = 3.dp)
-                                .clickable(interactionSource = source, indication = null, enabled = can, role = Role.Checkbox) { engine.library.toggle(listOf(game.key), game.key !in picked) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(24.dp).pixelPanel(if (game.key in picked) Px.Ink else Px.PanelHi, border = if (can) Px.Dim else Px.Panel, shadow = false, borderWidth = 3.dp), contentAlignment = Alignment.Center) {
-                                if (game.key in picked) PixelIcon(PxIcon.Check, 12.dp, Px.Edge)
-                            }
-                            Text(shortTitle(entry.title), style = MaterialTheme.typography.bodyMedium, color = if (can) Px.Ink else Px.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            // A row that cannot be chosen says why, where its size would be.
-                            Text(if (moving != null) "${moving.percent}%" else if (!can) "Not supported yet" else size(game.sizeBytes), style = MaterialTheme.typography.bodySmall, color = if (moving != null) Px.Ink else Px.Dim)
-                        }
+                        ArtCard(
+                            shortTitle(entry.title),
+                            // One that cannot be chosen says why, where its size would be.
+                            if (moving != null) (if (moving.checking) "Checking" else "${moving.percent}%") else if (game.key !in can) "Not supported yet" else size(game.sizeBytes),
+                            null, Modifier.place("file:" + game.key), lineColour = if (moving != null) Px.Accent else Px.Dim, dimmed = game.key !in can,
+                            onClick = { if (game.key in can) engine.library.toggle(listOf(game.key), game.key !in picked) },
+                            corners = { if (game.key in can) TickBox(game.key in picked) },
+                        ) { FileArt(engine, entry) }
                     }
                 }
             }
         }
+        // What is moving, over the foot of the page: nothing on it changes place.
+        if (library.transfers.isNotEmpty() || library.message != null) Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp)) { TransferCard(engine, library) }
     }
 }

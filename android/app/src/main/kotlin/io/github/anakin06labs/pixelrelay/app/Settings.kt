@@ -15,6 +15,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -54,39 +56,56 @@ import kotlinx.coroutines.delay
 @Composable
 fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Px.Ink)
-        }
+        PageBar(title, back)
         content()
     }
 }
 
 /**
- * One line of settings: an icon, a name, a value when there is one, then either a white tick (done),
- * an orange button (wants the user), or a plain button (somewhere to go). Never a button on a line
- * that is already done.
+ * One line of settings, pressed anywhere on it (R108): an icon, a name, a value when there is one, and what
+ * pressing it does. A tick is done and is not pressed; a switch is on or off; an orange word wants the user;
+ * a chevron goes somewhere.
  */
 @Composable
 private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, onClick: () -> Unit = {}) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val pressable = action != null && done != true
     Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = if (done == false) Px.Need else Px.Rim, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.place("line:$name").fillMaxWidth().pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+            .then(if (pressable) Modifier.clickable(interactionSource = source, indication = null, role = if (action == "On" || action == "Off") Role.Switch else Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 20.dp, Px.Ink)
+        PixelIcon(icon, 18.dp, if (done == false) Px.Need else Px.Dim)
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-            if (value.isNotEmpty()) Text(value, style = TechText, color = Px.Dim, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+            if (value.isNotEmpty()) Text(value, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         when {
-            done == true -> Badge(PxIcon.Check, Tone.FINE, 26.dp)
-            action != null -> PixelButton(action, onClick, Modifier.place("line:$name"), primary = done == false)
+            done == true -> PixelIcon(PxIcon.Check, 16.dp, Px.Ink)
+            action == "On" || action == "Off" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(action, color = if (action == "On") Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+                // The knob stands on the side it is switched to.
+                Box(Modifier.size(38.dp, 20.dp).pixelPanel(if (action == "On") Px.Accent else Px.PanelHi, shadow = false, borderWidth = 0.dp).padding(3.dp), contentAlignment = if (action == "On") Alignment.CenterEnd else Alignment.CenterStart) {
+                    Box(Modifier.size(14.dp).background(if (action == "On") Px.OnAccent else Px.Dim))
+                }
+            }
+            done == false && action != null -> Text(action, color = Px.Need, fontFamily = HeadFont, fontSize = 13.sp)
+            action in setOf("Open", "Change", "Manage") -> PixelIcon(PxIcon.Right, 14.dp, Px.Dim)
+            action != null -> Text(action, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
         }
     }
 }
 
+/** Settings that belong together: their name, and one panel holding their lines. */
 @Composable
-private fun Section(title: String) = Heading(title)
+private fun SettingGroup(title: String, lines: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+        Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Card).padding(vertical = 4.dp), content = lines)
+    }
+}
 
 @Composable
 fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit) {
@@ -106,16 +125,16 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
     TopBar({ Section.SETTINGS })
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-
-        Section("Server")
+    val first: @Composable () -> Unit = {
+        SettingGroup("Server") {
         SettingLine(PxIcon.Server, "Server", store.serverUrl.orEmpty() + if (engine.canUpload) "" else "\nUploads not allowed", if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
         // The server's own pages open in the device's browser, never inside the app (R106).
         if (store.paired) SettingLine(PxIcon.Server, "Server page", "In the browser", null, "Open") {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
         }
 
-        Section("Emulators and games")
+        }
+        SettingGroup("Emulators and games") {
         SettingLine(PxIcon.Pad, "Saves", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.label }, null, "Change") { open("emulators") }
         SettingLine(PxIcon.Folder, "Games", engine.library.romsRoots.joinToString("\n") { it.path }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
         if (hasCardEmulator) {
@@ -142,20 +161,21 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         var listOn by remember { mutableStateOf(!store.flag("listOff")) }
         SettingLine(PxIcon.Pad, "Emulator list", "Updated once a day", null, if (listOn) "On" else "Off") { listOn = !listOn; store.setFlag("listOff", !listOn) }
 
-        Section("Look")
+        }
+        SettingGroup("Look") {
         SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
         Row(
-            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
             val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
             for ((place, colour) in Px.Accents.withIndex()) {
                 val source = remember { MutableInteractionSource() }
                 val focused by source.collectIsFocusedAsState()
                 val on = colour == Px.Accent
                 Box(
-                    Modifier.size(36.dp).pixelPanel(colour, border = if (focused) Px.Ink else if (on) Px.Ink else Px.Rim, shadow = false, borderWidth = if (on || focused) 4.dp else 2.dp)
+                    Modifier.size(28.dp).pixelPanel(colour, border = if (focused) Px.Ink else if (on) Px.Ink else Px.Rim, shadow = false, borderWidth = if (on || focused) 4.dp else 2.dp)
                         .semantics { contentDescription = named.getOrElse(place) { "Colour" } }
                         .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
                     contentAlignment = Alignment.Center,
@@ -163,7 +183,10 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             }
         }
 
-        Section("Permissions")
+        }
+    }
+    val second: @Composable () -> Unit = {
+        SettingGroup("Permissions") {
         SettingLine(PxIcon.Folder, "Files", "Read saves and games", Engine.hasAllFilesAccess(), "Allow") {
             context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app))
         }
@@ -174,7 +197,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         SettingLine(PxIcon.Pad, "Usage", "Sync as soon as you close a game", usage, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
         SettingLine(PxIcon.Check, "On top", "Sync pop-ups and Disko", pill, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
 
-        Section("More")
+        }
+        SettingGroup("More") {
         SettingLine(PxIcon.Gear, "Setup", "Nothing is erased", null, "Open") { store.setupDone = false; runSetup() }
         var sure by remember { mutableStateOf("") }
         LaunchedEffect(sure) { if (sure.isNotEmpty()) { delay(5_000); sure = "" } }
@@ -199,6 +223,17 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
         // What the app is, its logs and its developer tools are one page, behind the last line.
         SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
+        }
+    }
+    // Two columns where there is room, so that most of it is seen at once.
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val roomy = maxWidth >= 720.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (roomy) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { first() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { second() }
+            } else { first(); second() }
+        }
     }
     }
 }
@@ -334,8 +369,7 @@ fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) 
         else -> Triple(Mood.ALERT, "Four steps. Once.", Prop.PADLOCK)
     }
     StagePage(
-        mood, say, prop, "Unlock", "Syncs emulators that save in app storage", icon = icon,
-        footer = { PixelButton("Back", back, primary = false, icon = PxIcon.Left) },
+        mood, say, prop, "Unlock", "Syncs emulators that save in app storage", icon = icon, back = back, footer = {},
     ) {
         if (paired) PixelCard(Modifier.fillMaxWidth()) {
             StageRow("Unlocked", if (!usb) "Wi-Fi only, while USB debugging is off" else "", lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = if (!usb) Px.Need else Px.Dim)

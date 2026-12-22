@@ -734,7 +734,7 @@ const val RETROARCH_NOTE = "RetroArch's folder is followed automatically."
  * The same page is setup's last step and, afterwards, where emulators are added.
  */
 @Composable
-fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> Unit, open: (String) -> Unit, changed: () -> Unit, finish: (() -> Unit)?) {
+fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> Unit, open: (String) -> Unit, changed: () -> Unit, finish: (() -> Unit)?, up: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot by engine.snapshot.collectAsState()
@@ -781,7 +781,7 @@ fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> 
     val arrived = remember(lines == null) { ready > 0 }
     StagePage(
         mood, say, if (justUnlocked) Prop.PADLOCK_OPEN else if (ready == 0) Prop.SHELF_EMPTY else Prop.SHELF, "Saves", "",
-        step = step, of = SETUP_STEPS,
+        step = step, of = SETUP_STEPS, back = up,
         footer = {
             back()
             // Done is never held back for an emulator: unlocking is optional (R12), and one can be added later.

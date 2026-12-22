@@ -176,7 +176,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     FitToScreen { _ ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(PagePadding)) {
             val room = maxWidth to wholeHeight(maxWidth, maxHeight)
-            val card = remember(room) { cardSize(room.first, room.second - BarHeight - CardGap) }
+            val card = remember(room) { cardSize(room.first, room.second - BarHeight - CardGap - PageFoot) }
             // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
             // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
             val shown = screen
@@ -187,7 +187,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalCard provides card, LocalGo provides { section(it) }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalCard provides card, LocalGo provides { section(it) }) {
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }

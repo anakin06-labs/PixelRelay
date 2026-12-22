@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import io.github.anakin06labs.pixelrelay.core.ActivityLog
 import java.io.File
@@ -272,16 +273,16 @@ private fun AboutLine(icon: PxIcon, name: String, value: String = "", action: St
 @Composable
 internal fun StepLine(icon: PxIcon, name: String, value: String, less: Boolean, more: Boolean, step: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 20.dp, Px.Ink)
+        PixelIcon(icon, 18.dp, Px.Dim)
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-            Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
+            Text(value, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp)
         }
-        PixelButton("Less", { step(false) }, primary = false, enabled = less)
-        PixelButton("More", { step(true) }, primary = false, enabled = more)
+        PixelButton("Less", { step(false) }, primary = false, enabled = less, compact = true)
+        PixelButton("More", { step(true) }, primary = false, enabled = more, compact = true)
     }
 }
 

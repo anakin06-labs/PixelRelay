@@ -202,9 +202,8 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     StagePage(
         mood, say, if (want != null || held) Prop.DRAWER else Prop.DRAWER_OPEN, name,
         if (held) "Not syncing" else if (engine.skipped(id)) "Off" else if (waiting) "Waiting for a first save" else if (want != null) "Not syncing yet" else "",
-        icon = found?.icon,
+        icon = found?.icon, back = back,
         footer = {
-            PixelButton("Back", back, primary = false, icon = PxIcon.Left)
             // An emulator is turned off, and on again, here on its own page (R14). Its folder and its saves are left as they are.
             if (engine.skipped(id)) PixelButton("On", { engine.turnOn(id, name); back() })
             else if (found != null && Emulators.synced(id)) PixelButton("Off", { engine.remove(id, name); back() }, primary = false)
@@ -408,8 +407,8 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
                 Crumbs(listOf(top.title) + walked) { step -> at = (listOf(top.root) + walked.take(step)).joinToString("/") }
             }
         },
+        back = up,
         footer = {
-            PixelButton("Back", up, primary = false, icon = PxIcon.Left)
             // An emulator's states folder is its to have or not (R61): one that was added can be taken away again, here.
             if (states && id != Engine.RETROARCH && engine.statesFolderOf(id) != null) PixelButton("Remove", { engine.giveStatesOf(id, null); back() }, primary = false)
             PixelButton("Use", {
@@ -524,9 +523,9 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, backButto
     }
     StagePage(
         mood, say, if (roots.isEmpty()) Prop.DRAWER else Prop.DRAWER_OPEN, "Games", "",
-        step = step, of = SETUP_STEPS,
+        step = step, of = SETUP_STEPS, back = back.takeIf { backButton == null },
         footer = {
-            if (backButton != null) backButton() else PixelButton("Back", back, primary = false, icon = PxIcon.Left)
+            backButton?.invoke()
             if (next != null) PixelButton("Next", next, enabled = roots.isNotEmpty(), icon = PxIcon.Right, iconAfter = true, autoFocus = roots.isNotEmpty())
         },
     ) {

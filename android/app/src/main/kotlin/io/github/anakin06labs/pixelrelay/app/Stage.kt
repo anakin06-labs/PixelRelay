@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -291,9 +292,24 @@ fun StagePage(
     step: Int? = null, of: Int = 5, icon: ImageBitmap? = null,
     /** Kept in view above the part that scrolls: where the user is, on a page that has places. */
     pinned: (@Composable () -> Unit)? = null,
+    /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (R108). */
+    back: (() -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (back != null && LocalFramed.current) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            PageBar(title, back, icon, right = footer) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Mascot(mood, 40.dp); SmallSpeech(say, Modifier.widthIn(max = 330.dp), null) }
+            }
+            pinned?.invoke()
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                content()
+            }
+        }
+        return
+    }
     // The page's own light: see [Backdrop].
     DisposableEffect(Unit) { Px.stage++; onDispose { Px.stage-- } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -318,7 +334,10 @@ fun StagePage(
                         PixelIcon(PxIcon.Down, 12.dp, Px.OnAccent)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = footer)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    if (back != null) PixelButton("Back", back, primary = false, icon = PxIcon.Left)
+                    footer()
+                }
             }
         }
         if (wide) Row(Modifier.fillMaxSize()) {

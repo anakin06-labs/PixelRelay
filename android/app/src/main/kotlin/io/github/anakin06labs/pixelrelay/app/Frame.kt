@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 /*
  * The frame every section of the app is drawn in (R100, R107): one slim bar along the top, and under it
@@ -72,6 +73,9 @@ val CardGap = 10.dp
 private val CardInset = 7.dp
 private val CardLabel = 43.dp
 private val CardShadow = 4.dp
+
+/** What is kept free under the cards of a page: for the blocks that say which page this is, or a long list's letters. */
+val PageFoot = 16.dp
 
 /** A card's size, and how many go across and down a page. */
 data class CardSize(val across: Int, val down: Int, val width: Dp, val height: Dp)
@@ -178,7 +182,7 @@ private fun KeyChip(name: String) {
 
 /** What Disko says in the bar: his bubble, in the size the bar has room for. Pressing it is pressing him. */
 @Composable
-private fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) {
+fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) {
     val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
     Box(
         modifier.padding(start = 8.dp).drawBehind {
@@ -190,13 +194,109 @@ private fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) 
     ) { Text(text, color = if (Px.dark) Color(0xFF111111) else Color.White, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 }
 
-/** A square button in the bar, the size of a section. */
+/** True inside the app's own frame. Setup, which has none, keeps Disko's scene (R108). */
+val LocalFramed = staticCompositionLocalOf { false }
+
+/**
+ * The bar of a page opened from another (R108), of the height the sections' bar has: the way back and the
+ * page's name, its tabs or what Disko says in the middle, its few actions on the right. On an upright phone
+ * the middle goes under it, and so do actions too wide to stand beside the name ([below]).
+ */
 @Composable
-fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+fun PageBar(
+    title: String, back: () -> Unit, icon: androidx.compose.ui.graphics.ImageBitmap? = null, note: String = "", below: Boolean = false,
+    right: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val roomy = maxWidth >= 720.dp
+        val name: @Composable (Modifier) -> Unit = { modifier ->
+            Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Chip("Back", back) { PixelIcon(PxIcon.Left, 20.dp, Px.Ink) }
+                icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
+                Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
+            }
+        }
+        val actions: @Composable (Modifier) -> Unit = { modifier ->
+            Row(modifier, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = right)
+        }
+        if (roomy) Row(Modifier.fillMaxWidth().height(BarHeight), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            name(Modifier.weight(1f))
+            middle?.invoke()
+            actions(if (middle == null) Modifier else Modifier.weight(1f))
+        }
+        else Column {
+            Row(Modifier.fillMaxWidth().height(BarHeight), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                name(Modifier.weight(1f))
+                if (!below) actions(Modifier)
+            }
+            if (middle != null || below) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { middle?.invoke() }
+                if (below) actions(Modifier)
+            }
+        }
+    }
+}
+
+/** One of a page's tabs: its word, its picture, and how many things are behind it. */
+class Tab(val word: String, val icon: PxIcon, val count: Int)
+
+/** A page's tabs, drawn as the sections are. Without room for words ([named] false) they are the picture and the number. */
+@Composable
+fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, pick: (Int) -> Unit) {
+    Row(Modifier.drawBehind { drawRect(Px.Panel) }) {
+        tabs.forEachIndexed { at, tab ->
+            val here = at == on
+            val source = remember { MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
+            Row(
+                Modifier.place("tab:" + tab.word).height(ChipSize)
+                    .drawBehind {
+                        if (here) drawRect(Px.Accent)
+                        if (focused) drawRect(if (here) Px.Ink else Px.Focus, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                    }
+                    .semantics { contentDescription = tab.word; selected = here }
+                    .clickable(interactionSource = source, indication = null, role = Role.Tab) { pick(at) }
+                    .padding(horizontal = if (named) 14.dp else 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PixelIcon(tab.icon, 18.dp, if (here) Px.OnAccent else Px.Ink)
+                if (named) Text(tab.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
+                Text(tab.count.toString(), color = if (here) Px.OnAccent else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Nothing to show: the mascot says so, so an empty page never looks like a broken one. */
+@Composable
+fun Empty(word: String, mood: Mood = Mood.ASLEEP) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Mascot(mood, 64.dp)
+        Text(word, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+    }
+}
+
+/** A tick box in the corner of a card's picture. Without [onTick] it only shows; the card itself is what is pressed. */
+@Composable
+fun BoxScope.TickBox(ticked: Boolean, onTick: (() -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
-        Modifier.place("icon:$label").size(ChipSize).pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+        Modifier.align(Alignment.TopEnd).size(38.dp)
+            .pixelPanel(if (ticked) Px.Ink else Px.PanelHi, border = if (focused) Px.Accent else Px.Dim, shadow = false, borderWidth = 2.dp)
+            .then(if (onTick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Checkbox, onClick = onTick)),
+        contentAlignment = Alignment.Center,
+    ) { if (ticked) PixelIcon(PxIcon.Check, 19.dp, Px.Edge) }
+}
+
+/** A square button in the bar, the size of a section. [on] fills it, for something switched. */
+@Composable
+fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Box(
+        Modifier.place("icon:$label").size(ChipSize).pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
             // Said aloud by a screen reader: the button shows only a picture.
             .semantics { contentDescription = label }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
@@ -264,12 +364,20 @@ fun ArtCard(
     }
 }
 
+/** The letter a title is found under: A to Z, and # for everything else. */
+fun letterOf(title: String): Char = title.trim().firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
+
+/** For each letter there is, the page its first card is on, [each] cards to a page. */
+fun letterPages(letters: List<Char>, each: Int): Map<Char, Int> =
+    letters.withIndex().groupBy({ it.value }, { it.index }).mapValues { it.value.first() / each }
+
 /**
  * [count] cards in pages of one grid (R100), swiped to left and right. Every card has the same size
  * whatever the count; a page that is not full keeps its gaps, and more than one page has a block for each under them.
+ * A long list from A to Z has its [letters] there instead: pressing one goes to its page.
  */
 @Composable
-fun CardPages(count: Int, card: @Composable (Int) -> Unit) {
+fun CardPages(count: Int, letters: List<Char>? = null, card: @Composable (Int) -> Unit) {
     val size = LocalCard.current
     val each = size.across * size.down
     val pages = (count + each - 1) / each
@@ -287,7 +395,26 @@ fun CardPages(count: Int, card: @Composable (Int) -> Unit) {
                 }
             }
         }
-        if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).offset(y = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (letters != null && pages > 3) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val at = remember(letters, each) { letterPages(letters, each) }
+            // Every letter with a card on this page is lit, so the one just pressed always is.
+            val here = letters.drop(pager.currentPage * each).take(each).toSet()
+            Row(Modifier.align(Alignment.BottomCenter).offset(y = 9.dp).fillMaxWidth().height(24.dp)) {
+                for (letter in listOf('#') + ('A'..'Z')) {
+                    val page = at[letter]
+                    val source = remember { MutableInteractionSource() }
+                    val focused by source.collectIsFocusedAsState()
+                    Box(
+                        Modifier.weight(1f).height(24.dp).drawBehind { if (letter in here) drawRect(Px.Accent) else if (focused) drawRect(Px.PanelHi) }
+                            .then(if (page == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { scope.launch { pager.scrollToPage(page) } }),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(letter.toString(), color = if (letter in here) Px.OnAccent else if (page != null) Px.Ink else Px.PanelHi, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1) }
+                }
+            }
+        }
+        else if (pages > 24) Text("${pager.currentPage + 1} / $pages", color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 9.dp))
+        else if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).offset(y = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(pages) { i -> Box(Modifier.size(width = if (i == pager.currentPage) 19.dp else 8.dp, height = 6.dp).drawBehind { drawRect(if (i == pager.currentPage) Px.Accent else Px.PanelHi) }) }
         }
     }

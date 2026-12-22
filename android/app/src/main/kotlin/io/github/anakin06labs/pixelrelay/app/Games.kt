@@ -60,9 +60,9 @@ private fun SaveTab(name: String, on: Boolean, onClick: () -> Unit) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Text(
-        name, color = if (on) Px.Edge else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1,
+        name, color = if (on) Px.OnAccent else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1,
         modifier = Modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Rim, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
+            .pixelPanel(if (on) Px.Accent else Px.PanelHi, border = if (focused) (if (on) Px.Ink else Px.Focus) else Px.Rim, shadow = false, borderWidth = 3.dp)
             .clickable(interactionSource = source, indication = null, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
     )
@@ -129,10 +129,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
         allStates.filter { it.romId != null && it.romId in ids }.sortedByDescending { it.atMillis }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Back", back, primary = false, icon = PxIcon.Left)
-            Text(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()), style = MaterialTheme.typography.titleLarge, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        PageBar(shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()), back)
         if (entry == null) return@Column
         val game = entry.game ?: saves.firstNotNullOfOrNull { it.game }
         val onCard = Engine.onCard(status?.platform)
@@ -304,7 +301,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                 Text(size(row.sizeBytes), style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.width(58.dp))
                                 // One slot of one width for every row, so the columns before it line up whatever it holds.
                                 // And one height, the button's, so a row keeps its size while its button gives way to the working mark.
-                                Box(Modifier.width(146.dp).height(60.dp), contentAlignment = Alignment.CenterEnd) {
+                                Box(Modifier.width(146.dp).height(44.dp), contentAlignment = Alignment.CenterEnd) {
                                     when {
                                         // Nothing to restore to itself, and a card save is only replaced once it is safely on the server.
                                         row.current || (onCard && status.state !in SYNCED) -> Unit
@@ -342,7 +339,7 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                                                     building = null
                                                 }
                                             }
-                                        }, primary = false, icon = PxIcon.Left)
+                                        }, primary = false, icon = PxIcon.Left, compact = true)
                                     }
                                 }
                             }
@@ -579,12 +576,12 @@ private fun versionRows(
 /** Where a version is kept, as a word in a box: bright when it is there, faint when it is not. */
 @Composable
 private fun KeptTag(word: String, there: Boolean, tick: Boolean = false) {
-    val color = if (there) Px.Ink else androidx.compose.ui.graphics.Color(0xFF5E5E5E)
+    val color = if (there) Px.Ink else Px.Dim.copy(alpha = 0.45f)
     Row(
-        Modifier.pixelPanel(androidx.compose.ui.graphics.Color.Transparent, border = color, shadow = false, borderWidth = 2.dp).padding(horizontal = 6.dp, vertical = 3.dp),
+        Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        // A tick says a copy is there. With no copy the tick's space is kept empty, so the boxes stay one width and line up.
+        // A tick says a copy is there. With no copy the tick's space is kept empty, so the words stay one width and line up.
         if (tick) PixelIcon(PxIcon.Check, 12.dp, if (there) Px.Ink else androidx.compose.ui.graphics.Color.Transparent)
         Text(word, color = color, fontFamily = HeadFont, fontSize = 13.sp)
     }

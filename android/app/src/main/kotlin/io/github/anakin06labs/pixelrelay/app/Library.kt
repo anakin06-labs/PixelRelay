@@ -139,15 +139,22 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The same, with one that cannot be reached now, such as on a card that is out. */
     val linkedRoots: List<File> get() = (listOfNotNull(store.romsFolder) + store.moreRoms.sorted()).distinct().map(::File)
 
+    /** Held while the linked folders are read and changed: the look for them and the user may both do so at one moment (R91). */
+    private val folders = Any()
+
     fun addFolder(path: String) {
-        if (store.romsFolder == null) store.romsFolder = path else if (path != store.romsFolder) store.moreRoms = store.moreRoms + path
-        store.romsAsked = true
+        synchronized(folders) {
+            if (store.romsFolder == null) store.romsFolder = path else if (path != store.romsFolder) store.moreRoms = store.moreRoms + path
+            store.romsAsked = true
+        }
         refresh()
     }
 
     fun removeFolder(path: String) {
-        if (store.romsFolder == path) { store.romsFolder = store.moreRoms.sorted().firstOrNull(); store.moreRoms = store.moreRoms - store.romsFolder.orEmpty() }
-        else store.moreRoms = store.moreRoms - path
+        synchronized(folders) {
+            if (store.romsFolder == path) { store.romsFolder = store.moreRoms.sorted().firstOrNull(); store.moreRoms = store.moreRoms - store.romsFolder.orEmpty() }
+            else store.moreRoms = store.moreRoms - path
+        }
         refresh()
     }
 
@@ -160,8 +167,7 @@ class Library(private val context: Context, private val engine: Engine) {
     internal var lookForTest: (() -> List<File>)? = null
 
     fun useFolder(path: String?) {
-        store.romsFolder = path
-        store.romsAsked = true
+        synchronized(folders) { store.romsFolder = path; store.romsAsked = true }
         refresh()
     }
 
@@ -235,11 +241,11 @@ class Library(private val context: Context, private val engine: Engine) {
                 // Games kept on internal storage and on a card are both linked: the fullest folder first.
                 val found = runCatching { detectFolders() }.getOrDefault(emptyList())
                 // A folder the user added while the app was looking is the one that counts.
-                if (store.romsFolder == null && !store.romsAsked) {
+                synchronized(folders) { if (store.romsFolder == null && !store.romsAsked) {
                     store.romsFolder = found.firstOrNull()?.path
                     if (found.size > 1) store.moreRoms = store.moreRoms + found.drop(1).map { it.path }
                     store.romsAsked = true
-                }
+                } }
             }
             state.update { it.copy(loading = true, romsFolder = store.romsFolder) }
             val local = romsRoots.flatMap { runCatching { RomFolders.scanAny(it) }.getOrDefault(emptyList()) }.distinctBy { it.path }

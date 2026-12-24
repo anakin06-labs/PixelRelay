@@ -21,7 +21,7 @@ exit /b %PR_CODE%
 #   4. starts RomM and waits until it answers;
 #   5. lets other devices on the home network reach it (asks first);
 #   6. sees to it that RomM starts again when you sign in to Windows (asks first);
-#   7. shows the address and opens the page where the account is made.
+#   7. shows the address, opens the page where the account is made, and says what is left to do.
 # It never sends anything about this PC anywhere. It downloads Docker Desktop from Microsoft's
 # package service or Docker, RomM's own images from Docker Hub, and one small text file from the
 # PixelRelay repository that says which RomM version was last tested.
@@ -497,12 +497,9 @@ ITS ADDRESS
 
 WHERE YOUR GAMES GO
   $games
-  One folder per console inside it, for example:
-      $games\gba
-      $games\snes
-      $games\psx
-  Copy your game files in, then open RomM in the browser and choose Scan.
-  The folder names RomM knows: https://docs.romm.app
+  One folder per console inside it. RomM makes them for the consoles you pick when you make
+  your account. Put your games in, then open RomM in the browser and choose Scan.
+  How to lay them out: https://docs.romm.app/latest/getting-started/folder-structure/
 
 WHERE YOUR SAVES ARE KEPT
   $root\assets
@@ -551,8 +548,8 @@ GOOD TO KNOW
     else { Say "The address is saved in $readme" }
 
     if (Test-NeedsAccount) {
-        Step 'Step 1 of 2: make your RomM account (on this PC)'
-        Say 'Choose a name and password in the page that opens.'
+        Step 'Step 1 of 3: Make your RomM account (on this PC)'
+        Say 'In the page that opens, pick your consoles, then choose a name and password.'
         Say "No page? Open  http://localhost:$port"
         if (-not $opt.NoBrowser) { Start-Process "http://localhost:$port" }
         if (-not $opt.Yes) {
@@ -562,19 +559,19 @@ GOOD TO KNOW
             if (Test-NeedsAccount) { Say 'No account yet. Make it before the next step.' 'Yellow' }
             else { Say 'Account made.' 'Green' }
         }
-        Step 'Step 2 of 2: connect your handheld'
     } else {
-        Say 'Your RomM account is already made.'
-        Step 'Connect your handheld'
+        Step 'Step 1 of 3: Make your RomM account'
+        Say 'Done already.' 'Green'
     }
+    Step 'Step 2 of 3: Add your games (on this PC)'
+    Say 'Put them here, each in its console''s folder. RomM made one for every console you picked:'
+    Say "   $games"
+    Say 'Then choose Scan in RomM.'
+    Step 'Step 3 of 3: Connect your handheld'
     Say '1. Open PixelRelay on your handheld, on the same Wi-Fi as this PC.'
     Say '2. Choose Connect.'
     Say "   Not found? Choose Type and enter:  $shown"
     Say '3. Approve the code in RomM.'
-    Write-Host ''
-    Say 'Games go here, one folder per console (gba, snes, psx...):'
-    Say "   $games"
-    Say 'Then choose Scan in RomM.'
     Log '---- run finished well'
     Write-Host ''; Write-Host ('A log of this run is at: ' + $logFile) -ForegroundColor DarkGray
     exit 0

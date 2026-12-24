@@ -87,7 +87,7 @@ class FakeServer : HttpTransport {
             method == "GET" && plain == "/api/roms" -> {
                 val system = games.map { it.system }.distinct().getOrNull((query["platform_ids"]?.toIntOrNull() ?: 0) - 1)
                 val items = games.filter { it.system == system }
-                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(it.name)},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else gameData[it.name]?.size ?: 10},\"has_multiple_files\":${it.files.size > 1}}" } + ",\"total\":${items.size}}")
+                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(if (it.files.isEmpty()) it.name else it.name.replace(Regex("\\.(([a-z]+\\.)*\\w+)$"), ""))},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else gameData[it.name]?.size ?: 10},\"has_simple_single_file\":${it.files.isEmpty()},\"has_multiple_files\":${it.files.count { file -> '/' !in file.second } > 1}}" } + ",\"total\":${items.size}}")
             }
             method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]") { saveJson(it, query["device_id"]) })
             method == "POST" && plain == "/api/saves" -> {

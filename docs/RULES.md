@@ -1056,6 +1056,7 @@ or taken out since is seen at once, and the page says
 Decided: before 2026-12-12
 - pc: the games folder is found by what it holds
 - app: a games folder added while the app is still looking for one is kept
+- app: a games folder added while the app is looking for one is never lost
 - app: Scan sees a game put into or taken out of a folder it already has
 - pc: a playlist of discs is one game, and a games folder is found on each storage
 - device: s_games
@@ -1219,7 +1220,9 @@ set is listed, sent and fetched as one game, and is kept in one folder on the
 server. Nothing is taken for part of a game because of its name: discs that no
 playlist names are separate games. A playlist whose discs the server already
 lists as games of their own is shown disc by disc, as the server has it.
-Decided: 2026-12-19 (before: a game of several files could not be sent or fetched)
+A game may have a folder of its own on the server, of the same name, also when it
+is one file: it is fetched as that folder, its files under their own names.
+Decided: 2026-12-19 (before: a game of several files could not be sent or fetched), 2026-12-24 (a folder with one file in it)
 - pc: a playlist is one game with every file it names, down to a disc's tracks
 - pc: a disc sheet and its tracks are one game, and a file no sheet names is its own
 - pc: a playlist of discs is one game, and a games folder is found on each storage
@@ -1228,6 +1231,7 @@ Decided: 2026-12-19 (before: a game of several files could not be sent or fetche
 - app: a game of several files is sent whole into one folder on the server
 - app: a game of several files is fetched whole, and is a game here only once every file has arrived
 - app: a game of several files that was only partly sent is sent again, and only what is missing
+- app: a game with a folder of its own on the server is fetched as the file it is
 
 ### R93 The server comes back after a restart
 The helper that sets a server up on a Windows PC asks once whether the server
@@ -1238,6 +1242,17 @@ changes nothing of the server's. Docker Desktop is found wherever it was
 installed. The server still needs someone to sign in to Windows.
 Decided: 2026-12-18
 - pc: the server helper brings the server back after a restart
+
+### R125 RomM's own setup makes the console folders
+RomM asks which consoles a new server is for and makes their folders, and its
+guide says how games are laid out in them. The helper and the README leave that
+to RomM and point to it: the helper makes no console folder, and never moves,
+copies or sorts a game. The helper ends with what is left for the user to do, in
+order: the account and the consoles, the games, the handheld. The README has the
+same steps.
+Decided: 2026-12-24
+- pc: the server helper leaves the console folders and the games to RomM
+- pc: the server helper ends with the same steps as the README
 
 ### R106 The server's games come from the PC
 A server is filled from the PC: the games are copied in bulk into its games
@@ -1386,13 +1401,19 @@ Decided: 2026-12-23 (before: it started again from nothing, and a restart lost i
 Each system has a list of the kinds of file its emulators open, and only those
 are games, here and on the server. Any other file in the folder is not one. A
 playlist or a disc sheet is read through to its first disc to learn which game
-it is, so its saves are found as a single disc's are. A playlist the app makes
+it is, so its saves are found as a single disc's are. A compressed disc (`.chd`,
+`.cso`) says which game it is as a plain one does, for every emulator that opens
+it, and only the few parts asked for are unpacked. One that could not be read is
+read again once the app has learnt more kinds. A playlist the app makes
 names discs and nothing else. A file that holds several titles is one game,
 and the saves of all of them are its save. PokeDaisy's saves are the files in
 its saves folder, and not what is below it.
 Decided: 2026-12-23 (before: every file was a game but for a list of kinds that were not)
 - pc: every system says which files are its games, and any other file is none
 - pc: a playlist and a disc sheet are read through to the first disc
+- pc: a compressed disc says which game it is, as a plain one does
+- pc: a compressed disc that is damaged or packed in an unknown way says nothing, and stops nothing
+- app: a compressed disc's save is synced, also when an earlier version could not read it
 - app: a game of several files that was cut off keeps the files that came
 - app: one game file with two titles has one save, made of both
 - pc: a save named srm and one named sav are the same save, on every device

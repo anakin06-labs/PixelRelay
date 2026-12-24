@@ -10,24 +10,25 @@ import java.nio.ByteOrder
 object PspDisc {
     private const val SECTOR = 2048
 
-    /** The game's code, or null when the file is not a plain disc image with one in it. */
+    /** The game's code, or null when the file is not a disc image with one in it. */
     fun idOf(iso: File): String? = fileOn(iso, "PSP_GAME", "PARAM.SFO")?.let { Sfo.read(it)["DISC_ID"] }?.takeIf { it.isNotBlank() }
 
     private val BOOT = Regex("BOOT2\\s*=\\s*cdrom0:\\\\?([A-Za-z]{4})_(\\d{3})\\.(\\d{2})", RegexOption.IGNORE_CASE)
 
-    /** A PS2 game's code, `SLUS-21242`, from the program its disc says to start. Null when the file is not a plain disc image with one in it. */
+    /** A PS2 game's code, `SLUS-21242`, from the program its disc says to start. Null when the file is not a disc image with one in it. */
     fun ps2(iso: File): String? = fileOn(iso, "SYSTEM.CNF")?.let { BOOT.find(String(it, Charsets.US_ASCII)) }?.destructured?.let { (letters, first, last) -> "${letters.uppercase()}-$first$last" }
 
-    /** How a disc image may hold its sectors: each one's length, and where its data starts. Plain first, then a CD's own two. */
-    private val LAYOUTS = listOf(SECTOR to 0, 2352 to 16, 2352 to 24)
+    /** How a disc image may hold its sectors: each one's length, and where its data starts. Plain first, then a CD's own two, then those with what a compressed CD keeps beside each. */
+    private val LAYOUTS = listOf(SECTOR to 0, 2352 to 16, 2352 to 24, 2448 to 0, 2448 to 16, 2448 to 24)
 
-    /** The start of one file on a plain disc image, by the folders down to it. */
+    /** The start of one file on a disc image, compressed or not, by the folders down to it. */
     private fun fileOn(iso: File, vararg path: String): ByteArray? = runCatching {
-        RandomAccessFile(iso, "r").use { disc ->
+        DiscImage.open(iso).use { disc ->
             fun read(layout: Pair<Int, Int>, sector: Int, length: Int) = ByteArray(length).also {
-                for (part in 0..(length - 1) / SECTOR) { disc.seek((sector.toLong() + part) * layout.first + layout.second); disc.readFully(it, part * SECTOR, minOf(SECTOR, length - part * SECTOR)) }
+                for (part in 0..(length - 1) / SECTOR) { disc.read((sector.toLong() + part) * layout.first + layout.second, minOf(SECTOR, length - part * SECTOR)).copyInto(it, part * SECTOR) }
             }
-            val layout = LAYOUTS.firstOrNull { disc.length() >= 17L * it.first && String(read(it, 16, 6), 1, 5, Charsets.US_ASCII) == "CD001" } ?: return null
+            // Looked for in the wrong layout, it may lie in a block that cannot be unpacked: then it is not that one.
+            val layout = LAYOUTS.firstOrNull { disc.length >= 17L * it.first && runCatching { String(read(it, 16, 6), 1, 5, Charsets.US_ASCII) == "CD001" }.getOrDefault(false) } ?: return null
             val volume = read(layout, 16, SECTOR)
             // The root folder's own entry sits inside the volume descriptor.
             var (sector, length) = extent(volume, 156)

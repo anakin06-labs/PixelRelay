@@ -339,13 +339,17 @@ class RommClient(
             ).jsonObject
             val items = listIn(page, "games")
             for (item in items.map { it.jsonObject }) {
+                // A game with a folder of its own goes by the folder's name, also when one file is all it holds (R94). A
+                // folder has no ending: what the server takes for one, after a dot, is part of its name.
+                val single = (item["has_simple_single_file"]?.jsonPrimitive?.contentOrNull ?: (item["has_multiple_files"]?.jsonPrimitive?.contentOrNull != "true").toString()) == "true"
+                val fileName = item["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
                 roms += RemoteRom(
-                    item.long("id"), platform.folder, item.string("fs_name_no_ext"),
-                    fileName = item["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    item.long("id"), platform.folder, if (single) item.string("fs_name_no_ext") else fileName.ifEmpty { item.string("fs_name_no_ext") },
+                    fileName = fileName,
                     sizeBytes = item["fs_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
                     md5 = item["md5_hash"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank),
                     cover = item["path_cover_small"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank),
-                    singleFile = item["has_multiple_files"]?.jsonPrimitive?.contentOrNull != "true",
+                    singleFile = single,
                 )
             }
             offset += items.size

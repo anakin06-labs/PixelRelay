@@ -2141,7 +2141,7 @@ class Engine private constructor(private val context: Context) {
     /** For a game file that holds several titles: each further title, and the first of that file (R123). */
     internal fun firstTitles(source: SaveSource): Map<String, String> =
         // Before the games have been read, what was learnt of them last time: a save must not look smaller for it.
-        (if (library.flow.value.games.isEmpty()) runCatching { File(context.filesDir, "codes-${source.id}.txt").readLines() }.getOrDefault(emptyList()).map { it.substringAfterLast('\t').split('/') }
+        (if (library.flow.value.games.isEmpty()) runCatching { codeBook(source.id).readLines() }.getOrDefault(emptyList()).map { it.substringAfterLast('\t').split('/') }
         else keysOf(source).entries.groupBy({ it.value.key }, { it.key }).values).filter { it.size > 1 }.flatMap { titles -> titles.drop(1).map { it to titles.first() } }.toMap()
 
     /** Whether this game's file says which of an emulator's saves are its own. True where saves go by the file's name. */
@@ -2153,9 +2153,8 @@ class Engine private constructor(private val context: Context) {
 
     // One at a time: the looks at saves and at states both ask, and neither may read what the other has half written.
     private fun codesOf(id: String, platforms: Set<String>?, of: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>? = null, gameKeys: (File) -> List<String>): Map<String, io.github.anakin06labs.pixelrelay.core.LibraryGame> = synchronized(codeBooks) {
-        // Named anew since a playlist is read through to its first disc: what was read before said nothing of those.
-        File(context.filesDir, "ids-$id.txt").delete()
-        val book = File(context.filesDir, "codes-$id.txt")
+        for (old in listOf("ids-$id.txt", "codes-$id.txt")) File(context.filesDir, old).delete()
+        val book = codeBook(id)
         val known = runCatching { book.readLines().mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { (it[0] + "|" + it[1]) to it[2] } }.toMap() }.getOrDefault(emptyMap()).toMutableMap()
         var learnt = false
         val result = mutableMapOf<String, io.github.anakin06labs.pixelrelay.core.LibraryGame>()
@@ -2176,6 +2175,12 @@ class Engine private constructor(private val context: Context) {
         result
     }
     private val codeBooks = Any()
+
+    /**
+     * What was read of the game files, for one kind of code. A file that said nothing is noted too, so it goes by another name
+     * each time the app learns to read more: then every file is asked once more (last: playlists, compressed discs).
+     */
+    private fun codeBook(id: String) = File(context.filesDir, "codes3-$id.txt")
 
     private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>): SyncRunner {
         val here = gamesHere()

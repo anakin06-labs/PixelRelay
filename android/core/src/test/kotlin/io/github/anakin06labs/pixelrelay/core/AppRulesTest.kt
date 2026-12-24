@@ -361,6 +361,29 @@ class AppRulesTest {
     }
 
     @Test
+    fun `the server helper leaves the console folders and the games to RomM`() {
+        val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
+        // The one place it makes folders: RomM's own three, and nothing inside the games folder.
+        val made = helper.lines().filter { "-ItemType Directory" in it && "library" in it }
+        assertTrue(made.size == 1 && "@('library\\roms', 'assets', 'config')" in made.single(), "it makes other folders: $made")
+        assertTrue("-ItemType Directory" !in helper.lines().filter { "\$games" in it }.joinToString("\n"), "it makes folders among the games")
+        // The README points to RomM's own guide for the layout.
+        assertTrue("https://docs.romm.app/latest/getting-started/folder-structure/" in File(root, "README.md").readText(), "the README does not point to RomM's guide")
+    }
+
+    @Test
+    fun `the server helper ends with the same steps as the README`() {
+        val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
+        val end = helper.substringAfter("Step 'RomM is running'", "")
+        val readme = File(root, "README.md").readText().substringAfter("### After the setup finishes", "").substringBefore("\n#")
+        val steps = listOf("Make your RomM account", "Add your games", "Connect your handheld")
+        for ((name, text) in listOf("helper" to end, "README" to readme)) {
+            val at = steps.map { text.indexOf(it) }
+            assertTrue(at.all { it >= 0 } && at == at.sorted(), "the $name does not have the steps in order: $at")
+        }
+    }
+
+    @Test
     fun `nothing private is in the files that are published`() {
         // Exactly the files git would publish: what is committed, and what is new and not ignored.
         val listed = ProcessBuilder("git", "ls-files", "-co", "--exclude-standard").directory(root).redirectErrorStream(true).start()

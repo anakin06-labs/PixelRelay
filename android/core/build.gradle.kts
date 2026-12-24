@@ -12,6 +12,8 @@ sourceSets["test"].java.srcDir("src/testShared/kotlin")
 
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // Unpacks LZMA, for compressed disc images. 0BSD.
+    implementation("org.tukaani:xz:1.13")
     testImplementation(kotlin("test"))
 }
 

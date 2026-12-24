@@ -170,15 +170,20 @@ object StateLines {
 /** What is said of an emulator whose saves are named after their games: any game file will do. */
 const val ANY_FILE = "Any"
 
+/** The kinds of disc image a PSP or PS2 game's own code is read from. */
+const val DISC_FILES = ".iso, .chd, .cso"
+
 object SaveSources {
     /**
      * The game files an emulator is checked with, as its page and the README say them (R29). RetroArch names
-     * a save after its game, so any file will do; a PS2 game's code is read by the server, and a plain disc image is
-     * the kind that has been through it.
+     * a save after its game, so any file will do; a PS2 game's code is read by the app, from the kinds of disc image
+     * that have been through it.
      */
     fun gameFiles(emulator: String): String = when {
         emulator == Engine.RETROARCH -> ANY_FILE
-        Emulators.familyOf(emulator) in Engine.CARD_EMULATORS -> ".iso"
+        // What it opens itself is less: NetherSX2 v2.1-4248 closed on a .cso that ARMSX2 plays.
+        Emulators.familyOf(emulator) == "nethersx2" -> ".iso, .chd"
+        Emulators.familyOf(emulator) in Engine.CARD_EMULATORS -> DISC_FILES
         else -> under(emulator).firstOrNull()?.gameFiles ?: ANY_FILE
     }
 
@@ -211,7 +216,7 @@ object SaveSources {
         // PPSSPP: folders named after the game's nine-character code.
         SaveSource(
             "ppsspp", "ppsspp", setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
-            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = ".iso",
+            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = DISC_FILES,
             states = StateKind(StateRules::ppsspp, beside = StateLines.sibling("SAVEDATA", "PPSSPP_STATE")),
         ) { engine, folder -> engine.treeAt(folder) },
         // Azahar and Citra: on the emulator's memory card, Nintendo 3DS/.../title/00040000/<number>/data.
@@ -263,7 +268,7 @@ object SaveSources {
         // RetroArch's PPSSPP core is PPSSPP itself: it keeps PPSSPP's own folders, inside RetroArch's saves folder.
         SaveSource(
             "ppsspp-core", Engine.RETROARCH, setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
-            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = ".iso", label = "PSP",
+            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = DISC_FILES, label = "PSP",
         ) { engine, _ -> inRetroArch(engine, setOf("psp"), "PPSSPP/PSP/SAVEDATA", "PSP/SAVEDATA") },
         // RetroArch's Dolphin core, likewise: Dolphin's own folders, inside RetroArch's saves folder.
         SaveSource(

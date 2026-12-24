@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: what to do after the server is set up (2026-12-24)
+
+- **The server helper ends with three steps:** the account, where RomM asks for
+  your consoles, then the games, then the handheld. The README has the same.
+
+### Fixed: games with a folder of their own (2026-12-24)
+
+- **A game kept alone in a folder on the server is downloaded under its own file
+  name.** Before, it took the folder's name and no emulator could open it, and a
+  folder with a dot in its name was not shown.
+
 ### Fixed: saves that lost something (2026-12-24)
 
 - **A save of several files that lost some of them is held** and the user is

@@ -161,7 +161,7 @@ There is a light theme too, and the accent colour is yours to pick.
 
 | System | Works now | Coming soon |
 | --- | --- | --- |
-| **NES, SNES, Game Boy, GBA, Mega Drive, arcade and other classics** | RetroArch |  |
+| **NES, SNES, Game Boy, GBA, Mega Drive and other classics** | RetroArch |  |
 | **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
 | **Nintendo DS** | melonDS<br>WatermelonDS<br>RetroArch | DraStic<br>SeedlessDS |
 | **Nintendo 3DS** | Azahar<br>Azahar RF |  |
@@ -178,6 +178,7 @@ There is a light theme too, and the accent colour is yours to pick.
 | **Xbox** |  | hakuX<br>xemu |
 | **Xbox 360** |  | X360 Mobile<br>Xendroid |
 | **Pokémon games** | PokeDaisy |  |
+| **Arcade** |  | RetroArch |
 | **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
 
 <details>
@@ -187,10 +188,11 @@ There is a light theme too, and the accent colour is yours to pick.
 | Emulator | System | What is synced | Game files |
 | --- | --- | --- | --- |
 | RetroArch | Many | Saves and save states, however RetroArch sorts them into folders | Any |
-| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder | .iso |
+| RetroArch, PSP games | PSP | The folders PSP games keep inside RetroArch's saves folder | .iso, .chd, .cso |
 | RetroArch, GameCube games | GameCube | The folders GameCube games keep inside RetroArch's saves folder | .iso, .gcm, .rvz, .wia |
-| ARMSX2, NetherSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso |
-| PPSSPP | PSP | Each game's save folders; save states (`.ppst`) | .iso |
+| ARMSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso, .chd, .cso |
+| NetherSX2 | PlayStation 2 | Memory cards, one game at a time; save states (`.p2s`) | .iso, .chd |
+| PPSSPP | PSP | Each game's save folders; save states (`.ppst`) | .iso, .chd, .cso |
 | Dolphin | GameCube | One file per save (Dolphin's default); save states (`.s00` to `.s99`) | .iso, .gcm, .rvz, .wia |
 | Azahar, Azahar RF | Nintendo 3DS | Each game's save data; save states (`.cst`) | .3ds, .cci |
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
@@ -223,24 +225,24 @@ or 11 PC.
    asks you to sign in, skip that.
 4. **Answer its last question.** It asks whether RomM should start when you
    sign in to Windows. Say yes, and the server is back after every restart.
-5. **Make your account** on the page it opens when it is done.
-6. **Add your games.** Copy them into the folder the helper names, one folder
-   for each console, then choose Scan in RomM.
-7. **Pick up your handheld.** PixelRelay finds the new server by itself.
+
+### After the setup finishes
+
+1. **Make your RomM account** on the page that opens. RomM first asks which
+   consoles you have games for, and makes a folder for each.
+2. **Add your games.** Put them in those folders, in `C:\RomM\library\roms`
+   unless you chose another place, then choose **Scan** in RomM.
+3. **Connect your handheld.** Open PixelRelay: it finds the new server by itself.
 
 ### Your games on the server
 
-Put your games on the server from your PC, all at once: copy them into its
-games folder (`library/roms`), one folder for each console (`gba`, `snes`,
-`psx`), then scan. This is the way RomM itself recommends, and the only one
-that suits a large library. RomM can also upload games through its own page
-(your account menu, then **Upload ROMs**), one console at a time, which is
-fine for a few.
+A game is one file, or one folder with all its files in it: its discs, for
+example. [RomM's folder guide](https://docs.romm.app/latest/getting-started/folder-structure/)
+has the details.
 
-Copy the **same files** you play on your devices. A game is known by its file,
-so a different copy (another region, or a `.zip` against a `.7z`) is a
-different game on the server, and its saves do not meet the ones on your
-handheld.
+Use the **same files, with the same names,** as on your handheld. A different copy
+(another region, or a `.zip` against a `.7z`) is a different game on the server,
+and its saves do not meet the ones on your handheld.
 
 A game that is only on a handheld can be uploaded from it: pick it in **Games**,
 or press **Sync** on its own page. A game you have saved in goes up by

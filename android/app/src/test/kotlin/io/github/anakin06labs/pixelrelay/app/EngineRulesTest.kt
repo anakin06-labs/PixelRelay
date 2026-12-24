@@ -2717,9 +2717,43 @@ class EngineRulesTest {
         }
         for ((id, game) in listOf("armsx2" to "ps2/Packed.chd", "ppsspp" to "psp/Packed.cso"))
             assertEquals(Engine.Light.Kind.WAITING to "File type not supported", over(id, game).let { it.kind to it.line }, id)
+        // One that can be read is told by its code, compressed or not.
+        File(roms, "ps2/Small.chd").writeBytes(File("../core/src/test/resources/discs/dvd.chd").readBytes()); File(roms, "psp/Small.cso").writeBytes(File("../core/src/test/resources/discs/psp.cso").readBytes()); engine.library.refreshNow()
+        assertEquals(listOf("No saves", "No saves"), listOf(over("armsx2", "ps2/Small.chd").line, over("ppsspp", "psp/Small.cso").line))
         // A game that says its code, and an emulator whose saves go by the file's name, are not held to it.
         assertEquals("No saves", over("armsx2", "ps2/Racer.iso").line)
         assertEquals("No saves", over("pokedaisy", "gba/Plain.gba").line)
+    }
+
+    @Test
+    fun `a games folder added while the app is looking for one is never lost`() {
+        until("the start is over") { !engine.library.flow.value.loading }
+        val folder = File(roms.path).apply { mkdirs() }
+        // The look ends at a moment nobody can choose, so many are tried, each a little further from its end.
+        val ended = java.util.concurrent.atomic.AtomicInteger(-1)
+        var now = 0
+        engine.library.lookForTest = { ended.set(now); emptyList() }
+        val lost = (0 until 3000).count { round ->
+            now = round; engine.store.romsFolder = null; engine.store.romsAsked = false
+            val adding = Thread { while (ended.get() != round) Thread.onSpinWait(); repeat(round % 200) { Thread.onSpinWait() }; engine.library.addFolder(folder.path) }
+            adding.start(); engine.library.refresh(); adding.join(); engine.library.refreshNow()
+            engine.library.linkedRoots != listOf(folder)
+        }
+        assertEquals(0, lost, "times the folder was lost")
+    }
+
+    @Test
+    fun `a compressed disc's save is synced, also when an earlier version could not read it`() {
+        three(); server.games += FakeServer.Game(9, "psp", "Packed")
+        val game = File(roms, "psp/Packed.chd").apply { parentFile.mkdirs(); writeBytes(File("../core/src/test/resources/discs/psp.chd").readBytes()) }
+        // What a version that could not read it wrote down: that it says nothing.
+        File(RuntimeEnvironment.getApplication().filesDir, "codes-ppsspp.txt").writeText("${game.path}\t${game.length()}\t")
+        engine.library.addFolder(roms.path); engine.library.refreshNow()
+        val emulator = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(emulator) }
+        val folder = Files.createTempDirectory("ppsspp").toFile()
+        old(File(folder, "ULUS10025DATA/A.BIN"), 3)
+        engine.give("ppsspp", folder.invariantSeparatorsPath, "PPSSPP")
+        until("the save is on the server") { engine.sync(); server.saves.any { it.romId == 9L } }
     }
 
     @Test
@@ -3228,6 +3262,23 @@ class EngineRulesTest {
         assertEquals(40L, File(roms, "psx/Far Game/Far Game (Disc 2).chd").length())
         // The playlist it was given here is not something the server lacks: there is nothing to send.
         assertFalse(game("Far Game").canSend)
+    }
+
+    @Test
+    fun `a game with a folder of its own on the server is fetched as the file it is`() {
+        rom("gba/Game.zip"); engine.library.addFolder(roms.path)
+        // One file in its folder, whose name has dots in it; one with more below it; and a disc, which needs no playlist.
+        server.games += FakeServer.Game(9, "switch", "Far Game v2.1").apply { files += Triple(91L, "Far Game v2.1.nup", ByteArray(30) { 1 }) }
+        server.games += FakeServer.Game(10, "switch", "Kept Game").apply { files += Triple(92L, "Kept Game.nup", ByteArray(20) { 2 }); files += Triple(93L, "save-backups/one.bin", ByteArray(5) { 3 }) }
+        server.games += FakeServer.Game(11, "psp", "Disc Game").apply { files += Triple(94L, "Disc Game.iso", ByteArray(25) { 4 }) }
+        engine.library.refreshNow()
+        engine.library.download(listOf(game("Far Game v2.1"), game("Kept Game"), game("Disc Game")))
+        until("the games are fetched") { gamesBy { it.onServer && it.here }.containsAll(listOf("Far Game v2.1", "Kept Game", "Disc Game")) && engine.library.flow.value.active.isEmpty() }
+        assertTrue(File(roms, "switch/Far Game v2.1/Far Game v2.1.nup").readBytes().contentEquals(ByteArray(30) { 1 }))
+        assertTrue(File(roms, "switch/Kept Game/Kept Game.nup").readBytes().contentEquals(ByteArray(20) { 2 }))
+        assertEquals(listOf("Disc Game.iso"), File(roms, "psp/Disc Game").list()!!.toList())
+        // Each is one game, here and there, with nothing left to send or fetch.
+        assertTrue(engine.library.flow.value.games.none { it.system in setOf("switch", "psp") && (it.canSend || it.canFetch) })
     }
 
     @Test

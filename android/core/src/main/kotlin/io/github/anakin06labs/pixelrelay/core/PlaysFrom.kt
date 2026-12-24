@@ -22,7 +22,22 @@ interface PlaysFrom {
 
     /** The folder the games of this game's system were last played from here. */
     fun system(rom: RemoteRom): String?
+
+    /** True when each save is kept with its game: no other folder is ever tried for it then. */
+    val withGames: Boolean get() = false
+
+    /** With its game, the folder for one of a system never played here: its save came from the folder [sent] on another device. */
+    fun unplayed(rom: RemoteRom, sent: String): String? = null
+
+    /** A folder as it means something on another device: without the part that only says where the games are here. */
+    fun plain(rom: RemoteRom, folder: String): String = folder
+
+    /** Of several games by one name, the one a save in this folder is kept with. */
+    fun owner(of: List<RemoteRom>, folder: String): RemoteRom? = null
 }
+
+/** Where a game's file is: the folder, as the tree of the games folders names it, and that folder's own name. */
+data class GameAt(val folder: String, val name: String)
 
 /** One line of RetroArch's own list of what was played: the game's name, the folder it is in, and the core. */
 data class Played(val stem: String, val parent: String, val core: String)
@@ -30,8 +45,51 @@ data class Played(val stem: String, val parent: String, val core: String)
 /** How RetroArch sorts saves into folders, as its own settings say. */
 data class SaveSorting(val byCore: Boolean, val byGamesFolder: Boolean, val besideGames: Boolean)
 
-/** The folders RetroArch's own settings say it keeps saves and save states in. Null for one they do not name. */
-data class SaveFolders(val saves: String?, val states: String?)
+/**
+ * The folders RetroArch's own settings say it keeps saves and save states in. Null for one they do not name. [besideGames] is
+ * true when they say that each save is kept in its game's own folder.
+ */
+data class SaveFolders(val saves: String?, val states: String?, val besideGames: Boolean = false)
+
+/**
+ * RetroArch's saves in the games folders, as one tree. The first folder's files go by their path in it, another's by its
+ * number before that, so linking a further folder changes nothing said of the first. Only RetroArch's own ending is a save
+ * here: beside a game, a file of another ending is another emulator's.
+ */
+class BesideTree(private val folders: List<File>) : SaveTree {
+    override val path: String get() = folders.firstOrNull()?.path.orEmpty()
+
+    private fun prefix(at: Int) = if (at == 0) "" else "~${at + 1}/"
+
+    /** A path below the games folders as this tree names it. Null for one that is not in them. */
+    fun nameOf(file: File): String? = folders.withIndex().firstOrNull { file.path.startsWith(it.value.path + File.separator) }
+        ?.let { prefix(it.index) + file.relativeTo(it.value).invariantSeparatorsPath }
+
+    private fun at(path: String): File {
+        val at = folders.indices.drop(1).firstOrNull { path.startsWith(prefix(it)) } ?: 0
+        return File(folders[at], path.removePrefix(prefix(at)))
+    }
+
+    override fun files(): Map<String, Long> {
+        // A card that is out is not a folder without saves.
+        check(folders.isNotEmpty() && folders.all { it.isDirectory }) { "a games folder is not there" }
+        return folders.withIndex().flatMap { (at, folder) ->
+            folder.walkTopDown().maxDepth(DEPTH).onEnter { it == folder || !(it.name.startsWith(".") || RomFolders.notForGames(it.name)) }
+                .filter { it.isFile && (listOf(SaveScanner.SAVE_EXTENSIONS.first()) + Beside.ENDINGS).any { end -> it.name.endsWith(end, ignoreCase = true) } }
+                .map { prefix(at) + it.relativeTo(folder).invariantSeparatorsPath to it.lastModified() }.toList()
+        }.toMap()
+    }
+
+    override fun read(path: String): ByteArray = at(path).readBytes()
+    override fun write(path: String, data: ByteArray) = SyncRunner.writeSafely(at(path), data)
+    /** The save alone: the folder it is in is its game's. */
+    override fun delete(path: String) { at(path).delete() }
+
+    companion object {
+        /** A console's folder, one of the user's own in it, and the two RetroArch may add: the game folder's name again, and the core's. */
+        const val DEPTH = 5
+    }
+}
 
 /** Reads the two files of RetroArch's that say where it keeps a game's save. Neither is ever written. */
 object RetroArchFiles {
@@ -63,6 +121,7 @@ object RetroArchFiles {
         return SaveFolders(
             named("savefile_directory").takeIf { on(text, "savefiles_in_content_dir") != true },
             named("savestate_directory").takeIf { on(text, "savestates_in_content_dir") != true },
+            besideGames = on(text, "savefiles_in_content_dir") == true,
         )
     }
 
@@ -80,6 +139,9 @@ object RetroArchFiles {
  * there: RetroArch makes a core's folder the first time that core runs a game. A folder the list points to
  * that is not there says the saves folder is another one now, or that saves were sorted differently then,
  * and nothing is taken from it.
+ *
+ * Saves kept with the games are sorted the same way, only that each game's own folder is the start of it: [beside]
+ * says which that is.
  */
 class RetroArchPlaces(
     private val savesRoot: File,
@@ -87,46 +149,82 @@ class RetroArchPlaces(
     private val sorting: SaveSorting?,
     roms: List<RemoteRom>,
     private val corePlatforms: Map<String, Set<String>> = Matcher.DEFAULT_CORE_PLATFORMS,
+    private val beside: ((RemoteRom) -> GameAt?)? = null,
 ) : PlaysFrom {
     private val byName = roms.groupBy { relaxed(it.nameNoExtension) }
-    private val folders = mutableMapOf<Played, List<String>>()
+    private val folders = mutableMapOf<Pair<Played, GameAt?>, List<String>>()
 
     private fun runs(core: String): Set<String>? = Matcher.platformsOf(core, corePlatforms)?.map(Systems::canon)?.toSet()
 
     override fun game(rom: RemoteRom, nameHere: String?): List<String> {
         val names = setOfNotNull(relaxed(rom.nameNoExtension), nameHere?.let(::relaxed)) - ""
         val system = Systems.canon(rom.platform)
-        return played.filter { relaxed(it.stem) in names && runs(it.core)?.contains(system) != false }.map(::foldersOf).firstOrNull { it.isNotEmpty() }.orEmpty()
+        val at = beside?.let { it(rom) ?: return emptyList() }
+        // Not sorted by core, a save kept with its game has one place, played or not.
+        if (at != null && sorting != null && !sorting.byCore) return listOf(join(at.folder, at.name.takeIf { sorting.byGamesFolder }))
+        return played.filter { relaxed(it.stem) in names && runs(it.core)?.contains(system) != false }.map { foldersOf(it, at) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    }
+
+    private fun join(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString("/")
+
+    /** The system the game of one line of the list is for. Null when that cannot be told. */
+    private fun systemOf(entry: Played): String? {
+        val able = runs(entry.core)
+        return byName[relaxed(entry.stem)].orEmpty().map { Systems.canon(it.platform) }.filter { able?.contains(it) != false }.distinct().singleOrNull() ?: able?.singleOrNull()
     }
 
     /** The folder last used for each system, worked out once. */
     private val systems: Map<String, String> by lazy {
         val found = mutableMapOf<String, String>()
         for (entry in played) {
-            val able = runs(entry.core)
-            val system = byName[relaxed(entry.stem)].orEmpty().map { Systems.canon(it.platform) }.filter { able?.contains(it) != false }.distinct().singleOrNull()
-                ?: able?.singleOrNull() ?: continue
+            val system = systemOf(entry) ?: continue
             // A game with a file in several folders does not say which of them is the one in use.
             if (system !in found) foldersOf(entry).singleOrNull()?.let { found[system] = it }
         }
         found
     }
 
-    override fun system(rom: RemoteRom): String? = systems[Systems.canon(rom.platform)]
+    override fun system(rom: RemoteRom): String? {
+        val system = Systems.canon(rom.platform)
+        val at = beside?.let { it(rom) ?: return null } ?: return systems[system]
+        return played.firstOrNull { systemOf(it) == system }?.let { foldersOf(it, at).singleOrNull() }
+    }
 
-    private fun foldersOf(entry: Played): List<String> = folders.getOrPut(entry) {
+    override val withGames: Boolean get() = beside != null
+
+    override fun unplayed(rom: RemoteRom, sent: String): String? {
+        val at = beside?.invoke(rom) ?: return null
+        val base = join(at.folder, at.name.takeIf { sorting?.byGamesFolder == true })
+        if (sorting?.byCore == false) return base
+        val system = Systems.canon(rom.platform)
+        // The one core whose folder is here already, for this system; else the core the save was played with elsewhere.
+        val made = (if (base.isEmpty()) savesRoot else File(savesRoot, base)).listFiles().orEmpty().filter { it.isDirectory && runs(it.name)?.contains(system) == true }.map { it.name }
+        return (made.singleOrNull() ?: sent.split('/').lastOrNull { runs(it)?.contains(system) == true })?.takeIf(::safeFolderName)?.let { join(base, it) }
+    }
+
+    override fun plain(rom: RemoteRom, folder: String): String {
+        val at = beside?.invoke(rom)?.folder ?: return folder
+        return if (folder == at) "" else folder.removePrefix("$at/")
+    }
+
+    override fun owner(of: List<RemoteRom>, folder: String): RemoteRom? =
+        beside?.let { where -> of.filter { rom -> where(rom)?.folder?.let { it.isEmpty() || folder == it || folder.startsWith("$it/") } == true }.singleOrNull() }
+
+    private fun foldersOf(entry: Played, at: GameAt? = null): List<String> = folders.getOrPut(entry to at) {
         val set = sorting
+        val base = at?.folder.orEmpty()
+        val parent = at?.name ?: entry.parent
         if (set != null) {
-            if (set.besideGames) return@getOrPut emptyList()
-            val parts = listOfNotNull(entry.parent.takeIf { set.byGamesFolder }, entry.core.takeIf { set.byCore })
+            if (set.besideGames && at == null) return@getOrPut emptyList()
+            val parts = listOfNotNull(parent.takeIf { set.byGamesFolder }, entry.core.takeIf { set.byCore })
             if (parts.any { !safeFolderName(it) }) return@getOrPut emptyList()
             // A core this app knows by its folder's name is taken at its word, made or not. Another's folder may be
             // called something else than the core is, and is used only when it is there.
             val sure = !set.byCore || runs(entry.core) != null
-            return@getOrPut listOfNotNull(present(parts) ?: parts.joinToString("/").takeIf { sure })
+            return@getOrPut listOfNotNull(present(parts, base) ?: join(base, *parts.toTypedArray()).takeIf { sure })
         }
-        val sorted = listOf(listOf(entry.parent, entry.core), listOf(entry.core), listOf(entry.parent)).mapNotNull(::present).distinct()
-        val holding = (sorted + "").filter { holds(it, entry.stem) }
+        val sorted = listOf(listOf(parent, entry.core), listOf(entry.core), listOf(parent)).mapNotNull { present(it, base) }.distinct()
+        val holding = (sorted + base).filter { holds(it, entry.stem) }
         holding.ifEmpty { listOfNotNull(sorted.firstOrNull()) }
     }
 
@@ -136,9 +234,9 @@ class RetroArchPlaces(
         (if (folder.isEmpty()) savesRoot else File(savesRoot, folder)).listFiles().orEmpty().any { it.isFile && isSave(it.name) && relaxed(it.name.substringBeforeLast('.')) == relaxed(stem) }
 
     /** A folder below the saves folder as it is spelt here, or null when it is not here. */
-    private fun present(parts: List<String>): String? {
+    private fun present(parts: List<String>, base: String): String? {
         if (parts.any { !safeFolderName(it) }) return null
-        var at = savesRoot
+        var at = if (base.isEmpty()) savesRoot else File(savesRoot, base)
         for (part in parts) {
             at = at.listFiles().orEmpty().filter { it.isDirectory }.let { here -> here.firstOrNull { it.name == part } ?: here.firstOrNull { it.name.equals(part, ignoreCase = true) } } ?: return null
         }

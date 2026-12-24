@@ -12,7 +12,7 @@ object Systems {
         GameSystem("gbc", "GBC", false, "gameboycolor"),
         GameSystem("gba", "GBA", false, "gameboyadvance"),
         GameSystem("nes", "NES", false, "famicom", "fc"),
-        GameSystem("snes", "SNES", false, "sfc", "superfamicom", "snesna", "supernintendo"),
+        GameSystem("snes", "SNES", false, "sfc", "superfamicom", "snesna", "supernintendo", "supernintendoentertainmentsystem"),
         GameSystem("n64", "N64", false, "nintendo64"),
         GameSystem("nds", "DS", false, "ds", "nintendods"),
         GameSystem("3ds", "3DS", false, "n3ds", "nintendo3ds"),
@@ -20,19 +20,19 @@ object Systems {
         GameSystem("wii", "Wii", true),
         GameSystem("wiiu", "Wii U", true),
         GameSystem("switch", "Switch", false, "nintendoswitch"),
-        GameSystem("psx", "PS1", true, "ps1", "ps", "playstation"),
+        GameSystem("psx", "PS1", true, "ps1", "ps", "playstation", "playstation1", "psone"),
         GameSystem("ps2", "PS2", true, "playstation2"),
         GameSystem("ps3", "PS3", true),
         GameSystem("psp", "PSP", true),
         GameSystem("psvita", "PS Vita", false, "vita"),
-        GameSystem("genesis", "Mega Drive", false, "megadrive", "md", "genesis-slash-megadrive"),
-        GameSystem("sms", "Master System", false, "mastersystem"),
+        GameSystem("genesis", "Mega Drive", false, "megadrive", "md", "genesis-slash-megadrive", "megadrivegenesis"),
+        GameSystem("sms", "Master System", false, "mastersystem", "mastersystemmarkiii"),
         GameSystem("gamegear", "Game Gear", false, "gg"),
         GameSystem("saturn", "Saturn", true, "segasaturn"),
         GameSystem("dc", "Dreamcast", true, "dreamcast"),
-        GameSystem("segacd", "Mega-CD", true, "megacd"),
+        GameSystem("segacd", "Mega-CD", true, "megacd", "megacdsegacd"),
         GameSystem("sega32", "32X", false, "sega32x", "32x"),
-        GameSystem("tg16", "PC Engine", false, "pce", "pcengine", "turbografx16", "turbografx-16-slash-pc-engine"),
+        GameSystem("tg16", "PC Engine", false, "pce", "pcengine", "turbografx16", "turbografx-16-slash-pc-engine", "pcengineturbografx16"),
         GameSystem("neogeoaes", "Neo Geo", false, "neogeo"),
         GameSystem("arcade", "Arcade", false, "mame", "fbneo", "fba"),
         GameSystem("atari2600", "Atari 2600"),
@@ -45,16 +45,59 @@ object Systems {
         GameSystem("virtualboy", "Virtual Boy", false, "vb"),
     )
 
-    private val byName: Map<String, GameSystem> =
-        all.flatMap { system -> (listOf(system.id) + system.aliases).map { it.lowercase() to system } }.toMap()
+    private val MAKERS = listOf("nintendo", "sony", "sega", "nec", "snk", "atari", "bandai")
 
-    /** The system a folder name stands for, or null when it is not one this app knows. */
-    fun of(folder: String): GameSystem? = byName[folder.lowercase()]
+    /** A name as compared: its letters and digits alone, so capitals, spaces and dashes make no difference. */
+    private fun plain(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
+
+    /** Every way a system is written: its id, its other names, its short name and its full one. */
+    private fun written(system: GameSystem): Set<String> = (listOf(system.id, system.name, fullName(system)) + system.aliases).map(::plain).toSet()
+
+    // Lazy, for the full names are read from this object's own list.
+    private val byName: Map<String, GameSystem> by lazy { all.flatMap { system -> written(system).map { it to system } }.toMap() }
+
+    /** Names that would stand for more than one system. There are none; a check holds it so. */
+    internal fun namesOfSeveral(): Map<String, List<String>> =
+        all.flatMap { system -> written(system).map { it to system.id } }.groupBy({ it.first }, { it.second }).filter { it.value.size > 1 }
+
+    /**
+     * The system a folder name stands for, or null when it is not one this app knows. However it is written: short, in
+     * full, with its maker before it, or with "games" or "roms" after it (R119).
+     */
+    fun of(folder: String): GameSystem? {
+        val whole = plain(folder)
+        val names = listOf(whole, whole.removeSuffix("games"), whole.removeSuffix("roms")).distinct()
+        return names.firstNotNullOfOrNull { byName[it] }
+            ?: names.firstNotNullOfOrNull { name -> MAKERS.firstOrNull { name.startsWith(it) }?.let { byName[name.removePrefix(it)] } }
+    }
+
+    /** A system's name written out, where there is room for it: "Game Boy Advance" for GBA. */
+    fun fullName(system: String): String = of(system)?.let(::fullName) ?: name(system)
+
+    private fun fullName(system: GameSystem): String = when (system.id) {
+        "gbc" -> "Game Boy Color"; "gba" -> "Game Boy Advance"; "nes" -> "Nintendo Entertainment System"; "snes" -> "Super Nintendo"; "n64" -> "Nintendo 64"
+        "nds" -> "Nintendo DS"; "3ds" -> "Nintendo 3DS"; "switch" -> "Nintendo Switch"; "psx" -> "PlayStation"; "ps2" -> "PlayStation 2"; "ps3" -> "PlayStation 3"
+        "psp" -> "PlayStation Portable"; "psvita" -> "PlayStation Vita"
+        else -> system.name
+    }
 
     /** One id for a system whatever its folder is called; an unknown folder is its own id. */
     fun canon(folder: String): String = of(folder)?.id ?: folder.lowercase()
 
     fun name(id: String): String = of(id)?.name ?: id.uppercase()
+
+    /** Every system this app knows, by its id. */
+    val ids: List<String> get() = all.map { it.id }
+
+    /**
+     * What a new folder for a system is called: the short name in widest use, where the server's own is another. One list
+     * for everyone, and only for a system that has no folder yet (R119).
+     */
+    fun folderName(system: String): String = FOLDERS[system] ?: system
+    private val FOLDERS = mapOf(
+        "ngc" to "gc", "3ds" to "n3ds", "dc" to "dreamcast", "sms" to "mastersystem", "sega32" to "sega32x", "neogeoaes" to "neogeo", "lynx" to "atarilynx",
+        "neo-geo-pocket" to "ngp", "neo-geo-pocket-color" to "ngpc", "wonderswan-color" to "wonderswancolor",
+    )
 }
 
 /** What a disc's name says of it. Only ever shown: which game a disc belongs to is what a playlist says (R94), never its name. */
@@ -130,20 +173,79 @@ data class LocalGame(
     val playlist: String? = null,
 ) {
     val stem: String get() = fileName.substringBeforeLast('.', fileName)
+
+    /** The file that says which game this is: a playlist's first disc, and of a disc sheet the disc itself (R123). */
+    val firstDisc: String get() {
+        val disc = discs.firstOrNull() ?: this
+        val track = disc.members.firstOrNull()?.takeIf { disc.path.substringAfterLast('.').lowercase() in GameFiles.SHEETS } ?: return disc.path
+        return File(File(disc.path).parentFile, track).path
+    }
 }
 
 /** Finds the games folder and the games in it, by looking at what the storage holds. */
 object RomFolders {
-    private val NOT_GAMES = setOf(
-        "txt", "xml", "srm", "sav", "state", "png", "jpg", "jpeg", "gif", "cfg", "ini", "nfo", "dat", "db",
-        "bak", "mp4", "pdf", "json", "log", "m3u", "sbi", "ips", "bps", "part", "nomedia", "oops",
+    private val ARCHIVES = setOf("zip", "7z")
+    private val CD = setOf("cue", "bin", "chd", "iso", "img", "ccd", "mds", "mdf", "toc")
+
+    /**
+     * The game files the emulators of each system open, by their endings (R123). A file of any other kind is not a game,
+     * whatever lies in the folder: a save, a picture, a note, an emulator's or a front end's own file. A playlist is not in
+     * the list: it is a game only by the discs it names (R94).
+     */
+    private val PLAYED: Map<String, Set<String>> = mapOf(
+        "gb" to setOf("gb", "gbc", "sgb", "dmg") + ARCHIVES,
+        "gbc" to setOf("gbc", "gb", "cgb") + ARCHIVES,
+        "gba" to setOf("gba", "agb", "srl", "bin", "gb", "gbc") + ARCHIVES,
+        "nes" to setOf("nes", "fds", "unf", "unif") + ARCHIVES,
+        "snes" to setOf("sfc", "smc", "fig", "swc", "bs", "st") + ARCHIVES,
+        "n64" to setOf("z64", "n64", "v64", "ndd", "bin", "rom") + ARCHIVES,
+        "nds" to setOf("nds", "dsi", "ids", "srl") + ARCHIVES,
+        "3ds" to setOf("3ds", "3dsx", "cci", "cxi", "cia", "app", "elf", "axf", "zcci", "zcxi", "zcia", "z3dsx") + ARCHIVES,
+        "ngc" to setOf("iso", "gcm", "rvz", "wia", "gcz", "ciso", "tgc", "dol", "elf") + ARCHIVES,
+        "wii" to setOf("iso", "wbfs", "rvz", "wia", "gcz", "ciso", "wad", "dol", "elf") + ARCHIVES,
+        "wiiu" to setOf("wud", "wux", "wua", "rpx", "iso"),
+        "switch" to setOf("nup", "nsp", "xci", "nsz", "xcz", "nca", "nro", "nso"),
+        "psx" to CD + setOf("pbp", "ecm", "cbn", "exe") + ARCHIVES,
+        "ps2" to CD + setOf("cso", "zso", "gz", "nrg", "elf") + ARCHIVES,
+        "ps3" to setOf("iso", "pkg", "ps3"),
+        "psp" to setOf("iso", "cso", "zso", "chd", "pbp", "elf", "prx") + ARCHIVES,
+        "psvita" to setOf("vpk", "pkg", "psvita") + ARCHIVES,
+        "genesis" to setOf("md", "gen", "smd", "bin", "68k", "sgd", "sms") + ARCHIVES,
+        "sms" to setOf("sms", "bin", "sg") + ARCHIVES,
+        "gamegear" to setOf("gg", "sms", "bin") + ARCHIVES,
+        "saturn" to CD + ARCHIVES,
+        "dc" to CD + setOf("gdi", "cdi", "elf") + ARCHIVES,
+        "segacd" to CD + ARCHIVES,
+        "sega32" to setOf("32x", "bin", "md", "smd") + ARCHIVES,
+        "tg16" to CD + setOf("pce", "sgx") + ARCHIVES,
+        "neogeoaes" to CD + setOf("neo") + ARCHIVES,
+        "arcade" to setOf("chd") + ARCHIVES,
+        "atari2600" to setOf("a26", "bin", "rom") + ARCHIVES,
+        "atari7800" to setOf("a78", "bin", "cdf") + ARCHIVES,
+        "lynx" to setOf("lnx", "lyx", "bll", "o") + ARCHIVES,
+        "neo-geo-pocket" to setOf("ngp", "ngc", "ngpc", "npc") + ARCHIVES,
+        "neo-geo-pocket-color" to setOf("ngc", "ngpc", "ngp", "npc") + ARCHIVES,
+        "wonderswan" to setOf("ws", "wsc", "pc2") + ARCHIVES,
+        "wonderswan-color" to setOf("wsc", "ws", "pc2") + ARCHIVES,
+        "virtualboy" to setOf("vb", "vboy", "bin") + ARCHIVES,
     )
+
+    /** The systems whose game files are listed. A check holds it to be every system the app knows. */
+    internal val systemsListed: Set<String> get() = PLAYED.keys
+
+    /** Whether a file of this name is a game of [system], by its ending. */
+    fun playable(system: String, fileName: String): Boolean = fileName.substringAfterLast('.', "").lowercase() in PLAYED[system].orEmpty()
     private val NOT_GAME_FOLDERS = setOf(
         "media", "images", "videos", "saves", "states", "manuals", "covers", "bios", "system", "3dboxes", "backcovers", "fanart",
         "marquees", "miximages", "physicalmedia", "screenshots", "titlescreens", "boxart", "snaps", "wheel",
         // An emulator that keeps its own data beside the games (Azahar, Dolphin and others do).
         "cheats", "config", "gpu_drivers", "log", "logs", "nand", "sdmc", "shaders", "sysdata", "cache", "dump", "load", "textures", "user",
     )
+    /** Whether a folder of this name, in a games folder, is an emulator's or a front end's and holds no games. */
+    internal fun notForGames(name: String) = name.lowercase() in NOT_GAME_FOLDERS
+
+    /** What a front end may keep in a system folder that has no games yet: lists and notes. Pictures make it an artwork folder. */
+    private val NOTES = setOf("txt", "xml", "json", "ini", "cfg", "dat", "db", "nfo", "log", "nomedia")
     private val NOT_ROOTS = setOf("downloaded_media", "media", "gamelists", "saves", "states", "bios", "themes")
     private val SKIPPED_TOP = setOf("android", "dcim", "pictures", "music", "movies", "alarms", "notifications", "ringtones", "podcasts")
 
@@ -152,8 +254,9 @@ object RomFolders {
         // A front end's artwork folder also has a folder per system; it holds pictures, not games.
         if (folder.name.lowercase() in NOT_ROOTS) return 0
         return folder.listFiles().orEmpty().count { child ->
-            child.isDirectory && Systems.of(child.name) != null && child.listFiles().orEmpty().any { inside ->
-                isGame(inside) || (inside.isDirectory && inside.name.lowercase() !in NOT_GAME_FOLDERS && inside.listFiles().orEmpty().any(::isGame))
+            val system = Systems.of(child.name)?.id
+            child.isDirectory && system != null && child.listFiles().orEmpty().any { inside ->
+                isGame(system, inside) || (inside.isDirectory && holdsGame(system, inside))
             }
         }
     }
@@ -162,7 +265,9 @@ object RomFolders {
      * The folder most likely to be the games folder: the one, up to two levels below a storage root,
      * with the most system-named folders in it.
      */
-    fun detect(storageRoots: List<File>): File? {
+    fun detect(storageRoots: List<File>): File? = best(storageRoots, ::score)
+
+    private fun best(storageRoots: List<File>, score: (File) -> Int): File? {
         val candidates = mutableListOf<File>()
         for (root in storageRoots) {
             for (top in root.listFiles().orEmpty().filter { it.isDirectory && it.name.lowercase() !in SKIPPED_TOP && !it.name.startsWith(".") }) {
@@ -175,13 +280,38 @@ object RomFolders {
 
     /**
      * The games folder on each storage that has one: for every storage root, the folder up to two
-     * levels below it with the most system-named folders. The fullest comes first.
+     * levels below it with the most system-named folders. The fullest comes first. With no games anywhere, the
+     * folders a front end made ahead for them (R119).
      */
-    fun detectAll(storageRoots: List<File>): List<File> =
-        storageRoots.mapNotNull { root ->
-            val best = detect(listOf(root)) ?: return@mapNotNull null
-            best to score(best)
-        }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
+    fun detectAll(storageRoots: List<File>): List<File> = eachBy(storageRoots, ::score).ifEmpty { eachBy(storageRoots) { folder -> prepared(folder).takeIf { it >= 3 } ?: 0 } }
+
+    private fun eachBy(storageRoots: List<File>, score: (File) -> Int): List<File> =
+        storageRoots.mapNotNull { root -> best(listOf(root), score)?.let { it to score(it) } }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
+
+    /**
+     * Where a game of a system goes (R119): the folder with the most of its games, in any linked folder; with none, the one
+     * of the common name; else any that is the system's; else a new one in the main folder, the first of [roots].
+     */
+    fun folderFor(roots: List<File>, system: String): File {
+        val common = Systems.folderName(system)
+        val there = roots.flatMap { linked -> if (Systems.of(linked.name) != null) listOf(linked) else linked.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name } }
+            .filter { Systems.canon(it.name) == system }
+        val games = there.associateWith { folder -> folder.listFiles().orEmpty().count { isGame(system, it) || (it.isDirectory && holdsGame(system, it)) } }
+        // The first of the best: in a tie, the order the folders were linked in.
+        return there.maxWithOrNull(compareBy<File> { games[it] }.thenBy { it.name.equals(common, ignoreCase = true) }.thenByDescending { there.indexOf(it) })
+            ?: roots.first().let { main -> File(if (Systems.of(main.name) != null) main.parentFile ?: main else main, common) }
+    }
+
+    /** A folder beside or below a system's own that holds a game, and is not an emulator's or a front end's. */
+    private fun holdsGame(system: String, folder: File) = folder.name.lowercase() !in NOT_GAME_FOLDERS && folder.listFiles().orEmpty().any { isGame(system, it) }
+
+    /** How many system folders below [folder] are still empty, but for lists, notes and empty folders. */
+    private fun prepared(folder: File): Int {
+        if (folder.name.lowercase() in NOT_ROOTS) return 0
+        return folder.listFiles().orEmpty().count { child ->
+            child.isDirectory && Systems.of(child.name) != null && child.listFiles().orEmpty().all { if (it.isDirectory) it.listFiles().isNullOrEmpty() else it.extension.lowercase() in NOTES }
+        }
+    }
 
     /**
      * The games in a folder the user linked: either a folder holding a folder per system, or one
@@ -196,9 +326,9 @@ object RomFolders {
         for (folder in (only?.let(::listOf) ?: root.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name })) {
             val system = Systems.of(folder.name) ?: continue
             val entries = folder.listFiles().orEmpty()
-            val files = entries.filter(::isGame) +
+            val files = entries.filter { isGame(system.id, it) } +
                 entries.filter { it.isDirectory && it.name.lowercase() !in NOT_GAME_FOLDERS && !it.name.startsWith(".") }
-                    .flatMap { it.listFiles().orEmpty().filter(::isGame) }
+                    .flatMap { it.listFiles().orEmpty().filter { file -> isGame(system.id, file) } }
             // A playlist (.m3u) names the discs of one game, and a disc sheet (.cue, .gdi) its tracks: the game is its
             // entry file and every file that names. It is shown once, under the entry's name.
             val playlists = (entries.toList() + entries.filter { it.isDirectory && it.name.lowercase() !in NOT_GAME_FOLDERS }.flatMap { it.listFiles().orEmpty().toList() })
@@ -228,11 +358,7 @@ object RomFolders {
         return games
     }
 
-    fun notAGame(fileName: String): Boolean = '.' in fileName && fileName.substringAfterLast('.').lowercase() in NOT_GAMES
-
-    private fun isGame(file: File): Boolean =
-        // A game file has an extension. A bare name such as play_time is an emulator's own note.
-        file.isFile && !file.name.startsWith(".") && file.length() > 0 && file.extension.isNotEmpty() && file.extension.lowercase() !in NOT_GAMES
+    private fun isGame(system: String, file: File): Boolean = file.isFile && !file.name.startsWith(".") && playable(system, file.name) && file.length() > 0
 }
 
 /** One game as the library shows it: on this device, on the server, or both. */
@@ -250,6 +376,8 @@ data class LibraryGame(
     /** It is here and the server does not have it, or not all of it: it can be sent. */
     val canSend: Boolean get() = here && (!onServer || partThere)
     /** The server has it and this device does not: it can be fetched. */
+    /** Here and, whole, on the server: it can be removed from this device (R111). */
+    val canRemove: Boolean get() = here && onServer && !partThere
     val canFetch: Boolean get() = !here && onServer && rom!!.fileName.isNotEmpty()
     val key: String get() = system + "/" + (local?.fileName ?: rom?.fileName?.ifEmpty { rom.nameNoExtension } ?: title)
     val here: Boolean get() = local != null
@@ -273,8 +401,10 @@ object LibraryBuilder {
         md5Of: (LocalGame) -> String? = { null },
     ): List<LibraryGame> {
         val result = mutableListOf<LibraryGame>()
-        // A stray text or picture file in the server's folder is listed there as a game; it is not one.
-        val remoteBySystem = remote.filterNot { RomFolders.notAGame(it.fileName) }.groupBy { Systems.canon(it.platform) }
+        // The server lists every file in its folder as a game. The same is a game there as here (R123); a game kept as a folder is
+        // one by its files, and a system this app has no name for is left as the server has it.
+        val remoteBySystem = remote.groupBy { Systems.canon(it.platform) }
+            .mapValues { (system, roms) -> if (Systems.of(system) == null) roms else roms.filter { !it.singleFile || '.' !in it.fileName || RomFolders.playable(system, it.fileName) } }
         // A playlist of discs is one game. Only where the server already lists its discs as games of their own is
         // it shown disc by disc, as the server has it: each disc is then tied to its own game there.
         val remoteNames = remoteBySystem.mapValues { (_, roms) -> roms.map { relax(it.nameNoExtension) }.toSet() }

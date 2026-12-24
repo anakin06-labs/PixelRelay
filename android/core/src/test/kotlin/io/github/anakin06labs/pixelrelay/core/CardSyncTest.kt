@@ -65,9 +65,10 @@ class CardSyncTest {
         var running = false
         var undo: ByteArray? = null
         val log = mutableListOf<String>()
+        var gameHere = true
         val runner = CardSyncRunner(
             BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now }),
-            listOf(burnout, gta), server, clock = { now }, log = { log += it },
+            listOf(burnout, gta), server, clock = { now }, log = { log += it }, wanted = { it.rom.id != burnout.rom.id || gameHere },
         )
         override val path = "memcards/mcd001.ps2"
         override fun stat() = card.size.toLong() to modified
@@ -168,6 +169,41 @@ class CardSyncTest {
         assertEquals(GameState.HELD, a.sync()["Burnout"])
         assertEquals(GameState.RECEIVED, a.runner.takeServers("rom:1", a).state)
         assertContentEquals(saveOf(burnout, 1).values.single().getValue("data"), a.on(burnout)!!.getValue("data"))
+    }
+
+    @Test
+    fun `a PS2 emulator that has no memory card yet gets one with the server's save on it`() {
+        a.save(saveOf(burnout, 1)); a.sync()
+        var made: ByteArray? = null
+        val unmade = object : CardFile {
+            override val path = "memcards/Mcd001.ps2"
+            override fun stat() = made?.let { it.size.toLong() to now - 120_000 }
+            override fun read() = made!!
+            override fun write(data: ByteArray) { made = data }
+            override fun keepUndo(data: ByteArray) {}
+            override fun emulatorRunning() = b.running
+        }
+        // Nothing for it on the server: no card is made.
+        assertTrue(CardSyncRunner(BackupLedger(Files.createTempDirectory("ledger").toFile()), listOf(gta), server, clock = { now }).run(FirstCard(unmade)).isEmpty()); assertEquals(null, made)
+        // The emulator may be open: without a card it has no game running.
+        b.running = true
+        assertEquals(GameState.RECEIVED, b.runner.run(FirstCard(unmade)).single().state)
+        assertContentEquals(saveOf(burnout, 1).values.single().getValue("data"), parse(made!!).entries.single().value.getValue("data"))
+        assertEquals(GameState.IN_SYNC, b.runner.run(FirstCard(unmade)).single().state)
+        // The card is there now, and in use: a newer save waits as on any card.
+        a.save(saveOf(burnout, 1).mapValues { (_, files) -> files.mapValues { (_, data) -> data.copyOf().also { it[5] = (it[5] + 1).toByte() } } }); assertEquals(GameState.SENT, a.sync()["Burnout"])
+        assertEquals(GameState.WAITING_FOR_EMULATOR, b.runner.run(FirstCard(unmade)).single().state)
+    }
+
+    @Test
+    fun `a save gone from a memory card together with its game is not asked about, and comes back with it`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync()
+        a.save(saveOf(gta, 2)); assertEquals(GameState.GONE, a.sync()["Burnout"])
+        a.gameHere = false
+        repeat(2) { assertEquals(null, a.sync()["Burnout"]) }
+        a.gameHere = true
+        assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertTrue(a.on(burnout) != null)
+        a.sync(); a.save(saveOf(gta, 2)); assertEquals(GameState.GONE, a.sync()["Burnout"])
     }
 
     @Test

@@ -56,13 +56,7 @@ fun Backdrop() {
     val left = Color(0xFFFF9628)
     val right = Px.Accent
     val strength = if (Px.dark) 1f else 0.7f
-    val stage = Px.stage > 0 && Px.dark
     Box(Modifier.fillMaxSize().drawBehind {
-        // A page the mascot leads: one light across the whole page, warm and lit on the mascot's side, falling to black on the other.
-        if (stage) {
-            drawRect(Brush.horizontalGradient(0f to Color(0xFF403D35), 0.24f to Color(0xFF2E2B25), 0.5f to Color(0xFF191713), 0.76f to Color(0xFF0A0908), 1f to Color(0xFF020202)))
-            return@drawBehind
-        }
         // Warm (R107): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
         drawRect(Px.Bg)
         val corner = Offset(size.width, size.height)
@@ -70,6 +64,10 @@ fun Backdrop() {
         drawRect(Brush.radialGradient(listOf(left.copy(alpha = 0.14f * strength), Color.Transparent), Offset.Zero, size.width * 0.5f))
     })
 }
+
+/** A soft light that fades out all round. It is drawn as wide as it reaches, so it never ends in a straight edge. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glow(colour: Color, at: Offset, reach: Float) =
+    drawCircle(Brush.radialGradient(listOf(colour, Color.Transparent), at, reach), reach, at)
 
 /** One colour that stands for a picture: its average, a little stronger, so a pale cover still glows. */
 fun tintOf(picture: ImageBitmap): Color? = runCatching {
@@ -130,7 +128,7 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
         // The television, its legs, and the game on its screen.
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).size(width = 92.dp, height = 68.dp).drawBehind {
             // The screen's light, falling toward the player.
-            if (!working && mood != Mood.ASLEEP) drawRect(Brush.radialGradient(listOf(Px.Accent.copy(alpha = 0.28f), Color.Transparent), Offset(-size.width * 0.1f, size.height * 0.6f), size.width * 0.9f), Offset(-size.width, -size.height * 0.4f), Size(size.width * 1.6f, size.height * 1.8f))
+            if (!working && mood != Mood.ASLEEP) glow(Px.Accent.copy(alpha = 0.28f), Offset(-size.width * 0.1f, size.height * 0.6f), size.width * 0.9f)
             val leg = 6.dp.toPx()
             drawRect(edge, Offset(leg * 1.6f, size.height), Size(leg, leg * 1.6f))
             drawRect(edge, Offset(size.width - leg * 2.6f, size.height), Size(leg, leg * 1.6f))

@@ -267,8 +267,6 @@ fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, st
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             StageSpeech(say, Modifier.padding(start = 4.dp))
             Box(Modifier.fillMaxWidth().height(132.dp).drawBehind {
-                // A soft light behind it, in the accent, so the stage is the warm corner of the page.
-                drawRect(Brush.radialGradient(listOf(Px.Accent.copy(alpha = if (Px.dark) 0.20f else 0.14f), Color.Transparent), Offset(size.width * 0.45f, size.height * 0.6f), size.width * 0.7f), Offset(-size.width * 0.3f, -size.height), Size(size.width * 1.6f, size.height * 3f))
                 // The floor.
                 drawRect(if (Px.dark) Color(0x8C000000) else Px.Rim, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()))
             }) {
@@ -299,9 +297,8 @@ fun StagePage(
 ) {
     if (back != null && LocalFramed.current) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            PageBar(title, back, icon, right = footer) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Mascot(mood, 40.dp); SmallSpeech(say, Modifier.widthIn(max = 330.dp), null) }
-            }
+            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (R73).
+            PageBar(title, back, icon, say = say.takeIf { mood == Mood.ALERT || mood == Mood.WORKING }, mood = mood, right = footer)
             pinned?.invoke()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
@@ -310,8 +307,6 @@ fun StagePage(
         }
         return
     }
-    // The page's own light: see [Backdrop].
-    DisposableEffect(Unit) { Px.stage++; onDispose { Px.stage-- } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 560.dp && maxWidth > maxHeight
         val main: @Composable (Modifier) -> Unit = { modifier ->
@@ -327,7 +322,7 @@ fun StagePage(
                     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward) Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 3.dp),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 8.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("MORE", color = Px.OnAccent, fontFamily = HeadFont, fontSize = 13.sp)
@@ -355,14 +350,6 @@ fun StagePage(
             }
             main(Modifier.weight(1f).fillMaxWidth())
         }
-        // The amber light is laid over the page, so it lights the cards on the right as well as the page behind them.
-        if (Px.dark) Box(Modifier.matchParentSize().drawBehind {
-            val out = 80.dp.toPx()
-            drawRect(
-                Brush.radialGradient(listOf(Px.Accent.copy(alpha = 0.30f), Px.Accent.copy(alpha = 0.10f), Color.Transparent), Offset(size.width * 1.04f, size.height * 0.44f), size.width * 0.52f),
-                topLeft = Offset(-out, -out), size = Size(size.width + out * 2, size.height + out * 2), blendMode = BlendMode.Screen,
-            )
-        })
     }
 }
 
@@ -397,13 +384,9 @@ fun StageLabel(text: String, colour: Color = Px.Dim) {
     Text(text, color = colour, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
-/** The yellow mark that says a row wants the user. */
+/** The mark that says a row wants the user, the same as on a card (R71). */
 @Composable
-fun NeedMark(size: Dp = 22.dp) {
-    Box(Modifier.size(size).pixelPanel(Px.NeedFill, shadow = false, borderWidth = 2.dp), contentAlignment = Alignment.Center) {
-        Text("!", color = Color.Black, fontFamily = ArcadeFont, fontSize = 11.sp)
-    }
-}
+fun NeedMark(size: Dp = 22.dp) = PixelIcon(PxIcon.Alert, size, Px.Need)
 
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */
 fun DrawScope.floor(colour: Color, thickness: Float) = drawRect(colour, Offset(0f, size.height - thickness), Size(size.width, thickness))

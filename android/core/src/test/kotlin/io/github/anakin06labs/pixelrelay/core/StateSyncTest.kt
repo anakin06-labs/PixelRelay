@@ -66,9 +66,6 @@ class StateSyncTest {
         assertEquals("GAFE" to "0", StateRules.dolphin("GAFE01.s00"))
         assertEquals("GAFE" to "9", StateRules.dolphin("GAFE01.s09"))
         assertNull(StateRules.dolphin("lastState.sav"))
-        assertEquals("Game (USA)" to "0", StateRules.flycast("Game (USA).flycast.state"))
-        assertEquals("Game (USA)" to "3", StateRules.flycast("Game (USA)_3.flycast.state"))
-        assertNull(StateRules.flycast("Game (USA).state")); assertNull(StateRules.flycast("Game (USA).flycast.net"))
         val print = "0CA3CC4A85BE56220FD52BCB853010A1CC1A6C723CAAB68A04E03C5203B8EF58"
         assertEquals(print to "2", StateRules.gopher64("EEPROMFS Test 4k-$print.state2"))
         assertEquals("4b3d4957" to "0", StateRules.pokeDaisy("4b3d4957.ss0"))
@@ -111,7 +108,7 @@ class StateSyncTest {
         val a = StateRules.marked(name, "armsx2"); val b = StateRules.marked(name, "nethersx2")
         assertTrue(a != b)
         for ((sent, line) in listOf(a to "armsx2", b to "nethersx2")) { assertEquals("SLUS-21242" to "0", StateRules.pcsx2(sent)); assertEquals(name, StateRules.plain(sent, line)) }
-        assertEquals("Game_1.state", StateRules.plain(StateRules.marked("Game_1.state", "flycast"), "flycast"))
+        assertEquals("Game_1.state", StateRules.plain(StateRules.marked("Game_1.state", "other"), "other"))
     }
 
     @Test
@@ -330,6 +327,37 @@ class StateSyncTest {
         b.sync(); b.sync()
         assertTrue(!File(b.root, "mGBA/Game.state").exists())
         assertTrue(server.held.containsKey("Game.state"))
+    }
+
+    @Test
+    fun `a save state that arrived is as old as when it was made`() {
+        val server = Server().apply { time = now - 200_000 }
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync(); b.sync()
+        // Not every folder lets a file be given its time: then it has that of its arriving.
+        File(b.root, "mGBA/Game.state").setLastModified(now - 150_000)
+        fun at(device: Device) = StateSyncRunner(device.ledger, listOf(rom), server, device.keep, clock = { now }).run(device.root).single().atMillis
+        assertEquals(now - 200_000, at(b)); assertEquals(now - 300_000, at(a))
+        // Saved again there, it is new again.
+        b.put("mGBA/Game.state", ByteArray(500) { 2 }, now - 100_000); assertEquals(now - 100_000, at(b))
+    }
+
+    @Test
+    fun `a slot deleted here takes a newer state made elsewhere, and never the deleted one`() {
+        val server = Server()
+        val a = Device(server); val b = Device(server)
+        a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.sync(); b.sync()
+        val file = File(b.root, "mGBA/Game.state")
+        assertTrue(file.delete())
+        repeat(3) { b.sync(); assertTrue(!file.exists()) }
+        now += 600_000; server.time = now
+        a.put("mGBA/Game.state", ByteArray(500) { 2 }, now - 90_000); a.sync()
+        assertEquals(StateOutcome.RECEIVED, b.sync()["0"])
+        assertContentEquals(ByteArray(500) { 2 }, file.readBytes())
+        // Deleted again: that one stays away too, and the device that made it keeps it.
+        assertTrue(file.delete())
+        repeat(3) { b.sync(); a.sync(); assertTrue(!file.exists()) }
+        assertContentEquals(ByteArray(500) { 2 }, File(a.root, "mGBA/Game.state").readBytes())
     }
 
     @Test

@@ -88,7 +88,8 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
     if (current != null) {
         PixelCard(Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Mascot(Mood.ALERT, 40.dp)
+                // Inside the app he is in the bar already (R73).
+                if (LocalFramed.current) NeedMark(32.dp) else Mascot(Mood.ALERT, 40.dp)
                 Column {
                     Text("APPROVE IN ROMM", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                     Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
@@ -110,7 +111,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 val status = try {
                     withContext(Dispatchers.IO) { RommClient(chosen).pollPairing(current.deviceCode) }
                 } catch (error: Exception) {
-                    message = "Lost contact with RomM."
+                    message = "Connection to RomM lost."
                     continue
                 }
                 when (status) {
@@ -136,7 +137,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 PixelIcon(if (searching) PxIcon.Search else PxIcon.Wifi, 20.dp, Px.Ink)
                 Text(
                     when {
-                        searching -> "LOOKING FOR ROMM…"
+                        searching -> "SEARCHING FOR ROMM…"
                         found.isEmpty() -> "NO ROMM FOUND NEARBY"
                         else -> "FOUND ON YOUR NETWORK"
                     },
@@ -154,7 +155,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
                 }
             }
             if (!searching && found.isEmpty()) {
-                Text("Type its address.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                Text("Enter the server address.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
         }
         if (typing) {
@@ -165,7 +166,7 @@ fun ConnectPanel(engine: Engine, fixedUrl: String? = null, connected: () -> Unit
         }
     }
     if (busy) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Contacting RomM…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+        Text("Connecting to RomM…", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
         WorkingBar(Modifier.width(120.dp))
     }
     message?.let { Text(it, color = Px.Bad, style = MaterialTheme.typography.bodyMedium) }
@@ -179,7 +180,7 @@ fun RomMGuide() {
     PixelCard(Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("NO ROMM YET?", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+                Text("NO ROMM SERVER?", style = MaterialTheme.typography.titleMedium, color = Px.Ink)
                 Text("Free, for a PC or NAS at home. About 15 minutes.", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             }
             PixelButton(if (open) "Hide" else "Guide", { open = !open }, primary = false)

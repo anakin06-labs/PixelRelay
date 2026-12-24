@@ -85,6 +85,18 @@ object ProtectedAccess {
         Kadb.create(LOOPBACK, port, 1_500, 4_000).use { it.shell("echo ok").output.trim() == "ok" }
     }.getOrDefault(false)
 
+    @Volatile private var kept = false
+    @Volatile private var keptPort: Int? = null
+
+    /**
+     * While an emulator is open its folder is asked about every few seconds (R121). Where that needs Wireless debugging, it
+     * stays on until the emulator is left, instead of going on and off each time.
+     */
+    fun keep(context: Context, on: Boolean) {
+        kept = on
+        if (!on) synchronized(lock) { if (!kept) { keptPort = null; tidy(context) } }
+    }
+
     /**
      * Runs [work] with a debugging connection to this device, or returns null when none can be made
      * right now (not paired, or no Wi-Fi since the last restart). Wireless debugging is switched back
@@ -94,6 +106,7 @@ object ProtectedAccess {
         if (!paired(context)) return null
         configure(context)
         if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
+        keptPort?.let { port -> if (alive(port)) return Kadb.create(LOOPBACK, port, 3_000, 60_000).use(work) else keptPort = null }
         val wasOn = wirelessDebuggingOn(context)
         try {
             if (!wasOn) {
@@ -113,11 +126,12 @@ object ProtectedAccess {
                 }
             }
             val again = wirelessPort(context) ?: found
+            if (kept) keptPort = again
             Kadb.create(LOOPBACK, again, 4_000, 60_000).use(work)
         } catch (error: Exception) {
             null
         } finally {
-            if (!wasOn) {
+            if (!wasOn && !kept) {
                 runCatching { Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0) }
                 flags(context).edit().remove("switchedOn").apply()
             }
@@ -366,9 +380,11 @@ class ProtectedTree(private val context: Context, private val root: String, priv
                 adb.push(local, staged)
                 val poured = adb.shell("[ -f ${ProtectedAccess.quoted(target)} ] && cat ${ProtectedAccess.quoted(staged)} > ${ProtectedAccess.quoted(target)}; echo \$?; rm -f ${ProtectedAccess.quoted(staged)}").output.trim().lines().firstOrNull()
                 val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(target)}").output.trim().toLongOrNull()
-                if (poured != "0" || size != data.size.toLong()) error("the emulator does not let a new save be made in its folder. Start the game once in the emulator, so it makes the save itself, then try again")
+                if (poured != "0") throw io.github.anakin06labs.pixelrelay.core.MadeByEmulator()
+                if (size != data.size.toLong()) error("the save could not be put in place")
             }
             ProtectedAccess.handBack(adb, target)
+            io.github.anakin06labs.pixelrelay.core.OwnWrites.note(target)
         } finally { local.delete() }
         Unit
     }

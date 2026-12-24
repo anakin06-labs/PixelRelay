@@ -54,7 +54,8 @@ class SyncTest {
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
         var emulatorOpen = false
         val log = mutableListOf<String>()
-        val runner = SyncRunner(ledger, roms, server, mayWrite = { !emulatorOpen }, log = { log += it })
+        var gameHere = true
+        val runner = SyncRunner(ledger, roms, server, mayWrite = { !emulatorOpen }, wanted = { gameHere }, log = { log += it })
 
         fun put(path: String, data: ByteArray): File =
             File(saves, path).apply { parentFile.mkdirs(); writeBytes(data); setLastModified(now - 120_000) }
@@ -245,6 +246,27 @@ class SyncTest {
 
         assertEquals(GameState.RECEIVED, a.runner.bringBack("rom:1", a.saves).state)
         assertContentEquals(v(1), a.read(path))
+    }
+
+    @Test
+    fun `a save that is gone together with its game is not asked about, and comes back with it`() {
+        bothStartWith()
+        b.put("mGBA/Other (USA).srm", v(5)); b.sync()
+        // Asked about first, as only the save was gone; then its game goes too.
+        File(b.saves, path).delete(); assertEquals(GameState.GONE, b.state())
+        b.gameHere = false
+        repeat(2) { assertEquals(GameState.EMPTY, b.state()) }
+        val newer = played(v(1)); a.put(path, newer); assertEquals(GameState.SENT, a.state())
+        b.gameHere = true
+        assertEquals(GameState.RECEIVED, b.state()); assertContentEquals(newer, b.read(path))
+        // Only the card was out: both are back as they were, and a newer save elsewhere is no clash.
+        now += 600_000
+        val file = File(b.saves, path); val kept = file.readBytes(); file.delete(); b.gameHere = false; b.sync()
+        val newest = played(newer); a.put(path, newest); a.sync()
+        b.put(path, kept); b.gameHere = true
+        assertEquals(GameState.RECEIVED, b.state()); assertContentEquals(newest, b.read(path))
+        // Gone alone after that, it is asked about again.
+        now += 600_000; b.sync(); file.delete(); assertEquals(GameState.GONE, b.state())
     }
 
     @Test

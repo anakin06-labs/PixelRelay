@@ -34,6 +34,8 @@ data class SaveVersion(
 data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
 
 /** The versions of a save that are always kept. */
+/** How long after a change was read in seconds the next one is again. */
+const val RESTED_MILLIS = 10 * 60_000L
 const val FEWEST_VERSIONS = 5
 
 @Serializable
@@ -46,6 +48,8 @@ data class SaveRecord(
     val declined: MutableList<String> = mutableListOf(),
     /** Every hash the server has confirmed, oldest first. A save that returns to one of these went backwards. */
     val uploadedHashes: MutableList<String> = mutableListOf(),
+    /** What this device and the same server had agreed on while the saves were in another folder, oldest first. */
+    var agreedBefore: List<String> = emptyList(),
     /** The same for each save without the empty space at its end, which may be there one time and not the next. */
     val uploadedData: MutableList<String> = mutableListOf(),
     /** A version chosen for upload that the server has not confirmed yet, so a failed upload is retried. */
@@ -54,10 +58,14 @@ data class SaveRecord(
     var sourcePath: String? = null,
     /** The server's hash (MD5) of the save when this device and the server last agreed. */
     var syncedMd5: String? = null,
+    /** When this device and the server came to hold the same save, sent or fetched. Null for one last synced by an earlier version. */
+    var syncedAtMillis: Long? = null,
     /** Both this device and the server changed the save; waiting for the user to pick one. */
     var conflict: Conflict? = null,
     /** When the save was first found missing from a folder that was still there. Null while it is present. */
     var goneSinceMillis: Long? = null,
+    /** The save went together with its game: nothing is asked, and with the game it comes back (R124). */
+    var leftWithGame: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
     var title: String? = null,
     /** True for a game on a shared memory card. Those records belong to the card sync, not the file sync. */
@@ -65,9 +73,12 @@ data class SaveRecord(
     /**
      * The hash of the device's version that a fetch last replaced, until this device next sends. A change
      * that turns up afterwards and is closer to this than to the fetched save came from a game that was
-     * still open.
+     * still open, when its emulator was running as the save was put in place.
      */
     var replacedHash: String? = null,
+    /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (R41). */
+    var replacedRun: String? = null,
+    var replacedAtMillis: Long? = null,
 ) {
     /** True for a game on a shared memory card, including records made before [onCard] existed. */
     val isCard: Boolean get() = onCard || sourcePath?.let { it.endsWith(".ps2", ignoreCase = true) || it.endsWith("memory card") } == true
@@ -120,7 +131,8 @@ class BackupLedger(
     private val settings: SuspicionSettings = SuspicionSettings(),
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** How many versions of each save are kept on the device. */
+    /** The wait for a save that has not been read for [RESTED_MILLIS]: seconds, in the app. See [waitFor]. */
+    private val soonMillis: Long = quietMillis,
     /** How many versions of each save are kept. Never fewer than [FEWEST_VERSIONS], whatever is asked for. */
     private val maxVersions: () -> Int = { FEWEST_VERSIONS },
 ) {
@@ -168,7 +180,7 @@ class BackupLedger(
         val record = state.saves.getOrPut(key) { SaveRecord() }
         if (sourcePath != null) record.sourcePath = sourcePath
 
-        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data)
+        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data); changeRead(key, modified) }
 
         val decision = when {
             hash == record.uploadedHash || hash in record.declined -> Decision.Nothing
@@ -226,7 +238,7 @@ class BackupLedger(
         // The same save with other empty space at its end is the version already kept, not one more.
         val twin = if (isNew) record.versions.lastOrNull { version -> version.sizeBytes != data.size.toLong() && runCatching { Suspicion.sameSave(readVersion(key, version.hash), data) }.getOrDefault(false) } else null
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
-        if (isNew) storeVersion(record, key, hash, data) else touch(record, hash)
+        if (isNew) { storeVersion(record, key, hash, data); changeRead(key, modified) } else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }
@@ -295,6 +307,7 @@ class BackupLedger(
     fun markUploaded(key: String, hash: String) {
         val record = requireRecord(key)
         require(record.versions.any { it.hash == hash }) { "that version is not in this save's history" }
+        if (record.uploadedHash != hash || record.syncedAtMillis == null) record.syncedAtMillis = clock()
         record.uploadedHash = hash
         record.uploadedHashes.remove(hash)
         record.uploadedHashes += hash
@@ -334,6 +347,8 @@ class BackupLedger(
     fun forgetServer(places: Boolean = false, which: (String) -> Boolean = { true }) {
         for (record in state.saves.filterKeys(which).values) {
             if (places) record.sourcePath = null
+            // Another folder is still the same server: what was agreed with it stays known. Another server never agreed to any of it.
+            record.agreedBefore = if (places) (record.agreedBefore + record.uploadedHashes).distinct() else emptyList()
             record.uploadedHash = null
             record.uploadedHashes.clear()
             record.uploadedData.clear()
@@ -372,7 +387,7 @@ class BackupLedger(
         val now = clock()
         if (modified <= now) {
             state.looks.remove(key)
-            return now - modified >= (quietOverride ?: quietMillis)
+            return now - modified >= waitFor(key)
         }
         val earlier = state.looks[key]
         if (earlier == null || earlier.sizeBytes != size || earlier.modifiedMillis != modified) {
@@ -380,8 +395,22 @@ class BackupLedger(
             persist()
             return false
         }
-        return now - earlier.firstSeenAtMillis >= (quietOverride ?: quietMillis)
+        return now - earlier.firstSeenAtMillis >= waitFor(key)
     }
+
+    /** When each save was last read after the short wait. In memory only: after a restart the first change is quick again. */
+    private val readSoon = HashMap<String, Long>()
+
+    /**
+     * How long a save must have been left alone before it is read (R40, R43). A player who saves should not wait a
+     * minute, so the first change after a rest is read in seconds. A game that writes its save all the time would
+     * then fill the history and the server with it, so after such a read the long wait stands for [RESTED_MILLIS].
+     * A save that was fetched, or read again and found the same, does not count: only a change does.
+     */
+    private fun waitFor(key: String): Long = quietOverride ?: if (clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) >= RESTED_MILLIS) soonMillis else quietMillis
+
+    /** A change was read. Within the long wait, it was the short one that let it through. */
+    private fun changeRead(key: String, modified: Long) { if (quietOverride == null && clock() - modified < quietMillis) readSoon[key] = clock() }
 
     /**
      * A shorter quiet period, for as long as it is set. The usual minute guards against reading a save a game

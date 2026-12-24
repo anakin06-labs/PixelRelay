@@ -46,7 +46,13 @@ class OneSaveTest {
         val played = mutableListOf<Played>()
         /** What RetroArch's settings say about sorting, for a device where they can be read. */
         var sorting: SaveSorting? = null
-        fun runner() = SyncRunner(ledger, roms, server, playsFrom = RetroArchPlaces(saves, played.toList(), sorting, roms))
+        /** The server's games, and which of them are on this device: null for all. */
+        var games = roms
+        var here: Set<Long>? = null
+        /** Where each game's file is, for a device that keeps saves with the games. */
+        var beside: Map<Long, GameAt>? = null
+        fun runner() = SyncRunner(ledger, games, server, wanted = { rom -> here?.contains(rom.id) != false },
+            playsFrom = RetroArchPlaces(saves, played.toList(), sorting, games, beside = beside?.let { where -> { where[it.id] } }))
         fun file(path: String) = File(saves, path)
         /** RetroArch runs a game with a core: it makes the core's folder, notes it in its list, and saves there. */
         fun play(rom: RemoteRom, core: String, data: ByteArray?) {
@@ -69,6 +75,79 @@ class OneSaveTest {
     private val b = Device()
     private fun v(seed: Int, size: Int = 4096) = ByteArray(size) { ((seed * 31 + it * 7) % 251 + 1).toByte() }
     private fun further(from: ByteArray, step: Int = 1) = from.copyOf().also { for (i in 0 until 200) it[i] = (it[i] + step).toByte() }
+
+    @Test
+    fun `a saves folder gone back to brings its old saves up to date, and only one never sent is asked about`() {
+        a.play(game, "mGBA", v(1)); a.play(other, "mGBA", v(2)); a.sync(); b.played += a.played; b.sync()
+        // Another folder for a while: both games go on, here and on the other device.
+        val moved = further(v(1)); a.put("mGBA/Game (USA).srm", moved); a.sync()
+        b.put("mGBA/Other (USA).srm", further(v(2))); b.sync(); val theirs = server.now(other)
+        a.ledger.forgetServer(places = true)
+        // The first folder again, with the files as they were left in it.
+        a.put("mGBA/Game (USA).srm", v(1)); a.put("mGBA/Other (USA).srm", v(2)); val after = a.sync()
+        assertEquals(setOf(GameState.RECEIVED), after.values.map { it.state }.toSet())
+        assertContentEquals(moved, a.file("mGBA/Game (USA).srm").readBytes()); assertContentEquals(theirs, a.file("mGBA/Other (USA).srm").readBytes())
+        // Played in the meantime and never sent: not the app's to choose.
+        a.ledger.forgetServer(places = true); a.put("mGBA/Game (USA).srm", further(v(1), 9)); assertEquals(GameState.CONFLICT, a.state(game))
+        assertContentEquals(moved, server.now(game))
+        // Another server never agreed to any of it.
+        a.put("mGBA/Other (USA).srm", v(2)); a.ledger.forgetServer(); assertEquals(GameState.CONFLICT, a.state(other))
+    }
+
+    @Test
+    fun `a save deleted where it is played is missing, whatever old copies other cores' folders still have`() {
+        a.play(game, "mGBA", v(1)); a.sync(); a.put("mGBA/Game (USA).srm", further(v(1))); a.sync()
+        val server1 = server.now(game)
+        a.put("gpSP/Game (USA).srm", v(1)); a.put("VBA-M/Game (USA).srm", v(7)); assertEquals(GameState.IN_SYNC, a.state(game))
+        a.file("mGBA/Game (USA).srm").delete()
+        assertEquals(GameState.GONE, a.state(game)); assertContentEquals(server1, server.now(game))
+        a.file("VBA-M/Game (USA).srm").delete(); assertEquals(GameState.GONE, a.state(game), "one old copy is no save either")
+        // Moved, it is the same save in another place.
+        a.put("VBA-M/Game (USA).srm", further(v(1))); assertEquals(GameState.IN_SYNC, a.state(game))
+        // Played from there with something new in it, it goes on from there.
+        a.file("VBA-M/Game (USA).srm").delete(); a.file("mGBA/Game (USA).srm").delete(); a.play(game, "gpSP", further(v(1), 2)); assertEquals(GameState.SENT, a.state(game))
+    }
+
+    private val aladdins = listOf(RemoteRom(11, "snes", "Aladdin (USA)"), RemoteRom(12, "genesis", "Aladdin (USA)"))
+
+    @Test
+    fun `two games by one name on two systems keep a save each, and each arrives where it is told apart`() {
+        for (device in listOf(a, b)) { device.games = aladdins; device.sorting = SaveSorting(byCore = true, byGamesFolder = false, besideGames = false) }
+        a.play(aladdins[0], "Snes9x", v(1)); a.play(aladdins[1], "Genesis Plus GX", v(2)); a.sync()
+        assertContentEquals(v(1), server.now(aladdins[0])); assertContentEquals(v(2), server.now(aladdins[1]))
+        // The second device has played neither: the folders the saves came from tell them apart there too.
+        b.sync(); assertContentEquals(v(1), b.file("Snes9x/Aladdin (USA).srm").readBytes()); assertContentEquals(v(2), b.file("Genesis Plus GX/Aladdin (USA).srm").readBytes())
+        b.put("Snes9x/Aladdin (USA).srm", further(v(1))); b.sync(); a.sync()
+        assertContentEquals(further(v(1)), a.file("Snes9x/Aladdin (USA).srm").readBytes()); assertContentEquals(v(2), a.file("Genesis Plus GX/Aladdin (USA).srm").readBytes())
+    }
+
+    @Test
+    fun `of two games by one name in one folder without sorting, the one on this device has the save, and with both here none is guessed`() {
+        for (device in listOf(a, b)) { device.games = aladdins; device.sorting = SaveSorting(byCore = false, byGamesFolder = false, besideGames = false) }
+        a.here = setOf(12); a.put("Aladdin (USA).srm", v(3)); a.sync()
+        assertContentEquals(v(3), server.now(aladdins[1])); assertNull(server.now(aladdins[0]))
+        b.sync(); assertFalse(b.file("Aladdin (USA).srm").exists(), "RetroArch would open it for either")
+        b.here = setOf(12); b.sync(); assertContentEquals(v(3), b.file("Aladdin (USA).srm").readBytes())
+    }
+
+    @Test
+    fun `a save goes between a device that keeps saves with the games and one that does not, both ways`() {
+        a.sorting = SaveSorting(byCore = true, byGamesFolder = false, besideGames = true); a.beside = mapOf(1L to GameAt("gba", "gba"), 3L to GameAt("genesis", "genesis"))
+        b.sorting = SaveSorting(byCore = true, byGamesFolder = false, besideGames = false)
+        a.played.add(0, Played("Game (USA)", "gba", "mGBA")); a.put("gba/mGBA/Game (USA).srm", v(1)); a.sync()
+        assertEquals("mGBA", server.filed.values.single(), "where the games are on one device is nothing to another")
+        b.sync(); assertContentEquals(v(1), b.file("mGBA/Game (USA).srm").readBytes())
+        b.put("mGBA/Game (USA).srm", further(v(1))); b.sync(); a.sync()
+        assertContentEquals(further(v(1)), a.file("gba/mGBA/Game (USA).srm").readBytes())
+        // A game this device never played, of a system it never played.
+        b.play(oasis, "Genesis Plus GX", v(4)); b.sync(); a.sync()
+        assertContentEquals(v(4), a.file("genesis/Genesis Plus GX/Oasis (USA).srm").readBytes())
+        assertFalse(a.file("Genesis Plus GX").exists() || a.file("genesis/Oasis (USA).srm").exists())
+        // Two games by one name, told apart by where each is.
+        a.games = aladdins; a.sorting = SaveSorting(byCore = false, byGamesFolder = false, besideGames = true); a.beside = mapOf(11L to GameAt("snes", "snes"), 12L to GameAt("genesis", "genesis"))
+        a.put("snes/Aladdin (USA).srm", v(5)); a.put("genesis/Aladdin (USA).srm", v(6)); a.sync()
+        assertContentEquals(v(5), server.now(aladdins[0])); assertContentEquals(v(6), server.now(aladdins[1]))
+    }
 
     @Test
     fun `two cores on two devices play one save, and it goes back and forth between them`() {
@@ -279,11 +358,36 @@ class RetroArchFilesTest {
     }
 
     @Test
+    fun `kept with the games, saves are sorted from each game's own folder as RetroArch sorts them anywhere`() {
+        // As RetroArch 1.22.2 was seen to do it, for each way of sorting.
+        val here = root("gba", "snes"); val gba = roms[0]
+        val where = mapOf(gba.id to GameAt("gba", "gba"))
+        fun with(core: Boolean, games: Boolean, text: String, at: Map<Long, GameAt> = where) = RetroArchPlaces(here, RetroArchFiles.played(text), SaveSorting(core, games, besideGames = true), roms, beside = { at[it.id] })
+        val played = list(entry("/ROMs/gba/Game (USA).zip", "Nintendo - Game Boy Advance (mGBA)")); val never = "{}"
+        assertEquals(listOf("gba/mGBA"), with(true, false, played).game(gba, null))
+        assertEquals(listOf("gba/gba"), with(false, true, played).game(gba, null))
+        assertEquals(listOf("gba/gba/mGBA"), with(true, true, played).game(gba, null))
+        assertEquals(listOf("gba"), with(false, false, never).game(gba, null))
+        // On a second card, and in a folder that was linked by itself.
+        assertEquals(listOf("~2/gba/mGBA"), with(true, false, played, mapOf(gba.id to GameAt("~2/gba", "gba"))).game(gba, null))
+        assertEquals(listOf("mine/mGBA"), with(true, true, played, mapOf(gba.id to GameAt("", "mine"))).game(gba, null))
+        // Another game of the system was played: that core is the one. None was: the core the save was played with elsewhere.
+        val another = list(entry("/ROMs/gba/Other (USA).zip", "Nintendo - Game Boy Advance (mGBA)"))
+        assertEquals("gba/mGBA", with(true, false, another).system(gba))
+        assertNull(with(true, false, never).system(gba))
+        assertEquals("gba/gpSP", with(true, false, never).unplayed(gba, "gpSP")); assertEquals("gba/gba/gpSP", with(true, true, never).unplayed(gba, "gba/gpSP"))
+        assertNull(with(true, false, never).unplayed(gba, "Snes9x"), "a core that cannot play it says nothing")
+        assertEquals("mGBA", with(true, false, played).plain(gba, "gba/mGBA")); assertEquals("", with(false, false, played).plain(gba, "gba"))
+        // A game that is not here has no folder.
+        assertEquals(emptyList(), with(true, false, played, emptyMap()).game(gba, null))
+    }
+
+    @Test
     fun `the folders RetroArch saves to are read from its settings, and nothing is made up`() {
         fun read(vararg lines: String) = RetroArchFiles.folders(lines.joinToString("\n"))
         assertEquals(SaveFolders("/storage/emulated/0/RetroArch/saves", "/storage/1234-ABCD/My states"),
             read("# savefile_directory = \"/no\"", "savefile_directory = \"/storage/emulated/0/RetroArch/saves/\"", "savestate_directory = \"/storage/1234-ABCD/My states\""))
-        assertEquals(SaveFolders(null, "/b"), read("savefile_directory = \"/a\"", "savefiles_in_content_dir = \"true\"", "savestate_directory = \"/b\""), "saves beside the games are in no one folder")
+        assertEquals(SaveFolders(null, "/b", besideGames = true), read("savefile_directory = \"/a\"", "savefiles_in_content_dir = \"true\"", "savestate_directory = \"/b\""), "saves beside the games are in no one folder")
         assertEquals(SaveFolders("/a", null), read("savefile_directory = \"/a\"", "savestates_in_content_dir = \"true\"", "savestate_directory = \"/b\""))
         for (none in listOf("\"default\"", "\"\"", "\":/saves\"", "\"/cut short")) assertEquals(SaveFolders(null, null), read("savefile_directory = $none"), none)
     }

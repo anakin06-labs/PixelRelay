@@ -18,19 +18,25 @@ object PspDisc {
     /** A PS2 game's code, `SLUS-21242`, from the program its disc says to start. Null when the file is not a plain disc image with one in it. */
     fun ps2(iso: File): String? = fileOn(iso, "SYSTEM.CNF")?.let { BOOT.find(String(it, Charsets.US_ASCII)) }?.destructured?.let { (letters, first, last) -> "${letters.uppercase()}-$first$last" }
 
+    /** How a disc image may hold its sectors: each one's length, and where its data starts. Plain first, then a CD's own two. */
+    private val LAYOUTS = listOf(SECTOR to 0, 2352 to 16, 2352 to 24)
+
     /** The start of one file on a plain disc image, by the folders down to it. */
     private fun fileOn(iso: File, vararg path: String): ByteArray? = runCatching {
         RandomAccessFile(iso, "r").use { disc ->
-            val volume = ByteArray(SECTOR).also { disc.seek(16L * SECTOR); disc.readFully(it) }
-            if (String(volume, 1, 5, Charsets.US_ASCII) != "CD001") return null
+            fun read(layout: Pair<Int, Int>, sector: Int, length: Int) = ByteArray(length).also {
+                for (part in 0..(length - 1) / SECTOR) { disc.seek((sector.toLong() + part) * layout.first + layout.second); disc.readFully(it, part * SECTOR, minOf(SECTOR, length - part * SECTOR)) }
+            }
+            val layout = LAYOUTS.firstOrNull { disc.length() >= 17L * it.first && String(read(it, 16, 6), 1, 5, Charsets.US_ASCII) == "CD001" } ?: return null
+            val volume = read(layout, 16, SECTOR)
             // The root folder's own entry sits inside the volume descriptor.
             var (sector, length) = extent(volume, 156)
             for (name in path) {
-                val folder = ByteArray(length.coerceAtMost(64 * SECTOR)).also { disc.seek(sector.toLong() * SECTOR); disc.readFully(it) }
+                val folder = read(layout, sector, length.coerceAtMost(64 * SECTOR))
                 val found = entries(folder).firstOrNull { it.first.substringBefore(';').equals(name, ignoreCase = true) } ?: return null
                 sector = found.second; length = found.third
             }
-            ByteArray(length.coerceAtMost(SECTOR * 8)).also { disc.seek(sector.toLong() * SECTOR); disc.readFully(it) }
+            read(layout, sector, length.coerceAtMost(SECTOR * 8))
         }
     }.getOrNull()
 
@@ -122,6 +128,8 @@ object SaveBundle {
         return out.toByteArray()
     }
 
+    fun isOne(data: ByteArray): Boolean = data.size >= BLOCK && String(data, 257, 5, Charsets.ISO_8859_1) == "ustar"
+
     /** The files a bundle holds. A name that would land outside its folder is refused. */
     fun unpack(bundle: ByteArray): Map<String, ByteArray> {
         val files = linkedMapOf<String, ByteArray>()
@@ -143,6 +151,27 @@ object SaveBundle {
 }
 
 /**
+ * What a player would call a save kept as these files: the one file's own name, or the folder they are in. Several side
+ * by side are named one after another, two at most and then how many more. Files that differ in their ending alone are
+ * named once, with each ending. A folder with only a number says nothing, and what is in it is named instead; so does the
+ * 3DS's extra data beside a save. Null when there are none.
+ */
+fun saveNameOf(paths: Collection<String>): String? {
+    val own = paths.filterNot { it.startsWith("extdata/") || "/extdata/" in it }
+    if (own.isNotEmpty() && own.size < paths.size) return saveNameOf(own)
+    val split = paths.map { it.split('/').filter(String::isNotEmpty) }.filter { it.isNotEmpty() }
+    if (split.size <= 1) return split.firstOrNull()?.last()
+    val shared = split.minOf { it.size - 1 }.let { most -> (0 until most).takeWhile { at -> split.all { it[at] == split[0][at] } }.size }
+    if (shared > 0 && split.all { it.size == shared + 1 } && !split[0][shared - 1].all(Char::isDigit)) return split[0][shared - 1]
+    val at = split.groupBy { it[shared] }.toSortedMap()
+    val numbered = at.keys.filter { name -> name.all(Char::isDigit) && at.getValue(name).all { it.size > shared + 1 } }
+    if (numbered.isNotEmpty() && at.keys.all { it.substringBeforeLast('.') in numbered })
+        return saveNameOf(numbered.flatMap { at.getValue(it) }.map { it.drop(shared + 1).joinToString("/") })
+    val names = at.keys.groupBy { it.substringBeforeLast('.') }.values.map { alike -> alike.first() + alike.drop(1).joinToString("") { ", ." + it.substringAfterLast('.') } }
+    return names.take(2).joinToString(", ") + if (names.size > 2) " +${names.size - 2}" else ""
+}
+
+/**
  * The place an emulator keeps its saves, as a tree of files. It may be an ordinary folder, or one only
  * reachable some other way; everything above this deals in paths below the tree's top, with forward slashes.
  */
@@ -159,6 +188,9 @@ interface SaveTree {
 
     fun delete(path: String)
 }
+
+/** The emulator lets nothing new be made in its folder: it has to make the file itself, by the game being started once. */
+class MadeByEmulator : java.io.IOException("the emulator has to create this save first. Start the game once")
 
 /** A tree that is an ordinary folder. */
 class FileTree(private val root: File) : SaveTree {
@@ -255,7 +287,19 @@ open class BundleStaging(
     private val staging: File,
     private val extension: String,
     private val keyOf: (String) -> String?,
+    /** Whether the emulator is closed, so that a save can be put in its folder. */
+    private val mayWrite: () -> Boolean = { true },
 ) {
+    /**
+     * The bundles that have arrived and are not in the emulator's folder yet (R115). True for one whose file is there and
+     * waits only for the emulator to be closed; false for one the emulator has to make the file for first.
+     */
+    val waiting = mutableMapOf<String, Boolean>()
+
+    /** The game each bundle packed on this pass is the save of. */
+    fun keyOfBundle(name: String): String? = packed[name]?.first
+    fun bundleOf(key: String): String? = packed.entries.firstOrNull { it.value.first == key }?.key
+
     /** The bundle each game's files were packed into on this pass, and what its bytes were then. */
     private val packed = mutableMapOf<String, Pair<String, String>>()
 
@@ -275,6 +319,7 @@ open class BundleStaging(
         staging.mkdirs()
         packed.clear()
         unpackable.clear()
+        waiting.clear()
         finish()
         val times = tree.files()
         val names = readNames()
@@ -282,6 +327,8 @@ open class BundleStaging(
         for ((key, paths) in times.keys.mapNotNull { path -> keyOf(path)?.let { it to path } }.groupBy({ it.first }, { it.second })) {
             val name = nameOf(key).takeIf { it != key }?.also { names[key] = it } ?: names[key] ?: key
             val target = File(staging, name.replace('/', '_') + extension)
+            // The save that arrived is still to be put over these files: they are not this game's save.
+            if (target.name in waiting) continue
             // A save that cannot be made into one file is that game's trouble only. A folder that cannot be read is everyone's, and is not caught here.
             val files = paths.associateWith(tree::read)
             val bytes = try { SaveBundle.pack(files) } catch (refused: IllegalArgumentException) { unpackable[key] = refused.message ?: "it could not be packed"; packed[target.name] = key to ""; continue }
@@ -321,9 +368,10 @@ open class BundleStaging(
             if (!files.keys.all { keyOf(it) == key }) { refused = refused ?: IllegalArgumentException("the save holds files that are not this game's"); continue }
             // Noted before the first file is touched and crossed off after the last: a save of several files
             // that was stopped halfway is finished before anything is read from the folder again.
-            runCatching { owed.writeText(bundle.name) }
-            place(key, files)
-            owed.delete()
+            owe(bundle.name, true)
+            // One that its emulator has to make the file for waits, and holds up no other.
+            try { place(key, files) } catch (none: MadeByEmulator) { waiting[bundle.name] = false; continue }
+            owe(bundle.name, false)
             done += bundle.name
         }
         if (done.isNotEmpty()) remember(staging.listFiles().orEmpty().filter { it.name.endsWith(extension) }.map { it.name }.toSet())
@@ -344,14 +392,23 @@ open class BundleStaging(
      * read as if the user had played: it would be packed and sent as a save of its own.
      */
     private fun finish() {
-        val name = runCatching { owed.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
-        val bundle = File(staging, name)
-        if (bundle.isFile) {
-            val files = SaveBundle.unpack(bundle.readBytes())
+        for (name in owing()) {
+            val bundle = File(staging, name)
+            val files = if (bundle.isFile) SaveBundle.unpack(bundle.readBytes()) else emptyMap()
             val key = files.keys.firstNotNullOfOrNull(keyOf)
-            if (key != null && files.keys.all { keyOf(it) == key }) place(key, files)
+            if (key != null && files.keys.all { keyOf(it) == key }) {
+                val open = !mayWrite()
+                val done = !open && try { place(key, files); true } catch (none: MadeByEmulator) { false }
+                if (!done) { waiting[name] = open && games()[key].orEmpty().isNotEmpty(); packed[name] = key to RommClient.md5(bundle.readBytes()); continue }
+            }
+            owe(name, false)
         }
-        owed.delete()
+    }
+
+    private fun owing(): List<String> = runCatching { owed.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+    private fun owe(name: String, on: Boolean) {
+        val now = owing().filter { it != name } + listOfNotNull(name.takeIf { on })
+        runCatching { if (now.isEmpty()) owed.delete() else owed.writeText(now.joinToString("\n")) }
     }
 
     /** The name each game's save was last known by. */
@@ -403,7 +460,6 @@ object SaveRules {
     fun dolphin(path: String): String? = GCI.find(path)?.groupValues?.get(1)?.uppercase()
         ?: WII.find(path)?.groupValues?.get(1)?.let { hex -> runCatching { hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("") }.getOrNull() }?.uppercase()
 
-    private val VMU = Regex("^([^/]+)_vmu_save_A1\\.bin$")
     private val N64 = Regex("^[^/]*-([0-9A-Fa-f]{64})\\.(?:eep|sra|fla|mpk|romsave)$")
 
     /**
@@ -413,8 +469,19 @@ object SaveRules {
      */
     fun melonDs(path: String): String? = path.substringAfter('/', "").takeIf { it.endsWith(".sav", ignoreCase = true) }?.substringAfterLast('/')?.dropLast(4)?.takeIf { it.isNotEmpty() }
 
-    /** Flycast: each game has its own memory card for the first slot, named by the game's code. Shared cards are left alone. */
-    fun flycast(path: String): String? = VMU.find(path)?.groupValues?.get(1)
+    private val PEANUTS = Regex("^([0-9A-F]{16})(?:_device)?/.+$", RegexOption.IGNORE_CASE)
+
+    /**
+     * Peanuts Native: a folder for each game, named by its number, and one beside it for what the game keeps for every
+     * user of the device. Working copies, locks and swaps it has not finished lie beside them and are its own; so are
+     * the saves of a second user, whose folder is named by a number no other device has.
+     */
+    fun peanuts(path: String): String? = PEANUTS.find(path)?.groupValues?.get(1)?.uppercase()
+
+    private val PEANUTS_SAVE = Regex("^((?:.*/)?[0-9A-F]{16})(?:_device)?/", RegexOption.IGNORE_CASE)
+
+    /** The file Peanuts Native keeps beside a game's save, and beside nothing else it names by the game's number. */
+    fun peanutsLock(path: String): String? = PEANUTS_SAVE.find(path)?.groupValues?.get(1)?.let { "$it.lock" }
 
     /** Gopher64: a game's saves are files that end with the game file's own fingerprint. */
     fun gopher64(path: String): String? = N64.find(path)?.groupValues?.get(1)?.uppercase()
@@ -445,6 +512,24 @@ object GameIds {
         }
     }.getOrNull()
 
+    /**
+     * A Switch game's number, from the `.nup` that Peanuts Native makes of it and plays: a list of what is in the file,
+     * the game, its update and its add-ons, each with its number, in no fixed order. An update's number is its game's
+     * with 800 at the end.
+     */
+    fun nup(file: File): List<String> = runCatching {
+        RandomAccessFile(file, "r").use { game ->
+            val head = ByteArray(0x80).also { game.readFully(it) }
+            val fields = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
+            if (fields.getInt(0) != 0x0150554E) return emptyList()
+            val count = fields.getInt(0x48).takeIf { it in 1..4096 } ?: return emptyList()
+            game.seek(fields.getLong(8) + 0x30)
+            val list = ByteBuffer.wrap(ByteArray(count * 0x40).also { game.readFully(it) }).order(ByteOrder.LITTLE_ENDIAN)
+            val parts = (0 until count).map { list.getLong(it * 0x40) to list.get(it * 0x40 + 0x18).toInt() }
+            parts.filter { it.second == 0 }.ifEmpty { parts.filter { it.second == 1 } }.map { "%016X".format(it.first and 0xFFFL.inv()) }.distinct()
+        }
+    }.getOrDefault(emptyList())
+
     private val TITLE_IN_NAME = Regex("\\[(01[0-9A-Fa-f]{14})]")
 
     /**
@@ -469,38 +554,6 @@ object GameIds {
         // A game's own number ends in 000; its update's in 800; its add-ons' sit just above.
         return if (found.endsWith("000")) found else found.take(13) + "000"
     }
-
-    /**
-     * A Dreamcast game's code, as Flycast names its memory card by: read from the disc's own first
-     * sector, wherever in the file that is. A `.gdi` is a list of track files, and the code is in one of
-     * those. A compressed image cannot be read this way.
-     */
-    fun dreamcast(file: File): String? = runCatching {
-        val sources = if (file.extension.equals("gdi", ignoreCase = true))
-            file.readLines().drop(1).mapNotNull { line -> Regex("\"([^\"]+)\"|(\\S+\\.(?:bin|iso|raw))", RegexOption.IGNORE_CASE).find(line)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } } }.map { File(file.parentFile, it) }
-        else listOf(file)
-        val mark = "SEGA SEGAKATANA ".toByteArray(Charsets.US_ASCII)
-        for (source in sources) {
-            if (!source.isFile) continue
-            source.inputStream().buffered(1 shl 16).use { stream ->
-                val block = ByteArray(1 shl 20); var carried = 0; var read = 0L
-                while (read < 1_600_000_000L) {
-                    val got = stream.read(block, carried, block.size - carried); if (got <= 0) break
-                    val size = carried + got
-                    var at = 0
-                    while (at + 0x4A <= size) {
-                        if (block[at] == mark[0] && mark.indices.all { block[at + it] == mark[it] }) {
-                            val code = String(block, at + 0x40, 10, Charsets.US_ASCII).substringBefore('\u0000').trim()
-                            if (code.isNotEmpty() && code.all { it.code in 33..126 }) return code.map { if (it in " /\\:*?|<>\"") '_' else it }.joinToString("")
-                        }
-                        at++
-                    }
-                    carried = minOf(size, 0x4A); block.copyInto(block, 0, size - carried, size); read += got
-                }
-            }
-        }
-        null
-    }.getOrNull()
 
     /** A game file's checksum, as eight characters. Of the game inside, for one that is zipped: its archive says it without unpacking. */
     fun checksum(file: File): String? = runCatching {

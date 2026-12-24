@@ -48,8 +48,19 @@ object Suspicion {
         if (dataBytes >= settings.minCheckedSize && share >= settings.rewrittenShare) {
             reasons += "${(share * 100).toInt()}% of the save's data changed in one step"
         }
+        if (onlyLost(before, after)) reasons += "part of the save is no longer there, and nothing else in it changed"
         if (addedBehind(previous, new)) reasons += "another emulator's save was added behind it, which is a different format"
         return reasons
+    }
+
+    /**
+     * True when a save of several files has fewer of them and is otherwise as it was. A game that saves writes something:
+     * where the only news is what is missing, nothing was played and something was lost.
+     */
+    private fun onlyLost(previous: ByteArray, new: ByteArray): Boolean {
+        val before = filesIn(previous) ?: return false
+        val after = filesIn(new) ?: return false
+        return after.all { (name, data) -> before[name]?.contentEquals(data) == true } && (before - after.keys).values.any { !hasNoData(it) }
     }
 
     /**
@@ -65,7 +76,9 @@ object Suspicion {
      * True when a save holds nothing but filler. Emulators create such files for games that were opened and
      * never saved in. Sparse real saves (a few hundred bytes in 128 KB) are not counted.
      */
-    fun hasNoData(data: ByteArray): Boolean = data.all { it == 0.toByte() || it == 0xFF.toByte() }
+    fun hasNoData(data: ByteArray): Boolean = data.all { it == 0.toByte() || it == 0xFF.toByte() } ||
+        // A save of an emulator's own files is sent as one: it holds nothing when none of them does.
+        SaveBundle.isOne(data) && runCatching { SaveBundle.unpack(data).values.all { file -> file.all { it == 0.toByte() || it == 0xFF.toByte() } } }.getOrDefault(false)
 
     /** A save without the empty space at its end, of either kind. */
     fun withoutEnd(data: ByteArray): ByteArray {

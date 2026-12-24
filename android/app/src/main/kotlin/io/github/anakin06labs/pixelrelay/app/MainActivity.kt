@@ -37,13 +37,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
     companion object {
-        /** A page asked for from outside the app: one emulator's games, and nothing else. */
+        /** A page asked for from outside the app: one emulator's games or one game, and nothing else. */
         val wanted = androidx.compose.runtime.mutableStateOf<String?>(null)
-        private val EMULATOR_PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}")
+        private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|[^\\n|]{1,300}")
     }
 
     private fun asked(intent: android.content.Intent?) {
-        intent?.getStringExtra("open")?.takeIf { EMULATOR_PAGE.matches(it) }?.let { wanted.value = it }
+        intent?.getStringExtra("open")?.takeIf { PAGE.matches(it) }?.let { wanted.value = it }
         // Debug builds only: `--ez disko true` shows the next of Disko's answers at the edge of the screen, for looking at them.
         if (intent?.getBooleanExtra("disko", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) OpenDisko.rehearse(this)
     }
@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
     }
 
     // A shoulder button that nothing on screen took still moves between the status page's tabs (R100).
+    // Lint takes this for a call inside the library, whose own copy is marked so; it is Android's, open to every app.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (super.dispatchKeyEvent(event)) return true
         val side = when (event.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_L1 -> -1; android.view.KeyEvent.KEYCODE_BUTTON_R1 -> 1; else -> return false }
@@ -113,7 +115,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Feedback.appOnScreen = true
-        Feedback.hidePeek(this)
     }
 
     override fun onStop() {
@@ -163,20 +164,35 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         if (to.page == "home") { tab.intValue = to.ordinal; if (screen != "home") go("home") }
         else if (screen != to.page) { if (screen != "home") pages.removeState(stack.size.toString() + ":" + stack.last()); stack = listOf("home", to.page) }
     }
-    // LB and RB move between them, from any of them and from nowhere else.
+    // LB and RB move between them, from any of them.
     val shoulder = Shoulders.pressed.value
     androidx.compose.runtime.LaunchedEffect(shoulder) {
         if (shoulder == null) return@LaunchedEffect
         Shoulders.pressed.value = null
-        val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen } ?: return@LaunchedEffect
+        val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen }
+        // On any other page they move between its tabs, if it has any (R108).
+        if (here == null) { Shoulders.tabs?.invoke(shoulder.first); return@LaunchedEffect }
         Section.entries.getOrNull(here.ordinal + shoulder.first)?.let { section(it) }
+    }
+
+    // Disko, as he is on a page that says nothing of its own (R73): what the app is doing, and the way to Activity.
+    val games by engine.library.flow.collectAsState()
+    val carrying = games.current != null
+    val mood = when { carrying -> Mood.CARRY; snapshot.syncing -> Mood.WORKING; snapshot.needUser.isNotEmpty() -> Mood.ALERT; else -> Mood.HAPPY }
+    // Wanting something, he leads to it: the page of the first game with a decision to make.
+    val asking = snapshot.needUser.firstOrNull()
+    val disko = remember(mood, stack, asking) {
+        Disko(mood) {
+            val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
+            if (game != null && screen != "game|" + game.key) go("game|" + game.key) else section(Section.ACTIVITY)
+        }
     }
 
     // No side rail: every section carries the same bar, and every other page has Back.
     FitToScreen { _ ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(PagePadding)) {
             val room = maxWidth to wholeHeight(maxWidth, maxHeight)
-            val card = remember(room) { cardSize(room.first, room.second - BarHeight - CardGap - PageFoot) }
+            val card = remember(room) { cardsBeside(room.first, room.second) }
             // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
             // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
             val shown = screen
@@ -187,17 +203,17 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalCard provides card, LocalGo provides { section(it) }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalCard provides card, LocalGo provides { section(it) }, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying)) {
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "browse" -> BrowsePage(engine, parts[1]) { up() }
                     "game" -> GameScreen(engine, shown.substringAfter('|'), { go(it) }) { up() }
-                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }, parts.getOrNull(2)) { up() }
+                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
                     "folders" -> FoldersScreen(engine, { up() })
-                    "emulators" -> EmulatorsScreen(engine, { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
+                    "queue" -> QueueScreen(engine) { up() }
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
-                    "history" -> HistoryScreen(engine)
+                    "history" -> HistoryScreen(engine) { go(it) }
                     "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     "server" -> ServerScreen(engine) { up(); refresh++ }

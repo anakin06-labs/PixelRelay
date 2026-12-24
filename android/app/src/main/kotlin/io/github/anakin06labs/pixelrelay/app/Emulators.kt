@@ -42,7 +42,8 @@ object Emulators {
     private val ID = Regex("[a-z0-9-]{1,24}")
     private val PACKAGE = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+){1,9}")
 
-    private val builtIn: List<KnownEmulator> = parse(Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString())!!.second
+    private val own = parse(Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString())!!
+    private val builtIn: List<KnownEmulator> = own.second
 
     /** Each emulator with every app it may be installed as: the list as it is written. */
     @Volatile private var families: List<KnownEmulator> = builtIn
@@ -121,9 +122,11 @@ object Emulators {
 
     /**
      * A newer list only ever adds: more names an emulator this app knows may be installed under, and more
-     * emulators to recognise. It cannot take away or rename what the app came with.
+     * emulators to recognise. It cannot take away or rename what the app came with. One that is not newer than the
+     * app's own adds nothing: what it has more was taken out since (R81).
      */
-    private fun merged(newer: List<KnownEmulator>): List<KnownEmulator> {
+    private fun merged(list: Pair<Int, List<KnownEmulator>>): List<KnownEmulator> {
+        val newer = if (list.first > own.first) list.second else return builtIn
         val extra = newer.associateBy { it.id }
         return builtIn.map { mine -> KnownEmulator(mine.id, mine.name, (mine.packages + extra[mine.id]?.packages.orEmpty()).distinct(), mine.systems, mine.plays) } +
             newer.filter { entry -> builtIn.none { it.id == entry.id } }
@@ -131,7 +134,7 @@ object Emulators {
 
     /** Uses the list kept from the last look, when there is one. */
     fun load(context: Context) {
-        runCatching { File(context.filesDir, KEPT).takeIf { it.isFile }?.readText()?.let(::parse) }.getOrNull()?.let { families = merged(it.second) }
+        runCatching { File(context.filesDir, KEPT).takeIf { it.isFile }?.readText()?.let(::parse) }.getOrNull()?.let { families = merged(it) }
         readVersions(context)
     }
 
@@ -147,7 +150,7 @@ object Emulators {
                 val text = link.inputStream.use { it.readNBytes(200_001) }.decodeToString()
                 val read = parse(text) ?: return
                 File(context.filesDir, KEPT).writeText(text)
-                families = merged(read.second)
+                families = merged(read)
                 rebuild()
             } finally { link.disconnect() }
         }
@@ -179,6 +182,14 @@ object Emulators {
         return last.second
     }
 
+    /** An app's icon, drawn once for each version of it that is installed: where an app lies changes with every install. */
+    private val icons = java.util.concurrent.ConcurrentHashMap<String, Pair<String, androidx.compose.ui.graphics.ImageBitmap>>()
+    private fun iconOf(info: android.content.pm.ApplicationInfo, read: () -> android.graphics.drawable.Drawable): androidx.compose.ui.graphics.ImageBitmap? {
+        val at = info.sourceDir.orEmpty()
+        icons[info.packageName]?.takeIf { it.first == at }?.let { return it.second }
+        return runCatching { squareIcon(read()).asImageBitmap() }.getOrNull()?.also { icons[info.packageName] = at to it }
+    }
+
     private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
@@ -208,8 +219,8 @@ object Emulators {
                 runCatching {
                     val info = packages.getApplicationInfo(name, 0)
                     InstalledEmulator(
-                        emulator, name, packages.getApplicationLabel(info).toString().trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
-                        runCatching { squareIcon(packages.getApplicationIcon(info)).asImageBitmap() }.getOrNull(),
+                        emulator, name, packages.getApplicationLabel(info).toString().replace(Regex("\\s*\\((AArch64|ARM64|64-bit|32-bit)\\)", RegexOption.IGNORE_CASE), "").trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
+                        iconOf(info) { packages.getApplicationIcon(info) },
                     )
                 }.getOrNull()
             }

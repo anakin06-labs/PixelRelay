@@ -69,7 +69,7 @@
 ---
 
 <p align="center">
-  <img src="docs/img/screen-home.png" alt="PixelRelay's home screen on a 4:3 handheld: a rail of apps, the game last played with Disko playing it on a small television, and the games played lately" width="760">
+  <img src="docs/img/screen-home.png" alt="PixelRelay on a 4:3 handheld: a tile for each emulator, each with a mark for how its saves stand and the time of the last one" width="760">
 </p>
 
 - Your saves are kept on your own server, with earlier versions of each.
@@ -117,30 +117,44 @@ this too.
 
 ## A look around
 
+One layout, fitted to the screen it is on. These are from a 16:9 handheld:
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/screen-retroarch.png" alt="An emulator's page: its systems down the left and its games as covers"></td>
-    <td width="50%"><img src="docs/img/screen-game.png" alt="A game's page: its file on the device and on RomM, its save, and its save states"></td>
+    <td width="50%"><img src="docs/img/screen-retroarch.png" alt="RetroArch's page: the covers of the games played, each with a green check and the time of its last save"></td>
+    <td width="50%"><img src="docs/img/screen-game.png" alt="A game's page: its cover and its game file on the left, and its save history on the right, with a Restore button on each earlier save"></td>
   </tr>
   <tr>
-    <td align="center"><b>An emulator</b><br>Its systems, and the games played in each.</td>
-    <td align="center"><b>A game</b><br>Its file, its saves and its save states.</td>
+    <td align="center"><b>An emulator</b><br>The games you played, last played first.</td>
+    <td align="center"><b>A game</b><br>Its save history. An earlier save is one press away.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/img/screen-versions.png" alt="A game's versions: each earlier save with where it is kept and a Restore button"></td>
-    <td width="50%"><img src="docs/img/screen-setup.png" alt="The first page of setup: Disko between a handheld and a server"></td>
+    <td width="50%"><img src="docs/img/screen-games.png" alt="The Games page: Upload, Download and Remove, with a tile for each system and how many games it has to move"></td>
+    <td width="50%"><img src="docs/img/screen-setup.png" alt="The first page of setup: Disko between a handheld, a server and a second handheld"></td>
   </tr>
   <tr>
-    <td align="center"><b>Versions</b><br>Every earlier save, one press from being put back.</td>
-    <td align="center"><b>Setup</b><br>Five steps, led by Disko.</td>
+    <td align="center"><b>Games</b><br>Upload, download and remove, by system.</td>
+    <td align="center"><b>Setup</b><br>Six steps, led by Disko.</td>
   </tr>
 </table>
 
-**Dark is true black, for OLED screens.** There is a light theme too, and the
-accent colour is yours to pick.
+And these from a 4:3 one:
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/screen-disko.png" alt="Disko over a running game, saying that its save is synced and when"></td>
+    <td width="50%"><img src="docs/img/screen-choose.png" alt="A game whose save was changed on two handhelds, with a Continue button for each save"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>In a game</b><br>Tap Disko to see how your save stands.</td>
+    <td align="center"><b>Two different saves</b><br>You choose which one to continue from.</td>
+  </tr>
+</table>
+
+There is a light theme too, and the accent colour is yours to pick.
 
 <p align="center">
-  <img src="docs/img/screen-light.png" alt="An emulator's page in the light theme" width="640">
+  <img src="docs/img/screen-light.png" alt="RetroArch's page in the light theme" width="640">
 </p>
 
 ## Supported emulators
@@ -154,13 +168,12 @@ accent colour is yours to pick.
 | **GameCube** | Dolphin<br>RetroArch | Dolphin-MMJR2-VBI |
 | **Wii** |  | Dolphin |
 | **Wii U** |  | Cemu |
-| **Nintendo Switch** |  | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon<br>Peanuts Native |
+| **Nintendo Switch** | Peanuts Native | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon |
 | **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
 | **PlayStation 2** | ARMSX2<br>NetherSX2 | Play! |
 | **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
 | **PSP** | PPSSPP<br>RetroArch |  |
 | **PS Vita** |  | Vita3K |
-| **Dreamcast** | Flycast |  |
 | **Sega Saturn** |  | Yaba Sanshiro 2 |
 | **Xbox** |  | hakuX<br>xemu |
 | **Xbox 360** |  | X360 Mobile<br>Xendroid |
@@ -181,8 +194,8 @@ accent colour is yours to pick.
 | Dolphin | GameCube | One file per save (Dolphin's default); save states (`.s00` to `.s99`) | .iso, .gcm, .rvz, .wia |
 | Azahar, Azahar RF | Nintendo 3DS | Each game's save data; save states (`.cst`) | .3ds, .cci |
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
-| Flycast | Dreamcast | The memory card Flycast keeps for each game; save states (`.state`) | .gdi, .cdi |
 | Gopher64 | Nintendo 64 | Each game's save files; save states (`.state0` to `.state9`) | .z64, .n64, .v64 |
+| Peanuts Native | Nintendo Switch | Each game's save folder, of the first user | .nup |
 | PokeDaisy | Pokémon games | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
 
 "Game files" are the kinds of game file a save can be tied to its game from.
@@ -230,9 +243,10 @@ different game on the server, and its saves do not meet the ones on your
 handheld.
 
 A game that is only on a handheld can be uploaded from it: pick it in **Games**,
-or press **Upload** on its emulator's page. To have every game you save in go up
-by itself, turn on **Automatic game upload** in Settings; it is off until you
-do. Two devices with
+or press **Sync** on its own page. A game you have saved in goes up by
+itself over Wi-Fi, its save with it, so you can go on with it on another device.
+The last step of setup says how many games that is and how large, and
+**Upload played games** turns it off, there or in Settings. Two devices with
 different games need no first sync between them either; each settles its own
 saves, and a save that differs from the server's is asked about on its own.
 
@@ -299,28 +313,28 @@ background behind one silent notification.
 
 ### The status page
 
-One tile for each emulator, with a mark: a check when it is synced, or a cloud that says why it is not:
+One tile for each emulator, with a mark and the time of its last save:
 
 | Mark | Means |
 | --- | --- |
-| A check | Every save of this emulator is synced |
-| A cloud with an exclamation | Something needs you: open the emulator |
-| A cloud with an arrow | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
+| A green check | Every save of this emulator is synced |
+| A red exclamation | Something needs you: open the emulator |
+| Two orange arrows | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
 | A cloud struck through | Not on the server: these games, and so their saves, are only on this device |
 
-A tile without a mark is dimmed: the emulator waits for its first save, is
-paused, or is off. Tap a tile to see its saves in two parts: what needs you,
-and the saves, each with its mark. A game that is not on the server and cannot
-upload by itself (automatic upload is off, or the server takes no games from
-this device) is not a fault, and nothing asks about it. The **Upload** card on
-the emulator's page has all of them, with their size. Below the tiles are the games you
-played last. **Games** at the top moves games between the device and your
+A tile without a mark is dimmed: the emulator waits for its first save, or
+is off. Tap a tile for its games: **Played** has every game with a save or a
+save state, what needs you first and then the last played; **All games** has the
+rest as well, A to Z. A game that is not on the server and does not upload by
+itself has **Sync** on its own page, which sends the game and then its save.
+**Recent** at the top is what you played last, in any emulator.
+**Games** at the top moves games between the device and your
 server; **Activity** is everything the app did.
 
 ## Protected saves
 
 Some emulators keep saves in a folder Android hides from other apps. The PS2
-emulators, Dolphin, Flycast and Gopher64 are among them. To reach those,
+emulators, Dolphin and Gopher64 are among them. To reach those,
 PixelRelay pairs once with the device's own Wireless debugging, using the
 six-digit code Android shows. **No cable or computer is involved:** tap
 "Unlock" beside the emulator and follow the four steps.
@@ -342,93 +356,86 @@ PixelRelay reads RetroArch's own list of what you played, and puts the save in
 the folder that device uses. A copy you made yourself is left alone.
 
 **It stops when something looks wrong.** A save is held back, and you are
-asked, when it was wiped or shrank, when it went back to an earlier version,
-or when two devices both changed it. Every other game carries on syncing, and
+asked, when it was wiped, shrank or lost some of its files, when it went back to
+an earlier version, or when two devices both changed it. Every other game carries on syncing, and
 both sides are kept whatever you choose.
 
-**It keeps the versions.** Every game has a page with its file, its saves, and
-one timeline of the versions kept on the device (five for each save, or more if
-you choose) and on RomM. Any of them can
-be put back; the save it replaces is kept first.
+**It keeps the versions.** Every game has a page with one history of its saves
+and save states, on the device (five versions of each save, or more if you
+choose) and on RomM: each by its file name, with the emulator, the time and the
+device it came from. An earlier save can be put back with **Restore**; the save it
+replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares
-it with RomM. A save cannot sync until its game is on RomM. **Automatic game
-upload** in Settings sends each game you have saved in, over Wi-Fi only, with
-its save after it; it is off until you turn it on. A library belongs on the
+it with RomM. A save cannot sync until its game is on RomM. **Upload played
+games** in Settings sends each game you have saved in, over Wi-Fi only, with
+its save after it; setup says how many and how large before any goes. A library belongs on the
 server from your PC ([Your games on the server](#your-games-on-the-server)). An upload that is cut off carries on from where it stopped. Any
 other game moves when you ask, on the **Games** page: a game only on the
 device can be uploaded, and a game only on RomM downloaded into the folder the
 device already uses for that system. Picked games can also wait: **Later**
 sends them while the device charges on Wi-Fi, so a large batch goes overnight.
+**Queue** lists every game on its way, each with Cancel, and Retry for one that
+failed. **Remove** makes room: it takes a game off this device once the server
+has confirmed it holds the same files, and leaves its save in place.
 No game is ever downloaded by itself.
 
 ### When you open an emulator
 
-Each time an emulator comes to the front, PixelRelay checks your server and
-Disko appears at the edge of the screen, over the emulator. He always has
-something to say, so you never have to open PixelRelay to find out whether you
-can play.
+While an emulator is open, Disko is at the edge of the screen. He shows how the
+save of the game you are playing stands, and nothing pops up over your game.
 
 | What you see | What it means | What you do |
 | --- | --- | --- |
-| Disko with a check mark | Every game of this emulator is in sync | Play |
-| Disko with a yellow mark | Not everything of this emulator is in sync | Tap him: PixelRelay opens and says why |
-| Disko, a game's name or a number of games, and **Load** | Your server has newer saves | Tap **Load**, then **Restart** |
-| Disko with a waiting mark | Your server cannot be reached | Your saves may not be the latest |
-| Disko and "Save once" | PixelRelay has not found this emulator's saves yet | Save once in any game: from then on its saves sync |
+| Disko, faded | The save is safe | Play |
+| Disko with a moving arrow | The save is uploading or downloading | Nothing |
+| Disko with three grey dots | The save waits, for example because your server cannot be reached | Nothing: it goes by itself |
+| Disko, bright, with a red mark | A newer save, a conflict, or a game that is not on your server | Tap him |
 
-**The check mark means everything, or it is not shown.** The folder is the one
-the emulator really saves in (PixelRelay found its saves there alone, or saw
-the emulator save there), every game you have played in it is on your server
-and matches it, and nothing is waiting, failed or in need of your decision. One
-game short of that and you get the yellow mark instead. A game still on its way
-to your server, a paused emulator, or a folder picked by hand that the
-emulator has not saved into yet: each of these is the yellow mark.
+**Tap him** for the game's name, how its save stands and when it last synced,
+with one button when there is something to do. The save syncs a few seconds after
+the game writes it, while the emulator is still open.
 
-**Load, then Restart.** A newer save cannot go in while the emulator is
-open, because the emulator would write its own copy back over it. So Disko
-asks once more with **Restart**. PixelRelay then closes the emulator, puts the
-saves in place and opens the emulator again, and Disko says "Saves loaded".
-Restart needs the Unlock (see [Protected saves](#protected-saves)); without it
-Disko tells you to close the emulator, and the saves go in as soon as you do.
+**Load, then Restart.** A newer save cannot go in while the emulator is open,
+because the emulator would write its own copy back over it. After **Load**, Disko
+asks with **Restart**: PixelRelay closes the emulator, puts the save in place and
+opens the emulator again. Restart needs the Unlock (see
+[Protected saves](#protected-saves)); without it, close the emulator and the save
+goes in.
 
-**He stays until you send him away.** After answering he shrinks to the edge
-of the screen and fades, out of your way. Drag him anywhere; drag him onto the
-**X** that appears at the bottom to send him away. While something needs you,
-his words stay open. He also leaves when you leave the emulator. Tapping Disko
-opens PixelRelay on that emulator. To switch him off altogether, use Settings,
-"When an emulator opens".
-
-**When an emulator starts syncing,** for one PixelRelay had to wait for, Disko
-says so for a few seconds and leaves by himself, and a notification stays.
+**Move him** by dragging. Pushed to the edge, only a sliver stays, in the colour
+of how things stand; pull it and he is back. He leaves when you leave the
+emulator. To turn him off, use Settings, "Status overlay". Sync goes on either
+way.
 
 **What he needs.** "Usage", so PixelRelay can see an emulator open, and
-"Appear on top", so Disko can be shown over it. Without "Appear on top" the
-same answers come as Android's own short messages. Disko cannot be pressed
-with a controller while an emulator has it; use the touchscreen.
+"Appear on top", so Disko can be shown over it. Without "Appear on top", what
+needs you is said in Android's own short messages. Disko is for the touchscreen:
+he never takes the controller.
 
 <details>
 <summary><b>More</b></summary>
 
 - **Finds your server** on your network; you can also type its address.
 - **Sends a save the moment you close a game,** once you allow "Usage". Without
-  it, the save goes about a minute after it was last written.
+  it, the save goes a few seconds after it was last written.
 - **Saves move from the first look.** Where a save here and the one on your
   server differ, you choose; nothing is overwritten.
-- **Save states of every supported emulator,** slot by slot. Their folder is
+- **Save states of every supported emulator that has them,** slot by slot. Their folder is
   found from the saves folder, so there is nothing to set up.
-- **PlayStation 2 memory cards,** every card in the folder you point at. One
-  game can be put back into a card without touching the others.
+- **PlayStation 2 memory cards,** every card file the emulator has. One game can
+  be put back into a card without touching the others.
 - **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
   disc sheet (`.cue`, `.gdi`) and its tracks, are one game: listed once, and
   uploaded and downloaded whole, into one folder on RomM.
 - **Game Boy clock files.** A game's clock (`.rtc`) goes with its save.
 - **More than one emulator for a system.** Each keeps its own saves, with
   their own history on the server.
-- **Pause** sync for the whole device or for one emulator.
+- **Pause** sync for the whole device, or turn it off for one emulator.
 - **Covers** from RomM, or the ones ES-DE already downloaded.
-- **Search** across every emulator from the home screen.
-- **A plain log** of everything the app did.
+- **Search** across every emulator, from the home screen and from Games.
+- **Activity** by day, narrowed to problems, saves or games.
+- **Your devices**, each with when it last sent a save.
 
 </details>
 
@@ -437,13 +444,10 @@ with a controller while an emulator has it; use the touchscreen.
 Disko is the save disk with a face and two feet.
 **Whatever Disko is doing, the app is doing.**
 
-Left alone, he sits at a small television and plays the game you played last.
+He stands in the top corner of every page, and at the edge of the screen while
+an emulator is open.
 When something needs a decision he says so. Press him and his tray opens, with
 one thing to settle at a time.
-
-<p align="center">
-  <img src="docs/img/screen-tray.png" alt="Disko's tray: one game whose save was changed on two devices, with a Keep button under each" width="760">
-</p>
 
 <table>
   <tr>
@@ -477,6 +481,9 @@ one thing to settle at a time.
 - Syncing between devices needs your RomM server, which the app reaches on
   your home network.
 - A save follows its game: the game has to be in your RomM library.
+- Memory cards that several games share are synced for PlayStation 2 only, as
+  card files. Dolphin's single memory card file, folder cards on PlayStation 2
+  and the Dreamcast's shared card are not.
 - Saves carry across emulator versions. Save states do not always: a state
   made by one version of an emulator may not load in another, so keep an
   emulator on the same version on your devices if you share states.
@@ -485,8 +492,8 @@ one thing to settle at a time.
   made it. The newest state of a slot wins on every device; nothing is asked.
 - Each emulator's page shows its save states folder, where it can be changed.
 - Save states moved by PixelRelay on real devices so far: RetroArch, Azahar,
-  ARMSX2 and PokeDaisy. The others follow the emulator's own way of naming
-  states and are checked by tests only.
+  ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Gopher64 and PokeDaisy.
+  Peanuts Native has no save states.
 - The layout scales to the screen's aspect ratio. It is checked on 4:3 (Retroid
   Pocket Nova) and 16:9 (AYN Odin 2 Portal).
 
@@ -494,14 +501,8 @@ one thing to settle at a time.
 
 - More apps: the ones listed as coming soon [above](#supported-emulators).
 
-Two things are goals and are not solved yet:
+One thing is a goal and is not solved yet:
 
-- **A link between PixelRelay and the emulators.** Today, a save folder
-  changed inside an emulator other than RetroArch has to be changed in
-  PixelRelay by hand. The
-  goal is for PixelRelay to follow it, in one way that works for every
-  emulator. A separate piece of code for each emulator would be too much to
-  build and keep working, so that is not the plan.
 - **Reaching app storage without Wireless debugging.** The Unlock works, but
   it is a workaround for folders Android hides. The goal is a way that needs
   no debugging setting. None has been found yet.

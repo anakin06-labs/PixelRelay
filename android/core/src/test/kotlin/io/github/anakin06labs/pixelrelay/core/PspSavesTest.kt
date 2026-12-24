@@ -271,15 +271,12 @@ class PspSavesTest {
     }
 
     @Test
-    fun `the rules for melonDS, Flycast and Gopher64 name the game each save file is for`() {
+    fun `the rules for melonDS and Gopher64 name the game each save file is for`() {
         assertEquals("Some Game (USA)", SaveRules.melonDs("roms/Some Game (USA).sav"))
         assertEquals("Some Game (USA)", SaveRules.melonDs("app/Some Game (USA).sav"))
         assertEquals("Deep", SaveRules.melonDs("roms/sub/Deep.SAV"))
         assertNull(SaveRules.melonDs("roms/Some Game (USA).nds"))
         assertNull(SaveRules.melonDs("Some Game (USA).sav"))
-        assertEquals("T-1234N", SaveRules.flycast("T-1234N_vmu_save_A1.bin"))
-        assertNull(SaveRules.flycast("vmu_save_A1.bin"))
-        assertNull(SaveRules.flycast("T-1234N_vmu_save_B1.bin"))
         val hash = "AB".repeat(32)
         assertEquals(hash, SaveRules.gopher64("SUPER GAME-${hash.lowercase()}.eep"))
         assertEquals(hash, SaveRules.gopher64("-$hash.mpk"))
@@ -288,20 +285,39 @@ class PspSavesTest {
     }
 
     @Test
-    fun `a dreamcast game's code and an n64 game's fingerprint are read from the game file`() {
+    fun `Peanuts Native's saves are told by their number, and what it keeps beside them is left alone`() {
+        val id = "0100ABCD12340000"
+        assertEquals(id, SaveRules.peanuts("$id/save.dat"))
+        assertEquals(id, SaveRules.peanuts("${id.lowercase()}/0/deep/save.dat"))
+        // What a game keeps for all users of the device is part of its progress.
+        assertEquals(id, SaveRules.peanuts("${id}_device/save.dat"))
+        for (other in listOf("$id.lock", "$id.work/save.dat", "$id.old/save.dat", "$id.pend1/save.dat", "$id.restore-set/save.dat", "${id}_user_${"0A".repeat(16)}/save.dat", "saves/$id/save.dat", "$id"))
+            assertNull(SaveRules.peanuts(other), other)
+    }
+
+    @Test
+    fun `a Peanuts Native game's number is read from its own game file, whatever comes first in it`() {
+        fun nup(vararg records: Pair<Long, Int>, toc: Int = 0x80, magic: Int = 0x0150554E, count: Int = records.size): java.io.File {
+            val b = java.nio.ByteBuffer.allocate(toc + 0x30 + records.size * 0x40 + 100).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            b.putInt(0, magic); b.putShort(4, toc.toShort()); b.putShort(6, 1); b.putLong(8, toc.toLong()); b.putInt(0x48, count)
+            records.forEachIndexed { i, (id, kind) -> b.putLong(toc + 0x30 + i * 0x40, id); b.put(toc + 0x30 + i * 0x40 + 0x18, kind.toByte()) }
+            return java.io.File.createTempFile("game", ".nup").apply { writeBytes(b.array()); deleteOnExit() }
+        }
+        val base = 0x0100ABCD12340000L
+        assertEquals(listOf("0100ABCD12340000"), GameIds.nup(nup(base to 0)))
+        assertEquals(listOf("0100ABCD12340000"), GameIds.nup(nup(base + 0x800 to 1)), "an update alone names its game")
+        assertEquals(listOf("0100ABCD12340000"), GameIds.nup(nup(base + 0x1001 to 2, base + 0x800 to 1, base to 0)), "the game itself last")
+        assertEquals(listOf("0100ABCD12340000"), GameIds.nup(nup(base to 0, toc = 0x100)), "a longer header")
+        assertEquals(listOf("0100ABCD12340000", "0100ABCD56780000"), GameIds.nup(nup(base to 0, base + 0x800 to 1, 0x0100ABCD56780000L to 0)), "a file that holds two games")
+        assertEquals(emptyList(), GameIds.nup(nup(base + 0x1001 to 2)), "add-ons alone")
+        assertEquals(emptyList(), GameIds.nup(nup(base to 0, magic = 0x0250554E)), "a version nobody has described")
+        assertEquals(emptyList(), GameIds.nup(nup(base + 0x1001 to 2, count = 2_000_000_000)), "a count that cannot be")
+        assertEquals(emptyList(), GameIds.nup(java.io.File.createTempFile("game", ".nup").apply { writeBytes(ByteArray(20)); deleteOnExit() }))
+    }
+
+    @Test
+    fun `an n64 game's fingerprint is read from the game file`() {
         val folder = java.nio.file.Files.createTempDirectory("ids").toFile()
-        val disc = ByteArray(3_000_000)
-        "SEGA SEGAKATANA ".toByteArray().copyInto(disc, 2_100_007)
-        "T-1234N   ".toByteArray().copyInto(disc, 2_100_007 + 0x40)
-        val cdi = java.io.File(folder, "game.cdi").apply { writeBytes(disc) }
-        assertEquals("T-1234N", GameIds.dreamcast(cdi))
-        java.io.File(folder, "track03.bin").writeBytes(disc.copyOfRange(2_100_007 - 16, 2_100_007 + 4096))
-        val gdi = java.io.File(folder, "game.gdi").apply { writeText("3\n1 0 4 2352 track01.bin 0\n2 756 0 2352 track02.raw 0\n3 45000 4 2352 track03.bin 0\n") }
-        assertEquals("T-1234N", GameIds.dreamcast(gdi))
-        // A code shorter than its field ends with a zero byte, not with spaces.
-        "DS-404REL\u0000".toByteArray().copyInto(disc, 2_100_007 + 0x40)
-        assertEquals("DS-404REL", GameIds.dreamcast(java.io.File(folder, "short.cdi").apply { writeBytes(disc) }))
-        assertNull(GameIds.dreamcast(java.io.File(folder, "none.cdi").apply { writeBytes(ByteArray(5000)) }))
         // The same game in each of the three byte orders has one fingerprint.
         val z64 = ByteArray(8192) { (it * 7).toByte() }; byteArrayOf(0x80.toByte(), 0x37, 0x12, 0x40).copyInto(z64)
         val v64 = z64.copyOf().also { for (i in 0 until it.size step 2) { val t = it[i]; it[i] = it[i + 1]; it[i + 1] = t } }

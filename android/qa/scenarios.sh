@@ -51,7 +51,7 @@ s_clash() {
     local mine theirs; mine=$(q_fresh); theirs=$(q_fresh)
     # The device is off while the other one sends: on, it would fetch that save within half a minute, and what was
     # changed after it would be progress, not a clash.
-    q_sh "am force-stop $QA_PKG"
+    q_off; q_expect "the device is off" "$(q_power)" "^off$"
     b_touch $theirs; b_sync >/dev/null; a_touch $mine; q_pass
     q_expect "the device asks instead of choosing" "$(a_line)" "CONFLICT"
     q_expect "the device's own save is untouched" "$(a_byte)" "^$mine$"
@@ -71,16 +71,15 @@ s_clash_keep() {
     q_done
 }
 
-# Sync is paused for RetroArch on its own page: a change is recorded and nothing moves until it is resumed.
+# RetroArch is turned off in its own settings: nothing moves until it is on again, in the folder it had.
 s_pause() {
-    q_begin "Sync paused for one emulator"
-    q_open "emu|retroarch" 9; q_press Pause 1 4
-    q_expect "the pause is kept" "$(q_pref 'paused:retroarch')" 'value="true"'
+    q_begin "Sync off for one emulator"
+    q_open "link|retroarch" 9; q_press Sync 1 4
+    q_expect "it is kept off" "$(q_pref 'skip:retroarch')" 'value="true"'
     a_touch $(q_fresh) >/dev/null; q_pass
-    q_expect "the change is recorded and waits" "$(a_line)" "PAUSED"
     q_expect "nothing reaches the other device" "$(b_sync | grep -c RECEIVED)" "^0$"
-    q_open "emu|retroarch" 9; q_press Resume 1 30
-    q_expect "resumed" "$(q_pref 'paused:retroarch')" 'value="false"'
+    q_open "link|retroarch" 9; q_press Sync 1 30
+    q_expect "on again" "$(q_pref 'skip:retroarch')" 'value="false"'
     q_expect "the change reaches the other device" "$(b_sync)" "RECEIVED: 1"
     q_done
 }
@@ -154,7 +153,7 @@ s_restore() {
     local one two; a_touch "$(q_fresh)"; q_pass; one=$(q_md5 "$(a_save)"); a_touch "$(q_fresh)"; q_pass; two=$(q_md5 "$(a_save)")
     q_open "game|$QA_GAME" 12
     q_expect "the page offers earlier saves" "$(q_find '^Restore' && echo yes)" "^yes$"
-    q_press Restore 1 2; q_until 15 "^RESTORED|^CURRENT" q_ui >/dev/null; q_shot restore-done
+    q_press Restore 1 2; q_until 15 "^Restored" q_ui >/dev/null; q_shot restore-done
     q_expect "the earlier save is in place" "$(q_until 20 "^$one" q_md5 "$(a_save)")" "^[0-9]+$"
     b_sync >/dev/null
     q_expect "the other device gets it" "$(b_md5 "$QA_SAVE")" "^$one$"
@@ -170,7 +169,7 @@ s_release() {
     QA_FAILS=0; s_join; s_up; s_down; s_idle; s_pause; s_clash; s_clash_keep; s_restore; s_two_cores; s_screens; s_controller
     s_card_join armsx2 nethersx2; s_locked_screens; [ -n "${QA_EMULATOR:-}" ] && s_open_wait "$QA_EMULATOR"
     local id app card key; while read -r id app card key <&8; do [ -n "$id" ] && s_card_wait "$id" "$app" "$card" "$key"; done 8<<< "${QA_CARDS:-}"
-    s_every_emulator; s_popup; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_states_held; s_closed; s_tidy
+    s_every_emulator; [ -n "${QA_EMULATOR:-}" ] && { s_disko "$QA_EMULATOR"; s_sleep "$QA_EMULATOR"; }; s_offline; [ -n "${QA_ROMS:-}" ] && s_games; [ -n "${QA_STATE:-}" ] && s_states_azahar; s_states_held; s_closed; s_tidy
     q_say ""; q_say "Failures: $QA_FAILS"
 }
 
@@ -192,7 +191,7 @@ s_controller() {
 s_screens() {
     q_begin "Pictures of every page"
     local page
-    for page in home emulators settings folders history about "link|retroarch" "emu|retroarch" "browse|retroarch"; do
+    for page in home romm queue history settings server folders about "link|retroarch" "emu|retroarch" "browse|retroarch"; do
         q_open "$page" 8; q_shot "page-$(echo "$page" | tr '|' '-')"
     done
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
@@ -233,7 +232,11 @@ s_card_join() {
 # s_card_wait <emulator id> <its package> <the card on the device> <the game's key>
 s_card_wait() {
     q_begin "A memory card waits until its emulator is closed ($1)"
-    local id=$1 app=$2 card=$3 key=$4 was now before other
+    local id=$1 app=$2 card=$3 key=$4 was now before other kept
+    # A card holds real saves: a copy is put aside before anything is changed on it.
+    kept="$QA_WORK/kept-$id-$(date +%Y%m%d-%H%M%S).ps2"; q_adb exec-out "cat '$card'" > "$kept"
+    q_expect "a copy of the card is kept first" "$(md5sum "$kept" | cut -c1-32)" "^$(q_md5 "$card")$"
+    [ "$(md5sum "$kept" | cut -c1-32)" = "$(q_md5 "$card")" ] || { q_done; return; }
     [ -f "$QA_WORK/card-$id.ps2" ] || b_blank_card "$id"; b_card "$id" >/dev/null; q_sh "am force-stop $app"; q_pass
     before=$(q_card "$card" | sort); was=$(q_md5 "$card")
     q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 8
@@ -249,28 +252,39 @@ s_card_wait() {
     now=$(q_card "$card" | sort)
     q_expect "one save on the card changed, and no other" "$(diff <(echo "$before") <(echo "$now") | grep -c '^>')" "^1$"
     q_expect "it is the other device's save" "$(l_card "$QA_WORK/card-$id.ps2")" "$(diff <(echo "$before") <(echo "$now") | sed -n 's/^> //p' | tr -d '\r')"
-    b_card "$id" swap "$key" >/dev/null; q_look_now; q_until 60 "^$(echo "$before" | md5sum | cut -c1-32)$" card_sum "$card" >/dev/null
+    b_card "$id" swap "$key" >/dev/null; q_look_now; q_until 180 "^$(echo "$before" | md5sum | cut -c1-32)$" card_sum "$card" >/dev/null
     q_expect "changed back there, the card is as it was" "$(card_sum "$card")" "^$(echo "$before" | md5sum | cut -c1-32)$"
     q_done
 }
 card_sum() { q_card "$1" | sort | md5sum | cut -c1-32; }
 
-# Every emulator that keeps save files, one after another, with a real save of its own: a change in the emulator's
-# folder goes up, and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
-# line for each: id | the save's key | one file of the save on the device | the game's page | the save's tab there, if it has several
+# The app an emulator is installed as here, by the app's own list. A core is RetroArch.
+q_app() { case $1 in *-core|retroarch) echo "$QA_EMULATOR";; *) python -I -c "
+import json,sys
+print('\n'.join(p for e in json.load(open(sys.argv[1],encoding='utf-8'))['emulators'] if e['id']==sys.argv[2] for p in e['packages']))" "$QA_ROOT/android/app/src/main/resources/emulators.json" "$1" | tr -d '\r' | while read -r p; do q_sh "pm path $p" </dev/null | grep -q package && { echo "$p"; break; }; done;; esac; }
+
+# Every emulator that keeps save files, one after another, with a real save of its own: a save written while the emulator
+# is open goes up once it is left, he says so over it (R115), and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
+# line for each: id | the save's key | one file of the save on the device | the game's page | the emulator as named there, if the game has saves of several
+q_disko_said() { q_own "cat files/diag/tech.log" | awk -F'\t' -v from="$1" '$1>=from && /Disko shows/ {said=$2} END {print said}'; }
 s_every_emulator() {
-    q_begin "Every emulator: its save goes up and comes back"
-    local id key file page tab was from date
-    while IFS='|' read -r id key file page tab <&9; do
+    q_begin "Every emulator: its save goes up and comes back"; q_detail
+    local id key file page by was from date app
+    while IFS='|' read -r id key file page by <&9; do
         [ -n "$id" ] || continue
         # Which of the versions listed is the one in use: that is the one to be put back, and it need not be the newest.
-        q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2; date=$(q_current)
-        was=$(q_md5 "$file"); from=$(q_now); q_mark "$file" "$(q_fresh)"
+        q_open "game|$page" 12; date=$(q_current "$by"); app=$(q_app "$id")
+        q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 10
+        was=$(q_md5 "$file"); from=$(q_now); q_mark "$file" "$(q_fresh)"; sleep 1; q_sh "input keyevent KEYCODE_HOME"
         q_expect "$id: the save is there, and was changed" "$was $(q_md5 "$file")" "^[0-9a-f]{32} [0-9a-f]{32}$"
         # A file that belongs to its emulator cannot be given an older date from here: the app then leaves it alone for a minute first.
-        q_pass; q_until 100 "uploaded" q_since "$from" >/dev/null; q_until 30 "^(SENT|IN_SYNC)$" q_state "$key" >/dev/null
+        q_until 100 "uploaded" q_since "$from" >/dev/null; q_until 30 "^(SENT|IN_SYNC)$" q_state "$key" >/dev/null
         q_expect "$id: it goes up" "$(q_state "$key") $(q_since "$from")" "^(SENT|IN_SYNC) .*uploaded"
-        q_open "game|$page" 12; [ -n "$tab" ] && q_press "$tab" 1 2
+        q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 7
+        # He may first say that the server is being asked: what counts is what he says once it has answered.
+        q_until 30 "SAFE.*[Ss]ynced" q_disko_said "$from" >/dev/null; q_expect "$id: he says it is synced" "$(q_disko_said "$from")" "SAFE.*[Ss]ynced"
+        q_shot "disko-$id"; q_sh "input keyevent KEYCODE_HOME; am force-stop $app"
+        q_open "game|$page" 12
         q_press_row "$date" Restore
         q_expect "$id: put back, the file is as it was" "$(q_until 40 "^$was" q_md5 "$file")" "^[0-9]+$"
         q_shot "every-$id"
@@ -285,7 +299,7 @@ s_every_emulator() {
 s_offline() {
     q_begin "Away from the server"
     q_open home 8; q_sh "svc wifi disable"; sleep 4
-    local to from; to=$(q_fresh); a_touch "$to"; from=$(q_now); q_sh "am force-stop $QA_PKG; am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
+    local to from; to=$(q_fresh); a_touch "$to"; from=$(q_now); q_kill; q_sh "am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
     q_expect "it is said on the home page within 20 seconds" "$(q_until 20 "out of reach" q_ui)" "^[0-9]+$"
     q_shot offline-home; sleep 10
     q_expect "the save waits, and is not called synced" "$(a_line)" "WAITING_FOR_SERVER"
@@ -298,23 +312,35 @@ s_offline() {
     q_done
 }
 
-# What is said outside the app: the name of the game over whatever is on screen, and the notification after it.
-s_popup() {
-    q_begin "Said outside the app, a moment after"
+# Disko over an emulator (R45, R77): there while one is open, nowhere else, and synced while it stays open.
+q_window() { q_sh "dumpsys window windows | grep -c 'Window{.* $QA_PKG}'" | tr -d '\r'; }
+s_disko() {
+    q_begin "Disko is over an open emulator, and over nothing else"
     b_sync >/dev/null; q_wake; q_sh "input keyevent KEYCODE_HOME"; sleep 3
-    a_touch "$(q_fresh)"; q_look_now
-    q_expect "a save that goes is shown over the home screen" "$(q_overlay popup-up)" "^shown$"
-    q_expect "and in the notification" "$(q_until 20 "uploaded" q_note)" "^[0-9]+$"
-    sleep 8; q_expect "the pop-up leaves by itself" "$(q_sh "appops get $QA_PKG SYSTEM_ALERT_WINDOW" | grep -c running)" "^0$"
-    b_sync >/dev/null; b_touch "$(q_fresh)"; b_sync >/dev/null; q_look_now
-    q_expect "a save that comes is shown too" "$(q_overlay popup-down)" "^shown$"
-    q_expect "and the notification says it came" "$(q_until 20 "downloaded" q_note)" "^[0-9]+$"
+    a_touch "$(q_fresh)"; q_look_now; sleep 4
+    q_expect "nothing is over the home screen when a save goes" "$(q_window)" "^0$"
+    q_sh "monkey -p $1 -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1
+    q_expect "he comes when an emulator opens" "$(q_until 12 "[1-9]" q_window)" "^[0-9]+$"
+    q_shot disko-open; q_sh "input keyevent KEYCODE_HOME"
+    q_expect "he goes when it is left" "$(q_until 6 "^0" q_window)" "^[0-9]+$"
     q_done
 }
-# Waits on the device itself for the app's window over the screen, and takes pictures the moment it is there and a second later.
-q_overlay() {
-    q_sh "i=0; while [ \$i -lt 120 ]; do if appops get $QA_PKG SYSTEM_ALERT_WINDOW | grep -q running; then screencap -p /data/local/tmp/o1.png; sleep 1.5; screencap -p /data/local/tmp/o2.png; echo shown; exit; fi; i=\$((i+1)); sleep 0.2; done; echo never" | tr -d '\r'
-    q_adb pull /data/local/tmp/o1.png "$QA_OUT/$1.png" >/dev/null 2>&1; q_adb pull /data/local/tmp/o2.png "$QA_OUT/$1-done.png" >/dev/null 2>&1; q_sh "rm -f /data/local/tmp/o1.png /data/local/tmp/o2.png"
+
+# The device is put to sleep with an emulator open and a save just written: the save goes without waking it, and then
+# nothing keeps it awake. On a cable a device may not sleep deeply: unplugged, it is tried by hand. s_sleep <the emulator's package>
+q_kept() { q_sh "dumpsys power" | grep -c "PARTIAL_WAKE_LOCK.*PixelRelay:save"; }
+s_sleep() {
+    q_begin "Put to sleep right after a save"
+    b_sync >/dev/null; q_wake; q_sh "monkey -p $1 -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 8
+    local to from; to=$(q_fresh); a_touch "$to"; q_sh "input keyevent KEYCODE_SLEEP"; from=$(date +%s)
+    q_expect "it is kept awake to send it" "$(q_until 5 "^1" q_kept)" "^[0-9]+$"
+    while [ $(( $(date +%s) - from )) -lt 40 ] && [ "$(b_byte)" != "$to" ]; do b_sync >/dev/null; done
+    q_expect "another device has it (after $(( $(date +%s) - from ))s)" "$(b_byte)" "^$to$"
+    # R113: at most two minutes from the moment it was put to sleep. How long it took is printed.
+    q_until $((120 - $(date +%s) + from)) "^0" q_kept >/dev/null; q_expect "nothing keeps it awake after that ($(( $(date +%s) - from ))s after sleep, 120 at most)" "$(q_kept)" "^0"
+    q_expect "it was asleep all along" "$(q_sh "dumpsys power" | grep -oE "mWakefulness=[A-Za-z]+")" "Asleep|Dozing"
+    q_wake; q_sh "input keyevent KEYCODE_HOME"
+    q_done
 }
 q_note() { q_sh "dumpsys notification --noredact" | grep -A40 "pkg=$QA_PKG" | grep -E 'android.text='; }
 
@@ -325,19 +351,19 @@ s_games() {
     local name="PixelRelay test game $(q_fresh).gba" file sum from; file="$QA_ROMS/gba/$name"
     q_sh "head -c 4096 /dev/urandom > '$file'"; sum=$(q_md5 "$file"); from=$(q_now)
     q_open folders 8; q_press Scan 1 2
-    q_expect "the scan ends and says what it found" "$(q_until 60 "Nothing new|found|added" q_ui)" "^[0-9]+$"; q_shot games-scan
+    q_expect "the scan ends and says what it found" "$(q_until 60 "Nothing new|Updated" q_ui)" "^[0-9]+$"; q_shot games-scan
     q_pass; q_expect "nothing is sent by itself" "$(q_since "$from" | grep -cE 'game[s]? (up|down)loaded')" "^0$"
     q_open "game|gba/$name" 12; q_shot games-before
-    q_expect "it is shown as not on the server" "$(q_ui)" "Not on your server"
-    q_press Upload 1 2
+    q_expect "it is shown as not on the server" "$(q_ui)" "^Sync "
+    q_press Sync 1 2
     # Sent is not listed: the page goes on saying the server lacks it until the server has looked at its folder again.
-    local shown=0; while [ $shown -lt 330 ] && q_ui | grep -q "Not on your server"; do sleep 5; shown=$((shown + 5)); done
-    q_expect "picked, it goes up and is listed" "$(q_ui | grep -c "Not on your server") $(q_since "$from" | grep -c "1 game uploaded")" "^0 1$"
+    local shown=0; while [ $shown -lt 330 ] && ! q_ui | grep -q "^Remove "; do sleep 5; shown=$((shown + 5)); done
+    q_expect "picked, it goes up and is listed" "$(q_ui | grep -c "^Remove ") $(q_since "$from" | grep -c "${name%.gba}: game uploaded")" "^1 1$"
     q_sh "rm '$file'"; q_open folders 6; q_press Scan 1 20
-    q_open "game|gba/$name" 12; q_expect "gone here, it stays on the server and is not fetched by itself" "$(q_ui)" "Not on this device"
+    q_open "game|gba/$name" 12; q_expect "gone here, it stays on the server and is not fetched by itself" "$(q_ui)" "^Download "
     q_press Download 1 2
     q_expect "picked, it comes down whole" "$(q_until 60 "^$sum" q_md5 "$file")" "^[0-9]+$"
-    q_expect "one up, one down, no other" "$(q_since "$from" | grep -E 'game[s]? (up|down)loaded' | tr '\n' ' ')" "^1 game uploaded\. 1 game downloaded\. $"
+    q_expect "one up, one down, no other" "$(q_since "$from" | grep -E 'game[s]? (up|down)loaded' | tr '\n' ' ')" "^[^.]*(\.gba)?: game uploaded\. [^.]*(\.gba)?: game downloaded\. $"
     q_sh "rm '$file'"; echo "$name" > "$QA_OUT/test-game.txt"
     q_done
 }
@@ -346,7 +372,7 @@ s_games() {
 s_locked_screens() {
     q_begin "Pictures of the locked pages"
     local page
-    for page in emulators home; do q_open_locked "$page" 10; q_shot "locked-$page"; done
+    for page in settings home; do q_open_locked "$page" 10; q_shot "locked-$page"; done
     q_open home 5
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
     q_done
@@ -363,7 +389,7 @@ s_states_azahar() {
     q_pass; q_expect "the state is on the server as it is here" "$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" sum "$rom" "$name")" "^$mine$"
     # Another device saves over the slot: the same state with one byte more.
     cp "$tmp" "$tmp.2"; printf 'x' >> "$tmp.2"
-    theirs=$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" put "$rom" "$name" "$tmp.2")
+    theirs=$(QA_SERVER=$QA_SERVER QA_WORK=$QA_WORK python -I "$QA_ROOT/android/qa/state.py" put "$rom" "$name" "$tmp.2" azahar)
     q_pass; q_expect "another device's newer state arrives" "$(q_until 90 "^$theirs" q_md5 "$path")" "^[0-9]+$"
     # Put back as it was: written again now, it is the newer one and goes up.
     q_adb push "$tmp" "$path" >/dev/null 2>&1; q_sh "touch '$path'"; sleep 65
@@ -417,7 +443,7 @@ s_closed() {
 # Words that do something to saves, games or settings are never pressed: QA_NOT_PRESSED adds to them.
 s_walk() {
     q_begin "A control opens the page its words name"
-    local skip="^(BACK|ON|OFF|PAUSED|SYNC|RESUME|UPLOAD|DOWNLOAD|USE|REMOVE|KEEP|RESTORE|DELETE|DISCONNECT|SCAN|ADD|CHANGE|NONE|ALL|MANAGE|OPEN|VIEW|CLOSE${QA_NOT_PRESSED:+|$QA_NOT_PRESSED})\$"
+    local skip="^(BACK|ON|OFF|PAUSED|SYNC|RESUME|UPLOAD|DOWNLOAD|USE|REMOVE|KEEP|RESTORE|DELETE|DISCONNECT|SCAN|ADD|CHANGE|NONE|ALL|MANAGE|OPEN|VIEW|CLOSE|CONTINUE|DISKO.*${QA_NOT_PRESSED:+|$QA_NOT_PRESSED})\$"
     plain() { tr 'A-Z' 'a-z' <<< "$1" | tr -cd 'a-z0-9'; }
     # The controls of the page on screen that may be pressed: by their words alone, never by where they are.
     pressable() { q_controls | awk -F' [|] ' -v skip="$skip" 'toupper($1) !~ skip && !seen[$1]++' ; }

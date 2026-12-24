@@ -8,6 +8,20 @@ import kotlin.test.assertTrue
 /** R03: how many versions of a save are kept is the user's to raise. */
 class KeptVersionsTest {
     @Test
+    fun `an emulator that was left is noticed however late Android says so, and once`() {
+        val fronts = Fronts(startedAt = 1_000)
+        assertEquals("emulator", fronts.news(sequenceOf("old" to 900L, "emulator" to 2_000L)))
+        // Left at 9 s, and nothing of it is heard for a while.
+        repeat(5) { assertEquals(null, fronts.news(sequenceOf("old" to 900L, "emulator" to 2_000L))) }
+        // Then it is, though it happened several looks ago.
+        val all = listOf("old" to 900L, "emulator" to 2_000L, "home" to 9_000L)
+        assertEquals("home", fronts.news(all.asSequence()))
+        assertEquals(null, fronts.news(all.asSequence()))
+        // Back in the same emulator is news again; of several at once the last one counts.
+        assertEquals("emulator", fronts.news((all + ("home" to 11_000L) + ("emulator" to 12_000L)).asSequence()))
+    }
+
+    @Test
     fun `as many versions of a save are kept as the user chose, and never fewer than five`() {
         var chosen = 5
         val ledger = BackupLedger(java.nio.file.Files.createTempDirectory("kept").toFile(), quietMillis = 0, maxVersions = { chosen })

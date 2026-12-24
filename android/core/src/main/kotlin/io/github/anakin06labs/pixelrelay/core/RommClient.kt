@@ -27,12 +27,21 @@ class HttpResponse(val code: Int, val body: ByteArray) {
 fun interface HttpTransport {
     fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse
 
-    /** Fetches a large body straight into [into]. Returns the status code. */
-    fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
-        val response = send("GET", url, headers, null)
-        if (response.code == 200) { into.write(response.body); progress(response.body.size.toLong()) }
+    /**
+     * Fetches a large body, from byte [from] on. [into] opens where it goes: it is told whether what is there is gone on
+     * with, for a server may send the whole of it all the same. [progress] counts from the first byte. Returns the status code.
+     */
+    fun download(url: String, headers: Map<String, String>, from: Long, into: (Boolean) -> java.io.OutputStream, progress: (Long) -> Unit): Int {
+        val response = send("GET", url, headers + rangeFrom(from), null)
+        if (response.code == 200 || response.code == 206) {
+            into(response.code == 206).use { it.write(response.body) }
+            progress((if (response.code == 206) from else 0) + response.body.size)
+        }
         return response.code
     }
+
+    /** What asks a server for the rest of a file. Nothing for the whole of it. */
+    fun rangeFrom(from: Long): Map<String, String> = if (from > 0) mapOf("Range" to "bytes=$from-") else emptyMap()
 }
 
 /** Plain `HttpURLConnection`, which exists on Android and on the desktop JVM alike. */
@@ -61,26 +70,28 @@ class UrlConnectionTransport(private val timeoutMillis: Int = 30_000) : HttpTran
         }
     }
 
-    override fun download(url: String, headers: Map<String, String>, into: java.io.OutputStream, progress: (Long) -> Unit): Int {
+    override fun download(url: String, headers: Map<String, String>, from: Long, into: (Boolean) -> java.io.OutputStream, progress: (Long) -> Unit): Int {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         val server = URI(url).authority ?: url
         Reach.check(server)
         try {
             connection.connectTimeout = minOf(timeoutMillis, Reach.CONNECT_MILLIS)
             connection.readTimeout = timeoutMillis
-            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            (headers + rangeFrom(from)).forEach { (name, value) -> connection.setRequestProperty(name, value) }
             Reach.noting(server) { connection.connect() }
             val code = connection.responseCode
-            if (code != 200) return code
+            if (code != 200 && code != 206) return code
             connection.inputStream.use { input ->
                 val buffer = ByteArray(256 * 1024)
-                var done = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    into.write(buffer, 0, read)
-                    done += read
-                    progress(done)
+                var done = if (code == 206) from else 0L
+                into(code == 206).use { out ->
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        out.write(buffer, 0, read)
+                        done += read
+                        progress(done)
+                    }
                 }
             }
             return code
@@ -175,6 +186,8 @@ data class RemoteSave(
 
 /** A time as the server writes it. Null when there is none, or it cannot be read. */
 internal fun timeOf(text: String?): Long? = runCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull()
+    // Written without a zone, it is the server's own, which is UTC.
+    ?: runCatching { java.time.LocalDateTime.parse(text).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
 
 /** One version of a game's save as the server keeps it. */
 data class ServerVersion(
@@ -192,7 +205,22 @@ data class ServerVersion(
     /** For a memory-card game: the line of saves this version is on, and its place on it. */
     val channelId: String? = null,
     val snapshotId: Long? = null,
+    /** The game it is a save of. */
+    val romId: Long = 0,
+    /** The name it was sent under, without the time the server puts in it. */
+    val fileName: String = "",
+    /** The line of saves it is on, and the emulator it was filed under, as the app that sent it named them. */
+    val slot: String? = null,
+    val emulator: String? = null,
 )
+
+private val STORED_AT = Regex("\\s*\\[\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}(?:-\\d+)?]")
+
+/** A save's own file name: the server writes the time it stored each version into it, "Game [2026-01-31_10-20-30-400].srm". */
+fun ownName(fileName: String): String = fileName.replace(STORED_AT, "")
+
+/** A device that has sent saves to the server, and when it last did. No name when the server does not give one. */
+data class SendingDevice(val id: String, val name: String?, val lastSave: Long)
 
 /** A version this app pinned on the server, so that it can let go of it later. */
 data class Pin(val channelId: String, val snapshotId: Long)
@@ -215,6 +243,9 @@ class RommClient(
     private val token: String? = null,
     private val transport: HttpTransport = UrlConnectionTransport(),
 ) {
+    /** Told every device's id and name as a save's history gives them. RomM names another device nowhere else. */
+    var onName: (String, String) -> Unit = { _, _ -> }
+
     /** For the one request the server may take minutes over: putting a large game's pieces together. */
     private val patient: HttpTransport = if (transport is UrlConnectionTransport) UrlConnectionTransport(20 * 60_000) else transport
 
@@ -229,7 +260,7 @@ class RommClient(
     var onMove: () -> Unit = {}
 
     /** The same server and account, on another emulator's line of saves. */
-    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name; it.cardLabel = cardLabel; it.onMove = onMove }
+    fun inSlot(name: String): RommClient = RommClient(base, token, transport).also { it.slot = name; it.cardLabel = cardLabel; it.onMove = onMove; it.onName = onName }
 
     /**
      * The name of the line a memory-card game's saves are kept under on the server. One for each emulator:
@@ -332,14 +363,14 @@ class RommClient(
      */
     fun cardGames(platform: RemotePlatform): List<CardGame> {
         val page = parse(
-            get("/api/roms?platform_ids=${platform.id}&limit=1000&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false"),
+            get("/api/roms?platform_ids=${platform.id}&limit=1000&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false&with_files=true"),
         ).jsonObject
         val items = listIn(page, "games")
         return items.map { it.jsonObject }.mapNotNull { item ->
             val target = item["save_target"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val id = item.long("id")
-            // The list leaves a game's files out, so each is asked for.
-            val files = parse(get("/api/roms/$id")).jsonObject["files"] as? JsonArray
+            // A server that leaves a game's files out of the list is asked for each.
+            val files = (item["files"] as? JsonArray)?.takeIf { it.isNotEmpty() } ?: parse(get("/api/roms/$id")).jsonObject["files"] as? JsonArray
             val fileId = files?.firstOrNull()?.jsonObject?.long("id") ?: return@mapNotNull null
             CardGame(RemoteRom(id, platform.folder, item.string("fs_name_no_ext")), target, fileId)
         }
@@ -351,6 +382,24 @@ class RommClient(
         val channel = ownChannel(channels) ?: return null
         return channelSaveOf(channel.string("id"), channel["current"] as? JsonObject ?: return null)
     }
+
+    /** The lines of saves of these games, in as few questions as there can be. A game that is gone from the server has none. */
+    private fun channelsOf(games: List<CardGame>): List<JsonObject> = games.map { it.fileId }.distinct().sorted().chunked(100).flatMap { ids ->
+        fun ask(some: List<Long>) = listIn(parse(get("/api/channels?" + some.joinToString("&") { "rom_file_id=$it" })), "memory card saves").map { it.jsonObject }
+        // One game that is gone has the whole question refused: each is then asked about by itself.
+        try { ask(ids) } catch (error: RommException) {
+            if (error.code != 404 || ids.size == 1) { if (error.code == 404) emptyList() else throw error }
+            else ids.flatMap { id -> try { ask(listOf(id)) } catch (one: RommException) { if (one.code == 404) emptyList() else throw one } }
+        }
+    }
+
+    /** The server's current save for each of these card games that has one, by the game's file. */
+    fun channelSaves(games: List<CardGame>): Map<Long, ChannelSave> = channelsOf(games).groupBy { it["rom_file_id"]?.jsonPrimitive?.longOrNull ?: -1 }
+        .mapNotNull { (file, lines) -> ownChannel(lines)?.let { line -> (line["current"] as? JsonObject)?.let { channelSaveOf(line.string("id"), it) } }?.let { file to it } }.toMap()
+
+    /** A short mark of which memory card saves the server holds of these games: [savesMark] does not say. */
+    fun cardsMark(games: List<CardGame>): String =
+        md5(channelsOf(games).map { "${it.string("id")} ${it["current_snapshot_id"]?.jsonPrimitive?.contentOrNull ?: (it["current"] as? JsonObject)?.long("id")}" }.sorted().joinToString("\n").toByteArray())
 
     private fun channelSaveOf(channelId: String, snapshot: JsonObject): ChannelSave? {
         val save = snapshot["save"] as? JsonObject ?: return null
@@ -527,15 +576,28 @@ class RommClient(
             .mapValues { (_, versions) -> versions.maxBy { it.updatedAt } }
 
     /** Every version the server keeps of a game's save in this app's slot, newest first. */
-    fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> {
-        val body = parse(get("/api/saves?rom_id=$romId"))
-        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return emptyList()
-        val mine = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
-        // The list of devices shows a device only itself, so another device's name comes from the save's
-        // own history on the server, which records who sent each version.
+    fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> =
+        versions(romId, deviceNames, ownDeviceId) { it == slot }
+
+    /** Every save the server has of a game, on every line and whoever sent it, newest first. */
+    fun allVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> =
+        versions(romId, deviceNames, ownDeviceId) { true }
+
+    private fun versions(romId: Long, deviceNames: Map<String, String>, ownDeviceId: String?, wanted: (String?) -> Boolean): List<ServerVersion> {
+        // Asked as this device, the server says with each save which devices have had it, by name. It no longer knowing
+        // this device is no reason to show nothing.
+        val body = ownDeviceId?.let { runCatching { parse(get("/api/saves?rom_id=$romId&device_id=${encode(it)}")) }.getOrNull() } ?: parse(get("/api/saves?rom_id=$romId"))
+        val mine = listIn(body, "saves").map { it.jsonObject }.filter { wanted(it["slot"]?.jsonPrimitive?.contentOrNull) }
+        val names = deviceNames.toMutableMap()
+        for (save in mine) for (sync in (save["device_syncs"] as? JsonArray).orEmpty()) {
+            val device = sync as? JsonObject ?: continue
+            names[device["device_id"]?.jsonPrimitive?.contentOrNull ?: continue] = device["device_name"]?.jsonPrimitive?.contentOrNull ?: continue
+        }
+        // A sender not named there may be in the save's own history, which records who sent each version.
         // (The server's "is_own" on a device means it belongs to this account, not that it is this device.)
         val senders = mutableMapOf<Long, Pair<String?, Boolean>>()
-        for (channel in mine.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct()) runCatching {
+        val unnamed = mine.filter { it["origin_device_id"]?.jsonPrimitive?.contentOrNull !in names }
+        for (channel in unnamed.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct()) runCatching {
             for (snapshot in history(channel, 50)) {
                 val id = (snapshot["save"] as? JsonObject)?.long("id") ?: continue
                 val device = snapshot["device"] as? JsonObject ?: continue
@@ -552,8 +614,12 @@ class RommClient(
                     storedAt = save["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                     sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
                     // A sender the server will not name to this device is still known to be a different device.
-                    device = from?.let { deviceNames[it] } ?: sender?.first ?: if (from != null && from != ownDeviceId) "Another device" else null,
+                    device = from?.let { names[it] } ?: sender?.first ?: if (from != null && from != ownDeviceId) "Another device" else null,
                     own = (from != null && from == ownDeviceId) || sender?.second == true,
+                    romId = romId,
+                    fileName = ownName(save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty()),
+                    slot = save["slot"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                    emulator = save["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
                 )
             }
             .sortedByDescending { it.storedAt }
@@ -578,6 +644,8 @@ class RommClient(
                 own = ownDeviceId != null && device?.get("id")?.jsonPrimitive?.contentOrNull == ownDeviceId,
                 channelId = id,
                 snapshotId = snapshot.long("id"),
+                romId = game.rom.id,
+                fileName = ownName(save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty()),
             )
         }.sortedByDescending { it.storedAt }
     }
@@ -631,6 +699,9 @@ class RommClient(
         return listIn(body, "save states").map { stateOf(it.jsonObject) }
     }
 
+    /** Every save state the server has of one game, whichever emulator or app made it. */
+    fun statesOf(romId: Long): List<RemoteState> = listIn(parse(get("/api/states?rom_id=$romId")), "save states").map { stateOf(it.jsonObject) }.filter { it.romId == romId }
+
     /** Stores a save state under its own file name, replacing the one of that name the game already has. */
     fun uploadState(romId: Long, fileName: String, data: ByteArray, core: String?, deviceId: String?, emulator: String = "retroarch"): RemoteState {
         onMove()
@@ -681,7 +752,10 @@ class RommClient(
 
     private fun history(channelId: String, limit: Int): List<JsonObject> {
         val listed = parse(get("/api/snapshots?channel_id=${encode(channelId)}&limit=$limit"))
-        return ((listed as? JsonArray) ?: (listed as? JsonObject)?.get("items") as? JsonArray).orEmpty().map { it.jsonObject }
+        return ((listed as? JsonArray) ?: (listed as? JsonObject)?.get("items") as? JsonArray).orEmpty().map { it.jsonObject }.onEach { one ->
+            val device = one["device"] as? JsonObject ?: return@onEach
+            onName(device["id"]?.jsonPrimitive?.contentOrNull ?: return@onEach, device["name"]?.jsonPrimitive?.contentOrNull ?: return@onEach)
+        }
     }
 
     /**
@@ -726,6 +800,34 @@ class RommClient(
         parse(get("/api/devices")).jsonArray.map { it.jsonObject }
             .associate { it.string("id") to (it["name"]?.jsonPrimitive?.contentOrNull ?: "another device") }
     }.getOrDefault(emptyMap())
+
+    /**
+     * Every device that has sent a save to this account, and when it last did, the latest first. Read from the saves
+     * themselves: the server shows a device only itself. Asked as this device ([own]), it says with each save which devices
+     * have had it, by name; else a name comes from [known], or from the history of the device's latest saves.
+     * A device that was connected twice under one name is one line, with its latest save.
+     */
+    fun devicesSending(known: Map<String, String> = emptyMap(), own: String? = null): List<SendingDevice> {
+        val body = own?.let { runCatching { parse(get("/api/saves?device_id=${encode(it)}")) }.getOrNull() } ?: parse(get("/api/saves"))
+        val all = listIn(body, "saves").map { it.jsonObject }
+        val told = all.flatMap { (it["device_syncs"] as? JsonArray).orEmpty() }.mapNotNull { it as? JsonObject }
+            .mapNotNull { (it["device_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null) to (it["device_name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null) }.toMap()
+        val sent = all
+            .filter { it["origin_device_id"]?.jsonPrimitive?.contentOrNull != null }
+            .groupBy { it.string("origin_device_id") }
+            .mapValues { (_, all) -> all.sortedByDescending { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() } }
+        val names = known + told + deviceNames()
+        return sent.map { (id, saves) ->
+            val name = names[id] ?: saves.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct().take(5).firstNotNullOfOrNull { channel ->
+                runCatching { history(channel, 50) }.getOrDefault(emptyList()).firstNotNullOfOrNull { one ->
+                    (one["device"] as? JsonObject)?.takeIf { it["id"]?.jsonPrimitive?.contentOrNull == id }?.get("name")?.jsonPrimitive?.contentOrNull
+                }
+            }
+            val at = saves.first()["updated_at"]?.jsonPrimitive?.contentOrNull
+            // A time without a zone is the server's own, which is UTC.
+            SendingDevice(id, name, timeOf(at) ?: timeOf(at + "Z") ?: 0)
+        }.sortedWith(compareBy({ it.id != own }, { -it.lastSave })).distinctBy { it.name ?: it.id }.sortedByDescending { it.lastSave }
+    }
 
     // ---- the game library: sending games to the server, fetching them, and pictures ----
 
@@ -833,6 +935,8 @@ class RommClient(
         val kept = memory?.recall()
         id = kept?.first ?: begin()
         held { if (!send(id, kept?.second.orEmpty())) { memory?.forget(); id = begin(); send(id, emptySet()) } }
+        // Called off while its last piece was going: the server is not told to put it together.
+        held { if (cancelled()) throw RommException(0, "stopped") }
         return {
             held {
                 // The server now joins the pieces into the file. For a game of a few GB that takes longer than
@@ -867,10 +971,21 @@ class RommClient(
     }
 
     /** Fetches one game file into [into], streaming. [progress] is told how many bytes have arrived. */
-    fun downloadRom(rom: RemoteRom, into: java.io.OutputStream, progress: (Long) -> Unit = {}) {
-        val name = encode(rom.fileName.ifEmpty { rom.nameNoExtension })
-        val code = transport.download("$base/api/roms/${rom.id}/content/$name", authHeaders() - "Accept", into, progress)
-        if (code != 200) throw RommException(code, "the server answered $code")
+    fun downloadRom(rom: RemoteRom, to: java.io.File, progress: (Long) -> Unit = {}) =
+        fetch("$base/api/roms/${rom.id}/content/${encode(rom.fileName.ifEmpty { rom.nameNoExtension })}", to, rom.sizeBytes, progress)
+
+    /**
+     * Fetches a file into [to], going on from what is there of it already (R122). [size] is what the server says it has;
+     * zero when it does not say, and then it is fetched from the start.
+     */
+    private fun fetch(url: String, to: java.io.File, size: Long, progress: (Long) -> Unit) {
+        val there = to.length()
+        if (size > 0 && there == size) return progress(size)
+        val from = if (there in 1 until size) there else 0
+        var code = transport.download(url, authHeaders() - "Accept", from, { goOn -> java.io.FileOutputStream(to, goOn) }, progress)
+        // What is here is not part of what is there now: the whole of it is fetched.
+        if (code == 416 && from > 0) code = transport.download(url, authHeaders() - "Accept", 0, { java.io.FileOutputStream(to) }, progress)
+        if (code != 200 && code != 206) throw RommException(code, "the server answered $code")
     }
 
     /**
@@ -888,11 +1003,9 @@ class RommClient(
             }
     }
 
-    /** Fetches one file of a game kept as a folder into [into], streaming. */
-    fun downloadRomFile(rom: RemoteRom, file: RemoteFile, into: java.io.OutputStream, progress: (Long) -> Unit = {}) {
-        val code = transport.download("$base/api/roms/${rom.id}/content/${encode(file.name)}?file_ids=${file.id}", authHeaders() - "Accept", into, progress)
-        if (code != 200) throw RommException(code, "the server answered $code")
-    }
+    /** Fetches one file of a game kept as a folder, going on from what is there of it. */
+    fun downloadRomFile(rom: RemoteRom, file: RemoteFile, to: java.io.File, progress: (Long) -> Unit = {}) =
+        fetch("$base/api/roms/${rom.id}/content/${encode(file.name)}?file_ids=${file.id}", to, file.sizeBytes, progress)
 
     /** A game's small cover picture, or null when the server has none. */
     fun cover(rom: RemoteRom): ByteArray? {
@@ -920,11 +1033,13 @@ class RommClient(
         return mapOf("Authorization" to "Bearer $value", "Accept" to "application/json")
     }
 
-    private fun parse(response: HttpResponse): JsonElement = json.parseToJsonElement(response.text)
+    private fun parse(response: HttpResponse): JsonElement = runCatching { json.parseToJsonElement(response.text) }.onFailure { unusable() }.getOrThrow()
+
+    private fun unusable() { (transport as? AskedOnce)?.forget() }
 
     /** The list in an answer. An answer without one is trouble, never an empty list: "no saves there" would be acted on. */
     private fun listIn(body: JsonElement, what: String): JsonArray =
-        (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: throw RommException(0, "the server's list of $what could not be read")
+        (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: run { unusable(); throw RommException(0, "the server's list of $what could not be read") }
 
     private fun detailOf(response: HttpResponse): String? = runCatching {
         when (val detail = parse(response).jsonObject["detail"]) {

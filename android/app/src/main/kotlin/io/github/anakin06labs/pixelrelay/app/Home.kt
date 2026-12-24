@@ -82,23 +82,6 @@ fun Engine.choose(status: GameStatus, choice: Choice) {
     }
 }
 
-/** What happened to a save, in a few plain words. The exact figures are in History. */
-fun plain(status: GameStatus): String = when (status.state) {
-    GameState.HELD -> when {
-        "blank" in status.detail -> "Blank save"
-        "shrank" in status.detail -> "Much smaller than before"
-        "changed in one step" in status.detail -> "Possibly a new game over this save"
-        else -> "Unexpected change"
-    }
-    GameState.CONFLICT -> when {
-        "still open" in status.detail -> "Newer save arrived while open"
-        "is empty" in status.detail -> "Server save is empty"
-        else -> "Changed on both"
-    }
-    GameState.GONE -> "On server only"
-    else -> status.detail
-}
-
 private val SENT_AT = Regex("sent (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}) UTC")
 private val SIZES = Regex("Here: (\\d+) bytes\\. On the server: (\\d+) bytes")
 
@@ -107,50 +90,34 @@ private fun sentAt(detail: String): Long? = SENT_AT.find(detail)?.groupValues?.g
     runCatching { java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
 }
 
-/** "Today 11:47 PM" or "12 Dec 11:47 PM": a moment said the way a person would look for it. */
-private fun moment(millis: Long): String {
-    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
-    val day = if (today.format(java.util.Date(millis)) == today.format(java.util.Date())) "Today" else java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(millis))
-    return day + " " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(millis))
-}
-
-private fun agoWords(millis: Long): String {
-    val minutes = (System.currentTimeMillis() - millis) / 60_000
-    return when {
-        minutes < 1 -> "just now"
-        minutes < 60 -> "$minutes min ago"
-        minutes < 1_440 -> "${minutes / 60} h ago"
-        else -> "${minutes / 1_440} d ago"
-    }
-}
-
 /**
- * One side of a choice between two saves, with what there is to choose by: whose save it is, when it
- * was made, which of the two is newer, and its size when the two differ. Then the button that keeps it.
+ * One of the two saves a game can go on from (R74): whose it is, when it was saved, and the
+ * button that goes on from it. The two are drawn alike, so neither is made to look like the right answer.
  */
 @Composable
-private fun Side(icon: PxIcon, name: String, at: Long?, tag: String?, tagged: Boolean, size: String?, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.pixelPanel(Px.Panel, border = if (tag != null) Px.Ink else Px.Rim, shadow = false, borderWidth = 2.dp).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+private fun ContinueSide(name: String, line: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Card).padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(icon, 18.dp, Px.Ink)
-            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(name.uppercase(), color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
         }
-        // On a line of its own, so that neither it nor the name is ever cut short; kept free on the side without one,
-        // so that the lines below sit level.
-        if (tagged) Row(Modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) { if (tag != null) PixelTag(tag, Px.Ink) }
-        // When, in full and large enough to read: this is what the choice is made by.
-        if (at != null) Text(moment(at), style = MaterialTheme.typography.bodyLarge, color = Px.Ink)
-        if (at != null || size != null) Text(listOfNotNull(at?.let(::agoWords), size).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-        PixelButton("Keep", onClick, Modifier.fillMaxWidth(), enabled = enabled)
+        PixelButton("Continue", onClick, enabled = enabled, primary = false)
     }
 }
 
-/** What is asked about a save, or what happened to it: the heading its card is under, and the only sentence there is. */
+/** What is asked about a save, under the name of what is wrong with it. Empty when the buttons say it all. */
+private fun question(status: GameStatus): String = when (status.state) {
+    GameState.CONFLICT, GameState.HELD -> CONTINUE_FROM
+    else -> ""
+}
+
+/** What is wrong with a save, by name: the heading of its card. */
 fun headline(status: GameStatus): String = when (status.state) {
-    GameState.HELD, GameState.CONFLICT -> "Which save to keep?"
+    GameState.CONFLICT -> "Save conflict"
+    GameState.HELD -> "Unexpected save change"
     else -> "Save not on this device"
 }
 
@@ -160,7 +127,7 @@ fun headline(status: GameStatus): String = when (status.state) {
  * the game; on the game's own page, where the game is plain to see, it starts with the question.
  */
 @Composable
-fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boolean = true) {
+fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, onPage: Boolean = true, rows: List<HistoryRow> = emptyList()) {
     val scope = rememberCoroutineScope()
     val snapshot by engine.snapshot.collectAsState()
     // What was chosen, from the press until it has been carried out: the card says what it is doing
@@ -172,85 +139,92 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, mascot: Boo
             Choice.THEIRS, Choice.BRING_BACK -> "Downloading the save"
             Choice.PUT_BACK -> "Restoring the earlier save"
             Choice.DELETE -> "Deleting the save"
-            else -> "Working"
+            else -> "Applying your choice"
         }
         // The buttons come back when it is over, whether or not it could be done.
         scope.background { try { engine.choose(status, choice) } finally { doing = null } }
     }
-    PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
+    // Whose save it is. A game can have one in several emulators, and only one of them is being decided about.
+    val context = LocalContext.current
+    val owner = remember(status.key) { engine.library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)) }
+    val icon = remember(owner) { Emulators.installed(context).firstOrNull { it.emulator.id == owner }?.icon }
+    val busyNow = busy || doing != null
+    // One card for every decision: what is wrong by name, what is asked, the save's own name, the saves to choose between.
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            // One mascot to a screen. Where the header already has it, a plain mark stands here.
-            if (mascot) Mascot(Mood.ALERT, 30.dp) else PixelIcon(PxIcon.Alert, 20.dp, Px.Need)
-            Text(if (mascot) headline(status) else shortTitle(status.title), style = MaterialTheme.typography.titleMedium, color = Px.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // Whose save it is. A game can have one in several emulators, and only one of them is being decided about.
-            val context = LocalContext.current
-            val owner = remember(status.key) { engine.library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)) }
-            val icon = remember(owner) { Emulators.installed(context).firstOrNull { it.emulator.id == owner }?.icon }
-            if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = Emulators.nameOf(owner), modifier = Modifier.size(28.dp))
-            else Text(Emulators.nameOf(owner), style = MaterialTheme.typography.bodyMedium, color = Px.Dim, maxLines = 1)
+            PixelIcon(PxIcon.Alert, 24.dp, Px.Need)
+            Text(if (onPage) headline(status) else shortTitle(status.title), color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp, modifier = Modifier.weight(1f))
+            // On the game's own page the bar already has it.
+            if (onPage) Unit
+            else if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = Emulators.nameOf(owner), modifier = Modifier.size(28.dp))
+            else Text(Emulators.nameOf(owner), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
         }
-        if (doing != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(doing!!, style = MaterialTheme.typography.bodyLarge, color = Px.Ink)
-                WorkingBar(Modifier.width(160.dp))
-            }
-            return@PixelCard
-        }
+        question(status).ifEmpty { null }?.let { Text(it, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp) }
+        // The file's own name is how a player knows a save for theirs. A package's name is this app's, and says nothing.
+        if (status.source == null && !Engine.onCard(status.platform)) status.path?.let { Text(it.substringAfterLast('/'), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         when (status.state) {
-            GameState.HELD -> {
-                // Why it was stopped, in one word, on the save it is about. The figures are in the activity log.
-                val why = when {
-                    "blank" in status.detail -> "Blank"
-                    "shrank" in status.detail -> "Smaller"
-                    "changed in one step" in status.detail -> "Very different"
-                    "different format" in status.detail -> "Other format"
-                    else -> "Rolled back"
-                }
-                val keep = Choice.SEND
-                // A memory card has one time for all of its games, so none is shown for one of them.
-                if (Engine.onCard(status.platform)) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Side(PxIcon.Check, "Last synced", null, null, true, null, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.PUT_BACK) }
-                    Side(PxIcon.Pad, "This device", null, why, true, null, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(keep) }
-                } else {
-                    // The two saves the choice is between: the one here now, and the one last accepted as good.
-                    val nowAt = remember(status) { engine.fileOf(status)?.lastModified()?.takeIf { it > 0 } }
-                    val nowSize = remember(status) { engine.fileOf(status)?.length()?.takeIf { it > 0 } }
-                    val good = remember(status) { runCatching { engine.ledger.look(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
-                    val differ = nowSize != null && good != null && good.sizeBytes != nowSize
-                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Side(PxIcon.Check, "Last synced", good?.seenAtMillis, null, true, good?.sizeBytes?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.PUT_BACK) }
-                        Side(PxIcon.Pad, "This device", nowAt, why, true, nowSize?.takeIf { differ }?.let(::size), !busy, Modifier.weight(1f).fillMaxHeight()) { pick(keep) }
-                    }
-                }
-            }
-            GameState.CONFLICT -> {
-                val theirAt = remember(status.detail) { sentAt(status.detail) }
-                val mineAt = remember(status) {
-                    val folder = engine.store.savesFolder
-                    val path = status.path
-                    if (Engine.onCard(status.platform) || path == null || (folder == null && status.source == null)) null
-                    else engine.fileOf(status)?.lastModified()?.takeIf { it > 0 }
-                }
-                // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.
-                val sizes = remember(status.detail) { SIZES.find(status.detail)?.let { it.groupValues[1].toLong() to it.groupValues[2].toLong() }?.takeIf { it.first != it.second } }
-                val newer = mineAt != null && theirAt != null && mineAt != theirAt
-                // The two sides are the same size whatever each holds: neither is made to look like the bigger choice.
-                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Side(PxIcon.Pad, "This device", mineAt, "Newer".takeIf { mineAt != null && theirAt != null && mineAt > theirAt }, newer, sizes?.let { size(it.first) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.MINE) }
-                    Side(PxIcon.Server, "Server", theirAt, "Newer".takeIf { mineAt != null && theirAt != null && theirAt > mineAt }, newer, sizes?.let { size(it.second) }, !busy, Modifier.weight(1f).fillMaxHeight()) { pick(Choice.THEIRS) }
-                }
-            }
+            GameState.CONFLICT -> ConflictSides(engine, status, rows, !busyNow, ::pick)
+            GameState.HELD -> HeldSides(engine, status, rows, !busyNow, ::pick)
             else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // It is downloaded again, or it goes from the server too. Deleting takes a second press.
                 var sure by remember(status.key) { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { kotlinx.coroutines.delay(5_000); sure = false } }
-                PixelButton("Download", { pick(Choice.BRING_BACK) }, enabled = !busy, icon = PxIcon.Download)
-                PixelButton(if (sure) "Confirm" else "Delete", { if (sure) { sure = false; pick(Choice.DELETE) } else sure = true }, enabled = !busy, primary = false)
+                PixelButton("Download", { pick(Choice.BRING_BACK) }, enabled = !busyNow, icon = PxIcon.Download)
+                PixelButton(if (sure) "Confirm" else "Delete", { if (sure) { sure = false; pick(Choice.DELETE) } else sure = true }, enabled = !busyNow, primary = false)
                 // What cannot be undone is said when it is about to be done, and only then.
-                if (sure) Text("Also deletes it from the server", style = MaterialTheme.typography.bodyMedium, color = Px.Need, modifier = Modifier.padding(top = 12.dp))
+                if (sure) Text("Also deleted from the server", color = Px.Need, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
+        if (doing != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(doing!!, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
+            WorkingBar(Modifier.width(160.dp))
+        }
+        else if (question(status).isNotEmpty()) Text("Both saves remain in Save history", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
     }
+}
+
+private fun sideLine(word: String, at: Long?, bytes: Long?, first: String? = null) =
+    listOfNotNull(first, at?.let { word + " " + savedLong(it).replaceFirstChar { c -> c.lowercase() } }, bytes?.let(::size)).joinToString(" · ")
+
+/** When the save here was made: the date its row in the history has, when it is there, so that a save has one date on a page. */
+@Composable
+private fun hereAt(engine: Engine, status: GameStatus, rows: List<HistoryRow>): Long? = remember(status, rows) {
+    // A memory card has one time for all of its games, so none is shown for one of them.
+    if (Engine.onCard(status.platform)) null
+    else rows.firstOrNull { it.current && it.status?.key == status.key && it.status.source == status.source }?.at ?: engine.fileOf(status)?.lastModified()?.takeIf { it > 0 }
+}
+
+/** A game played on two devices (R74): the two saves by whose they are. */
+@Composable
+private fun ConflictSides(engine: Engine, status: GameStatus, rows: List<HistoryRow>, enabled: Boolean, pick: (Choice) -> Unit) {
+    // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.
+    val sizes = remember(status.detail) { SIZES.find(status.detail)?.let { it.groupValues[1].toLong() to it.groupValues[2].toLong() }?.takeIf { it.first != it.second } }
+    // The other device, by its own name. Until the server has said, and for one it cannot name, it is the server's save.
+    val sent by androidx.compose.runtime.produceState<io.github.anakin06labs.pixelrelay.core.ServerVersion?>(null, status.key, status.detail) { value = withContext(Dispatchers.IO) { runCatching { engine.senderOf(status) }.getOrNull() } }
+    val other = sent?.takeIf { !it.own }?.device
+    val theirAt = sent?.let { one -> rows.firstOrNull { it.server?.saveId == one.saveId }?.at } ?: sentAt(status.detail)
+    ContinueSide(THIS_DEVICE, sideLine("Saved", hereAt(engine, status, rows), sizes?.first), enabled) { pick(Choice.MINE) }
+    ContinueSide(other ?: "Server", sideLine("Synced", theirAt, sizes?.second), enabled) { pick(Choice.THEIRS) }
+}
+
+/** A save that changed in a way play does not explain: the one here now, with what is unusual about it, and the one last synced. */
+@Composable
+private fun HeldSides(engine: Engine, status: GameStatus, rows: List<HistoryRow>, enabled: Boolean, pick: (Choice) -> Unit) {
+    // Why it was stopped, in a word or two, on the save it is about. The figures are in the activity log.
+    val why = when {
+        "blank" in status.detail -> "Blank save"
+        "shrank" in status.detail -> "Reduced size"
+        "no longer there" in status.detail -> "Missing files"
+        "changed in one step" in status.detail -> "Major change"
+        "different format" in status.detail -> "Different format"
+        else -> "Older version"
+    }
+    val card = Engine.onCard(status.platform)
+    val here = remember(status) { if (card) null else engine.fileOf(status)?.length()?.takeIf { it > 0 } }
+    val good = remember(status) { if (card) null else runCatching { engine.ledger.look(status.key)?.let { record -> record.versions.firstOrNull { it.hash == record.uploadedHash } } }.getOrNull() }
+    val differ = here != null && good != null && good.sizeBytes != here
+    ContinueSide(THIS_DEVICE, sideLine("Saved", hereAt(engine, status, rows), here?.takeIf { differ }, why), enabled) { pick(Choice.SEND) }
+    ContinueSide("Last synced", sideLine("Saved", good?.seenAtMillis, good?.sizeBytes?.takeIf { differ }), enabled) { pick(Choice.PUT_BACK) }
 }
 
 /** A folder of RetroArch's the app moved to by itself: why, then from where to where (R17). Once it has been looked at and left, it is done with. */
@@ -283,79 +257,3 @@ fun optionalMissing(context: Context): Int = listOf(
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName),
     Foreground.allowed(context),
 ).count { !it }
-
-/** What the first sync would do, shown before anything moves: every game, under what would happen to its save. */
-@Composable
-fun FirstSyncCard(engine: Engine, made: List<GameStatus>?, error: String?, retry: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    // The plan is worked out once, by the home screen, and only shown here: what the page says and what
-    // this card shows are the same plan at the same moment.
-    var starting by remember { mutableStateOf(false) }
-    PixelCard(Modifier.fillMaxWidth(), fill = Px.PanelHi) {
-        val items = made
-        when {
-            error != null -> {
-                Text(error, style = MaterialTheme.typography.bodyMedium, color = Px.Bad)
-                PixelButton("Retry", retry, primary = false)
-            }
-            items == null || starting -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (starting) "Starting…" else "Comparing…", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-                    // No known end, so a bar that keeps moving in place of one that fills.
-                    WorkingBar(Modifier.width(220.dp))
-                }
-            }
-            else -> {
-                // Each count is a tab: pressing it lists the games behind it. It opens on what most wants a look.
-                val send = items.filter { it.state == GameState.SENT }
-                val fetch = items.filter { it.state == GameState.RECEIVED }
-                val same = items.filter { it.state == GameState.IN_SYNC }
-                val clash = items.filter { it.state == GameState.CONFLICT }
-                val groups = listOf("conflict" to clash, "to download" to fetch, "to upload" to send, "already synced" to same)
-                var showing by remember { mutableStateOf(groups.firstOrNull { it.second.isNotEmpty() }?.first ?: "already synced") }
-                val shown = groups.firstOrNull { it.first == showing && it.second.isNotEmpty() } ?: groups.firstOrNull { it.second.isNotEmpty() }
-                // Start sits with the counts, where it is seen without scrolling past every game.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlanCount(PxIcon.Upload, send.size, "to upload", shown?.first == "to upload") { showing = "to upload" }
-                    PlanCount(PxIcon.Download, fetch.size, "to download", shown?.first == "to download") { showing = "to download" }
-                    PlanCount(PxIcon.Check, same.size, "already synced", shown?.first == "already synced") { showing = "already synced" }
-                    if (clash.isNotEmpty()) PlanCount(PxIcon.Alert, clash.size, "conflict", shown?.first == "conflict") { showing = "conflict" }
-                    Spacer(Modifier.weight(1f))
-                    PixelButton("Start", { starting = true; scope.background { engine.startFirstSync() } }, enabled = !starting, icon = PxIcon.Check)
-                }
-                // The games of the chosen count, however many: a list of its own height that scrolls by itself.
-                if (shown != null) androidx.compose.foundation.lazy.LazyColumn(
-                    Modifier.fillMaxWidth().heightIn(max = 220.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    items(shown.second.size, key = { shown.second[it].key + "|" + shown.second[it].source }) { at ->
-                        val item = shown.second[at]
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(shortTitle(item.title), style = MaterialTheme.typography.bodyMedium, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            item.platform?.let { Text(io.github.anakin06labs.pixelrelay.core.Systems.name(it), style = MaterialTheme.typography.bodySmall, color = Px.Dim, maxLines = 1) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlanCount(icon: PxIcon, count: Int, label: String, on: Boolean, onClick: () -> Unit) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    val ink = if (on) Px.Edge else if (count > 0) Px.Ink else Px.Dim
-    Column(
-        Modifier.padding(end = 4.dp, bottom = 4.dp)
-            .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = !on, borderWidth = if (focused) 5.dp else 3.dp)
-            .clickable(interactionSource = source, indication = null, enabled = count > 0, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(icon, 18.dp, ink)
-            Text(count.toString(), fontFamily = ArcadeFont, fontSize = 18.sp, color = ink)
-        }
-        Text(label, style = MaterialTheme.typography.bodySmall, color = if (on) Px.Edge else Px.Dim)
-    }
-}

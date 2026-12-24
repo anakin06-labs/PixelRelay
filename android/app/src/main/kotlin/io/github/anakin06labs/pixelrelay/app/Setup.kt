@@ -189,7 +189,7 @@ private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: 
         }
         if (missing > 0) {
             // What is missing, by the folder it goes in on the server: the names the server reads, one per console.
-            StageLabel("Folders they go in")
+            StageLabel("Destination folders")
             StageCard(Modifier.fillMaxWidth()) {
                 val shown = lacking.entries.take(5)
                 for ((at, entry) in shown.withIndex()) {
@@ -198,9 +198,9 @@ private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: 
                 }
                 if (lacking.size > shown.size) { StageRule(); StageRow("+" + (lacking.size - shown.size), "More folders") }
             }
-            StageLabel("What you do")
+            StageLabel("Add the games")
             StageCard(Modifier.fillMaxWidth()) {
-                StageRow("On your PC", if (scanFailed) "The scan could not start" else "Copy them into those folders, then scan", lineColour = if (scanFailed) Px.Need else Px.Dim) {
+                StageRow("On your PC", if (scanFailed) "The scan could not start" else "Copy the games to these folders, then scan", lineColour = if (scanFailed) Px.Need else Px.Dim) {
                     PixelButton("Scan", {
                         scanning = true; scanFailed = false
                         scope.launch {
@@ -211,7 +211,7 @@ private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: 
                     }, enabled = !scanning, primary = false, icon = PxIcon.Server)
                 }
                 StageRule()
-                StageRow("On this device", "Or upload them in Games, after setup")
+                StageRow("On this device", "Upload in Games after setup")
             }
         }
     }
@@ -226,7 +226,7 @@ private fun FoundPage(engine: Engine, back: @Composable () -> Unit, finish: () -
     var looked by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { engine.sync("setup") } }; looked = true; while (true) { delay(3_000); tick++ } }
-    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles() } }
+    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles().filter { it.words.isNotEmpty() } } }
     val waiting = tiles.filter { it.words == "Save once to start" }
     val found = tiles.filter { it !in waiting && it.words != "Off" }
     val (mood, say) = when {
@@ -237,18 +237,30 @@ private fun FoundPage(engine: Engine, back: @Composable () -> Unit, finish: () -
         else -> Mood.HAPPY to "Found ${found.size}. The rest start at their first save."
     }
     StagePage(
-        mood, say, if (found.isEmpty()) Prop.SHELF_EMPTY else Prop.SHELF, "Found", "", step = SETUP_STEPS, of = SETUP_STEPS,
+        mood, say, if (found.isEmpty()) Prop.SHELF_EMPTY else Prop.SHELF, "Emulators found", "", step = SETUP_STEPS, of = SETUP_STEPS,
         footer = {
             back()
             PixelButton("Done", finish, enabled = looked, icon = PxIcon.Check, iconAfter = true, autoFocus = if (looked) true else null)
         },
     ) {
+        // What will go up by itself once setup is finished, said before anything does, with the switch beside it (R92).
+        // It stands first, above the list of emulators: below it, it would be out of sight on a small screen.
+        val toUpload by androidx.compose.runtime.produceState<Pair<String, Long>?>(null, tick, looked) { value = withContext(Dispatchers.IO) { if (looked && engine.canUpload) engine.playedToUpload() else null } }
+        toUpload?.let { (games, bytes) ->
+            var on by remember { mutableStateOf(engine.autoUpload) }
+            StageLabel("Not on server")
+            StageCard(Modifier.fillMaxWidth()) {
+                StageRow("Upload played games", games + ", " + size(bytes) + ", over Wi-Fi") {
+                    PixelButton(if (on) "On" else "Off", { on = !on; engine.autoUpload = on }, primary = false, icon = PxIcon.Upload)
+                }
+            }
+        }
         if (found.isNotEmpty()) {
             StageLabel("Syncing")
             StageCard(Modifier.fillMaxWidth()) {
                 for (tile in found) {
                     if (tile !== found.first()) StageRule()
-                    StageRow(tile.name, tile.words, lead = tile.mark?.let { mark -> { MarkBadge(mark, 24.dp) } })
+                    StageRow(tile.name, tile.words, lead = tile.mark?.let { mark -> { MarkIcon(mark, 24.dp) } })
                 }
             }
         }
@@ -257,7 +269,7 @@ private fun FoundPage(engine: Engine, back: @Composable () -> Unit, finish: () -
             StageCard(Modifier.fillMaxWidth()) {
                 for (tile in waiting) {
                     if (tile !== waiting.first()) StageRule()
-                    StageRow(tile.name, "Save once in it")
+                    StageRow(tile.name, "Save once in the emulator")
                 }
             }
         }
@@ -299,7 +311,6 @@ private fun Handheld(lit: Boolean, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun Welcome(start: () -> Unit) {
-    DisposableEffect(Unit) { Px.stage++; onDispose { Px.stage-- } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 38.sp, maxLines = 1)
@@ -309,7 +320,6 @@ private fun Welcome(start: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             Row(
                 Modifier.fillMaxWidth().height(170.dp).drawBehind {
-                    drawRect(Brush.radialGradient(listOf(Px.Accent.copy(alpha = if (Px.dark) 0.16f else 0.1f), Color.Transparent), Offset(size.width * 0.45f, size.height * 0.6f), size.width * 0.4f), Offset(0f, -size.height), Size(size.width, size.height * 3f))
                     floor(if (Px.dark) Color(0x8C000000) else Px.Rim, 3.dp.toPx())
                 }.padding(horizontal = 30.dp),
                 verticalAlignment = Alignment.Bottom,
@@ -326,7 +336,7 @@ private fun Welcome(start: () -> Unit) {
                 Box(Modifier.padding(bottom = 4.dp)) { Handheld(false, Modifier.size(width = 180.dp, height = 96.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, start = 30.dp, end = 30.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for ((number, words) in listOf("1" to "You save", "2" to "It's kept safe", "3" to "Ready when you are")) {
+                for ((number, words) in listOf("1" to "Save", "2" to "Backup on server", "3" to "Continue anywhere")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(number, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
                         Text(words, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
@@ -420,7 +430,7 @@ private class ServerLink(private val engine: Engine, private val context: Contex
             val status = try {
                 withContext(Dispatchers.IO) { RommClient(chosen).pollPairing(current.deviceCode) }
             } catch (error: Exception) {
-                message = "Lost contact with the server."
+                message = "Connection to the server lost."
                 continue
             }
             when (status) {
@@ -513,7 +523,7 @@ private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Uni
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PixelCard(Modifier.weight(1f)) {
                         Text("I HAVE A SERVER", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
-                        Text("Enter its address", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
+                        Text("Enter the server address", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
                         PixelButton("Type", { link.typing = true }, primary = link.found.isEmpty())
                     }
                     PixelCard(Modifier.weight(1f)) {
@@ -528,7 +538,7 @@ private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Uni
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     WorkingBar(Modifier.width(110.dp))
-                    Text(if (link.busy) "Contacting the server…" else if (link.found.isEmpty()) (if (link.looked) "Still looking on your network…" else "Looking on your network…") else "Still looking for others…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+                    Text(if (link.busy) "Connecting to the server…" else if (link.found.isEmpty()) (if (link.looked) "Still searching the network…" else "Searching the network…") else "Searching for other servers…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
                 }
             }
         }
@@ -641,17 +651,17 @@ private fun AccessStep(refresh: Int, back: @Composable () -> Unit, changed: () -
                 { backgroundAllowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } },
             ),
             Access(
-                "Notifications", "When a save needs you", false,
+                "Notifications", "When a save needs a decision", false,
                 Triple(Mood.ALERT, "I wave, and nobody sees.", Prop.NONE), Triple(Mood.HAPPY, "I'll send you a note.", Prop.NOTE),
                 { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }, { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
             ),
             Access(
-                "On top", "Sync pop-ups and Disko", false,
+                "Display over other apps", "Status overlay", false,
                 Triple(Mood.ASLEEP, "I'm stuck behind your game.", Prop.SCREEN), Triple(Mood.HAPPY, "I'll peek over the edge.", Prop.SCREEN),
                 { Settings.canDrawOverlays(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } },
             ),
             Access(
-                "Usage", "Sync as soon as you close a game", false,
+                "Usage access", "Sync as soon as you close a game", false,
                 Triple(Mood.ALERT, "You stop, and I wait a minute.", Prop.CLOCK), Triple(Mood.CARRY, "You stop, and I'm off.", Prop.SCREEN_OFF),
                 { Foreground.allowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } },
             ),

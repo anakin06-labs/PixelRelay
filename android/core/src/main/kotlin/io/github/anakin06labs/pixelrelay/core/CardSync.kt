@@ -25,6 +25,9 @@ data class ChannelSave(
 
 /** The memory card file on the device. It may sit in a folder only reachable through the debugging channel. */
 interface CardFile {
+    /** False for one its emulator has yet to make: it then takes the size of the card the server has. */
+    val made: Boolean get() = true
+
     /** For showing to the user. */
     val path: String
 
@@ -41,6 +44,18 @@ interface CardFile {
 
     /** True while the emulator's process exists. It may hold the card in memory and write it back. */
     fun emulatorRunning(): Boolean
+}
+
+/**
+ * The card of an emulator that has not made one yet: it reads as a new, empty card does, and is there once a save has been
+ * put on it (R120). An emulator makes its card as the first game starts, which is too late for that game.
+ */
+class FirstCard(private val card: CardFile) : CardFile by card {
+    override val made: Boolean get() = card.stat() != null
+    override fun stat(): Pair<Long, Long>? = card.stat() ?: (Ps2Card.NEW_SIZE.toLong() to 0L)
+    /** Without a card no game has been started, however long the emulator has been open: nothing has the card in use. */
+    override fun emulatorRunning(): Boolean = made && card.emulatorRunning()
+    override fun read(): ByteArray = if (card.stat() != null) card.read() else ByteArray(Ps2Card.NEW_SIZE) { 0xFF.toByte() }
 }
 
 /** The part of the server card sync needs. */
@@ -94,7 +109,20 @@ class CardSyncRunner(
      * two saves, each with its own records here and its own history on the server.
      */
     private val keySuffix: String = "",
+    /** The games on this device that the server does not have, by the code of their disc, `SLUS-21242`: a save of one is said to be here (R92). */
+    private val onlyHere: Map<String, RemoteRom> = emptyMap(),
 ) {
+    private fun looseKey(code: String) = "card:$code$keySuffix"
+
+    /** The saves on the cards of games the server does not have. Each is kept as a version here, and nothing is sent. */
+    private fun loose(cards: List<Loaded>): List<GameStatus> = onlyHere.mapNotNull { (code, rom) ->
+        val (one, folders) = cards.firstNotNullOfOrNull { one ->
+            runCatching { one.parsed.folders().filter { it.name.drop(2).startsWith(code, ignoreCase = true) } }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { one to it }
+        } ?: return@mapNotNull null
+        if (!planning) runCatching { ledger.addVersion(looseKey(code), Ps2Card.blobOf(folders), folders.mapNotNull { it.modifiedAtMillis }.maxOrNull()?.takeIf { it <= clock() }) }
+        GameStatus(looseKey(code), rom.nameNoExtension, rom.platform, one.card.path, GameState.NO_GAME, "This game is not on the server.")
+    }
+
     /** The key a game's save is recorded under by this runner. */
     fun keyFor(game: CardGame): String = BackupRunner.keyFor(game.rom) + keySuffix
 
@@ -146,12 +174,15 @@ class CardSyncRunner(
             if (card.stat() != before) return all(GameState.WRITING, writing)
             Loaded(card, before, bytes, Ps2Card(bytes))
         }
+        val loose = loose(loaded)
+        // A game that has reached the server since goes on with what was kept of its save here.
+        if (!planning) for (game in games) ledger.adopt(looseKey(game.saveTarget.drop(2).uppercase()), keyFor(game))
         // Changed a moment ago. When every game on the cards is exactly as this device and the server last agreed,
         // it is this app that has just written them, and nothing is owed a wait. Anything else still waits.
         if (fresh && games.any { game ->
                 val here = loaded.firstNotNullOfOrNull { one -> runCatching { Ps2Card.fingerprint(one.parsed.foldersOf(game.saveTarget)) }.getOrNull() }
                 here != ledger.record(keyFor(game))?.uploadedHash
-            }) return all(GameState.WRITING, writing)
+            }) return all(GameState.WRITING, writing) + loose
 
         val statuses = mutableListOf<GameStatus>()
         for (game in games) {
@@ -170,6 +201,7 @@ class CardSyncRunner(
             statuses += if (elsewhere.isEmpty()) result
             else result.copy(detail = "${result.detail} Another save for this game is on ${elsewhere.joinToString()}; it stays on this device.")
         }
+        statuses += loose
         if (planning) return statuses
         var out: List<GameStatus> = statuses
         for (one in loaded) {
@@ -199,9 +231,15 @@ class CardSyncRunner(
         val local = Ps2Card.fingerprint(folders)
         fun say(state: GameState, detail: String) = status(game, card, state, detail)
 
-        if (local != null && record?.goneSinceMillis != null) ledger.edit(key) { it.goneSinceMillis = null }
+        if (local != null && (record?.goneSinceMillis != null || record?.leftWithGame == true)) ledger.edit(key) { it.goneSinceMillis = null; it.leftWithGame = false }
 
-        if (local == null && record?.uploadedHash != null) {
+        // One that left with its game comes back with it, as for a game that is new here (R124).
+        if (local == null && record?.uploadedHash != null && !(record.leftWithGame && wanted(game))) {
+            // Its game has gone from this device too: nothing is asked, and with the game the save comes back (R24, R124).
+            if (!wanted(game)) {
+                if (!planning && (!record.leftWithGame || record.goneSinceMillis != null)) ledger.edit(key) { it.leftWithGame = true; it.goneSinceMillis = null }
+                return null
+            }
             // The game's saves were on this card and are not any more.
             if (record.goneSinceMillis == null && !planning) {
                 ledger.edit(key) { it.goneSinceMillis = clock(); it.title = game.rom.nameNoExtension; it.sourcePath = card.path; it.onCard = true }
@@ -248,7 +286,7 @@ class CardSyncRunner(
             ledger.edit(key) { it.conflict = null }
         }
         if (record?.held?.hash == local) return say(GameState.HELD, "Held because ${record.held!!.reasons.joinToString("; ")}.")
-        if (record != null && local in record.declined) return say(GameState.IN_SYNC, "You kept the earlier save on the server; this version stays on this device only.")
+        if (record != null && local in record.declined) return say(GameState.IN_SYNC, SyncRunner.KEPT_HERE).copy(seen = false)
 
         if (remote == null) return send(game, card, bytes, local, null, ::say)
         if (baseLocal == null || baseServer == null) {
@@ -314,7 +352,7 @@ class CardSyncRunner(
                 val merged = if (fresh) server.unit(pull.save) else server.merge(pull.save, current)
                 val mergedCard = Ps2Card(merged)
                 val problem = when {
-                    merged.size != current.size || !mergedCard.formatted -> if (fresh) "the server's card is not the size of the card here" else "the card the server returned is not a valid card"
+                    (card.made || done.isNotEmpty()) && merged.size != current.size || !mergedCard.formatted -> if (fresh) "the server's card is not the size of the card here" else "the card the server returned is not a valid card"
                     mergedCard.foldersOf(pull.game.saveTarget).isEmpty() -> "the card the server returned does not hold this game's save"
                     !fresh && othersChanged(currentCard, mergedCard, pull.game.saveTarget) -> "the card the server returned changed another game's save"
                     else -> null

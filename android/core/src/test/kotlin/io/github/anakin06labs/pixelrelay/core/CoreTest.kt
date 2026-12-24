@@ -192,6 +192,36 @@ class BackupLedgerTest {
     }
 
     @Test
+    fun `the first change after a rest is read in seconds, and a save written all the time is not read at every write`() {
+        val clock = Clock(); val dir = tempDir()
+        // Progress in a game changes part of its save, never all of it.
+        fun later(turn: Int) = save(turn, changeFrom = save(1))
+        val ledger = BackupLedger(tempDir(), quietMillis = 60_000, soonMillis = 4_000, clock = { clock.now })
+        // Still being written a second ago: left alone, rested or not.
+        assertEquals(Decision.Wait, ledger.consider(key, saveFile(dir, save(1), clock, ageMillis = 1_000)))
+        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, save(1), clock, ageMillis = 5_000)))
+        ledger.markUploaded(key, first.hash)
+        // Written again every ten seconds: the long wait stands.
+        repeat(6) { turn -> clock.now += 10_000; assertEquals(Decision.Wait, ledger.consider(key, saveFile(dir, later(2 + turn), clock, ageMillis = 5_000)), "read at write $turn") }
+        // Left alone for a minute, it goes; and after a rest, in seconds again.
+        val second = assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, later(7), clock, ageMillis = 60_000)))
+        ledger.markUploaded(key, second.hash)
+        clock.now += RESTED_MILLIS
+        assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, later(8), clock, ageMillis = 5_000)))
+    }
+
+    @Test
+    fun `when a save last synced is when it did, not when it was first seen`() {
+        val clock = Clock(); val ledger = ledger(tempDir(), clock)
+        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(tempDir(), save(1), clock)))
+        clock.now += 500_000; ledger.markUploaded(key, first.hash)
+        assertEquals(clock.now, ledger.record(key)!!.syncedAtMillis)
+        // Looked at again and found the same: nothing synced.
+        val then = clock.now; clock.now += 500_000; ledger.markUploaded(key, first.hash)
+        assertEquals(then, ledger.record(key)!!.syncedAtMillis)
+    }
+
+    @Test
     fun `a first save is uploaded and then not uploaded again`() {
         val clock = Clock()
         val ledger = ledger(tempDir(), clock)

@@ -24,9 +24,12 @@ elif [ "$mode" != "--report" ]; then
     # Old results go first: a run that never started must not look like one that passed.
     rm -rf "$root/android/core/build/test-results" "$root/android/app/build/test-results" "$root/android/build/pc-build.txt" "$root/android/build/apk-build.txt"
     mkdir -p "$root/android/build"
+    # The tests, lint and builds need nothing from each other, so they run side by side. What fails is asked again below,
+    # one kind at a time: what passed is not done twice, and each still has its own answer.
+    (cd "$root/android" && ./gradlew -q :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease --parallel --max-workers=8 --continue) >/dev/null 2>&1
     if (cd "$root/android" && ./gradlew -q :core:test :app:testDebugUnitTest --continue); then echo "$id" > "$root/android/build/pc-build.txt"
     else echo "$id" > "$root/android/build/pc-build.txt"; echo "A PC check failed: see the report below."; fi
-    if (cd "$root/android" && ./gradlew -q :app:lintRelease :app:assembleDebug :app:assembleRelease); then echo "$id" > "$root/android/build/apk-build.txt"
+    if (cd "$root/android" && ./gradlew -q :app:lintRelease :app:assembleDebug :app:assembleRelease); then echo "$id $(md5sum < "$root/android/app/build/outputs/apk/debug/app-debug.apk" | cut -c1-32)" > "$root/android/build/apk-build.txt"
     else echo "Lint or a build FAILED. Nothing below can make this ready."; exit 1; fi
 fi
 

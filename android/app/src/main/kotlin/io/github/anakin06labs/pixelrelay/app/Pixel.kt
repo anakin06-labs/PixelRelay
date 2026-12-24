@@ -79,14 +79,11 @@ object Px {
     /** The colour that glows behind the glass on the left: taken from the cover of the game last played. */
     var glow by mutableStateOf<Color?>(null)
 
-    /** Above zero while a page the mascot leads is on screen: the backdrop is then that page's own. See [Backdrop]. */
-    var stage by androidx.compose.runtime.mutableIntStateOf(0)
-
     val Bg get() = if (dark) Color(0xFF120E0B) else Color(0xFFECE7DD)
     val Panel get() = if (dark) Color(0xEB3A2D24) else Color(0xE6FFFCF5)
     /** The card an emulator or a game is on: darker than a panel, so its picture stands out. */
     val Card get() = if (dark) Color(0xFF2A201A) else Color(0xFFFFFCF5)
-    val PanelHi get() = if (dark) Color(0xFF4A3A2E) else Color(0xFFFFFFFF)
+    val PanelHi get() = if (dark) Color(0xFF4A3A2E) else Color(0xFFDDD2BF)
     /** Darker than a panel: what is quieter than the panels round it. */
     val PanelLow get() = if (dark) Color(0xF21E1712) else Color(0xFFE2DACB)
     /** The opposite of [Ink]: what is written on something filled with Ink. */
@@ -103,8 +100,8 @@ object Px {
      * "This wants you". It is never the accent: the accent is decoration and the user may pick any colour
      * for it, so the one mark that must not be missed has a colour of its own.
      */
-    val Need get() = if (dark) Color(0xFFFF8C1A) else Color(0xFFA85F00)
-    /** The fill of a mark that wants the user; what is drawn on it is black. */
+    val Need get() = MarkLook.NEEDS.colour()
+    /** Disko's own sign that he wants the user, in the app and outside it. */
     val NeedFill = Color(0xFFFF8C1A)
     /** A soft warning: nothing is wrong and nothing is urgent, but it is not as it should be. */
     val AccentSoft get() = if (dark) Color(0xFFE9D08A) else Color(0xFF8A6A1E)
@@ -179,6 +176,21 @@ fun wholeHeight(width: Dp, height: Dp): Dp {
 }
 
 /**
+ * How much larger everything round the cards is drawn than the cards themselves (R107): bars, buttons and text. One
+ * figure for every device and page, so a card and what stands beside it are always in the same proportion.
+ */
+const val ROUND_CARDS = 1.13f
+
+/** The scale cards are drawn at. Everything else is [ROUND_CARDS] times as large. */
+private val LocalCardDensity = androidx.compose.runtime.staticCompositionLocalOf<Density?> { null }
+
+/** Draws [content] at the cards' own scale. */
+@Composable
+fun AtCardScale(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides (LocalCardDensity.current ?: LocalDensity.current), content = content)
+}
+
+/**
  * The one scale (R107): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
  * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
  * phone show the same page without clipping. A phone is held in the hand and touched, so it shrinks less. [content] is told which layout to use.
@@ -190,7 +202,8 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
         val wide = maxWidth >= 560.dp && maxWidth > height
         val scale = if (wide) (height / 720.dp).coerceIn(0.5f, 0.72f) else (maxWidth / 470.dp).coerceIn(0.6f, 0.85f)
         val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+        val cards = Density(density.density * scale, density.fontScale)
+        CompositionLocalProvider(LocalDensity provides Density(cards.density * ROUND_CARDS, density.fontScale), LocalCardDensity provides cards) {
             content(wide)
         }
     }
@@ -202,7 +215,7 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
  * black, so a filled panel's shadow is the side of the slab: a darker cut of what it is filled with.
  * It is drawn only where it shows, never under the glass itself.
  */
-fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp): Modifier =
+fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp, corner: Dp = 0.dp): Modifier =
     drawBehind {
         // One hard shadow, down and to the right, and only under something that is filled.
         if (shadow && fill.alpha > 0f) {
@@ -211,13 +224,19 @@ fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = t
             drawRect(side, Offset(size.width, d), Size(d, size.height))
             drawRect(side, Offset(d, size.height), Size(size.width - d, d))
         }
-        drawRect(fill)
         val b = borderWidth.toPx()
+        if (corner > 0.dp) {
+            // Something tiny keeps a corner in proportion, or it would turn into a dot.
+            val r = minOf(corner.toPx(), size.minDimension / 4)
+            drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+            if (b > 0f && border.alpha > 0f) drawRoundRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - b / 2), style = Stroke(b))
+            return@drawBehind
+        }
+        drawRect(fill)
         // An outline that cannot be seen is not drawn: nothing of it shows at an edge (R107).
         if (b > 0f && border.alpha > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
     }
 
-/** Small pictures drawn on a 9 by 9 grid, in one colour. */
 /**
  * Text a controller can move onto. A page scrolls to where the controller is, so words below the last
  * button are never seen unless they are a place it can land on.
@@ -228,51 +247,6 @@ fun Modifier.reachable(): Modifier {
     val focused by source.collectIsFocusedAsState()
     return drawBehind { if (focused) drawRect(Px.Focus, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
         .then(Modifier.focusable(interactionSource = source))
-}
-
-enum class PxIcon(vararg val rows: String) {
-    Grid("####.####", "####.####", "####.####", "####.####", ".........", "####.####", "####.####", "####.####", "####.####"),
-    Server("#########", "#.......#", "#.##..#.#", "#########", "#.......#", "#.##..#.#", "#########", "...#.#...", ".#######."),
-    Folder(".........", ".####....", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#########", "........."),
-    Bell("....#....", "...###...", "..#####..", "..#####..", "..#####..", ".#######.", "#########", ".........", "...###..."),
-    Battery(".........", ".........", "########.", "#......##", "#.####.##", "#.####.##", "#......##", "########.", "........."),
-    Key(".........", ".###.....", "#...#....", "#...#####", "#...#.#.#", ".###.....", ".........", ".........", "........."),
-    Check(".........", ".......##", "......##.", ".....##..", "##..##...", ".####....", "..##.....", ".........", "........."),
-    Alert("...###...", "...###...", "...###...", "...###...", "...###...", ".........", "...###...", "...###...", "........."),
-    Question("..#####..", ".##...##.", "......##.", ".....##..", "....##...", "....##...", ".........", "....##...", "....##..."),
-    Down("....#....", "....#....", "....#....", "....#....", "#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "....#...."),
-    Right(".........", "....#....", "....##...", "#######..", "########.", "#######..", "....##...", "....#....", "........."),
-    Left(".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."),
-    Sync("..#......", ".###.....", "#####.#..", "..#...#..", "..#...#..", "..#...#..", "..#.#####", ".....###.", "......#.."),
-    Warn("....#....", "...###...", "...#.#...", "..##.##..", "..##.##..", ".###.###.", ".#######.", "####.####", "#########"),
-    Save("#######..", "#.###.##.", "#.###.###", "#.....###", "#########", "#.#####.#", "#.#...#.#", "#.#####.#", "#########"),
-    Handheld(".........", "#########", "#.#####.#", "###...###", "#.#...#.#", "###...###", "#.#####.#", "#########", "........."),
-    Card("######...", "#.#.#.#..", "#.#.#.##.", "#......##", "#.......#", "#.#####.#", "#.#####.#", "#.......#", "#########"),
-    Plus(".........", "...###...", "...###...", ".#######.", ".#######.", ".#######.", "...###...", "...###...", "........."),
-    Download("...###...", "...###...", "...###...", ".#######.", "..#####..", "...###...", "....#....", ".........", "#########"),
-    Upload("....#....", "...###...", "..#####..", ".#######.", "...###...", "...###...", "...###...", ".........", "#########"),
-    Search(".####....", "#....#...", "#....#...", "#....#...", "#....#...", ".####....", ".....##..", "......##.", ".......##"),
-    Gear("...###...", ".#.###.#.", ".#######.", "###...###", "###...###", "###...###", ".#######.", ".#.###.#.", "...###..."),
-    Home("....#....", "...###...", "..#####..", ".#######.", "#########", ".##...##.", ".##...##.", ".##...##.", "........."),
-    Pad(".........", "..#...#..", ".#######.", "#########", "##.###.##", "#########", ".##...##.", ".........", "........."),
-    Disc("..#####..", ".#######.", "###...###", "##.....##", "##..#..##", "##.....##", "###...###", ".#######.", "..#####.."),
-    Cart(".#######.", ".#######.", ".#.....#.", ".#.....#.", ".#######.", ".#######.", ".#######.", ".##.#.##.", "........."),
-    Clock("..#####..", ".#..#..#.", "#...#...#", "#...#...#", "#...###.#", "#.......#", "#.......#", ".#.....#.", "..#####.."),
-    Pause(".........", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", ".##...##.", "........."),
-    Wifi(".........", ".#######.", "#.......#", "..#####..", ".#.....#.", "...###...", ".........", "....#....", "........."),
-}
-
-@Composable
-fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
-        val cell = this.size.width / 9f
-        icon.rows.forEachIndexed { y, row ->
-            row.forEachIndexed { x, c ->
-                // Cells overlap by a hair so no seams show between them.
-                if (c == '#') drawRect(color, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
-            }
-        }
-    }
 }
 
 /** Where a controller was on a page: kept while another page is open on top, and gone back to once. */
@@ -333,13 +307,14 @@ fun PixelButton(
             .pixelPanel(
                 fill,
                 border = if (focused) (if (fill == Px.Accent) Px.Ink else Px.Focus) else Px.Rim,
-                shadow = enabled && !pressed,
-                borderWidth = if (focused) 5.dp else 3.dp,
+                shadow = false,
+                borderWidth = 3.dp,
+                corner = ChipCorner,
             )
             .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = if (compact) 36.dp else ChipSize)
-            .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
+            .padding(horizontal = if (compact) 10.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -545,17 +520,10 @@ fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.f
  */
 enum class Tone { FINE, NEEDS, SOFT, QUIET }
 
-/**
- * A small square mark meant to be read at a glance: white with a dark icon when all is well, orange
- * when something wants the user, grey when it is neither. Every state mark in the app is one of these.
- */
+/** A small mark meant to be read at a glance, in the colours of [MarkLook]: a filled icon, with nothing behind it. */
 @Composable
-fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) {
-    Box(
-        Modifier.size(size).pixelPanel(when (tone) { Tone.FINE -> Px.Ink; Tone.NEEDS -> Px.NeedFill; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.PanelHi }, border = if (tone == Tone.NEEDS) Color.Black else Px.Rim, shadow = false, borderWidth = 2.dp),
-        contentAlignment = Alignment.Center,
-    ) { PixelIcon(icon, size * 0.55f, when (tone) { Tone.QUIET -> Px.Dim; Tone.NEEDS -> Color.Black; else -> Px.Edge }) }
-}
+fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) =
+    PixelIcon(icon, size, when (tone) { Tone.FINE -> MarkLook.SYNCED.colour(); Tone.NEEDS -> Px.Need; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.Dim })
 
 
 /** What the app's little disk is up to. */

@@ -22,6 +22,10 @@ class Ps2Card(private val data: ByteArray) {
         val files: List<Pair<String, ByteArray>>,
     ) {
         val sizeBytes: Int get() = files.sumOf { it.second.size }
+        /** [modified] as a moment. The console keeps the time of Japan, wherever it is, and dates its cards by it. Null when it is no date. */
+        val modifiedAtMillis: Long? get() = runCatching {
+            java.time.LocalDateTime.parse(modified.replace(' ', 'T')).toInstant(java.time.ZoneOffset.ofHours(9)).toEpochMilli()
+        }.getOrNull()
     }
 
     private val buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
@@ -119,6 +123,9 @@ class Ps2Card(private val data: ByteArray) {
     private fun u16(at: Int) = buffer.getShort(at).toInt() and 0xFFFF
 
     companion object {
+        /** The size of the 8 MB card every PS2 emulator makes. */
+        const val NEW_SIZE = 8_650_752
+
         private const val MAGIC = "Sony PS2 Memory Card Format "
         private const val ENTRY = 512
         private const val END = -1 // 0xFFFFFFFF

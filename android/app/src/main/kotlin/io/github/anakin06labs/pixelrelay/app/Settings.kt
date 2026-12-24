@@ -35,6 +35,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
+import io.github.anakin06labs.pixelrelay.core.SendingDevice
+import io.github.anakin06labs.pixelrelay.core.ActivityLine
+import io.github.anakin06labs.pixelrelay.core.About
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,7 +74,7 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
  * a chevron goes somewhere.
  */
 @Composable
-private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, onClick: () -> Unit = {}) {
+internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, onClick: () -> Unit = {}) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val pressable = action != null && done != true
@@ -100,9 +107,9 @@ private fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Bo
 
 /** Settings that belong together: their name, and one panel holding their lines. */
 @Composable
-private fun SettingGroup(title: String, lines: @Composable ColumnScope.() -> Unit) {
+internal fun SettingGroup(title: String, lines: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+        if (title.isNotEmpty()) Text(title, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
         Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Card).padding(vertical = 4.dp), content = lines)
     }
 }
@@ -127,19 +134,18 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     TopBar({ Section.SETTINGS })
     val first: @Composable () -> Unit = {
         SettingGroup("Server") {
-        SettingLine(PxIcon.Server, "Server", store.serverUrl.orEmpty() + if (engine.canUpload) "" else "\nUploads not allowed", if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
+        SettingLine(PxIcon.Server, "Address", store.serverUrl.orEmpty() + if (engine.canUpload) "" else "\nUploads not allowed", if (engine.canUpload) null else false, if (engine.canUpload) "Change" else "Allow") { open("server") }
         // The server's own pages open in the device's browser, never inside the app (R106).
-        if (store.paired) SettingLine(PxIcon.Server, "Server page", "In the browser", null, "Open") {
+        if (store.paired) SettingLine(PxIcon.Web, "Website", "Opens in the browser", null, "Open") {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
         }
 
         }
         SettingGroup("Emulators and games") {
-        SettingLine(PxIcon.Pad, "Saves", Emulators.installed(context).filter { engine.chosen(it.emulator.id) }.joinToString(", ") { it.label }, null, "Change") { open("emulators") }
-        SettingLine(PxIcon.Folder, "Games", engine.library.romsRoots.joinToString("\n") { it.path }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
-        // Off until it is turned on here: a game is large, and which ones go to the server is the user's to say (R92).
+        SettingLine(PxIcon.Folder, "Games folders", engine.library.romsRoots.joinToString("\n") { shortPlace(it.path) }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
+        // A game with a save goes up with it, so it can be gone on with on another device (R92).
         var autoUpload by remember { mutableStateOf(engine.autoUpload) }
-        SettingLine(PxIcon.Upload, "Automatic game upload", "Games with a save, over Wi-Fi", null, if (autoUpload) "On" else "Off") {
+        SettingLine(PxIcon.Upload, "Upload played games", "Games with a save, over Wi-Fi", null, if (autoUpload) "On" else "Off") {
             autoUpload = !autoUpload; engine.autoUpload = autoUpload
             if (autoUpload) kotlin.concurrent.thread { engine.sync() }
         }
@@ -149,26 +155,23 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
 
         var statesOn by remember { mutableStateOf(engine.statesOn) }
-        SettingLine(PxIcon.Save, "Save states", "Every emulator", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
-        // Disko's answer when an emulator opens (R45): on unless switched off.
+        SettingLine(PxIcon.State, "Save states", "All supported emulators", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
+        // Disko over an open emulator (R45): on unless switched off.
         var atOpen by remember { mutableStateOf(!engine.store.flag("openOff")) }
-        SettingLine(PxIcon.Pad, "When an emulator opens", "Says whether your saves are up to date", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }
+        SettingLine(PxIcon.Pad, "Status overlay", "Disko, while an emulator is open", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }
 
         // How far back a save can be restored. Fewer takes the oldest ones away, which is said when it is asked for.
         var versions by remember { mutableIntStateOf(engine.versionsKept) }
         var fewer by remember { mutableStateOf(false) }
         val amounts = listOf(5, 10, 20, 50)
-        StepLine(PxIcon.Clock, "Earlier saves", "$versions kept for each game" + if (fewer) ". Older ones will be deleted" else "", versions > amounts.first(), versions < amounts.last()) { up ->
+        StepLine(PxIcon.Clock, "Earlier saves", "$versions kept for each game" + if (fewer) ". Older saves will be deleted" else "", versions > amounts.first(), versions < amounts.last()) { up ->
             fewer = !up
             versions = if (up) amounts.first { it > versions } else amounts.last { it < versions }
             engine.versionsKept = versions
         }
 
-        var listOn by remember { mutableStateOf(!store.flag("listOff")) }
-        SettingLine(PxIcon.Pad, "Emulator list", "Updated once a day", null, if (listOn) "On" else "Off") { listOn = !listOn; store.setFlag("listOff", !listOn) }
-
         }
-        SettingGroup("Look") {
+        SettingGroup("Appearance") {
         SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -181,7 +184,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
                 val focused by source.collectIsFocusedAsState()
                 val on = colour == Px.Accent
                 Box(
-                    Modifier.size(28.dp).pixelPanel(colour, border = if (focused) Px.Ink else if (on) Px.Ink else Px.Rim, shadow = false, borderWidth = if (on || focused) 4.dp else 2.dp)
+                    Modifier.size(28.dp).pixelPanel(colour, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
                         .semantics { contentDescription = named.getOrElse(place) { "Colour" } }
                         .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
                     contentAlignment = Alignment.Center,
@@ -193,37 +196,33 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     }
     val second: @Composable () -> Unit = {
         SettingGroup("Permissions") {
-        SettingLine(PxIcon.Folder, "Files", "Read saves and games", Engine.hasAllFilesAccess(), "Allow") {
+        // One line while there is nothing to do; each that is missing is a line of its own.
+        val files = Engine.hasAllFilesAccess()
+        if (files && notifications && battery && usage && pill) SettingLine(PxIcon.Key, "All permissions granted", "", true)
+        if (!files) SettingLine(PxIcon.Folder, "Files", "Read saves and games", false, "Allow") {
             context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app))
         }
-        SettingLine(PxIcon.Bell, "Notifications", "When a save needs you", notifications, "Allow") { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        SettingLine(PxIcon.Battery, "Background", "Sync while you play", battery, "Allow") {
+        if (!notifications) SettingLine(PxIcon.Bell, "Notifications", "When a save needs a decision", false, "Allow") { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        if (!battery) SettingLine(PxIcon.Battery, "Background", "Sync while you play", false, "Allow") {
             runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) }
         }
-        SettingLine(PxIcon.Pad, "Usage", "Sync as soon as you close a game", usage, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
-        SettingLine(PxIcon.Check, "On top", "Sync pop-ups and Disko", pill, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
-
+        if (!usage) SettingLine(PxIcon.Pad, "Usage access", "Sync as soon as you close a game", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
+        if (!pill) SettingLine(PxIcon.Check, "Display over other apps", "Status overlay", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
         }
         SettingGroup("More") {
-        SettingLine(PxIcon.Gear, "Setup", "Nothing is erased", null, "Open") { store.setupDone = false; runSetup() }
+        SettingLine(PxIcon.Gear, "Setup", "Run setup again. No data is erased", null, "Open") { store.setupDone = false; runSetup() }
         var sure by remember { mutableStateOf("") }
         LaunchedEffect(sure) { if (sure.isNotEmpty()) { delay(5_000); sure = "" } }
         SettingLine(
-            PxIcon.Left, "Start over", "Signs out. Your saves are kept",
-            if (sure == "over") false else null, if (sure == "over") "Confirm" else "Reset",
+            PxIcon.Left, "Sign out", "Saves are not deleted",
+            if (sure == "over") false else null, if (sure == "over") "Confirm" else "",
         ) {
             if (sure != "over") sure = "over"
             else { sure = ""; context.stopService(Intent(context, SyncService::class.java)); kotlin.concurrent.thread { engine.startOver(); context.mainExecutor.execute(runSetup) } }
         }
         SettingLine(
-            PxIcon.Alert, "Clear data", "Erases settings and earlier saves. Your saves are kept",
-            if (sure == "clear") false else null, if (sure == "clear") "Confirm" else "Clear",
-        ) {
-            if (sure != "clear") sure = "clear" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything(keepServer = true) } }
-        }
-        SettingLine(
-            PxIcon.Alert, "Erase everything", "Also signs out and locks. Your saves are kept",
-            if (sure == "erase") false else null, if (sure == "erase") "Confirm" else "Erase",
+            PxIcon.Alert, "Erase everything", "Signs out and locks. Saves are not deleted",
+            if (sure == "erase") false else null, if (sure == "erase") "Confirm" else "",
         ) {
             if (sure != "erase") sure = "erase" else { sure = ""; kotlin.concurrent.thread { engine.eraseEverything() } }
         }
@@ -244,25 +243,74 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     }
 }
 
-/** What the app has done, newest first, in plain words. */
+/** What Activity can be narrowed to (R109). */
+internal enum class Show(val word: String) {
+    ALL("All"), PROBLEMS("Problems"), SAVES("Saves"), GAMES("Games");
+    fun takes(line: ActivityLine): Boolean = when (this) { ALL -> true; PROBLEMS -> line.problem; SAVES -> line.about == About.SAVE; GAMES -> line.about == About.GAME }
+}
+
+/** One line of Activity, and how many times in a row it happened. */
+internal class Told(val line: ActivityLine, val times: Int)
+
+/** The lines of each day, newest first. The same thing said several times on end is one line, with how often (R109). */
+internal fun byDay(lines: List<ActivityLine>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Pair<java.time.LocalDate, List<Told>>> =
+    lines.groupBy { java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }.map { (day, said) ->
+        val told = mutableListOf<Told>()
+        for (line in said) {
+            val last = told.lastOrNull()
+            if (last != null && last.line.copy(at = 0) == line.copy(at = 0)) told[told.size - 1] = Told(last.line, last.times + 1) else told += Told(line, 1)
+        }
+        day to told
+    }
+
+private fun dayWord(day: java.time.LocalDate): String {
+    val today = java.time.LocalDate.now()
+    return when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM")) }
+}
+
+/** What the app has done, day by day, newest first (R109). The whole sentences are in the logs that can be shared. */
 @Composable
-fun HistoryScreen(engine: Engine) {
+fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val snapshot by engine.snapshot.collectAsState()
-    val entries = remember(snapshot) { engine.activity.entries() }
+    val entries = rememberEntries(engine)
+    val lines = remember(snapshot) { engine.activity.entries().map { (at, said) -> ActivityLine.of(at, said) } }
+    val kept = remember { sticky("activity:show", Show.ALL.name) }
+    var show by remember { mutableStateOf(Show.entries.firstOrNull { it.name == kept.value } ?: Show.ALL) }
+    var filterOpen by rememberSaveable { mutableStateOf(show != Show.ALL) }
+    val days = remember(lines, show) { byDay(lines.filter(show::takes)) }
+    val byTitle = remember(entries) { entries.associateBy { it.title } }
+    val clock = remember { java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        TopBar({ Section.ACTIVITY })
-        if (entries.isEmpty()) Text("No activity yet.", color = Px.Dim, style = MaterialTheme.typography.bodyMedium)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(entries) { (at, message) ->
-                // Each line takes focus, so a gamepad can scroll the list.
-                val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
-                Row(
-                    Modifier.fillMaxWidth().focusable(interactionSource = source).background(if (focused) Px.PanelHi else Color.Transparent).padding(horizontal = 6.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(ago(at), style = MaterialTheme.typography.bodySmall, color = Px.Dim, modifier = Modifier.padding(top = 2.dp))
-                    Text(message, style = MaterialTheme.typography.bodyMedium, color = Px.Ink, modifier = Modifier.weight(1f))
+        TopBar({ Section.ACTIVITY }) {
+            Chip("Filter", { filterOpen = !filterOpen; if (!filterOpen) { show = Show.ALL; kept.value = show.name } }, on = filterOpen) { PixelIcon(PxIcon.Filter, 20.dp, if (filterOpen) Px.OnAccent else Px.Ink) }
+        }
+        if (filterOpen) Choices(Show.entries.map { it.word }, show.ordinal) { show = Show.entries[it]; kept.value = show.name }
+        if (days.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth()) { Empty(if (show == Show.PROBLEMS) "NO PROBLEMS" else "NO ACTIVITY") }
+        else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((day, told) in days) {
+                item(key = day.toString()) { Heading(dayWord(day)) }
+                items(told) { one ->
+                    val line = one.line
+                    val entry = line.game?.let { byTitle[it] }
+                    // Each line takes focus, so a gamepad can scroll the list. One about a game opens that game.
+                    val source = remember { MutableInteractionSource() }
+                    val focused by source.collectIsFocusedAsState()
+                    Row(
+                        Modifier.fillMaxWidth().then(if (entry != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { open("game|" + entry.key) } else Modifier.focusable(interactionSource = source))
+                            .background(if (focused) Px.PanelHi else Color.Transparent).padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                            if (entry != null) FileArt(engine, entry)
+                            else PixelIcon(if (line.problem) PxIcon.Alert else when (line.about) { About.SAVE -> PxIcon.Save; About.GAME -> PxIcon.Pad; About.APP -> PxIcon.Gear }, 18.dp, if (line.problem) Px.Need else Px.Dim)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(line.game?.let(::shortTitle) ?: line.word, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = if (line.game != null) 1 else 2, overflow = TextOverflow.Ellipsis)
+                            if (line.why.isNotEmpty()) Text(line.why, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (line.game != null) Text(line.word + if (one.times > 1) " ×${one.times}" else "", color = if (line.problem) Px.Need else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
+                        Text(java.time.Instant.ofEpochMilli(line.at).atZone(java.time.ZoneId.systemDefault()).format(clock), color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, maxLines = 1)
+                    }
                 }
             }
         }
@@ -295,12 +343,20 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
             }
             if (paired) {
                 PixelCard(Modifier.fillMaxWidth()) {
-                    PixelTag("Connected", Px.Ink, PxIcon.Check)
-                    Text(engine.store.serverUrl.orEmpty(), style = TechText, color = Px.Ink)
+                    StageRow("Connected", engine.store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) })
+                    Text("Disconnecting does not delete saves", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
                     PixelButton(if (confirm) "Confirm" else "Disconnect", {
                         if (confirm) { kotlin.concurrent.thread { engine.disconnect() }; confirm = false } else confirm = true
                     }, primary = false)
-                    Text("Your saves are kept", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
+                }
+                // Every device that has sent a save, by what the server says of the saves it holds (R112).
+                val devices by produceState<Result<List<SendingDevice>>?>(null, paired) { value = withContext(Dispatchers.IO) { runCatching { engine.devicesSending() } } }
+                val known = devices
+                SettingGroup("Devices") {
+                    if (known == null) SettingLine(PxIcon.Handheld, "Loading")
+                    else if (known.isFailure) SettingLine(PxIcon.Handheld, "Unavailable", "Server not reachable")
+                    else if (known.getOrThrow().isEmpty()) SettingLine(PxIcon.Handheld, "No devices", "No saves on the server")
+                    else for (device in known.getOrThrow()) SettingLine(PxIcon.Handheld, (device.name ?: "Another device") + if (device.id == engine.store.deviceId) " · this device" else "", "Last save: ${savedLong(device.lastSave)}")
                 }
             } else {
                 ConnectPanel(engine, connected = back)
@@ -375,13 +431,12 @@ fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) 
         else -> Triple(Mood.ALERT, "Four steps. Once.", Prop.PADLOCK)
     }
     StagePage(
-        mood, say, prop, "Unlock", "Syncs emulators that save in app storage", icon = icon, back = back, footer = {},
+        mood, say, prop, "App storage", "For emulators that keep saves in app storage", icon = icon, back = back, footer = {},
     ) {
         if (paired) PixelCard(Modifier.fillMaxWidth()) {
             StageRow("Unlocked", if (!usb) "Wi-Fi only, while USB debugging is off" else "", lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = if (!usb) Px.Need else Px.Dim)
             StageRule()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelButton("Sync", { scope.background { engine.sync() } }, primary = false, icon = PxIcon.Sync)
                 PixelButton(if (confirmForget) "Confirm" else "Lock", {
                     if (confirmForget) { confirmForget = false; kotlin.concurrent.thread { engine.activity.add(if (ProtectedAccess.forget(context)) "App storage locked again." else "App storage could not be locked: connect to Wi-Fi and try again."); tick++ } } else confirmForget = true
                 }, primary = false)

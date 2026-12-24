@@ -84,7 +84,6 @@ object StateRules {
     private val AZAHAR = Regex("^[0-9A-Fa-f]{8}([0-9A-Fa-f]{8})\\.(\\d{2})\\.cst$")
     private val PCSX2 = Regex("^([A-Za-z]{4}-\\d{5}) \\([0-9A-Fa-f]{8}\\)\\.(\\d{2}|resume)(?:\\.[a-z0-9~_.]+)?\\.p2s$")
     private val DOLPHIN = Regex("^([A-Za-z0-9]{4})[A-Za-z0-9]{2}\\.s(\\d{2})$")
-    private val FLYCAST = Regex("^(.+?)(?:_([1-9]))?\\.flycast\\.state$")
     private val GOPHER64 = Regex("^.*-([0-9A-Fa-f]{64})\\.state(\\d)$")
     private val POKEDAISY = Regex("^([0-9a-f]{8})\\.ss(\\d)$")
     private val MELONDS = Regex("^(.+)\\.ml(\\d)$", RegexOption.IGNORE_CASE)
@@ -113,12 +112,6 @@ object StateRules {
     /** Dolphin: `GAFE01.s00`, the disc's six characters and the slot. Its saves go by the first four. `lastState.sav` is its own way back, not a slot. */
     fun dolphin(fileName: String): Pair<String, String>? = DOLPHIN.matchEntire(fileName)?.let { it.groupValues[1].uppercase() to slot(it.groupValues[2]) }
 
-    /**
-     * Flycast: `Game.state` and `Game_1.state`, the game file's own name and the slot, the first with no number. RetroArch
-     * names its own the same, so on the server these carry the emulator's name; see [marked].
-     */
-    fun flycast(sentName: String): Pair<String, String>? = FLYCAST.matchEntire(sentName)?.let { it.groupValues[1] to it.groupValues[2].ifEmpty { "0" } }
-
     /** Gopher64: `NAME-<the game's fingerprint>.state0`: the same fingerprint its saves end with. */
     fun gopher64(fileName: String): Pair<String, String>? = GOPHER64.matchEntire(fileName)?.let { it.groupValues[1].uppercase() to it.groupValues[2] }
 
@@ -127,6 +120,11 @@ object StateRules {
 
     /** melonDS: `Game.ml1`, the game file's own name and the slot. */
     fun melonDs(fileName: String): Pair<String, String>? = MELONDS.matchEntire(fileName)?.let { it.groupValues[1] to it.groupValues[2] }
+
+    private val ALL = listOf(StateScanner::parse, ::ppsspp, ::azahar, ::pcsx2, ::dolphin, ::gopher64, ::pokeDaisy, ::melonDs)
+
+    /** Whether a file is a save state by its name, whichever emulator made it. */
+    fun isState(fileName: String): Boolean = ALL.any { it(fileName) != null }
 }
 
 /** A save state as the server holds it. The server keeps one per game and file name, and no earlier copies. */
@@ -169,7 +167,7 @@ data class StateStatus(
 
 @Serializable
 private data class StateRecord(
-    var localMd5: String? = null, var serverMd5: String? = null, var gone: Boolean = false,
+    var localMd5: String? = null, var serverMd5: String? = null,
     /** The size and time of the file [localMd5] was worked out from: a file still like that is not read again. */
     var size: Long = -1, var modified: Long = 0,
 )
@@ -183,7 +181,6 @@ class StateLedger(private val file: File) {
     private var book: StateBook = runCatching { json.decodeFromString(StateBook.serializer(), file.readText()) }.getOrDefault(StateBook())
 
     internal fun record(key: String): Pair<String?, String?>? = book.states[key]?.let { it.localMd5 to it.serverMd5 }
-    internal fun gone(key: String): Boolean = book.states[key]?.gone == true
     internal fun settle(key: String, md5: String, server: String, file: StateStamp) { book.states[key] = StateRecord(md5, server, size = file.sizeBytes, modified = file.modifiedMillis); save() }
     /** The file's contents as worked out before, when the file has not been touched since. */
     internal fun known(key: String, file: StateStamp): String? = book.states[key]?.takeIf { it.size == file.sizeBytes && it.modified == file.modifiedMillis }?.localMd5
@@ -193,7 +190,6 @@ class StateLedger(private val file: File) {
         if (record.size == file.sizeBytes && record.modified == file.modifiedMillis) return
         record.size = file.sizeBytes; record.modified = file.modifiedMillis; save()
     }
-    internal fun markGone(key: String) { book.states[key]?.let { it.gone = true; save() } }
     fun forgetServer() { book.states.clear(); save() }
 
     private fun save() {
@@ -271,9 +267,12 @@ class StateSyncRunner(
             if (newest.getValue(key) !== state) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false); continue }
             val theirs = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.maxByOrNull { it.updatedAtMillis }
             statuses += try {
-                one(folder, rom, state, key, theirs, ::status)
+                one(folder, rom, state, key, theirs, ::status).let { said ->
+                    // One that arrived was made when it was sent at the latest: the file's time here may be that of its arriving (R124).
+                    if (said.outcome == StateOutcome.IN_SYNC && theirs != null && theirs.updatedAtMillis in 1 until said.atMillis) said.copy(atMillis = theirs.updatedAtMillis) else said
+                }
             } catch (error: Exception) {
-                log("${rom.nameNoExtension} state ${state.slot}: ${error.message ?: error.javaClass.simpleName}")
+                log("${rom.nameNoExtension}: state ${state.slot} not synced, ${error.message ?: error.javaClass.simpleName}")
                 status(StateOutcome.FAILED, error.message ?: error.javaClass.simpleName, theirs != null)
             }
         }
@@ -286,9 +285,8 @@ class StateSyncRunner(
             if (key in seen) continue
             fun status(outcome: StateOutcome, detail: String, path: String? = null) =
                 StateStatus(rom.id, rom.nameNoExtension, rom.platform, slot, path, outcome, detail, theirs.sizeBytes, theirs.updatedAtMillis, true)
-            // It was here and was deleted here: it is not brought back.
-            if (ledger.record(key) != null) { ledger.markGone(key); continue }
-            if (ledger.gone(key) || !wanted(rom)) continue
+            // It was here and was deleted here: that one is not brought back. One made since is another state, and is (R60).
+            if (ledger.record(key)?.second == theirs.mark || !wanted(rom)) continue
             // A state is put in the folder it sat in on the device that sent it, as a save is: at the top of
             // the states folder when it sat there. Nothing is worked out about which folder the emulator
             // here will read. A folder already here under other capitals is that folder.
@@ -310,7 +308,7 @@ class StateSyncRunner(
                     status(StateOutcome.RECEIVED, "Downloaded.", relative)
                 }
             } catch (error: Exception) {
-                log("${rom.nameNoExtension} state $slot: ${error.message ?: error.javaClass.simpleName}")
+                log("${rom.nameNoExtension}: state $slot not synced, ${error.message ?: error.javaClass.simpleName}")
                 status(StateOutcome.FAILED, error.message ?: error.javaClass.simpleName)
             }
         }
@@ -343,7 +341,7 @@ class StateSyncRunner(
             log("${rom.nameNoExtension}: state ${state.slot} downloaded")
             return status(StateOutcome.RECEIVED, "Downloaded.", true)
         }
-        if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.IN_SYNC, "Removed from the server; kept here.", false) else send()
+        if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.LOCAL_ONLY, "Removed from the server; kept here.", false) else send()
         val theirMd5 = theirs.mark
         if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, mine, file); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
         val localSame = base?.first == mine

@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "emulators": [
     {"id": "retroarch", "name": "RetroArch", "systems": "Many systems", "plays": [],
      "packages": ["com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32"]},
@@ -33,8 +33,6 @@
      "packages": ["com.joeysretro.joey64"]},
     {"id": "yabasanshiro", "name": "Yaba Sanshiro 2", "systems": "Sega Saturn", "plays": [],
      "packages": ["org.devmiyax.yabasanshioro2", "org.devmiyax.yabasanshioro2.pro"]},
-    {"id": "flycast", "name": "Flycast", "systems": "Dreamcast", "plays": ["dc"],
-     "packages": ["com.flycast.emulator"]},
     {"id": "gopher64", "name": "Gopher64", "systems": "Nintendo 64", "plays": ["n64"],
      "packages": ["io.github.gopher64.gopher64"]},
     {"id": "aps3e", "name": "aPS3e", "systems": "PlayStation 3", "plays": ["ps3"],
@@ -49,7 +47,7 @@
      "packages": ["com.rfandango.haku_x"]},
     {"id": "xemu", "name": "xemu", "systems": "Xbox", "plays": [],
      "packages": ["com.izzy2lost.x1box"]},
-    {"id": "peanuts", "name": "Peanuts Native", "systems": "Nintendo Switch ports", "plays": [],
+    {"id": "peanuts", "name": "Peanuts Native", "systems": "Nintendo Switch", "plays": ["switch"],
      "packages": ["dev.nxnative.android", "dev.nxnative.android.peanuts"]},
     {"id": "dolphin-mmjr2-vbi", "name": "Dolphin-MMJR2-VBI", "systems": "GameCube and Wii", "plays": ["ngc", "wii"],
      "packages": ["org.dolphinemu.mmjr"]},

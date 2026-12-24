@@ -18,6 +18,8 @@ LIST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # Another build of an emulator already in the list: the same app under another name, keeping its saves the same way.
 FORKS = {"dev.eden.eden_nightly": "eden", "dev.nxnative.android.peanuts": "peanuts"}
+# Taken out on purpose (R81), and not added again: by the name each is installed under.
+LEFT_OUT = {"com.flycast.emulator"}
 # The systems an emulator plays, by PixelRelay's own names for them, where that is plain.
 PLAYS = {"PlayStation 1": ["psx"], "PlayStation 2": ["ps2"], "Nintendo Switch": ["switch"], "GameCube and Wii": ["ngc", "wii"]}
 PACKAGE = re.compile(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){1,9}")
@@ -32,7 +34,7 @@ def main():
     added = []
     for app in sorted(apps, key=lambda a: a["name"].lower()):
         # Drivers and the like are tracked by the pack under a number, not installed as an app.
-        if "Emulator" not in app.get("categories", []) or not PACKAGE.fullmatch(app["id"]) or app["id"] in known:
+        if "Emulator" not in app.get("categories", []) or not PACKAGE.fullmatch(app["id"]) or app["id"] in known or app["id"] in LEFT_OUT:
             continue
         known.add(app["id"])
         if app["id"] in FORKS:

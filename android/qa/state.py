@@ -1,7 +1,7 @@
 """A second device's part in a save-state check: what the server holds for a game, and sending it one.
 
     python android/qa/state.py sum <rom id> <file name>          the server's sum for that state, or "none"
-    python android/qa/state.py put <rom id> <file name> <file>   sends the file as that state, as another device would
+    python android/qa/state.py put <rom id> <file name> <file> <emulator>   sends the file as that emulator's state, as another device would
     python android/qa/state.py held <rom id>                     the sum of every state of that game, from its contents
 
 The server's address is QA_SERVER; the sign-in is the stand-in device's, in QA_WORK/token.txt. Neither is printed.
@@ -41,7 +41,7 @@ def main():
         data = open(sys.argv[4], "rb").read()
         mark = "PixelRelayQA" + hashlib.md5(name.encode()).hexdigest()
         body = (f"--{mark}\r\nContent-Disposition: form-data; name=\"stateFile\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{mark}--\r\n".encode()
-        ask("POST", f"/api/states?rom_id={rom}&emulator=retroarch", body, {"Content-Type": "multipart/form-data; boundary=" + mark})
+        ask("POST", f"/api/states?rom_id={rom}&emulator={urllib.parse.quote(sys.argv[5])}", body, {"Content-Type": "multipart/form-data; boundary=" + mark})
         print(hashlib.md5(data).hexdigest())
 
 

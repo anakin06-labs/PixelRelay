@@ -55,11 +55,11 @@ import java.io.File
 fun anyEmulatorReady(engine: Engine): Boolean =
     Emulators.known.any { engine.chosen(it.id) }
 
-/** A box that is white with a tick when its emulator is picked. */
+/** A box, filled and ticked when its emulator is picked. */
 @Composable
 fun Pick(on: Boolean, some: Boolean = false) {
-    Box(Modifier.size(30.dp).pixelPanel(if (on) Px.Ink else Px.Panel, shadow = false), contentAlignment = Alignment.Center) {
-        if (on) PixelIcon(PxIcon.Check, 16.dp, Px.Edge)
+    Box(Modifier.size(30.dp).pixelPanel(if (on) Px.Accent else Px.Panel, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
+        if (on) PixelIcon(PxIcon.Check, 20.dp, Px.OnAccent)
         else if (some) Box(Modifier.size(12.dp).pixelPanel(Px.Ink, shadow = false, borderWidth = 0.dp))
     }
 }

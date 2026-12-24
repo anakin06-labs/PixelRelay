@@ -153,7 +153,7 @@ object Diag {
         part("SETTINGS") {
             listOf(
                 "Setup done: " + store.setupDone, "First sync done: " + store.firstSyncDone, "Paused: " + store.pausedAll, "Save states: " + engine.statesOn,
-                "No new save flagged after: ${engine.flagAfter} openings, ${engine.flagHours} h apart", "Emulator list refresh: " + !store.flag("listOff"), "May add games to your server: " + engine.canUpload,
+                "No new save flagged after: ${engine.flagAfter} openings, ${engine.flagHours} h apart", "May add games to your server: " + engine.canUpload,
                 "Pass running: " + state.running + ", waiting for a save to settle: " + state.settling,
                 "Problem shown: " + (state.problem ?: "none"), "Last problem: " + (store.lastProblem ?: "none"),
             ).joinToString("\n")
@@ -187,7 +187,7 @@ object Diag {
             installed.joinToString("\n") { found ->
                 val id = found.emulator.id
                 val version = runCatching { context.packageManager.getPackageInfo(found.packageName, 0).versionName }.getOrNull()
-                val head = "${found.label} [$id] ${found.packageName} $version: " + (if (!Emulators.synced(id)) "Soon" else if (!engine.chosen(id)) "not picked" else "picked, link " + engine.linkOf(context, found).name) + (if (store.paused(id)) ", paused" else "")
+                val head = "${found.label} [$id] ${found.packageName} $version: " + (if (!Emulators.synced(id)) "Soon" else if (!engine.chosen(id)) "not picked" else "picked, link " + engine.linkOf(context, found).name)
                 val cards = if (id in Engine.CARD_EMULATORS && engine.chosen(id)) engine.cardPaths(id).map { "    card: $it" } else emptyList()
                 val sources = SaveSources.under(id).filter { engine.chosen(id) }.map { source ->
                     val tree = runCatching { engine.treeOf(source) }.getOrNull()
@@ -255,12 +255,12 @@ object Diag {
 }
 
 @Composable
-private fun AboutLine(icon: PxIcon, name: String, value: String = "", action: String? = null, primary: Boolean = false, onClick: () -> Unit = {}) {
+private fun AboutLine(icon: PxIcon?, name: String, value: String = "", action: String? = null, primary: Boolean = false, onClick: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 20.dp, Px.Ink)
+        if (icon != null) PixelIcon(icon, 20.dp, Px.Ink)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
@@ -304,28 +304,20 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
     Page("About", back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading("PixelRelay")
-            AboutLine(PxIcon.Save, "Version", "${info?.versionName} (build ${info?.longVersionCode})" + if (debug) " · test build" else "")
-            AboutLine(PxIcon.Check, "Licence", "GNU GPL version 3. Fonts: SIL Open Font License")
-            AboutLine(PxIcon.Server, "Unofficial", "Not affiliated with RomM or any emulator")
-            AboutLine(PxIcon.Home, "Source", "github.com/anakin06-labs/PixelRelay", "Open") {
+            AboutLine(null, "Version", "${info?.versionName} (build ${info?.longVersionCode})" + if (debug) " · test build" else "")
+            AboutLine(null, "Licence", "GNU GPL version 3. Fonts: SIL Open Font License")
+            AboutLine(null, "Independent project", "Not affiliated with RomM or any emulator")
+            AboutLine(null, "Source code", "github.com/anakin06-labs/PixelRelay", "Open") {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/anakin06-labs/PixelRelay"))) }
             }
 
             Heading("Logs")
             Text("Stored on this device", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
             if (crash == null) AboutLine(PxIcon.Check, "Last crash", "None")
-            else AboutLine(PxIcon.Alert, "Last crash", ago(crash.first), "View") { open("crash") }
-            // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (R45), one answer for
-            // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
-            if (debug && Feedback.canShowPill(context)) {
-                var shown by remember { mutableStateOf("Not shown yet") }
-                AboutLine(PxIcon.Pad, "Disko at the edge", shown, "Show") {
-                    shown = OpenDisko.rehearse(context)
-                }
-            }
+            else AboutLine(PxIcon.Alert, "Last crash", savedLong(crash.first), "View") { open("crash") }
             // Gathering the file asks the server a question and looks into folders, so it is done off the screen's own thread.
             var saved by remember { mutableStateOf<String?>(null) }
-            AboutLine(PxIcon.Download, "Save logs", saved ?: "To the Download folder", "Save", primary = true) {
+            AboutLine(PxIcon.Download, "Save logs", saved ?: "To the Download folder", "Save") {
                 saved = "Gathering…"
                 kotlin.concurrent.thread { saved = runCatching { "Saved as Download/" + Diag.save(context, engine).name }.getOrElse { Diag.error("save logs", it); "Could not be saved: ${it.message}" } }
             }
@@ -338,6 +330,14 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 developer = !developer; store.setFlag("developer", developer)
             }
             if (developer) {
+                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (R45), one answer for
+                // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
+                if (debug && Feedback.canShowPill(context)) {
+                    var shown by remember { mutableStateOf("Not shown") }
+                    AboutLine(PxIcon.Pad, "Disko at the edge", shown, "Show") {
+                        shown = OpenDisko.rehearse(context)
+                    }
+                }
                 AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
                     Diag.setDetailed(!detailed); detailed = !detailed
                 }
@@ -353,7 +353,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                     engine.flagHours = if (up) steps.first { it > hours } else steps.last { it < hours }; hours = engine.flagHours
                 }
                 AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
-                AboutLine(PxIcon.Left, "Setup", "Nothing is erased", "Open") { store.setupDone = false; runSetup() }
+                AboutLine(PxIcon.Left, "Setup", "Run setup again. No data is erased", "Open") { store.setupDone = false; runSetup() }
                 var sure by remember { mutableStateOf(false) }
                 LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }
                 AboutLine(PxIcon.Alert, "Test crash", "Closes the app", if (sure) "Confirm" else "Crash") {
@@ -391,7 +391,7 @@ fun MascotsScreen(engine: Engine, back: () -> Unit) {
     }
     Page("Mascot", back) {
         FlowRow(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for ((mood, name) in listOf(Mood.PLAY to "Playing", Mood.WORKING to "Syncing", Mood.CARRY to "Carrying", Mood.DONE to "Done", Mood.ALERT to "Needs you", Mood.ASLEEP to "Asleep", Mood.HAPPY to "Happy")) {
+            for ((mood, name) in listOf(Mood.PLAY to "Playing", Mood.WORKING to "Syncing", Mood.CARRY to "Carrying", Mood.DONE to "Done", Mood.ALERT to "Decision needed", Mood.ASLEEP to "Asleep", Mood.HAPPY to "Happy")) {
                 Column(Modifier.pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(start = 12.dp, end = 12.dp, top = 26.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null)
                     Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)

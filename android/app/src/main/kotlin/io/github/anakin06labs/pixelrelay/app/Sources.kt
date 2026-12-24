@@ -4,6 +4,7 @@ import io.github.anakin06labs.pixelrelay.core.FileTree
 import io.github.anakin06labs.pixelrelay.core.GameIds
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import io.github.anakin06labs.pixelrelay.core.MappedTree
+import io.github.anakin06labs.pixelrelay.core.NamedSaves
 import io.github.anakin06labs.pixelrelay.core.PspDisc
 import io.github.anakin06labs.pixelrelay.core.PspStaging
 import io.github.anakin06labs.pixelrelay.core.SaveRules
@@ -35,7 +36,8 @@ class SaveSource(
     /** Which game a save file belongs to, from its path below the top of the save tree. Null for a file that is nobody's. */
     val keyOf: (String) -> String?,
     /** The same key, read from a game file. Null when it cannot be read; the save is then named by its key. */
-    val gameKey: (LibraryGame) -> String?,
+    /** Every key a game's saves may go by, read from its file: from the disc itself, where that is a playlist or a disc sheet. */
+    val gameKeys: (File) -> List<String>,
     /** True when the saves sit in a folder Android hides, reached only once the device has been unlocked. */
     val protected: Boolean,
     /** What the line is called where an emulator has more than one: the system, for a RetroArch core. */
@@ -57,18 +59,45 @@ class SaveSource(
     val gameFiles: String = ANY_FILE,
     /** How it keeps its save states (R61). Null for one whose states are not synced. */
     val states: StateKind? = null,
-    /** Where the saves are: the folder the user pointed at for the emulator named. Null until they have. */
+    /** How its saves are told from other files when a folder is looked for. As they are synced by, for most. */
+    val finder: (String) -> String? = keyOf,
+    /**
+     * A file the emulator keeps beside a save and beside nothing else, from the save's path: how a folder of saves is told
+     * from others it names the same way (R19). Null for one that names nothing else so.
+     */
+    val marker: ((String) -> String?)? = null,
+    /** The saves in one folder of the emulator's. */
     private val place: (Engine, String) -> SaveTree?,
 ) {
-    /** Where the saves are: the folder the user pointed at. Null until they have. */
-    fun tree(engine: Engine): SaveTree? = place(engine, emulator)
+    /**
+     * Where the saves are: every folder the emulator was seen to save in, as one (R115). Null when one of them cannot be
+     * reached: what is in it is then not known, and must not be taken for gone. RetroArch's is the one it names itself (R17).
+     */
+    fun tree(engine: Engine): SaveTree? {
+        if (emulator == Engine.RETROARCH) return place(engine, "")
+        val folders = engine.homesOf(emulator).ifEmpty { return null }
+        val games by lazy { engine.keysOf(this).keys }
+        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) }, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
+    }
+
+    /**
+     * The game a file is a save of, by its path. One game file can hold several titles, each with saves under its own number:
+     * they are one game's, and go by the first of them (R123).
+     */
+    fun wholeKeyOf(engine: Engine): (String) -> String? {
+        val first by lazy { engine.firstTitles(this) }
+        return { path -> keyOf(path)?.let { first[it] ?: it } }
+    }
+
+    /** The saves in one folder, whether or not it is one of the emulator's. */
+    fun treeIn(engine: Engine, folder: String): SaveTree? = place(engine, folder)
 
     /** The same line of saves for a version of the emulator that has a row of its own. */
     fun beside(member: Emulators.Member): SaveSource =
-        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKey, protected, label, named, line, gameFiles, states, place)
+        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKeys, protected, label, named, line, gameFiles, states, finder, marker, place)
 
     /** How many games have saves in a folder, by this emulator's layout, given every file below it. */
-    fun count(paths: Collection<String>): Int = io.github.anakin06labs.pixelrelay.core.SavePlaces.count(paths.mapNotNull(named(paths)), keyOf)
+    fun count(paths: Collection<String>): Int = io.github.anakin06labs.pixelrelay.core.SavePlaces.count(paths.mapNotNull(named(paths)), finder)
 
     /** Every app this emulator may be installed as: itself and its forks, which keep saves the same way. */
     val packages: Set<String> get() = Emulators.known.firstOrNull { it.id == emulator }?.packages.orEmpty().toSet()
@@ -153,15 +182,6 @@ object SaveSources {
         else -> under(emulator).firstOrNull()?.gameFiles ?: ANY_FILE
     }
 
-    private fun file(game: LibraryGame): File? = game.local?.path?.let(::File)
-
-    /**
-     * An emulator's saves, in the folder the user pointed at for it. Every emulator is the same here: the
-     * folder is given, never looked for, and taken exactly as it is. [within] only narrows which folders
-     * inside it are read, for an emulator that keeps much else beside its saves.
-     */
-    private fun given(engine: Engine, id: String, within: List<String> = listOf(".")): SaveTree? = engine.given(id)?.let { engine.treeAt(it, within) }
-
     /**
      * A whole emulator's folder inside RetroArch's saves folder, for a core that is that emulator: the first
      * of [below] that is there. The core makes it the first time it runs a game; until then there is no
@@ -169,8 +189,18 @@ object SaveSources {
      * saves folder is: inside app storage it is looked for when its files are asked for, never while a
      * screen is being drawn.
      */
-    private fun inRetroArch(engine: Engine, vararg below: String): SaveTree? {
+    private fun inRetroArch(engine: Engine, systems: Set<String>, vararg below: String): SaveTree? {
         val saves = engine.given(Engine.RETROARCH)?.takeIf { engine.chosen(Engine.RETROARCH) } ?: return null
+        // With the games, the core is given the folder its game is in, sorted further as any save is. An emulator of its own may keep
+        // its saves right there too: that folder is not the core's.
+        if (engine.besideGames) {
+            val sorting = engine.retroArchSorting()
+            val core = below.first().substringBefore('/')
+            val ways = below.filter { (it.substringBefore('/') == core) == (sorting?.byCore ?: return@filter true) }
+            return engine.library.flow.value.games.filter { it.here && it.system in systems }.mapNotNull { File(it.local!!.path).parentFile }.distinct()
+                .map { if (sorting?.byGamesFolder == true) File(it, it.name) else it }
+                .flatMap { folder -> ways.map { File(folder, it) } }.firstOrNull { it.isDirectory && !engine.anothers(it) }?.let(::FileTree)
+        }
         if (!engine.locked(saves)) return below.map { File(saves, it) }.firstOrNull { it.isDirectory }?.let(::FileTree)
         return DeferredTree({ "$saves/${below.first()}" }) {
             below.firstNotNullOfOrNull { part -> engine.treeAt("$saves/$part")?.takeIf { it.files().isNotEmpty() } } ?: throw NoFolderYet()
@@ -181,70 +211,65 @@ object SaveSources {
         // PPSSPP: folders named after the game's nine-character code.
         SaveSource(
             "ppsspp", "ppsspp", setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
-            gameKey = { game -> file(game)?.let(PspDisc::idOf)?.uppercase() }, protected = false, gameFiles = ".iso",
+            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = ".iso",
             states = StateKind(StateRules::ppsspp, beside = StateLines.sibling("SAVEDATA", "PPSSPP_STATE")),
-        ) { engine, emulator -> given(engine, emulator) },
+        ) { engine, folder -> engine.treeAt(folder) },
         // Azahar and Citra: on the emulator's memory card, Nintendo 3DS/.../title/00040000/<number>/data.
         SaveSource(
             "azahar", "azahar", setOf("3ds"), SaveRules.EXTENSION, SaveRules::n3ds,
-            gameKey = { game -> file(game)?.let(GameIds::n3ds) }, protected = false, gameFiles = ".3ds, .cci",
+            gameKeys = { file -> listOfNotNull(GameIds.n3ds(file)) }, protected = false, gameFiles = ".3ds, .cci",
             states = StateKind(StateRules::azahar, beside = StateLines.sibling("sdmc", "states")),
-        ) { engine, emulator -> given(engine, emulator) },
+        ) { engine, folder -> engine.treeAt(folder) },
         // Dolphin: GameCube saves as files carrying the game's code, Wii saves as a folder per title.
         SaveSource(
             "dolphin", "dolphin", setOf("ngc", "wii"), SaveRules.EXTENSION, SaveRules::dolphin,
-            gameKey = { game -> file(game)?.let(GameIds::dolphin) }, protected = true, gameFiles = ".iso, .gcm, .rvz, .wia",
+            gameKeys = { file -> listOfNotNull(GameIds.dolphin(file)) }, protected = true, gameFiles = ".iso, .gcm, .rvz, .wia",
             states = StateKind(StateRules::dolphin, beside = StateLines.inside("StateSaves")),
-        ) { engine, emulator -> given(engine, emulator, listOf("GC", "Wii/title")) },
+        ) { engine, folder -> engine.treeAt(folder, listOf("GC", "Wii/title")) },
         // PokeDaisy: a front end for Pokémon games of any system. One save file per game, named after the game;
         // its games may be for any system, so its saves are matched by name alone.
         SaveSource(
             "pokedaisy", "pokedaisy", null, SaveRules.EXTENSION, SaveRules::namedForGame,
-            gameKey = { null }, protected = true,
+            gameKeys = { emptyList() }, protected = true, finder = NamedSaves::keyOf,
             states = StateKind(
                 StateRules::pokeDaisy, beside = StateLines.sibling("saves", "states"), gameKey = GameIds::checksum, systems = setOf("gb", "gbc", "gba", "nds"),
                 // Its folder says which game: sent as one name, and put back in the folder it came from.
                 sentAs = { path -> path.split('/').takeLast(2).joinToString(".") }, named = { _, slot, _ -> "ss$slot" },
             ),
-        ) { engine, emulator -> given(engine, emulator) },
-        // Switch emulators (Eden and its family) are not here: R27. How their saves are laid out is in SwitchSaves.
+        ) { engine, folder -> engine.treeAt(folder)?.let(::NamedSaves) },
+        // Switch emulators (Eden and its family) are not here: R27. Peanuts Native is, below. How their saves are laid out is in SwitchSaves.
         // melonDS: one `.sav` named after the game.
         SaveSource(
             "melonds", "melonds", setOf("nds"), SaveRules.EXTENSION, SaveRules::melonDs,
-            gameKey = { game -> file(game)?.nameWithoutExtension }, protected = false,
+            gameKeys = { file -> listOf(file.nameWithoutExtension) }, protected = false,
             // Its states are beside its saves, in the same folder.
             states = StateKind(StateRules::melonDs, beside = { it }, named = { file, slot, _ -> file?.let { "$it.ml$slot" } }, byFileName = true),
             // Its saves are files at the top of the folder given. They keep the name they have always been sent under.
             named = { { path: String -> path.takeIf { '/' !in it }?.let { "roms/$it" } } },
-        ) { engine, emulator ->
-            given(engine, emulator)?.let { inner -> MappedTree(inner, { path -> path.takeIf { '/' !in it }?.let { "roms/$it" } }, { it.substringAfter('/') }) }
+        ) { engine, folder ->
+            engine.treeAt(folder)?.let { inner -> MappedTree(inner, { path -> path.takeIf { '/' !in it }?.let { "roms/$it" } }, { it.substringAfter('/') }) }
         },
-        // Flycast: a memory card of its own for each game, named by the game's code.
-        SaveSource(
-            "flycast", "flycast", setOf("dc"), SaveRules.EXTENSION, SaveRules::flycast,
-            gameKey = { game -> file(game)?.let(GameIds::dreamcast) }, protected = true, gameFiles = ".gdi, .cdi",
-            // Beside its memory cards, named after the game's file.
-            states = StateKind(
-                StateRules::flycast, beside = { it }, byFileName = true, sentAs = StateLines.marked("flycast"),
-                named = { file, slot, _ -> file?.let { if (slot == "0") "$it.state" else "${it}_$slot.state" } },
-            ),
-        ) { engine, emulator -> given(engine, emulator) },
         // Gopher64: save files that end with the game's fingerprint.
         SaveSource(
             "gopher64", "gopher64", setOf("n64"), SaveRules.EXTENSION, SaveRules::gopher64,
-            gameKey = { game -> file(game)?.let(GameIds::n64) }, protected = true, gameFiles = ".z64, .n64, .v64",
+            gameKeys = { file -> listOfNotNull(GameIds.n64(file)) }, protected = true, gameFiles = ".z64, .n64, .v64",
             states = StateKind(StateRules::gopher64, beside = StateLines.sibling("saves", "states")),
-        ) { engine, emulator -> given(engine, emulator) },
+        ) { engine, folder -> engine.treeAt(folder) },
+        // Peanuts Native: a folder for each game, named by its number. It has no save states.
+        SaveSource(
+            "peanuts", "peanuts", setOf("switch"), SaveRules.EXTENSION, SaveRules::peanuts,
+            gameKeys = GameIds::nup, protected = true, gameFiles = ".nup", marker = SaveRules::peanutsLock,
+        ) { engine, folder -> engine.treeAt(folder) },
         // RetroArch's PPSSPP core is PPSSPP itself: it keeps PPSSPP's own folders, inside RetroArch's saves folder.
         SaveSource(
             "ppsspp-core", Engine.RETROARCH, setOf("psp"), PspStaging.EXTENSION, PspStaging::keyOf,
-            gameKey = { game -> file(game)?.let(PspDisc::idOf)?.uppercase() }, protected = false, gameFiles = ".iso", label = "PSP",
-        ) { engine, _ -> inRetroArch(engine, "PPSSPP/PSP/SAVEDATA", "PSP/SAVEDATA") },
+            gameKeys = { file -> listOfNotNull(PspDisc.idOf(file)?.uppercase()) }, protected = false, gameFiles = ".iso", label = "PSP",
+        ) { engine, _ -> inRetroArch(engine, setOf("psp"), "PPSSPP/PSP/SAVEDATA", "PSP/SAVEDATA") },
         // RetroArch's Dolphin core, likewise: Dolphin's own folders, inside RetroArch's saves folder.
         SaveSource(
             "dolphin-core", Engine.RETROARCH, setOf("ngc", "wii"), SaveRules.EXTENSION, SaveRules::dolphin,
-            gameKey = { game -> file(game)?.let(GameIds::dolphin) }, protected = false, gameFiles = ".iso, .gcm, .rvz, .wia", label = "GameCube",
-        ) { engine, _ -> inRetroArch(engine, "dolphin-emu/User", "User") },
+            gameKeys = { file -> listOfNotNull(GameIds.dolphin(file)) }, protected = false, gameFiles = ".iso, .gcm, .rvz, .wia", label = "GameCube",
+        ) { engine, _ -> inRetroArch(engine, setOf("ngc", "wii"), "dolphin-emu/User", "User") },
     )
 
     @Volatile private var made: Pair<List<Emulators.Member>, List<SaveSource>> = emptyList<Emulators.Member>() to described
@@ -282,5 +307,43 @@ class DeferredTree(private val lastKnown: () -> String, private val find: () -> 
     override fun delete(path: String) = (found ?: tree()).delete(path)
 }
 
+/**
+ * What an emulator makes the first time it is opened, before there is any save (R120): that says where it will save, so a
+ * new device can be given its saves before the first game is played.
+ */
+class FirstRun(
+    /** The folder it makes, below its own app storage. */
+    val own: String,
+    /** Where its saves go, below that folder. Empty for the folder itself. */
+    val saves: String,
+    /** What is in that folder once the emulator has made it. */
+    val signs: List<String>,
+    /** True for one whose folder the user picks: it may be anywhere, and is known by [signs]. */
+    val anywhere: Boolean = false,
+    /** The memory card it makes as its first game starts, for one that keeps its saves on cards. */
+    val card: String? = null,
+) {
+    fun savesIn(base: String) = if (saves.isEmpty()) base else "$base/$saves"
+
+    companion object {
+        private val byFamily = mapOf(
+            "dolphin" to FirstRun("files", "", listOf("GC")),
+            "armsx2" to FirstRun("files", "memcards", listOf("memcards"), card = "mcd001.ps2"),
+            "nethersx2" to FirstRun("files", "memcards", listOf("memcards"), card = "Mcd001.ps2"),
+            "gopher64" to FirstRun("files/data", "saves", emptyList()),
+            "pokedaisy" to FirstRun("files", "saves", listOf("saves")),
+            "peanuts" to FirstRun("files", "saves", listOf("saves")),
+            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true),
+            "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true),
+        )
+
+        /** Null for RetroArch, whose own settings say where it saves (R17), and for one that saves beside its games. */
+        fun of(emulatorId: String): FirstRun? = byFamily[Emulators.familyOf(emulatorId)]
+
+        /** Emulators that save beside the game: the folder their games are in is where their saves go. */
+        val BESIDE_GAMES = setOf("melonds")
+    }
+}
+
 /** The folder a line of saves is kept in has not been made by its emulator yet: there is nothing to look after, and nothing is wrong. */
-class NoFolderYet : Exception("the emulator has not made this folder yet")
+class NoFolderYet : Exception("the emulator has not created this folder")

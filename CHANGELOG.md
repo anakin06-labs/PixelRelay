@@ -7,17 +7,132 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed: marks that differ, and a page that shows what to do (2026-12-22)
+### Fixed: saves that lost something (2026-12-24)
 
-- **Synced is a plain check without a cloud.** Inside a cloud it looked like the
-  stroke that means "not on server".
-- **An emulator's page starts with what is not settled:** decisions, then an
-  **Upload** card with the games that are not on the server, then the rest.
+- **A save of several files that lost some of them is held** and the user is
+  asked. Before, what was left was uploaded and replaced the whole save on other
+  devices.
+- **A deleted RetroArch save is said to be missing,** also when an old copy of it
+  is left in another core's folder.
+- **RetroArch saves kept beside the games follow RetroArch's sorting,** by core
+  and by folder.
+- **Going back to an earlier saves folder brings its saves up to date** without
+  asking about them.
+- **Two games of one name in different folders** each keep their own save.
+- **A game's page stays open on its game** when the game is downloaded or removed.
+- **Save history shows the name of the save itself** for 3DS and Nintendo 64.
+- **Save history keeps the name of the device a save came from,** also when the
+  server drops that device's copy.
 
-### Changed: no game is uploaded unasked (2026-12-22)
+### Changed: starting with an empty device (2026-12-23)
 
-- **Automatic game upload is off until you turn it on,** and is now in Settings.
+- **A device with no games yet can be filled from the server.** Setup offers a
+  new games folder on the SD card or on internal storage, with the free space of
+  each. Before, it was always made on internal storage.
+- **Folders a front end made ahead are found while still empty.**
+- **A downloaded game goes where games of its system already are,** whatever that
+  folder is called: `gba`, `Game Boy Advance` and `Nintendo - Game Boy Advance`
+  are the same system. A new one gets the short name in widest use, such as `gc`.
+
+### Fixed: Search on Games (2026-12-23)
+
+- **Search finds games that are only on the server,** and what it finds can be
+  downloaded from there. Before, it only looked through games on the device.
+
+### Removed: Flycast (2026-12-23)
+
+- **Flycast is no longer listed or synced.** Its saves on the device and on the
+  server are left as they are.
+
+### Added: Peanuts Native (2026-12-23)
+
+- **Saves of Peanuts Native sync,** each tied to its game by the number in the
+  game's `.nup` file. The first user's saves are synced; those of a second user
+  are left alone. Peanuts Native has no save states.
+
+### Changed: a save is followed game by game (2026-12-23)
+
+- **Each game's save is found where its emulator last saved it,** also when an
+  emulator keeps some saves beside the games and some in a folder of its own.
+- **PokeDaisy's saves are followed as `.sav` or `.srm`,** and a mix of the two.
+- **"Synced" is shown only once the server is known to hold that save.** Until
+  the games on the device have been read, nothing is claimed.
+- **PlayStation 2 saves of games the server lacks are listed.** They were not
+  shown before.
+- **A newer PlayStation 2 save from another device is noticed** within half a
+  minute, as other saves are.
+- **A game file whose code cannot be read** is marked File type not supported.
+- **Looking for changes takes about half the time,** and asks the server for
+  each list once.
+
+### Fixed: small things on the pages (2026-12-23)
+
+- A save state in Activity is a line of its game, as a save is.
+- Emulators keep their place on the home page unless one needs you.
+- The time of the last save is never cut off, and Disko's words fit his bubble.
+- Save files and save states kept beside games are no longer listed as games.
+- Restore, and an answer to a save conflict, no longer wait behind the app's own
+  looking. After an emulator was closed that could take most of a minute.
+- Scan says on the page whether it found anything new.
+- Disko is there within a second or two of an emulator opening, also when the
+  server has yet to answer. Reopened right after a game, it could take 20.
+- The search of the device for a save written elsewhere no longer holds up
+  anything else, and leaves out what other apps keep.
+
+### Changed: Disko is the save's status light (2026-12-22)
+
+- **Disko is there while an emulator is open,** and shows how the save of the
+  game being played stands: faded when it is safe, with an arrow while it moves,
+  with a pause mark while it waits, bright when something needs you. He no longer
+  pops up with words. Tap him for the game, its save and one button.
+- **What is wrong with another game is no longer said over this one.** A game that
+  is not on the server is asked about once.
+- **Pushed to the edge, only a sliver of him stays;** pull it and he is back.
+- **A save syncs a few seconds after the game writes it,** while the emulator is
+  still open. It used to wait a minute.
+- **A save made just before sleep is sent before the device sleeps,** with the
+  game still open. It used to go on waking.
+- **Nothing is shown over the home screen or other apps:** the pop-up at the top
+  and Disko's reminder at the edge are gone. The notification has both.
+- **An unexpected save change** is asked about on the same card as a save conflict.
+
+### Changed: new icons, and a game's page that shows its saves (2026-12-22)
+
+- **A set of icons of its own,** coloured by meaning: a green check for synced,
+  orange arrows for on its way, a red exclamation for a decision, a cloud struck
+  through for not on the server. The mark stands under the name with the system
+  and the time of the last save, and no longer on the cover.
+- **An emulator's page has two tabs:** Played, with what needs you first and
+  then the last played, and All games, A to Z.
+- **A game's page is one history** of its saves and save states, each by its real
+  file name with the emulator, the time, the device it came from and its size.
+  An earlier save has Restore.
+- **A game played on two devices asks which one to continue from,** and names the
+  other device. The page is headed Save conflict under the game's own name, and
+  both saves remain in Save history.
+- **Marks stand beside what they are about,** the wording is formal throughout,
+  and buttons look the same on every page.
+- **The Server page names every device** that has sent a save. A device that was
+  connected twice is listed once.
+- **Sync on a game's own page** sends a game that is not on the server, and then
+  its save. The Upload card on an emulator's page is gone.
+- **Disko is at the top left of every page.** He speaks when something needs
+  you, and pressing him then opens it.
+
+### Changed: a game you played goes up with its save (2026-12-22)
+
+- **Upload played games,** in Settings, is the new name of Automatic game upload.
+  It is on, and a game with only a save state counts as played. The last step
+  of setup says how many games will go and how large they are, before any does.
+  Games you never saved in are not uploaded by themselves. A device where it was
+  turned off stays off.
 - A game you picked that was cut off goes on by itself once the server is back.
+
+### Fixed: a save took over a minute to leave after a game was closed (2026-12-22)
+
+- A save written as its emulator closes is looked at again in seconds. Between
+  two handhelds on one network it now arrives in about 15 seconds.
+- In the light theme, buttons can be told from the panel they stand on.
 
 ### Fixed: closing the app stopped syncing (2026-12-22)
 
@@ -30,7 +145,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added: save states of every supported emulator (2026-12-22)
 
-- **Save states sync for ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Flycast,
+- **Save states sync for ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS,
   Gopher64 and PokeDaisy** as well as RetroArch and Azahar. The states folder
   is found from the saves folder; Azahar's no longer has to be pointed at.
 - **States are read only when they change,** and one inside app storage is no

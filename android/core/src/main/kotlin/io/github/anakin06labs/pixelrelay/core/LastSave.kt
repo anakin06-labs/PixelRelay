@@ -42,3 +42,17 @@ object LastSave {
     fun missing(openedAt: Long, savedAt: Long, givenAt: Long, open: Boolean): Boolean =
         !open && openedAt > 0 && openedAt > givenAt && savedAt < openedAt
 }
+
+/**
+ * What came to the front since it was last asked, by when it happened and not by when it was heard of: Android can hand
+ * an event over some seconds late. Each look goes back over the last [BACK_MILLIS], and what was seen before is not news.
+ */
+class Fronts(startedAt: Long) {
+    private var upTo = startedAt
+
+    /** The app that came to the front last among [events] (app and time), or null when none is newer than what was seen. */
+    fun news(events: Sequence<Pair<String, Long>>): String? =
+        events.filter { it.second > upTo }.maxByOrNull { it.second }?.also { upTo = it.second }?.first
+
+    companion object { const val BACK_MILLIS = 5 * 60_000L }
+}

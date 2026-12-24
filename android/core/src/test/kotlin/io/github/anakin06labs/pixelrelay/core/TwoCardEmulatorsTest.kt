@@ -68,6 +68,22 @@ class TwoCardEmulatorsTest {
     private val device = Device(lineOne, lineTwo)
 
     @Test
+    fun `a save on a memory card whose game is here and not on the server is listed as that game's, and becomes the game's own save once it is there`() {
+        val card = Card("/one/memcards/Mcd001.ps2").apply { save(1) }
+        val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
+        val here = mapOf("SLUS-21242" to RemoteRom(-1, "ps2", "Burnout"), "SLUS-99999" to RemoteRom(-1, "ps2", "Never saved"))
+        val status = CardSyncRunner(ledger, emptyList(), lineOne, clock = { now }, keySuffix = "@one", onlyHere = here).run(card).single()
+        assertEquals(Triple(GameState.NO_GAME, "Burnout", "ps2"), Triple(status.state, status.title, status.platform))
+        assertEquals(0, lineOne.pushes)
+        assertEquals(1, ledger.look(status.key)!!.versions.size)
+        // Dated by the console, whose clock is Japan's: 16:18:39 there is 07:18:39 UTC.
+        assertEquals(java.time.Instant.parse("2026-12-12T07:18:39Z").toEpochMilli(), Ps2Card(card.bytes).folders().single().modifiedAtMillis)
+        // The game is on the server now: its save goes after it, as one save and not two.
+        assertEquals(listOf(GameState.SENT), device.one.let { CardSyncRunner(ledger, listOf(burnout), lineOne, clock = { now }, keySuffix = "@one").run(card).map { it.state } })
+        assertNull(ledger.look(status.key))
+    }
+
+    @Test
     fun `the same game on two emulators' cards is two saves, each sent to its own line`() {
         device.cardOne.save(1); device.cardTwo.save(2)
         assertEquals(GameState.SENT, device.syncOne())

@@ -132,7 +132,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
             RowKind.NEEDS_SERVER -> "No server connected"
             RowKind.LOCKED -> "Locked by Android"
             RowKind.SOON -> "Soon"
-            RowKind.READY -> listOfNotNull(line.place?.let(::shortPlace), if (line.count == 1) "1 save" else if (line.count > 1) "${line.count} saves" else if (looking) "no save found yet" else null).joinToString(" · ") + if (unseen) "\nOpened ${ago(use.openedAt)}. " + lastSave(use) else ""
+            RowKind.READY -> listOfNotNull(line.place?.let(::shortPlace), if (line.count == 1) "1 save" else if (line.count > 1) "${line.count} saves" else if (looking) "no saves found" else null).joinToString(" · ") + if (unseen) "\nOpened ${ago(use.openedAt)}. " + lastSave(use) else ""
         },
         line.kind.needsUser, line.kind.button.takeUnless { followed && (line.kind == RowKind.READY || line.kind == RowKind.NEEDS_PICK) },
         lit = line.kind.needsUser || (unseen && use.flagged),
@@ -148,7 +148,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
 }
 
 /** When the last save was, as a fact and no more. */
-fun lastSave(use: Use): String = if (use.savedAt <= 0) "No save yet." else "Last save ${ago(use.savedAt)}."
+fun lastSave(use: Use): String = if (use.savedAt <= 0) "No save yet." else "Last save: ${savedLong(use.savedAt)}."
 
 /** An emulator's save states folder: the same row, for the second folder an emulator has (R60, R61). */
 @Composable
@@ -200,26 +200,26 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         else -> Mood.HAPPY to "All good here."
     }
     StagePage(
-        mood, say, if (want != null || held) Prop.DRAWER else Prop.DRAWER_OPEN, name,
-        if (held) "Not syncing" else if (engine.skipped(id)) "Off" else if (waiting) "Waiting for a first save" else if (want != null) "Not syncing yet" else "",
+        mood, say, if (want != null || held) Prop.DRAWER else Prop.DRAWER_OPEN, "$name settings",
+        if (held) "Not syncing" else if (engine.skipped(id)) "" else if (waiting) "Waiting for a first save" else if (want != null) "Not syncing" else "",
         icon = found?.icon, back = back,
-        footer = {
-            // An emulator is turned off, and on again, here on its own page (R14). Its folder and its saves are left as they are.
-            if (engine.skipped(id)) PixelButton("On", { engine.turnOn(id, name); back() })
-            else if (found != null && Emulators.synced(id)) PixelButton("Off", { engine.remove(id, name); back() }, primary = false)
-        },
+        footer = {},
     ) {
+        // An emulator is turned off, and on again, here on its own page (R14). Its folder and its saves are left as they are.
+        var on by remember(id, tick) { mutableStateOf(!engine.skipped(id)) }
+        if (found != null && Emulators.synced(id)) SettingGroup("") {
+            SettingLine(PxIcon.Sync, "Sync", if (id == Engine.RETROARCH || StateLines.of(id) != null) "Saves and save states" else "Saves", null, if (on) "On" else "Off") { on = !on; if (on) engine.turnOn(id, name) else engine.remove(id, name); tick++ }
+        }
+        if (!on) return@StagePage
         StageCard(Modifier.fillMaxWidth()) {
             // Worked out off the screen's own thread: it means looking at folders.
             val line by produceState<SaveLine?>(null, tick, snapshot) { value = withContext(Dispatchers.IO) { found?.let { engine.saveLine(context, snapshot, it) } } }
             val shown = line
-            if (found == null) StageRow("Saves folder", "This emulator is not supported yet.")
+            if (found == null) StageRow("Saves folder", "This emulator is not supported.")
             else if (shown == null) StageRow("Saves folder", "")
             else {
                 SavesFolderRow(engine, shown, "Saves folder", false, open) { tick++ }
                 if (hasStates(id) && shown.place != null) { StageRule(); StatesFolderRow(engine, "Save states folder", null, open, id) }
-                // The game files it is checked with (R29): the same line on every emulator's page.
-                if (Emulators.synced(id)) { StageRule(); StageRow("Game files", SaveSources.gameFiles(id)) }
             }
         }
         // Systems that keep their own folders inside this emulator: each is its own thing, counted on its own.
@@ -233,7 +233,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
                 inside.forEachIndexed { index, (core, path) ->
                     if (index > 0) StageRule()
                     // Inside RetroArch's saves folder, where the core itself put it: there is nothing to point at.
-                    KeptRow((core.label ?: core.id) + " saves", snapshot.statuses.count { it.source == core.id && it.path != null }, path)
+                    KeptRow((core.label ?: core.id) + " saves", snapshot.statuses.count { it.source == core.id && it.path != null }, shortPlace(path))
                 }
             }
         }
@@ -245,8 +245,9 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         val entries = rememberEntries(engine)
         val orphans by produceState(emptyList<Game>(), entries) { value = withContext(Dispatchers.IO) { engine.games(entries, id, playedOnly = true).filter { it.orphan }.sortedBy { it.title.lowercase() } } }
         if (orphans.isNotEmpty()) {
-            StageLabel("Saves with no game · ${orphans.size}")
-            PixelCard(Modifier.fillMaxWidth()) {
+            var listed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            SettingGroup("") { SettingLine(PxIcon.Save, "Saves without a game", orphans.size.toString(), null, if (listed) "Hide" else "Open") { listed = !listed } }
+            if (listed) PixelCard(Modifier.fillMaxWidth()) {
                 // In handfuls a controller can step through, so the end of a long list can be reached.
                 for (some in orphans.flatMap { orphan -> orphan.saves.map { (save, _) -> save.status?.path ?: orphan.title } }.chunked(6)) Column(Modifier.fillMaxWidth().reachable()) {
                     for (path in some) Text(path, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -397,7 +398,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         else -> Mood.ALERT to "Nothing here yet."
     }
     StagePage(
-        mood, say, if (hereCount > 0) Prop.DRAWER_OPEN else Prop.DRAWER, name, if (states) "Choose its save states folder" else "Choose its saves folder", icon = found?.icon,
+        mood, say, if (hereCount > 0) Prop.DRAWER_OPEN else Prop.DRAWER, name, if (states) "Select the save states folder" else "Select the saves folder", icon = found?.icon,
         // Where the user is: the way walked, one step for each folder, the last step marked. It stays put while the folders scroll.
         pinned = {
             val stood = at
@@ -411,7 +412,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         footer = {
             // An emulator's states folder is its to have or not (R61): one that was added can be taken away again, here.
             if (states && id != Engine.RETROARCH && engine.statesFolderOf(id) != null) PixelButton("Remove", { engine.giveStatesOf(id, null); back() }, primary = false)
-            PixelButton("Use", {
+            PixelButton("Select", {
                 val folder = at ?: return@PixelButton
                 if (states) engine.giveStatesOf(id, folder)
                 else { engine.give(id, folder, name); scope.launch(Dispatchers.IO) { runCatching { engine.sync() } } }
@@ -424,7 +425,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
             StageCard(Modifier.fillMaxWidth()) {
                 val folderMark: @Composable () -> Unit = { PixelIcon(PxIcon.Folder, 20.dp, Px.Dim) }
                 val counted = listing.folders.map { it to listing.below(it) }.map { (folder, files) -> Triple(folder, files?.let(::savesWithin) ?: 0, files?.size) }.sortedByDescending { it.second }
-                if (counted.isEmpty()) StageRow("No folders in here", "")
+                if (counted.isEmpty()) StageRow("No folders", "")
                 val first = counted.firstOrNull { "$root/${it.first}" == left }?.first ?: counted.firstOrNull()?.first
                 counted.forEachIndexed { index, (folder, count, files) ->
                     if (index > 0) StageRule()
@@ -436,8 +437,8 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         val listing = here
         val places = tops
         when {
-            failed -> StageCard(Modifier.fillMaxWidth()) { StageRow("Cannot be reached", if (stood != null && engine.locked(stood)) "Connect to Wi-Fi once, then try again" else "The folder is not there any more.") }
-            places == null || (stood != null && listing == null) -> StageCard(Modifier.fillMaxWidth()) { StageRow("Opening", "") }
+            failed -> StageCard(Modifier.fillMaxWidth()) { StageRow("Cannot be reached", if (stood != null && engine.locked(stood)) "Connect to Wi-Fi once, then try again" else "The folder no longer exists.") }
+            places == null || (stood != null && listing == null) -> StageCard(Modifier.fillMaxWidth()) { StageRow("Loading", "") }
             stood == null -> StageCard(Modifier.fillMaxWidth()) {
                 places.forEachIndexed { index, top ->
                     if (index > 0) StageRule()
@@ -491,6 +492,7 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, backButto
     var tick by remember { mutableIntStateOf(0) }
     // A place Android offers that is not a folder on this device or its card (a cloud drive) cannot be read as files: said, not dropped.
     var refused by remember { mutableStateOf(false) }
+    var uncreated by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { val path = Emulators.pathOf(uri); refused = path == null; path?.let { engine.library.addFolder(it); tick++ } }
     }
@@ -499,15 +501,12 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, backButto
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Looking for games folders again is always one button away: a folder removed by mistake, a card put in since.
     var scanning by remember { mutableStateOf(false) }
-    // How many folders the last look added. Null until the user has looked.
-    var added by remember { mutableStateOf<Int?>(null) }
+    // Whether the last look found anything different. Null until the user has looked.
+    var changed by remember { mutableStateOf<Boolean?>(null) }
     val scan: () -> Unit = {
         scope.launch {
             scanning = true
-            val linked = engine.library.romsRoots.map { it.path }.toSet()
-            val fresh = withContext(Dispatchers.IO) { runCatching { engine.library.detectFolders() }.getOrDefault(emptyList()) }.filter { it.path !in linked }
-            fresh.forEach { engine.library.addFolder(it.path) }
-            added = fresh.size
+            changed = withContext(Dispatchers.IO) { engine.library.scanFolders() }
             scanning = false
             tick++
         }
@@ -516,13 +515,14 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, backButto
         refused -> Mood.ALERT to "I can't read that one. Try another folder."
         scanning -> Mood.WORKING to "Looking for your games."
         library.loading && roots.isNotEmpty() -> Mood.WORKING to "Reading your games."
-        roots.isEmpty() && added == 0 -> Mood.ALERT to "I found no games folder. Show me where it is."
-        roots.isEmpty() -> Mood.ALERT to "Where are your games?"
-        added == 0 -> Mood.HAPPY to "Nothing new. " + (if (games == 1) "1 game." else "$games games.")
+        roots.isEmpty() && uncreated -> Mood.ALERT to "I can't make a folder there. Try another place."
+        roots.isEmpty() -> Mood.ALERT to "I found no games. Show me the folder, or make a new one."
+        changed == false -> Mood.HAPPY to "Nothing new. " + (if (games == 1) "1 game." else "$games games.")
+        changed == true -> Mood.HAPPY to "Updated. " + (if (games == 1) "1 game." else "$games games.")
         else -> Mood.HAPPY to (if (games == 1) "1 game." else "$games games.")
     }
     StagePage(
-        mood, say, if (roots.isEmpty()) Prop.DRAWER else Prop.DRAWER_OPEN, "Games", "",
+        mood, say, if (roots.isEmpty()) Prop.DRAWER else Prop.DRAWER_OPEN, "Games folders", "",
         step = step, of = SETUP_STEPS, back = back.takeIf { backButton == null },
         footer = {
             backButton?.invoke()
@@ -533,23 +533,35 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, backButto
             roots.forEachIndexed { index, root ->
                 if (index > 0) StageRule()
                 val count = library.games.count { it.local?.path?.startsWith(root.path + "/") == true }
-                KeptRow("Folder", count, root.path, if (count == 0 && !scanning && !library.loading) "No games found here." else null, Px.Need, "Remove") { engine.library.removeFolder(root.path); tick++ }
+                KeptRow(shortPlace(root.path), null, "", if (count > 0) (if (count == 1) "1 game" else "%,d games".format(count)) else if (count == 0 && !scanning && library.read && !library.loading) "No games found" else null, if (count > 0) Px.Dim else Px.Need, "Remove") { engine.library.removeFolder(root.path); tick++ }
+            }
+        }
+        // A device with no games yet: a new folder, on the storage of their choice (R119).
+        else {
+            val places = remember(tick) { engine.library.newFolders().map { it to (it.parentFile?.usableSpace ?: 0L) }.filter { it.second > 0 } }
+            StageLabel("New folder")
+            StageCard(Modifier.fillMaxWidth()) {
+                places.forEachIndexed { index, (folder, free) ->
+                    if (index > 0) StageRule()
+                    StageRow(if (folder.parentFile == android.os.Environment.getExternalStorageDirectory()) "Internal storage" else "SD card", "ROMs · " + size(free) + " free") {
+                        PixelButton("Create", { uncreated = !engine.library.createFolder(folder); tick++ }, primary = false, enabled = !scanning)
+                    }
+                }
             }
         }
         // The bar keeps its room whether or not it shows, so the buttons under it never move.
         Row(Modifier.fillMaxWidth().height(26.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (scanning || (library.loading && roots.isNotEmpty())) {
                 MascotBar(null, 96.dp)
-                Text(if (scanning) "Looking through this device's storage" else "Reading the games in your folders", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+                Text(if (scanning) "Searching this device's storage" else "Reading games folders", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
+            } else changed?.takeIf { roots.isNotEmpty() }?.let { different ->
+                // What Scan found is on the page itself, where the button was pressed (R73, R91).
+                Text(if (different) "Updated" else "Nothing new", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PixelButton("Scan", scan, primary = roots.isEmpty(), enabled = !scanning, icon = PxIcon.Search)
             PixelButton("Add", { picker.launch(null) }, primary = false, icon = PxIcon.Folder)
-            if (roots.isEmpty()) PixelButton("Create", {
-                val made = File(android.os.Environment.getExternalStorageDirectory(), "ROMs")
-                if (made.isDirectory || made.mkdirs()) { engine.library.addFolder(made.path); tick++ }
-            }, primary = false)
         }
     }
 }

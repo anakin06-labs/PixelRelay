@@ -17,6 +17,17 @@ class BundleProgressTest {
         assertEquals(emptyList(), Suspicion.reasons(before, after))
     }
 
+    @Test fun `a save of several files that only lost some of them is held, and one a game wrote with fewer files is not`() {
+        val parts = mapOf("Game/ICON.PNG" to data(9000, 1), "Game/MAIN.BIN" to data(2048, 3), "Game/PARAM.SFO" to data(700, 5))
+        fun reasons(after: Map<String, ByteArray>, before: Map<String, ByteArray> = parts) = Suspicion.reasons(SaveBundle.pack(before), SaveBundle.pack(after))
+        for (lost in parts.keys) assertEquals(1, reasons(parts - lost).size, lost)
+        // A game that puts one file away as it saves has written another.
+        assertEquals(emptyList(), reasons(parts - "Game/MAIN.BIN" + ("Game/PARAM.SFO" to data(700, 5).also { it[9] = 77 }) + ("Game/MAIN2.BIN" to data(2048, 3))))
+        assertEquals(emptyList(), reasons(parts + ("Game/MORE.BIN" to data(500, 9))))
+        // A file that never held anything is no loss.
+        assertEquals(emptyList(), reasons(parts, parts + ("Game/empty.mpk" to ByteArray(4096))))
+    }
+
     @Test fun `a save of several files replaced by another game's is still held`() {
         val before = SaveBundle.pack(mapOf("Game/a.eep" to data(2048, 3), "Game/b.mpk" to data(40_000, 7)))
         val after = SaveBundle.pack(mapOf("Game/a.eep" to data(2048, 90), "Game/b.mpk" to data(40_000, 120)))

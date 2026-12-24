@@ -1,0 +1,143 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+
+/*
+ * The app's own icons (R71): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
+ * purpose, beside the retro type and Disko, because an icon is read at a glance and at a small size.
+ */
+
+/** One piece of an icon: a shape that is filled, or a line of a width. One that is [cut] is taken out of what is under it. */
+class Piece(val path: String, val line: Float?, val cut: Boolean) {
+    val shape: Path by lazy { PathParser().parsePathString(path).toPath() }
+}
+
+private fun fill(path: String) = Piece(path, null, false)
+private fun line(width: Double, path: String) = Piece(path, width.toFloat(), false)
+private fun cut(path: String) = Piece(path, null, true)
+private fun cutLine(width: Double, path: String) = Piece(path, width.toFloat(), true)
+private fun round(x: Double, y: Double, r: Double) = "M${x - r} ${y}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
+private fun box(x: Double, y: Double, w: Double, h: Double, r: Double) =
+    "M${x + r} ${y}h${w - 2 * r}a$r $r 0 0 1 $r ${r}v${h - 2 * r}a$r $r 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a$r $r 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a$r $r 0 0 1 $r ${-r}z"
+
+/** Eight teeth round a wheel. */
+private fun wheel(): String = buildString {
+    for (tooth in 0 until 8) for ((step, at) in listOf(7.4 to -.27, 10.0 to -.17, 10.0 to .17, 7.4 to .27).withIndex()) {
+        val angle = tooth * Math.PI / 4 + at.second
+        append(if (tooth == 0 && step == 0) "M" else "L").append(12 + at.first * Math.cos(angle)).append(' ').append(12 + at.first * Math.sin(angle))
+    }
+    append('Z')
+}
+
+private const val CLOUD = "M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 18.9 10.6 4.25 4.25 0 0 1 18 19z"
+
+enum class PxIcon(vararg val pieces: Piece) {
+    // ---- how a save stands (R71) ----
+    Synced(fill(round(12.0, 12.0, 10.0)), cutLine(2.7, "M7.4 12.4l3.2 3.2 6-6.4")),
+    Sync(line(2.7, "M19.6 10.2A8 8 0 0 0 5.4 7.6M4.4 13.8a8 8 0 0 0 14.2 2.6"), line(2.7, "M4.6 3.4v5h5M19.4 20.6v-5h-5")),
+    Off(fill(CLOUD), cutLine(5.4, "M4 3.6l16.6 17"), line(2.3, "M4 3.6l16.6 17")),
+    Alert(fill(round(12.0, 12.0, 10.0)), cutLine(2.7, "M12 6.8v5.8"), cut(round(12.0, 16.7, 1.6))),
+    // ---- what the user keeps ----
+    Save(fill("M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), cut(box(7.0, 5.4, 8.0, 4.0, .8)), cut(round(12.0, 15.2, 2.9))),
+    /** A save state: a spot in the game that was marked to go back to. */
+    State(fill("M7 3h10a2 2 0 0 1 2 2v15.1a.9.9 0 0 1-1.4.75L12 17l-5.6 3.85A.9.9 0 0 1 5 20.1V5a2 2 0 0 1 2-2z")),
+    Pad(
+        fill("M7.2 6.6h9.6a5 5 0 0 1 4.95 4.3l.75 5a2.75 2.75 0 0 1-4.85 2.15L15.3 15.2H8.7l-2.35 2.85A2.75 2.75 0 0 1 1.5 15.9l.75-5A5 5 0 0 1 7.2 6.6z"),
+        cutLine(1.7, "M8 8.8v4.2M5.9 10.9h4.2"), cut(round(15.0, 12.0, 1.15)), cut(round(17.4, 9.8, 1.15)),
+    ),
+    Disc(fill(round(12.0, 12.0, 10.0)), cut(round(12.0, 12.0, 3.0)), cutLine(1.5, "M6.4 12A5.6 5.6 0 0 1 12 6.4")),
+    Cart(fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), cut(box(7.0, 5.6, 10.0, 7.6, 1.0))),
+    Card(fill("M6 3h8.6L20 8.4V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), cutLine(1.7, "M8 6.2v3M11 6.2v3M14 6.6v2.6")),
+    // ---- the sections, and what is on a page ----
+    Grid(fill(box(3.0, 3.0, 7.8, 7.8, 2.0)), fill(box(13.2, 3.0, 7.8, 7.8, 2.0)), fill(box(3.0, 13.2, 7.8, 7.8, 2.0)), fill(box(13.2, 13.2, 7.8, 7.8, 2.0))),
+    Server(fill(box(2.5, 3.6, 19.0, 7.4, 2.2)), fill(box(2.5, 13.0, 19.0, 7.4, 2.2)), cut(round(6.8, 7.3, 1.4)), cut(round(6.8, 16.7, 1.4))),
+    Clock(fill(round(12.0, 12.0, 9.6)), cutLine(2.4, "M12 6.6V12l3.6 2.4")),
+    Web(fill(round(12.0, 12.0, 9.8)), cutLine(1.7, "M2.2 12h19.6M12 2.2c-5 5.2-5 14.4 0 19.6M12 2.2c5 5.2 5 14.4 0 19.6")),
+    Gear(fill(wheel()), line(1.6, wheel()), cut(round(12.0, 12.0, 3.5))),
+    Search(line(2.9, round(10.4, 10.4, 6.2)), line(3.2, "M15.2 15.2l5.2 5.2")),
+    Folder(fill("M4 4.6h5.2a2 2 0 0 1 1.5.68L12.2 7H20a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z")),
+    Handheld(fill(box(1.6, 5.4, 20.8, 13.2, 3.4)), cut(box(7.0, 7.8, 10.0, 8.4, 1.0)), cut(round(4.4, 12.0, 1.2)), cut(round(19.6, 12.0, 1.2))),
+    Home(fill("M10.7 3.5a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 11v8a2 2 0 0 1-2 2h-4.4v-5.4H9.4V21H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 .7-1.5z")),
+    // ---- what can be done ----
+    Left(line(2.9, "M19.5 12H5M11.5 5L4.5 12l7 7")),
+    Right(line(3.0, "M9 5l7 7-7 7")),
+    Down(line(3.0, "M5 9l7 7 7-7")),
+    Restore(line(2.7, "M4.6 8.6A8.4 8.4 0 1 1 3.6 12.6"), line(2.7, "M4 3.6v5.4h5.4M12 7.6V12l3 2")),
+    Download(line(2.9, "M12 3.6v11M6.8 9.8l5.2 5.2 5.2-5.2M4.4 20.2h15.2")),
+    Upload(line(2.9, "M12 15.4v-11M6.8 9.2L12 4l5.2 5.2M4.4 20.2h15.2")),
+    Trash(fill("M5.6 8h12.8l-.9 11.2A2 2 0 0 1 15.5 21h-7a2 2 0 0 1-2-1.8z"), line(2.5, "M4.2 5.6h15.6M9.6 3.4h4.8"), cutLine(1.7, "M10 11.6v5.6M14 11.6v5.6")),
+    Sort(line(2.9, "M4 6.4h16M4 12h10.6M4 17.6h5.6")),
+    Filter(line(2.9, "M3.6 6.4h16.8M7 12h10M10.4 17.6h3.2")),
+    Queue(fill(round(4.6, 6.0, 1.9)), fill(round(4.6, 12.0, 1.9)), fill(round(4.6, 18.0, 1.9)), line(2.9, "M10 6h10.4M10 12h10.4M10 18h10.4")),
+    Plus(line(3.2, "M12 4.6v14.8M4.6 12h14.8")),
+    Check(line(3.4, "M4.8 12.8l4.7 4.7L19.4 7.2")),
+    Pause(fill(box(5.4, 4.0, 4.8, 16.0, 1.6)), fill(box(13.8, 4.0, 4.8, 16.0, 1.6))),
+    // ---- the device ----
+    Bell(fill("M12 2.6a6.6 6.6 0 0 1 6.6 6.6v4.2l1.7 2.9a1 1 0 0 1-.86 1.5H4.56a1 1 0 0 1-.86-1.5l1.7-2.9V9.2A6.6 6.6 0 0 1 12 2.6z"), line(2.4, "M10 20.8h4")),
+    Battery(fill(box(2.0, 6.4, 17.4, 11.2, 2.6)), line(2.6, "M21.6 10.6v2.8"), cut(box(11.4, 8.8, 5.6, 6.4, 1.0))),
+    Key(fill(round(7.4, 12.0, 5.2)), line(2.9, "M11 12h10M20.2 12v4M16 12v3"), cut(round(7.4, 12.0, 2.0))),
+    Wifi(line(2.9, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), fill(round(12.0, 18.0, 2.1))),
+    Question(fill(round(12.0, 12.0, 10.0)), cutLine(2.4, "M9.2 9.6a2.9 2.9 0 1 1 4.4 2.5c-1 .6-1.6 1-1.6 2"), cut(round(12.0, 17.3, 1.5))),
+    Warn(fill("M10.2 3.9a2.1 2.1 0 0 1 3.6 0l8 13.9a2.1 2.1 0 0 1-1.8 3.2H4a2.1 2.1 0 0 1-1.8-3.2z"), cutLine(2.5, "M12 9v4.4"), cut(round(12.0, 17.2, 1.5))),
+}
+
+/** An icon in one colour, [size] across. */
+@Composable
+fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifier) {
+    // What is cut out shows whatever the icon lies on, so an icon with a cut is put together on a sheet of its own first.
+    val sheet = if (icon.pieces.any { it.cut }) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
+    Canvas(modifier.size(size).then(sheet)) {
+        scale(this.size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+            for (piece in icon.pieces) drawPath(
+                piece.shape, color, style = piece.line?.let { Stroke(it, cap = StrokeCap.Round, join = StrokeJoin.Round) } ?: Fill,
+                blendMode = if (piece.cut) BlendMode.Clear else BlendMode.SrcOver,
+            )
+        }
+    }
+}
+
+/** How a game or an emulator stands, as it is drawn: the shape, its colour on the dark theme and on the light one, and what a screen reader says. */
+enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark: Color, private val onLight: Color, val spoken: String) {
+    SYNCED(Engine.Mark.SYNCED, PxIcon.Synced, Color(0xFF6FDC8C), Color(0xFF1E7A3C), "Synced"),
+    GOING(Engine.Mark.GOING, PxIcon.Sync, Color(0xFFFFA047), Color(0xFFA85800), "Syncing"),
+    OFF(Engine.Mark.OFF, PxIcon.Off, Color(0xFFC9C1B8), Color(0xFF5F5A50), "Not on server"),
+    NEEDS(Engine.Mark.NEEDS, PxIcon.Alert, Color(0xFFFF6B5E), Color(0xFFB3261E), "Decision needed");
+
+    fun colour(dark: Boolean = Px.dark): Color = if (dark) onDark else onLight
+
+    companion object { fun of(mark: Engine.Mark) = entries.first { it.mark == mark } }
+}
+
+/** True while saves or games are moving: then, and only then, the arrows of what is on its way turn. */
+val LocalMoving = staticCompositionLocalOf { false }
+
+/** The mark (R71): beside the line it belongs to, never on a picture. */
+@Composable
+fun MarkIcon(mark: Engine.Mark, size: Dp, modifier: Modifier = Modifier) {
+    val look = MarkLook.of(mark)
+    val turned = if (mark == Engine.Mark.GOING && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(1_400, easing = LinearEasing)), label = "going") else null
+    PixelIcon(look.icon, size, look.colour(), modifier.semantics { contentDescription = look.spoken }.graphicsLayer { rotationZ = turned?.value ?: 0f })
+}

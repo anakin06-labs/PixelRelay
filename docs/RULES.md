@@ -76,8 +76,8 @@ Once an emulator's saves are found, every game's save there is the same on
 every device you own. That is the whole of what the app does. There is no
 choice per game: no save in a looked-after folder is skipped, kept off a
 device, or kept off the server. An emulator that is not to be synced is
-turned off. Pause stops everything for a while; it does not set anything
-apart. A save deleted on a device is brought back or deleted everywhere, on
+turned off (R14). Pause, in the notification, stops everything for a while; it
+does not set anything apart. A save deleted on a device is brought back or deleted everywhere, on
 the user's word.
 Decided: 2026-12-15, changed 2026-12-20
 - pc: no screen and no part of the engine keeps one save out of sync
@@ -98,11 +98,13 @@ An emulator's folder is trusted when the app found that emulator's saves in
 that one folder by looking (R19), when it saw the emulator write a save there,
 or, for RetroArch, when its own settings name it (R17). A place pointed at by
 hand (R11), and a folder among several, is trusted only once a save is seen
-written there. Nothing is called synced, on a tile, a game or in Disko's
-words, while its emulator's folder is not trusted: a save that agrees with
-the server is then on the server, and is not called synced.
+written there. Nothing is called synced, on a tile, a game or in Disko's words, while its emulator's folder is not
+trusted and its emulator was not seen to write that save (R115). What is known is said instead: when the
+save was last written.
 Decided: 2026-12-20 (as agreed that night: look first, and let the first save correct it)
 - app: a folder found alone by looking is trusted at once, and a place pointed at only once a save is seen there
+- app: a version the user decided against sending is not called synced
+- app: Disko says the same of a folder not yet trusted, whether or not the game is known
 - app: a game is called synced only once its emulator's folder is trusted
 - app: an emulator is seen to save by a save that appears or changes after it was first looked at
 
@@ -171,10 +173,13 @@ Decided: 2026-12-13
 - device: s_card_wait
 
 ### R14 Turning an emulator off touches nothing of its own
-Off, in an emulator's settings, stops the app looking after it. Its folder and
-its saves are left exactly as they are, its saves leave every list at once,
-and its tile says Off.
-Decided: 2026-12-14, changed 2026-12-20
+An emulator's settings begin with one switch, Sync. Off, the app stops looking
+after it: its folder and its saves are left exactly as they are, its saves
+leave every list at once, and its tile says Off. On again, it goes on in the
+folder it had. There is no second way to stop one emulator.
+Decided: 2026-12-14, changed 2026-12-20 and 2026-12-22 (before: Pause as well as Off)
+- app: an emulator turned off and on again goes on in the folder it had
+- app: an emulator that was paused by an earlier version is off, and stays so
 - app: removing an emulator takes its saves off every list at once and leaves its files alone
 
 ### R15 A folder is changed by a save
@@ -193,17 +198,19 @@ Decided: 2026-12-14, changed 2026-12-20 (before: the user changed it, and the fi
 - app: a save seen in another folder moves the emulator there, and a different save there is a clash
 
 ### R16 A folder changed inside an emulator is followed
-When an emulator was used and no new save appeared in its folder, the app
-looks again where it looks first (R19), for saves of that emulator written
-while it was open. One found in another folder moves the emulator there
-(R15). None found says nothing new: people often play without saving (R18).
+When an emulator was used and no new save of the game played appeared where it
+is known, the app looks again where it looks first (R19), then on the rest of
+the device's storage, for saves of that emulator written while it was open. One
+found in another folder is followed there (R15, R115). None found says nothing new: people often play without saving (R18).
 Decided: 2026-12-14, changed 2026-12-16 and 2026-12-20 (before: the user had to change it here too)
 - app: an emulator used with no new save in its folder is looked for again, and followed to a save written elsewhere
 - app: a look after a use goes by what changed during it, not by what was there before
+- app: after a use, a save written anywhere on the device is found
+- app: every emulator's saves are looked for after a use, wherever it wrote them
 
 ### R17 RetroArch's folders are the ones in its own settings
 RetroArch writes down where it saves, and that is read on every pass, for its
-saves and, once added, its save states. When it names another folder that is
+saves and its save states. When it names another folder that is
 there, the app moves to it by itself, without a plan or a question, and says
 so afterwards: from where, to where, and why. Nothing recorded about the old
 folder is held against the new one, so a different save there is asked about
@@ -211,9 +218,15 @@ and an empty folder is filled, never taken for deleted saves. When the folder
 it names is not there, or settings that were read before cannot be read any
 more, RetroArch alone waits, keeps the folder it had, and that is said. No
 usual folder is ever tried in its place. Settings that were never readable
-here, or that name no folder (saves kept beside the games), leave the folder
-the user gave.
-Decided: 2026-12-16
+here, or that name no folder, leave the folder the user gave. Where they say
+that each save is kept beside its game, the games folders are the place, and only files of RetroArch's own ending
+(`.srm`) are its saves there. RetroArch sorts them there as it does anywhere, by the games folder's name and by the core, starting
+from the game's own folder. A folder another emulator saves in is that emulator's, beside the games too. Save states kept beside the games are not synced.
+Decided: 2026-12-16, changed 2026-12-23 (saves beside the games; before, they were not found)
+- app: RetroArch's saves kept beside the games are synced there, in every games folder
+- pc: kept with the games, saves are sorted from each game's own folder as RetroArch sorts them anywhere
+- pc: a save goes between a device that keeps saves with the games and one that does not, both ways
+- app: kept with the games and sorted by core, a save is in the core's folder there, and another emulator's folder there stays its own
 - pc: the folders RetroArch saves to are read from its settings, and nothing is made up
 - app: RetroArch's folder is followed by itself, and said afterwards with the reason
 - app: a different save in the folder RetroArch moved to is asked about, not overwritten
@@ -221,6 +234,70 @@ Decided: 2026-12-16
 - app: settings that were read before and cannot be read now stop RetroArch
 - app: settings never readable, or that name no folder, leave the folder that was given
 - app: the save states folder is followed too, and an empty one is not taken for deleted states
+
+### R115 A save is followed where its emulator writes it, game by game
+An emulator does not have one saves folder: some choose a place for each game, and may choose another for the
+same game later. So the file a game uses is the one its emulator was last seen to write, for that game alone.
+A folder counts as an emulator's once it was seen to save there; its other games stay where they are.
+What it wrote is seen by comparing its files as it is opened and as it is left, not by their dates alone, as some
+date a save back; and once more half a minute later when nothing was seen, as some write it out only then. One that holds nothing is no save, and is never set against one that does.
+A save that turns up in another folder is a save of its own, whatever its time says: never the next version
+of the one known. With the same content there is nothing to ask; with other content it is a clash (R31), and
+the earlier file is left as it is. Where the two were one and the same as the emulator was opened, as when saves
+were copied to a new folder, the one it writes goes on from the other, and nothing is asked.
+A game's save is kept the same in every folder its emulator was seen to save in, so that whichever it opens
+is the right one. Only a copy the app knows is ever replaced by this, and never while the emulator is open.
+An emulator that lets no new file be made in its folder has to make it: the save waits for that game alone,
+is put in once the file is there and the emulator is closed, and holds up no other game.
+Decided: 2026-12-23
+- pc: of a game's files in two folders, the one its emulator wrote is the save, and other games stay where they are
+- pc: a save that turns up in another folder is a save of its own, however new it is
+- pc: a save known in both folders goes on from whichever its emulator writes
+- pc: a save is kept the same in every folder its emulator saves in, and a copy that is not known is left alone
+- pc: a file the app wrote itself is not taken for the emulator's
+- pc: a save its emulator has to make the file for waits alone, and is put in once the file is there
+- pc: a save named srm and one named sav are the same save, on every device
+- pc: on made-up play, no progress is ever replaced unasked
+- app: a save beside its game is followed there, whichever name it has, and a blank one elsewhere is not it
+- app: saves copied to another folder and played on there go on from the copy, with nothing asked
+- app: a save written elsewhere moves that game alone, and a different save there is a clash
+- app: a game whose save lies in two folders is not called synced until its emulator was seen to write one
+
+### R116 One look asks for each thing once
+Looking after every emulator takes one list of the server's games, one of its saves and one of its save states. Each
+is asked for once in a look, however many emulators there are, and again only after this app has changed something on
+the server. So a look costs the battery and the server the same with ten emulators as with one. A quiet look, with
+nothing to move, is over within a few seconds.
+Decided: 2026-12-23
+- app: one look asks the server for each list once, however many emulators there are
+- pc: a list is asked for again once something was sent
+- pc: memory card saves of many games are asked for in one question, and a game that is gone takes none with it
+- app: a device does not answer its own message that something changed
+
+### R118 What a person presses goes first
+A press that changes a save, such as Restore or an answer to a save conflict, does not wait for the app's own looking.
+A look that is under way stops before the next emulator, what was pressed is done, and the look begins again from the
+start, with fresh lists. It is the same for every emulator.
+Decided: 2026-12-23
+- app: what a person presses is done before a look that is under way goes on, and the look is then finished
+- app: a press does not wait for the search of the whole device
+- app: only where an emulator can write is searched, not what other apps keep
+
+### R117 What is not known yet is not said
+As the app opens it has yet to read the games and the saves on the device, which takes a second or two. Until it has,
+an emulator's card has its icon and its name and no mark, and a page of games is empty without a word: it does not say
+that there are none, and shows no numbers. Once read, every card and mark is right at once, not only after a look.
+Decided: 2026-12-23
+- app: as the app opens, an emulator's card has no mark until the games here have been read, and then the right one
+- pc: a page says it has no games only once the games have been read
+
+### R114 A design is for every supported emulator, or it is not built
+PixelRelay is released with every emulator it lists as supported. A change to
+how saves are found, followed or shown is built only once there is a path for
+each of them, and is then tested on each of them. One emulator without a path
+holds the change back.
+Decided: 2026-12-23
+- device: s_every_emulator
 
 ## 3. Where saves are
 
@@ -259,12 +336,16 @@ when an emulator is newly installed; after that only right after an emulator
 that is waiting, or whose folder got no new save, has been used. Never on a
 timer. Saves found in one folder: that is the folder. In more than one: none
 is chosen and nobody is asked; the one the emulator is next seen to write in
-is the one. None: the emulator waits for its first save. RetroArch's folder is
+is the one, unless one of them is the folder the emulator made (R120). None: the emulator is known by the folders it made
+(R120), or waits for its first save. RetroArch's folder is
 the one in its own settings (R17). An emulator whose saves cannot be told from
 other files by their names is not found by looking: a place is pointed at for
-it (R11), until a way is found to tell its saves apart.
+it (R11), until a way is found to tell its saves apart. Where an emulator files
+other things in folders named as its saves are, what it keeps beside a save and
+nothing else tells the two apart.
 Decided: 2026-12-20, changed the same day (before: the place the user pointed at was looked below, and several folders were asked about)
 - pc: saves are found below a place by the emulator's own layout, however deep
+- app: a folder that only looks like an emulator's saves is not taken for them
 - pc: saves in two folders are two answers, and none is chosen
 - pc: where there is no save yet there is no answer
 - app: an emulator's saves are looked for in its own storage and where the games are, and nowhere else
@@ -306,12 +387,17 @@ game from on this device; for a game not played here, in the folder it last
 used for that system; and when its list says neither, in the one folder this
 device has for that system, else in the folder the save came from, which is
 made if it is not there. A save already on the device goes
-the same way: it is copied, and the file it was copied from stays. Nothing is
+the same way: it is copied, and the file it was copied from stays. Of two games by one name, a save is the one's that the
+folder it is in tells, or the only one's that is on this device; where neither tells, it is left alone. A save that is gone
+from where it was is missing, also when old copies of it are left in other cores' folders. Nothing is
 said about any of this. An emulator with one place for each save has nothing to
 choose between.
 Decided: 2026-12-15 (before: always in the folder of the same name)
 - pc: a save arrives in the folder RetroArch played that game from here
+- pc: two games by one name on two systems keep a save each, and each arrives where it is told apart
+- pc: of two games by one name in one folder without sorting, the one on this device has the save, and with both here none is guessed
 - pc: a save for a game not played here arrives in the folder used for its system
+- pc: a save deleted where it is played is missing, whatever old copies other cores' folders still have
 - pc: with nothing in RetroArch's list, a save comes down where it went up
 - pc: a save already here is copied to the folder the game is now played from, and the old file stays
 - pc: RetroArch's list is read newest first, by game and by system
@@ -390,7 +476,11 @@ files give that number only with console keys, which the app does not carry.
 An emulator works for every game file of its system or it is "Soon" (R13), so
 Eden and its family are "Soon". One that was added before is no longer looked
 after; its saves and what the server holds stay as they are.
-Decided: 2026-12-19
+Peanuts Native is held to the same rule and meets it: the only game file it
+plays from is the `.nup` it makes itself, and every `.nup` gives the number.
+Decided: 2026-12-19, changed 2026-12-23 (Peanuts Native)
+- pc: a Peanuts Native game's number is read from its own game file, whatever comes first in it
+- pc: Peanuts Native's saves are told by their number, and what it keeps beside them is left alone
 - app: a Switch emulator is Soon, and one added before is no longer looked after
 
 ### R24 A save arrives only for a game that is here
@@ -403,7 +493,8 @@ Decided: before 2026-12-12
 
 ### R30 A save that looks wrong is held
 A save that went back to an earlier version, was wiped, or was replaced by a
-new game is held and the user is asked. Ordinary progress is never held. Empty
+new game is held and the user is asked. So is one of several files that lost some of them while the rest are as they were:
+a game that saves writes something. Ordinary progress is never held. Empty
 space at the end of a save is not part of it: an emulator may write the same
 save with it while a game runs and without it when the game is closed, and the
 two are one save, not a change, not a clash and not a smaller save.
@@ -419,6 +510,7 @@ Decided: before 2026-12-12
 - pc: playing on after a fetch is still plain progress
 - pc: a save of several files where one file grew a little is plain progress
 - pc: a save of several files replaced by another game's is still held
+- pc: a save of several files that only lost some of them is held, and one a game wrote with fewer files is not
 - pc: the same save with or without empty space at its end is no change at all
 - pc: a save written without the empty space it had before is ordinary progress
 - pc: a save written with empty space it did not have before is not a wiped one
@@ -432,7 +524,11 @@ Decided: before 2026-12-12
 - pc: which of two text saves another came from can be told
 
 ### R31 Two changed saves are a clash, and the user chooses
-Decided: before 2026-12-12
+A file that this server has already had from this device is not a changed one,
+also when it is found in a folder gone back to: the server's newer save is
+put in its place, and the old one stays in history.
+Decided: before 2026-12-12, added to 2026-12-24
+- pc: a saves folder gone back to brings its old saves up to date, and only one never sent is asked about
 - pc: devices that start with different saves get a conflict, not an overwrite
 - pc: a card that already holds the server's newer save is in step, not a clash
 - pc: in a conflict the server's save can be taken, and this device's is kept in history
@@ -505,8 +601,11 @@ Decided: before 2026-12-12
 ### R41 A newer save waits only while its emulator is on screen
 A save file is put in place as soon as its emulator is not the app on screen.
 If a game left open in the background then saves over it, that is a clash and
-both are kept.
-Decided: 2026-12-14
+both are kept. It is one only when the emulator was running as the save was put
+in place and has not been closed since, and the game was not started since: any
+other has opened the new save, and what it writes goes on from it.
+Decided: 2026-12-14, changed 2026-12-23 (before: guessed from the save's contents alone)
+- pc: after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since
 - pc: a save is not written while its emulator is open, and is written once it closes
 - pc: a game that saves its old progress over a save fetched under it is a conflict, not progress
 - device: s_open_wait
@@ -523,10 +622,36 @@ From leaving a game on one device to the save being in place on another
 device that is awake and can reach the server: under a minute. Devices on the
 same network tell each other at once. One that was not told, because it is on
 another network or the message was lost, sees it by looking at the server's
-list while its screen is on.
+list while its screen is on. A save written as its emulator closes is a moment old
+when it is first looked at: it is looked at again in seconds, not after the wait
+for a save whose emulator is still open. A save written while its emulator stays
+open goes in seconds too: a player may never close it. Once such a save has been
+read, its next change within ten minutes waits until it has been left alone for a
+minute, so a game that writes all the time does not fill the history with itself.
+A memory card always has the minute while its emulator is open, as it is written
+in pieces.
 Decided: 2026-12-14
 - app: a save sent by another device is noticed without being told
+- app: a memory card save sent by another device is noticed without being told, and Disko does not call the earlier one synced
+- app: a save written as its emulator closes is looked at again in seconds
+- app: a save written while its emulator stays open is looked at in seconds, and one written without end once a minute
+- pc: an emulator that was left is noticed however late Android says so, and once
+- pc: the first change after a rest is read in seconds, and a save written all the time is not read at every write
 - device: s_idle
+
+### R113 A save made just before sleep goes before the device sleeps
+A handheld is put to sleep with the game open, often right after saving. The
+device is kept awake for the seconds it takes to look and to send, then let go:
+at most two minutes, and not at all when no emulator is open and nothing is
+waiting. While the screen is off an emulator left open counts as left, so no
+save waits the minute it would wait in play (R43). Save states go the same way.
+Without the server or a network the save goes on waking.
+Decided: 2026-12-23
+- app: a device put to sleep right after a save is kept awake until it is sent, and no longer
+- app: asleep, a second save soon after another is sent without the long wait
+- app: a save state made just before sleep goes before the device is let go
+- app: the service hears the screen go off, and what is written after it
+- device: s_sleep
 
 ### R44 Away from the server, the app says so in seconds
 A server that cannot be reached is found out in seconds, once, and the pass
@@ -541,46 +666,65 @@ Decided: 2026-12-15
 
 ## 6. Memory cards (PS2)
 
-### R45 The app answers when an emulator opens
-The moment an emulator comes to the front, the app asks the server and Disko
-answers at the screen's edge, over the emulator. He is one figure, there
-whenever an emulator is open, with one of four things to say, and never with
-silence: a check mark, the yellow mark, a newer save, or the waiting mark when
-the server cannot be reached.
+### R45 Disko is the save's status light
+While an emulator is open, Disko is at the edge of the screen. He goes when it
+is left, and he is never over the home screen or another app. He does not pop
+up and says nothing by himself: he changes. Faded, the save is safe. With a
+moving arrow, a save is on its way. With three grey dots, a save waits for
+something that is no one's task, such as a server that cannot be reached. Two
+bars mean that sync was turned off, and nothing else.
+He is there within a second or two of the emulator opening, also while the app is
+still asking the server: he then has the grey mark and says "Checking the
+server", as nothing may be called synced yet.
+Bright, with a red mark, something needs the user. That stays until it is decided:
+a game writing its save meanwhile does not turn it into an upload. While he is there the server
+is asked every half minute, so that he never calls a save synced that another
+device has saved over since.
 
-The check mark is for the whole emulator or it is not shown. It means all of
-this: the folder is the emulator's own, which is known only once the emulator
-has been seen to save there; every game it has a save for is on the server and
-agrees with it; nothing is waiting, has failed or wants a decision; and the
-same holds for its save states where the app syncs them. One game short of
-that, an emulator that is paused, not set up or not supported yet, and it is
-the yellow mark. Why is said in the app, never here (R46): the yellow mark
-carries no words.
+The emulator is open while it is on the screen. Leaving it, or putting the device to sleep, is leaving it, and
+coming back is opening it again: the game is still the one being played for as long as the emulator was not closed.
 
-A newer save is not put in under the open emulator. Disko names the game, or
-says how many, with "Load"; pressed, he asks once more with "Restart", and the
-app closes the emulator, puts the saves in place, opens the emulator again,
-and he says they are loaded. Where the app cannot close an emulator by itself,
-he says to close it.
+What he shows is about the game being played, and about no other. Which game
+that is comes from two things: the save the open emulator has written, which settles it, and
+before that the game's file being read by itself. Many files read together are a
+list being drawn, not a game, and only games the emulator can play count. As long as the game is not known he speaks of the
+emulator: a newer save waiting for any of its games is shown, as it has to be
+loaded before that game is started, and nothing else is. Pressed, he counts what is synced and what is not on the server.
 
-He is one figure: Disko with the mark on his corner, and his words opening
-beside him. Once he has answered he shrinks to the screen's edge and fades,
-and stays there until he is sent away, by dragging him onto the X that
-appears at the bottom, or until the emulator is left. He can be dragged
-anywhere. While something needs the user, his words stay open. Pressing him opens the app at that emulator. It works the
-same for every emulator: it goes only by which app is in front. An emulator
-the app has not met, that keeps its saves in app storage, is added at that
-moment (R19). The whole of it can be switched off in Settings.
-An emulator still waiting for its first save is told so: one save starts it.
-Decided: 2026-12-20, changed the same day (his shape)
-- app: an emulator still waiting for its first save is told to save once when it opens
-- app: an emulator that opens with its saves in place is told so
-- app: one that opens while a newer save is on the server is told which game, and the save lands once it is left
-- app: with the server out of reach that is the answer, never that all is well
-- app: switched off, nothing is said, and nothing else is ever met with silence
-- app: up to date is said only when every game of the emulator is in sync
+Pressed, he shows the game, how its save stands, when it last synced, and one
+button when there is something to do: "Load" for a newer save, "Review" for a
+decision, "Open" for the game's page, "Resume" when sync is paused. A newer save
+is not put in under an open emulator: after "Load" he asks with "Restart", as
+what was not saved in the game is lost, and the app closes the emulator, puts the
+save in place and opens the emulator again. A game that is not on the server is
+asked about once, bright; after that it is the grey mark. A game whose file does not say which saves are its own (R29) has
+the grey mark too: that no save was found then says nothing.
+
+He can be moved along either side. Pushed to the edge, only a sliver of him
+stays, in the colour of how things stand; pulled, he is back. He never takes the
+controller. One setting turns him off, and sync goes on either way. It works the
+same for every emulator.
+Decided: 2026-12-20, replaced 2026-12-22 (before: he answered once, in words, when an emulator opened)
+- app: an emulator that opens with its save in place is safe, and one question to the server settles it
+- app: Disko is there while the server is still being asked, and does not call the save synced before it has answered
+- app: a decision stays in view while the game goes on writing its save
+- app: a newer save is shown for the game it belongs to, and lands once the emulator is left
+- app: with the server out of reach that is said, never that the save is synced
+- app: switched off, nothing is shown, and nothing else is ever met with silence
+- app: what is wrong with another game is not said over the game being played
+- app: a game that is not on the server is asked about once
+- app: two bars mean that sync is off, and a question that was begun stays until it is answered
+- app: a game of a file type its emulator's saves cannot be told by is never called safe
+- app: the game being played is still the one after going away and coming back, until its emulator was closed
 - app: a folder is the emulator's own only once it has been seen to save there
-- person: Disko at the edge when an emulator opens, and the restart
+- app: Disko is there while an emulator is open and gone when it is left, and changes without a word
+- app: Disko's button opens the page of the game, also when the app is already running
+- app: pushed to the edge a sliver of Disko stays, and he is there again when pulled
+- app: Disko is dragged by a finger, whatever happens meanwhile
+- pc: the game being played is the one read by itself, or the one that saved
+- pc: only games the open emulator can play say which one it is playing
+- pc: when a save last synced is when it did, not when it was first seen
+- device: s_disko
 
 ### R46 What is waiting is shown, never asked
 An installed emulator the app can look after whose saves have not been found
@@ -612,13 +756,16 @@ Decided: 2026-12-14
 The newest save state of a slot wins on every device. A
 state travels as fast as a save does (R43): it goes when the emulator is
 left, other devices are told, and one that was not told notices. Only the core
-that made a state can open it, so another core's is never put over it.
-Decided: 2026-12-13, added to 2026-12-16 and 2026-12-22 (another core's state; two files for one slot)
+that made a state can open it, so another core's is never put over it. A state
+deleted on a device stays deleted there; a newer one made in that slot on
+another device is a new state, and arrives.
+Decided: 2026-12-13, added to 2026-12-16, 2026-12-22 (another core's state; two files for one slot) and 2026-12-23 (a slot deleted once)
 - pc: another core's state is never put over this one's
 - pc: a state is not replaced when the copy of it could not be kept
 - app: a state goes as soon as the emulator is left, and one sent by another device is noticed
 - pc: a state made on one device arrives on another, slot by slot
 - pc: a state is left alone while it is being written or the emulator is open, and one deleted here stays deleted
+- pc: a slot deleted here takes a newer state made elsewhere, and never the deleted one
 - pc: a state that has not been touched is not read again
 - pc: what the last look at the states found is the same when read back
 
@@ -631,13 +778,15 @@ Its states follow R60. A state is tied to its game by the code in its name, and
 is put on another device under the name the emulator there reads. Two emulators
 that name their states alike keep them apart on the server, because neither
 opens the other's. The copies an emulator keeps for its own use (a backup, an
-undo) are not states and stay where they are. A game with states only does not
-upload by itself (R92): it is said to be not on the server.
+undo) are not states and stay where they are. A game with states only uploads
+by itself like one with a save (R92).
 What has been through a real device, and what has not, is said in the README.
+Peanuts Native has no save states, so there are none to sync.
 Decided: 2026-12-19, changed 2026-12-22 (before: only after a real state of its own had been through, and in a folder the user added)
 - pc: two emulators that name their states alike keep them apart on the server
 - pc: a state whose fingerprint on the server is not the file's own is still in step, and moves only when it changes
 - app: every emulator's states are found from where its saves are, and sync without being asked about
+- app: a state goes only to the emulator it is filed under, whatever its name looks like
 - app: a state in a folder of its own for each game goes back to that folder
 - app: states of two emulators for one game are told apart on its page
 - app: PS2 states go by the disc's code, and those of a game the server lacks are said to be not on the server
@@ -657,24 +806,29 @@ Decided: 2026-12-14
 - pc: every button is one word
 - pc: every button in the app is one word
 
-### R71 A check, or a cloud that says why not
-An emulator, a game and the top bar carry the same small mark. What is synced
-is a plain check, without a cloud. A cloud is for what is not: an arrow in it
-for what is on its way to the server, an exclamation for something that needs
-the user, and struck through for a game that is not on the server and will not
-go there by itself. Only the exclamation is coloured as a warning, and it is kept for a
-decision or a failure: what the user has to do nothing about is never raised
-as if they had to. The four differ by shape, so that colour is never needed, and the check and the struck cloud, which mean
-the opposite of each other, by their whole outline. A card carries the
-worst of its games, and the bar the worst of all cards: a game, its emulator
-and the bar are judged by one test and never disagree. The mark carries no number; the words on the card say
-how many. An emulator waiting for its first save, paused or off carries none
-and is dimmed.
-Decided: 2026-12-14, changed 2026-12-16, 2026-12-20, 2026-12-21 (one cloud, also on what is synced) and 2026-12-22 (a mark of its own for not on the server, which was an exclamation; the check lost its cloud, because the two looked alike)
+### R71 A mark says how it stands, by shape and by colour
+An emulator and a game carry the same small mark, at the start of the line
+under their name and never on their picture. There are four: a check in green
+for synced, two turning arrows in orange for on its way, a cloud struck through
+in grey for a game that is not on the server and will not go there by itself,
+and an exclamation in red for a decision or a failure. What the user has to do
+nothing about is never raised as if they had to. They differ by shape as well as
+by colour, and each stands out from the card it is on by at least 4.5 to 1. The
+mark is not said again in words beside it: after it stand the system, or the
+emulator where a list has several, and when it was last saved. A screen reader
+says the mark in words. The picture of a game that is not on the server is
+dimmed. A card carries the worst of its games: a game and its emulator are
+judged by one test and never disagree. An emulator waiting for its first save,
+or off, carries none and is dimmed.
+Icons and marks are drawn in one modern set of the app's own, rounded and
+filled; the retro look is for Disko, the headings and the text.
+Decided: 2026-12-14, changed 2026-12-16, 2026-12-20, 2026-12-21 and 2026-12-22 (before: a pixel check or cloud on a dark square in the picture's corner, with the status in words)
+- app: a game whose save cannot be told from its copies is not marked synced for its save states
 - app: an emulator's mark is the worst of its games
 - app: a game's card and its emulator's card never disagree on what needs the user
-- app: the marks as the app opens are those it closed with, until it has looked again
-- pc: synced is a plain check, and every other mark is the same cloud with its own shape in it
+- app: every mark has a shape and a colour of its own, and is read easily on its card
+- app: a game played on save states alone carries a mark as well
+- pc: a mark stands before the line under the name, never on the picture
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
 
@@ -697,40 +851,41 @@ Decided: 2026-12-14
 - pc: a state that was downloaded is as old as it was on the server
 
 ### R73 Disko helps; the screen does not need him
-Disko stays, with his speech bubble, saying the one line that matters most.
+Disko is at the top left of every page, in the same place, and speaks only when
+there is something to say: a decision, something happening now, or what the page
+needs. His words take the place of the page's name, are never cut off, and are
+gone when they no longer hold. Pressed, he goes to what he speaks of; silent, he opens Activity.
 Every screen is still understood without reading him: what each thing is and
 what to press is on the thing itself. One mascot per screen.
-Decided: 2026-12-13, changed 2026-12-20
+Decided: 2026-12-13, changed 2026-12-20 and 2026-12-22 (on every page, and silent when there is nothing to say)
+- pc: Disko is in the bar of every page, and nowhere else on it
+- pc: what Disko says in the bar is made to fit it, never cut off
 - person: walk
 
 ### R76 Trust is earned outside the app
-The app works in the background, and people are not in it. So that a save is
-safe is said where they are, a moment after a game is closed: an arrow, up
-for a save that goes and down for one that comes, beside the game's name,
-which turns into a check mark. The check mark is shown only for what is
-done; when the connection is lost the arrow turns into a pause mark. Several
-saves are one pop-up, with their number. What moved while a game was on
-screen is said once it has left. The notification names the last save that
-moved, and when. The icon in the status bar does not change. The home page
-is for checking and for the rare decision.
-Decided: 2026-12-15
-- app: a save that goes is an arrow up, then a check mark
-- app: a save that comes is an arrow down, then a check mark
-- app: several saves are one pop-up, with their number
-- app: a save that cannot go for want of a connection is a pause mark, never a check mark
-- device: s_popup
+The app works in the background, and people are not in it. That a save is safe
+is seen where they are: on Disko, while the emulator is still open, seconds after
+the save was made (R43, R45). An arrow is shown up for a save that goes and down
+for one that comes, and only what is done is called synced. The notification
+names the last save that moved, and when. The icon in the status bar does not
+change. The home page is for checking and for the rare decision.
+Decided: 2026-12-15, changed 2026-12-22 (before: a pop-up over the home screen after a game was closed)
+- app: a save that goes is an arrow up, and is called synced only once it is
+- app: while a look is still going the arrow stays, and nothing is called synced
+- app: a save that comes is an arrow down
+- app: a save of another emulator that arrives does not say which game is being played
+- app: a save that cannot go for want of a connection is waiting, never called synced
 
-### R77 One event, one pop-up, with or without "On top"
-Nothing is said twice on the screen. Disko is seen outside the app when an
-emulator opens (R45), and otherwise only when a save needs a decision: for a few seconds, and again when a game is closed
-or the device is woken, until it is settled. Where the app may not appear
-over others, every one of these is Android's own message at the same
-moment. The notification is a silent line, never a pop-up, and opens the app.
-Decided: 2026-12-15
-- app: a save that needs a decision is Disko at the edge alone, for a few seconds, and again at a reminder
-- app: where the app may not appear over others, a save that moved is Android's own message
-- app: where the app may not appear over others, a connection lost is Android's own message
-- app: where the app may not appear over others, a decision is Android's own message, and again at a reminder
+### R77 Nothing is shown over other apps
+Outside the app and an open emulator, the app shows nothing on the screen but its
+notification: no pop-up, and no Disko. The notification is a silent line, says
+when a save needs a decision, and opens the app. Where the app may not appear
+over others, what Disko would ask over an emulator is Android's own message,
+once for each opening.
+Decided: 2026-12-15, changed 2026-12-22 (before: Disko and a pop-up over the home screen)
+- app: with no emulator open nothing is put over the screen, whatever moved or needs a decision
+- app: where the app may not appear over others, what needs the user is Android's own message, once
+- app: a save that needs a decision is in the notification
 
 ### R74 Words
 The server is called "server". The word "core" does not appear. No other
@@ -738,23 +893,29 @@ app's look is copied. Everything the app says is formal: plain, standard
 words, no slang, nothing colloquial. The one exception is Disko, whose own
 speech is informal. That is his character, and it is given to nothing else.
 It is said in as few words as will do, and by what is seen before what is
-read: nobody stops to read a paragraph. A decision has a heading, the things to
+read: nobody stops to read a paragraph. Every decision about a save is the same card, whatever is wrong. A decision has a heading, the things to
 choose between, and buttons, and no sentence. The emulator whose save it is
 is shown by its icon, as a game can have a save in several. What cannot be undone is said at
 the moment it is about to be done. And it is logical: one look, in order, says
 what is asked and what each button does. A button names what it
 does. One action has one word everywhere: Upload and Download for anything
-that moves, Restore only for an earlier save, Keep for choosing between two
-saves, Review for opening what needs a decision. No word has two meanings,
+that moves, Restore only for an earlier save, Continue for choosing which of two
+saves to go on from, Review for opening what needs a decision. No word has two meanings,
 and nothing is said twice on one card. A game is uploaded or downloaded, never
 sent and never synced; only saves sync. A label, a heading and a state are
 names, not sentences ("Not on server", not "Going to your server"). Sentences
 are left to Disko, to Activity, which is a log, and to the warning before
-something that cannot be undone.
+something that cannot be undone. A page about one thing names it, and so does
+every line about one game: "1 game uploaded" does not say which. A label says what it is about
+("Last save", "Game file"), and no words lean on something said elsewhere ("the
+other one", "needs you").
 Decided: 2026-12-13, added to 2026-12-21 (games upload and download, labels are names)
 - pc: the word core is never shown
 - pc: no label or button is slang
+- pc: nothing outside Disko's speech is worded as talk
+- pc: a page's name is never replaced by what Disko says
 - pc: one action has one word on every button
+- app: a choice between two devices names the other one
 - pc: no screen has a sentence longer than a glance, and a decision has none
 - pc: a game is uploaded or downloaded, never sent, and no label says your server
 
@@ -768,53 +929,79 @@ Decided: 2026-12-15
 
 ### R79 A page keeps its shape
 A page has one structure, the same for every game and every emulator: the
-same parts, in the same places, each said the same way. What changes is what
-is in them. A part with nothing in it says so and stays where it is. A game's
-page is always its picture, its file here and on the server, its saves with
-the emulator named on each, its save states, and its earlier saves. The app
-ties a file to the server's game itself (R90): it does not say how sure it
-is, and it does not ask which game a file is. The one part that comes and goes
-is a decision the user has to make: it stands directly under the game, above
-the save states, so it is seen without scrolling.
-Decided: 2026-12-18, added to 2026-12-22 (where a decision stands)
+same parts, in the same places, each said the same way. A game's page has two.
+On the left the game: its picture, its system, when it was last
+played, how many saves and how many save states it has, and what can be done with
+its file. On the right the decision to make, if there is one, and under the heading Save history one history of every save and every save state it has on this
+device and on the server, the save in use first and then the newest, whichever emulator or app
+made it. A mark stands by what it is about: synced by the save in use, "Not on server" by the game's
+file, and a decision by the decision, which names what is wrong ("Save conflict") before it asks. Nobody has to press Disko to learn what the matter is. Each starts with the file's own name as its emulator wrote it, because
+that is how a player knows a save for theirs. Under it: save or save state, what
+made it, when, which device, and its size. The device is the one the save was
+first seen from, and stays that one when the server lets go of its oldest copy
+and another device's copy of the same save is left. The save in use says Current, and the
+earlier ones have Restore, where this device can put them back. A name that is
+not known until the save is downloaded is said as the server has it. The app
+ties a file to the server's game itself (R90): it does not say how sure it is,
+and it does not ask which game a file is. The one part that comes and goes is a
+decision the user has to make: it stands above the history, seen without
+scrolling.
+Decided: 2026-12-18, changed 2026-12-22 (one history in place of save, states and earlier saves; the real names; every line of saves the server has)
 - pc: a game's page has the same parts for every game
-- pc: a decision stands directly under the game, above everything else on its page
+- pc: a decision stands above the history on a game's page
+- app: a game's history has every save and state, on this device and on the server, whoever sent it
+- app: a save is called what its emulator called it, not what it was packed as
+- app: a save in a game's history is said to be from the device that sent it
+- app: a save keeps its device's name when the server drops its first copy
 - person: walk
 
 ### R108 An inner page is the home page's frame
 Every page opened from another has one bar, of the height the sections' bar
-has, and under it nothing but its content. In the bar: the way back and the
-page's name on the left, its tabs or what Disko says in the middle, its few
-actions on the right. There is no second row of controls, no list down the
+has, and under it nothing but its content. In the bar: Disko, the way back and
+the page's name on the left; its tabs
+in the middle; its few actions on the right. There is no second row of controls, no list down the
 side and no scene beside the page: what was in one is a tab, an icon in the
-bar, or a card to open. Cards are in pages swiped to left and right, as on the
+bar, or a card to open. The page's name is always there: what Disko says stands after it, never in its place. Cards are in pages swiped to left and right, as on the
 status page; a long list has its letters along the foot. A setting is one line,
-pressed anywhere on it. Setup alone keeps Disko's scene, a page at a time.
+pressed anywhere on it. LB and RB move between the tabs in the bar, one step at
+a time and never round the end, and stand on either side of them: where they
+are shown they work, and a page without tabs shows neither. The tabs are in the
+middle, and give way sooner than the page's name is cut. Setup alone keeps Disko's scene, a page at a time.
 Decided: 2026-12-21 (the inner pages still looked like a desktop program)
 - pc: every inner page has the one bar, with no list down the side and no second row of controls
 - app: the letters along the foot lead to the page that holds them
+- app: LB and RB go one tab to the side and stop at the last
+- app: the tabs are in the middle of the bar, and move aside before the page's name is cut
+- pc: LB and RB move between the tabs of an emulator's page, and are shown beside them
 - person: walk
 
 ### R107 One look
 Every page is drawn the same way: a dark, warm page with an orange glow
 behind it and nothing else, no lines or pattern; panels that are flat and straight-edged, standing off the page by
-one hard shadow, with no outline; and the outline in the accent only around
+one hard shadow, with no outline; buttons that are flat with round corners, the same on every page; and the outline in the accent only around
 what the controller is on. An emulator and a game are the same card
 everywhere: one size, chosen as the largest of which three rows fit the
 screen, with its picture filling the same square at the top, whatever shape
-the picture came in. There is one scale: every page, bar, card, button and
-line of text is drawn to it, chosen from the screen alone, and no page has
-sizes of its own. The keyboard covers part of a page; it never shrinks it. Text is in the app's pixel faces: blocky
+the picture came in. There is one scale, chosen from the screen alone: cards are
+drawn to it, and everything round them (bars, buttons, text, on every page) is
+drawn one fixed step larger, so it has the same proportion to a card on every
+device. No page has sizes of its own. The keyboard covers part of a page; it never shrinks it. Text is in the app's pixel faces: blocky
 capitals for names and buttons, a terminal face for sentences, the arcade face
 for the app's name. Colour is the accent for
 what the controller is on and for the main button, and orange for what needs
-the user; nothing else is coloured.
+the user. The marks (R71) and the icons of a save and a save state have colours
+of their own, by what they mean. Icons are the app's own set: filled, with round corners. Pixel art is
+kept for Disko.
 Decided: 2026-12-21 (from the landscape mockups: "Warm", with straight edges)
 - pc: panels have no outline except around what the controller is on
+- pc: every button is flat with round corners
+- pc: a button stands out from the panel under it, in the dark theme and the light one
 - pc: emulators and games are drawn by the same card
 - pc: every page is drawn at the one scale, in the same few sizes of text
 - app: a card is the largest of which three rows fit, on a square and on a wide screen
+- app: what is round the cards is one fixed step larger than they are, and the cards keep their size and three rows
 - pc: the page behind everything is a plain colour and its glow, with no lines across it
+- pc: every page stands on the same background, setup too, with no light of its own
 - person: walk
 
 ### R78 A controller is enough
@@ -838,50 +1025,99 @@ PixelRelay recognises every emulator in the
 [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack).
 `python android/qa/emulator-list.py` says what the pack has that the list
 does not, and `--write` adds it. Recognising is not supporting: a new one is
-"Soon" until a real save has been through it (R13).
-Decided: 2026-12-14
+"Soon" until a real save has been through it (R13). One that was taken out on
+purpose is named in that script and is not added again: Flycast, 2026-12-23. The
+app takes a list from outside only when it is newer than its own, so an older one
+does not bring back what was taken out.
+Decided: 2026-12-14, changed 2026-12-23 (Flycast taken out)
 - pc: the list of emulators is well formed, and no app is listed twice
+- pc: an emulator taken out on purpose is not in the list, and is not added again
+- app: an older list does not bring back an emulator that was taken out
 
 ## 10. Games
 
 ### R90 Games are listed from the folders the user gives
 The games on a device are the files in its games folders. Each is tied to the
 server's game by name or by contents. The app does this itself and never asks
-which game a file is (R79).
+which game a file is (R79). A save or a save state kept beside a game is not a
+game: whatever name the app knows one by, it does not list.
 Decided: before 2026-12-12, changed 2026-12-18 (before: a tie could be made by hand)
+- pc: a save or a save state beside a game is not listed as a game, whichever emulator made it
 - pc: device and server games are put side by side
 - pc: links are kept on the device and dropped only for a reason
 - app: games are the files in the folders given, tied to the server's by the app itself
 - app: a game with saves in two emulators is the same game for both, and has its picture on each page
 
 ### R91 Games folders are looked for, and the user can add or scan again
+A folder the user adds always counts, also while the app is still looking.
+Scan looks for new folders and reads the ones there are again, so a game put in
+or taken out since is seen at once, and the page says
+"Updated" beside the button. It says "Nothing new" only when that is so.
 Decided: before 2026-12-12
 - pc: the games folder is found by what it holds
+- app: a games folder added while the app is still looking for one is kept
+- app: Scan sees a game put into or taken out of a folder it already has
 - pc: a playlist of discs is one game, and a games folder is found on each storage
 - device: s_games
 
+### R119 A downloaded game goes where games of its system are
+The user names one main folder, and the app finds the system's folder in it: the
+same for every front end and emulator, and none is asked for. It is the folder
+that holds this system's games, however its name is written: short (`gba`), in
+full (`Game Boy Advance`), with its maker (`Nintendo - Game Boy Advance`),
+whatever the capitals, spaces and dashes. No front end is named or treated
+apart, so one nobody has heard of works the same. When several folders do,
+the one with the most; when none does, the one with the common name. Only when
+there is no folder for the system is one made, under the short name in widest use
+(`gc`, not `ngc`).
+A device with no games is a normal start, not a fault. System folders made ahead
+by a front end are found while they are still empty: three or more of them side by
+side, with nothing in them but lists and notes, and only when no games were found
+at all.
+With no folder at all, a new one is offered on each storage with its free space,
+the card first.
+Decided: 2026-12-23
+- pc: a game goes to the folder that holds its system's games, then to the common name, then to a new one
+- pc: a system's folder is known however its name is written, and no name stands for two systems
+- pc: a new system folder has the short name in widest use, and the app reads it back as that system
+- pc: system folders are found while still empty, and only when there are no games
+- app: with no games folder one is offered on each storage, the card first, and a download goes into it
+
 ### R92 A game goes to the server when it has a save
-A save cannot sync until its game is on the server. A game is large, and which
-of them go to the server is the user's to say: nothing is uploaded unasked.
-Settings has Automatic game upload, which is off until it is turned on. On, a
-game on this device that has a save and is not on the server is uploaded by
-itself, its save after it. This is a convenience, not the way a server is
-filled (R106). It is not a part of any page: the save carries the mark of something on its way, and its
-emulator's card says "Uploading" and how many games, or "Waiting for Wi-Fi".
-It goes only over Wi-Fi, never over mobile data. When it cannot go by itself
-(automatic upload is off, or the server takes no games from this device), the
-save stays on this device. That is a fact and not a warning: the game and its
-emulator carry the struck-through cloud (R71) and the words "Not on server",
-nothing is raised, and Disko does not speak of it. The emulator's page has one
-Upload for all of them, which shows how much they are before anything goes.
-Any other game moves only when the user picks it in Games (R97).
+A save cannot sync until its game is on the server, and that is not the user's
+to know: they played a game and want to go on with it on another device. So a
+game on this device that has a save or a save state, and is not on the server,
+is uploaded by itself, its save after it. It makes no difference when it was
+played, or whether what it has is a save or a state. A game that was never saved
+in is not uploaded by itself: a whole library never goes up unasked, and a
+server is filled from the PC (R106).
+Settings has Upload played games, which is on until it is turned off. Nothing is
+uploaded before setup is finished: its last step says how many games will go and
+how large they are together, with the switch beside it. A device where uploads
+were turned off before this rule stays off.
+It goes only over Wi-Fi, never over mobile data. The save carries the mark of
+something on its way, and its emulator's card says "Uploading" and how many
+games, or "Waiting for Wi-Fi". When it cannot go by itself (the setting is off,
+the the server takes no games from this device, or the user took the game off the
+queue), the save stays on this device. That is a fact and not a warning: the
+game and its emulator carry the struck-through cloud (R71), nothing is raised,
+and what Disko shows over it is in R45. A save on a memory card is no different: it is told by the code of the game's own disc. The game's own page has Sync, with the size,
+which sends the game and its save. Any other game moves only when the user picks
+it in Games (R97).
 No game is downloaded by itself.
-Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself), 2026-12-21 (no part of its own), 2026-12-22 (a game that cannot go by itself no longer asks for the user; automatic upload is off until it is turned on, where it was on)
-- app: nothing is uploaded unasked on a new device, and Settings turns it on
+Decided: before 2026-12-12, changed 2026-12-20 (before: no game moved by itself), 2026-12-21 (no part of its own), 2026-12-22 (a game that cannot go by itself no longer asks for the user), 2026-12-22 evening (on until turned off, where it had been off since that morning; a state counts as a save; said at the end of setup)
+- app: a game with a save uploads on a new device without a setting being touched, and one never saved in does not
+- app: nothing is uploaded before setup is finished, and its last step says how many games and how large
+- app: a device where uploads were turned off before stays off
+- app: a game with only a save state is uploaded by itself as well
+- pc: a save on a memory card whose game is here and not on the server is listed as that game's, and becomes the game's own save once it is there
+- app: a save on a memory card whose game the server lacks is said to be not on the server, on the emulator's page and by Disko
+- app: a game taken off the queue is said to be not on the server
+- app: a game on its way is said to be going once, however often the app looks meanwhile
 - app: a save whose game cannot go up by itself is said to be not on the server, and never asks
-- app: Upload on an emulator's page has the games its cards say are not on the server
+- app: Sync on a game's page is there exactly when the game does not go by itself
 - pc: a game is sent in exact pieces and then completed
-- pc: a game is fetched into a stream
+- pc: a game is fetched into a file
 - pc: a refused piece cancels the upload
 - app: a game with a save that is not on the server is sent by itself, and its save after it
 - app: no game is sent by itself over mobile data
@@ -897,12 +1133,13 @@ it; the next game is sent meanwhile, and each game is done as soon as the
 server lists it, never held back by the rest. A game cut off on its way, by the connection,
 sleep or a restart, carries on from the last piece the server took while the
 server still holds them (a day), and starts again after that. That holds for a game the
-user picked whatever Automatic game upload is set to. Stop ends it for good.
+user picked whatever Upload played games is set to. Cancel ends it for good
+(R110).
 Decided: 2026-12-20, changed 2026-12-21 (before: each game waited for the one before it to be listed)
 - pc: an upload cut off carries on from the last piece the server took
 - pc: an upload the server no longer holds starts again from the first piece
 - app: the queue is kept across a restart, and goes smallest first
-- app: a picked game that was cut off goes on by itself, with automatic upload off
+- app: a picked game that was cut off goes on by itself, with Upload played games off
 - pc: pieces go side by side, and each is sent once and whole
 - app: the next game is sent while the server puts the last one together
 - app: a game is done when the server lists it, not when the whole batch is
@@ -912,18 +1149,56 @@ In Games, games picked to send can go now, or later: "Later" keeps them in a
 queue of their own on the device, across a restart, and they go up, smallest
 first, only while the device is charging and on Wi-Fi, so a large upload is
 done overnight and not on the battery. Activity says when they were put
-there.
+there, and the queue lists them (R110).
 Decided: 2026-12-21 (agreed on 2026-12-20: the schedule is for bulk uploads in Games)
 - app: a game picked for later goes up only while the device charges on Wi-Fi
 - app: games picked for later are kept across a restart
 
 ### R97 Games is where games are moved on purpose
 The page for moving games between this device and the server is called
-Games, and is opened by name from the status page. It lists them by system,
-to send and to fetch, with a box for each and one for all, and shows the
-queue. A system is a card; opening it shows its games.
-Decided: 2026-12-20, changed 2026-12-21 (before: a list of emulators and systems down the side)
+Games, and is opened by name from the status page. It has three tabs under
+the bar: Upload, what only this device has; Download, what only the server
+has; Remove, what both have (R111). Beside them is the room left on this
+device. A system is a card; opening it shows its games, with a box for each
+and one for all, and what can be done with them once one is ticked. The bar
+has Search, Sort (name, size, last played) and Queue (R110). Search looks through
+what the open tab lists, so on Download it finds games that are only on the server;
+what it finds is ticked and moved as anywhere on the page. A games folder or
+a server is asked for on the page itself, and only while there is none.
+Decided: 2026-12-20, changed 2026-12-21 (before: a list of emulators and systems down the side) and 2026-12-22 (Remove, Search, Sort and Queue; the folder and server buttons left the bar) and 2026-12-23 (Search covers the tab; before, only games on the device)
+- app: a search on Games finds what its tab lists, a game only the server has too
+- app: Games sorts by name, size and last played
 - person: walk
+
+### R110 The queue
+Queue, on Games, is every game on its way in either direction: what failed
+first, then what is moving, what waits, and what was put off until the device
+charges (R98). Each has Cancel, one that failed has Retry, and one put off has
+Now. Cancel takes that one game off and no other, for good: what was sent of it
+is let go of, and it is not put back by itself. A game the server already holds
+whole and is taking in has no Cancel. One that failed stays until it is tried
+again or cancelled, and says why in plain words, never in the system's own:
+those go to the log. Games can be added while others move. Those that would go
+up by themselves are listed only while Upload played games is on (R92).
+Decided: 2026-12-22 (before: one Stop for everything, and no list)
+- app: cancelling one game leaves the rest going, and says nothing of a failure
+- app: a game cancelled is in no queue, and is not put back by itself
+- app: a game that failed stays in the queue until it is tried again or cancelled
+- app: a game that could not be written here says so in plain words
+- app: games put off are in the queue, and those held back by the switch are not
+
+### R111 A game can be removed from this device
+To make room, a game can be removed from this device: on its own page, or
+ticked in Games. It is offered only for a game that is also on the server. The
+app asks once, then asks the server again, and removes the game only when the
+server holds every file of it at the same size; otherwise it stays and why is
+said. Only this device's copy goes. Its save stays here and goes on being
+synced (R37), nothing on the server is touched, and a file another game here
+also needs is left.
+Decided: 2026-12-22
+- app: a game is removed only when the server holds the same file, and its save stays
+- app: a game of several files is removed whole, and a file another game needs is left
+- app: a game is never removed while the server cannot be asked
 
 ### R95 A control does what its words say
 The words on a control are a promise. A control that opens a page opens the
@@ -969,7 +1244,7 @@ A server is filled from the PC: the games are copied in bulk into its games
 folder, one folder per console, and the server scans them. That is what RomM
 recommends, and it is the only way that suits a large library. PixelRelay does
 not stand in for it, and does not show the server's own pages inside the app:
-Settings has Server page, which opens them in the device's browser.
+Settings has Website, which opens them in the device's browser.
 Setup has a step for it: how many games the server holds, and this device's
 games it lacks, by the folder each goes in. Scan asks the server to look again.
 A game only on this device can be uploaded from it, in Games or on its
@@ -1014,41 +1289,142 @@ sections as icons, Emulators, Recent, Games, Activity and Settings, the one
 on show with its name, moved between with LB and RB or a touch; the bar and
 its sections are the same on each of them. On its left is Disko beside the
 app's name; what he has to say takes the name's place, so nothing on the page
-moves, and pressing him opens it. On its right are search and the cloud
-(R71), which syncs when pressed.
+moves, and pressing him opens it. What a section adds on the right never
+reaches the sections or their LB and RB: at most three buttons. On its right are Search and
+Sync, two arrows in a circle, lit while something moves. How things stand is on
+the cards and with Disko, not on that button.
 Emulators is one card per installed emulator the app can look after, those
-that need the user first; Recent is the last games played. Both are pages of
+that need the user first; every other card keeps its place, whatever its
+saves are doing. Recent is the last games played. Both are pages of
 one grid of the same card (R107), swiped to left and right. No page the app
 opens on is a list of every game.
-Decided: 2026-12-20, changed 2026-12-21 (one slim bar, after NeoStation; no row for Disko)
+Decided: 2026-12-20, changed 2026-12-21 (one slim bar, after NeoStation; no row for Disko) and 2026-12-22 (Sync is a button and no longer a mark)
 - pc: the status page is one slim bar with the five sections, and pages of cards under it
 - pc: Android's own bars are hidden while the app is open
+- app: three buttons in the bar never reach RB, on any width
 - app: the status page has one tile per emulator the app can look after, those that need the user first
+- app: a card keeps its place on the home page unless it needs the user
 - app: a tile says all synced only when everything of that emulator is in sync and its folder is trusted
 - person: walk
 
 ### R101 Inside an emulator
-An emulator's page has two tabs in its bar. Saves is every game with a save, in
-one run of cards: what needs the user first, then what is not on the server,
-then the rest, told by their marks and not by a heading. In front of the games
-that are not on the server stands a card that says Upload and how many they
-are, and opens the page where they are uploaded: the page shows what to do, and
-not only how things stand. A save whose game is uploading is among them, with its mark; the
-upload itself is on the game's page. All games is every game it can open. An
-emulator of several systems shows a card for each system there, and opening one
-shows its games; an emulator of one system shows its games at once, because
-there is nothing to choose. Each game is its cover, its name, its mark and when
-it last moved. Search, pause and settings are icons in the bar.
-Decided: 2026-12-20, changed 2026-12-21 (before: headings, a second row of controls, and a list of systems down the side)
+An emulator's page has two tabs in its bar. Played is every game with a save or
+a save state, what needs the user first and then the last played first. All
+games is every game it can open, A to Z, with the letters along the foot; one
+never played shows its system and no mark. Each is the one card: its cover, its
+name, and under it its mark, its system and when it was last saved. The page
+opens on Played. There is no button to sync them all, because they sync by
+themselves (R06). Search and Settings are icons in the bar. Turned off in its
+settings (R14), its page closes.
+Decided: 2026-12-20, changed 2026-12-21 and 2026-12-22 (before: a tab called Saves with an Upload card in it, and a card for each system)
 - app: an emulator's page is what needs the user, then its saves, a save whose game is uploading among them
-- app: an emulator's page lists what needs the user, then what is not on the server, then the rest
-- app: systems are a choice only where there is more than one
+- app: Played is what needs the user, then the last played first, a game with only a save state among them
+- app: under a game's name stand its system and when it was last saved
 - person: walk
+
+### R109 Activity
+Activity is what the app did, by day, newest first. A line about a game is its
+picture, its short name, one or two words and the time, and opens that game; a
+problem also says why. The same thing said several times on end is one line
+with how often. It can be narrowed to problems, saves or games. Sizes, file
+names and exact times are in the logs that can be shared, not here. A save
+state is a line of its game as a save is.
+Decided: 2026-12-22 (before: whole sentences in one long list)
+- pc: a line about a save is its game and one or two words
+- pc: what went wrong with a save is a problem, and says why without sizes or times
+- pc: games that move are told apart from saves
+- app: a save state that moved is a line of its game, and a save that arrived is said once
+- pc: a line about an emulator or the server is no game, and only a failure is a problem
+- app: Activity is by day, and the same thing on end is one line
+
+### R120 An emulator is known before its first save
+A new device gets a game's save and its save states before the game is first
+played. An emulator's saves folder is known as soon as the emulator has made it,
+which it does the first time it is opened: by the folders it makes, in its own
+app storage or wherever the user keeps them. One that saves beside its games is
+known by where its games are, and is trusted once it is seen to save there. The
+folder for save states is made if it is not there yet, and so is the memory card
+of a PS2 emulator that has started no game. An emulator opened for
+the first time is looked at while it is open. Where it could be more than one
+folder, the one it writes in as it is opened is the one, be it only its log;
+where that does not tell, it waits for its first save (R19), and Disko says that the server has a
+save for the game being played.
+Decided: 2026-12-23 (before: an emulator was known only by a save found in its folder)
+- app: every emulator has a way to be known before its first save
+- app: an emulator is known by the folders it made when it was opened, before there is a save
+- app: an emulator whose folder the user picks is found by what it made there, wherever that is, and not RetroArch's own
+- app: of two folders an emulator could be using, the one it writes in as it is opened is taken
+- app: a new device gets the save of a game before the game is first played
+- app: RetroArch's save states are looked after from the first look, where its settings say
+- pc: a PS2 emulator that has no memory card yet gets one with the server's save on it
+
+### R121 Disko calls a save safe only when it was looked for
+Android tells the app at once of a save in an ordinary folder. It cannot for one
+in an emulator's own app storage, so the emulator that is open is asked about
+every few seconds whether it has written a save or a save state: it alone, and only for the
+times of its files. A new save turns Disko to on its way at once, until a look
+has sent it. Where the folder cannot be reached, he says that the saves cannot be
+checked, and calls nothing safe.
+Decided: 2026-12-23 (before: noticed only once the emulator was left, or by the look every five minutes)
+- app: a save written behind the unlock is noticed while its emulator is open, and Disko does not call it safe meanwhile
+- app: where an emulator saves is not known yet, Disko says that the server has a save for the game
+
+### R122 A download goes on from where it stopped
+A game asked for stays in the queue until it is here, across a lost
+connection, a closed app and a restart, and is gone on with by itself on Wi-Fi.
+What has come of it is kept beside where it will be, under a name of its own,
+and only the rest is fetched. It is a game here only once it is whole. Cancel
+removes it and what came of it (R110). One the server refuses, or that has no
+room, ends and says why.
+Decided: 2026-12-23 (before: it started again from nothing, and a restart lost it)
+- pc: a file cut off on its way is gone on with from the byte it stopped at
+- app: a download that was cut off goes on from where it stopped, also after a restart
+- app: a game of several files that was cut off keeps the files that came
+- app: cancelling a download removes what came of it, and it does not come back
+
+### R123 A game is a file its emulators open
+Each system has a list of the kinds of file its emulators open, and only those
+are games, here and on the server. Any other file in the folder is not one. A
+playlist or a disc sheet is read through to its first disc to learn which game
+it is, so its saves are found as a single disc's are. A playlist the app makes
+names discs and nothing else. A file that holds several titles is one game,
+and the saves of all of them are its save. PokeDaisy's saves are the files in
+its saves folder, and not what is below it.
+Decided: 2026-12-23 (before: every file was a game but for a list of kinds that were not)
+- pc: every system says which files are its games, and any other file is none
+- pc: a playlist and a disc sheet are read through to the first disc
+- app: a game of several files that was cut off keeps the files that came
+- app: one game file with two titles has one save, made of both
+- pc: a save named srm and one named sav are the same save, on every device
+
+### R124 A page says what is so now
+A game's page reads the device and the server as it opens, and is not said to be
+missing before that was done. A game that has arrived is here from that moment.
+When a game was last played, and in which emulator, comes from playing: a save
+or a save state that arrived counts from when it was made, not from when it
+came. A save that is gone together with its game is no decision: nothing is
+asked, and it comes back with the game (R24). The page stays with its game when
+that is fetched, sent or removed, whatever its file is called on either side.
+Decided: 2026-12-23 (before: up to some minutes old, and an arrival counted as playing)
+- app: a game's page finds a game another device has just uploaded, and one removed outside the app
+- app: a game that has arrived is here at once, while others still come
+- app: a game's page stays with its game when it is fetched or removed, whatever the file is called
+- app: a game is shown under the emulator it was last played in, by a save or a save state
+- pc: a save state that arrived is as old as when it was made
+- pc: a save that is gone together with its game is not asked about, and comes back with it
+- pc: a save gone from a memory card together with its game is not asked about, and comes back with it
+
+### R112 The devices are listed
+The Server page lists every device that has sent a save, and when each last
+did, by what the server says of the saves it holds. RomM names another device
+only in the history of a save, and most saves have none: a name seen there once
+is remembered, and until then it is "Another device".
+Decided: 2026-12-22
+- app: the devices are those that sent a save, each with its last
 
 ### R104 An emulator that starts syncing is said once
 The moment the app first knows where an emulator saves, it says so outside
-the app: Disko at the edge for a few seconds, gone by himself, and a
-notification that stays. Activity writes it down, and the next time the app is
+the app: a notification that stays. Activity writes it down, and the next time the app is
 opened Disko says it once more. Once per emulator, never per save.
 Decided: 2026-12-20
 - app: an emulator that starts syncing is said once, and not again at its next save

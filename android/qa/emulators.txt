@@ -8,8 +8,8 @@ azahar files
 dolphin files
 pokedaisy files
 melonds files
-flycast files
 gopher64 files
+peanuts files
 ppsspp-core files
 dolphin-core files
 armsx2 card

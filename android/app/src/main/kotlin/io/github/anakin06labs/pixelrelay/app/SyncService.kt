@@ -36,6 +36,7 @@ import java.util.concurrent.TimeUnit
  * silent, ongoing notification and syncs:
  * - shortly after a save file stops changing;
  * - when the screen turns on, so a save from another device is in place before a game is opened;
+ * - when the screen goes off, so a save made just before is sent before the device sleeps;
  * - when a network appears;
  * - when another device says it sent a save, or the server's list is seen to have changed;
  * - on a slow timer, as a fallback.
@@ -53,16 +54,20 @@ class SyncService : Service() {
     private var observedRoot: String? = null
     private var nudges: Nudge.Listener? = null
 
-    private val syncNow = Runnable { dueAt = 0L; engine.sync(); watchFolder() }
+    private val syncNow = Runnable { dueAt = 0L; sleep.look { engine.sync() }; watchFolder() }
 
     private val wake = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; return sleep.off() }
+            woke = true
+            sleep.on()
             request(0)
-            // Behind a lock screen nothing would be seen: Android says so again when it is opened.
-            if (!getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked)
-                scope.launch { runCatching { Feedback.remind(this@SyncService, overGame = Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) } }
         }
     }
+    /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (R45). */
+    @Volatile private var slept = false
+    @Volatile private var woke = false
+    private val sleep by lazy { Asleep(this, engine, watching, { dueAt != 0L }, ::request) }
 
     @Volatile private var atStart: Network? = null
     private val network = object : ConnectivityManager.NetworkCallback() {
@@ -87,7 +92,7 @@ class SyncService : Service() {
         started = true
         ProtectedAccess.tidy(this)
         scope.launch(Dispatchers.IO) { runCatching { StayRunning.ensure(this@SyncService) }.onFailure { Diag.error("stay running", it) } }
-        registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
+        registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) })
         getSystemService(ConnectivityManager::class.java).run { atStart = activeNetwork; registerDefaultNetworkCallback(network) }
         // A look as the service starts, whatever the network: with none, Android never says one is there, and a save
         // changed away from the server would wait for the slow timer before it is even recorded (R04, R44).
@@ -96,9 +101,14 @@ class SyncService : Service() {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
-                if (snapshot.settling && !snapshot.running) request(QUIET_MILLIS)
-                Feedback.waiting(this@SyncService, snapshot.needUser.map { shortTitle(it.title) })
+                if (snapshot.settling && !snapshot.running) request(engine.lookAgainMillis())
+                if (!snapshot.running) OpenDisko.refresh(this@SyncService, engine)
             }
+        }
+        // The games are listed a moment after the service starts, and again when they change: the watch on them follows the list.
+        scope.launch(Dispatchers.IO) {
+            var last: Any? = null
+            engine.library.flow.collect { library -> if (library.games !== last) { last = library.games; runCatching { watchGames() }.onFailure { Diag.error("watching the games", it) } } }
         }
         // Games being sent or fetched take minutes, and the user will have gone elsewhere: how far along is in the
         // notification, as it is for any download. Once a second is as often as Android will take it.
@@ -116,42 +126,61 @@ class SyncService : Service() {
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
         }, FALLBACK_MILLIS)
-        // Something that could not be said while a game was on the screen is said once it has left.
-        handler.postDelayed(object : Runnable {
-            override fun run() {
-                runCatching { Feedback.sayOwed(this@SyncService, overGame = Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) }
-                handler.postDelayed(this, 30_000)
-            }
-        }, 30_000)
         // Another device says so when it has sent a save, but not across networks, and the message can be lost. So
-        // the server's list is looked at too, while someone may be about to play: with the screen on, and not in a
-        // game, where a newer save would have to wait in any case.
+        // the server's list is looked at too, while the screen is on. In a game as well, for as long as Disko shows how its save
+        // stands: he may not say it is synced when another device has saved since (R45).
         scope.launch(Dispatchers.IO) {
             val power = getSystemService(android.os.PowerManager::class.java)
             while (true) {
                 kotlinx.coroutines.delay(LIST_MILLIS)
-                if (power.isInteractive && !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES) && engine.serverMoved()) request(0)
+                if (power.isInteractive && (!engine.store.flag("openOff") || !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) && engine.serverMoved()) request(0)
             }
         }
+        engine.awayNews = { OpenDisko.refresh(this, engine) }
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { request(1_500) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
         // for every emulator, instead of a minute after the file was last written. Without it, the minute stands.
         watching.postDelayed(object : Runnable {
-            private var looked = System.currentTimeMillis()
+            private val fronts = io.github.anakin06labs.pixelrelay.core.Fronts(System.currentTimeMillis() - 1_000)
             private var inGame = false
             private var wasFree = false
             private var opened: String? = null
             private var openedAt = 0L
+            private var playing: String? = null
+            private var peekedAt = 0L
+            private val peeking = java.util.concurrent.atomic.AtomicBoolean(false)
+            private var keeping = false
+
+            /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (R121). */
+            private fun peek(now: Long) {
+                val open = opened
+                if (open == null) { if (keeping) { keeping = false; scope.launch(Dispatchers.IO) { ProtectedAccess.keep(this@SyncService, false); engine.peekOver() } }; return }
+                if (now - peekedAt < PEEK_MILLIS || !peeking.compareAndSet(false, true)) return
+                peekedAt = now
+                if (!keeping) { keeping = true; ProtectedAccess.keep(this@SyncService, true) }
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
+                        if (!engine.peeks(id)) return@launch
+                        if (engine.madeItsFolders(id)) request(0)
+                        else if (engine.peek(id)) { sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis()) }
+                    } catch (error: Exception) { Diag.error("an open emulator's saves", error) } finally { peeking.set(false) }
+                }
+            }
+
             override fun run() {
                 val now = System.currentTimeMillis()
-                val front = runCatching { Foreground.frontSince(this@SyncService, looked - 1_000) }.getOrNull()
-                looked = now
+                var front = runCatching { Foreground.news(this@SyncService, fronts) }.getOrNull()
+                if (slept) {
+                    slept = false
+                    opened?.let { left -> val since = openedAt; opened = null; OpenDisko.left(this@SyncService); scope.launch(Dispatchers.IO) { usedApp(left, since) } }
+                }
+                // Not every device says that what was open is open again.
+                if (woke) { woke = false; if (front == null && opened == null) front = runCatching { Foreground.current(this@SyncService) }.getOrNull()?.takeIf { it in Engine.EMULATOR_PACKAGES } }
                 if (front != null) {
                     val game = front in Engine.EMULATOR_PACKAGES
                     if (inGame && !game) {
                         engine.closedAt = now; request(CLOSED_MILLIS)
-                        // After the look that follows, so a save that has just gone is said first.
-                        handler.postDelayed({ Feedback.remind(this@SyncService, overGame = inGame) }, CLOSED_MILLIS + 6_000)
                     }
                     inGame = game
                     // An emulator has come to the front: the server is asked and Disko answers, once for each opening (R45).
@@ -159,7 +188,7 @@ class SyncService : Service() {
                         // Another emulator straight after one: the one left was used, all the same.
                         opened?.let { left -> val since = openedAt; scope.launch(Dispatchers.IO) { usedApp(left, since) } }
                         opened = front; openedAt = now
-                        scope.launch(Dispatchers.IO) { runCatching { Emulators.installed(this@SyncService).firstOrNull { it.packageName == front }?.let { OpenDisko.opened(this@SyncService, engine, it) } }.onFailure { Diag.error("answer at open", it) } }
+                        scope.launch(Dispatchers.IO) { runCatching { Emulators.installed(this@SyncService).firstOrNull { it.packageName == front }?.let { OpenDisko.opened(this@SyncService, engine, it, now) } }.onFailure { Diag.error("answer at open", it) } }
                     } else if (!game) {
                         if (opened != null) {
                             OpenDisko.left(this@SyncService)
@@ -170,6 +199,9 @@ class SyncService : Service() {
                         opened = null
                     }
                 }
+                peek(now)
+                // Another game in the same emulator, or the first one: Disko shows how that one stands (R45).
+                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine) } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
@@ -186,9 +218,16 @@ class SyncService : Service() {
 
     /** An emulator app was on the screen from [since] and has been left: the engine is told, before the look that follows. */
     private fun usedApp(packageName: String, since: Long) {
-        runCatching { Emulators.installed(this).firstOrNull { it.packageName == packageName }?.let { engine.used(it.emulator.id, since - 5_000) } }
-            .onFailure { Diag.error("an emulator used", it) }
+        val id = runCatching { Emulators.installed(this).firstOrNull { it.packageName == packageName }?.emulator?.id }.getOrNull()
+        fun tell(last: Boolean) = id != null && runCatching { engine.used(id, since - 5_000, last) }.onFailure { Diag.error("an emulator used", it) }.getOrDefault(false)
+        val again = tell(last = false)
         request(0)
+        // Some write their save out only some seconds after they are left. Not while it is open again: that is told when it is left.
+        if (again) scope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(AGAIN_MILLIS)
+            if (Foreground.onScreen(this@SyncService, setOf(packageName)) && !engine.asleep) return@launch
+            tell(last = true); request(0)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -204,10 +243,13 @@ class SyncService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        engine.awayNews = {}
         if (!started) return super.onDestroy()
         runCatching { unregisterReceiver(wake) }
+        sleep.release()
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
         observer?.stopWatching()
+        gameWatch.forEach { it.stopWatching() }
         nudges?.stop()
         worker.quitSafely()
         super.onDestroy()
@@ -225,6 +267,30 @@ class SyncService : Service() {
     }
     @Volatile private var dueAt = 0L
 
+    private var gameWatch: List<FileObserver> = emptyList()
+    private var gameWatchOf: List<Any>? = null
+
+    /**
+     * Watches the folders the games are in, to know which one is being played (R45): its file is read as it starts. One
+     * watch for each folder, as Android gives only the file's name. Set up again when the games on the device change.
+     */
+    private fun watchGames() {
+        val games = engine.library.flow.value.games.filter { it.here }
+        val signature = games.map { it.local!!.path }
+        if (signature == gameWatchOf) return
+        gameWatchOf = signature
+        // Every file of a game stands for it, by its folder and name.
+        val keys = HashMap<String, String>()
+        for (game in games) { val main = File(game.local!!.path); for (file in listOf(main) + game.local!!.members.map { File(main.parentFile, it) }) keys.putIfAbsent(file.path, game.key) }
+        gameWatch.forEach { it.stopWatching() }
+        gameWatch = keys.keys.mapNotNull { File(it).parentFile }.distinct().take(600).map { folder ->
+            object : FileObserver(folder, CLOSE_NOWRITE) {
+                override fun onEvent(event: Int, path: String?) { keys[File(folder, path ?: return).path]?.let { engine.play.read(it, System.currentTimeMillis()) } }
+            }.also { it.startWatching() }
+        }
+        Diag.detail("watching ${gameWatch.size} games folders")
+    }
+
     /** Watches the saves folder and every folder in it, so a pass follows soon after a game saves. */
     private fun watchFolder() {
         // RetroArch's saves folder, and the saves folder of every other emulator whose saves are in reach
@@ -233,7 +299,7 @@ class SyncService : Service() {
         val others = (SaveSources.all.mapNotNull { source -> engine.treeOf(source)?.path } + engine.cardEmulators().mapNotNull { engine.given(it.emulator.id) } + listOfNotNull(engine.store.text("src:states")?.takeIf { engine.chosen(Engine.RETROARCH) && engine.statesOn }))
             .distinct().filter { !engine.locked(it) }.map { java.io.File(it) }
             .filter { it.isDirectory }.flatMap { it.walkTopDown().maxDepth(9).filter { folder -> folder.isDirectory }.take(600).toList() }
-        val folders = engine.given(Engine.RETROARCH)?.takeIf { engine.chosen(Engine.RETROARCH) && !engine.locked(it) }?.let(::File)?.takeIf { it.isDirectory }?.let { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() }.orEmpty() + others
+        val folders = engine.retroArchFolders().filter { engine.chosen(Engine.RETROARCH) && !engine.locked(it) }.map(::File).filter { it.isDirectory }.flatMap { root -> root.walkTopDown().maxDepth(3).filter { it.isDirectory }.toList() } + others
         // Nothing to watch (the SD card is out): the old watch is dead, and is set up afresh when the folder is back.
         if (folders.isEmpty()) { observer?.stopWatching(); observer = null; observedRoot = null; return }
         val signature = folders.joinToString("|") { it.path }
@@ -241,8 +307,8 @@ class SyncService : Service() {
         observer?.stopWatching()
         observedRoot = signature
         observer = object : FileObserver(folders, CLOSE_WRITE or MOVED_TO or CREATE or DELETE) {
-            // The save must be left alone for a minute before it is read, so the pass comes just after that.
-            override fun onEvent(event: Int, path: String?) = request(QUIET_MILLIS)
+            // A look in seconds, whether or not the emulator is still open (R43).
+            override fun onEvent(event: Int, path: String?) { Diag.detail("written: $path ($event)"); sleep.wrote(); request(engine.afterWriteMillis()) }
         }.also { it.startWatching() }
     }
 
@@ -250,14 +316,19 @@ class SyncService : Service() {
         private const val CHANNEL = "sync"
         private const val ATTENTION_CHANNEL = "attention"
         private const val NOTIFICATION = 1
-        private const val QUIET_MILLIS = 65_000L
         /** How soon after an emulator leaves the screen its saves are looked at. */
+        private const val AGAIN_MILLIS = 30_000L
+        /** How often an open emulator behind the unlock is asked whether it has saved. */
+        private const val PEEK_MILLIS = 5_000L
         private const val CLOSED_MILLIS = 6_000L
         private const val FALLBACK_MILLIS = 5 * 60_000L
         private const val LIST_MILLIS = 30_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
         const val ACTION_RESUME = "io.github.anakin06labs.pixelrelay.RESUME"
+
+        /** Asks the running service for a look now. */
+        fun look(context: Context) { runCatching { context.startService(Intent(context, SyncService::class.java).setAction(ACTION_SYNC)) } }
 
         /** Starts the service if setup is complete. Safe to call often. */
         fun ensureRunning(context: Context) {
@@ -279,7 +350,7 @@ class SyncService : Service() {
         private const val NEWS_CHANNEL = "news"
         private const val NEWS = 4
 
-        /** An emulator started syncing (R104): a notification that stays, besides Disko for a moment. Opens the app. */
+        /** An emulator started syncing (R104): a notification that stays. Opens the app. */
         fun startedSyncing(context: Context, names: List<String>) {
             if (names.isEmpty()) return
             val manager = context.getSystemService(NotificationManager::class.java)

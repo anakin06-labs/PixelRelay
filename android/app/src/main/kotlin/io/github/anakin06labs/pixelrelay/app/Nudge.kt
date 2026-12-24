@@ -41,6 +41,10 @@ object Nudge {
         }
     }
 
+    /** Whether a message came from this device itself: a broadcast is heard by the one who sent it as well. */
+    internal fun ownVoice(from: InetAddress?): Boolean =
+        from != null && !from.isLoopbackAddress && runCatching { java.net.NetworkInterface.getByInetAddress(from) != null }.getOrDefault(false)
+
     /** Listens until [stop] is called on the result. [onNudge] runs for each announcement about this server. */
     fun listen(context: Context, serverUrl: () -> String?, onNudge: () -> Unit): Listener = Listener(context, serverUrl, onNudge)
 
@@ -61,7 +65,7 @@ object Nudge {
                         val packet = DatagramPacket(buffer, buffer.size)
                         opened.receive(packet)
                         val expected = serverUrl()?.let(::message) ?: continue
-                        if (packet.data.copyOf(packet.length).contentEquals(expected)) onNudge()
+                        if (packet.data.copyOf(packet.length).contentEquals(expected) && !ownVoice(packet.address)) onNudge()
                     }
                 }
             }

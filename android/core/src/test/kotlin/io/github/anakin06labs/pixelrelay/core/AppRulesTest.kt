@@ -20,6 +20,13 @@ class AppRulesTest {
         if (line.trim().startsWith("//") || line.trim().startsWith("*")) emptyList() else Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList()
 
     @Test
+    fun `a page says it has no games only once the games have been read`() {
+        val said = app.flatMap { file -> file.readText().lines().filter { Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).containsMatchIn(it) }.map { file.name + ": " + it.trim() } }
+        assertTrue(said.size >= 3, "the check no longer finds the pages: $said")
+        wrong(said.filter { !Regex("\\bread\\b").containsMatchIn(it) }, "a page that says there are none before it has looked")
+    }
+
+    @Test
     fun `every button in the app is one word`() {
         val word = Regex("[A-Z][a-z]+")
         wrong(app.flatMap { file ->
@@ -46,9 +53,9 @@ class AppRulesTest {
 
     @Test
     fun `one action has one word on every button`() {
-        // Moving a thing up is Upload and down is Download; choosing between two saves is Keep; opening what needs a
+        // Moving a thing up is Upload and down is Download; choosing between two saves is Continue; opening what needs a
         // decision is Review. The words these replaced, which each meant several things, are on no button.
-        val retired = setOf("Send", "Get", "Fetch", "Pick", "Receive", "Update")
+        val retired = setOf("Send", "Get", "Fetch", "Pick", "Receive", "Update", "Keep")
         val button = Regex("(?:PixelButton|BigTab|PlaceToggle|Pending|Action\\.Builder)\\([^\\n]*?\"([A-Z][a-z]+)\"")
         val core = File(root, "android/core/src/main/kotlin").walkTopDown().filter { it.name == "SaveRows.kt" }.toList()
         wrong((app + core).flatMap { file ->
@@ -77,6 +84,25 @@ class AppRulesTest {
     }
 
     @Test
+    fun `nothing outside Disko's speech is worded as talk`() {
+        // Phrases that have been on a page, a notification or in Activity and read as someone talking, or leaned on something said elsewhere.
+        // Disko's own lines are said with "to", after his mood, or in his bubble over an emulator.
+        val talk = Regex("(?i)the other one|needs? you\\b|on its way|any more\\b|in here\\b|that could not be done|started over|lost contact|is the sd card in|goes in\\b|they go in|what you do|nothing yet|not .* yet\\b")
+        val his = Regex("Mood\\.\\w+ to |->.*\\b(I|I'm|I'll|me)\\b|^\\s*//")
+        wrong(app.filter { it.name != "OpenDisko.kt" }.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line -> if (his.containsMatchIn(line)) emptyList() else quoted(line).filter { talk.containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" } }
+        }, "worded as talk")
+    }
+
+    @Test
+    fun `a page's name is never replaced by what Disko says`() {
+        val bar = body("Frame.kt", "fun PageBar(")
+        val title = bar.lines().single { "Text(title" in it }
+        assertTrue(title.trim().startsWith("Text(title"), "the name is there only sometimes: ${title.trim()}")
+        assertTrue(bar.indexOf("Text(title") < bar.indexOf("SmallSpeech("), "what he says stands before the name")
+    }
+
+    @Test
     fun `a game is uploaded or downloaded, never sent, and no label says your server`() {
         // Labels, headings, states and buttons: the pieces of text that name something. Disko and Activity speak in sentences; these do not.
         val labels = Regex("Heading\\(|StageLabel\\(|StageRow\\(|PlaceLine\\(|PixelButton\\(|PlaceToggle\\(|\\(PxIcon\\.|Tile\\(id")
@@ -92,7 +118,7 @@ class AppRulesTest {
     fun `the server's own pages open in the browser, never inside the app`() {
         wrong(app.filter { "WebView" in it.readText() }.map { it.name }, "the server's pages shown inside the app")
         val settings = app.first { it.name == "Settings.kt" }.readLines()
-        assertTrue(settings.any { "\"Server page\"" in it } && settings.dropWhile { "\"Server page\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no Server page that opens the browser")
+        assertTrue(settings.any { "\"Website\"" in it } && settings.dropWhile { "\"Website\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no Website row that opens the browser")
     }
 
     /** The body of one composable function in [file]: from its signature to the first line that closes it. */
@@ -100,24 +126,44 @@ class AppRulesTest {
         app.first { it.name == file }.readText().substringAfter(signature, "").substringBefore("\n}")
 
     @Test
-    fun `synced is a plain check, and every other mark is the same cloud with its own shape in it`() {
-        val cloud = body("Frame.kt", "enum class Cloud(")
-        // Drawn on the grid: the clouds have one outline, and the check shares less than half of its cells with it.
-        val marks = Regex("""([A-Z]+)\(((?:"[.#o]+"(?:, )?)+)\)""").findAll(cloud).associate { m -> m.groupValues[1] to Regex("[.#o]+").findAll(m.groupValues[2]).joinToString("") { it.value } }
-        val outline = marks.getValue("ARROW").map { it != '.' }
-        fun differs(name: String) = marks.getValue(name).map { it != '.' }.zip(outline).count { (a, b) -> a != b }
-        // The stroke through the cloud may stand out of it by a cell at each end.
-        for (name in listOf("NEEDS", "OFF", "AWAY")) assertTrue(differs(name) <= 3, "$name is not the same cloud")
-        assertTrue(differs("CHECK") > outline.count { it } / 2, "the check looks like a cloud")
-        wrong(listOf("ARROW(", "CHECK(", "NEEDS(", "OFF(").filter { it !in cloud }, "the cloud lacks")
-        val badge = body("LibraryScreens.kt", "fun MarkBadge(")
-        assertTrue("CloudMark(" in badge && "CircleShape" !in badge && "rotate(" !in badge, "a mark is not the cloud")
-        assertTrue("MarkBadge(" in body("Frame.kt", "fun ArtCard("), "a card does not carry the cloud")
+    fun `a mark stands before the line under the name, never on the picture`() {
+        val card = body("Frame.kt", "fun ArtCard(")
+        val picture = card.substringBefore("Text(name"); val under = card.substringAfter("Text(name")
+        assertTrue("MarkIcon(" !in picture, "a mark is on the picture")
+        assertTrue("MarkIcon(" in under && under.indexOf("MarkIcon(") < under.indexOf("CardLine(line"), "the mark is not before the line")
+        // One set of icons, and the marks and badges of before are gone.
+        wrong(listOf("CloudMark(", "MarkBadge(", "enum class Cloud").filter { old -> app.any { old in it.readText() } }, "the old marks are still there")
+        val icons = app.first { it.name == "Icons.kt" }.readText()
+        assertTrue("Synced(" in icons && "State(" in icons, "the set lacks an icon")
+        // How it stands is the mark's to say, not a word's beside it.
+        val tile = body("LibraryScreens.kt", "fun GameTile(")
+        wrong(listOf("\"Synced\"", "\"Waiting\"", "\"Not on server\"", "\"Decision needed\"").filter { it in tile }, "said twice on a card")
+    }
+
+    @Test
+    fun `what Disko says in the bar is made to fit it, never cut off`() {
+        val speech = body("Frame.kt", "fun SmallSpeech(")
+        assertTrue("autoSize" in speech && "Ellipsis" !in speech, "his words are cut when they are long")
+    }
+
+    @Test
+    fun `Disko is in the bar of every page, and nowhere else on it`() {
+        for (bar in listOf("fun TopBar(", "fun PageBar(")) assertTrue("DiskoInBar(" in body("Frame.kt", bar), "$bar has no Disko")
+        // Every page the app can go to draws one of the two bars, itself or through the page it is built on.
+        val routes = body("MainActivity.kt", "private fun App(").substringAfter("when (parts[0])")
+        val pages = Regex("-> (\\w+(?:Screen|Page))\\(").findAll(routes).map { it.groupValues[1] }.toSet() - "MascotsScreen"
+        assertTrue(pages.size >= 12, "the pages were not found: $pages")
+        val barred = listOf("TopBar(", "PageBar(", "StagePage(", " Page(")
+        fun drawn(name: String): String = app.firstNotNullOf { file -> file.readText().takeIf { "fun $name(" in it }?.let { body(file.name, "fun $name(") } }
+        wrong(pages.filter { page -> drawn(page).let { text -> barred.none { it in text } && app.none { file -> Regex("(\\w+Page)\\(").findAll(text).any { "fun ${it.groupValues[1]}(" in file.readText() && "StagePage(" in drawn(it.groupValues[1]) } } } }, "a page without the bar")
+        // Drawn by the two bars, by setup's scene, and by the page that shows all his faces: not by any page again.
+        val scene = setOf("Pixel.kt", "Stage.kt", "Setup.kt", "Onboarding.kt", "Glass.kt", "About.kt")
+        wrong(app.filter { it.name !in scene }.flatMap { file -> file.readLines().mapIndexedNotNull { at, line -> if (Regex("\\bMascot\\(").containsMatchIn(line) && "LocalFramed" !in line && !(file.name == "Frame.kt" && "46.dp" in line)) "${file.name}:${at + 1}" else null } }, "Disko a second time")
     }
 
     @Test
     fun `emulators and games are drawn by the same card`() {
-        for (name in listOf("fun EmulatorTile(", "fun RecentCover(", "fun GameTile(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
+        for (name in listOf("fun EmulatorTile(", "fun GameTile(", "fun SystemCard(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
         assertTrue("aspectRatio(1f)" in body("Frame.kt", "fun ArtCard("), "a card's picture is not a square")
     }
 
@@ -146,6 +192,14 @@ class AppRulesTest {
             assertTrue("LazyColumn(" !in text && "Heading(" !in text, "$page has a list or a heading beside its cards")
         }
         wrong(listOf("SideLine(", "SideHead(", "RailLine(", "BigTab(", "PlaceToggle(").filter { old -> app.any { old in it.readText() } }, "the old side lists and tabs are still there")
+    }
+
+    @Test
+    fun `LB and RB move between the tabs of an emulator's page, and are shown beside them`() {
+        assertTrue("keys = true" in body("LibraryScreens.kt", "fun EmulatorScreen("), "an emulator's tabs do not answer LB and RB")
+        val tabs = body("Frame.kt", "fun Tabs(")
+        wrong(listOf("Shoulders.tabs", "KeyChip(\"LB\")", "KeyChip(\"RB\")").filter { it !in tabs }, "the tabs lack")
+        assertTrue("Shoulders.tabs" in app.first { it.name == "MainActivity.kt" }.readText(), "LB and RB never reach the tabs")
     }
 
     @Test
@@ -178,6 +232,16 @@ class AppRulesTest {
     }
 
     @Test
+    fun `every page stands on the same background, setup too, with no light of its own`() {
+        val back = body("Glass.kt", "fun Backdrop(")
+        assertTrue("stage" !in back && "horizontalGradient" !in back, "some pages are given another background")
+        for (page in listOf("Setup.kt", "Stage.kt")) {
+            val lit = app.first { it.name == page }.readLines().filter { "Gradient(" in it || "glow(" in it }
+            assertTrue(lit.isEmpty(), "$page draws a light of its own: $lit")
+        }
+    }
+
+    @Test
     fun `panels have no outline except around what the controller is on`() {
         val pixel = app.first { it.name == "Pixel.kt" }.readLines()
         val rim = pixel.firstOrNull { "val Rim get()" in it }.orEmpty()
@@ -185,6 +249,29 @@ class AppRulesTest {
         // A transparent outline is not drawn at all: nothing of it may show at an edge.
         val panel = body("Pixel.kt", "fun Modifier.pixelPanel(")
         assertTrue("border.alpha" in panel, "pixelPanel draws an outline it should skip")
+    }
+
+    @Test
+    fun `every button is flat with round corners`() {
+        val button = body("Pixel.kt", "fun PixelButton(")
+        assertTrue("corner = ChipCorner" in button && "shadow = false" in button, "a button is drawn as a square slab")
+        assertTrue("corner = ChipCorner" in body("Frame.kt", "fun Chip("), "a button in the bar is square")
+    }
+
+    @Test
+    fun `a button stands out from the panel under it, in the dark theme and the light one`() {
+        val pixel = app.first { it.name == "Pixel.kt" }.readLines()
+        // The dark colour and the light one, as they are written: the last six digits are the colour itself.
+        fun light(name: String) = Regex("0x[0-9A-F]{2}([0-9A-F]{6})").findAll(pixel.first { "val $name get()" in it }).map { found ->
+            val parts = found.groupValues[1].chunked(2).map { it.toInt(16) / 255.0 }.map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }.toList()
+        val button = light("PanelHi")
+        for (under in listOf("Card", "Panel", "Bg")) for ((theme, a) in button.withIndex()) {
+            val b = light(under)[theme]
+            val apart = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+            assertTrue(apart >= 1.15, "a button on $under cannot be told from it in the ${if (theme == 0) "dark" else "light"} theme: $apart")
+        }
     }
 
     @Test
@@ -227,11 +314,18 @@ class AppRulesTest {
     }
 
     @Test
-    fun `a decision stands directly under the game, above everything else on its page`() {
-        val page = app.first { it.name == "Games.kt" }.readText().substringAfter("fun GameScreen(")
-        val parts = listOf("AttentionCard(engine", "Heading(\"States\"", "Earlier saves").map { page.indexOf(it) }
-        assertTrue(parts.all { it >= 0 }, "a part of the page is gone: $parts")
-        assertTrue(parts == parts.sorted(), "the decision, the save states and the earlier saves are not in that order: $parts")
+    fun `an emulator taken out on purpose is not in the list, and is not added again`() {
+        val script = File(root, "android/qa/emulator-list.py").readText()
+        val out = Regex("\"([^\"]+)\"").findAll(Regex("LEFT_OUT = \\{([^}]*)\\}").find(script)!!.groupValues[1]).map { it.groupValues[1] }.toList()
+        assertTrue(out.isNotEmpty() && "in LEFT_OUT" in script, "the names could not be read")
+        val list = File(root, "android/app/src/main/resources/emulators.json").readText() + File(root, "android/app/src/main/AndroidManifest.xml").readText()
+        wrong(out.filter { it in list }, "emulators taken out that are still there")
+    }
+
+    @Test
+    fun `a decision stands above the history on a game's page`() {
+        val list = body("Games.kt", "fun HistoryList(")
+        assertTrue("AttentionCard(engine" in list && list.indexOf("AttentionCard(engine") < list.indexOf("HistoryLine(row"), "the decision is not above the history")
     }
 
     @Test
@@ -242,9 +336,13 @@ class AppRulesTest {
         assertTrue("Matched by" !in all, "a page still says how a game was matched")
         assertTrue("MatchScreen" !in all && "\"match|\"" !in all, "a page still asks which game a file is")
         wrong(Regex("PixelButton\\(\"(Change|Match)\"").findAll(page).map { it.value }.toList(), "buttons only some games have")
-        // The emulator is named on a save however many saves the game has, and the states are always listed.
-        assertTrue("if (saves.size > 1)" !in page, "the emulator is named only when a game has several saves")
-        assertTrue("if (gameStates.isNotEmpty())" !in page, "save states are left off the page when there are none")
+        // One history, each line of it the same: the file's own name, then what it is, what made it, when, which device, how large.
+        val line = body("Games.kt", "fun HistoryLine(")
+        assertTrue(line.indexOf("Text(row.name") in 0 until line.indexOf("row.by"), "a line does not start with the file's own name")
+        wrong(listOf("row.by", "savedLong(row.at)", "row.device", "size(row.sizeBytes)", "\"Save state\"").filter { it !in line }, "a line lacks")
+        // How many saves and save states there are is said for every game, with none as well.
+        val game = body("Games.kt", "fun GameScreen(")
+        assertTrue(Regex("CountLine\\(").findAll(game).count() == 2 && "if (known" !in game, "the counts are left off some games")
     }
 
     @Test

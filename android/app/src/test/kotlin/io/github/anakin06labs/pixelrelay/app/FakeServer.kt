@@ -34,10 +34,27 @@ class FakeServer : HttpTransport {
     /** How many games were sent here, and fetched from here. */
     val gamesSent get() = asked.count { it == "POST /api/roms/upload/start" }
     val gamesFetched get() = asked.count { Regex("GET /api/roms/\\d+/content/.*").matches(it) }
+    /** A game's file is cut off after this many bytes, as a lost connection does. Negative: it arrives whole. */
+    @Volatile var cutAfter = -1
+    /** The byte each game file was asked for from. */
+    val askedFrom = java.util.concurrent.CopyOnWriteArrayList<Long>()
+    override fun download(url: String, headers: Map<String, String>, from: Long, into: (Boolean) -> java.io.OutputStream, progress: (Long) -> Unit): Int {
+        askedFrom += from
+        val whole = send("GET", url, headers, null)
+        if (whole.code != 200) return whole.code
+        val rest = whole.body.drop(from.toInt()).toByteArray(); val cut = cutAfter
+        into(from > 0).use { it.write(if (cut in 0 until rest.size) rest.copyOf(cut) else rest) }
+        if (cut in 0 until rest.size) throw IOException("the connection was lost")
+        progress(whole.body.size.toLong())
+        return if (from > 0) 206 else 200
+    }
     private var nextId = 100L
     private var clock = 1_000L
 
     val uploads get() = asked.count { it.startsWith("POST /api/saves?") }
+
+    /** What the devices are called. */
+    val names = java.util.concurrent.ConcurrentHashMap(mapOf("another" to "Second handheld"))
 
     /** A save another device sent. */
     fun hold(romId: Long, slot: String, fileName: String, data: ByteArray) { saves += Save(nextId++, romId, slot, fileName, data, clock++, "another") }
@@ -46,8 +63,10 @@ class FakeServer : HttpTransport {
     private fun quoted(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     private fun stamp(at: Long) = "2026-01-01T00:%02d:%02d".format(at / 60 % 60, at % 60)
 
-    private fun saveJson(save: Save) = "{\"id\":${save.id},\"rom_id\":${save.romId},\"slot\":${quoted(save.slot)},\"content_hash\":\"${RommClient.md5(save.data)}\"," +
-        "\"updated_at\":\"${stamp(save.at)}\",\"file_name\":${quoted(save.fileName)},\"file_size_bytes\":${save.data.size},\"origin_device_id\":${save.device?.let(::quoted)},\"channel_id\":\"${save.romId}-${save.slot}\"}"
+    private fun saveJson(save: Save, asking: String? = null) = "{\"id\":${save.id},\"rom_id\":${save.romId},\"slot\":${quoted(save.slot)},\"content_hash\":\"${RommClient.md5(save.data)}\"," +
+        "\"updated_at\":\"${stamp(save.at)}\",\"file_name\":${quoted(save.fileName)},\"file_size_bytes\":${save.data.size},\"origin_device_id\":${save.device?.let(::quoted)},\"channel_id\":\"${save.romId}-${save.slot}\"" +
+        // Asked as a device, it says with each save which devices have had it, by name.
+        (if (asking == null || save.device == null || (save.device != asking && !names.containsKey(save.device))) "" else ",\"device_syncs\":[{\"device_id\":${quoted(save.device)},\"device_name\":${quoted(names[save.device] ?: "This one")}}]") + "}"
 
     /** Save states by game and file name, as the server lists them. */
     val states = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -70,7 +89,7 @@ class FakeServer : HttpTransport {
                 val items = games.filter { it.system == system }
                 json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(it.name)},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else gameData[it.name]?.size ?: 10},\"has_multiple_files\":${it.files.size > 1}}" } + ",\"total\":${items.size}}")
             }
-            method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]", transform = ::saveJson))
+            method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]") { saveJson(it, query["device_id"]) })
             method == "POST" && plain == "/api/saves" -> {
                 // The file is the part of the form between its own header and the closing line.
                 val form = body ?: ByteArray(0)
@@ -85,7 +104,9 @@ class FakeServer : HttpTransport {
             method == "GET" && Regex("/api/saves/\\d+/content").matches(plain) ->
                 saves.firstOrNull { it.id == plain.split('/')[3].toLong() }?.let { HttpResponse(200, it.data) } ?: HttpResponse(404, ByteArray(0))
             method == "POST" && plain.endsWith("/downloaded") -> json("{}")
-            method == "GET" && plain in setOf("/api/devices", "/api/snapshots", "/api/channels") -> json("[]")
+            // Another device is named only here, in the history of a save it sent.
+            method == "GET" && plain == "/api/snapshots" -> json(saves.filter { it.device != null && "${it.romId}-${it.slot}" == query["channel_id"] }.joinToString(",", "[", "]") { "{\"save\":{\"id\":${it.id}},\"device\":{\"id\":${quoted(it.device!!)},\"name\":${quoted("The " + it.device)}}}" })
+            method == "GET" && plain in setOf("/api/devices", "/api/channels") -> json("[]")
             // A file of that name is already in the system's folder: refused, as the real one does.
             method == "POST" && plain == "/api/roms/upload/start" && "rom_id" !in String(body ?: ByteArray(0)) && (games + unlisted).any { it.fileName == headers["x-upload-filename"] } ->
                 HttpResponse(400, "{\"detail\":\"File ${headers["x-upload-filename"]} already exists\"}".toByteArray())
@@ -94,7 +115,7 @@ class FakeServer : HttpTransport {
             }
             method == "GET" && Regex("/api/roms/\\d+").matches(plain) -> games.firstOrNull { it.id == plain.substringAfterLast('/').toLong() }?.let { game ->
                 val own = "roms/${game.system}/${game.name}"
-                val files = if (game.files.isEmpty()) listOf(Triple(game.id, game.fileName ?: (game.name + ".zip"), ByteArray(0))) else game.files
+                val files = if (game.files.isEmpty()) listOf(Triple(game.id, game.fileName ?: (game.name + ".zip"), gameData[game.name] ?: ByteArray(10) { 7 })) else game.files
                 json("{\"fs_path\":\"roms/${game.system}\",\"fs_name\":${quoted(if (game.files.isEmpty()) files[0].second else game.name)},\"files\":" + files.joinToString(",", "[", "]") { (id, path, data) ->
                     "{\"id\":$id,\"file_name\":${quoted(path.substringAfterLast('/'))},\"file_path\":${quoted(if (game.files.isEmpty()) "roms/${game.system}" else (own + "/" + path.substringBeforeLast('/', "")).trimEnd('/'))},\"file_size_bytes\":${data.size}}" } + "}")
             } ?: HttpResponse(404, ByteArray(0))

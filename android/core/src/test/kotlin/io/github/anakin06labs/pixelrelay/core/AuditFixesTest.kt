@@ -84,7 +84,8 @@ class AuditFixesTest {
         val base = v(1)
         val file = put("Game (USA).srm", base)
         val server = Server()
-        fun pass() = SyncRunner(ledger, roms, server).run(saves).single()
+        val run: String? = "1"; val started = false
+        fun pass() = SyncRunner(ledger, roms, server, running = { run }, startedSince = { _, _ -> started }).run(saves).single()
         assertEquals(GameState.SENT, pass().state)
         // Another device plays a long way on; it arrives here while the game is still open.
         val far = v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() }
@@ -96,6 +97,24 @@ class AuditFixesTest {
         assertEquals(GameState.CONFLICT, pass().state)
         assertEquals(uploadsBefore, server.uploads)
         assertContentEquals(far, server.current[1]!!.second)
+    }
+
+    @Test
+    fun `after a fetch, a save is only a clash when its emulator ran all the while and the game was not started since`() {
+        // The run as the save is put in place, the run that writes, whether the game was started in between, and whether it is a clash.
+        val cases = listOf(listOf(null, "2", false, false), listOf("1", "2", false, false), listOf("1", "1", true, false), listOf("1", null, false, false), listOf("1", "1", false, true))
+        for ((at, case) in cases.withIndex()) {
+            val roms = listOf(RemoteRom(100L + at, "gba", "Case $at (USA)"))
+            val file = put("Case $at (USA).srm", v(1)); val server = Server()
+            var run = case[0] as String?; var started = false
+            fun pass() = SyncRunner(ledger, roms, server, running = { run }, startedSince = { _, _ -> started }).run(saves).single { it.title == "Case $at (USA)" }
+            pass()
+            server.other(100L + at, v(1).also { for (i in 0 until 1500) it[i] = (it[i] + 5).toByte() })
+            assertEquals(GameState.RECEIVED, pass().state)
+            run = case[1] as String?; started = case[2] as Boolean
+            file.writeBytes(played(v(1))); file.setLastModified(now - 120_000)
+            assertEquals(if (case[3] as Boolean) GameState.CONFLICT else GameState.SENT, pass().state, "case $at")
+        }
     }
 
     @Test

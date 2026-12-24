@@ -63,6 +63,7 @@ android {
 
     // The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB.
     sourceSets.getByName("main").assets.srcDir(rootProject.file("../server/windows"))
+    sourceSets.getByName("test").kotlin.srcDir(rootProject.file("core/src/testShared/kotlin"))
 
     buildFeatures {
         compose = true
@@ -71,7 +72,14 @@ android {
     // The app's engine is tested on a PC, on a stand-in for Android: see app/src/test.
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.systemProperty("robolectric.logging", "stdout") }
+        unitTests.all {
+            it.systemProperty("robolectric.logging", "stdout")
+            // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
+            val temp = layout.buildDirectory.dir("tmp/${it.name}/files").get().asFile
+            it.systemProperty("java.io.tmpdir", temp.path)
+            it.doFirst { temp.deleteRecursively(); temp.mkdirs() }
+            it.doLast { temp.deleteRecursively() }
+        }
     }
 
     compileOptions {

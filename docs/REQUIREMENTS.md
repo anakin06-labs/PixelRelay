@@ -76,7 +76,9 @@ follows shows nothing that setup's last step did not.
 A helper for Windows installs the server, starts it again when somebody signs in to
 the PC, if the user agreed to that, and ends with what is left for the user to do,
 in order. It makes no game folders and moves no games: RomM's own setup does the
-first, and the user or the game organizer (PROJECT-2) the second.
+first, and the user or the game organizer (PROJECT-2) the second. The helper is
+downloaded on the PC from the project's own page, whose address the app shows; the
+app carries no copy of it, so the newest helper is always the one that is used.
 
 #### SETUP-5 Another server gets everything
 After connecting to another server, every save and save state on the device goes

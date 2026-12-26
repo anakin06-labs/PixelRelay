@@ -6,7 +6,7 @@ private/qa/never-publish.txt (one a line: serial numbers, email addresses), wher
 """
 import getpass, io, pathlib, re, sys, zipfile
 
-CARRIED = {"PixelRelay-Server-Setup.cmd", "licenses/PressStart2P-OFL.txt", "licenses/Silkscreen-OFL.txt", "licenses/VT323-OFL.txt"}
+CARRIED = {"licenses/PressStart2P-OFL.txt", "licenses/Silkscreen-OFL.txt", "licenses/VT323-OFL.txt"}
 ALSO = re.compile(r"dexopt/baseline\.profm?$|composepreference|kotlin")
 root = pathlib.Path(__file__).resolve().parents[2]
 

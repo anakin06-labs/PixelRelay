@@ -2582,6 +2582,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it`() {
+        assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS); assertTrue("PC" in ServerGuideWords.GET)
+        // The page the address leads to offers the installer under that name.
+        assertTrue("releases/latest/download/PixelRelay-Server-Setup.cmd" in java.io.File("../../README.md").readText())
+        // Nothing of it is packed into the app, and no page offers to copy it off the handheld.
+        assertFalse("PixelRelay-Server-Setup" in java.io.File("build.gradle.kts").readText(), "the app still carries the installer")
+        val setup = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
+        assertFalse("copyHelper" in setup || "by USB" in setup, "a page still hands the installer over from the handheld")
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))

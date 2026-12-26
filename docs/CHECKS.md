@@ -54,6 +54,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: the server helper leaves the console folders and the games to RomM
 - pc: the server helper ends with the same steps as the README
 - app: a pairing code that ran out is said, and a new one is given only when asked
+- app: the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it
 
 ### SETUP-5 Another server gets everything
 - app: every emulator's states are found from where its saves are, and sync without being asked about

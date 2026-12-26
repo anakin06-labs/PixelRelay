@@ -1,13 +1,11 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import android.Manifest
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
-import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -154,8 +152,6 @@ object Ready {
     }
 }
 
-/** The file that sets a server up on a Windows PC, as it is named inside the app and when handed over. */
-private const val HELPER = "PixelRelay-Server-Setup.cmd"
 
 fun backgroundAllowed(context: Context): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
@@ -656,18 +652,6 @@ internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
     }
 }
 
-/** Copies the server helper out of the app into the handheld's Download folder, to be moved to a PC by USB. */
-private fun copyHelper(context: Context): Boolean = runCatching {
-    val resolver = context.contentResolver
-    val values = ContentValues().apply {
-        put(MediaStore.Downloads.DISPLAY_NAME, HELPER)
-        put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
-    }
-    val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-    resolver.openOutputStream(target)!!.use { out -> context.assets.open(HELPER).use { it.copyTo(out) } }
-    true
-}.getOrDefault(false)
-
 /** One of the four parts of the server guide: its number and a small picture, what to do, one line on it, and a button when it has one. All four are the same size. */
 @Composable
 private fun GuideTile(number: String, prop: Prop, name: String, line: String, modifier: Modifier = Modifier, lineColour: Color = Px.Dim, extra: (@Composable () -> Unit)? = null) {
@@ -694,31 +678,31 @@ private fun GuideTile(number: String, prop: Prop, name: String, line: String, mo
  */
 @Composable
 fun ServerGuide(step: Int? = 2, of: Int = SETUP_STEPS, back: () -> Unit) {
-    val context = LocalContext.current
-    var copied by remember { mutableStateOf<Boolean?>(null) }
     StagePage(
-        if (copied == true) Mood.DONE else Mood.HAPPY, if (copied == true) "Now plug me into your PC." else "I'll set one up with you.", Prop.SERVER_OFF,
+        Mood.HAPPY, "I'll set one up with you.", Prop.SERVER_OFF,
         "Set up a server", "Free, on your own PC, about 15 minutes",
         step = step, of = of, back = back.takeIf { step == null },
         footer = { if (step != null) PixelButton("Back", back, primary = false, icon = PxIcon.Left, autoFocus = Unit) },
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GuideTile("1", Prop.PC, "Windows PC", "One that stays on while you play", Modifier.weight(1f))
-            GuideTile(
-                "2", Prop.FILE, "Installer",
-                when (copied) {
-                    true -> "It is in Download. Move PixelRelay-Server-Setup to the PC"
-                    false -> "Not copied. Get it from PixelRelay on GitHub"
-                    null -> "Copy it, then move it to the PC by USB"
-                },
-                Modifier.weight(1f), lineColour = if (copied == false) Px.Need else Px.Dim,
-            ) { if (copied != true) PixelButton("Copy", { copied = copyHelper(context) }, compact = true) }
+            // The installer is fetched on the PC, from the project's own page: the PC needs the internet for the rest anyway, and
+            // the newest installer is always the one there. Nothing is copied off the handheld (SETUP-4).
+            GuideTile("2", Prop.FILE, "Installer", ServerGuideWords.GET, Modifier.weight(1f)) {
+                Text(ServerGuideWords.ADDRESS, color = Px.Ink, fontFamily = ArcadeFont, fontSize = 11.sp, maxLines = 1)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GuideTile("3", Prop.SERVER_OFF, "Run it", "Double-click it on the PC. Expect one restart", Modifier.weight(1f))
             GuideTile("4", Prop.SERVER_ON, "Account", "Make it on the PC, then come back here", Modifier.weight(1f))
         }
     }
+}
+
+/** Where the installer for a server is fetched, as the page says it. The address is the project's own page, which does not change. */
+object ServerGuideWords {
+    const val GET = "On the PC, open this page and download it"
+    const val ADDRESS = "github.com/anakin06-labs/PixelRelay"
 }
 
 @Composable

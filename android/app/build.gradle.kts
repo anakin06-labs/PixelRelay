@@ -86,17 +86,8 @@ android {
     }
 }
 
-/**
- * The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB. That one file by its
- * name, and never its folder: the game organizer writes the user's own list of games beside it (PROJECT-1).
- */
-abstract class CarryServerHelper : DefaultTask() {
-    @get:InputFile abstract val helper: RegularFileProperty
-    @get:OutputDirectory abstract val into: DirectoryProperty
-    @TaskAction fun carry() { helper.get().asFile.let { it.copyTo(into.get().file(it.name).asFile, overwrite = true) } }
-}
-val carryServerHelper = tasks.register<CarryServerHelper>("carryServerHelper") { helper.set(rootProject.file("../server/windows/PixelRelay-Server-Setup.cmd")) }
-androidComponents { onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(carryServerHelper, CarryServerHelper::into) } }
+// The Windows helper that sets up a server is not carried inside the app: it is downloaded on the PC from the project's page,
+// so that a change to it needs no new app and an older app hands out no older helper (SETUP-4).
 
 dependencies {
     implementation(project(":core"))

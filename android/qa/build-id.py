@@ -13,7 +13,7 @@ def build_id():
     for part in ("android/app/src/main", "android/core/src/main"):
         for folder, _, names in os.walk(os.path.join(ROOT, part)):
             files += [os.path.join(folder, name) for name in names]
-    # The server's setup file is carried inside the app, for its Guide: a change to it is a change to the app.
+    # The server's setup files are published with the app, in the same release: a change to one is a change to the release.
     helper = os.path.join(ROOT, "server", "windows")
     files += [os.path.join(helper, name) for name in sorted(os.listdir(helper)) if name.lower().endswith(".cmd")]
     for name in ("android/build.gradle.kts", "android/settings.gradle.kts", "android/gradle.properties", "android/app/build.gradle.kts",

@@ -84,9 +84,11 @@ fun StatusLine(line: HomeStatus.Line, modifier: Modifier = Modifier, act: (() ->
                 HomeStatus.Kind.QUIET -> PixelIcon(PxIcon.Clock, 20.dp, Px.Dim)
             }
         }
-        Text(line.text, color = if (line.kind == HomeStatus.Kind.NEEDS) Px.Need else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (line.last != null) Text("Last: " + line.last, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        else Box(Modifier.weight(1f))
+        // The sentence and the newest save take the room there is; the button, when there is one, stands at the end of the line.
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(line.text, color = if (line.kind == HomeStatus.Kind.NEEDS) Px.Need else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (line.last != null) Text("Last: " + line.last, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
         if (line.button != null && act != null) PixelButton(line.button, act, compact = true)
     }
 }

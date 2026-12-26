@@ -318,6 +318,8 @@ class SyncService : Service() {
         }
         // Some keep a save many folders down (a 3DS save is eleven below its folder): all of them are watched.
         for (source in SaveSources.all) add(source.emulator, below(listOfNotNull(engine.treeOf(source)?.path), 14))
+        // A folder picked for one game inside its emulator is watched as the emulator's own is (FIND-2).
+        for (id in SaveSources.all.map { it.emulator }.distinct()) add(id, below(engine.gameHomes(id).values.toList(), 6))
         for (card in engine.cardEmulators()) add(card.emulator.id, below(listOfNotNull(engine.given(card.emulator.id)), 9))
         // Every other emulator's save states folder, where it is an ordinary one: a state made goes as a save does (STATE-1).
         if (engine.statesOn) for (line in StateLines.all) if (engine.chosen(line.emulator)) add(line.emulator, below(listOfNotNull(engine.statesFolderOf(line.emulator)), 4))

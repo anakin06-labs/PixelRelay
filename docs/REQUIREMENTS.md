@@ -114,6 +114,11 @@ the rest of the device's storage is searched. RetroArch writes down where it
 saves; that is read and followed.
 Nothing recorded about the old folder is held against the new one: an empty folder
 is filled, and a different save there is a conflict.
+A folder picked for one game inside the emulator, under whatever name and wherever
+it is, is that game's save: it is known by the game that was being played when the
+emulator wrote in it and by the file that emulator keeps beside every save folder,
+never by its name or its place. What is saved there is the next version of the
+game's save, and a save from another device comes there.
 
 #### FIND-3 A save lands where the emulator will open it
 A save that arrives is put in the folder, and under the name, that the emulator on

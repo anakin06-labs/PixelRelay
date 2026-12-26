@@ -1217,6 +1217,46 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save folder picked for one game inside the emulator is that game's save, wherever it is and whatever it is called`() {
+        val number = 0x0100ABCD12340000L; val name = "%016X".format(number)
+        val file = java.nio.ByteBuffer.allocate(0x80 + 0x30 + 0x40 + 10).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        file.putInt(0, 0x0150554E); file.putLong(8, 0x80); file.putInt(0x48, 1); file.putLong(0xB0, number)
+        File(games, "switch/Mina.nup").apply { parentFile.mkdirs(); writeBytes(file.array()) }
+        server.games += FakeServer.Game(31, "switch", "Mina")
+        val own = Files.createTempDirectory("peanuts").toFile(); val peanuts = app("peanuts", "Peanuts Native"); Engine.installedForTest = { listOf(peanuts) }
+        save(own, "$name/saveData.yc", 3); File(own, "$name.lock").createNewFile()
+        engine.store.setText("src:peanuts", own.path); engine.store.setChosen("peanuts", true)
+        addGames(games.path); engine.library.refreshNow(); engine.sync()
+        assertEquals(mapOf("Mina" to GameState.SENT), statesOf())
+        // In the emulator a folder of the user's own choosing is picked for this game. The emulator copies the save there and the
+        // game is played on: the new save is written there, and the old copy stays where it was.
+        // The folder picked lies inside the folder RetroArch's own settings name for its saves, as on the handheld this was seen on.
+        val card = Files.createTempDirectory("card").toFile()
+        File(card, "saves").mkdirs(); engine.give(Engine.RETROARCH, File(card, "saves").path, "RetroArch")
+        engine.atOpen(peanuts); val opened = System.currentTimeMillis(); started("Mina")
+        File(card, "saves/Peanuts/Mina.work").mkdirs(); File(card, "saves/Peanuts").mkdirs(); File(card, "saves/Peanuts/Mina.lock").createNewFile()
+        val played = written(card, "saves/Peanuts/Mina/saveData.yc", 9)
+        engine.changedForTest = { card.walkTopDown().filter { it.isFile }.associate { it.invariantSeparatorsPath.let { p -> if (p.startsWith("/")) p else "/$p" } to it.lastModified() } }
+        engine.used("peanuts", opened); repeat(2) { engine.sync() }
+        assertEquals(mapOf("%016X".format(number) to File(card, "saves/Peanuts/Mina").invariantSeparatorsPath), engine.gameHomes("peanuts"), "the picked folder was not tied to the game that was played")
+        settled(card)
+        // It is that game's save: it goes up as the game's save, under the name it has on every device.
+        val sent = io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(server.saves.last { it.romId == 31L }.data)
+        assertEquals(setOf("$name/saveData.yc"), sent.keys, "the save in the picked folder did not go up as the game's")
+        assertTrue(sent.values.single().contentEquals(played.readBytes()), "what went up is not the save that was just made: " + engine.snapshot.value.statuses.filter { it.source == "peanuts" } + " | " + engine.activity.entries().takeLast(4).map { it.second } + " | uploads of it: " + server.saves.count { it.romId == 31L })
+        assertEquals(listOf(GameState.IN_SYNC), engine.snapshot.value.statuses.filter { it.source == "peanuts" }.map { it.state }.distinct().let { if (it == listOf(GameState.SENT)) listOf(GameState.IN_SYNC) else it })
+        // A save of the game made on another device comes to the folder the game is played from here, not to the old copy.
+        val newer = ByteArray(400) { 77 }
+        server.hold(31, server.saves.last { it.romId == 31L }.slot, server.saves.last { it.romId == 31L }.fileName, io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("$name/saveData.yc" to newer)))
+        engine.sync()
+        assertTrue(played.readBytes().contentEquals(newer), "the save from the other device did not come to the picked folder")
+        // A folder with that mark beside it while no game is known to be played is nobody's: nothing is tied by a guess.
+        assertEquals(1, engine.gameHomes("peanuts").size)
+        // The folder is the emulator's that saved in it, wherever it lies.
+        assertEquals("peanuts", engine.ownerOf(File(card, "saves/Peanuts/Mina").invariantSeparatorsPath))
+    }
+
+    @Test
     fun `a folder that only looks like an emulator's saves is not taken for them`() {
         val number = "0100ABCD12340000"; val far = Files.createTempDirectory("peanuts").toFile()
         Engine.installedForTest = { listOf(app("peanuts", "Peanuts Native")) }

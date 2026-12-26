@@ -65,6 +65,11 @@ class SaveSource(
      * from others it names the same way (FIND-1). Null for one that names nothing else so.
      */
     val marker: ((String) -> String?)? = null,
+    /**
+     * What the emulator keeps beside the folder of a game's save, whatever that folder is called: the ending of that file's
+     * name after the folder's own. For one that lets a folder be picked for each game (FIND-2). Null for one that does not.
+     */
+    val beside: String? = null,
     /** The saves in one folder of the emulator's. */
     private val place: (Engine, String) -> SaveTree?,
 ) {
@@ -76,7 +81,9 @@ class SaveSource(
         if (emulator == Engine.RETROARCH) return place(engine, "")
         val folders = engine.homesOf(emulator).ifEmpty { return null }
         val games by lazy { engine.keysOf(this).keys }
-        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) }, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
+        // A folder picked for one game holds that game's save under no name of its own: it is shown under the game's (FIND-2).
+        val picked = engine.gameHomes(emulator).map { (key, folder) -> folder to io.github.anakin06labs.pixelrelay.core.OneGameTree(key, place(engine, folder) ?: return null) }
+        return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
     }
 
     /**
@@ -93,7 +100,7 @@ class SaveSource(
 
     /** The same line of saves for a version of the emulator that has a row of its own. */
     fun beside(member: Emulators.Member): SaveSource =
-        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKeys, protected, label, named, line, gameFiles, states, finder, marker, place)
+        SaveSource(if (id == member.family) member.id else "$id~${member.packageName}", member.id, platforms, extension, keyOf, gameKeys, protected, label, named, line, gameFiles, states, finder, marker, beside, place)
 
     /** How many games have saves in a folder, by this emulator's layout, given every file below it. */
     fun count(paths: Collection<String>): Int = io.github.anakin06labs.pixelrelay.core.SavePlaces.count(paths.mapNotNull(named(paths)), finder)
@@ -268,7 +275,7 @@ object SaveSources {
         // Peanuts Native: a folder for each game, named by its number. It has no save states.
         SaveSource(
             "peanuts", "peanuts", setOf("switch"), SaveRules.EXTENSION, SaveRules::peanuts,
-            gameKeys = GameIds::nup, protected = true, gameFiles = ".nup", marker = SaveRules::peanutsLock,
+            gameKeys = GameIds::nup, protected = true, gameFiles = ".nup", marker = SaveRules::peanutsLock, beside = ".lock",
         ) { engine, folder -> engine.treeAt(folder) },
         // RetroArch's PPSSPP core is PPSSPP itself: it keeps PPSSPP's own folders, inside RetroArch's saves folder.
         SaveSource(

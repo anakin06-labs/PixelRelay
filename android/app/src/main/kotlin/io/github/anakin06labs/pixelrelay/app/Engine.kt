@@ -486,7 +486,7 @@ class Engine private constructor(private val context: Context) {
         val claims = ArrayList<Pair<String, String>>()
         if (!besideGames && store.chosen(RETROARCH) == true) given(RETROARCH)?.let { claims += it to RETROARCH }
         // A place only pointed at, whose saves were not found below it yet, is not its folder: that says where to look, not whose it is.
-        for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true && !looking(id)) homesOf(id).forEach { claims += it to id }
+        for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true && !looking(id)) (homesOf(id) + gameHomes(id).values).forEach { claims += it to id }
         granted.forEach { (base, id) -> claims += base to id }
         return claims.filter { holds(it.first) }.maxByOrNull { it.first.trimEnd('/').length }?.second
     }
@@ -964,6 +964,45 @@ class Engine private constructor(private val context: Context) {
         return listOf(own) + more.filter { locked(it) || File(it).isDirectory || Storage.roots().none { root -> it.startsWith(root.path + "/") && root.isDirectory } }
     }
 
+    /**
+     * The folders that were picked, inside an emulator, for one game each: the game's save by its name on every device, and the
+     * folder (FIND-2). One that was removed is left out; one whose storage is only out of reach now is not.
+     */
+    fun gameHomes(emulatorId: String): Map<String, String> =
+        store.text("gamehomes:$emulatorId").orEmpty().split('\n').mapNotNull { row -> row.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
+            .filter { (_, folder) -> locked(folder) || File(folder).isDirectory || Storage.roots().none { root -> folder.startsWith(root.path + "/") && root.isDirectory } }.toMap()
+
+    private fun addGameHome(emulatorId: String, key: String, folder: String) =
+        store.setText("gamehomes:$emulatorId", (gameHomes(emulatorId) + (key to folder)).entries.joinToString("\n") { it.key + "\t" + it.value })
+
+    /**
+     * A folder that the emulator wrote in while one game was being played, with the file beside it that this emulator keeps beside
+     * every save folder: it is that game's save, picked inside the emulator, whatever the folder is called and wherever it is
+     * (FIND-2). Tied by what was seen, never by a name: no game known to be played, more than one such folder, or a game with
+     * more than one save, and nothing is tied. True when a folder was taken.
+     */
+    private fun pickedFolder(id: String, label: String, written: Collection<String>): Boolean {
+        val source = SaveSources.under(id).firstOrNull() ?: return false
+        val ending = source.beside ?: return false
+        val game = playing(id) ?: run { Diag.detail("$id: a folder with its mark was written in, and no game is known to have been played"); return false }
+        val key = keysOf(source).filterValues { it.key == game }.keys.singleOrNull() ?: run { Diag.detail("$id: $game was played, and which save is its own is not known"); return false }
+        val known = homesOf(id) + gameHomes(id).values
+        val folders = written.mapNotNull { path ->
+            generateSequence(File(path).parentFile) { it.parentFile }.take(4).firstOrNull { File(it.path + ending).exists() }?.invariantSeparatorsPath
+        }.distinct().filter { folder ->
+            // Its own mark beside the folder, and its game being played as it was written, say more than where the folder lies: one
+            // inside the folder RetroArch names for its saves is still this emulator's. Another emulator's own storage never is.
+            known.none { sameFolder(it, folder) || folder.startsWith("$it/") } && OWN_STORAGE.find(folder)?.groupValues?.get(1).let { app -> app == null || Emulators.known.firstOrNull { app in it.packages }?.let { Emulators.familyOf(it.id) == Emulators.familyOf(id) } != false }
+        }
+        // The emulator's own layout already knows a folder named after the game: only one under another name is tied here.
+        val folder = folders.filter { source.finder(File(it).name + "/x") == null }.singleOrNull() ?: run { Diag.detail("$id: ${folders.size} folders with its mark were written in while $game was played: none taken"); return false }
+        addGameHome(id, key, folder)
+        homeBook(source.id).use(key, folder)
+        val title = library.flow.value.games.firstOrNull { it.key == game }?.title ?: label
+        activity.add("$label: the save of $title is in ${shortPlace(folder)}, where the game saved it. It is synced from there.")
+        return true
+    }
+
     private fun addHome(emulatorId: String, folder: String) = store.setText("homes:$emulatorId", (homesOf(emulatorId).drop(1) + folder).distinct().joinToString("\n"))
 
     private val homeBooks = java.util.concurrent.ConcurrentHashMap<String, io.github.anakin06labs.pixelrelay.core.HomeBook>()
@@ -1394,7 +1433,10 @@ class Engine private constructor(private val context: Context) {
 
     /** Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. */
     private fun wereSame(source: SaveSource, key: String, home: String, other: String): Boolean =
-        alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } && !sawWritten(source, key, other)
+        (alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } ||
+            // A folder picked for this game inside the emulator: the game is played from it now, so what the emulator saves there is
+            // the next version of the game's save, and is judged as any save it writes is: is it progress? (FIND-2, SAFE-2)
+            gameHomes(source.emulator)[key]?.let { sameFolder(it, home) } == true) && !sawWritten(source, key, other)
 
     /** Whether a game's file in one of an emulator's folders was seen to change while it was last open. */
     private fun sawWritten(source: SaveSource, key: String, home: String): Boolean =
@@ -1626,6 +1668,8 @@ class Engine private constructor(private val context: Context) {
         val written = changedOnDevice(since, packageName).filter { (path, at) -> at in (session(id) ?: since..Long.MAX_VALUE) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         val hits = io.github.anakin06labs.pixelrelay.core.SaveFinder.find(written.keys.filter { path -> besideASave(id, path) { File(it).exists() } }.map { it.removePrefix("/") }, count).map { "/" + it.folder to it.saves }
         Diag.detail("$id: ${written.size} files changed on the device, saves in ${hits.size} folders")
+        // None in a folder the emulator's own layout knows: a folder picked for the game that was played, inside the emulator (FIND-2).
+        if (hits.isEmpty() && pickedFolder(id, Emulators.nameOf(id), written.keys)) { due(id, since); return true }
         if (hits.isNotEmpty()) searchFound[id] = hits
         // A place that could not be read says nothing about what is in it: the look is owed again.
         if (hits.isNotEmpty() || !reached) due(id, since)

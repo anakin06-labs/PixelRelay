@@ -268,3 +268,17 @@ object OwnWrites {
     }
     const val STAGED = ".pixelrelay-new"
 }
+
+/**
+ * A folder that holds one game's save and nothing that says whose it is: one the user picked for that game inside the
+ * emulator, under a name of their own (FIND-2). Its files are shown as the game's are everywhere else, under the name the
+ * game's save has on every device, so that it is one save wherever it lies.
+ */
+class OneGameTree(private val name: String, private val inner: SaveTree) : SaveTree {
+    override val path: String get() = inner.path
+    override fun files(): Map<String, Long> = inner.files().mapKeys { "$name/${it.key}" }
+    private fun within(path: String) = path.removePrefix("$name/")
+    override fun read(path: String): ByteArray = inner.read(within(path))
+    override fun write(path: String, data: ByteArray) = inner.write(within(path), data)
+    override fun delete(path: String) = inner.delete(within(path))
+}

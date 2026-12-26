@@ -843,6 +843,7 @@ requirement stands; a result from an earlier build does not count.
 - app: an emulator's settings page says of its saves what its card says
 - app: the notification says what is known, and never that all is in sync
 - pc: every combination is covered
+- app: the home page says how things stand in its own line, and never more than was looked at
 
 ### SCREEN-3 One mark says how a save stands
 - app: a game whose save cannot be told from its copies is not marked synced for its save states

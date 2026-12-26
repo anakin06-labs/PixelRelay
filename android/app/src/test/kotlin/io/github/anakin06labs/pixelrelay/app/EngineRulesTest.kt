@@ -2667,6 +2667,40 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the home page says how things stand in its own line, and never more than was looked at`() {
+        fun tile(mark: Engine.Mark?, words: String = "") = Engine.Tile("x", "RetroArch", mark, words, mark == null)
+        val time: (Long) -> String = { "14:02" }
+        fun line(tiles: List<Engine.Tile>, running: Boolean = false, progress: Engine.Progress? = null, problem: String? = null, paused: Boolean = false, stuck: Engine.Tile? = null, last: Moved? = null, moving: String? = null, blocked: String? = null) =
+            HomeStatus.of(moving, paused, stuck, running, progress, problem, blocked, tiles, last, time)
+        val synced = listOf(tile(Engine.Mark.SYNCED), tile(Engine.Mark.SYNCED))
+        // All well: said only when every emulator was looked at and found so, with the newest save that moved.
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.WELL, "All saves are synced.", last = "Minish Cap downloaded, 14:02"), line(synced, last = Moved("Minish Cap", 1, true, 5)))
+        // A game the server lacks keeps its save here: then not every save is synced, and the line does not say so.
+        assertEquals("Synced, except games that are not on the server.", line(synced + tile(Engine.Mark.OFF, "3 games not on server")).text)
+        // One emulator not known yet: nothing is called synced.
+        assertEquals(HomeStatus.Kind.QUIET, line(synced + tile(null, Engine.LAST_SAVE)).kind); assertFalse("synced" in line(synced + tile(null, Engine.LAST_SAVE)).text.lowercase())
+        // Work is said as work, with the emulator in hand and how far; and before anything else that is not the user's to do.
+        assertEquals("Checking PPSSPP. Emulator 4 of 10.", line(synced, running = true, progress = Engine.Progress("PPSSPP", 4, 10)).text)
+        assertEquals("Checking save states.", line(synced, running = true, progress = Engine.Progress("Save states", 10, 10)).text)
+        assertEquals(HomeStatus.Kind.WORKING to "Checking saves.", line(synced, running = true).let { it.kind to it.text })
+        // What needs the user comes first, with its button; a pause says so and offers to resume.
+        val stuck = tile(Engine.Mark.NEEDS, "1 game to review")
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.NEEDS, "RetroArch: 1 game to review", "Open"), line(synced + stuck, running = true, stuck = stuck))
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.WAITING, "Sync is paused.", "Resume"), line(synced, paused = true))
+        // Away from the server, in the page's own words.
+        assertEquals("Server cannot be reached. Saves stay on this device.", line(synced, problem = "Offline: the server cannot be reached").text)
+        assertEquals("Syncing starts at the first save.", line(listOf(tile(null, "Save once to start"))).text)
+        // The newest moves listed under the emulators are the lines of Activity that say a save or a state moved, and no other.
+        val entries = listOf(5L to "Minish Cap: newer save downloaded", 4L to "Connected to http://server.test.", 3L to "Mina: uploaded", 2L to "Armored Core 3 (USA): state 1 uploaded", 1L to "Setup finished.", 0L to "Tetris: downloaded")
+        assertEquals(listOf(5L, 3L, 2L), HomeStatus.moves(entries).map { it.first })
+        // Disko's words are not what tells it: in the bar he speaks only of what he asks the user for.
+        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText()
+        assertTrue("TopBar({ Section.entries[tab.intValue] }, mood, now?.say, press)" in home, "the bar still carries his words on how things stand")
+        // A tile that is only not known to be synced opens its own page, never the page that asks for a folder.
+        assertTrue("engine.chosen(tile.id) && !engine.waiting(tile.id) && tile.words != Engine.NEEDS_UNLOCK" in home)
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))

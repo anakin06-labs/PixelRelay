@@ -769,7 +769,9 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
             var searchOpen by rememberSaveable { mutableStateOf(false) }
             val words = query.trim().lowercase()
             val searching = searchOpen && words.length >= 2
-            TopBar({ Section.entries[tab.intValue] }, mood, say, press) {
+            // How things stand is said by the page, in the line under the bar. Disko shows it by his mood, and speaks in the bar only
+            // of something he asks the user for; everything else of his waits for a press (DISKO-3).
+            TopBar({ Section.entries[tab.intValue] }, mood, now?.say, press) {
                 Chip("Search", { searchOpen = !searchOpen; query = "" }) { PixelIcon(PxIcon.Search, 20.dp, Px.Ink) }
                 // A look at once. How things stand is on the cards and with Disko. Paused from the notification, pressing it resumes.
                 Chip(if (pausedAll) "Resume" else "Sync", {
@@ -795,13 +797,35 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
                 if (which == 0) {
                     val tiles = tiles
                     if (tiles == null) Unit
-                    else if (tiles.isEmpty()) Text("No emulator found", style = MaterialTheme.typography.bodyMedium, color = Px.Dim, modifier = Modifier.align(Alignment.Center))
-                    else CardPages(tiles.size) { at ->
-                        val tile = tiles[at]
-                        val found = installed.firstOrNull { it.emulator.id == tile.id }
-                        EmulatorTile(tile, found?.icon, tile.at, Modifier.place("tile:" + tile.id)) {
-                            open(if (engine.chosen(tile.id) && !tile.dimmed) "emu|${tile.id}" else "link|${tile.id}")
+                    else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                        // One line on how things stand, where the eye is: above the emulators, in the page's own words (SCREEN-2).
+                        val progress by engine.progress.collectAsState()
+                        val status = HomeStatus.of(
+                            if (moving != null) "Transferring games: ${library.place} of ${library.batch.size}" else null, pausedAll, stuck.takeIf { !pausedAll },
+                            snapshot.running, progress, snapshot.problem, blockedBy, tiles, store.lastMoved, ::savedLong,
+                        )
+                        StatusLine(status) {
+                            if (pausedAll) { pausedAll = false; store.pausedAll = false; engine.activity.add("Sync resumed on this device."); scope.background { engine.sync() } }
+                            else stuck?.let { open("emu|" + it.id) }
                         }
+                        // The emulators keep their rows; the line takes the room of the last one, which ten emulators never need.
+                        val size = LocalCard.current
+                        Box(Modifier.fillMaxWidth().height((size.height + CardGap) * ((tiles.size + size.across - 1) / size.across).coerceIn(1, (size.down - 1).coerceAtLeast(1)))) {
+                            androidx.compose.runtime.CompositionLocalProvider(LocalCard provides size.copy(down = (size.down - 1).coerceAtLeast(1))) {
+                                CardPages(tiles.size) { at ->
+                                    val tile = tiles[at]
+                                    val found = installed.firstOrNull { it.emulator.id == tile.id }
+                                    EmulatorTile(tile, found?.icon, tile.at, Modifier.place("tile:" + tile.id)) {
+                                        // The page that asks for a folder is for an emulator whose saves are not found yet, and for no other:
+                                        // one that is only not known to be synced at this moment opens its own page (SCREEN-2).
+                                        open(if (engine.chosen(tile.id) && !engine.waiting(tile.id) && tile.words != Engine.NEEDS_UNLOCK) "emu|${tile.id}" else "link|${tile.id}")
+                                    }
+                                }
+                            }
+                        }
+                        // What came and what went last, by game: read before playing, with nothing to press.
+                        val moves = remember(snapshot.lastRunMillis) { HomeStatus.moves(engine.activity.entries()) }
+                        LatestMoves(moves, ::savedLong)
                     }
                 }
                 else if (shown.isEmpty()) { if (library.read && !loading) Text("No games played", style = MaterialTheme.typography.bodyMedium, color = Px.Dim, modifier = Modifier.align(Alignment.Center)) }

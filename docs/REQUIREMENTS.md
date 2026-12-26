@@ -383,9 +383,13 @@ that it now syncs. Where Disko may not appear over an emulator, what needs the u
 is a notification.
 
 #### DISKO-3 Inside the app he helps, and is not needed
-He is in the same corner of every page and speaks only when there is something to
-say. Every page is understood without him. On the home pages his words stand where
-the app's name is; on every other page they stand after the page's name.
+He is in the same corner of every page. Every page is understood without him: how
+things stand is said by the page itself, in its own words and where the eye is. On
+the home page that is one line above the emulators: what needs the user, what is
+being worked on and how far, that the server is away, or that all is synced with
+the newest save that moved. His mood shows the same. In the bar he speaks only of
+something he asks the user for; everything else of his waits for a press. On every
+other page his words stand after the page's name.
 
 ### Screens
 
@@ -399,6 +403,11 @@ where the user meets it.
 All pages work from the same facts at the same moment. What is not known yet is not
 said. A save or a state that arrived is as old as when it was made. A game's page
 finds what changed on the device and the server as it opens.
+A page never changes what it shows without showing that work is going on: the
+button that starts a look turns while one runs, an emulator not yet looked at says
+that it is being checked, and the home page's line names the emulator in hand.
+Under the emulators the home page lists the newest saves that moved, by game, with
+when.
 
 #### SCREEN-3 One mark says how a save stands
 A game and an emulator carry the same mark: synced, on its way, not on the server,

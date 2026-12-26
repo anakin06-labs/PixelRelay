@@ -26,6 +26,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
@@ -177,11 +184,28 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val mood = when { carrying -> Mood.CARRY; snapshot.syncing -> Mood.WORKING; snapshot.needUser.isNotEmpty() -> Mood.ALERT; else -> Mood.HAPPY }
     // Wanting something, he leads to it: the page of the first game with a decision to make.
     val asking = snapshot.needUser.firstOrNull()
-    val disko = remember(mood, stack, asking) {
-        Disko(mood) {
-            val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
-            val page = game?.let { gamePage(it.key, engine.library.pageOwner(it)) }
-            if (page != null && screen != page) go(page) else section(Section.ACTIVITY)
+    // What his press does is read at the press: he is the same Disko from page to page, and a page that shows him is not
+    // drawn again because the user moved (SCREEN-5).
+    val diskoPress = androidx.compose.runtime.rememberUpdatedState {
+        val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
+        val page = game?.let { gamePage(it.key, engine.library.pageOwner(it)) }
+        if (page != null && screen != page) go(page) else section(Section.ACTIVITY)
+    }
+    val disko = remember(mood) { Disko(mood) { diskoPress.value() } }
+    // The same for the ways from a section to another page and back: handed to the sections once, and read when used.
+    val goNow = androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> { go(it) }
+    val upNow = androidx.compose.runtime.rememberUpdatedState { up() }
+    val setupNow = androidx.compose.runtime.rememberUpdatedState { stack = listOf("home"); refresh++ }
+    val sectionNow = androidx.compose.runtime.rememberUpdatedState<(Section) -> Unit> { section(it) }
+    val goSection = remember { { to: Section -> sectionNow.value(to) } }
+    val sectionPage: @Composable (String) -> Unit = remember(engine) {
+        { page ->
+            when (page) {
+                "romm" -> RommScreen(engine, { goNow.value(it) }) { upNow.value() }
+                "settings" -> SettingsScreen(engine, { goNow.value(it) }) { setupNow.value() }
+                "history" -> HistoryScreen(engine) { goNow.value(it) }
+                else -> HomeScreen(engine, tab) { goNow.value(it) }
+            }
         }
     }
 
@@ -193,6 +217,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
             // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
             val shown = screen
+            val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalCard provides card, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying))
+            // The five sections stay ready once opened, as the first two always did: going from one to another shows a page
+            // that is already there, and builds nothing (SCREEN-5). Any other page is one page on top, as before.
+            if (Sections.among(stack)) Sections.Kept(shown, pages, around, sectionPage) else {
             val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
@@ -200,7 +228,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalCard provides card, LocalGo provides { section(it) }, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying)) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, *around.toTypedArray()) {
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
@@ -220,6 +248,90 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     else -> HomeScreen(engine, tab) { go(it) }
                 }
                 }
+                }
+            }
+            }
+        }
+    }
+}
+
+/**
+ * The five sections of the app (SCREEN-5). The first two are tabs of one page; the others are a page each. A section that was
+ * opened is kept ready beside the others and only stops being shown, so moving between them with the shoulder buttons builds
+ * nothing: before, each switch threw the page away and built the next from nothing, which took several frames.
+ */
+object Sections {
+    val PAGES = listOf("home", "romm", "history", "settings")
+
+    /** Whether the user is on one of the sections, and not on a page opened from one. */
+    fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }
+
+    @Composable
+    fun Kept(shown: String, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, page: @Composable (String) -> Unit) {
+        // Those opened so far, in the order of the bar: a section is built the first time it is gone to.
+        var opened by remember { mutableStateOf(setOf(shown)) }
+        if (shown !in opened) opened = opened + shown
+        // The others are made ready one after another a moment after the first is on the screen, so that the first move to
+        // each is as smooth as every later one.
+        androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1_500); for (one in PAGES) { if (one !in opened) { opened = opened + one; kotlinx.coroutines.delay(500) } } }
+        val visits = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+        val slide = remember { Slide(shown) }
+        var from by remember { mutableStateOf(shown) }
+        var side by remember { mutableIntStateOf(1) }
+        androidx.compose.runtime.LaunchedEffect(shown) {
+            if (from != shown) { side = if (PAGES.indexOf(shown) < PAGES.indexOf(from)) -1 else 1; from = shown }
+            visits[shown] = (visits[shown] ?: 0) + 1
+            if (visits.values.sum() > 1) slide.to(shown)
+        }
+        // Back belongs to the page that is shown: the others answer to a dispatcher nothing ever presses.
+        val real = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+        val idle = remember(real) {
+            object : androidx.activity.OnBackPressedDispatcherOwner {
+                override val lifecycle get() = real!!.lifecycle
+                override val onBackPressedDispatcher = androidx.activity.OnBackPressedDispatcher()
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
+            for (one in PAGES) if (one in opened) androidx.compose.runtime.key(one) {
+                val here = one == shown
+                // A page that waits is parked beside the screen, whole and in a layer of its own: taken off altogether it would let
+                // go of its cards and what it drew, and build and draw them again at every return. The controller cannot wander
+                // onto it there: nothing enters a page that is not shown.
+                Box(Modifier.fillMaxSize().layout { what, room ->
+                    val placed = what.measure(room)
+                    layout(placed.width, placed.height) {
+                        placed.placeWithLayer(if (here) 0 else placed.width * 3, 0) { }
+                    }
+                }.drawWithContent {
+                    // The bar stands still, as it does between Emulators and Recent: only what is under it slides in.
+                    val t = if (here) slide.at(one) else 1f
+                    if (t >= 1f) drawContent() else {
+                        val bar = BarHeight.toPx()
+                        clipRect(bottom = bar) { this@drawWithContent.drawContent() }
+                        val paint = androidx.compose.ui.graphics.Paint().apply { alpha = Slide.alpha(t) }
+                        clipRect(top = bar) {
+                            drawIntoCanvas { canvas ->
+                                canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, bar, size.width, size.height), paint)
+                                canvas.translate(Slide.aside(t, 40.dp.toPx()) * side, 0f)
+                                this@drawWithContent.drawContent()
+                                canvas.restore()
+                            }
+                        }
+                    }
+                }.focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup()) {
+                    pages.SaveableStateProvider("section:$one") {
+                        val stood = rememberSaveable { mutableStateOf<String?>(null) }
+                        val place = remember { Place(stood) }
+                        val visit = visits[one] ?: 0
+                        // Shown again: the controller leaves the page that went and stands where it stood on this one, or on this
+                        // section's own mark in the bar. It is never left on a page that is not on the screen.
+                        androidx.compose.runtime.LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value ?: ("section:" + Section.entries.first { it.page == one }.name) }
+                        val back = if (here && real != null) real else idle
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalPlace provides place, LocalShown provides here, LocalVisit provides visit,
+                            androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides back, *around.toTypedArray(),
+                        ) { page(one) }
+                    }
                 }
             }
         }

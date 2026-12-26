@@ -911,6 +911,7 @@ requirement stands; a result from an earlier build does not count.
 - app: the devices are those that sent a save, each with its last
 - app: a save state's history says which device made it, as a save's does
 - app: a memory card save on the server is never said to be RetroArch's
+- app: the five sections stay ready side by side, and only the one shown answers Back
 
 ### SCREEN-6 One look
 - pc: panels have no outline except around what the controller is on

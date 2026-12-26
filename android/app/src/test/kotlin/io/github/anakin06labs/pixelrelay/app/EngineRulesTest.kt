@@ -2741,6 +2741,40 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the five sections stay ready side by side, and only the one shown answers Back`() {
+        // On a section: the home page alone, or one section's page on top of it. A page opened from one is not a section.
+        assertTrue(Sections.among(listOf("home"))); assertTrue(Sections.among(listOf("home", "romm"))); assertTrue(Sections.among(listOf("home", "history"))); assertTrue(Sections.among(listOf("home", "settings")))
+        assertTrue(Sections.among(listOf("romm")))
+        assertFalse(Sections.among(listOf("home", "emu|retroarch"))); assertFalse(Sections.among(listOf("home", "romm", "game|@x|gba/a.gba"))); assertFalse(Sections.among(listOf("home", "settings", "about")))
+        // Every section the bar names is one of them.
+        assertEquals(Sections.PAGES.toSet(), Section.entries.map { it.page }.toSet())
+        val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        // A section is built once and then only shown or not: the one shown is placed, the others are kept and not placed.
+        assertTrue("for (one in PAGES) if (one in opened) androidx.compose.runtime.key(one)" in main && "placed.placeWithLayer(if (here) 0 else placed.width * 3, 0)" in main && "if (!here) onEnter = { cancelFocusChange() }" in main, "kept side by side")
+        // The bar stands still at a move between sections, as it does between the first two: only what is under it slides.
+        assertTrue("clipRect(bottom = bar) { this@drawWithContent.drawContent() }" in main && "clipRect(top = bar)" in main, "the bar stands still")
+        // A move between sections hands no page a new way to go or to come back: none is drawn again for it.
+        assertTrue("Sections.Kept(shown, pages, around, sectionPage)" in main && "LocalGo provides goSection" in main && "val disko = remember(mood) { Disko(mood) { diskoPress.value() } }" in main, "pages left untouched")
+        // One movement for all five: the tabs of the home page and the sections come in by the same code, at the same speed.
+        val frame = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText()
+        assertTrue("collectLatest { slide.to(it) }" in frame && "slide.to(shown)" in main && Regex("tween\\(").findAll(main.substringAfter("object Sections")).none(), "one movement")
+        // What is come to is never drawn whole before its movement has begun: until then it stands at the start of it.
+        val slide = Slide("home")
+        assertEquals(1f, slide.at("home")); assertEquals(0f, slide.at("romm"))
+        assertEquals(0.25f, Slide.alpha(0f)); assertEquals(1f, Slide.alpha(1f)); assertEquals(40f, Slide.aside(0f, 40f)); assertEquals(0f, Slide.aside(1f, 40f))
+        // Back is the shown page's alone, and the controller returns to where it stood there.
+        assertTrue("val back = if (here && real != null) real else idle" in main, "Back")
+        assertTrue("if (visit > 1) place.owed = stood.value ?: (\"section:\" + Section.entries.first { it.page == one }.name)" in main, "the controller's place")
+        // The same games and the same saves are handed to the pages as the same list, so no page goes through thousands of them.
+        val library = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Library.kt").readText()
+        val engineCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Engine.kt").readText()
+        assertTrue("state.value.games.takeIf { it == made } ?: made" in library && "state.value.statuses.takeIf { it == statuses } ?: statuses" in engineCode, "unchanged lists")
+        // What a page does as it is opened it does at each coming to it; what it reads again by the clock, only while shown.
+        val screens = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText()
+        assertTrue("LaunchedEffect(LocalVisit.current) { engine.library.refreshSoon() }" in screens && "LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }" in screens)
+    }
+
+    @Test
     fun `what a press will forget or let go is said before the press that does it, and what stays is said first`() {
         val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
         // Sign out, Erase everything and Disconnect: what stays is on the line; pressed once, the line says what goes and the button asks to confirm.

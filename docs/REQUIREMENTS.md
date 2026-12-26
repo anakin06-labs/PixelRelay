@@ -439,7 +439,9 @@ system's words go to the log.
 
 #### SCREEN-5 Every page has the same frame
 One slim bar on top and the content under it. The home pages are Emulators, Recent,
-Games, Activity and Settings. An emulator's page has the games played in it and all
+Games, Activity and Settings. Moving from one of them to another is as smooth for
+each: a page that was opened stays ready and is only shown again, with the controller
+where it stood. An emulator's page has the games played in it and all
 it can open. A game's page has the game on one side, and on the other the decision,
 if there is one, above one history of every save and save state. A game's page is
 one emulator's, the one it was opened from: another emulator's save of the same game

@@ -1,5 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -521,21 +523,44 @@ fun CardPages(count: Int, letters: List<Char>? = null, card: @Composable (Int) -
  * anew: the one coming in slides the last little way from its own side. The other is not placed at all,
  * so it cannot be seen, touched or reached with a controller.
  */
+/**
+ * How what is under the bar comes in when the user moves from one of the five sections to another: the one movement for all
+ * of them, so no move looks quicker or slower than the next (SCREEN-5). What is come to starts faded and a little aside from
+ * the very first frame it is drawn in, and never shows whole before it has come in: that jump read as a shake.
+ */
+const val SLIDE_MILLIS = 220
+class Slide(first: Any?) {
+    private val by = androidx.compose.animation.core.Animatable(1f)
+    private var of by androidx.compose.runtime.mutableStateOf(first)
+    /** How far [what] has come in, 0 to 1: nothing at all until its own movement has begun. */
+    fun at(what: Any?): Float = if (of == what) by.value else 0f
+    suspend fun to(what: Any?) {
+        by.snapTo(0f); of = what
+        // It begins once the page come to has been drawn once, so none of it is lost in that first, longer frame.
+        androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
+        by.animateTo(1f, tween(SLIDE_MILLIS, easing = FastOutSlowInEasing))
+    }
+    companion object {
+        fun alpha(t: Float) = 0.25f + 0.75f * t
+        fun aside(t: Float, room: Float) = (1f - t) * room
+    }
+}
+
 @Composable
 fun Switched(on: () -> Int, modifier: Modifier = Modifier, content: @Composable BoxScope.(Int) -> Unit) {
-    val slide = remember { Animatable(1f) }
-    LaunchedEffect(Unit) {
-        androidx.compose.runtime.snapshotFlow { on() }.drop(1).collectLatest { slide.snapTo(0f); slide.animateTo(1f, tween(180, easing = FastOutSlowInEasing)) }
-    }
+    val slide = remember { Slide(on()) }
+    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { on() }.drop(1).collectLatest { slide.to(it) } }
     Box(modifier) {
+        // The tab that waits is parked beside the screen in a layer of its own and keeps its cards, as a waiting section does
+        // (Sections.Kept); the controller does not enter it there.
         for (i in 0..1) Box(Modifier.fillMaxSize().layout { what, room ->
             val placed = what.measure(room)
             layout(placed.width, placed.height) {
-                if (i == on()) placed.placeWithLayer(0, 0) {
-                    alpha = 0.25f + 0.75f * slide.value
-                    translationX = (1f - slide.value) * 40.dp.toPx() * (if (i == 0) -1 else 1)
+                val here = i == on()
+                placed.placeWithLayer(if (here) 0 else placed.width * 3, 0) {
+                    if (here) { val t = slide.at(i); alpha = Slide.alpha(t); translationX = Slide.aside(t, 40.dp.toPx()) * (if (i == 0) -1 else 1) }
                 }
             }
-        }) { content(i) }
+        }.focusProperties { if (i != on()) onEnter = { cancelFocusChange() } }.focusGroup()) { content(i) }
     }
 }

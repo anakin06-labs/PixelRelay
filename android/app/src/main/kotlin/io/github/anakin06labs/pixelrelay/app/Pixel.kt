@@ -243,12 +243,21 @@ class Place(val last: androidx.compose.runtime.MutableState<String?>) { var owed
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 
+/** Whether the page is the one on the screen: a section kept ready beside the one shown is not (SCREEN-5). */
+val LocalShown = androidx.compose.runtime.compositionLocalOf { true }
+
+/** How many times the page has been come to: what a page does as it is opened, it does at each of these. */
+val LocalVisit = androidx.compose.runtime.compositionLocalOf { 0 }
+
 /** Something on a page that leads to another page. Coming back, the controller stands on it again. Touch is unaffected. */
 @Composable
 fun Modifier.place(id: String): Modifier {
     val place = LocalPlace.current ?: return this
     val requester = remember { FocusRequester() }
-    LaunchedEffect(id) {
+    val visit = LocalVisit.current
+    LaunchedEffect(id, visit) {
+        // After the page's own note of where it stood, which is made in the same frame.
+        if (visit > 1) androidx.compose.runtime.withFrameNanos { }
         if (place.owed == id) {
             androidx.compose.runtime.withFrameNanos { }
             place.owed = null

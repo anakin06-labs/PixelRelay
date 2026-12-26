@@ -3140,7 +3140,8 @@ class Engine private constructor(private val context: Context) {
         // One funnel: a save of an emulator that is not added is never shown, whoever handed it in.
         val statuses = known(all.filter(::lookedAfter))
         runCatching { StatusCache.write(statusFile, statuses) }
-        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, settling = settling)
+        // Saves that stand as they stood are handed on as the same list, for the same reason as the games (SCREEN-5).
+        state.value = Snapshot(state.value.statuses.takeIf { it == statuses } ?: statuses, false, store.lastRunMillis, problem, settling = settling)
     }
 
     /** Versions pinned on RomM for a restore are let go of while this device may still ask. */

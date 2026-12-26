@@ -318,7 +318,9 @@ class Library(private val context: Context, private val engine: Engine) {
             // Away from the server, its list is the copy kept from last time: the server did not answer, and is not
             // asked about each game's files one by one, each waiting out its time (SYNC-4, GAME-2).
             val (remote, reached) = if (store.paired) runCatching { engine.roms() }.getOrElse { engine.rememberedRoms().orEmpty() to false } else emptyList<RemoteRom>() to false
-            val games = made(remote)
+            // The same games as before are handed on as the same list: a page that is told of a new list goes through all of it
+            // to see what changed, on the screen's own thread, and thousands of games take several frames (SCREEN-5).
+            val games = made(remote).let { made -> state.value.games.takeIf { it == made } ?: made }
             // What was found is dropped only while the server can be asked what it has and every folder here can be read.
             if (reached && remote.isNotEmpty() && readWhole) ties.prune()
             ties.persist()

@@ -607,7 +607,10 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
     // Read again whenever a pass reports: Pause can be pressed in the notification too.
     var pausedAll by remember(snapshot.lastRunMillis, tick) { mutableStateOf(store.pausedAll) }
     val installed = remember(tick) { Emulators.installed(context) }
-    LaunchedEffect(Unit) { SyncService.ensureRunning(context); engine.library.refreshSoon(); while (true) { delay(6_000); tick++ } }
+    // At each coming to the page; and read again every few seconds only while it is the page shown.
+    val shownNow = LocalShown.current
+    LaunchedEffect(LocalVisit.current) { SyncService.ensureRunning(context); engine.library.refreshSoon() }
+    LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }
     val stateStatuses by engine.states.collectAsState()
     // Null until the games have been read once: an app that has only just opened has not found "nothing".
     val loaded by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
@@ -983,7 +986,7 @@ fun RommScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
     val library by engine.library.flow.collectAsState()
     val entries = rememberEntries(engine)
     val picked by engine.library.picked.collectAsState()
-    LaunchedEffect(Unit) { engine.library.refreshSoon() }
+    LaunchedEffect(LocalVisit.current) { engine.library.refreshSoon() }
     val toSend = remember(entries) { entries.filter { it.onlyHere }.distinct() }
     val toGet = remember(entries) { entries.filter { it.onlyServer } }
     val both = remember(entries) { entries.filter { it.game?.canRemove == true }.distinctBy { it.game?.key } }

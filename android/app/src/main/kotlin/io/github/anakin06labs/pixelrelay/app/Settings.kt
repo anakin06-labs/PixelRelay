@@ -125,7 +125,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val store = engine.store
     val snapshot by engine.snapshot.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1_500); tick++ } }
+    val shownNow = LocalShown.current
+    LaunchedEffect(shownNow) { while (shownNow) { delay(1_500); tick++ } }
     val app = Uri.parse("package:${context.packageName}")
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     val notifications = remember(tick) { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }

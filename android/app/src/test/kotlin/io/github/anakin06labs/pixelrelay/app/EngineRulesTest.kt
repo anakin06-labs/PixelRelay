@@ -1115,6 +1115,21 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the copies an emulator makes of its saves under other names are not a place it saves in`() {
+        save(games, "nds/Fourth.sav", 9)
+        addGames(games.path); engine.library.refreshNow()
+        melonDsHere(); engine.store.setText("src:melonds", "${games.path}/nds"); engine.store.setChosen("melonds", true)
+        engine.sync(); until("the first save is sent") { sentFourth() && !engine.snapshot.value.running }
+        engine.atOpen(app("melonds", "melonDS")); val opened = System.currentTimeMillis()
+        // While it is open the emulator backs its saves up, each under a dated name, in a folder of its own for that.
+        File(games, "backups/Fourth.backup-20261225-194726.sav").apply { parentFile.mkdirs(); writeBytes(File(games, "nds/Fourth.sav").readBytes()); setLastModified(System.currentTimeMillis() + 2_000) }
+        engine.used("melonds", opened); repeat(2) { engine.sync() }
+        // No game here has a save of that name: the folder is not one the emulator saves a game in, and nothing is ever put there.
+        assertEquals(listOf(File(games, "nds")), engine.homesOf("melonds").map(::File), "the backup folder was taken for a place it saves in")
+        assertTrue(engine.activity.entries().none { "a save is now in" in it.second }, engine.activity.entries().takeLast(3).toString())
+    }
+
+    @Test
     fun `a save seen in another folder moves the emulator there, and a different save there is a clash`() {
         save(games, "nds/Fourth.sav", 9)
         melonDsHere()

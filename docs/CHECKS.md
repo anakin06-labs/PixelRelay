@@ -148,6 +148,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: a save that moves to another folder keeps its history and is still checked
 - app: a saves folder switched inside an emulator is followed as the emulator is left, by the look at that emulator alone
 - app: a save folder picked for one game inside the emulator is that game's save, wherever it is and whatever it is called
+- app: the copies an emulator makes of its saves under other names are not a place it saves in
 
 ### FIND-3 A save lands where the emulator will open it
 - pc: a save arrives in the folder RetroArch played that game from here

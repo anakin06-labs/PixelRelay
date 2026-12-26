@@ -1571,6 +1571,16 @@ class Engine private constructor(private val context: Context) {
             for (id in Emulators.known.map { it.id } + installed.map { it.emulator.id }) if (store.chosen(id) == false && !store.flag("skip:$id")) store.undecide(id)
             store.setFlag("undecided-once", true)
         }
+        // A folder taken earlier for a place an emulator saves in, which holds no save of any game here: copies it makes of its
+        // saves, mostly. It is let go, with a line that says so (FIND-2). Not while the games here are not read yet.
+        if (library.flow.value.read) for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true) {
+            val extra = homesOf(id).drop(1)
+            val kept = extra.filter { locked(it) && !ProtectedAccess.paired(context) || savesAGame(id, it) }
+            if (kept.size != extra.size) {
+                store.setText("homes:$id", kept.joinToString("\n"))
+                for (gone in extra - kept.toSet()) activity.add("${Emulators.nameOf(id)}: ${shortPlace(gone)} holds copies, not the saves of its games. It is not looked in any more.")
+            }
+        }
         // App storage opened since an emulator was last looked for: those that could not be looked in there are looked for again.
         if (ProtectedAccess.paired(context)) for (id in store.textsStarting("relook:").filterValues { it == "1" }.keys) { store.setText("relook:$id", "0"); due(id, 0) }
         for (found in installed) {
@@ -1698,6 +1708,23 @@ class Engine private constructor(private val context: Context) {
         }.getOrNull().orEmpty()
     }
 
+    /**
+     * Whether a folder holds a save of a game that is on this device, by this emulator's way of naming saves. Where the games here
+     * are not known, nothing can be said against the folder, and it counts.
+     */
+    private fun savesAGame(id: String, folder: String): Boolean = SaveSources.under(id).any { source ->
+        // A game is known to this emulator by the code read from its file, or, where a save is named after its game, by the file's own name.
+        val games = runCatching { keysOf(source).keys }.getOrDefault(emptySet()) +
+            library.onDevice.orEmpty().flatMap { listOf(it) + it.discs }.map { File(it.path).nameWithoutExtension }
+        if (games.isEmpty()) return@any true
+        // Each file is asked about as it lies in the folder and as it lies below it: emulators name a save either way.
+        val files = runCatching { treeAt(folder)?.files()?.keys }.getOrNull() ?: return@any true
+        val name = File(folder).name
+        val keys = (files + files.map { "$name/$it" }).mapNotNull { path -> runCatching { source.finder(path) }.getOrNull() }
+        // Nothing in it that this emulator's way of naming can read: nothing can be said against the folder.
+        keys.isEmpty() || keys.any { it in games }
+    }
+
     /** What a look found for one emulator. [written] when it went by what changed while the emulator was open. */
     private fun settleFound(id: String, label: String, hits: List<Pair<String, Int>>, written: Boolean) {
         // A folder given before the app looked by itself: trusted when the look finds its saves there alone, and never moved by it.
@@ -1713,7 +1740,9 @@ class Engine private constructor(private val context: Context) {
         // An emulator whose saves are known, seen to save in another folder: that game is followed there, and the others stay (FIND-2).
         if (written && !card && store.chosen(id) == true && !looking(id) && severalPlaces(id).isEmpty() && !movedWhole(id, hits)) {
             markLive(id)
-            for ((folder, _) in hits.filter { (folder, _) -> homesOf(id).none { sameFolder(it, folder) } }) {
+            // Only a folder that holds the save of a game that is here (MATCH-4): copies an emulator makes of its saves under
+            // other names, in a folder of their own, are not a place it saves a game in, and nothing is ever put there.
+            for ((folder, _) in hits.filter { (folder, _) -> homesOf(id).none { sameFolder(it, folder) } && savesAGame(id, folder) }) {
                 addHome(id, folder)
                 activity.add("$label: a save is now in ${shortPlace(folder)}, where it was saved last.")
             }

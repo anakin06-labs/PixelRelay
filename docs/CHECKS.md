@@ -682,6 +682,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: an older copy put back by hand does not go up, and one made since does
 - pc: whichever folders an emulator is moved between, with older states lying in them, the server never goes back
 - app: a look asked for one emulator sees to its save states alone, and the other devices are told whose went
+- pc: of two states the server took in the same second, the one it took last is the slot's
 
 ### STATE-2 Every emulator's save states are synced
 - pc: two emulators that name their states alike keep them apart on the server

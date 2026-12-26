@@ -340,6 +340,21 @@ class StateSyncTest {
         assertContentEquals(ByteArray(500) { 4 }, File(a.root, "mGBA/Game.state").readBytes())
     }
 
+    @Test
+    fun `of two states the server took in the same second, the one it took last is the slot's`() {
+        // The server dates a state to the whole second. Two under different names for one slot, taken in the same second (F38).
+        val server = Server(); val b = Device(server)
+        server.time = now - 400_000
+        val first = ByteArray(600) { 1 }; val last = ByteArray(600) { 2 }
+        server.upload(rom, "Game.state", first, null)
+        server.upload(rom, "Game (mGBA).state", last, null)
+        File(b.root, "Game.gba").writeBytes(ByteArray(10))
+        b.sync()
+        val got = b.root.walk().filter { it.isFile && it.name.endsWith(".state") }.toList()
+        assertEquals(1, got.size, "both came, or none: " + got.map { it.name })
+        assertContentEquals(last, got.single().readBytes(), "the one the server took first was taken as the slot's")
+    }
+
     // ---- STATE-1: a state never goes backwards (F139) ----
 
     @Test

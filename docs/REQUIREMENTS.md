@@ -438,11 +438,17 @@ the buttons. What cannot be undone is said before it is done. An error is in the
 system's words go to the log.
 
 #### SCREEN-5 Every page has the same frame
-One slim bar on top and the content under it. The home pages are Emulators, Recent,
-Games, Activity and Settings. Moving from one of them to another is as smooth for
-each: a page that was opened stays ready and is only shown again, with the controller
-where it stood. An emulator's page has the games played in it and all
-it can open. A game's page has the game on one side, and on the other the decision,
+One frame on every page, and it never moves: a slim bar on top, the content under
+it always beginning on the same line, and one line at the bottom. The sections are
+Home, Activity and Settings; their tabs are all one size. Home holds one card for
+each emulator and, first, the game last played. An emulator opened holds its games
+and nothing else, under three tabs where the sections' tabs stand: played, on this
+device, on the server. A game that several emulators open is in each of them; a game
+that no installed emulator opens is not shown. The bottom line says how things stand
+or what is in hand, and names the buttons that work now. Moving from one tab to
+another is the same movement for each: a page that was opened stays ready and is only
+shown again, with the controller where it stood.
+A game's page has the game on one side, and on the other the decision,
 if there is one, above one history of every save and save state. A game's page is
 one emulator's, the one it was opened from: another emulator's save of the same game
 is on that emulator's page, one line away. Each entry has the file's real name, what

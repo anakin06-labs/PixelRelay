@@ -290,12 +290,47 @@ open class BundleStaging(
     private val keyOf: (String) -> String?,
     /** Whether the emulator is closed, so that a save can be put in its folder. */
     private val mayWrite: () -> Boolean = { true },
-) {
     /**
-     * The bundles that have arrived and are not in the emulator's folder yet (R115). True for one whose file is there and
+     * True for an emulator that names a save after the game's file: a bundle then goes by that name, and the name inside it is
+     * the one it was first sent under. The same game may be called otherwise on each device, and its save is one (MATCH-1).
+     */
+    private val byGameName: Boolean = false,
+) {
+    /** The name each save goes by inside its bundle, where that is not the one it has here. */
+    private val sentAs = File(staging, ".sent-as")
+    private fun readSentAs(): Map<String, String> = runCatching { sentAs.readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') } }.getOrDefault(emptyMap())
+    private fun noteSentAs(key: String, name: String) {
+        val before = readSentAs()
+        val now = if (name == key) before - key else before + (key to name)
+        if (now != before) SyncRunner.writeSafely(sentAs, now.toSortedMap().entries.joinToString("\n") { it.key + "\t" + it.value }.toByteArray())
+    }
+
+    /** The same file of a save whose game is called [to] instead of [from]. */
+    private fun renamed(path: String, from: String, to: String): String {
+        val file = path.substringAfterLast('/')
+        return if (from == to || !file.startsWith(from)) path else path.dropLast(file.length) + to + file.drop(from.length)
+    }
+
+    /** A save's files as they are here, under the names they go by in its bundle. */
+    private fun asSent(key: String, files: Map<String, ByteArray>, names: Map<String, String> = readSentAs()): Map<String, ByteArray> =
+        names[key]?.takeIf { byGameName }?.let { name -> files.mapKeys { renamed(it.key, key, name) } } ?: files
+
+    /** A bundle made of one game's files as they lie here, as it would be in step with the server. */
+    fun asSent(key: String, bundle: ByteArray): ByteArray = if (!byGameName || key !in readSentAs()) bundle else SaveBundle.pack(asSent(key, SaveBundle.unpack(bundle)))
+
+    /** The game here a bundle is the save of: by the bundle's own name, where saves go by names. */
+    private fun keyIn(bundle: String, files: Map<String, ByteArray>): String? {
+        val inside = files.keys.firstNotNullOfOrNull(keyOf) ?: return null
+        return if (byGameName) bundle.removeSuffix(extension) else inside
+    }
+    /**
+     * The bundles that have arrived and are not in the emulator's folder yet (FIND-2). True for one whose file is there and
      * waits only for the emulator to be closed; false for one the emulator has to make the file for first.
      */
     val waiting = mutableMapOf<String, Boolean>()
+
+    /** The bundles that were not put in the folder, because the game was saved in since its files were read. Its files stay as they are. */
+    val left = mutableListOf<String>()
 
     /** The game each bundle packed on this pass is the save of. */
     fun keyOfBundle(name: String): String? = packed[name]?.first
@@ -321,17 +356,20 @@ open class BundleStaging(
         packed.clear()
         unpackable.clear()
         waiting.clear()
+        left.clear()
         finish()
         val times = tree.files()
         val names = readNames()
         val before = names.toMap()
+        val aliases = readSentAs()
         for ((key, paths) in times.keys.mapNotNull { path -> keyOf(path)?.let { it to path } }.groupBy({ it.first }, { it.second })) {
-            val name = nameOf(key).takeIf { it != key }?.also { names[key] = it } ?: names[key] ?: key
+            // Once named, always so: its record goes by the bundle. Two saves never share a bundle.
+            val name = if (byGameName) key else names[key] ?: nameOf(key).takeIf { it != key }?.let { said -> (if (names.any { (other, taken) -> other != key && taken.equals(said, ignoreCase = true) }) "$said [$key]" else said).also { names[key] = it } } ?: key
             val target = File(staging, name.replace('/', '_') + extension)
             // The save that arrived is still to be put over these files: they are not this game's save.
             if (target.name in waiting) continue
             // A save that cannot be made into one file is that game's trouble only. A folder that cannot be read is everyone's, and is not caught here.
-            val files = paths.associateWith(tree::read)
+            val files = asSent(key, paths.associateWith(tree::read), aliases)
             val bytes = try { SaveBundle.pack(files) } catch (refused: IllegalArgumentException) { unpackable[key] = refused.message ?: "it could not be packed"; packed[target.name] = key to ""; continue }
             val md5 = RommClient.md5(bytes)
             if (!target.isFile || RommClient.md5(target.readBytes()) != md5) SyncRunner.writeSafely(target, bytes)
@@ -345,7 +383,7 @@ open class BundleStaging(
             if (stale.name in known()) stale.delete()
         }
         remember(packed.keys)
-        if (names != before) runCatching { SyncRunner.writeSafely(named, names.toSortedMap().entries.joinToString("\n") { it.key + "\t" + it.value }.toByteArray()) }
+        if (names != before) writeNames(names)
     }
 
     /**
@@ -355,6 +393,8 @@ open class BundleStaging(
     fun unpack(): List<String> {
         val done = mutableListOf<String>()
         var refused: IllegalArgumentException? = null
+        val names = readNames()
+        val named = names.toMap()
         for (bundle in staging.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(extension) }) {
             val before = packed[bundle.name]
             // A game whose files could not be packed this time is left exactly as it is.
@@ -364,40 +404,69 @@ open class BundleStaging(
             val files = SaveBundle.unpack(bytes)
             if (files.isEmpty()) continue
             // Only what belongs to one game, by this emulator's own rule, is ever written or removed.
-            val key = before?.first ?: files.keys.firstNotNullOfOrNull(keyOf) ?: continue
+            val key = before?.first ?: keyIn(bundle.name, files) ?: continue
             // A save refused is refused whole, and is said once the others have been put in place.
-            if (!files.keys.all { keyOf(it) == key }) { refused = refused ?: IllegalArgumentException("the save holds files that are not this game's"); continue }
+            if (!ofOne(key, files)) { refused = refused ?: IllegalArgumentException("the save holds files that are not this game's"); continue }
+            // Played since it was packed: what the emulator wrote is never written over (SAFE-1). It is packed at the next look.
+            val here = filesOf(key)
+            val asPacked = if (before == null) here.isEmpty() else runCatching { RommClient.md5(SaveBundle.pack(asSent(key, here))) == before.second }.getOrDefault(false)
+            if (!asPacked && !here.values.all(Suspicion::hasNoData)) { left += bundle.name; continue }
             // Noted before the first file is touched and crossed off after the last: a save of several files
             // that was stopped halfway is finished before anything is read from the folder again.
-            owe(bundle.name, true)
+            owe(bundle.name, true, here)
             // One that its emulator has to make the file for waits, and holds up no other.
             try { place(key, files) } catch (none: MadeByEmulator) { waiting[bundle.name] = false; continue }
             owe(bundle.name, false)
+            if (before == null && !byGameName) names[key] = bundle.name.removeSuffix(extension)
             done += bundle.name
         }
+        if (names != named) writeNames(names)
         if (done.isNotEmpty()) remember(staging.listFiles().orEmpty().filter { it.name.endsWith(extension) }.map { it.name }.toSet())
         refused?.let { throw it }
         return done
     }
 
-    private fun place(key: String, files: Map<String, ByteArray>) {
+    /** Whether every file is of one game, and of this one where the files say which. */
+    private fun ofOne(key: String, files: Map<String, ByteArray>): Boolean = files.keys.map(keyOf).distinct().singleOrNull()?.let { byGameName || it == key } == true
+
+    private fun place(key: String, sent: Map<String, ByteArray>) {
+        val files = asHere(key, sent)
+        if (byGameName) noteSentAs(key, sent.keys.firstNotNullOf(keyOf))
         for (old in games()[key].orEmpty()) if (old !in files) tree.delete(old)
         for ((name, data) in files) tree.write(name, data)
     }
 
+    /** A bundle's files under the names they have here. */
+    private fun asHere(key: String, sent: Map<String, ByteArray>): Map<String, ByteArray> = if (byGameName) sent.keys.firstNotNullOf(keyOf).let { name -> sent.mapKeys { renamed(it.key, name, key) } } else sent
+
+    private fun filesOf(key: String): Map<String, ByteArray> = games()[key].orEmpty().associateWith(tree::read)
+
     private val owed = File(staging, ".unpacking")
+    /** What a game's files were when a save was begun to be put over them. Empty for a game that had none. */
+    private fun wasHere(name: String) = File(staging, "$name.was")
+
+    /** Whether a game was played since a save was begun to be put over its files: one of them is neither what it was nor what arrived. */
+    private fun playedSince(name: String, key: String, sent: Map<String, ByteArray>): Boolean {
+        val was = runCatching { wasHere(name).readBytes().let { if (it.isEmpty()) emptyMap() else SaveBundle.unpack(it) } }.getOrDefault(emptyMap())
+        val arrived = asHere(key, sent)
+        return filesOf(key).any { (path, data) -> !Suspicion.hasNoData(data) && was[path]?.contentEquals(data) != true && arrived[path]?.contentEquals(data) != true }
+    }
 
     /**
      * Finishes an unpacking that was stopped halfway (the app was closed, the device slept, the folder
      * went away). Until it is finished the game's folder is part old save, part new, and must not be
      * read as if the user had played: it would be packed and sent as a save of its own.
+     * When the user did play since, it is not finished: the files are read as they are, see [left].
      */
     private fun finish() {
         for (name in owing()) {
             val bundle = File(staging, name)
             val files = if (bundle.isFile) SaveBundle.unpack(bundle.readBytes()) else emptyMap()
-            val key = files.keys.firstNotNullOfOrNull(keyOf)
-            if (key != null && files.keys.all { keyOf(it) == key }) {
+            val key = keyIn(name, files)
+            if (key != null && ofOne(key, files) && playedSince(name, key, files)) {
+                left += name
+                if (!byGameName) readNames().let { if (key !in it) { it[key] = name.removeSuffix(extension); writeNames(it) } }
+            } else if (key != null && ofOne(key, files)) {
                 val open = !mayWrite()
                 val done = !open && try { place(key, files); true } catch (none: MadeByEmulator) { false }
                 if (!done) { waiting[name] = open && games()[key].orEmpty().isNotEmpty(); packed[name] = key to RommClient.md5(bundle.readBytes()); continue }
@@ -407,15 +476,19 @@ open class BundleStaging(
     }
 
     private fun owing(): List<String> = runCatching { owed.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
-    private fun owe(name: String, on: Boolean) {
+    private fun owe(name: String, on: Boolean, was: Map<String, ByteArray> = emptyMap()) {
+        if (on) SyncRunner.writeSafely(wasHere(name), if (was.isEmpty()) ByteArray(0) else SaveBundle.pack(was))
         val now = owing().filter { it != name } + listOfNotNull(name.takeIf { on })
         runCatching { if (now.isEmpty()) owed.delete() else owed.writeText(now.joinToString("\n")) }
+        if (!on) wasHere(name).delete()
     }
 
     /** The name each game's save was last known by. */
     private val named = File(staging, ".names")
     private fun readNames(): MutableMap<String, String> =
         runCatching { named.readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') } }.getOrDefault(emptyMap()).toMutableMap()
+
+    private fun writeNames(names: Map<String, String>) { runCatching { SyncRunner.writeSafely(named, names.toSortedMap().entries.joinToString("\n") { it.key + "\t" + it.value }.toByteArray()) } }
 
     private val list = File(staging, ".bundles")
     private fun known(): Set<String> = runCatching { list.readLines().toSet() }.getOrDefault(emptySet())
@@ -445,7 +518,6 @@ object SaveRules {
 
     private val N3DS = Regex("^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/title/00040000/([0-9a-f]{8})/data/.+", RegexOption.IGNORE_CASE)
     private val GCI = Regex("^GC/(?:USA|EUR|JAP)/Card [AB]/[0-9A-Za-z]{2}-([0-9A-Za-z]{4})-.+\\.gci$")
-    private val WII = Regex("^Wii/title/00010000/([0-9a-f]{8})/data/.+", RegexOption.IGNORE_CASE)
 
     private val N3DS_EXTRA = Regex("^Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/extdata/00000000/00([0-9a-f]{6})/.+", RegexOption.IGNORE_CASE)
 
@@ -457,9 +529,8 @@ object SaveRules {
     fun n3ds(path: String): String? = N3DS.find(path)?.groupValues?.get(1)?.lowercase()
         ?: N3DS_EXTRA.find(path)?.groupValues?.get(1)?.lowercase()?.let { it + "00" }
 
-    /** Dolphin: a GameCube game's saves are files carrying its four-character code; a Wii game's, a folder named by that code in hex. */
+    /** Dolphin: a GameCube game's saves are files carrying its four-character code. A Wii game's are not looked after yet. */
     fun dolphin(path: String): String? = GCI.find(path)?.groupValues?.get(1)?.uppercase()
-        ?: WII.find(path)?.groupValues?.get(1)?.let { hex -> runCatching { hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("") }.getOrNull() }?.uppercase()
 
     private val N64 = Regex("^[^/]*-([0-9A-Fa-f]{64})\\.(?:eep|sra|fla|mpk|romsave)$")
 

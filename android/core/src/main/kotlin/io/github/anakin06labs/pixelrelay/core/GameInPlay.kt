@@ -1,7 +1,7 @@
 package io.github.anakin06labs.pixelrelay.core
 
 /**
- * Which game is being played, from what is seen of the files (R45). A game's file read by itself while its emulator
+ * Which game is being played, from what is seen of the files (DISKO-1). A game's file read by itself while its emulator
  * is open is that game being started. Several read close together are a list being drawn or a folder being looked
  * through, and say nothing. Only games the open emulator can play count: another emulator lets go of its game as this
  * one opens, and some look through folders that are not theirs. A save that was written settles it. Games go by the

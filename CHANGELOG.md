@@ -7,6 +7,119 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: a save follows you in seconds (2026-12-25)
+
+- **Only the emulator that saved is looked at.** A save written, an emulator left or
+  opened, and a save another device sent are each seen to for that emulator alone; the
+  others are not gone through. The save that changed goes first.
+- **Shorter waits.** A save is read one second after its emulator is left and two
+  seconds after it is written while the emulator stays open. The app's own notice of
+  the write counts as well as the file's time.
+- **The other devices are told as the save goes up,** and which emulator's it is.
+- **Disko stays when the emulator is left,** shows the save going up, says in words how
+  it stands, and goes. He is not shown over PixelRelay itself.
+
+### Fixed: whose a folder is (2026-12-25)
+
+- **One decision, by evidence.** A folder is an emulator's when it is in that
+  emulator's own app storage, named by its settings, given to it in Android's folder
+  picker, or seen to be saved in. A folder of another emulator inside RetroArch's saves
+  folder is no longer read as RetroArch's.
+- **A save beside a game is not taken for another emulator's** while RetroArch keeps its
+  saves beside the games.
+- **A memory card save on the server is no longer listed as RetroArch's** on a game's page.
+
+### Changed: setup (2026-12-25)
+
+- **Setup ends on one page, Ready.** It counts the games on the server and on the
+  handheld, and says for each emulator that its saves were found, that it starts at its
+  first save, or that it needs Unlock. Nothing is shown there that cannot be settled
+  there.
+- **The games folder is asked for only when none is found,** and the step counter says
+  how many steps there really are.
+- **Access waits only for Files and Background,** and says what Android is about to
+  ask. Unlock is offered where an emulator's saves are locked, with its two presses in
+  Android's settings as two steps.
+- **Games: Not on server stands apart** from Download and Remove, in grey, and the page
+  opens on Download.
+
+### Removed: uploading games from the handheld (2026-12-25)
+
+- **The app no longer uploads games.** Games are added to the server on the PC. Upload,
+  Later and the setting Upload played games are gone, and the app no longer asks the
+  server for the right to add games.
+- **A game already on the handheld is not downloaded again.** Once the server has the
+  same file, the two are tied together and its save syncs.
+- **A game the server lacks is listed in Games under Not on server.** Its saves stay on
+  the handheld until the game is added on the PC, and are never called synced.
+
+### Fixed: what is played while a sync is under way (2026-12-25)
+
+- **A save made at the moment a newer one arrives is never written over.** The user is
+  asked which one to keep, in every emulator. The same goes for save states.
+- **What was played offline comes back** when its file goes missing, in place of the
+  server's older save.
+- **Only the games on the device count.** A save whose game is not here is not shown
+  and not synced; its file is left alone.
+- **PS2 cards:** versions kept on the device are in the history and can be restored,
+  and more than 1000 PS2 games on the server are all seen.
+- **Save states of two RetroArch cores** no longer replace each other on the server.
+
+### Fixed: transfers (2026-12-25)
+
+- **Connecting to another server** stops every transfer to the one before.
+- **A game the server refuses** is said once, also after a restart, and is not sent
+  again until you ask. The others in the queue wait.
+- **While the server is away or refuses this device,** no emulator is called synced.
+- **A game that was only opened** is not uploaded by itself.
+
+### Changed: a game is known by what is in its file (2026-12-24)
+
+- **A game and its save are matched by the file's contents, never by its name.** A
+  renamed game keeps its save on every device. Two different files with the same name
+  are two games, and their saves never mix.
+- **A save waits until its game is known for certain.** For a disc image over 64 MB
+  that is once the whole file has been read.
+- **Another server gets every save and save state,** for every emulator, and nothing
+  recorded for the old server is used there.
+- **A downloaded game is compared with the server's** before it is put in place, and
+  one that is still being copied to the device is not uploaded until it is complete.
+- **Removing a game** compares the whole file with the server's first.
+
+### Removed (2026-12-24)
+
+- **Deleting saves.** The app cannot know every device that has a save, so it no
+  longer offers to delete one. A save that is missing on a device is downloaded again.
+- **Wii saves** are "Soon": they were not tested on a device.
+- **Covers from a front end's own folders.**
+
+### Fixed: saves on PS2 memory cards (2026-12-24)
+
+- **They are protected like all others:** every version is kept, also while offline;
+  an empty save never replaces a real one; a decision never replaces a newer save from
+  another device; and one damaged save no longer stops the rest.
+- **A card is replaced only when its emulator is known to be closed.** That needs
+  Unlock or Usage access, and the emulator's card says so.
+
+### Fixed: what the app says (2026-12-24)
+
+- **An emulator is not called synced** when its folder cannot be reached, lost every
+  save, or could not be read.
+- **An emulator that needs Unlock says so,** in setup too, in place of "Save once to
+  start".
+- **Pause stops everything at once,** in the middle of a sync as well.
+- **A failed upload stays in the queue with the reason,** and is tried again when you
+  ask for it. Games on a card that is out keep their place.
+- **Two saves made in the same second** are told apart, and the newest is used.
+
+### Added: a game organizer for Windows (2026-12-24)
+
+- **Puts the games on your PC into RomM's folders,** sorted or not. It shows a short
+  summary before anything moves, never renames, replaces or deletes a game, and can
+  undo the last run.
+- **Checks every game first,** for each console: what to extract, rename or add is
+  said before the move, and only games that pass every check are moved.
+
 ### Changed: what to do after the server is set up (2026-12-24)
 
 - **The server helper ends with three steps:** the account, where RomM asks for
@@ -23,8 +136,6 @@ All notable changes to this project are documented here. The format follows
 - **A save of several files that lost some of them is held** and the user is
   asked. Before, what was left was uploaded and replaced the whole save on other
   devices.
-- **A deleted RetroArch save is said to be missing,** also when an old copy of it
-  is left in another core's folder.
 - **RetroArch saves kept beside the games follow RetroArch's sorting,** by core
   and by folder.
 - **Going back to an earlier saves folder brings its saves up to date** without

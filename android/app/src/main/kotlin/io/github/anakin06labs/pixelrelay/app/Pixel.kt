@@ -46,19 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
@@ -68,7 +57,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The app's palette. Two themes, dark and light, and one accent colour the user picks; everything on
- * screen uses these (R107). The dark theme is a warm near-black with an orange glow behind it, and its
+ * screen uses these (SCREEN-6). The dark theme is a warm near-black with an orange glow behind it, and its
  * panels are flat warm brown slabs: no outline, one hard shadow.
  */
 object Px {
@@ -90,7 +79,7 @@ object Px {
     val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
     val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
     val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
-    /** The outline of a panel at rest: none (R107). A panel stands off the page by its shadow; only what the controller is on is outlined. */
+    /** The outline of a panel at rest: none (SCREEN-6). A panel stands off the page by its shadow; only what the controller is on is outlined. */
     val Rim get() = Color.Transparent
     val Accent get() = picked
     /** What is written on something filled with the accent. */
@@ -176,7 +165,7 @@ fun wholeHeight(width: Dp, height: Dp): Dp {
 }
 
 /**
- * How much larger everything round the cards is drawn than the cards themselves (R107): bars, buttons and text. One
+ * How much larger everything round the cards is drawn than the cards themselves (SCREEN-6): bars, buttons and text. One
  * figure for every device and page, so a card and what stands beside it are always in the same proportion.
  */
 const val ROUND_CARDS = 1.13f
@@ -191,7 +180,7 @@ fun AtCardScale(content: @Composable () -> Unit) {
 }
 
 /**
- * The one scale (R107): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
+ * The one scale (SCREEN-6): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
  * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
  * phone show the same page without clipping. A phone is held in the hand and touched, so it shrinks less. [content] is told which layout to use.
  */
@@ -233,7 +222,7 @@ fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = t
             return@drawBehind
         }
         drawRect(fill)
-        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (R107).
+        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (SCREEN-6).
         if (b > 0f && border.alpha > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
     }
 

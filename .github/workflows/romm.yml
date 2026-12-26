@@ -1,0 +1,37 @@
+# Once a week: does PixelRelay still work with the newest RomM? A run that fails is what GitHub tells the owner about.
+# What the Windows helper installs is server/romm-version.txt, which is changed by hand once a newer version has passed here.
+name: Newest RomM
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version of RomM, such as 5.5.2. Empty for the newest.
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Try it
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          chmod +x android/gradlew
+          set -o pipefail
+          python3 server/try-romm.py $VERSION | tee try.txt
+      - name: Say how it stands
+        if: always()
+        run: |
+          { grep "^RomM" try.txt; echo; echo "The Windows helper installs RomM $(cat server/romm-version.txt)."; } >> "$GITHUB_STEP_SUMMARY"

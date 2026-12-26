@@ -16,7 +16,7 @@ s_join() {
     q_begin "A second device joins with nothing"
     rm -rf "$QA_WORK/saves" "$QA_WORK/line-ledger"; mkdir -p "$QA_WORK/saves"
     local out; out=$(b_sync)
-    q_expect "saves arrive on the second device" "$out" "RECEIVED: [0-9]+"
+    q_expect "saves arrive on the second device" "$out" "RECEIVED: [1-9][0-9]*"
     q_expect "nothing is sent, nothing clashes" "$(echo "$out" | grep -cE '^(SENT|CONFLICT|FAILED)')" "^0$"
     q_expect "the test save is in the same folder, and is the same save" "$(b_data "$QA_SAVE")" "^$(q_data "$(a_save)")$"
     q_expect "a second pass moves nothing" "$(b_sync | grep -cE '^(SENT|RECEIVED|CONFLICT|FAILED)')" "^0$"
@@ -190,10 +190,23 @@ s_controller() {
 # Every page a person can reach without changing anything, as pictures to look over.
 s_screens() {
     q_begin "Pictures of every page"
-    local page
-    for page in home romm queue history settings server folders about "link|retroarch" "emu|retroarch" "browse|retroarch"; do
-        q_open "$page" 8; q_shot "page-$(echo "$page" | tr '|' '-')"
-    done
+    # Each page, and the name that must stand at its top. A page under another name, or none, is not the page that was asked for.
+    local page name
+    while IFS='=' read -r page name; do
+        # The name is read once it is there: a page is not judged by the moment before it is drawn.
+        q_open "$page" 8; q_until 10 "^$name" q_heading >/dev/null; q_shot "page-$(echo "$page" | tr '|' '-')"
+        q_expect "$page is the page called $name" "$(q_heading)" "^$name"
+    done <<< "home=Emulators
+romm=Games
+history=Activity
+settings=Settings
+queue=Queue
+server=Server
+folders=Games
+about=About
+link|retroarch=RetroArch
+emu|retroarch=RetroArch
+browse|retroarch=RetroArch"
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
     q_done
 }
@@ -264,16 +277,18 @@ import json,sys
 print('\n'.join(p for e in json.load(open(sys.argv[1],encoding='utf-8'))['emulators'] if e['id']==sys.argv[2] for p in e['packages']))" "$QA_ROOT/android/app/src/main/resources/emulators.json" "$1" | tr -d '\r' | while read -r p; do q_sh "pm path $p" </dev/null | grep -q package && { echo "$p"; break; }; done;; esac; }
 
 # Every emulator that keeps save files, one after another, with a real save of its own: a save written while the emulator
-# is open goes up once it is left, he says so over it (R115), and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
+# is open goes up once it is left, he says so over it (FIND-2), and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
 # line for each: id | the save's key | one file of the save on the device | the game's page | the emulator as named there, if the game has saves of several
 q_disko_said() { q_own "cat files/diag/tech.log" | awk -F'\t' -v from="$1" '$1>=from && /Disko shows/ {said=$2} END {print said}'; }
 s_every_emulator() {
     q_begin "Every emulator: its save goes up and comes back"; q_detail
-    local id key file page by was from date app
+    local id key file page by was from date app emu
     while IFS='|' read -r id key file page by <&9; do
         [ -n "$id" ] || continue
         # Which of the versions listed is the one in use: that is the one to be put back, and it need not be the newest.
-        q_open "game|$page" 12; date=$(q_current "$by"); app=$(q_app "$id")
+        # A game's page is one emulator's (SCREEN-5): it is opened as that emulator's, and the save in use there is the one.
+        case "$id" in *-core|retroarch) emu=retroarch;; *) emu=$id;; esac
+        q_open "game|@$emu|$page" 12; date=$(q_current); app=$(q_app "$id")
         q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 10
         was=$(q_md5 "$file"); from=$(q_now); q_mark "$file" "$(q_fresh)"; sleep 1; q_sh "input keyevent KEYCODE_HOME"
         q_expect "$id: the save is there, and was changed" "$was $(q_md5 "$file")" "^[0-9a-f]{32} [0-9a-f]{32}$"
@@ -284,7 +299,7 @@ s_every_emulator() {
         # He may first say that the server is being asked: what counts is what he says once it has answered.
         q_until 30 "SAFE.*[Ss]ynced" q_disko_said "$from" >/dev/null; q_expect "$id: he says it is synced" "$(q_disko_said "$from")" "SAFE.*[Ss]ynced"
         q_shot "disko-$id"; q_sh "input keyevent KEYCODE_HOME; am force-stop $app"
-        q_open "game|$page" 12
+        q_open "game|@$emu|$page" 12
         q_press_row "$date" Restore
         q_expect "$id: put back, the file is as it was" "$(q_until 40 "^$was" q_md5 "$file")" "^[0-9]+$"
         q_shot "every-$id"
@@ -300,19 +315,19 @@ s_offline() {
     q_begin "Away from the server"
     q_open home 8; q_sh "svc wifi disable"; sleep 4
     local to from; to=$(q_fresh); a_touch "$to"; from=$(q_now); q_kill; q_sh "am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
-    q_expect "it is said on the home page within 20 seconds" "$(q_until 20 "out of reach" q_ui)" "^[0-9]+$"
+    q_expect "it is said on the home page within 20 seconds" "$(q_until 20 "out of reach|Offline" q_ui)" "^[0-9]+$"
     q_shot offline-home; sleep 10
     q_expect "the save waits, and is not called synced" "$(a_line)" "WAITING_FOR_SERVER"
-    q_open "game|$QA_GAME" 10; q_expect "the game's page opens, and says it too" "$(q_find 'server cannot be reached' && echo yes)" "^yes$"; q_shot offline-game
+    q_open "game|$QA_GAME" 10; q_expect "the game's page opens, and says it too" "$(q_find 'Server cannot be reached' && echo yes)" "^yes$"; q_shot offline-game
     q_sh "svc wifi enable; input keyevent KEYCODE_HOME"
     q_expect "back, it goes by itself within a minute and a half" "$(q_until 90 "^(SENT|IN_SYNC)$" q_state "$(a_line | sed 's/ |.*//')")" "^[0-9]+$"
     b_sync >/dev/null; q_expect "and the other device has it" "$(b_byte)" "^$to$"
     from=$(q_now); q_pass; q_expect "the unlock still works" "$(q_sh 'settings get global wifi_on' | tr -d '\r')$(q_since "$from" | grep -c 'folder')" "^10$"
-    q_open history 6; q_expect "the activity list says it once" "$(q_ui | grep -c 'could not be reached')" "^0$"
+    q_open history 6; q_expect "the activity list does not repeat it" "$(q_ui | grep -ciE 'offline|could not be reached')" "^[01]$"
     q_done
 }
 
-# Disko over an emulator (R45, R77): there while one is open, nowhere else, and synced while it stays open.
+# Disko over an emulator (DISKO-1, DISKO-2): there while one is open, nowhere else, and synced while it stays open.
 q_window() { q_sh "dumpsys window windows | grep -c 'Window{.* $QA_PKG}'" | tr -d '\r'; }
 s_disko() {
     q_begin "Disko is over an open emulator, and over nothing else"
@@ -336,7 +351,7 @@ s_sleep() {
     q_expect "it is kept awake to send it" "$(q_until 5 "^1" q_kept)" "^[0-9]+$"
     while [ $(( $(date +%s) - from )) -lt 40 ] && [ "$(b_byte)" != "$to" ]; do b_sync >/dev/null; done
     q_expect "another device has it (after $(( $(date +%s) - from ))s)" "$(b_byte)" "^$to$"
-    # R113: at most two minutes from the moment it was put to sleep. How long it took is printed.
+    # SYNC-3: at most two minutes from the moment it was put to sleep. How long it took is printed.
     q_until $((120 - $(date +%s) + from)) "^0" q_kept >/dev/null; q_expect "nothing keeps it awake after that ($(( $(date +%s) - from ))s after sleep, 120 at most)" "$(q_kept)" "^0"
     q_expect "it was asleep all along" "$(q_sh "dumpsys power" | grep -oE "mWakefulness=[A-Za-z]+")" "Asleep|Dozing"
     q_wake; q_sh "input keyevent KEYCODE_HOME"
@@ -344,27 +359,21 @@ s_sleep() {
 }
 q_note() { q_sh "dumpsys notification --noredact" | grep -A40 "pkg=$QA_PKG" | grep -E 'android.text='; }
 
-# Games: the folder is scanned when asked, nothing is sent by itself, and the one game picked goes up and comes down.
-# The game is made up, a few bytes. It stays on the server: whoever runs this takes it off there. QA_ROMS is the games folder.
+# Games: the folder is scanned when asked, and a game the server lacks is listed as not on the server, with nothing to
+# press and nothing sent (GAME-3). The game is made up, a few bytes, and is taken off the device again. QA_ROMS is the games folder.
 s_games() {
-    q_begin "Games: found by a scan, moved only when asked"
-    local name="PixelRelay test game $(q_fresh).gba" file sum from; file="$QA_ROMS/gba/$name"
-    q_sh "head -c 4096 /dev/urandom > '$file'"; sum=$(q_md5 "$file"); from=$(q_now)
+    q_begin "Games: found by a scan, never sent"
+    local name="PixelRelay test game $(q_fresh).gba" file from; file="$QA_ROMS/gba/$name"
+    q_sh "head -c 4096 /dev/urandom > '$file'"; from=$(q_now)
     q_open folders 8; q_press Scan 1 2
     q_expect "the scan ends and says what it found" "$(q_until 60 "Nothing new|Updated" q_ui)" "^[0-9]+$"; q_shot games-scan
     q_pass; q_expect "nothing is sent by itself" "$(q_since "$from" | grep -cE 'game[s]? (up|down)loaded')" "^0$"
-    q_open "game|gba/$name" 12; q_shot games-before
-    q_expect "it is shown as not on the server" "$(q_ui)" "^Sync "
-    q_press Sync 1 2
-    # Sent is not listed: the page goes on saying the server lacks it until the server has looked at its folder again.
-    local shown=0; while [ $shown -lt 330 ] && ! q_ui | grep -q "^Remove "; do sleep 5; shown=$((shown + 5)); done
-    q_expect "picked, it goes up and is listed" "$(q_ui | grep -c "^Remove ") $(q_since "$from" | grep -c "${name%.gba}: game uploaded")" "^1 1$"
+    # Where it is listed says that the server lacks it; its own page offers nothing that would send it.
+    q_open romm 9; q_expect "the Games page lists what is not on the server, apart" "$(q_ui | grep -ci 'not on server')" "^[1-9]"
+    q_open "game|gba/$name" 12; q_shot games-not-on-server
+    q_expect "there is nothing to press that would send it" "$(q_ui | grep -cE '^(Sync|Upload|Send|Later) ')" "^0$"
+    q_pass; q_expect "nothing was sent after its page was opened" "$(q_since "$from" | grep -cE 'game[s]? uploaded')" "^0$"
     q_sh "rm '$file'"; q_open folders 6; q_press Scan 1 20
-    q_open "game|gba/$name" 12; q_expect "gone here, it stays on the server and is not fetched by itself" "$(q_ui)" "^Download "
-    q_press Download 1 2
-    q_expect "picked, it comes down whole" "$(q_until 60 "^$sum" q_md5 "$file")" "^[0-9]+$"
-    q_expect "one up, one down, no other" "$(q_since "$from" | grep -E 'game[s]? (up|down)loaded' | tr '\n' ' ')" "^[^.]*(\.gba)?: game uploaded\. [^.]*(\.gba)?: game downloaded\. $"
-    q_sh "rm '$file'"; echo "$name" > "$QA_OUT/test-game.txt"
     q_done
 }
 
@@ -372,13 +381,13 @@ s_games() {
 s_locked_screens() {
     q_begin "Pictures of the locked pages"
     local page
-    for page in settings home; do q_open_locked "$page" 10; q_shot "locked-$page"; done
+    for page in settings home; do q_open_locked "$page" 10; q_shot "locked-$page"; q_expect "$page says that Unlock is needed" "$(q_ui | grep -ci unlock)" "^[1-9]"; done
     q_open home 5
     q_expect "no crash while looking" "$(q_crashes)" "^0$"
     q_done
 }
 
-# An emulator's own save states (R61), with a real state Azahar made. QA_STATE is "<the state's path on the device>|<its
+# An emulator's own save states (STATE-2), with a real state Azahar made. QA_STATE is "<the state's path on the device>|<its
 # game's number on the server>"; the states folder has been given in the app. The state is put back as it was at the end.
 s_states_azahar() {
     q_begin "Azahar's save states go up, come down, and are put back"
@@ -399,7 +408,7 @@ s_states_azahar() {
     q_done
 }
 
-# Every state the app calls synced is on the server as it is here (R61), whichever emulators the device has. Nothing is
+# Every state the app calls synced is on the server as it is here (STATE-2), whichever emulators the device has. Nothing is
 # changed. All states of the other emulators are compared, and five of RetroArch's.
 s_states_held() {
     q_begin "A state called synced is the same on the device and the server"
@@ -412,12 +421,13 @@ s_states_held() {
 import sys,json
 held=[s for s in json.load(sys.stdin) if s['outcome'] in ('IN_SYNC','SENT','RECEIVED') and s.get('path')]
 for s in [s for s in held if s.get('source')]+[s for s in held if not s.get('source')][:5]: print(s['romId'],s.get('source') or 'retroarch',s['path'],sep='|')" | tr -d '\r')"
-    [ $none = 0 ] || q_say "  no synced state on this device"
+    # Nothing to compare proves nothing: without its last line this counts as not run.
+    [ $none = 0 ] || { q_say "  no synced state on this device"; return; }
     q_expect "no crash" "$(q_crashes)" "^0$"
     q_done
 }
 
-# Taken off the recent apps screen, the app goes on (R09): the same process, still looking after saves. The card is
+# Taken off the recent apps screen, the app goes on (SYNC-7): the same process, still looking after saves. The card is
 # swiped away as a person does it. Force-stopped by the launcher, there would be no process, or another one.
 s_closed() {
     q_begin "Closed from the recent apps, the app goes on"
@@ -436,7 +446,7 @@ s_closed() {
 }
 
 # Not part of the release run: run by hand (s_walk) when wanted. What it reports is for a person to weigh, not a verdict.
-# A control does what its words say (R95). Nothing here knows which emulators, games or pages a device has. Every
+# A control does what its words say (SCREEN-1). Nothing here knows which emulators, games or pages a device has. Every
 # control on the home page is pressed, whatever it is called; and so is every control on the top row of each page that
 # opens. Where a page opens, the words at its top must be words the control carries; where the control shows a number,
 # the page must list that many. A control that opens no page (it does something, or opens a tray) is not judged here.

@@ -18,7 +18,7 @@ LIST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # Another build of an emulator already in the list: the same app under another name, keeping its saves the same way.
 FORKS = {"dev.eden.eden_nightly": "eden", "dev.nxnative.android.peanuts": "peanuts"}
-# Taken out on purpose (R81), and not added again: by the name each is installed under.
+# Taken out on purpose (FIND-4), and not added again: by the name each is installed under.
 LEFT_OUT = {"com.flycast.emulator"}
 # The systems an emulator plays, by PixelRelay's own names for them, where that is plain.
 PLAYS = {"PlayStation 1": ["psx"], "PlayStation 2": ["ps2"], "Nintendo Switch": ["switch"], "GameCube and Wii": ["ngc", "wii"]}

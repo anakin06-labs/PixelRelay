@@ -52,7 +52,9 @@ cd android
 | `docs/img` | The pictures on this page, drawn from the app's own pixels. |
 | `android/app/src/test` | Checks of the app's engine, run on a PC. |
 | `android/qa` | Checks run on a real device, the one-command runner and the ship report. |
-| `docs/RULES.md` | Every rule of how the app works, with the checks that prove it. |
+| `docs/REQUIREMENTS.md` | What the app has to do. |
+| `docs/CHECKS.md` | The checks that prove each requirement. |
+| `docs/DESIGN.md` | How each requirement is built, and why that way. |
 
 The app's version lives in one place: `versionName` in
 [android/app/build.gradle.kts](../android/app/build.gradle.kts). Changes are

@@ -1,5 +1,5 @@
 # Runs on every push and pull request: every check that needs no device.
-# The ship report at the end lists each rule in docs/RULES.md against its checks.
+# The ship report at the end lists each requirement in docs/REQUIREMENTS.md against its checks.
 name: Checks
 
 on:

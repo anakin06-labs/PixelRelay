@@ -17,23 +17,27 @@ class StateSyncTest {
         val held = mutableMapOf<String, Pair<RemoteState, ByteArray>>()
         private var nextId = 1L
         var time = 0L
+        var onUpload: () -> Unit = {}
         override fun states() = held.values.map { it.first }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?): RemoteState {
             val state = RemoteState(held[fileName]?.first?.id ?: nextId++, rom.id, fileName, RommClient.md5(data), time, data.size.toLong(), core)
-            held[fileName] = state to data
+            held[fileName] = state to data; onUpload()
             return state
         }
-        override fun download(state: RemoteState) = held.getValue(state.fileName).second
+        var onDownload: () -> Unit = {}
+        override fun download(state: RemoteState) = held.getValue(state.fileName).second.also { onDownload() }
     }
 
     private inner class Device(val server: Server) {
-        val root: File = Files.createTempDirectory("states").toFile()
+        var root: File = Files.createTempDirectory("states").toFile()
         val keep: File = Files.createTempDirectory("keep").toFile()
         val ledger = StateLedger(Files.createTempDirectory("ledger").toFile().resolve("states.json"))
         var open = false
+        var pausedNow = false
         fun put(path: String, bytes: ByteArray, at: Long = now - 300_000) = File(root, path).apply { parentFile.mkdirs(); writeBytes(bytes); setLastModified(at) }
         var reads = 0
-        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }).run(root)
+        fun paths() = StateSyncRunner(ledger, listOf(rom), server, keep, clock = { now }).run(root).map { it.path }
+        fun sync(wanted: Boolean = true) = StateSyncRunner(ledger, listOf(rom), server, keep, mayWrite = { !open }, wanted = { wanted }, clock = { now }, read = { reads++; it.readBytes() }, pausedNow = { pausedNow }).run(root)
             .associate { it.slot to it.outcome }
     }
 
@@ -48,7 +52,19 @@ class StateSyncTest {
         assertEquals("Game.state", StateScanner.fileName("Game", "0"))
     }
 
-    // ---- R61 ----
+    // ---- SYNC-1 ----
+
+    @Test
+    fun `Pause in the middle of a look at save states stops the rest of it`() {
+        val server = Server(); val a = Device(server); val b = Device(server); val name = rom.nameNoExtension
+        a.put("$name.state", ByteArray(900) { 1 }); a.put("$name.state1", ByteArray(900) { 2 }); server.time = now - 200_000
+        server.onUpload = { a.pausedNow = true }; a.sync(); assertEquals(1, server.held.size, "it went on while paused")
+        server.onUpload = {}; a.pausedNow = false; a.sync(); assertEquals(2, server.held.size)
+        b.pausedNow = true; b.sync(); assertTrue(b.root.walk().none { it.isFile }, "a state arrived while paused")
+        b.pausedNow = false; b.sync(); assertEquals(2, b.root.walk().count { it.isFile })
+    }
+
+    // ---- STATE-2 ----
 
     @Test
     fun `each emulator's state names give the game and the slot`() {
@@ -83,8 +99,8 @@ class StateSyncTest {
             val root = Files.createTempDirectory("states").toFile()
             val ledgers = Files.createTempDirectory("ledger").toFile()
             fun run(kind: String, parse: (String) -> Pair<String, String>?, rom: RemoteRom, key: String?, name: (String, String) -> String?) = StateSyncRunner(
-                StateLedger(File(ledgers, "$kind.json")), listOf(psp, ds), server, File(ledgers, "keep-$kind"), clock = { now }, parse = parse,
-                romFor = { state -> rom.takeIf { state.gameStem == key } }, nameHere = { _, slot, sent -> name(slot, sent) },
+                StateLedger(File(ledgers, "$kind.json")), listOf(psp, ds), server, File(ledgers, "keep-$kind"), (gameFile(rom.platform, "Game file.bin") to rom as RemoteRom?).let { one -> GamesByCode(KnownTies(listOf(one)), { save -> one.first.takeIf { save.stem == key } }) }, clock = { now }, parse = parse,
+                named = { _, slot, sent -> name(slot, sent) },
             ).run(root)
             return root to { run("ppsspp", StateRules::ppsspp, psp, "UCUS98737") { _, sent -> sent } + run("melonds", StateRules::melonDs, ds, dsName) { slot, _ -> dsName?.let { "$it.ml$slot" } } }
         }
@@ -137,6 +153,18 @@ class StateSyncTest {
     }
 
     @Test
+    fun `a state made while a newer one is being fetched is not written over`() {
+        for (first in listOf(true, false)) {
+            val server = Server(); val a = Device(server); val b = Device(server)
+            server.time = now - 300_000; b.put("Game.state", ByteArray(500) { 1 }, now - 300_000); b.sync()
+            if (!first) { a.sync(); server.time = now - 200_000; b.put("Game.state", ByteArray(500) { 2 }, now - 200_000); b.sync() }
+            server.onDownload = { a.put("Game.state", ByteArray(500) { 3 }, now - 5_000); server.onDownload = {} }
+            assertEquals(StateOutcome.WAITING, a.sync()["0"]); assertEquals(3, File(a.root, "Game.state").readBytes()[0].toInt())
+            now += 200_000; server.time = now; assertEquals(StateOutcome.SENT, a.sync()["0"]); assertEquals(3, server.held.values.single().second[0].toInt())
+        }
+    }
+
+    @Test
     fun `another core's state is never put over this one's`() {
         val server = Server()
         val a = Device(server); val b = Device(server)
@@ -147,6 +175,13 @@ class StateSyncTest {
         a.sync(); a.sync()
         assertContentEquals(ByteArray(500) { 1 }, File(a.root, "mGBA/Game.state").readBytes())
         assertTrue(!File(a.root, "gpSP/Game.state").exists())
+        // Nor on the server: it has both, and each core's goes on by itself, on every device that has that core's.
+        assertEquals(mapOf("mGBA" to 1, "gpSP" to 2), server.held.values.associate { (state, data) -> state.folder.orEmpty() to data[0].toInt() })
+        val other = Device(server); other.put("mGBA/Game.state", ByteArray(500) { 1 }); other.sync()
+        now += 600_000; server.time = now; a.put("mGBA/Game.state", ByteArray(500) { 3 }, now - 100_000); assertEquals(StateOutcome.SENT, a.sync()["0"]); assertEquals(StateOutcome.IN_SYNC, b.sync()["0"])
+        assertEquals(StateOutcome.RECEIVED, other.sync()["0"]); assertEquals(3, File(other.root, "mGBA/Game.state").readBytes()[0].toInt()); assertEquals(2, File(b.root, "gpSP/Game.state").readBytes()[0].toInt())
+        b.put("gpSP/Game.state", ByteArray(500) { 4 }, now - 90_000); assertEquals(StateOutcome.SENT, b.sync()["0"])
+        assertEquals(mapOf("mGBA" to 3, "gpSP" to 4), server.held.values.associate { (state, data) -> state.folder.orEmpty() to data[0].toInt() })
         // One device with states of both: the slot is the one made last, and it settles.
         val c = Device(Server())
         c.put("mGBA/Game.state", ByteArray(500) { 1 }, now - 300_000); c.put("gpSP/Game.state", ByteArray(500) { 2 }, now - 200_000)
@@ -305,6 +340,75 @@ class StateSyncTest {
         assertContentEquals(ByteArray(500) { 4 }, File(a.root, "mGBA/Game.state").readBytes())
     }
 
+    // ---- STATE-1: a state never goes backwards (F139) ----
+
+    @Test
+    fun `an older state found where the emulator went back to never goes over the newer one`() {
+        val server = Server(); val duo = Device(server); val nova = Device(server)
+        val first = duo.root; val custom = Files.createTempDirectory("custom").toFile()
+        val old = ByteArray(700) { 1 }; val new = ByteArray(900) { 2 }
+        // The state as it was in the emulator's own folder, in step everywhere.
+        server.time = now - 5_000_000
+        duo.put("Game.state", old, now - 5_000_000); assertEquals(StateOutcome.SENT, duo.sync()["0"])
+        nova.sync()
+        // The emulator is pointed at another folder, and a state is made there.
+        duo.root = custom; server.time = now - 600_000
+        duo.put("Game.state", new, now - 600_000); assertEquals(StateOutcome.SENT, duo.sync()["0"])
+        assertEquals(StateOutcome.RECEIVED, nova.sync()["0"])
+        // And back: the old one is still lying in the first folder. It is older than what went up, and is no change made now.
+        duo.root = first; server.time = now - 300_000
+        val said = duo.sync()["0"]
+        assertContentEquals(new, server.held.getValue("Game.state").second, "the older state went over the newer one on the server ($said)")
+        nova.sync(); assertContentEquals(new, File(nova.root, "Game.state").readBytes(), "the other device went back to the older state")
+        // The emulator here gets the newer one, and the older is kept once.
+        assertEquals(StateOutcome.RECEIVED, said)
+        assertContentEquals(new, File(first, "Game.state").readBytes())
+        assertContentEquals(old, duo.keep.listFiles()!!.single().readBytes())
+        // The emulator still open: nothing is written under it, and nothing goes up either.
+        duo.root = custom; duo.sync(); duo.root = Files.createTempDirectory("third").toFile(); duo.put("Game.state", old, now - 5_000_000); duo.open = true
+        assertEquals(StateOutcome.WAITING, duo.sync()["0"])
+        assertContentEquals(new, server.held.getValue("Game.state").second)
+    }
+
+    @Test
+    fun `an older copy put back by hand does not go up, and one made since does`() {
+        val server = Server(); val a = Device(server)
+        server.time = now - 900_000
+        a.put("Game.state", ByteArray(500) { 1 }, now - 900_000); a.sync()
+        server.time = now - 600_000
+        a.put("Game.state", ByteArray(500) { 2 }, now - 600_000); assertEquals(StateOutcome.SENT, a.sync()["0"])
+        // A copy from before is put back with its old time: it is not a newer state.
+        a.put("Game.state", ByteArray(500) { 1 }, now - 900_000); a.sync()
+        assertContentEquals(ByteArray(500) { 2 }, server.held.getValue("Game.state").second, "an older copy went up")
+        // One made after what was sent is a change, and goes.
+        server.time = now - 200_000
+        a.put("Game.state", ByteArray(500) { 3 }, now - 200_000); assertEquals(StateOutcome.SENT, a.sync()["0"])
+        assertContentEquals(ByteArray(500) { 3 }, server.held.getValue("Game.state").second)
+    }
+
+    @Test
+    fun `whichever folders an emulator is moved between, with older states lying in them, the server never goes back`() {
+        for (seed in 1..40) {
+            val lot = java.util.Random(seed.toLong())
+            val server = Server(); val a = Device(server); val b = Device(server)
+            val folders = List(4) { Files.createTempDirectory("f$it").toFile() }
+            // The time each content was made at, so that "older" can be told by the test.
+            val madeAt = mutableMapOf<Int, Long>()
+            var tick = now - 9_000_000; var next = 1; var newest = 0
+            // Older states lying about in some of the folders from the start.
+            for (folder in folders) if (lot.nextBoolean()) { tick += 10_000; madeAt[next] = tick; File(folder, "Game.state").apply { writeBytes(ByteArray(300) { next.toByte() }); setLastModified(tick) }; next++ }
+            repeat(12) { step ->
+                a.root = folders[lot.nextInt(folders.size)]; tick += 60_000; server.time = tick
+                if (lot.nextInt(3) == 0) { madeAt[next] = tick; a.put("Game.state", ByteArray(300) { next.toByte() }, tick); next++ }
+                a.sync(); b.sync()
+                val held = server.held["Game.state"]?.second?.first()?.toInt() ?: return@repeat
+                assertTrue(madeAt.getValue(held) >= madeAt.getOrDefault(newest, 0), "seed $seed step $step: the server went back from state $newest to $held")
+                newest = held
+                File(b.root, "Game.state").takeIf { it.isFile }?.let { assertEquals(held, it.readBytes().first().toInt(), "seed $seed step $step: the other device does not have the server's") }
+            }
+        }
+    }
+
     @Test
     fun `a state is left alone while it is being written or the emulator is open, and one deleted here stays deleted`() {
         val server = Server()
@@ -358,6 +462,12 @@ class StateSyncTest {
         assertTrue(file.delete())
         repeat(3) { b.sync(); a.sync(); assertTrue(!file.exists()) }
         assertContentEquals(ByteArray(500) { 2 }, File(a.root, "mGBA/Game.state").readBytes())
+    }
+
+    @Test
+    fun `a save state whose game is not on this device is not shown`() {
+        val a = Device(Server()); a.put("mGBA/Game.state", ByteArray(500) { 1 }); a.put("mGBA/Nobody.state", ByteArray(500) { 7 })
+        assertEquals(listOf("mGBA/Game.state"), a.paths()); assertTrue(File(a.root, "mGBA/Nobody.state").isFile)
     }
 
     @Test

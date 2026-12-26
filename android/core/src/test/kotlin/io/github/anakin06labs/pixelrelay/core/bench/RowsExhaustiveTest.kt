@@ -1,7 +1,6 @@
 package io.github.anakin06labs.pixelrelay.core.bench
 
 import io.github.anakin06labs.pixelrelay.core.RowFacts
-import io.github.anakin06labs.pixelrelay.core.RowGroup
 import io.github.anakin06labs.pixelrelay.core.RowKind
 import io.github.anakin06labs.pixelrelay.core.SaveLink
 import io.github.anakin06labs.pixelrelay.core.SaveRows
@@ -34,18 +33,7 @@ class RowsExhaustiveTest {
     fun `an emulator the app cannot look after is only ever Soon, in the quiet line`() = each { f, row, _ ->
         when {
             f.supported == (row == RowKind.SOON) -> "Soon is for exactly the emulators that are not supported"
-            f.supported == (SaveRows.group(f) == RowGroup.QUIET) -> "the quiet line is for exactly the emulators that are not supported"
             else -> null
-        }
-    }
-
-    @Test
-    fun `a row is placed by where the emulator keeps its saves, and by nothing else`() = each { f, _, _ ->
-        if (!f.supported) null
-        else when (SaveRows.group(f)) {
-            RowGroup.FOLDERS -> if (f.appStorage) "an app-storage emulator among the user's folders" else null
-            RowGroup.APP_STORAGE, RowGroup.GATE -> if (!f.appStorage) "a user-folder emulator behind the gate" else null
-            RowGroup.QUIET -> "supported, yet in the quiet line"
         }
     }
 
@@ -55,7 +43,6 @@ class RowsExhaustiveTest {
         else {
             val gated = f.appStorage && !f.unlocked && !f.added
             when {
-                gated != (SaveRows.group(f) == RowGroup.GATE) -> "gated=$gated, shown in ${SaveRows.group(f)}"
                 gated != (row == RowKind.LOCKED) -> "gated=$gated, shown as $row"
                 else -> null
             }
@@ -98,8 +85,12 @@ class RowsExhaustiveTest {
     }
 
     @Test
-    fun `the quiet line and the gate have no button and ask nothing`() = each { f, row, _ ->
-        if (SaveRows.group(f) in setOf(RowGroup.QUIET, RowGroup.GATE) && (row.button != null || row.needsUser)) "$row has something to press" else null
+    fun `one that is not supported has nothing to press, and one behind the unlock offers it without asking`() = each { f, row, _ ->
+        when {
+            !f.supported && (row.button != null || row.needsUser) -> "$row has something to press"
+            f.supported && !f.added && f.appStorage && !f.unlocked && (row.button != "Unlock" || row.needsUser) -> "$row: ${row.button}, asks: ${row.needsUser}"
+            else -> null
+        }
     }
 
     @Test

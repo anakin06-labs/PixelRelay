@@ -44,9 +44,6 @@ class SyncTest {
             return if (corruptDownloads) data.copyOf(data.size / 2) else data
         }
 
-        override fun deleteAll(romId: Long) {
-            versions.remove(romId)
-        }
     }
 
     private inner class Device(val server: Server) {
@@ -234,28 +231,46 @@ class SyncTest {
     // ---- deleted saves ----
 
     @Test
-    fun `a deleted save is asked about once, and nothing is deleted or restored by itself`() {
+    fun `a save that is missing is put back as the server has it, and nothing is asked or deleted`() {
         bothStartWith()
         a.put("mGBA/Other (USA).srm", v(5)); a.sync()
         File(a.saves, path).delete()
-        assertEquals(GameState.GONE, a.state())
-        assertEquals(GameState.GONE, a.state())
-        assertEquals(1, a.log.count { "no longer on this device" in it })
-        assertFalse(File(a.saves, path).exists())
-        assertContentEquals(v(1), server.current(1))
-
-        assertEquals(GameState.RECEIVED, a.runner.bringBack("rom:1", a.saves).state)
-        assertContentEquals(v(1), a.read(path))
+        // Another device has played on meanwhile: what comes back is the save as it is now.
+        val newer = played(v(1)); b.put(path, newer); b.sync()
+        assertEquals(GameState.RECEIVED, a.state())
+        assertContentEquals(newer, a.read(path))
+        assertContentEquals(newer, server.current(1))
+        assertEquals(GameState.IN_SYNC, a.state())
     }
 
     @Test
-    fun `a save that is gone together with its game is not asked about, and comes back with it`() {
+    fun `a missing save the server has lost too is put back from the versions kept here, and sent again`() {
+        bothStartWith()
+        a.put("mGBA/Other (USA).srm", v(5)); a.sync()
+        File(a.saves, path).delete(); server.versions.remove(1)
+        assertEquals(GameState.WAITING_FOR_SERVER, a.state())
+        assertContentEquals(v(1), a.read(path))
+        now += 600_000
+        assertEquals(GameState.SENT, a.state()); assertContentEquals(v(1), server.current(1))
+    }
+
+    @Test
+    fun `a missing save is not put back while its emulator is open or the server is away`() {
+        bothStartWith()
+        a.put("mGBA/Other (USA).srm", v(5)); a.sync()
+        File(a.saves, path).delete()
+        a.emulatorOpen = true; assertEquals(GameState.WAITING_FOR_EMULATOR, a.state()); assertFalse(File(a.saves, path).exists())
+        a.emulatorOpen = false; server.reachable = false; assertEquals(GameState.WAITING_FOR_SERVER, a.state()); assertFalse(File(a.saves, path).exists())
+        server.reachable = true; assertEquals(GameState.RECEIVED, a.state()); assertContentEquals(v(1), a.read(path))
+    }
+
+    @Test
+    fun `a save that is gone together with its game stays away, and comes back with it`() {
         bothStartWith()
         b.put("mGBA/Other (USA).srm", v(5)); b.sync()
-        // Asked about first, as only the save was gone; then its game goes too.
-        File(b.saves, path).delete(); assertEquals(GameState.GONE, b.state())
-        b.gameHere = false
-        repeat(2) { assertEquals(GameState.EMPTY, b.state()) }
+        File(b.saves, path).delete(); b.gameHere = false
+        repeat(2) { assertFalse("Game (USA)" in b.sync()) }
+        assertFalse(File(b.saves, path).exists())
         val newer = played(v(1)); a.put(path, newer); assertEquals(GameState.SENT, a.state())
         b.gameHere = true
         assertEquals(GameState.RECEIVED, b.state()); assertContentEquals(newer, b.read(path))
@@ -265,42 +280,13 @@ class SyncTest {
         val newest = played(newer); a.put(path, newest); a.sync()
         b.put(path, kept); b.gameHere = true
         assertEquals(GameState.RECEIVED, b.state()); assertContentEquals(newest, b.read(path))
-        // Gone alone after that, it is asked about again.
-        now += 600_000; b.sync(); file.delete(); assertEquals(GameState.GONE, b.state())
-    }
-
-    @Test
-    fun `a save deleted here is brought back or deleted everywhere, and nothing else`() {
-        bothStartWith()
-        a.put("mGBA/Other (USA).srm", v(5)); a.sync()
-        File(a.saves, path).delete(); a.sync()
-        // Until the person says which, it is asked about on every pass, whatever other devices do.
-        b.put(path, played(v(1))); b.sync()
-        assertEquals(GameState.GONE, a.state())
-        assertFalse(File(a.saves, path).exists())
-        // Brought back: the save as the server now has it.
-        a.runner.bringBack("rom:1", a.saves)
-        assertContentEquals(played(v(1)), a.read(path))
-        // Or deleted everywhere: gone from the server too, and no longer asked about.
-        File(a.saves, path).delete(); a.sync()
-        assertEquals(GameState.EMPTY, a.runner.deleteEverywhere("rom:1").state)
-        assertEquals(null, server.current(1))
-    }
-
-    @Test
-    fun `deleting everywhere removes the server's copy`() {
-        bothStartWith()
-        a.put("mGBA/Other (USA).srm", v(5)); a.sync()
-        File(a.saves, path).delete(); a.sync()
-        a.runner.deleteEverywhere("rom:1")
-        assertEquals(null, server.current(1))
     }
 
     @Test
     fun `a missing saves folder is an error and marks nothing as deleted`() {
         bothStartWith()
         assertFailsWith<SavesFolderUnavailable> { a.runner.run(File(a.saves, "gone")) }
-        assertEquals(null, a.ledger.record("rom:1")!!.goneSinceMillis)
+        assertContentEquals(v(1), server.current(1)); assertContentEquals(v(1), a.read(path))
     }
 
     // ---- server away, pause, bad transfers ----

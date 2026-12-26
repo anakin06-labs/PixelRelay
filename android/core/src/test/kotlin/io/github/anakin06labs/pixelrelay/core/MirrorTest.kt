@@ -88,7 +88,6 @@ class MirrorTest {
                 return UploadResult.Stored(1)
             }
             override fun download(save: RemoteSave) = data.getValue(save.romId)
-            override fun deleteAll(romId: Long) {}
         }
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
         fun pass(): GameState { mirror.pull(); val state = SyncRunner(ledger, listOf(rom), server).run(mirror.dir).single().state; mirror.push(); return state }

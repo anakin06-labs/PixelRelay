@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** R03: how many versions of a save are kept is the user's to raise. */
+/** SAFE-1: how many versions of a save are kept is the user's to raise. */
 class KeptVersionsTest {
     @Test
     fun `an emulator that was left is noticed however late Android says so, and once`() {
@@ -35,7 +35,7 @@ class KeptVersionsTest {
     }
 }
 
-/** R18: all is well only when a save was seen. */
+/** FIND-7: all is well only when a save was seen. */
 class LastSaveTest {
     @Test
     fun `an emulator is opened when it comes up from another app, not each time its own pages change`() {

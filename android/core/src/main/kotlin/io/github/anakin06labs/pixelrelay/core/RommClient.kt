@@ -112,13 +112,15 @@ object Reach {
     /** How long a server found away is left alone. Short, so one that is back is noticed soon. */
     const val AWAY_MILLIS = 10_000L
 
+    const val SAID = "The server cannot be reached right now."
+
     @Volatile var clock: () -> Long = System::currentTimeMillis
     private val away = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Throws at once when [server] was found away a moment ago. */
     fun check(server: String) {
         val until = away[server] ?: return
-        if (clock() < until) throw java.io.IOException("The server cannot be reached right now.")
+        if (clock() < until) throw java.io.IOException(SAID)
         away.remove(server)
     }
 
@@ -163,6 +165,8 @@ data class RemoteFile(
     /** The folder it is in below the game's own folder, with forward slashes. Empty for the game's folder itself. */
     val folder: String,
     val sizeBytes: Long,
+    /** As the server worked it out: of an archive, of what is in it. */
+    val md5: String? = null,
 ) {
     val path: String get() = if (folder.isEmpty()) name else "$folder/$name"
 }
@@ -200,6 +204,8 @@ data class ServerVersion(
     val sizeBytes: Long,
     /** The name of the device that sent it, when the server knows. */
     val device: String?,
+    /** That device's number on the server. */
+    val deviceId: String? = null,
     /** True when this device sent it. */
     val own: Boolean = false,
     /** For a memory-card game: the line of saves this version is on, and its place on it. */
@@ -246,9 +252,6 @@ class RommClient(
     /** Told every device's id and name as a save's history gives them. RomM names another device nowhere else. */
     var onName: (String, String) -> Unit = { _, _ -> }
 
-    /** For the one request the server may take minutes over: putting a large game's pieces together. */
-    private val patient: HttpTransport = if (transport is UrlConnectionTransport) UrlConnectionTransport(20 * 60_000) else transport
-
     /**
      * The line of saves this client reads and writes for each game. The server keeps one line per name:
      * RetroArch's saves are in one, and each other emulator's in its own, so the same game saved by two
@@ -256,7 +259,7 @@ class RommClient(
      */
     private var slot: String = SLOT
 
-    /** Told each time a save or a save state is about to go up or come down: what "syncing" means to the user (R103). */
+    /** Told each time a save or a save state is about to go up or come down: what "syncing" means to the user (SYNC-6). */
     var onMove: () -> Unit = {}
 
     /** The same server and account, on another emulator's line of saves. */
@@ -287,7 +290,7 @@ class RommClient(
             put("client", CLIENT_NAME)
             put("platform", "android")
             put("client_version", appVersion)
-            put("requested_scopes", buildJsonArray { (SCOPES + LIBRARY_SCOPES).forEach { add(JsonPrimitive(it)) } })
+            put("requested_scopes", buildJsonArray { SCOPES.forEach { add(JsonPrimitive(it)) } })
         }
         val reply = parse(postJson("/api/auth/device/init", body, authorised = false, expected = setOf(200, 201))).jsonObject
         return PairingStart(
@@ -339,7 +342,7 @@ class RommClient(
             ).jsonObject
             val items = listIn(page, "games")
             for (item in items.map { it.jsonObject }) {
-                // A game with a folder of its own goes by the folder's name, also when one file is all it holds (R94). A
+                // A game with a folder of its own goes by the folder's name, also when one file is all it holds (GAME-2). A
                 // folder has no ending: what the server takes for one, after a dot, is part of its name.
                 val single = (item["has_simple_single_file"]?.jsonPrimitive?.contentOrNull ?: (item["has_multiple_files"]?.jsonPrimitive?.contentOrNull != "true").toString()) == "true"
                 val fileName = item["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -366,10 +369,15 @@ class RommClient(
      * server read from each disc. A game the server could not read a code from is left out.
      */
     fun cardGames(platform: RemotePlatform): List<CardGame> {
-        val page = parse(
-            get("/api/roms?platform_ids=${platform.id}&limit=1000&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false&with_files=true"),
-        ).jsonObject
-        val items = listIn(page, "games")
+        val items = mutableListOf<kotlinx.serialization.json.JsonElement>()
+        while (true) {
+            val page = parse(
+                get("/api/roms?platform_ids=${platform.id}&limit=1000&offset=${items.size}&with_char_index=false&with_rom_id_index=false&with_provider_metadata=false&with_files=true"),
+            ).jsonObject
+            val more = listIn(page, "games")
+            items.addAll(more)
+            if (more.isEmpty() || items.size >= (page["total"]?.jsonPrimitive?.longOrNull ?: 0)) break
+        }
         return items.map { it.jsonObject }.mapNotNull { item ->
             val target = item["save_target"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val id = item.long("id")
@@ -532,11 +540,14 @@ class RommClient(
         val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return null
         val current = saves.map { it.jsonObject }
             .filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }
-            .maxByOrNull { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+            .maxWithOrNull(newer)
             ?: return null
         return current.takeIf { it["content_hash"]?.jsonPrimitive?.contentOrNull.equals(contentHash, ignoreCase = true) }
             ?.long("id")
     }
+
+    /** Which of two saves is the newer one. The server's times are whole seconds: of two in one second it is the one it took last, which has the higher number. */
+    private val newer = compareBy<JsonObject> { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() }.thenBy { it.long("id") }
 
     /** The server's current save for each game, by ROM id: the newest one in this app's slot. */
     fun currentSaves(): Map<Long, RemoteSave> = currentSavesBySlot { it == slot }[slot].orEmpty()
@@ -553,6 +564,11 @@ class RommClient(
             .filterKeys { it.isNotEmpty() && wanted(it) }
             .mapValues { (_, inLine) -> currentOf(inLine) }
     }
+
+    /** The newest save the server has of one game in any of the lines [wanted] takes. One small question. */
+    fun newestOf(romId: Long, wanted: (String) -> Boolean): RemoteSave? = listIn(parse(get("/api/saves?rom_id=$romId")), "saves").map { it.jsonObject }
+        .filter { it.long("rom_id") == romId && it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty().let { slot -> slot.isNotEmpty() && wanted(slot) } }
+        .let(::currentOf)[romId]
 
     /** A short mark of which saves the server holds. It changes when one is added, replaced or removed. */
     fun savesMark(): String {
@@ -577,7 +593,7 @@ class RommClient(
                 )
             }
             .groupBy { it.romId }
-            .mapValues { (_, versions) -> versions.maxBy { it.updatedAt } }
+            .mapValues { (_, versions) -> versions.maxWith(compareBy<RemoteSave> { it.updatedAt }.thenBy { it.id }) }
 
     /** Every version the server keeps of a game's save in this app's slot, newest first. */
     fun saveVersions(romId: Long, deviceNames: Map<String, String> = emptyMap(), ownDeviceId: String? = null): List<ServerVersion> =
@@ -619,6 +635,7 @@ class RommClient(
                     sizeBytes = save["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
                     // A sender the server will not name to this device is still known to be a different device.
                     device = from?.let { names[it] } ?: sender?.first ?: if (from != null && from != ownDeviceId) "Another device" else null,
+                    deviceId = from,
                     own = (from != null && from == ownDeviceId) || sender?.second == true,
                     romId = romId,
                     fileName = ownName(save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty()),
@@ -626,7 +643,7 @@ class RommClient(
                     emulator = save["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
                 )
             }
-            .sortedByDescending { it.storedAt }
+            .sortedWith(compareBy<ServerVersion> { it.storedAt }.thenBy { it.saveId }.reversed())
     }
 
     /** Every version the server keeps of a memory-card game's save, newest first. */
@@ -651,7 +668,7 @@ class RommClient(
                 romId = game.rom.id,
                 fileName = ownName(save["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty()),
             )
-        }.sortedByDescending { it.storedAt }
+        }.sortedWith(compareBy<ServerVersion> { it.storedAt }.thenBy { it.saveId }.reversed())
     }
 
     /** Fetches a save's bytes. With [deviceId] the server records that this device now has it. */
@@ -661,26 +678,6 @@ class RommClient(
         val response = transport.send("GET", "$base/api/saves/$saveId/content$query", authHeaders() - "Accept", null)
         if (response.code != 200) throw failure(response)
         return response.body
-    }
-
-    /** Removes every version of a game's save in this app's slot. Only ever called on the user's explicit, confirmed choice. */
-    fun deleteSavesOf(romId: Long) {
-        val body = parse(get("/api/saves?rom_id=$romId"))
-        val saves = (body as? JsonArray) ?: (body as? JsonObject)?.get("items") as? JsonArray ?: return
-        val ids = saves.map { it.jsonObject }.filter { it["slot"]?.jsonPrimitive?.contentOrNull == slot }.map { it.long("id") }
-        if (ids.isEmpty()) return
-        try {
-            deleteSaves(ids)
-        } catch (refused: Exception) {
-            // A save that is part of a synced history cannot be removed by itself. The history it belongs
-            // to is removed instead; the server keeps the current save and any pinned one as backups.
-            val channels = saves.map { it.jsonObject }.filter { it.long("id") in ids }.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct()
-            if (channels.isEmpty()) throw refused
-            for (channel in channels) {
-                val response = transport.send("DELETE", "$base/api/channels/${encode(channel)}", authHeaders(), null)
-                if (response.code !in setOf(200, 204, 404)) throw failure(response)
-            }
-        }
     }
 
     /** Pins or unpins one version in a channel's history. A pinned version is never pruned and is not counted against the limit. */
@@ -695,7 +692,9 @@ class RommClient(
         sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
         folder = item["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
         emulator = item["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+        fromDeviceId = item["origin_device_id"]?.jsonPrimitive?.contentOrNull,
     )
+
 
     /** Every save state this account has on the server. */
     fun states(): List<RemoteState> {
@@ -787,18 +786,6 @@ class RommClient(
         return kept
     }
 
-    /** Removes one history of saves from the server: a game's saves on one emulator's memory cards. Only on the user's confirmed word. */
-    fun deleteChannel(channelId: String) {
-        val response = transport.send("DELETE", "$base/api/channels/${encode(channelId)}", authHeaders(), null)
-        if (response.code !in setOf(200, 204, 404)) throw failure(response)
-    }
-
-    /** Removes saves from the server for good. */
-    fun deleteSaves(saveIds: List<Long>) {
-        val body = buildJsonObject { put("saves", buildJsonArray { saveIds.forEach { add(JsonPrimitive(it)) } }) }
-        postJson("/api/saves/delete", body, authorised = true, expected = setOf(200, 204))
-    }
-
     /** The names devices paired with this account gave themselves, by device id, for saying where a save came from. */
     fun deviceNames(): Map<String, String> = runCatching {
         parse(get("/api/devices")).jsonArray.map { it.jsonObject }
@@ -819,7 +806,7 @@ class RommClient(
         val sent = all
             .filter { it["origin_device_id"]?.jsonPrimitive?.contentOrNull != null }
             .groupBy { it.string("origin_device_id") }
-            .mapValues { (_, all) -> all.sortedByDescending { it["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty() } }
+            .mapValues { (_, all) -> all.sortedWith(newer.reversed()) }
         val names = known + told + deviceNames()
         return sent.map { (id, saves) ->
             val name = names[id] ?: saves.mapNotNull { it["channel_id"]?.jsonPrimitive?.contentOrNull }.distinct().take(5).firstNotNullOfOrNull { channel ->
@@ -833,132 +820,9 @@ class RommClient(
         }.sortedWith(compareBy({ it.id != own }, { -it.lastSave })).distinctBy { it.name ?: it.id }.sortedByDescending { it.lastSave }
     }
 
-    // ---- the game library: sending games to the server, fetching them, and pictures ----
+    // ---- the game library: fetching games, and pictures. No game is sent: the server is filled on the PC (GAME-3) ----
 
-    /** Makes the server's folder for a system it does not have yet. */
-    fun createPlatform(folder: String): RemotePlatform {
-        val reply = parse(postJson("/api/platforms", buildJsonObject { put("fs_slug", folder) }, authorised = true, expected = setOf(200, 201))).jsonObject
-        return RemotePlatform(reply.long("id"), reply.string("fs_slug"), reply.string("name"), 0)
-    }
-
-    /**
-     * Sends one game file to a system's folder on the server, a piece at a time, so a large file never
-     * sits in memory. [progress] is told how many bytes have gone. [cancelled] is asked between pieces.
-     *
-     * With [memory], an upload cut off by the connection is not dropped on the server: the next try carries
-     * on from the last piece the server took (R96), for as long as the server holds them (a day). One the
-     * server no longer holds starts again from the first piece. A piece the server refuses ends it for good.
-     * @throws RommException with code 400 when the server already has a file of this name.
-     */
-    fun uploadRom(
-        platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false },
-        /** A game already on the server: the file goes into that game's own folder, beside its other files. Null for a new game. */
-        into: Long? = null,
-        /** The folder below the game's own folder the file belongs in, with forward slashes. Empty for the game's folder itself. */
-        folder: String = "",
-        memory: UploadMemory? = null,
-        pieceBytes: Long = CHUNK_BYTES,
-        /** How many pieces go at once. The server takes them in any order. */
-        lanes: Int = 1,
-    ) = sendRom(platformId, file, progress, cancelled, into, folder, memory, pieceBytes, lanes)()
-
-    /**
-     * The first half of [uploadRom]: every piece is with the server when this returns. What it returns is the second
-     * half: the server puts the pieces together, which for a large game takes it a long time and needs nothing from here.
-     */
-    fun sendRom(
-        platformId: Long, file: java.io.File, progress: (Long) -> Unit = {}, cancelled: () -> Boolean = { false },
-        into: Long? = null, folder: String = "", memory: UploadMemory? = null, pieceBytes: Long = CHUNK_BYTES, lanes: Int = 1,
-    ): () -> Unit {
-        val total = file.length()
-        val chunks = if (total == 0L) 0 else ((total + pieceBytes - 1) / pieceBytes)
-        val chunkSize = if (chunks == 0L) 0 else (total + chunks - 1) / chunks
-        val headers = authHeaders() + mapOf(
-            "x-upload-platform" to platformId.toString(),
-            // Headers hold plain Latin letters only; the true name goes in the body.
-            "x-upload-filename" to file.name.map { if (it.code in 32..126) it else '_' }.joinToString(""),
-            "x-upload-total-size" to total.toString(),
-            "x-upload-total-chunks" to chunks.toString(),
-            "Content-Type" to "application/json",
-        )
-        fun begin(): String {
-            val start = transport.send("POST", "$base/api/roms/upload/start", headers, buildJsonObject {
-                put("filename", file.name)
-                if (into != null) { put("rom_id", into); put("folder", folder) }
-            }.toString().toByteArray())
-            if (start.code !in setOf(200, 201)) throw failure(start)
-            return parse(start).jsonObject.string("upload_id").also { memory?.note(it, emptySet()) }
-        }
-        /** Sends every piece the server has not taken, [lanes] at a time. False when the server no longer holds this upload. */
-        fun send(id: String, taken: Set<Int>): Boolean {
-            val have = taken.toMutableSet()
-            fun sizeOf(index: Int) = minOf(chunkSize, total - index * chunkSize)
-            var sent = have.sumOf { sizeOf(it) }
-            if (have.isNotEmpty()) progress(sent)
-            val todo = java.util.concurrent.ConcurrentLinkedQueue((0 until chunks.toInt()).filter { it !in have })
-            val lock = Any()
-            var wrong: Throwable? = null
-            var gone = false
-            fun lane() {
-                try {
-                    java.io.RandomAccessFile(file, "r").use { input ->
-                        while (synchronized(lock) { wrong == null && !gone }) {
-                            val index = todo.poll() ?: return
-                            if (cancelled()) throw RommException(0, "stopped")
-                            val piece = ByteArray(sizeOf(index).toInt())
-                            input.seek(index * chunkSize); input.readFully(piece)
-                            val reply = transport.send(
-                                "PUT", "$base/api/roms/upload/$id",
-                                authHeaders() + mapOf("x-chunk-index" to index.toString(), "Content-Type" to "application/octet-stream"), piece,
-                            )
-                            // Held by the server no more: only an upload being carried on can find that, and it starts again.
-                            if (reply.code == 404 && taken.isNotEmpty()) { synchronized(lock) { gone = true }; return }
-                            if (reply.code != 200) throw failure(reply)
-                            synchronized(lock) { have += index; sent += piece.size; memory?.note(id, have); progress(sent) }
-                        }
-                    }
-                } catch (error: Throwable) {
-                    // The server's own refusal says more than a connection that broke beside it.
-                    synchronized(lock) { if (wrong == null || (wrong is java.io.IOException && error is RommException)) wrong = error }
-                }
-            }
-            val beside = List(minOf(lanes, todo.size) - 1) { kotlin.concurrent.thread { lane() } }
-            lane()
-            beside.forEach { it.join() }
-            wrong?.let { throw it }
-            return !gone
-        }
-        var id = ""
-        fun <T> held(work: () -> T): T = try { work() } catch (error: Exception) {
-            // Cut off on the way: what the server took is kept to carry on from. Anything else ends it there too.
-            if (memory != null && error is java.io.IOException) throw error
-            memory?.forget()
-            runCatching { transport.send("POST", "$base/api/roms/upload/$id/cancel", authHeaders(), ByteArray(0)) }
-            throw error
-        }
-        val kept = memory?.recall()
-        id = kept?.first ?: begin()
-        held { if (!send(id, kept?.second.orEmpty())) { memory?.forget(); id = begin(); send(id, emptySet()) } }
-        // Called off while its last piece was going: the server is not told to put it together.
-        held { if (cancelled()) throw RommException(0, "stopped") }
-        return {
-            held {
-                // The server now joins the pieces into the file. For a game of a few GB that takes longer than
-                // any ordinary request, so this one waits as long as it needs.
-                var done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
-                // Carried on after the app was closed while the server joined it: that upload is finished there and no longer
-                // known by its number. Begun again, the server says it already has the file, or takes it anew.
-                if (done.code == 404 && kept != null) {
-                    memory?.forget(); id = begin(); send(id, emptySet())
-                    done = patient.send("POST", "$base/api/roms/upload/$id/complete", authHeaders(), ByteArray(0))
-                }
-                if (done.code !in setOf(200, 201)) throw failure(done)
-                memory?.forget()
-            }
-        }
-    }
-
-    /** Asks the server to look at a system's folder again, so newly sent games are listed. Returns the job to wait on. */
+    /** Asks the server to look at its games folder again, so games copied there on the PC are listed (SETUP-3). Returns the job to wait on. */
     fun startScan(platformIds: List<Long>): String {
         val body = buildJsonObject {
             put("type", "quick")
@@ -979,7 +843,7 @@ class RommClient(
         fetch("$base/api/roms/${rom.id}/content/${encode(rom.fileName.ifEmpty { rom.nameNoExtension })}", to, rom.sizeBytes, progress)
 
     /**
-     * Fetches a file into [to], going on from what is there of it already (R122). [size] is what the server says it has;
+     * Fetches a file into [to], going on from what is there of it already (GAME-4). [size] is what the server says it has;
      * zero when it does not say, and then it is fetched from the start.
      */
     private fun fetch(url: String, to: java.io.File, size: Long, progress: (Long) -> Unit) {
@@ -1003,9 +867,45 @@ class RommClient(
             .filter { it["missing_from_fs"]?.jsonPrimitive?.contentOrNull != "true" }
             .map { file ->
                 val at = file["file_path"]?.jsonPrimitive?.contentOrNull.orEmpty().trim('/')
-                RemoteFile(file.long("id"), file.string("file_name"), if (at.startsWith("$own/")) at.removePrefix("$own/") else "", file["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0)
+                RemoteFile(file.long("id"), file.string("file_name"), if (at.startsWith("$own/")) at.removePrefix("$own/") else "", file["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
+                    file["md5_hash"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank))
             }
     }
+
+    /** The files of the server's games, piece by piece, for telling which game a file is (MATCH-1). */
+    fun pieces(): ServerFiles = object : ServerFiles {
+        override fun files(romId: Long) = romFiles(romId)
+        override fun piece(rom: RemoteRom, file: RemoteFile?, from: Long, length: Int): ByteArray {
+            val url = "$base/api/roms/${rom.id}/content/" + if (file == null) encode(rom.fileName.ifEmpty { rom.nameNoExtension }) else "${encode(file.name)}?file_ids=${file.id}"
+            val into = Piece(length)
+            val code = try {
+                transport.download(url, authHeaders() - "Accept" + ("Range" to "bytes=$from-${from + length - 1}"), 0, { part -> into.apply { skip = if (part) 0 else from; whole = !part } }, {})
+            } catch (_: PieceComplete) { 200 }
+            if (code != 200 && code != 206) throw RommException(code, "the server answered $code")
+            if (into.size() < length) throw java.io.IOException("the server sent less than was asked for")
+            return into.toByteArray()
+        }
+    }
+
+    /** Takes [length] bytes and no more. A server that sends the whole file all the same is cut off when they are there. */
+    private class Piece(private val length: Int) : java.io.ByteArrayOutputStream(length) {
+        var skip = 0L
+        /** The answer begins at the start of the file, whatever was asked for. */
+        var whole = false
+        private var begun = false
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            // A page in place of the file, such as a sign-in page of something between: that is no answer, and says nothing of the game.
+            if (!begun && len > 0) { begun = true; if (skip > 0 || whole) String(b, off, minOf(len, 64), Charsets.ISO_8859_1).trimStart().lowercase().let { if (it.startsWith("<!doctype") || it.startsWith("<html")) throw java.io.IOException("the server sent a page and not the file") } }
+            val over = minOf(skip, len.toLong()).toInt()
+            skip -= over
+            val take = minOf(len - over, length - count)
+            if (take > 0) super.write(b, off + over, take)
+            if (count == length && len - over > take) throw PieceComplete()
+        }
+        override fun write(b: ByteArray) = write(b, 0, b.size)
+        override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+    }
+    private class PieceComplete : RuntimeException(null, null, false, false)
 
     /** Fetches one file of a game kept as a folder, going on from what is there of it. */
     fun downloadRomFile(rom: RemoteRom, file: RemoteFile, to: java.io.File, progress: (Long) -> Unit = {}) =
@@ -1073,16 +973,11 @@ class RommClient(
         const val CARD_EMULATOR = "pcsx2"
         const val CHANNEL_LABEL = "Main"
 
-        /** Only what a backup needs: read the library, read and write saves, manage this device. */
-        val SCOPES = listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write")
-
-        /** What sending games to the server needs on top: add games, add a system's folder, ask for a rescan. */
-        val LIBRARY_SCOPES = listOf("roms.write", "platforms.write", "tasks.run")
-
-        /** Games are sent in pieces of about this size. */
-        const val CHUNK_BYTES = 4L * 1024 * 1024
-        /** Pieces of one game on their way at once: while the server writes one down, the next is already coming. */
-        const val LANES = 3
+        /**
+         * All that is asked for when pairing: read the library, read and write saves, manage this device, and have the server
+         * look at its games folder again (SETUP-3). Never the right to add or change a game or a system's folder (GAME-3).
+         */
+        val SCOPES = listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write", "tasks.run")
 
         /** RomM identifies save content by lower-case MD5. */
         fun md5(data: ByteArray): String =
@@ -1090,11 +985,4 @@ class RommClient(
 
         private fun encode(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
     }
-}
-
-/** Where one upload's progress is kept between tries (R96): the server's id for it, and the pieces the server took. */
-interface UploadMemory {
-    fun recall(): Pair<String, Set<Int>>?
-    fun note(id: String, taken: Set<Int>)
-    fun forget()
 }

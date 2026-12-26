@@ -3,7 +3,7 @@ package io.github.anakin06labs.pixelrelay.core
 import java.io.File
 
 /**
- * What is known of the folders each game's save is in (R115): the one its emulator was last seen to write, and for
+ * What is known of the folders each game's save is in (FIND-2): the one its emulator was last seen to write, and for
  * each folder, how old the file was when it was last known to hold the game's save. Kept in one small text file, or, with none, only for as long as this is.
  */
 class HomeBook(private val file: File?) {
@@ -54,7 +54,7 @@ class HomeBook(private val file: File?) {
 }
 
 /**
- * The saves of an emulator that keeps them in more than one folder, as one tree (R115). Each game's files are the ones
+ * The saves of an emulator that keeps them in more than one folder, as one tree (FIND-2). Each game's files are the ones
  * in the folder that game uses. Nothing here is about any emulator: what a file is a save of is said by [keyOf].
  *
  * @param homes the folders, each by its name: the emulator's own first, then every other it was seen to save in.
@@ -249,4 +249,20 @@ object OwnWrites {
     @Synchronized fun note(path: String, at: Long = System.currentTimeMillis()) { files[path] = at }
     /** Whether a file last changed at [at] was last changed by this app. */
     @Synchronized fun has(path: String, at: Long): Boolean = files[path]?.let { kotlin.math.abs(it - at) <= 3_000 } == true
+    /** What this app last put in a file, by the file's path: its fingerprint. */
+    private val put = object : LinkedHashMap<String, String>() { override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 2_000 }
+    @Synchronized fun wrote(path: String, data: ByteArray) { files[path] = System.currentTimeMillis(); put[path] = BackupLedger.sha256(data) }
+    /**
+     * What a watch on a folder is told of a file by its name alone: whether that is this app's own doing. The copy a save is first
+     * written as is. A file under its own name is only while it still holds exactly what this app put there in the last seconds:
+     * anything else was written by somebody, and is news, however soon after (SYNC-2).
+     */
+    @Synchronized fun named(name: String, now: Long = System.currentTimeMillis()): Boolean {
+        if (name.endsWith(STAGED)) return true
+        return put.any { (path, mark) ->
+            path.substringAfterLast('/').substringAfterLast('\\') == name && now - (files[path] ?: 0L) in -1_000..3_000 &&
+                runCatching { java.io.File(path).takeIf { it.length() <= 8L * 1024 * 1024 }?.readBytes()?.let(BackupLedger::sha256) }.getOrNull() == mark
+        }
+    }
+    const val STAGED = ".pixelrelay-new"
 }

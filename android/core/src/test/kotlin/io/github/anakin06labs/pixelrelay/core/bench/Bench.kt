@@ -12,6 +12,7 @@ import io.github.anakin06labs.pixelrelay.core.SaveServer
 import io.github.anakin06labs.pixelrelay.core.SaveSorting
 import io.github.anakin06labs.pixelrelay.core.SyncRunner
 import io.github.anakin06labs.pixelrelay.core.UploadResult
+import io.github.anakin06labs.pixelrelay.core.hereOf
 import java.io.File
 import java.nio.file.Files
 
@@ -35,7 +36,7 @@ import java.nio.file.Files
  *                         layout set up and synced against a device that was there first.
  *
  * Where it sits: this is the first of three tiers. The second runs the app's own engine on a PC
- * (android/app/src/test). The third drives a real device (android/qa). docs/RULES.md lists every rule
+ * (android/app/src/test). The third drives a real device (android/qa). docs/REQUIREMENTS.md lists every rule
  * with the checks that prove it, and android/qa/report.py prints them with a tick each.
  */
 
@@ -56,7 +57,6 @@ class SimServer : SaveServer {
         return UploadResult.Stored(save.id)
     }
     override fun download(save: RemoteSave): ByteArray = versions.getValue(save.romId).first { it.first.id == save.id }.second
-    override fun deleteAll(romId: Long) { versions.remove(romId) }
     override fun folderOf(save: RemoteSave): String? = filed[save.id]
 
     /** Every content the server has ever been sent, by its MD5. */
@@ -100,7 +100,7 @@ class SimDevice(
 ) {
     var ledger = BackupLedger(Files.createTempDirectory("bench-ledger").toFile(), clock = { clock.now })
     /** The app is restarted between passes on a real device, so a new runner is made for each. */
-    fun runner() = SyncRunner(ledger, roms, server, playsFrom = RetroArchPlaces(saves, played.toList(), habit.sorting.takeIf { settingsReadable }, roms))
+    fun runner() = SyncRunner(ledger, roms, server, playsFrom = RetroArchPlaces(saves, played.toList(), habit.sorting.takeIf { settingsReadable }, hereOf(roms)))
 
     /** Whether RetroArch's own settings can be read here. On some devices Android keeps them away from other apps. */
     var settingsReadable = true

@@ -1,7 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,12 +9,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,12 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,13 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
-import io.github.anakin06labs.pixelrelay.core.Discs
 import io.github.anakin06labs.pixelrelay.core.Systems
 
 /**
@@ -64,13 +55,29 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 fun shortTitle(title: String): String = title.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").trim().ifEmpty { title }
     .replace(Regex("^(.+?), (The|A|An)(?= - |$)")) { it.groupValues[2] + " " + it.groupValues[1] }
 
+/** The route of a game's page as one emulator's (SCREEN-5): from an emulator's page or its search, that emulator. */
+fun gamePage(key: String, emulator: String?): String = if (emulator.isNullOrEmpty()) "game|$key" else "game|@$emulator|$key"
+
+/** The emulator and the game of a route to a game's page. No emulator is named by a route made before pages were an emulator's. */
+fun gameRoute(route: String): Pair<String?, String> = route.substringAfter('|').let { rest ->
+    if (rest.startsWith("@") && '|' in rest) rest.substring(1).substringBefore('|') to rest.substringAfter('|') else null to rest
+}
+
+/** Whose page a game opens as from a place that is no emulator's (SCREEN-5): the emulator of its save, else the one that plays its system. */
+fun Library.pageOwner(entry: Entry): String = if (entry.status != null) saveOwner(entry) else owner(entry.system)
+
+/** The same for a game with all its saves: the emulator it was last played in, else the one that plays its system. */
+fun Library.pageOwner(game: Game): String = game.lastIn(this) ?: owner(game.system)
+
 /**
- * One game: the unit of the app (R79). On the left the game itself: its picture, how it stands, when it was last
+ * One game in one emulator: the unit of the app (SCREEN-5). The page is opened for an [emulator], and everything on it is that
+ * emulator's: the icon, the saves and save states, their counts, the save in use and the decision. What another emulator has of
+ * the same game is on that emulator's page, one line away. On the left the game itself: its picture, how it stands, when it was last
  * saved, how many saves and save states it has, and what can be done with its file. On the right, one history of
  * every save and save state, with a decision above it when there is one to make.
  */
 @Composable
-fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> Unit) {
+fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val snapshot by engine.snapshot.collectAsState()
     val library by engine.library.flow.collectAsState()
@@ -78,52 +85,55 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
     // The page stays with the game it was opened for, whatever its file is called once it is fetched or removed.
     val opened = remember(key) { arrayOfNulls<Entry>(1) }
     val entry = all.sameAs(key, opened[0])?.also { opened[0] = it }
-    fun plain(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
     // Everything of the game: its file, or one for each disc, and each of its saves, in however many emulators.
-    val parts = remember(all, key) { if (entry == null) emptyList() else all.filter { it.system == entry.system && plain(it.gameName) == plain(entry.gameName) } }
+    val parts = remember(all, key) { if (entry == null) emptyList() else all.filter { it.belongs == entry.belongs } }
     val discs = remember(parts) { parts.mapNotNull { it.game }.distinctBy { it.key }.sortedBy { it.title.lowercase() } }
     val saves = remember(parts) { parts.mapNotNull { it.status }.filter { it.state != GameState.EMPTY } }
     val allStates by engine.states.collectAsState()
     val states = remember(allStates, discs) {
-        val ids = discs.mapNotNull { it.rom?.id }.toSet()
-        val names = discs.filter { it.here && !it.onServer }.map { it.title.lowercase() }.toSet()
-        allStates.filter { if (it.romId != null) it.romId in ids else it.title.lowercase() in names }
+        allStates.filter { state -> discs.any(state::of) }
     }
-    val asking = saves.filter { it.needsUser }
-    // Whose page it is, by its icon: the emulator of the newest save.
-    val game = remember(parts, allStates) { engine.games(parts, null).firstOrNull() }
+    // Whose page it is: the emulator it was opened for. Opened with none named, the emulator of the newest save, else the one that plays its system.
+    val owner = remember(emulator, parts.isEmpty()) { emulator ?: engine.games(parts, null).firstOrNull()?.let { engine.library.pageOwner(it) } ?: entry?.let { engine.library.owner(it.system) }.orEmpty() }
+    // The decision, the mark and when it was last played are that emulator's, as its saves are.
+    val asking = saves.filter { it.needsUser && engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner }
+    val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mark = game?.takeIf { it.played }?.let(engine::markOf)
-    val owner = game?.lastIn(engine.library)
     val icon = remember(owner) { Emulators.installed(context).firstOrNull { it.emulator.id == owner }?.icon }
 
-    // The page says what is so now (R124): files and the server's games are read again as it opens, unless that was just done.
+    // The page says what is so now (SCREEN-2): files and the server's games are read again as it opens, unless that was just done.
     var looked by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) { withContext(Dispatchers.IO) { runCatching { engine.library.upToDate() } }; looked = true }
 
     // What is on this device and what the server said last are shown at once; then the server is asked.
     var reached by remember(key) { mutableStateOf(true) }
-    val rows by produceState<List<HistoryRow>?>(null, saves, states, discs.map { it.rom?.id }, snapshot.lastRunMillis) {
+    val history by produceState<GameHistory?>(null, saves, states, discs.map { it.rom?.id }, snapshot.lastRunMillis, owner) {
         val seen = engine.historySeen[key]
-        value = withContext(Dispatchers.IO) { historyOf(engine, saves, states, seen) }
+        value = withContext(Dispatchers.IO) { historyFor(engine, owner, saves, states, seen) }
         val ids = discs.mapNotNull { it.rom?.id } + saves.mapNotNull { engine.romIdOf(it) }
         if (ids.isEmpty() && saves.none { Engine.onCard(it.platform) }) return@produceState
         val read = withContext(Dispatchers.IO) { engine.serverHistory(ids, saves) }
         reached = read != null
         if (read != null) {
             engine.historySeen[key] = read
-            value = withContext(Dispatchers.IO) { historyOf(engine, saves, states, read) }
+            value = withContext(Dispatchers.IO) { historyFor(engine, owner, saves, states, read) }
         }
     }
+    val rows = history?.rows
+    val also = history?.also.orEmpty()
+    val openIn: (String) -> Unit = { other -> open(gamePage(key, other)) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
         PageBar(
             shortTitle((if (discs.size > 1) entry?.gameName else entry?.title).orEmpty()), back, icon,
+            // Whose page it is, by the emulator's icon and its name beside the game's.
+            note = if (entry == null || owner.isEmpty() || owner == Library.OTHER) "" else Emulators.nameOf(owner),
             mood = if (asking.isEmpty()) LocalDisko.current.mood else Mood.ALERT,
         )
         if (entry == null) { Empty(if (library.loading || !looked) "LOADING" else "GAME NOT FOUND"); return@Column }
         val about: @Composable (Modifier, androidx.compose.ui.unit.Dp) -> Unit = { modifier, picture ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(picture).graphicsLayer { alpha = if (mark == Engine.Mark.OFF) 0.4f else 1f }) { Cover(engine, entry, picture, fit = true, top = true) }
-                // Each mark stands by what it is about (R79): synced or on its way by the save in use, "Not on server" by the game's
+                // Each mark stands by what it is about (SCREEN-5): synced or on its way by the save in use, "Not on server" by the game's
                 // file, and what needs a decision by the decision itself. The system's name has none.
                 run {
                     Text(if (entry.system == Library.OTHER_SAVES) "Other" else Systems.fullName(entry.system), color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
@@ -135,18 +145,10 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
                 val known = rows.orEmpty()
                 CountLine(PxIcon.Save, Px.Ink, known.count { !it.state }, "save")
                 CountLine(PxIcon.State, MarkLook.GOING.colour(), known.count { it.state }, "save state")
-                GameFile(engine, discs, game?.played == true, library, open)
+                GameFile(engine, discs, library, open)
                 if (mark == Engine.Mark.OFF) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     MarkIcon(mark, 20.dp)
                     Text(MarkLook.OFF.spoken, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-                }
-                // A save whose game is nowhere can be taken off the lists. It is left exactly as it is.
-                for (status in saves.filter { it.state == GameState.NO_GAME && discs.none { disc -> disc.here } }.take(1)) {
-                    var hidden by remember(status.key) { mutableStateOf(status.key in engine.store.hidden) }
-                    PixelButton(if (hidden) "Show" else "Hide", {
-                        engine.store.hidden = if (hidden) engine.store.hidden - status.key else engine.store.hidden + status.key
-                        hidden = !hidden
-                    }, primary = false, compact = true)
                 }
             }
         }
@@ -155,14 +157,14 @@ fun GameScreen(engine: Engine, key: String, open: (String) -> Unit, back: () -> 
             val side = (maxWidth * 0.29f).coerceIn(200.dp, 300.dp)
             if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 about(Modifier.width(side).fillMaxHeight().verticalScroll(rememberScrollState()), side)
-                HistoryList(engine, asking, rows, reached, mark, Modifier.weight(1f).fillMaxHeight())
+                HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.weight(1f).fillMaxHeight())
             }
-            else HistoryList(engine, asking, rows, reached, mark, Modifier.fillMaxSize()) { about(Modifier.fillMaxWidth(), 170.dp) }
+            else HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.fillMaxSize()) { about(Modifier.fillMaxWidth(), 170.dp) }
         }
     }
 }
 
-/** What is asked when a game was played on two devices (R74). */
+/** What is asked when a game was played on two devices (SCREEN-4). */
 const val CONTINUE_FROM = "Which save do you want to continue from?"
 
 /** "10 saves", with the icon the history has for them. */
@@ -174,9 +176,15 @@ private fun CountLine(icon: PxIcon, colour: Color, count: Int, word: String) {
     }
 }
 
-/** A game's history (R79): the decisions to make, then every save and save state. [head] is what stands above it on a narrow screen. */
+/** What is said of a game that another emulator on this device has saved as well: one line, which opens the game's page for that emulator. */
+fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(emulator)
+
+/**
+ * A game's history in one emulator (SCREEN-5): the decisions to make, then every save and save state of that emulator, and under them
+ * one quiet line for each other emulator in [also] that has saved the game. [head] is what stands above it on a narrow screen.
+ */
 @Composable
-private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<HistoryRow>?, reached: Boolean, mark: Engine.Mark?, modifier: Modifier, head: (@Composable () -> Unit)? = null) {
+private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<HistoryRow>?, also: List<String>, openIn: (String) -> Unit, reached: Boolean, mark: Engine.Mark?, modifier: Modifier, head: (@Composable () -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     // The row being put back, from the press until it has been done.
     var restoring by remember { mutableStateOf<String?>(null) }
@@ -187,7 +195,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (head != null) item(key = "head") { head() }
         items(asking, key = { "ask:" + it.source + it.key }) { AttentionCard(engine, it, busy = false, rows = rows.orEmpty()) }
-        if (!reached && engine.store.paired) item(key = "offline") { Text("Server not reachable", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp) }
+        if (!reached && engine.store.paired) item(key = "offline") { Text("Server cannot be reached", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp) }
         refused?.let { why -> item(key = "refused") { Text(why, color = Px.Need, fontFamily = BodyFont, fontSize = 19.sp) } }
         item(key = "history") { Text("SAVE HISTORY", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = if (asking.isEmpty()) 0.dp else 10.dp, bottom = 2.dp)) }
         if (rows != null && rows.isEmpty()) item(key = "none") { Text("No saves", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp) }
@@ -196,7 +204,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
             val onCard = Engine.onCard(status?.platform)
             val able = !row.current && status != null && !status.needsUser && when {
                 // A card is put together again on the server, and only once what is on it now is safely there.
-                onCard -> row.server != null && status.state in SYNCED && reached
+                onCard -> status.state in SYNCED && reached
                 else -> row.localHash != null || row.server != null
             }
             HistoryLine(row, Modifier.animateItem()) {
@@ -217,7 +225,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
                             var why: String? = engine.restoreBlocked(status!!)
                             if (why == null) why = when {
                                 // A copy on this device is used when there is one: it needs no server.
-                                row.localHash != null && !onCard -> engine.restoreKeptVersion(status, row.localHash)
+                                row.localHash != null && (!onCard || row.server == null) -> engine.restoreKeptVersion(status, row.localHash)
                                 else -> engine.restoreServerVersion(status, row.server!!)
                             }
                             // Long enough to be seen: the work itself often takes under a second.
@@ -229,6 +237,16 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
                     }, primary = false, icon = PxIcon.Restore, compact = true)
                 }
             }
+        }
+        // Another emulator's saves of this game: named, dim and without a mark, and nothing of them is put back or in use from here.
+        items(also, key = { "also:$it" }) { other ->
+            val source = remember { MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
+            Text(
+                alsoSavedIn(other), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1,
+                modifier = Modifier.fillMaxWidth().background(if (focused) Px.PanelHi else Color.Transparent)
+                    .clickable(interactionSource = source, indication = null, role = androidx.compose.ui.semantics.Role.Button) { openIn(other) }.padding(horizontal = 9.dp, vertical = 6.dp),
+            )
         }
     }
 }
@@ -267,15 +285,15 @@ private fun HistoryLine(row: HistoryRow, modifier: Modifier, trailing: @Composab
 }
 
 /**
- * What can be done with the game's file, or its files for a game on several discs: Sync when the server lacks it and it
- * will not go by itself (R92), Download when this device lacks it, Remove when both have it. While it moves, how far it is.
+ * What can be done with the game's file, or its files for a game on several discs: Download when this device lacks it,
+ * Remove when both have it. One the server lacks has nothing to press (GAME-3). While it moves, how far it is.
  */
 @Composable
-private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, played: Boolean, library: LibraryState, open: (String) -> Unit) {
+private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
     if (discs.isEmpty()) return
     // What is said of removing it: what will happen while it is asked, or why it did not.
     var said by remember(discs.map { it.key }) { mutableStateOf("") }
-    val toSend = discs.filter { it.canSend }
+    val toSend = discs.filter { it.onlyHere }
     val toGet = discs.filter { it.canFetch }
     val moves = discs.mapNotNull { library.transfer(it.key) }
     val moving = moves.firstOrNull { !it.done && it.error == null }
@@ -288,19 +306,12 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         Text((if (discs.size == 1) "Game file" else "Game files") + " · " + size(discs.sumOf { it.sizeBytes }), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
     }
     if (discs.size > 1) note(if (toSend.isEmpty() && toGet.isEmpty()) "${discs.size} discs" else if (toSend.isNotEmpty()) "${discs.count { it.onServer }} of ${discs.size} discs on server" else "${discs.count { it.here }} of ${discs.size} discs on this device")
-    if (failed != null) note((if (failed.upload) "Upload failed: " else "Download failed: ") + failed.why + ".", Px.Need)
+    if (failed != null) note("Download failed: " + failed.why + ".", Px.Need)
     when {
         moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(if (moving.upload) PxIcon.Upload else PxIcon.Download, 18.dp, MarkLook.GOING.colour())
-            if (moving.checking) WorkingBar(Modifier.width(110.dp)) else PixelBar(moving.percent / 100f, Modifier.width(110.dp))
-            Text(if (moving.checking) "Checking" else "${moving.percent}%", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
-        }
-        engine.offersSync(discs, played) -> {
-            if (!engine.store.paired) PixelButton("Connect", { open("server") }, icon = PxIcon.Server, compact = true)
-            else if (!engine.canUpload) PixelButton("Allow", { open("server") }, icon = PxIcon.Key, compact = true)
-            else {
-                PixelButton("Sync", { engine.library.upload(toSend) }, icon = PxIcon.Sync, compact = true)
-            }
+            PixelIcon(PxIcon.Download, 18.dp, MarkLook.GOING.colour())
+            PixelBar(moving.percent / 100f, Modifier.width(110.dp))
+            Text("${moving.percent}%", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
         }
         toGet.isNotEmpty() && engine.library.romsRoots.isEmpty() -> PixelButton("Choose", { open("folders") }, icon = PxIcon.Folder, compact = true)
         toGet.isNotEmpty() -> {
@@ -312,7 +323,7 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
     if (said.isNotEmpty()) note(said, Px.Need)
 }
 
-/** Removes games from this device, pressed twice (R111). [say] is told what will happen in between, and why any stayed. */
+/** Removes games from this device, pressed twice (GAME-6). [say] is told what will happen in between, and why any stayed. */
 @Composable
 fun RemoveButton(engine: Engine, games: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, compact: Boolean = true, removed: () -> Unit = {}, say: (String) -> Unit) {
     var sure by remember(games.map { it.key }) { mutableStateOf(false) }

@@ -6,7 +6,6 @@ class RommSaves(private val romm: RommClient, private val deviceId: String?, pri
     override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult =
         romm.uploadSave(rom.id, fileName, data, core, deviceId, overwrite)
     override fun download(save: RemoteSave): ByteArray = romm.downloadSave(save.id, deviceId)
-    override fun deleteAll(romId: Long) = romm.deleteSavesOf(romId)
     // A server that keeps no separate entry for the copy has nothing to set aside: that is not a failure.
     override fun pin(romId: Long, saveId: Long) { romm.pinSave(romId, saveId)?.let(onPin) }
     override fun holds(save: RemoteSave) { deviceId?.let { romm.confirmHolds(save.id, it, save.md5) } }
@@ -25,6 +24,9 @@ class RetroArchSaves(private val romm: RommClient, private val deviceId: String?
     /** Which slot each save came from, as of the last look. */
     private val slots = mutableMapOf<Long, String>()
 
+    /** The games that had a save at the last look. */
+    private var had: Set<Long> = emptySet()
+
     private fun bySlot(): Map<String, Map<Long, RemoteSave>> = romm.currentSavesBySlot { it.startsWith(SLOT) }
 
     override fun currentSaves(): Map<Long, RemoteSave> {
@@ -34,14 +36,22 @@ class RetroArchSaves(private val romm: RommClient, private val deviceId: String?
             val other = newest[romId]
             if (other == null || compareValuesBy(save, other, { it.updatedAt }, { it.id }) > 0) newest[romId] = save
         }
+        had = newest.keys
         return newest
     }
 
     private fun slot(folder: String?) = RommSaves(romm.inSlot(SLOT + folder.orEmpty()), deviceId, onPin)
 
-    override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult = slot(core).upload(rom, fileName, data, core, overwrite)
+    override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult {
+        // The first save of a game. Another device may have sent its own since this look began, in the line of another folder,
+        // where the server sees no clash between the two: so it is asked now (SAFE-2).
+        if (!overwrite && rom.id !in had) romm.newestOf(rom.id) { it.startsWith(SLOT) }?.let { theirs ->
+            if (theirs.md5 != RommClient.md5(data)) return UploadResult.Conflict("another device has sent a save of this game")
+            return UploadResult.Stored(theirs.id).also { runCatching { holds(theirs) } }
+        }
+        return slot(core).upload(rom, fileName, data, core, overwrite)
+    }
     override fun download(save: RemoteSave): ByteArray = romm.downloadSave(save.id, deviceId)
-    override fun deleteAll(romId: Long) { for ((name, saves) in bySlot()) if (romId in saves) romm.inSlot(name).deleteSavesOf(romId) }
     override fun pin(romId: Long, saveId: Long) = slot(null).pin(romId, saveId)
     override fun holds(save: RemoteSave) = slot(null).holds(save)
     override fun folderOf(save: RemoteSave): String? =

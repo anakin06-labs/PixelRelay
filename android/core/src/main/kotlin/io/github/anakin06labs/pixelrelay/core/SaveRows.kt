@@ -31,18 +31,6 @@ data class RowFacts(
 /** How an emulator stands, for the home screen and its own page. */
 enum class SaveLink { READY, FIRST_RUN, UNLOCK, NEEDS_SERVER, NOT_YET }
 
-/** The parts of the Saves page, in the order they are shown. */
-enum class RowGroup {
-    /** Emulators that keep saves in a folder of the user's. Always open. */
-    FOLDERS,
-    /** Emulators that keep saves in app storage, once the device is unlocked. */
-    APP_STORAGE,
-    /** The same emulators while the device is locked: named behind the one Unlock, not usable. */
-    GATE,
-    /** Recognised, not looked after yet: named in one quiet line. */
-    QUIET,
-}
-
 /** What a row shows. Three things only can be true of a folder: not given, given, or given and in the way. */
 enum class RowKind(
     /** The one button on the row, or null when there is nothing to press. */
@@ -60,8 +48,8 @@ enum class RowKind(
     NEEDS_UNLOCK("Unlock", true),
     /** Given, and there is no server to sync through. */
     NEEDS_SERVER("Connect", true),
-    /** Behind the gate. */
-    LOCKED(null),
+    /** Not added yet, and Android locks its saves: one Unlock opens every one of these. Not in the way of anything. */
+    LOCKED("Unlock"),
     /** Recognised, not looked after yet. */
     SOON(null),
 }
@@ -82,14 +70,6 @@ object SaveRows {
         SaveLink.UNLOCK -> "Unlock"
         SaveLink.NEEDS_SERVER -> "Connect"
         SaveLink.FIRST_RUN -> "Choose"
-    }
-
-    /** The part of the Saves page an emulator's row is in. */
-    fun group(f: RowFacts): RowGroup = when {
-        !f.supported -> RowGroup.QUIET
-        !f.appStorage -> RowGroup.FOLDERS
-        !f.unlocked && !f.added -> RowGroup.GATE
-        else -> RowGroup.APP_STORAGE
     }
 
     /** What the row shows. */

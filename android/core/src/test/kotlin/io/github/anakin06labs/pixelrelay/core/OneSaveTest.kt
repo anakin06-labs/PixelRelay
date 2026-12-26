@@ -35,7 +35,6 @@ class OneSaveTest {
             return UploadResult.Stored(save.id)
         }
         override fun download(save: RemoteSave) = versions.getValue(save.romId).first { it.first.id == save.id }.second
-        override fun deleteAll(romId: Long) { versions.remove(romId) }
         override fun folderOf(save: RemoteSave) = filed[save.id]
         fun now(rom: RemoteRom) = versions[rom.id]?.last()?.second
     }
@@ -52,7 +51,8 @@ class OneSaveTest {
         /** Where each game's file is, for a device that keeps saves with the games. */
         var beside: Map<Long, GameAt>? = null
         fun runner() = SyncRunner(ledger, games, server, wanted = { rom -> here?.contains(rom.id) != false },
-            playsFrom = RetroArchPlaces(saves, played.toList(), sorting, games, beside = beside?.let { where -> { where[it.id] } }))
+            playsFrom = RetroArchPlaces(saves, played.toList(), sorting, hereOf(games), beside = beside?.let { where -> { where[it.id] } }),
+            choose = RetroArchChoice(played.toList(), beside?.let { { game: LocalGame -> game.path.split('/')[2] } }).let { choice -> { games, save -> choice(games, save) } })
         fun file(path: String) = File(saves, path)
         /** RetroArch runs a game with a core: it makes the core's folder, notes it in its list, and saves there. */
         fun play(rom: RemoteRom, core: String, data: ByteArray?) {
@@ -95,16 +95,17 @@ class OneSaveTest {
     }
 
     @Test
-    fun `a save deleted where it is played is missing, whatever old copies other cores' folders still have`() {
+    fun `a save missing where it is played is put back there, whatever old copies other cores' folders still have`() {
         a.play(game, "mGBA", v(1)); a.sync(); a.put("mGBA/Game (USA).srm", further(v(1))); a.sync()
         val server1 = server.now(game)
         a.put("gpSP/Game (USA).srm", v(1)); a.put("VBA-M/Game (USA).srm", v(7)); assertEquals(GameState.IN_SYNC, a.state(game))
         a.file("mGBA/Game (USA).srm").delete()
-        assertEquals(GameState.GONE, a.state(game)); assertContentEquals(server1, server.now(game))
-        a.file("VBA-M/Game (USA).srm").delete(); assertEquals(GameState.GONE, a.state(game), "one old copy is no save either")
-        // Moved, it is the same save in another place.
-        a.put("VBA-M/Game (USA).srm", further(v(1))); assertEquals(GameState.IN_SYNC, a.state(game))
-        // Played from there with something new in it, it goes on from there.
+        assertEquals(GameState.RECEIVED, a.state(game))
+        assertContentEquals(server1, a.file("mGBA/Game (USA).srm").readBytes()); assertContentEquals(server1, server.now(game))
+        // The old copies are neither sent nor written.
+        assertContentEquals(v(1), a.file("gpSP/Game (USA).srm").readBytes()); assertContentEquals(v(7), a.file("VBA-M/Game (USA).srm").readBytes())
+        assertEquals(GameState.IN_SYNC, a.state(game))
+        // Played in another core with something new in it, it goes on from there.
         a.file("VBA-M/Game (USA).srm").delete(); a.file("mGBA/Game (USA).srm").delete(); a.play(game, "gpSP", further(v(1), 2)); assertEquals(GameState.SENT, a.state(game))
     }
 
@@ -312,7 +313,7 @@ class RetroArchFilesTest {
     private fun list(vararg entries: String) = "{\"version\":\"1.5\",\"items\":[${entries.joinToString(",")}]}"
     private val roms = listOf(RemoteRom(1, "gba", "Game (USA)"), RemoteRom(2, "gba", "Other (USA)"), RemoteRom(3, "genesis", "Oasis (USA)"), RemoteRom(4, "gb", "Game (USA)"))
     private fun root(vararg folders: String) = Files.createTempDirectory("saves").toFile().also { top -> folders.forEach { File(top, it).mkdirs() } }
-    private fun places(root: File, text: String, sorting: SaveSorting? = null) = RetroArchPlaces(root, RetroArchFiles.played(text), sorting, roms)
+    private fun places(root: File, text: String, sorting: SaveSorting? = null) = RetroArchPlaces(root, RetroArchFiles.played(text), sorting, hereOf(roms))
 
     @Test
     fun `RetroArch's list is read newest first, by game and by system`() {
@@ -323,24 +324,26 @@ class RetroArchFilesTest {
         )
         assertEquals(listOf("gpSP", "mGBA", "Genesis Plus GX"), RetroArchFiles.played(text).map { it.core })
         val here = places(root("gpSP", "mGBA", "Genesis Plus GX"), text)
-        assertEquals(listOf("gpSP"), here.game(roms[0], null))
-        assertEquals(emptyList(), here.game(roms[1], null))
+        assertEquals(listOf("gpSP"), here.game(roms[0], roms[0].nameNoExtension))
+        assertEquals(emptyList(), here.game(roms[1], roms[1].nameNoExtension))
         assertEquals("gpSP", here.system(roms[1]))
-        assertEquals(listOf("Genesis Plus GX"), here.game(roms[2], null))
+        assertEquals(listOf("Genesis Plus GX"), here.game(roms[2], roms[2].nameNoExtension))
         assertNull(here.system(roms[3]), "a core's game of the same name on another system says nothing about this one: gpSP runs no Game Boy games")
     }
 
     @Test
-    fun `the name of the game's file on this device counts as well as the server's`() {
+    fun `the name of the game's file on this device counts, and what the server calls it does not`() {
         val text = list(entry("/ROMs/gba/my game.gba", "Nintendo - Game Boy Advance (mGBA)"))
         assertEquals(listOf("mGBA"), places(root("mGBA"), text).game(roms[0], "my game"))
+        assertEquals(emptyList(), places(root("mGBA"), text).game(RemoteRom(9, "gba", "my game"), "another name"))
+        assertEquals(emptyList(), places(root("mGBA"), text).game(RemoteRom(9, "gba", "my game"), null))
     }
 
     @Test
     fun `a folder in RetroArch's list that is not here is not used`() {
         val text = list(entry("/ROMs/gba/Game (USA).zip", "Nintendo - Game Boy Advance (mGBA)"))
-        assertEquals(emptyList(), places(root("Snes9x"), text).game(roms[0], null))
-        assertEquals(listOf("MGBA"), places(root("MGBA"), text).game(roms[0], null), "another spelling of the folder is that folder")
+        assertEquals(emptyList(), places(root("Snes9x"), text).game(roms[0], roms[0].nameNoExtension))
+        assertEquals(listOf("MGBA"), places(root("MGBA"), text).game(roms[0], roms[0].nameNoExtension), "another spelling of the folder is that folder")
     }
 
     @Test
@@ -348,7 +351,7 @@ class RetroArchFilesTest {
         val text = list(entry("/ROMs/gba/Game (USA).zip", "Nintendo - Game Boy Advance (mGBA)"))
         val here = root("mGBA", "gba/mGBA")
         fun with(core: String, games: String, beside: String = "false") = places(here, text,
-            RetroArchFiles.sorting("x = \"y\"\nsort_savefiles_enable = \"$core\"\nsort_savefiles_by_content_enable = \"$games\"\nsavefiles_in_content_dir = \"$beside\"\n")).game(roms[0], null).singleOrNull()
+            RetroArchFiles.sorting("x = \"y\"\nsort_savefiles_enable = \"$core\"\nsort_savefiles_by_content_enable = \"$games\"\nsavefiles_in_content_dir = \"$beside\"\n")).game(roms[0], roms[0].nameNoExtension).singleOrNull()
         assertEquals("mGBA", with("true", "false"))
         assertEquals("gba", with("false", "true"))
         assertEquals("gba/mGBA", with("true", "true"))
@@ -362,15 +365,15 @@ class RetroArchFilesTest {
         // As RetroArch 1.22.2 was seen to do it, for each way of sorting.
         val here = root("gba", "snes"); val gba = roms[0]
         val where = mapOf(gba.id to GameAt("gba", "gba"))
-        fun with(core: Boolean, games: Boolean, text: String, at: Map<Long, GameAt> = where) = RetroArchPlaces(here, RetroArchFiles.played(text), SaveSorting(core, games, besideGames = true), roms, beside = { at[it.id] })
+        fun with(core: Boolean, games: Boolean, text: String, at: Map<Long, GameAt> = where) = RetroArchPlaces(here, RetroArchFiles.played(text), SaveSorting(core, games, besideGames = true), hereOf(roms), beside = { at[it.id] })
         val played = list(entry("/ROMs/gba/Game (USA).zip", "Nintendo - Game Boy Advance (mGBA)")); val never = "{}"
-        assertEquals(listOf("gba/mGBA"), with(true, false, played).game(gba, null))
-        assertEquals(listOf("gba/gba"), with(false, true, played).game(gba, null))
-        assertEquals(listOf("gba/gba/mGBA"), with(true, true, played).game(gba, null))
-        assertEquals(listOf("gba"), with(false, false, never).game(gba, null))
+        assertEquals(listOf("gba/mGBA"), with(true, false, played).game(gba, gba.nameNoExtension))
+        assertEquals(listOf("gba/gba"), with(false, true, played).game(gba, gba.nameNoExtension))
+        assertEquals(listOf("gba/gba/mGBA"), with(true, true, played).game(gba, gba.nameNoExtension))
+        assertEquals(listOf("gba"), with(false, false, never).game(gba, gba.nameNoExtension))
         // On a second card, and in a folder that was linked by itself.
-        assertEquals(listOf("~2/gba/mGBA"), with(true, false, played, mapOf(gba.id to GameAt("~2/gba", "gba"))).game(gba, null))
-        assertEquals(listOf("mine/mGBA"), with(true, true, played, mapOf(gba.id to GameAt("", "mine"))).game(gba, null))
+        assertEquals(listOf("~2/gba/mGBA"), with(true, false, played, mapOf(gba.id to GameAt("~2/gba", "gba"))).game(gba, gba.nameNoExtension))
+        assertEquals(listOf("mine/mGBA"), with(true, true, played, mapOf(gba.id to GameAt("", "mine"))).game(gba, gba.nameNoExtension))
         // Another game of the system was played: that core is the one. None was: the core the save was played with elsewhere.
         val another = list(entry("/ROMs/gba/Other (USA).zip", "Nintendo - Game Boy Advance (mGBA)"))
         assertEquals("gba/mGBA", with(true, false, another).system(gba))
@@ -379,7 +382,7 @@ class RetroArchFilesTest {
         assertNull(with(true, false, never).unplayed(gba, "Snes9x"), "a core that cannot play it says nothing")
         assertEquals("mGBA", with(true, false, played).plain(gba, "gba/mGBA")); assertEquals("", with(false, false, played).plain(gba, "gba"))
         // A game that is not here has no folder.
-        assertEquals(emptyList(), with(true, false, played, emptyMap()).game(gba, null))
+        assertEquals(emptyList(), with(true, false, played, emptyMap()).game(gba, gba.nameNoExtension))
     }
 
     @Test
@@ -395,6 +398,6 @@ class RetroArchFilesTest {
     @Test
     fun `a damaged or strange list says nothing`() {
         for (text in listOf("", "not json", "{", "[]", "{\"items\":5}", "{\"items\":[5,null,{\"path\":7}]}", list(entry("", "")), list(entry("/a/Game (USA).zip", "DETECT")), list(entry("/a/Game (USA).zip", "X (../../etc)"))))
-            assertEquals(emptyList(), places(root("mGBA"), text).game(roms[0], null), text)
+            assertEquals(emptyList(), places(root("mGBA"), text).game(roms[0], roms[0].nameNoExtension), text)
     }
 }

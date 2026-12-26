@@ -23,7 +23,6 @@ class FolderChangeTest {
             return UploadResult.Stored(sent.toLong())
         }
         override fun download(save: RemoteSave): ByteArray = data.getValue(save.romId)
-        override fun deleteAll(romId: Long) {}
         override fun folderOf(save: RemoteSave) = "mGBA"
     }
 
@@ -36,11 +35,11 @@ class FolderChangeTest {
     }
 
     @Test
-    fun `a folder that lost its saves by itself is not taken for an empty one`() {
+    fun `a folder that lost its saves by itself is filled again`() {
         val first = folderWith(3)
         assertEquals(GameState.SENT, sync().run(first).single().state)
         File(first, "mGBA/Some Game.srm").delete()
-        assertFailsWith<SavesFolderUnavailable> { sync().run(first) }
+        assertEquals(GameState.RECEIVED, sync().run(first).single().state); assertTrue(File(first, "mGBA/Some Game.srm").isFile)
     }
 
     @Test

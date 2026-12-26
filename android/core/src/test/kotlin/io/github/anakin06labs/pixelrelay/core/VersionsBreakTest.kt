@@ -48,6 +48,20 @@ class VersionsBreakTest {
         return all
     }
 
+    @Test
+    fun `clearing old versions never takes one that waits for a decision or was replaced under an open emulator`() {
+        fun set(what: String, change: (SaveRecord, String) -> Unit) {
+            val one = BackupLedger(Files.createTempDirectory("l").toFile(), clock = { now }); val hash = one.addVersion(key, v(1)); one.edit(key) { change(it, hash) }
+            for (seed in 2..20) one.addVersion(key, v(seed))
+            assertContentEquals(v(1), one.readVersion(key, hash), "$what was cleared"); assertEquals(FEWEST_VERSIONS, one.record(key)!!.versions.size)
+        }
+        set("a held save") { record, hash -> record.held = HeldChange(hash, listOf("x"), now) }
+        set("a save in a conflict") { record, hash -> record.conflict = Conflict(hash, 1, "m", "x", now) }
+        set("a replaced save") { record, hash -> record.replacedHash = hash }
+        set("a save waiting to be sent") { record, hash -> record.pending = hash }
+        set("the server's save") { record, hash -> record.uploadedHash = hash }
+    }
+
     private class Server : SaveServer {
         val current = mutableMapOf<Long, Pair<RemoteSave, ByteArray>>()
         /** Everything the server ever held, as a real server keeps earlier versions. */
@@ -72,7 +86,6 @@ class VersionsBreakTest {
             return UploadResult.Stored(ids)
         }
         override fun download(save: RemoteSave): ByteArray = current[save.romId]!!.second
-        override fun deleteAll(romId: Long) { current.remove(romId) }
         val pinned = mutableListOf<Long>()
         override fun pin(romId: Long, saveId: Long) { pinned += saveId }
         fun holds(data: ByteArray) = everHeld.any { it.contentEquals(data) }
@@ -431,7 +444,7 @@ class VersionsBreakTest {
         val odd = v(99)
         write(odd)
         assertEquals(GameState.HELD, pass().state)
-        assertTrue(runner().keepEarlier(key))
+        assertTrue(ledger.declineHeld(key, ledger.record(key)!!.held!!.hash)) // as an older version of the app recorded it
         write(old); pass() // back on an earlier save; held as going backwards or in sync, either is fine here
         val status = runner().restoreVersion(key, sha(odd), saves)
         assertTrue(status.state == GameState.SENT || status.state == GameState.IN_SYNC, "restore said ${status.state}: ${status.detail}")
@@ -493,22 +506,5 @@ class PinSaveTest {
         history = "[" + row(10, "b") + "," + row(9, "a", pinned = true) + "," + row(6, "z", pinned = true) + "]"
         client().releasePins(listOf(Pin("c", 9)))
         assertTrue(patches().none { "/6 " in it })
-    }
-}
-
-class DeleteEverywhereTest {
-    @Test
-    fun `when the server refuses to remove a synced save its whole history is removed instead`() {
-        val calls = mutableListOf<String>()
-        val romm = RommClient("http://x", "t", transport = HttpTransport { method, url, _, _ ->
-            calls += "$method ${url.removePrefix("http://x")}"
-            when {
-                method == "GET" -> HttpResponse(200, """[{"id":7,"slot":"${RommClient.SLOT}","channel_id":"c1"},{"id":8,"slot":"${RommClient.SLOT}","channel_id":"c1"},{"id":9,"slot":"other","channel_id":"c9"}]""".toByteArray())
-                method == "POST" -> HttpResponse(409, """{"detail":"belongs to a sync channel"}""".toByteArray())
-                else -> HttpResponse(204, ByteArray(0))
-            }
-        })
-        romm.deleteSavesOf(5)
-        assertEquals(listOf("DELETE /api/channels/c1"), calls.filter { it.startsWith("DELETE") })
     }
 }

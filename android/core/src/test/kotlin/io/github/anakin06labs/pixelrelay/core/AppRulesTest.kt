@@ -2,20 +2,22 @@ package io.github.anakin06labs.pixelrelay.core
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * Rules about the app's own words and files, checked by reading its source. They cost nothing to run
  * and catch what no behaviour test can: a button that grew a second word, a word the user was promised
- * not to see, a private detail in a file that is published. See docs/RULES.md.
+ * not to see, a private detail in a file that is published. See docs/REQUIREMENTS.md.
  */
 class AppRulesTest {
-    private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/RULES.md").isFile }
+    private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/REQUIREMENTS.md").isFile }
     private val app = File(root, "android/app/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
 
     private fun wrong(found: List<String>, what: String) = assertTrue(found.isEmpty(), "$what:\n" + found.take(12).joinToString("\n"))
 
     /** Every piece of text written between quotes on a line of code, with comments left out. */
+    private val inserted = Regex("\\$\\{[^}]*\\}")
     private fun quoted(line: String): List<String> =
         if (line.trim().startsWith("//") || line.trim().startsWith("*")) emptyList() else Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList()
 
@@ -27,6 +29,21 @@ class AppRulesTest {
     }
 
     @Test
+    fun `every test says which requirement it protects, and every requirement has its checks`() {
+        val listed = File(root, "docs/CHECKS.md").readLines(); val asked = File(root, "docs/REQUIREMENTS.md").readLines().mapNotNull { Regex("#### ([A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }
+        assertEquals(asked, listed.mapNotNull { Regex("### ([A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }, "docs/CHECKS.md has other requirements than docs/REQUIREMENTS.md, or in another order")
+        assertTrue(asked.size > 40, "the check no longer finds the requirements")
+        for ((tier, module) in listOf("pc" to "core", "app" to "app")) {
+            val tests = File(root, "android/$module/src/test").walkTopDown().filter { it.extension == "kt" }.flatMap { Regex("@Test\\b[^`{]*fun `([^`]+)`").findAll(it.readText()).map { hit -> hit.groupValues[1] } }.toList()
+            // What a real server is needed for goes by a line of its own.
+            val named = listed.filter { it.startsWith("- $tier: ") || tier == "pc" && it.startsWith("- server: ") }.map { it.substringAfter(": ") }.filter { it != "none" }
+            assertTrue(tests.size > 100, "the check no longer finds the tests of $module")
+            wrong(tests.filter { test -> named.none { it in test } }, "a test that no requirement names, in docs/CHECKS.md")
+            wrong(named.filter { name -> tests.none { name in it } }, "a check named in docs/CHECKS.md that does not exist")
+        }
+    }
+
+    @Test
     fun `every button in the app is one word`() {
         val word = Regex("[A-Z][a-z]+")
         wrong(app.flatMap { file ->
@@ -35,6 +52,24 @@ class AppRulesTest {
                     .map { it.groupValues[1] }.filter { !it.matches(word) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
             }
         }, "buttons with more than one word")
+    }
+
+    @Test
+    fun `no screen offers to delete a save`() {
+        // The app has no option to delete saves (SAFE-4): a device that was off would send the save again. Games may be removed.
+        val word = Regex("(?i)^(delete|erase|wipe|discard|forget)$")
+        wrong(app.flatMap { file ->
+            file.readLines().flatMapIndexed { at, line ->
+                Regex("(?:PixelButton|Notification\\.Action\\.Builder|SettingLine)\\(.*?\"([A-Za-z ]+)\"").findAll(line)
+                    .flatMap { found -> Regex("\"([A-Za-z ]+)\"").findAll(found.value).map { it.groupValues[1] } }
+                    .filter { it.matches(word) || Regex("(?i)delete (the |this |its )?saves?").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
+            }
+        }, "buttons that delete a save")
+        // No way to it in the engine either: nothing asks the server to delete a save.
+        val calls = (app + File(root, "android/core/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }).flatMap { file ->
+            file.readLines().mapIndexedNotNull { at, line -> "${file.name}:${at + 1}".takeIf { Regex("\"DELETE\"[^\n]*saves|deleteSave\\(|saves/delete").containsMatchIn(line) } }
+        }
+        wrong(calls, "places that ask the server to delete a save")
     }
 
     @Test
@@ -289,7 +324,7 @@ class AppRulesTest {
         val ownName = Regex("[a-z0-9-]+")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
-                quoted(line).filter { Regex("\\b[Cc]ores?\\b").containsMatchIn(it) && !it.matches(ownName) && "${'$'}{source.id}" !in it }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" }
+                quoted(line).filter { Regex("\\b[Cc]ores?\\b").containsMatchIn(it.replace(inserted, "#")) && !it.matches(ownName) && "${'$'}{source.id}" !in it }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" }
             }
         }, "the word \"core\" in text the app shows")
     }
@@ -388,8 +423,8 @@ class AppRulesTest {
         // Exactly the files git would publish: what is committed, and what is new and not ignored.
         val listed = ProcessBuilder("git", "ls-files", "-co", "--exclude-standard").directory(root).redirectErrorStream(true).start()
             .inputStream.bufferedReader().readLines().map { File(root, it) }
-        val text = setOf("kt", "kts", "md", "json", "xml", "sh", "py", "cmd", "ps1", "toml", "properties", "yml", "yaml")
-        val published = listed.filter { it.isFile && it.extension in text }
+        // Every file that can be read as text, whatever its ending: the ones that cannot are pictures and fonts.
+        val published = listed.filter { file -> file.isFile && file.inputStream().use { it.readNBytes(8_000) }.none { it == 0.toByte() } }
         assertTrue(published.size > 50, "git did not list the project's files")
         val userFolder = Regex("""[A-Za-z]:\\Users\\\w+|/Users/\w+/|/home/\w+/""")
         // One address is written out on purpose, as the example the app shows when asking for the server's.
@@ -397,12 +432,20 @@ class AppRulesTest {
         val example = "192.168.1.20"
         val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}""")
         val publicMail = Regex("""noreply|@anthropic\.com|@example\.""")
+        // Keys and tokens, by the shapes they are given out in; and a signing password that is written out.
+        val secret = Regex("""-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{30,}|\bxox[abpr]-[\w-]{10,}|\beyJ[\w-]{10,}\.eyJ[\w-]{10,}|\brmm_[A-Za-z0-9]{16,}|(?i:bearer|token)\s+[A-Za-z0-9_\-.]{32,}|(?i:store|key)Password\s*=\s*(?!keystore\.getProperty)[^\s"$(]\S+""")
+        // This computer's user name, and what the owner listed as never to be published, such as serial numbers. Not there on another computer.
+        val own = File(root, "private/qa/never-publish.txt").takeIf { it.isFile }?.readLines().orEmpty().map { it.trim() }.filter { it.length > 3 && !it.startsWith("#") } +
+            listOfNotNull(System.getProperty("user.name")?.takeIf { it.length > 3 && System.getenv("CI") == null })
+        val mine = own.map { Regex("(?<![A-Za-z0-9])" + Regex.escape(it) + "(?![A-Za-z0-9])", RegexOption.IGNORE_CASE) }
         wrong(published.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
                 listOfNotNull(
+                    secret.find(line)?.let { "a key or a token" },
+                    "a private value".takeIf { _ -> mine.any { it.containsMatchIn(line) } },
                     userFolder.find(line)?.value,
                     address.findAll(line).map { it.value }.firstOrNull { it != example },
-                    email.findAll(line).map { it.value }.firstOrNull { !publicMail.containsMatchIn(it) },
+                    email.findAll(line).map { it.value }.firstOrNull { !publicMail.containsMatchIn(it) && file.parentFile.name != "licenses" },
                 ).map { "${file.relativeTo(root).invariantSeparatorsPath}:${at + 1} $it" }
             }
         }, "private details in published files")

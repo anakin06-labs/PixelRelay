@@ -10,9 +10,21 @@ import io.github.anakin06labs.pixelrelay.core.StateStatus
 import io.github.anakin06labs.pixelrelay.core.saveNameOf
 
 /*
- * A game's history (R79): every save and every save state it has, on this device and on the server, as one
- * list: the save in use, then the newest first.
+ * A game's history (SCREEN-5): every save and every save state it has in one emulator, on this device and on the
+ * server, as one list: the save in use, then the newest first. A game's page is one emulator's: what another
+ * emulator has of the same game is on that emulator's page, and here it is one line that leads there.
  */
+
+/** A game's history in one emulator: its rows, and the other emulators on this device that have saved the same game. */
+class GameHistory(val rows: List<HistoryRow>, val also: List<String>)
+
+/** The emulators whose line of saves on the server this is: RetroArch's own lines, or the line of an emulator's saves. None for another app's. */
+private fun lineOwners(engine: Engine, slot: String?): Set<String> =
+    SaveSources.all.filter { engine.slotOf(it) == slot }.map { it.emulator }.toSet() + if (ofRetroArch(slot)) setOf(Engine.RETROARCH) else emptySet()
+
+/** The emulators whose save states are filed on the server under this name. One filed under none is RetroArch's. */
+private fun filedOwners(filedAs: String?): Set<String> =
+    if (filedAs == null || filedAs == "retroarch") setOf(Engine.RETROARCH) else StateLines.all.filter { it.filedAs == filedAs }.map { it.emulator }.toSet()
 
 /** One save or save state in a game's history. */
 class HistoryRow(
@@ -78,8 +90,9 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
         ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME }
     // Copied first: a sync pass may be changing the list at this moment.
     val kept = runCatching { record?.versions.orEmpty().toList() }.getOrDefault(emptyList())
-    // A memory-card game's history on this device is not in a form that can be compared or put back; the server's is.
-    val locals = if (onCard) emptyList() else kept.map { version ->
+    // A memory card's save has another form on the server: which of its versions one is was noted when the two agreed. One that was
+    // kept without its card, by an earlier version of the app, cannot be put back and is not offered.
+    val locals = if (onCard) kept.filter { engine.ledger.hasCard(status.key, it.hash) }.map { it to (it.serverMd5 ?: record?.syncedMd5?.takeIf { _ -> it.hash == record.uploadedHash }) } else kept.map { version ->
         val data = runCatching { engine.ledger.readVersion(status.key, version.hash) }.getOrNull()
         val md5 = data?.let(RommClient::md5)
         // What is inside a package is noted under its contents, so a copy only the server has is known by it as well.
@@ -143,21 +156,40 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
 
 const val THIS_DEVICE = "This device"
 
-/** Everything there is of one game (R79). [server] is null when the server could not be asked, and then only what is here is listed. */
-internal fun historyOf(engine: Engine, saves: List<GameStatus>, states: List<StateStatus>, server: Engine.ServerHistory?): List<HistoryRow> {
+/** A state written here since the server had it: what is here was made here. */
+private val NOT_THERE_YET = setOf(io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING, io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED)
+
+/** The rows of [historyFor]. */
+internal fun historyOf(engine: Engine, saves: List<GameStatus>, states: List<StateStatus>, server: Engine.ServerHistory?, emulator: String): List<HistoryRow> = historyFor(engine, emulator, saves, states, server).rows
+
+/**
+ * Everything there is of one game in one [emulator] (SCREEN-5), out of all the game's [saves] and [states]. [server] is null when
+ * the server could not be asked, and then only what is here is listed. What another emulator has of the game is left out, and that
+ * emulator is named when it is on this device. What is on a line of no emulator here, another app's say, is neither listed nor named.
+ */
+internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus>, states: List<StateStatus>, server: Engine.ServerHistory?): GameHistory {
     val left = server?.saves.orEmpty().filter { it.slot != io.github.anakin06labs.pixelrelay.core.Beside.SLOT }.toMutableList()
     val rows = mutableListOf<HistoryRow>()
     val shown = mutableSetOf<String>()
+    val also = mutableSetOf<String>()
+    val installed by lazy { engine.installedHere().map { it.emulator.id }.toSet() }
     for (status in saves) {
         val source = SaveSources.of(status.source)
         val theirs = if (Engine.onCard(status.platform)) server?.cards?.get(status.key).orEmpty().also { card -> val ids = card.map { it.saveId }.toSet(); left.removeAll { it.saveId in ids } }
         else engine.romIdOf(status).let { rom -> left.filter { it.romId == rom && if (source != null) it.slot == engine.slotOf(source) else ofRetroArch(it.slot) } }.also { left.removeAll(it) }
+        // Another emulator's save of the same game: on that emulator's page, with the server's copies of it.
+        val owner = engine.library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
+        if (owner != emulator) { also += owner; continue }
         // Two versions of one emulator share one line of saves: a save both have is one save.
         for (row in rowsOf(engine, status, theirs)) if (shown.add(row.localHash?.let { "${status.source?.let { source?.line } ?: status.key}:$it" } ?: row.id)) rows += row
     }
-    // Lines no save here is on: another emulator's, or another app's.
+    // Lines no save here is on. This emulator's are listed; another emulator's is that emulator's to list; another app's is nobody's here.
     for ((_, copies) in left.groupBy { it.slot.orEmpty() + ":" + (it.md5 ?: it.saveId) }) {
         val first = copies.minBy { it.storedAt }
+        // A version on a memory card's line is a card emulator's, and is listed with that emulator's card: it is never RetroArch's (SCREEN-5).
+        if (first.channelId != null) continue
+        val owners = lineOwners(engine, first.slot)
+        if (emulator !in owners) { also += owners.filter { it in installed }; continue }
         rows += HistoryRow(
             "o${first.saveId}", false, first.md5?.let { engine.store.text("called:$it") }?.ifEmpty { null } ?: first.fileName, madeBy(first), serverTime(first.storedAt),
             if (first.own) THIS_DEVICE else first.device, first.sizeBytes, server = first,
@@ -167,20 +199,27 @@ internal fun historyOf(engine: Engine, saves: List<GameStatus>, states: List<Sta
     // The slots this device has a file for: the server's copy of one is the same state.
     fun slotOf(emulator: String?, name: String): String? = emulator?.let { filed[it] }?.let { it.kind.parse(name)?.second } ?: if (emulator == "retroarch") io.github.anakin06labs.pixelrelay.core.StateScanner.parse(name)?.second else null
     fun filedAs(state: StateStatus): String = (if (state.source == null) null else StateLines.of(stateOwner(state))?.filedAs) ?: "retroarch"
+    // The server's copy of a state says who sent it. One that is only here was made here.
+    val copies = server?.states.orEmpty().associateBy { Triple<Long?, String?, String?>(it.romId, it.emulator, slotOf(it.emulator, io.github.anakin06labs.pixelrelay.core.ownName(it.fileName))) }
+    fun sender(state: StateStatus): String? = if (!state.onServer || state.outcome in NOT_THERE_YET) THIS_DEVICE else copies[Triple(state.romId, filedAs(state), state.slot)]?.fromDeviceId?.let { server?.devices?.get(it) }
     val here: Set<Triple<Long?, String?, String?>> = states.filter { it.path != null }.map { Triple(it.romId, filedAs(it), it.slot) }.toSet()
     for (state in states) {
         val path = state.path ?: continue
+        if (stateOwner(state) != emulator) { also += stateOwner(state); continue }
         val owner = Emulators.nameOf(stateOwner(state))
         rows += HistoryRow(
             "state:${state.source}:$path", true, path.substringAfterLast('/'),
-            if (state.source == null) path.substringBeforeLast('/', "").substringAfterLast('/').ifEmpty { owner } else owner, state.atMillis, null, state.sizeBytes,
+            if (state.source == null) path.substringBeforeLast('/', "").substringAfterLast('/').ifEmpty { owner } else owner, state.atMillis, sender(state), state.sizeBytes,
         )
     }
     for (state in server?.states.orEmpty()) {
         val name = io.github.anakin06labs.pixelrelay.core.ownName(state.fileName)
         if (Triple(state.romId, state.emulator, slotOf(state.emulator, name)) in here) continue
-        rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, null, state.sizeBytes)
+        // A state filed under RetroArch's name for a system kept on memory cards is not RetroArch's: it has no such save (SCREEN-5).
+        val owners = filedOwners(state.emulator).let { all -> if (Engine.RETROARCH in all && Engine.onCard(engine.library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.system)) all - Engine.RETROARCH else all }
+        if (emulator !in owners) { also += owners.filter { it in installed }; continue }
+        rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)
     }
     // The save in use first: one put back is older than what it replaced, and would be found far down.
-    return rows.sortedWith(compareBy({ !it.current }, { -it.at }))
+    return GameHistory(rows.sortedWith(compareBy({ !it.current }, { -it.at })), (also - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })
 }

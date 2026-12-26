@@ -68,7 +68,7 @@ class SaveScannerTest {
             result.saves.map { it.folder to it.stem },
         )
         assertEquals("mGBA/Advance Game.srm", result.saves.last().relativePath)
-        assertEquals(listOf("Beetle PSX/Disc Game.ldci", "PPSSPP/PSP/SAVEDATA/X"), result.skipped)
+        assertEquals(listOf("Beetle PSX/Disc Game.ldci", "PPSSPP/PSP/SAVEDATA/X/DATA.BIN"), result.skipped)
     }
 
     @Test
@@ -110,66 +110,6 @@ class SaveScannerTest {
         SaveScanner.scan(root)
         assertEquals(before, file.lastModified())
         assertTrue(file.readBytes().contentEquals(save(1)))
-    }
-}
-
-class MatcherTest {
-    @Test
-    fun `a core that runs several systems matches each, whatever the server calls the system's folder`() {
-        val roms = listOf(RemoteRom(1, "megadrive", "Sonic"), RemoteRom(2, "sms", "Sonic"), RemoteRom(3, "gamegear", "Columns"), RemoteRom(4, "snes", "Columns"))
-        val matcher = Matcher(roms)
-        fun save(folder: String, stem: String) = LocalSave(folder, stem, "$folder/$stem.srm", File("$folder/$stem.srm"))
-        // One ROM of the name on a system the core runs, under a folder name that is not the usual one.
-        assertEquals(3L, assertIs<MatchResult.Matched>(matcher.match(save("genesis plus gx", "Columns"))).rom.id)
-        // Two ROMs of the name, both runnable by the core: nothing settles which.
-        assertIs<MatchResult.Ambiguous>(matcher.match(save("Genesis Plus GX", "Sonic")))
-        // A core that runs only one of them settles it.
-        assertEquals(1L, assertIs<MatchResult.Matched>(matcher.match(save("BlastEm", "Sonic"))).rom.id)
-        assertEquals(2L, assertIs<MatchResult.Matched>(matcher.match(save("Gearsystem", "Sonic"))).rom.id)
-    }
-
-    private val roms = listOf(
-        RemoteRom(1, "gba", "Advance Game (USA)"),
-        RemoteRom(2, "gba", "Fighter (USA)"),
-        RemoteRom(3, "psx", "Fighter (USA)"),
-        RemoteRom(4, "gbc", "Colour Game (USA)"),
-    )
-    private val matcher = Matcher(roms)
-
-    private fun local(folder: String?, stem: String) = LocalSave(folder, stem, "$folder/$stem.srm", File("unused"))
-
-    @Test
-    fun `a unique name matches whatever the core`() {
-        val result = matcher.match(local("mGBA", "Advance Game (USA)"))
-        assertEquals(1, assertIs<MatchResult.Matched>(result).rom.id)
-    }
-
-    @Test
-    fun `the game outranks the core`() {
-        // mGBA lists gba first, but this game is a Game Boy Color one.
-        assertEquals(4, assertIs<MatchResult.Matched>(matcher.match(local("mGBA", "Colour Game (USA)"))).rom.id)
-    }
-
-    @Test
-    fun `a name shared by two systems is settled by what the core can run`() {
-        assertEquals(3, assertIs<MatchResult.Matched>(matcher.match(local("Beetle PSX", "Fighter (USA)"))).rom.id)
-        assertEquals(2, assertIs<MatchResult.Matched>(matcher.match(local("mGBA", "Fighter (USA)"))).rom.id)
-    }
-
-    @Test
-    fun `a shared name with no helpful core is left undecided`() {
-        assertEquals(2, assertIs<MatchResult.Ambiguous>(matcher.match(local(null, "Fighter (USA)"))).candidates.size)
-        assertIs<MatchResult.Ambiguous>(matcher.match(local("Mystery Core", "Fighter (USA)")))
-    }
-
-    @Test
-    fun `capitals and spacing do not prevent a match`() {
-        assertIs<MatchResult.Matched>(matcher.match(local("mGBA", "advance game  (usa)")))
-    }
-
-    @Test
-    fun `an unknown game is unmatched`() {
-        assertIs<MatchResult.Unmatched>(matcher.match(local("mGBA", "Never Seen")))
     }
 }
 

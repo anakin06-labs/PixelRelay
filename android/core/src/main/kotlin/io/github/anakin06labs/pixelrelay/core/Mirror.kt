@@ -17,6 +17,9 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
     /** When each file in the folder was last changed, as of the last [pull]. */
     private var thereAt: Map<String, Long> = emptyMap()
 
+    /** The files that were not put back since the last [pull] began, because the emulator has written them since they were read. They stay as they are. */
+    val left = mutableListOf<String>()
+
     /** What was to be put back and has not been yet: each path, and the folder's time for it when it was read. */
     private val owed = File(dir.parentFile, dir.name + ".owed")
 
@@ -36,6 +39,7 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
      */
     fun pull() {
         dir.mkdirs()
+        left.clear()
         recover()
         settle()
         val there = far.files().filterKeys(wanted)
@@ -65,20 +69,29 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
     /**
      * Puts back what changed in the copy since it was brought up to date: files written or replaced in it
      * are written to the folder, files removed from it are removed there. Returns the paths put back.
+     * One the emulator has written since it was read is left as the emulator left it, see [left] (SAFE-1).
      */
     fun push(): List<String> {
         val after = now()
-        val written = after.filter { (path, stamp) -> stood[path] != stamp }.keys.toList()
+        val changed = after.filter { (path, stamp) -> stood[path] != stamp }.keys.toList()
+        val gone = stood.keys - after.keys
+        val there = if (changed.isEmpty() && gone.isEmpty()) emptyMap() else far.files()
+        val (written, played) = changed.partition { untouched(it, there[it], thereAt[it]) }
+        // The copy takes the emulator's file at the next look.
+        for (path in played) { left += path; File(dir, path).delete() }
         if (written.isNotEmpty()) owed.writeText(written.joinToString("\n") { it + "\t" + (thereAt[it] ?: 0) })
         for (path in written) far.write(path, File(dir, path).readBytes())
         owed.delete()
-        for (path in stood.keys - after.keys) far.delete(path)
+        for (path in gone) if (there[path] == thereAt[path]) far.delete(path)
         // The copy takes the time the folder now gives each file, so the next look does not read it again.
-        if (written.isNotEmpty()) far.files().let { there -> for (path in written) there[path]?.let { File(dir, path).setLastModified(it) } }
+        if (written.isNotEmpty()) far.files().let { now -> for (path in written) now[path]?.let { File(dir, path).setLastModified(it) } }
         stood = now()
         standing.delete()
         return written
     }
+
+    /** Whether the folder's file is still the one that was read. One that has come since and holds nothing is no save. */
+    private fun untouched(path: String, now: Long?, was: Long?): Boolean = now == was || (was == null && Suspicion.hasNoData(far.read(path)))
 
     /**
      * Finishes a putting-back that was cut short. A file is put back only if the folder's own copy has not
@@ -91,7 +104,8 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
         for (line in owed.readLines()) {
             val path = line.substringBefore('\t'); val was = line.substringAfter('\t', "0").toLongOrNull() ?: 0
             val copy = File(dir, path)
-            if (copy.isFile && (there[path] ?: 0) == was) far.write(path, copy.readBytes()) else copy.delete()
+            if (!copy.isFile) continue
+            if (untouched(path, there[path], was.takeIf { it > 0 })) far.write(path, copy.readBytes()) else { left += path; copy.delete() }
         }
         owed.delete()
     }

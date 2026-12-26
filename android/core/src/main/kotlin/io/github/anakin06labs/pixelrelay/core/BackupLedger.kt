@@ -28,6 +28,8 @@ data class SaveVersion(
     val sizeBytes: Long,
     /** When this app first saw the version, by the device clock. For display only. */
     val seenAtMillis: Long,
+    /** The server's hash of it, where that is of another form than the one kept here: a save on a memory card. */
+    var serverMd5: String? = null,
 )
 
 @Serializable
@@ -62,9 +64,7 @@ data class SaveRecord(
     var syncedAtMillis: Long? = null,
     /** Both this device and the server changed the save; waiting for the user to pick one. */
     var conflict: Conflict? = null,
-    /** When the save was first found missing from a folder that was still there. Null while it is present. */
-    var goneSinceMillis: Long? = null,
-    /** The save went together with its game: nothing is asked, and with the game it comes back (R124). */
+    /** The save went together with its game: nothing is asked, and with the game it comes back (SCREEN-2). */
     var leftWithGame: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
     var title: String? = null,
@@ -76,13 +76,25 @@ data class SaveRecord(
      * still open, when its emulator was running as the save was put in place.
      */
     var replacedHash: String? = null,
-    /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (R41). */
+    /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (SYNC-2). */
     var replacedRun: String? = null,
     var replacedAtMillis: Long? = null,
+    /** What the two had agreed on before the last fetch, for when what was fetched turns out not to be in its place. */
+    var beforeFetch: Agreed? = null,
+    /** A version older than the last one, which the save went back to and has not left since (SAFE-3). */
+    var backTo: String? = null,
+    /** The signature of the game this save was made for, as it was on this device then. Null for one recorded before that was kept. */
+    var game: String? = null,
+    /** What the server's file of that game was when the two last agreed, see [RemoteRom.content]. */
+    var there: String? = null,
 ) {
     /** True for a game on a shared memory card, including records made before [onCard] existed. */
     val isCard: Boolean get() = onCard || sourcePath?.let { it.endsWith(".ps2", ignoreCase = true) || it.endsWith("memory card") } == true
 }
+
+/** What this device and the server had agreed on: the version here, and the server's hash of it. */
+@Serializable
+data class Agreed(val hash: String?, val serverMd5: String?)
 
 @Serializable
 data class Conflict(
@@ -105,7 +117,16 @@ data class Look(val sizeBytes: Long, val modifiedMillis: Long, val firstSeenAtMi
 private data class LedgerState(
     val saves: MutableMap<String, SaveRecord> = mutableMapOf(),
     val looks: MutableMap<String, Look> = mutableMapOf(),
+    /** The save files here as they were at the last look, by where they are. */
+    val files: MutableMap<String, SaveNote> = mutableMapOf(),
 )
+
+/**
+ * What a save file was at the last look, and the game it was then the save of (MATCH-2). An emulator goes by a name or a code,
+ * and another game can come to have either: a file that has not been written since is still the save of the game before.
+ */
+@Serializable
+data class SaveNote(val hash: String?, /** The signature of the game. */ val game: String, /** What the save was recorded under. */ val key: String)
 
 /**
  * The device's own record of every save version it has seen, and of what the
@@ -177,6 +198,10 @@ class BackupLedger(
             if (state.saves[key]?.held != null) { state.saves[key]?.held = null; persist() }
             return Decision.Nothing
         }
+        // The save as it was agreed, in the place it was in: nothing is new, and the records are not written out again for it (SYNC-6).
+        state.saves[key]?.let { known ->
+            if ((sourcePath == null || known.sourcePath == sourcePath) && known.versions.any { it.hash == hash } && (hash == known.uploadedHash || hash in known.declined)) return Decision.Nothing
+        }
         val record = state.saves.getOrPut(key) { SaveRecord() }
         if (sourcePath != null) record.sourcePath = sourcePath
 
@@ -237,6 +262,8 @@ class BackupLedger(
         val isNew = record.versions.none { it.hash == hash }
         // The same save with other empty space at its end is the version already kept, not one more.
         val twin = if (isNew) record.versions.lastOrNull { version -> version.sizeBytes != data.size.toLong() && runCatching { Suspicion.sameSave(readVersion(key, version.hash), data) }.getOrDefault(false) } else null
+        // Not the last one of them, and no newer: the save went back. That stands until another is made.
+        if (!asItIs) record.backTo = if (twin != null || isNew) null else if (hash != record.versions.last().hash) hash else record.backTo
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
         if (isNew) { storeVersion(record, key, hash, data); changeRead(key, modified) } else touch(record, hash)
         persist()
@@ -275,6 +302,94 @@ class BackupLedger(
         persist()
     }
 
+    /**
+     * What was fetched for this save is not in its place: the emulator wrote a save of its own there first. What was agreed
+     * before the fetch holds again, so that the two are held against each other as they are (SAFE-2).
+     */
+    @Synchronized
+    fun notPlaced(key: String) {
+        val record = state.saves[key] ?: return
+        record.uploadedHash = record.beforeFetch?.hash
+        record.syncedMd5 = record.beforeFetch?.serverMd5
+        record.beforeFetch = null; record.replacedHash = null; record.pending = null
+        persist()
+    }
+
+    /**
+     * The version made here that the server never had, when that is the last one there is: what a save that is missing comes back
+     * as (SYNC-4). Not one the user decided about, one that is held, or one that holds nothing.
+     */
+    @Synchronized
+    fun unsent(key: String): String? {
+        val record = state.saves[key] ?: return null
+        val last = record.versions.lastOrNull()?.hash ?: return null
+        if (last == record.uploadedHash || last in record.uploadedHashes || last in record.agreedBefore || last in record.declined || last == record.held?.hash) return null
+        return last.takeIf { runCatching { !Suspicion.hasNoData(readVersion(key, it)) }.getOrDefault(false) }
+    }
+
+    /** Keeps the memory card a version was on beside it, [card] being asked for only when it is not kept yet. */
+    @Synchronized
+    fun keepCard(key: String, hash: String, card: () -> ByteArray) {
+        if (state.saves[key]?.versions?.any { it.hash == hash } != true || cardFile(key, hash).isFile) return
+        val packed = java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(card()) } }.toByteArray()
+        replaceFile(cardFile(key, hash), packed)
+    }
+
+    /** The memory card a version was on, holding that game's save. Null when none was kept. */
+    fun cardWith(key: String, hash: String): ByteArray? = cardFile(key, hash).takeIf { it.isFile }?.let { file -> runCatching { java.util.zip.GZIPInputStream(file.inputStream()).use { it.readBytes() } }.getOrNull() }
+    fun hasCard(key: String, hash: String): Boolean = cardFile(key, hash).isFile
+
+    /** What the save file at a place was at the last look. */
+    @Synchronized
+    fun note(place: String): SaveNote? = state.files[place]
+
+    @Synchronized
+    fun setNote(place: String, note: SaveNote) { if (state.files[place] != note) { state.files[place] = note; persist() } }
+
+    /** True when exactly these bytes are a version of a save made in the game of this signature. */
+    @Synchronized
+    fun madeIn(game: String, data: ByteArray): Boolean = sha256(data).let { hash -> state.saves.values.any { record -> record.game == game && (hash in record.uploadedHashes || record.versions.any { it.hash == hash }) } }
+
+    /**
+     * The server's number of a game no longer stands for the game this save is of: its record is kept under the game's own
+     * signature, with every version, and nothing of what the server held is believed any more (MATCH-1, SETUP-5).
+     */
+    @Synchronized
+    fun setAside(key: String) {
+        val record = state.saves[key] ?: return
+        val under = aside(key, record.game ?: "unknown-${key.filter(Char::isDigit)}") ?: return
+        forget(record)
+        if (under in state.saves) merge(key, under) else adopt(key, under)
+        persist()
+    }
+
+    /** What was set aside of this game's save is recorded under [key] again. */
+    @Synchronized
+    fun takeBack(key: String, game: String) {
+        val from = aside(key, game)?.takeIf { it in state.saves } ?: return
+        if (key in state.saves) merge(from, key) else adopt(from, key)
+    }
+
+    /** What was set aside of this game's save by an emulator, when there is any. */
+    @Synchronized
+    fun kept(prefix: String, game: String): String? = (prefix + "kept-" + game).takeIf { it in state.saves }
+
+    /** `rom:12@armsx2` is `rom:kept-<signature>@armsx2` while it is set aside. Null for a record that is under no number. */
+    private fun aside(key: String, game: String): String? = NUMBERED.matchEntire(key)?.let { it.groupValues[1] + "kept-" + game + it.groupValues[3] }
+
+    private fun merge(from: String, into: String) {
+        val old = state.saves[from] ?: return
+        val new = state.saves.getValue(into)
+        for (version in old.versions) if (new.versions.none { it.hash == version.hash }) runCatching {
+            replaceFile(versionFile(into, version.hash).apply { parentFile.mkdirs() }, readVersion(from, version.hash))
+            cardFile(from, version.hash).takeIf { it.isFile }?.let { replaceFile(cardFile(into, version.hash), it.readBytes()) }
+            new.versions += version
+        }
+        new.versions.sortBy { it.seenAtMillis }
+        if (new.game == null) new.game = old.game
+        remove(from)
+    }
+
     /** Every recorded save, by key. */
     @Synchronized
     fun records(): Map<String, SaveRecord> = state.saves.toMap()
@@ -289,7 +404,7 @@ class BackupLedger(
         while (record.versions.size > most) {
             val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
             record.versions.remove(drop)
-            versionFile(key, drop.hash).delete()
+            versionFile(key, drop.hash).delete(); cardFile(key, drop.hash).delete()
         }
     }
 
@@ -313,6 +428,7 @@ class BackupLedger(
         record.uploadedHashes += hash
         runCatching { dataHash(readVersion(key, hash)) }.getOrNull()?.let { record.uploadedData.remove(it); record.uploadedData += it }
         record.pending = null
+        record.backTo = null
         if (record.held?.hash == hash) record.held = null
         persist()
     }
@@ -345,22 +461,32 @@ class BackupLedger(
      * nothing about the old folder is held against the new one.
      */
     fun forgetServer(places: Boolean = false, which: (String) -> Boolean = { true }) {
-        for (record in state.saves.filterKeys(which).values) {
+        for ((key, record) in state.saves.filterKeys(which)) {
             if (places) record.sourcePath = null
             // Another folder is still the same server: what was agreed with it stays known. Another server never agreed to any of it.
-            record.agreedBefore = if (places) (record.agreedBefore + record.uploadedHashes).distinct() else emptyList()
-            record.uploadedHash = null
-            record.uploadedHashes.clear()
-            record.uploadedData.clear()
-            record.syncedMd5 = null
-            record.pending = null
-            record.conflict = null
-            record.held = null
-            record.goneSinceMillis = null
-            record.replacedHash = null
-            record.declined.clear()
+            val agreed = if (places) (record.agreedBefore + record.uploadedHashes).distinct() else emptyList()
+            forget(record)
+            record.agreedBefore = agreed
+            // Its number is another game's on another server.
+            if (!places) setAside(key)
         }
         persist()
+    }
+
+    private fun forget(record: SaveRecord) {
+        record.agreedBefore = emptyList()
+        record.uploadedHash = null
+        record.uploadedHashes.clear()
+        record.uploadedData.clear()
+        record.syncedMd5 = null
+        record.pending = null
+        record.conflict = null
+        record.held = null
+        record.replacedHash = null
+        record.beforeFetch = null
+        record.backTo = null
+        record.declined.clear()
+        record.there = null
     }
 
     /** True when exactly these bytes are a version of this save this device has seen, or the server has confirmed. */
@@ -389,7 +515,8 @@ class BackupLedger(
             state.looks.remove(key)
             return now - modified >= waitFor(key)
         }
-        val earlier = state.looks[key]
+        // Seen first at a time that has not come yet: this device's clock has been put right since.
+        val earlier = state.looks[key]?.takeIf { it.firstSeenAtMillis <= now }
         if (earlier == null || earlier.sizeBytes != size || earlier.modifiedMillis != modified) {
             state.looks[key] = Look(size, modified, now)
             persist()
@@ -402,7 +529,7 @@ class BackupLedger(
     private val readSoon = HashMap<String, Long>()
 
     /**
-     * How long a save must have been left alone before it is read (R40, R43). A player who saves should not wait a
+     * How long a save must have been left alone before it is read (SYNC-2). A player who saves should not wait a
      * minute, so the first change after a rest is read in seconds. A game that writes its save all the time would
      * then fill the history and the server with it, so after such a read the long wait stands for [RESTED_MILLIS].
      * A save that was fetched, or read again and found the same, does not count: only a change does.
@@ -465,6 +592,7 @@ class BackupLedger(
     private fun historyFolder(key: String) = File(directory, "history/${sha256(key.toByteArray()).take(16)}")
 
     private fun versionFile(key: String, hash: String) = File(historyFolder(key), hash)
+    private fun cardFile(key: String, hash: String) = File(historyFolder(key), "$hash.card")
 
     /** What the ledger's file was last written as. Most looks at a save change nothing, and then nothing is written. */
     private var written: ByteArray? = null
@@ -478,6 +606,8 @@ class BackupLedger(
     }
 
     companion object {
+        /** A record under a game's number on the server: `rom:12`, `eden:12`, `rom:12@armsx2`. */
+        private val NUMBERED = Regex("^([^:]+:)(\\d{1,7})(@.*)?$")
         fun sha256(data: ByteArray): String =
             MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 

@@ -32,8 +32,8 @@
   apps cannot see. [Unlock](#protected-saves) them once.
 - **PS2 memory cards, game by game.** One game's save moves, and the rest of
   the card is untouched.
-- **Manages your games.** Download a game from your server, or upload one from
-  your handheld.
+- **Manages your games.** Download a game from your server, or remove one from
+  your handheld to make room. Games are added to the server on the PC.
 
 ---
 
@@ -129,11 +129,11 @@ One layout, fitted to the screen it is on. These are from a 16:9 handheld:
     <td align="center"><b>A game</b><br>Its save history. An earlier save is one press away.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/img/screen-games.png" alt="The Games page: Upload, Download and Remove, with a tile for each system and how many games it has to move"></td>
+    <td width="50%"><img src="docs/img/screen-games.png" alt="The Games page: Not on server, Download and Remove, with a tile for each system and how many games it has"></td>
     <td width="50%"><img src="docs/img/screen-setup.png" alt="The first page of setup: Disko between a handheld, a server and a second handheld"></td>
   </tr>
   <tr>
-    <td align="center"><b>Games</b><br>Upload, download and remove, by system.</td>
+    <td align="center"><b>Games</b><br>Download and remove, by system.</td>
     <td align="center"><b>Setup</b><br>Six steps, led by Disko.</td>
   </tr>
 </table>
@@ -211,7 +211,7 @@ New forks of these are recognised without an app update. Missing yours?
 
 ## Set up the server
 
-PixelRelay keeps your saves on [RomM](https://romm.app), a free server you run
+PixelRelay keeps your saves and games on [RomM](https://romm.app), a free server you run
 on a computer at home. If you have none, a helper sets one up on a Windows 10
 or 11 PC.
 
@@ -234,28 +234,43 @@ or 11 PC.
    unless you chose another place, then choose **Scan** in RomM.
 3. **Connect your handheld.** Open PixelRelay: it finds the new server by itself.
 
+**To open RomM later,** use the **RomM** shortcut the helper puts on the PC's Desktop.
+
+**For your handhelds to sync,** the PC has to be on and you have to be signed in to
+Windows.
+
+**Server not answering?** Double-click the helper again. It starts the server and
+leaves your games, saves and account as they are.
+
 ### Your games on the server
 
 A game is one file, or one folder with all its files in it: its discs, for
 example. [RomM's folder guide](https://docs.romm.app/latest/getting-started/folder-structure/)
 has the details.
 
-Use the **same files, with the same names,** as on your handheld. A different copy
-(another region, or a `.zip` against a `.7z`) is a different game on the server,
-and its saves do not meet the ones on your handheld.
+**Have a large or unsorted collection on your PC?** The [game organizer](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Game-Organizer.cmd)
+puts it into RomM's folders for you. Download it, double-click it, and choose your
+main game folders. The folders inside them are searched too.
 
-A game that is only on a handheld can be uploaded from it: pick it in **Games**,
-or press **Sync** on its own page. A game you have saved in goes up by
-itself over Wi-Fi, its save with it, so you can go on with it on another device.
-The last step of setup says how many games that is and how large, and
-**Upload played games** turns it off, there or in Settings. Two devices with
+- It tells the console from the file, so the games need not be sorted.
+- It keeps discs with their playlist, and Switch updates and DLC with their game.
+- It tells you what to fix first, such as an archive to extract or a missing disc.
+- It moves only the games that pass every check, after you approve a short summary.
+- It moves your games; it does not copy them, unless they are on another drive.
+  Only the last run can be undone.
+- What it cannot place, such as most arcade games, it asks about or lists for you.
+
+Use the **same files** as on your handheld. A game is known by what is in its file,
+so its name does not matter. A different copy (another region, or a `.zip` against
+a `.7z`) is a different game, and the two do not share a save.
+
+Games are added to the server on the PC; the app does not upload them. A game
+already on a handheld is not downloaded again: once the server has the same
+file, the app ties the two together and its save syncs. A game that is only on a
+handheld is listed in **Games** under **Not on server**, and its saves stay on
+the handheld until the game is added on the PC. Two devices with
 different games need no first sync between them either; each settles its own
 saves, and a save that differs from the server's is asked about on its own.
-
-The helper sets the server up once and then leaves it to you. For your
-handhelds to sync, the PC has to be on and you have to be signed in to
-Windows. Server not answering? Double-click the helper again: it starts the
-server and changes nothing else.
 
 ## Install the app
 
@@ -289,8 +304,7 @@ steps:
    **Scan** looks again and **Add** lets you show it one.
 5. **Games.** How many games your server holds, and which of this device's
    games it lacks, with the folder each goes in on the server. Copy them on
-   your PC and choose **Scan**, or carry on: each one uploads at its first
-   save.
+   your PC and choose **Scan**, or carry on and add them later.
 6. **Found.** PixelRelay looks for every emulator's saves, in the emulator's
    own storage and where your games are kept, and says what it found. You do
    not point at any saves folder. An emulator whose saves it cannot find yet
@@ -321,14 +335,14 @@ One tile for each emulator, with a mark and the time of its last save:
 | --- | --- |
 | A green check | Every save of this emulator is synced |
 | A red exclamation | Something needs you: open the emulator |
-| Two orange arrows | On its way: a save syncing, or a game uploading ("Uploading 2 games", "Waiting for Wi-Fi") |
+| Two orange arrows | On its way: a save syncing |
 | A cloud struck through | Not on the server: these games, and so their saves, are only on this device |
 
 A tile without a mark is dimmed: the emulator waits for its first save, or
 is off. Tap a tile for its games: **Played** has every game with a save or a
 save state, what needs you first and then the last played; **All games** has the
-rest as well, A to Z. A game that is not on the server and does not upload by
-itself has **Sync** on its own page, which sends the game and then its save.
+rest as well, A to Z. A game that is not on the server keeps its saves on this
+device until the game is added on the PC.
 **Recent** at the top is what you played last, in any emulator.
 **Games** at the top moves games between the device and your
 server; **Activity** is everything the app did.
@@ -341,9 +355,14 @@ PixelRelay pairs once with the device's own Wireless debugging, using the
 six-digit code Android shows. **No cable or computer is involved:** tap
 "Unlock" beside the emulator and follow the four steps.
 
-Pairing gives PixelRelay the reach a computer has over USB debugging, and it
-uses that only to read and write emulator save folders. Android's "USB
-debugging" setting has to stay on for it to work away from Wi-Fi.
+Pairing gives PixelRelay the reach a computer has over USB debugging. It uses that for:
+
+- reading and writing emulator save folders, and seeing when an emulator writes there
+- closing an emulator when you press **Restart**
+- staying on when you close the app, on devices whose launcher would stop it
+- keeping the pairing, which Android would otherwise forget after a week without use
+
+Android's "USB debugging" setting has to stay on for it to work away from Wi-Fi.
 
 ## What it does
 
@@ -369,16 +388,14 @@ device it came from. An earlier save can be put back with **Restore**; the save 
 replaces is kept first.
 
 **It looks after the games as well.** It finds your games folder and compares
-it with RomM. A save cannot sync until its game is on RomM. **Upload played
-games** in Settings sends each game you have saved in, over Wi-Fi only, with
-its save after it; setup says how many and how large before any goes. A library belongs on the
-server from your PC ([Your games on the server](#your-games-on-the-server)). An upload that is cut off carries on from where it stopped. Any
-other game moves when you ask, on the **Games** page: a game only on the
-device can be uploaded, and a game only on RomM downloaded into the folder the
-device already uses for that system. Picked games can also wait: **Later**
-sends them while the device charges on Wi-Fi, so a large batch goes overnight.
-**Queue** lists every game on its way, each with Cancel, and Retry for one that
-failed. **Remove** makes room: it takes a game off this device once the server
+it with RomM. A save cannot sync until its game is on RomM. Games are added to the
+server from your PC ([Your games on the server](#your-games-on-the-server)); the app does not upload them.
+A game moves only when you ask, on the **Games** page: a game only on RomM is
+downloaded into the folder the device already uses for that system, and a
+download that is cut off carries on from where it stopped. A game only on the
+device is listed under **Not on server**; its saves stay on the device until
+the game is added on the PC. **Queue** lists every download, each with Cancel,
+and Retry for one that failed. **Remove** makes room: it takes a game off this device once the server
 has confirmed it holds the same files, and leaves its save in place.
 No game is ever downloaded by itself.
 
@@ -412,8 +429,7 @@ way.
 
 **What he needs.** "Usage", so PixelRelay can see an emulator open, and
 "Appear on top", so Disko can be shown over it. Without "Appear on top", what
-needs you is said in Android's own short messages. Disko is for the touchscreen:
-he never takes the controller.
+needs you is said in Android's own short messages. Disko is for the touchscreen.
 
 <details>
 <summary><b>More</b></summary>
@@ -421,6 +437,8 @@ he never takes the controller.
 - **Finds your server** on your network; you can also type its address.
 - **Sends a save the moment you close a game,** once you allow "Usage". Without
   it, the save goes a few seconds after it was last written.
+  A PlayStation 2 memory card needs "Usage" or the unlock: a newer save is put on it only
+  when PixelRelay can see that the emulator is closed.
 - **Saves move from the first look.** Where a save here and the one on your
   server differ, you choose; nothing is overwritten.
 - **Save states of every supported emulator that has them,** slot by slot. Their folder is
@@ -429,12 +447,12 @@ he never takes the controller.
   be put back into a card without touching the others.
 - **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
   disc sheet (`.cue`, `.gdi`) and its tracks, are one game: listed once, and
-  uploaded and downloaded whole, into one folder on RomM.
+  downloaded and removed whole.
 - **Game Boy clock files.** A game's clock (`.rtc`) goes with its save.
 - **More than one emulator for a system.** Each keeps its own saves, with
   their own history on the server.
 - **Pause** sync for the whole device, or turn it off for one emulator.
-- **Covers** from RomM, or the ones ES-DE already downloaded.
+- **Covers** from RomM.
 - **Search** across every emulator, from the home screen and from Games.
 - **Activity** by day, narrowed to problems, saves or games.
 - **Your devices**, each with when it last sent a save.
@@ -475,6 +493,8 @@ one thing to settle at a time.
 - PixelRelay has no account of its own, no analytics and no adverts.
 - **Your saves and games go to your RomM server and nowhere else.** The app never
   sees your RomM password; you approve the device in RomM itself.
+- Once a day the app downloads the list of emulators it knows from this project's
+  GitHub page. Nothing about you or your games is sent with that.
 - Crash reports and logs stay on the device unless you save or share them
   yourself.
 

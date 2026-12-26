@@ -38,8 +38,9 @@ import kotlin.concurrent.thread
  * folders, with no cable, no computer and no other app.
  *
  * What the user is told, and what this does:
- * - Pairing gives this app the same reach as a computer with USB debugging. The app uses it only to
- *   read and write emulator save folders.
+ * - Pairing gives this app the same reach as a computer with USB debugging. The app uses it to
+ *   read and write emulator save folders and see when they are written, to close an emulator on Restart,
+ *   to stay on where a launcher would stop it, and to keep the pairing from lapsing.
  * - After each restart, the first connection needs Wi-Fi for a few seconds. The app then opens a
  *   debugging port that works without Wi-Fi and switches Wireless debugging off again.
  * - That port only stays open while Android's "USB debugging" setting is on. If the user has it off,
@@ -89,7 +90,7 @@ object ProtectedAccess {
     @Volatile private var keptPort: Int? = null
 
     /**
-     * While an emulator is open its folder is asked about every few seconds (R121). Where that needs Wireless debugging, it
+     * While an emulator is open its folder is asked about every few seconds (SYNC-5). Where that needs Wireless debugging, it
      * stays on until the emulator is left, instead of going on and off each time.
      */
     fun keep(context: Context, on: Boolean) {
@@ -159,7 +160,8 @@ object ProtectedAccess {
             runCatching { Settings.Global.putLong(context.contentResolver, "adb_allowed_connection_time", 0) }
             null
         } catch (error: Exception) {
-            "Paired, but the connection failed: ${error.message}"
+            Diag.error("connecting after pairing", error)
+            "Paired, but the connection failed. Try again"
         }
     }
 
@@ -401,7 +403,7 @@ class ProtectedStateFolder(private val context: Context, private val root: Strin
     override fun files(): Map<String, io.github.anakin06labs.pixelrelay.core.StateStamp> {
         // The last line says the folder was read to its end: one that could not be is never taken for an empty one.
         // One the emulator has not made yet is neither.
-        val lines = shell("[ -d ${ProtectedAccess.quoted(root)} ] || echo '|none'; cd ${ProtectedAccess.quoted(root)} 2>/dev/null && { find . -maxdepth 4 -type f -exec stat -c '%s|%Y|%n' {} + 2>/dev/null; echo '|end'; }").lines()
+        val lines = shell("[ -d ${ProtectedAccess.quoted(root)} ] || echo '|none'; cd ${ProtectedAccess.quoted(root)} 2>/dev/null && { find . -maxdepth ${io.github.anakin06labs.pixelrelay.core.StateScanner.MAX_DEPTH + 1} -type f -exec stat -c '%s|%Y|%n' {} + 2>/dev/null; echo '|end'; }").lines()
         if (lines.any { it.trim() == "|none" }) throw NoFolderYet()
         check(lines.any { it.trim() == "|end" }) { "its folder cannot be reached right now" }
         return lines.mapNotNull { line ->
@@ -536,6 +538,14 @@ class PairingService : Service() {
          * are named. The words of the line open the page; its switch would only turn Wireless debugging off.
          */
         const val PAIR_HINT = "Tap the words \"Wireless debugging\", then \"Pair device with pairing code\""
+        /** The two presses as the unlock page names them, a row each, before the app is left (SETUP-2). */
+        const val OPEN_STEP = "Open Wireless debugging"
+        const val PAIR_STEP = "Pair device with pairing code"
+        const val PAIR_LINE = "Tap it there, then type the code in the PixelRelay notification"
+        /** Under the first press: why it cannot be done yet, or why it did not work. */
+        fun openLine(stage: Stage, ready: Boolean): String = if (stage is Stage.Failed) stage.reason else if (ready || stage != Stage.Idle) "" else "After steps 1 to 3"
+        /** Under the second press: what to do there, from before the app is left until the code is typed. */
+        fun pairLine(stage: Stage): String = when (stage) { Stage.CodeNeeded -> "Type the 6 digits into the notification"; Stage.Working -> "Pairing…"; else -> PAIR_LINE }
         private const val CHANNEL = "pairing"
         private const val NOTIFICATION = 2
         private const val KEY_CODE = "code"

@@ -6,13 +6,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -21,7 +16,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,14 +26,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
     companion object {
         /** A page asked for from outside the app: one emulator's games or one game, and nothing else. */
         val wanted = androidx.compose.runtime.mutableStateOf<String?>(null)
-        private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|[^\\n|]{1,300}")
+        private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|(@[A-Za-z0-9~._-]{1,80}\\|)?[^\\n|]{1,300}")
     }
 
     private fun asked(intent: android.content.Intent?) {
@@ -62,7 +55,7 @@ class MainActivity : ComponentActivity() {
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         val startPage = intent.getIntExtra("setupPage", -1).takeIf { debuggable && it >= 0 }
         val startScreen = intent.getStringExtra("screen").takeIf { debuggable }
-        // Disko, pressed at the edge of the screen, opens the app at one emulator's games (R45).
+        // Disko, pressed at the edge of the screen, opens the app at one emulator's games (DISKO-1).
         asked(intent)
         if (startPage != null) engine.store.setupDone = false
         // Debug builds only: `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
@@ -74,6 +67,9 @@ class MainActivity : ComponentActivity() {
         if (debuggable) intent.getStringExtra("settingsLine")?.let { line -> runCatching { startActivity(settingsAt(if (line == "build_number") android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS else android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, line)) } }
         // Debug builds only: `--ez firstSync true` shows the first-sync plan again without reconnecting.
         if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.askAgain()
+        // Test builds only: an hour of detailed notes, to time what a look does.
+        if (debuggable && intent.getBooleanExtra("detail", false)) Diag.setDetailed(true)
+        if (debuggable && intent.getIntExtra("detailHours", 0) > 0) Diag.setDetailedFor(intent.getIntExtra("detailHours", 0))
         setContent {
             // The clock and battery at the top are light on the dark theme and dark on the light one.
             val dark = Px.dark
@@ -91,7 +87,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Android's own bars are put away, so the whole screen is the app's (R100): a swipe from the edge shows them for a
+    // Android's own bars are put away, so the whole screen is the app's (SCREEN-5): a swipe from the edge shows them for a
     // moment. Android brings them back with the keyboard or another app, so they are put away again on every return.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -102,7 +98,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // A shoulder button that nothing on screen took still moves between the status page's tabs (R100).
+    // A shoulder button that nothing on screen took still moves between the status page's tabs (SCREEN-5).
     // Lint takes this for a call inside the library, whose own copy is marked so; it is Android's, open to every app.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
@@ -132,7 +128,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         onPauseOrDispose { }
     }
     // The games are read as the app opens, whatever page it opens on: a page opened straight from outside
-    // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (R44).
+    // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (SYNC-4).
     androidx.compose.runtime.LaunchedEffect(Unit) { engine.library.refreshSoon() }
     val store = engine.store
     // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
@@ -158,7 +154,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
 
-    // The five sections (R100): the first two are the status page's own, the others a page on top of it, one at a time.
+    // The five sections (SCREEN-5): the first two are the status page's own, the others a page on top of it, one at a time.
     val tab = rememberSaveable { mutableIntStateOf(0) }
     fun section(to: Section) {
         if (to.page == "home") { tab.intValue = to.ordinal; if (screen != "home") go("home") }
@@ -170,12 +166,12 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         if (shoulder == null) return@LaunchedEffect
         Shoulders.pressed.value = null
         val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen }
-        // On any other page they move between its tabs, if it has any (R108).
+        // On any other page they move between its tabs, if it has any (SCREEN-5).
         if (here == null) { Shoulders.tabs?.invoke(shoulder.first); return@LaunchedEffect }
         Section.entries.getOrNull(here.ordinal + shoulder.first)?.let { section(it) }
     }
 
-    // Disko, as he is on a page that says nothing of its own (R73): what the app is doing, and the way to Activity.
+    // Disko, as he is on a page that says nothing of its own (DISKO-3): what the app is doing, and the way to Activity.
     val games by engine.library.flow.collectAsState()
     val carrying = games.current != null
     val mood = when { carrying -> Mood.CARRY; snapshot.syncing -> Mood.WORKING; snapshot.needUser.isNotEmpty() -> Mood.ALERT; else -> Mood.HAPPY }
@@ -184,7 +180,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val disko = remember(mood, stack, asking) {
         Disko(mood) {
             val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
-            if (game != null && screen != "game|" + game.key) go("game|" + game.key) else section(Section.ACTIVITY)
+            val page = game?.let { gamePage(it.key, engine.library.pageOwner(it)) }
+            if (page != null && screen != page) go(page) else section(Section.ACTIVITY)
         }
     }
 
@@ -208,8 +205,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "browse" -> BrowsePage(engine, parts[1]) { up() }
-                    "game" -> GameScreen(engine, shown.substringAfter('|'), { go(it) }) { up() }
-                    "romm" -> RommScreen(engine, parts.getOrNull(1) == "needed", { go(it) }) { up() }
+                    "game" -> gameRoute(shown).let { (emulator, key) -> GameScreen(engine, key, emulator, { go(it) }) { up() } }
+                    "romm" -> RommScreen(engine, { go(it) }) { up() }
                     "folders" -> FoldersScreen(engine, { up() })
                     "queue" -> QueueScreen(engine) { up() }
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }

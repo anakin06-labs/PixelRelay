@@ -1,7 +1,7 @@
 package io.github.anakin06labs.pixelrelay.core
 
 /**
- * Finds where an emulator keeps its saves below a place (R19). Nobody is expected to know that folder: the
+ * Finds where an emulator keeps its saves below a place (FIND-1). Nobody is expected to know that folder: the
  * place may be the emulator's whole app storage, a storage's top, or any folder above the saves. Nothing is
  * known here about any emulator. What it is given is the emulator's own way of telling its saves, the same
  * one they are synced by: how many saves it sees in a folder, from the files below that folder.

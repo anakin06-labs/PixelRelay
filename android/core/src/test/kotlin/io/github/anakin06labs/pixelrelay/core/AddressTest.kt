@@ -33,7 +33,6 @@ class AddressTest {
         }
 
         override fun download(save: RemoteSave): ByteArray = versions.getValue(save.romId).first { it.first.id == save.id }.second
-        override fun deleteAll(romId: Long) { versions.remove(romId) }
         override fun folderOf(save: RemoteSave): String? { asked++; return folders[save.id] }
     }
 
@@ -164,11 +163,13 @@ class AddressTest {
     }
 
     @Test
-    fun `a game file here under a quite different name does not rename the save`() {
+    fun `a save is named as this device's game file is, whatever the game is called on the server`() {
         sent("mGBA/Game (USA).srm")
         val b = Device(server, names = mapOf(1L to "Game - The Sequel"))
         assertEquals(GameState.RECEIVED, b.sync().getValue("Game (USA)").state)
-        assertTrue(File(b.saves, "mGBA/Game (USA).srm").isFile)
+        assertContentEquals(v(1), File(b.saves, "mGBA/Game - The Sequel.srm").readBytes())
+        assertFalse(File(b.saves, "mGBA/Game (USA).srm").exists())
+        assertEquals(GameState.IN_SYNC, b.sync().getValue("Game (USA)").state)
     }
 
     @Test

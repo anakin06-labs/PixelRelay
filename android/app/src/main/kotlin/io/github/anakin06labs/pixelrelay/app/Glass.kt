@@ -57,7 +57,7 @@ fun Backdrop() {
     val right = Px.Accent
     val strength = if (Px.dark) 1f else 0.7f
     Box(Modifier.fillMaxSize().drawBehind {
-        // Warm (R107): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
+        // Warm (SCREEN-6): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
         drawRect(Px.Bg)
         val corner = Offset(size.width, size.height)
         drawRect(Brush.radialGradient(0f to right.copy(alpha = 0.42f * strength), 0.55f to right.copy(alpha = 0.10f * strength), 1f to Color.Transparent, center = corner, radius = size.width * 0.75f))

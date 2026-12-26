@@ -50,7 +50,6 @@ class AuditFixesTest {
             return UploadResult.Stored(ids)
         }
         override fun download(save: RemoteSave): ByteArray { downloads++; return current[save.romId]!!.second }
-        override fun deleteAll(romId: Long) { current.remove(romId) }
     }
 
     @Test
@@ -140,7 +139,8 @@ class AuditFixesTest {
         runner().run(saves)
         file.writeBytes(v(99)); file.setLastModified(now - 120_000)
         assertEquals(GameState.HELD, runner().run(saves).single().state)
-        assertTrue(runner().keepEarlier("rom:1"))
+        // Older versions of the app let the user do this; what they recorded still stands.
+        assertTrue(ledger.declineHeld("rom:1", ledger.record("rom:1")!!.held!!.hash))
         assertEquals(GameState.IN_SYNC, runner().run(saves).single().state)
         server.other(1, played(v(1)))
         // Both sides now differ from what was agreed: the user settles it, and nothing is overwritten.
@@ -178,7 +178,7 @@ class AuditFixesTest {
         ledger.edit("rom:7") { it.onCard = true; it.sourcePath = "card"; it.uploadedHash = "abc"; it.title = "Burnout" }
         val statuses = SyncRunner(ledger, roms, Server()).run(saves)
         assertTrue(statuses.none { it.key == "rom:7" })
-        assertEquals(null, ledger.record("rom:7")!!.goneSinceMillis)
+        assertEquals("abc", ledger.record("rom:7")!!.uploadedHash)
         assertFalse(ledger.hasRecords().not()) // the file save counts
     }
 

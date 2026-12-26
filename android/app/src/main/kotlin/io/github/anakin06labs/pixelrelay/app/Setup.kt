@@ -16,13 +16,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,18 +45,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import io.github.anakin06labs.pixelrelay.core.RowGroup
-import io.github.anakin06labs.pixelrelay.core.RowKind
 import io.github.anakin06labs.pixelrelay.core.SaveRows
 import io.github.anakin06labs.pixelrelay.core.PairingStart
 import io.github.anakin06labs.pixelrelay.core.PairingStatus
@@ -74,8 +65,77 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** How many steps setup has. Welcome, the server, access, the games, and what the app found (R105). */
-const val SETUP_STEPS = 6
+/** The most steps setup has: welcome, the server, access, the games folder, and Ready. The games folder is left out when one is known (SETUP-1). */
+const val SETUP_STEPS = 5
+
+/**
+ * The order of setup's pages, and what its counter says (SETUP-1). The games folder is asked for only when none is known:
+ * otherwise that page is passed over on the way forward and on the way back, and the counter has one step fewer, so that
+ * what it says is always true.
+ */
+object SetupFlow {
+    const val WELCOME = 0; const val SERVER = 1; const val ACCESS = 2; const val FOLDER = 3; const val READY = 4
+
+    /** True when the games folder page is one of the steps: no folder is known, or the page has been shown and stays. */
+    fun asksFolder(known: Boolean, shown: Boolean): Boolean = shown || !known
+    fun count(folder: Boolean): Int = if (folder) SETUP_STEPS else SETUP_STEPS - 1
+    /** The number the counter shows for a page. */
+    fun number(page: Int, folder: Boolean): Int = if (!folder && page > FOLDER) page else page + 1
+    fun after(page: Int, folder: Boolean): Int = (page + 1).let { if (it == FOLDER && !folder) READY else it }.coerceAtMost(READY)
+    fun before(page: Int, folder: Boolean): Int = (page - 1).let { if (it == FOLDER && !folder) ACCESS else it }.coerceAtLeast(WELCOME)
+}
+
+/**
+ * What setup's last page says (SETUP-1, SETUP-3), apart from how it is drawn. An emulator has one of four lines and no mark:
+ * a save that waits for a decision, or a game the server lacks, is not this page's to tell. It has no button here, and the
+ * home page shows it right after, with its buttons.
+ */
+object Ready {
+    const val FOUND = "Saves found"
+    const val FIRST = "Starts at its first save"
+    const val LOCKED = Engine.NEEDS_UNLOCK
+    const val LOST = "Not reachable"
+    const val NONE = "No games yet"
+
+    /** The line of an emulator, or null for one that is not listed: not read yet, or turned off. */
+    fun line(tile: Engine.Tile): String? = when (tile.words) {
+        "", "Off" -> null
+        Engine.NEEDS_UNLOCK -> LOCKED
+        // One with no save at all has none to call found.
+        "Save once to start", "No saves yet" -> FIRST
+        Engine.OUT_OF_REACH, Engine.NOT_SYNCED -> LOST
+        else -> FOUND
+    }
+
+    fun games(n: Number): String = if (n.toLong() == 1L) "1 game" else "%,d games".format(n.toLong())
+
+    /** How many games the server holds. [held] is null while it is not known, or when the server did not answer. */
+    fun server(asked: Boolean, held: Long?): String = if (held == null) (if (asked) LOST else "…") else if (held == 0L) NONE else games(held)
+
+    fun device(here: Int): String = if (here == 0) NONE else games(here)
+
+    /**
+     * The one sentence under this device's games, in the pieces it is written in, or nothing: what to do about games the
+     * server lacks, or where games come from when there are none. Nothing is said of a server that did not answer.
+     */
+    fun note(held: Long?, here: Int, off: Int): List<String> = when {
+        held == null -> emptyList()
+        off == 1 -> listOf("Its saves stay on this device.", "Add the game to your server on the PC.")
+        off > 1 -> listOf("Their saves stay on this device.", "Add the games to your server on the PC.")
+        here == 0 && held == 0L -> listOf("Add games to your server on the PC,", "then download them in Games.")
+        here == 0 -> listOf("Download games in Games.")
+        else -> emptyList()
+    }
+
+    /** What Disko says: never that saves sync when no emulator's saves were found. */
+    fun say(looked: Boolean, lines: List<String>): Pair<Mood, String> = when {
+        !looked -> Mood.WORKING to "Looking for your saves."
+        lines.isEmpty() -> Mood.ASLEEP to "I found no emulator yet."
+        LOCKED in lines -> Mood.ALERT to "Android locks some saves. Unlock them?"
+        FOUND in lines -> Mood.DONE to "All set. Saves sync by themselves now."
+        else -> Mood.HAPPY to "All set. I start at your first save."
+    }
+}
 
 /** The file that sets a server up on a Windows PC, as it is named inside the app and when handed over. */
 private const val HELPER = "PixelRelay-Server-Setup.cmd"
@@ -83,10 +143,10 @@ private const val HELPER = "PixelRelay-Server-Setup.cmd"
 fun backgroundAllowed(context: Context): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
 /**
- * First-run setup, led by the mascot, the same on a first device and an added one (R105): what the app is,
- * the server the saves are kept on, what Android has to allow, where the games are, and then the app looks
- * for every emulator's saves and says what it found. Nothing is asked about an emulator, and no saves folder
- * is picked: an emulator whose saves are not found waits for its first save, and is picked up then.
+ * First-run setup, led by the mascot, the same on a first device and an added one (SETUP-1): what the app is,
+ * the server the saves are kept on, what Android has to allow, where the games are when the app found no folder,
+ * and then the app looks for every emulator's saves and says what is ready. Nothing is asked about an emulator, and
+ * no saves folder is picked: an emulator whose saves are not found waits for its first save, and is picked up then.
  */
 @Composable
 fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: () -> Unit) {
@@ -97,19 +157,24 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     val paired = remember(refresh) { store.paired }
     var index by rememberSaveable {
         mutableIntStateOf(
-            startPage?.coerceIn(0, SETUP_STEPS - 1) ?: when {
-                store.flag("fromStart") || (!paired && !files && store.savesFolder == null) -> 0
-                !paired -> 1
-                !files || !background -> 2
-                engine.library.romsRoots.isEmpty() -> 3
-                else -> 4
+            startPage?.coerceIn(SetupFlow.WELCOME, SetupFlow.READY) ?: when {
+                store.flag("fromStart") || (!paired && !files && store.savesFolder == null) -> SetupFlow.WELCOME
+                !paired -> SetupFlow.SERVER
+                !files || !background -> SetupFlow.ACCESS
+                engine.library.romsRoots.isEmpty() -> SetupFlow.FOLDER
+                else -> SetupFlow.READY
             },
         )
     }
+    // The games folder page, once shown, stays a step: a folder added on it does not take the page away from under the user.
+    var folderShown by rememberSaveable { mutableStateOf(index == SetupFlow.FOLDER) }
+    if (index == SetupFlow.FOLDER) folderShown = true
+    val folder = SetupFlow.asksFolder(remember(refresh, index) { engine.library.romsRoots.isNotEmpty() }, folderShown)
+    val of = SetupFlow.count(folder)
     // A page opened from a step: the guide to a server, an emulator's links, its unlock, a folder to pick.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
-        // An emulator not found yet is left undecided: it is picked up at its first save (R10).
+        // An emulator not found yet is left undecided: it is picked up at its first save (FIND-1).
         store.setupDone = true
         store.setFlag("fromStart", false)
         engine.activity.add("Setup finished.")
@@ -123,7 +188,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
         FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding)) {
             val id = page.substringAfter(':', "")
             when (page.substringBefore(':')) {
-                "guide" -> ServerGuide(leave)
+                "guide" -> ServerGuide(of = of, back = leave)
                 "unlock" -> PairingScreen(engine, id.ifEmpty { null }, leave)
                 "folders" -> FoldersScreen(engine, leave)
                 "browse" -> BrowsePage(engine, id, leave)
@@ -133,147 +198,78 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
         } }
         return
     }
-    BackHandler(enabled = index > 0) { index-- }
-    val back: @Composable () -> Unit = { if (index > 0) PixelButton("Back", { index-- }, primary = false, icon = PxIcon.Left) else Spacer(Modifier.width(1.dp)) }
+    val forward = { index = SetupFlow.after(index, SetupFlow.asksFolder(engine.library.romsRoots.isNotEmpty(), folderShown)) }
+    val backward = { index = SetupFlow.before(index, SetupFlow.asksFolder(engine.library.romsRoots.isNotEmpty(), folderShown)) }
+    BackHandler(enabled = index > 0) { backward() }
+    val back: @Composable () -> Unit = { if (index > 0) PixelButton("Back", backward, primary = false, icon = PxIcon.Left) else Spacer(Modifier.width(1.dp)) }
 
     FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding)) {
         when (index) {
-            0 -> Welcome { index = 1 }
-            1 -> ServerStep(engine, refresh, back, { sub = "guide" }, changed) { index = 2 }
-            2 -> AccessStep(refresh, back, changed) { index = 3 }
-            3 -> FoldersScreen(engine, {}, step = 4, backButton = back) { index = 4 }
-            4 -> ServerGamesPage(engine, back) { index = 5 }
-            else -> FoundPage(engine, back, finish)
+            SetupFlow.WELCOME -> Welcome(of, forward)
+            SetupFlow.SERVER -> ServerStep(engine, refresh, of, back, { sub = "guide" }, changed, forward)
+            SetupFlow.ACCESS -> AccessStep(engine, refresh, of, back, changed, forward)
+            SetupFlow.FOLDER -> FoldersScreen(engine, {}, step = SetupFlow.number(index, folder), of = of, backButton = back, next = forward)
+            else -> ReadyPage(engine, SetupFlow.number(SetupFlow.READY, folder), of, back, { sub = "unlock:" }, finish)
         }
     } }
 }
 
 /**
- * Setup's games step (R106): how many games the server holds, and this device's games it lacks, by the folder each
- * goes in on the server. A server is filled from the PC, in bulk; Scan has it look again. Nothing here is required:
- * a game only on this device can be uploaded from it at any time (R92, R97).
+ * Setup's last step (SETUP-1, SETUP-3): the app looks for every emulator's saves, in each one's own storage and where the
+ * games are, and says what is ready: the server's games, this device's, and each emulator in one of four lines. Nothing is
+ * asked, and nothing is shown that cannot be settled here. Unlock alone has a button, because it can be done at once.
  */
 @Composable
-private fun ServerGamesPage(engine: Engine, back: @Composable () -> Unit, next: () -> Unit) {
-    var gap by remember { mutableStateOf<Library.ServerGap?>(null) }
-    var looked by remember { mutableStateOf(false) }
-    var scanning by remember { mutableStateOf(false) }
-    var scanFailed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { gap = withContext(Dispatchers.IO) { engine.library.refreshNow(); engine.library.serverGap() }; looked = true }
-    val lacking = gap?.lacking.orEmpty()
-    val missing = lacking.values.sum()
-    val held = gap?.serverGames ?: 0L
-    fun games(n: Number) = if (n.toLong() == 1L) "1 game" else "%,d games".format(n.toLong())
-    val (mood, say) = when {
-        scanning -> Mood.WORKING to "Scanning your server."
-        !looked -> Mood.WORKING to "Looking at your server."
-        gap == null -> Mood.ASLEEP to "I can't reach your server."
-        held == 0L && missing == 0 -> Mood.HAPPY to "No games anywhere yet."
-        held == 0L -> Mood.ALERT to "Your server has no games yet."
-        missing == 0 -> Mood.DONE to "Your server has them all!"
-        else -> Mood.HAPPY to "Your server lacks some of yours."
-    }
-    StagePage(
-        mood, say, if (held > 0) Prop.SHELF else Prop.SHELF_EMPTY, "Games", "", step = 5, of = SETUP_STEPS,
-        footer = {
-            back()
-            PixelButton("Next", next, enabled = looked && !scanning, icon = PxIcon.Right, iconAfter = true, autoFocus = if (looked && !scanning) true else null)
-        },
-    ) {
-        StageLabel("Server")
-        StageCard(Modifier.fillMaxWidth()) {
-            StageRow("Games", if (gap == null) (if (looked) "Not reachable" else "…") else games(held))
-            StageRule()
-            StageRow("Not on server", if (missing == 0) "None from this device" else games(missing) + " from this device")
-        }
-        if (missing > 0) {
-            // What is missing, by the folder it goes in on the server: the names the server reads, one per console.
-            StageLabel("Destination folders")
-            StageCard(Modifier.fillMaxWidth()) {
-                val shown = lacking.entries.take(5)
-                for ((at, entry) in shown.withIndex()) {
-                    if (at > 0) StageRule()
-                    StageRow("library/roms/" + entry.key, (Systems.of(entry.key)?.name ?: entry.key.uppercase()) + " · " + games(entry.value))
-                }
-                if (lacking.size > shown.size) { StageRule(); StageRow("+" + (lacking.size - shown.size), "More folders") }
-            }
-            StageLabel("Add the games")
-            StageCard(Modifier.fillMaxWidth()) {
-                StageRow("On your PC", if (scanFailed) "The scan could not start" else "Copy the games to these folders, then scan", lineColour = if (scanFailed) Px.Need else Px.Dim) {
-                    PixelButton("Scan", {
-                        scanning = true; scanFailed = false
-                        scope.launch {
-                            val done = withContext(Dispatchers.IO) { engine.library.scanServer() }
-                            gap = withContext(Dispatchers.IO) { engine.library.serverGap() } ?: gap
-                            scanFailed = !done; scanning = false
-                        }
-                    }, enabled = !scanning, primary = false, icon = PxIcon.Server)
-                }
-                StageRule()
-                StageRow("On this device", "Upload in Games after setup")
-            }
-        }
-    }
-}
-
-/**
- * Setup's last step (R105): the app looks for every emulator's saves, in each one's own storage and where the
- * games are, and says what it found. Nothing is asked. One whose saves are not found waits for its first save.
- */
-@Composable
-private fun FoundPage(engine: Engine, back: @Composable () -> Unit, finish: () -> Unit) {
+private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -> Unit, unlock: () -> Unit, finish: () -> Unit) {
     var looked by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { engine.sync("setup") } }; looked = true; while (true) { delay(3_000); tick++ } }
-    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles().filter { it.words.isNotEmpty() } } }
-    val waiting = tiles.filter { it.words == "Save once to start" }
-    val found = tiles.filter { it !in waiting && it.words != "Off" }
-    val (mood, say) = when {
-        !looked -> Mood.WORKING to "Looking for your saves."
-        tiles.isEmpty() -> Mood.ASLEEP to "I can't find an emulator."
-        found.isEmpty() -> Mood.HAPPY to "Play and save once in each. I'll pick them up."
-        waiting.isEmpty() -> Mood.DONE to "Found them all!"
-        else -> Mood.HAPPY to "Found ${found.size}. The rest start at their first save."
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() }; runCatching { engine.sync("setup") } }
+        looked = true
+        while (true) { delay(3_000); tick++ }
     }
+    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles() } }
+    val library by engine.library.flow.collectAsState()
+    // The server is asked at once, after the look, and now and then while the page is open.
+    val server by androidx.compose.runtime.produceState(false to null as Long?, looked, tick / 5) { value = true to withContext(Dispatchers.IO) { engine.library.serverGames() } }
+    val held = server.second
+    val here = library.games.count { it.here }
+    val off = if (held == null) 0 else library.games.count { it.here && !it.onServer }
+    val rows = tiles.mapNotNull { tile -> Ready.line(tile)?.let { tile to it } }
+    val (mood, say) = Ready.say(looked, rows.map { it.second })
+    val icons = remember(tiles) { engine.installedHere().associate { it.emulator.id to it.icon } }
+    val note = Ready.note(held, here, off)
     StagePage(
-        mood, say, if (found.isEmpty()) Prop.SHELF_EMPTY else Prop.SHELF, "Emulators found", "", step = SETUP_STEPS, of = SETUP_STEPS,
+        mood, say, if (Ready.FOUND in rows.map { it.second }) Prop.SHELF else Prop.SHELF_EMPTY, "Ready", "", step = step, of = of,
         footer = {
             back()
             PixelButton("Done", finish, enabled = looked, icon = PxIcon.Check, iconAfter = true, autoFocus = if (looked) true else null)
         },
     ) {
-        // What will go up by itself once setup is finished, said before anything does, with the switch beside it (R92).
-        // It stands first, above the list of emulators: below it, it would be out of sight on a small screen.
-        val toUpload by androidx.compose.runtime.produceState<Pair<String, Long>?>(null, tick, looked) { value = withContext(Dispatchers.IO) { if (looked && engine.canUpload) engine.playedToUpload() else null } }
-        toUpload?.let { (games, bytes) ->
-            var on by remember { mutableStateOf(engine.autoUpload) }
-            StageLabel("Not on server")
+        StageLabel("Server")
+        StageCard(Modifier.fillMaxWidth()) { StageRow("Games", Ready.server(server.first, held)) }
+        StageLabel("This device")
+        StageCard(Modifier.fillMaxWidth()) {
+            StageRow("Games", if (library.read || here > 0) Ready.device(here) else "…")
+            // In the grey of the mark for it, never as a warning: nothing is wrong, and there is nothing to press (GAME-3).
+            if (off > 0) { StageRule(); StageRow(MarkLook.OFF.spoken, Ready.games(off), lead = { MarkIcon(Engine.Mark.OFF, 24.dp) }) }
+        }
+        if (note.isNotEmpty() && (library.read || here > 0)) Text(note.joinToString(" "), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+        if (rows.isNotEmpty()) {
+            StageLabel("Emulators")
             StageCard(Modifier.fillMaxWidth()) {
-                StageRow("Upload played games", games + ", " + size(bytes) + ", over Wi-Fi") {
-                    PixelButton(if (on) "On" else "Off", { on = !on; engine.autoUpload = on }, primary = false, icon = PxIcon.Upload)
+                // One unlock is for all of them, so there is one button, on the first that waits for it.
+                val firstLocked = rows.firstOrNull { it.second == Ready.LOCKED }?.first
+                for ((tile, line) in rows) {
+                    if (tile !== rows.first().first) StageRule()
+                    // An emulator is known by its own icon before its name is read. No mark stands beside it here.
+                    StageRow(tile.name, line, lead = { Box(Modifier.size(34.dp)) { icons[tile.id]?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) } } }) {
+                        if (tile === firstLocked) PixelButton("Unlock", unlock, primary = false, icon = PxIcon.Key, compact = true)
+                    }
                 }
             }
         }
-        if (found.isNotEmpty()) {
-            StageLabel("Syncing")
-            StageCard(Modifier.fillMaxWidth()) {
-                for (tile in found) {
-                    if (tile !== found.first()) StageRule()
-                    StageRow(tile.name, tile.words, lead = tile.mark?.let { mark -> { MarkIcon(mark, 24.dp) } })
-                }
-            }
-        }
-        if (waiting.isNotEmpty()) {
-            StageLabel("Waiting for a first save")
-            StageCard(Modifier.fillMaxWidth()) {
-                for (tile in waiting) {
-                    if (tile !== waiting.first()) StageRule()
-                    StageRow(tile.name, "Save once in the emulator")
-                }
-            }
-        }
-        if (looked) Text("Disko will appear when you open an emulator.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+        if (looked) Text("Disko appears when you open an emulator.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }
 }
 
@@ -310,7 +306,7 @@ private fun Handheld(lit: Boolean, modifier: Modifier = Modifier) {
  * leaves one handheld, is kept on the server, and is ready on the next. The server has no name on it.
  */
 @Composable
-private fun Welcome(start: () -> Unit) {
+private fun Welcome(of: Int, start: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 38.sp, maxLines = 1)
@@ -336,7 +332,7 @@ private fun Welcome(start: () -> Unit) {
                 Box(Modifier.padding(bottom = 4.dp)) { Handheld(false, Modifier.size(width = 180.dp, height = 96.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, start = 30.dp, end = 30.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for ((number, words) in listOf("1" to "Save", "2" to "Backup on server", "3" to "Continue anywhere")) {
+                for ((number, words) in listOf("1" to "You save", "2" to "It's kept safe", "3" to "Ready when you are")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(number, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
                         Text(words, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
@@ -345,7 +341,7 @@ private fun Welcome(start: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            StageSteps(1, SETUP_STEPS)
+            StageSteps(1, of)
             PixelButton("Start", start, icon = PxIcon.Right, iconAfter = true, autoFocus = Unit)
         }
     }
@@ -370,7 +366,7 @@ fun QrCode(text: String, size: Dp, modifier: Modifier = Modifier) {
  * long as the page is open, notices a server that has only just been set up and still waits for its
  * first account, and shows the code to approve. The app never sees the server password.
  */
-private class ServerLink(private val engine: Engine, private val context: Context, private val scope: CoroutineScope) {
+internal class ServerLink(private val engine: Engine, private val context: Context, private val scope: CoroutineScope) {
     var looked by mutableStateOf(false)
     var found by mutableStateOf<List<FoundServer>>(emptyList())
     var typing by mutableStateOf(false)
@@ -379,6 +375,8 @@ private class ServerLink(private val engine: Engine, private val context: Contex
     var chosen by mutableStateOf("")
     var busy by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
+    /** How the last code ended without being approved, or null. A new one is asked for only when the user presses for it (SETUP-4). */
+    var lapsed by mutableStateOf<String?>(null)
 
     /** Looks until told to stop. With nothing found it searches the whole network; with something found it only asks those again. */
     suspend fun keepLooking() {
@@ -409,17 +407,33 @@ private class ServerLink(private val engine: Engine, private val context: Contex
         }
         busy = true
         message = null
+        lapsed = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 val server = Discovery.look(clean) ?: return@withContext "No RomM answered at that address."
                 if (Discovery.tooOld(server.version)) return@withContext "That is RomM ${server.version}. PixelRelay needs 5.5 or newer."
                 if (server.fresh) return@withContext "Make an account on the PC first"
                 runCatching { RommClient(clean).startPairing(Engine.deviceIdentifier(context), android.os.Build.MODEL, Engine.appVersion(context)) }
-                    .fold({ it }, { "RomM did not start pairing: ${it.message}" })
+                    .fold({ it }, { Diag.error("pairing", it); "The server did not start the approval. Try again." })
             }
             busy = false
             if (result is PairingStart) { chosen = clean; pairing = result } else message = result as String
         }
+    }
+
+    /** A code that was refused or ran out: it is taken off the page and that is said. No new one is asked for here. */
+    fun ended(status: PairingStatus) {
+        lapsed = if (status == PairingStatus.Denied) CODE_REFUSED else CODE_RAN_OUT
+        message = null
+        pairing = null
+    }
+
+    /** A new code from the server the last one was for. */
+    fun again() = connect(chosen)
+
+    companion object {
+        const val CODE_REFUSED = "Code not approved"
+        const val CODE_RAN_OUT = "Code ran out"
     }
 
     /** Waits for the code to be approved on the server. Returns true once this device is connected. */
@@ -436,8 +450,7 @@ private class ServerLink(private val engine: Engine, private val context: Contex
             when (status) {
                 PairingStatus.Pending -> message = null
                 PairingStatus.SlowDown -> wait += 5
-                PairingStatus.Denied -> { message = "The request was refused on the server."; pairing = null; return false }
-                PairingStatus.Expired -> { message = "The code expired. Try again."; pairing = null; return false }
+                PairingStatus.Denied, PairingStatus.Expired -> { ended(status); return false }
                 is PairingStatus.Approved -> {
                     withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes) }
                     pairing = null
@@ -449,7 +462,7 @@ private class ServerLink(private val engine: Engine, private val context: Contex
 }
 
 @Composable
-private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Unit, guide: () -> Unit, changed: () -> Unit, next: () -> Unit) {
+private fun ServerStep(engine: Engine, refresh: Int, of: Int, back: @Composable () -> Unit, guide: () -> Unit, changed: () -> Unit, next: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = engine.store
@@ -470,13 +483,28 @@ private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Uni
         else -> Triple(Mood.ALERT, "I can't see one yet.", Prop.SERVER_OFF)
     }
     StagePage(
-        mood, say, prop, "RomM server", "Where your saves are kept", step = 2, of = SETUP_STEPS,
+        mood, say, prop, "RomM server", "Where your saves and games are kept", step = 2, of = of,
         footer = { back(); PixelButton("Next", next, enabled = paired, icon = PxIcon.Right, iconAfter = true, autoFocus = paired) },
     ) {
+        if (paired) PixelCard(Modifier.fillMaxWidth()) {
+            StageRow("Connected", store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = Px.Ink)
+        } else ConnectCards(link, guide)
+    }
+}
+
+/**
+ * Connecting a server, the same in setup and in Settings (SETUP-4): what is found on the network, an address typed, the guide
+ * for someone with none, and the code to approve, as a picture for a phone too. Without a [guide] it is for the one server
+ * that is connected already, which is asked for more: only the code is shown.
+ */
+@Composable
+internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
+    val context = LocalContext.current
+    val current = link.pairing
+    val fresh = link.found.filter { it.fresh }
+    val ready = link.found.filter { !it.fresh }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            paired -> PixelCard(Modifier.fillMaxWidth()) {
-                StageRow("Connected", store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = Px.Ink)
-            }
             current != null -> {
                 PixelCard(Modifier.fillMaxWidth()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -501,13 +529,18 @@ private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Uni
                     }
                     StageRule()
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false)
+                        PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false, autoFocus = current.deviceCode)
                         PixelButton("Cancel", { link.pairing = null }, primary = false)
                         Text("Waiting…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
                         WorkingBar(Modifier.width(110.dp))
                     }
                 }
             }
+            // The code was refused or ran out: said, with the one button that asks for a new one. None is asked for by itself.
+            link.lapsed != null && !link.busy -> PixelCard(Modifier.fillMaxWidth()) {
+                StageRow(link.lapsed.orEmpty(), "A new code is needed", lead = { NeedMark() }, lineColour = Px.Ink) { PixelButton("Retry", { link.again() }, icon = PxIcon.Server, autoFocus = Unit) }
+            }
+            guide == null -> if (link.busy) WorkingBar(Modifier.width(110.dp))
             else -> {
                 for (server in ready) PixelCard(Modifier.fillMaxWidth()) {
                     StageRow("Found on your network", server.url + " · RomM " + server.version, lineColour = Px.Ink) {
@@ -524,7 +557,7 @@ private fun ServerStep(engine: Engine, refresh: Int, back: @Composable () -> Uni
                     PixelCard(Modifier.weight(1f)) {
                         Text("I HAVE A SERVER", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
                         Text("Enter the server address", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
-                        PixelButton("Type", { link.typing = true }, primary = link.found.isEmpty())
+                        PixelButton("Type", { link.typing = true }, primary = link.found.isEmpty(), autoFocus = if (link.found.isEmpty() && !link.typing) Unit else null)
                     }
                     PixelCard(Modifier.weight(1f)) {
                         Text("I NEED A SERVER", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
@@ -583,14 +616,14 @@ private fun GuideTile(number: String, prop: Prop, name: String, line: String, mo
  * happens, so nobody has to know already what a server or "the helper" is.
  */
 @Composable
-fun ServerGuide(back: () -> Unit) {
+fun ServerGuide(step: Int? = 2, of: Int = SETUP_STEPS, back: () -> Unit) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf<Boolean?>(null) }
     StagePage(
         if (copied == true) Mood.DONE else Mood.HAPPY, if (copied == true) "Now plug me into your PC." else "I'll set one up with you.", Prop.SERVER_OFF,
         "Set up a server", "Free, on your own PC, about 15 minutes",
-        step = 2, of = SETUP_STEPS,
-        footer = { PixelButton("Back", back, primary = false, icon = PxIcon.Left, autoFocus = Unit) },
+        step = step, of = of, back = back.takeIf { step == null },
+        footer = { if (step != null) PixelButton("Back", back, primary = false, icon = PxIcon.Left, autoFocus = Unit) },
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GuideTile("1", Prop.PC, "Windows PC", "One that stays on while you play", Modifier.weight(1f))
@@ -625,10 +658,31 @@ private class Access(
     val name: String, val line: String, val needed: Boolean,
     val before: Triple<Mood, String, Prop>, val after: Triple<Mood, String, Prop>,
     val given: () -> Boolean, val ask: () -> Unit,
+    /** The line while it is not given yet, where Android's own question needs announcing before it appears. */
+    val asked: String = line,
 )
 
+/**
+ * What setup asks Android for (SETUP-1): the name of each, whether setup waits for it, its line once given and its line before.
+ * Unlock is not one of them: it is offered where an emulator's saves are locked, on setup's last page and in Settings (SETUP-2).
+ */
+object AccessList {
+    class Row(val name: String, val needed: Boolean, val line: String, val asked: String = line)
+    val rows = listOf(
+        Row("Files", true, "Read saves and games"),
+        Row("Background", true, "Sync while you play", "Android asks once to let PixelRelay run in the background"),
+        Row("Notifications", false, "When a save needs a decision"),
+        Row("Display over other apps", false, "Status overlay"),
+        Row("Usage access", false, "Sync as soon as you close a game"),
+    )
+    /** The heading of each of the two groups. */
+    fun label(needed: Boolean): String = if (needed) "Required" else "Recommended"
+    /** The row whose button the controller starts on: the first that setup waits for and that is not given. Null when Next is the thing to press. */
+    fun focus(given: List<Boolean>): Int? = rows.indices.firstOrNull { rows[it].needed && !given[it] }
+}
+
 @Composable
-private fun AccessStep(refresh: Int, back: @Composable () -> Unit, changed: () -> Unit, next: () -> Unit) {
+private fun AccessStep(engine: Engine, refresh: Int, of: Int, back: @Composable () -> Unit, changed: () -> Unit, next: () -> Unit) {
     val context = LocalContext.current
     val app = Uri.parse("package:${context.packageName}")
     var tick by remember { mutableIntStateOf(0) }
@@ -638,48 +692,47 @@ private fun AccessStep(refresh: Int, back: @Composable () -> Unit, changed: () -
         if (!granted) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
         changed()
     }
+    // What each one is called and says is in AccessList; here is how each is asked for, and Disko's scene before and after.
     val list = remember {
-        listOf(
-            Access(
-                "Files", "Read saves and games", true,
-                Triple(Mood.ALERT, "It's locked. I can't see your saves.", Prop.DRAWER_LOCKED), Triple(Mood.DONE, "Open. I can see your saves.", Prop.DRAWER_OPEN),
-                { Engine.hasAllFilesAccess() }, { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } },
-            ),
-            Access(
-                "Background", "Sync while you play", true,
-                Triple(Mood.ASLEEP, "I fall asleep when your game starts.", Prop.SCREEN), Triple(Mood.CARRY, "I'll stay up.", Prop.SCREEN),
-                { backgroundAllowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } },
-            ),
-            Access(
-                "Notifications", "When a save needs a decision", false,
-                Triple(Mood.ALERT, "I wave, and nobody sees.", Prop.NONE), Triple(Mood.HAPPY, "I'll send you a note.", Prop.NOTE),
-                { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }, { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
-            ),
-            Access(
-                "Display over other apps", "Status overlay", false,
-                Triple(Mood.ASLEEP, "I'm stuck behind your game.", Prop.SCREEN), Triple(Mood.HAPPY, "I'll peek over the edge.", Prop.SCREEN),
-                { Settings.canDrawOverlays(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } },
-            ),
-            Access(
-                "Usage access", "Sync as soon as you close a game", false,
-                Triple(Mood.ALERT, "You stop, and I wait a minute.", Prop.CLOCK), Triple(Mood.CARRY, "You stop, and I'm off.", Prop.SCREEN_OFF),
-                { Foreground.allowed(context) }, { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } },
-            ),
+        val scenes = listOf(
+            Triple(Mood.ALERT, "It's locked. I can't see your saves.", Prop.DRAWER_LOCKED) to Triple(Mood.DONE, "Open. I can see your saves.", Prop.DRAWER_OPEN),
+            Triple(Mood.ASLEEP, "I fall asleep when your game starts.", Prop.SCREEN) to Triple(Mood.CARRY, "I'll stay up.", Prop.SCREEN),
+            Triple(Mood.ALERT, "I wave, and nobody sees.", Prop.NONE) to Triple(Mood.HAPPY, "I'll send you a note.", Prop.NOTE),
+            Triple(Mood.ASLEEP, "I'm stuck behind your game.", Prop.SCREEN) to Triple(Mood.HAPPY, "I'll peek over the edge.", Prop.SCREEN),
+            Triple(Mood.ALERT, "You stop, and I can't tell.", Prop.CLOCK) to Triple(Mood.CARRY, "You stop, and I'm off.", Prop.SCREEN_OFF),
         )
+        val given: List<() -> Boolean> = listOf(
+            { Engine.hasAllFilesAccess() },
+            { backgroundAllowed(context) },
+            { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
+            { Settings.canDrawOverlays(context) },
+            { Foreground.allowed(context) },
+        )
+        val ask: List<() -> Unit> = listOf(
+            { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } },
+            { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } },
+            { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } },
+            { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } },
+        )
+        AccessList.rows.mapIndexed { i, row -> Access(row.name, row.line, row.needed, scenes[i].first, scenes[i].second, given[i], ask[i], row.asked) }
     }
     val given = remember(refresh, tick) { list.map { it.given() } }
     val ready = list.indices.all { !list[it].needed || given[it] }
+    // The games folder is looked for as soon as files can be read, so the step for it is asked only when none is found (SETUP-1).
+    LaunchedEffect(given[0]) { if (given[0]) engine.library.refresh() }
+    val focus = AccessList.focus(given)
     // The scene is for the row the user is on; on arrival, the first one that still wants them.
     var at by rememberSaveable { mutableIntStateOf(-1) }
     val shown = if (at >= 0) at else given.indexOfFirst { !it }.takeIf { it >= 0 } ?: 0
     val scene = if (given[shown]) list[shown].after else list[shown].before
 
     StagePage(
-        scene.first, scene.second, scene.third, "Access", "", step = 3, of = SETUP_STEPS,
+        scene.first, scene.second, scene.third, "Access", "", step = 3, of = of,
         footer = { back(); PixelButton("Next", next, enabled = ready, icon = PxIcon.Right, iconAfter = true, autoFocus = ready) },
     ) {
         for (needed in listOf(true, false)) {
-            StageLabel(if (needed) "Required" else "Optional")
+            StageLabel(AccessList.label(needed))
             StageCard(Modifier.fillMaxWidth()) {
                 val rows = list.indices.filter { list[it].needed == needed }
                 for (i in rows) {
@@ -687,12 +740,12 @@ private fun AccessStep(refresh: Int, back: @Composable () -> Unit, changed: () -
                     if (i != rows.first()) StageRule()
                     val source = remember { MutableInteractionSource() }
                     StageRow(
-                        one.name, one.line,
+                        one.name, if (given[i]) one.line else one.asked,
                         Modifier.onFocusChanged { if (it.hasFocus) at = i }.clickable(interactionSource = source, indication = null) { at = i },
                         lead = if (shown == i) ({ Box(Modifier.size(width = 6.dp, height = 34.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp)) }) else ({ Box(Modifier.size(width = 6.dp, height = 34.dp)) }),
                     ) {
                         if (given[i]) Badge(PxIcon.Check, Tone.FINE, 26.dp)
-                        else PixelButton("Allow", { at = i; one.ask() }, primary = needed, compact = true)
+                        else PixelButton("Allow", { at = i; one.ask() }, primary = needed, compact = true, autoFocus = if (i == focus) i else null)
                     }
                 }
             }
@@ -724,130 +777,4 @@ fun wantOf(link: Link, found: InstalledEmulator): Pair<String, String>? = when (
     "Connect" -> "No server connected" to "Connect"
     "Choose" -> "Its saves folder cannot be reached" to "Choose"
     else -> null
-}
-
-// ---------------------------------------------------------------------------------------- 5. saves
-
-/** What the Saves page says about a folder changed later, inside an emulator. */
-const val FOLDER_NOTE = "If you change where an emulator saves, change it here too."
-
-/** The one exception, said with it once RetroArch's folder is taken from its own settings (R17). */
-const val RETROARCH_NOTE = "RetroArch's folder is followed automatically."
-
-/**
- * Where the saves are. Saves are in one of two places, and the page is laid out by place: a folder of
- * the user's, always open; or an emulator's own app storage, which Android locks, and which one unlock
- * opens for all of them. An emulator is looked after from the moment the user points at its saves
- * folder, in this app's own browser. Whether an emulator has been set up is never asked: a folder is
- * there to point at, or not.
- *
- * The same page is setup's last step and, afterwards, where emulators are added.
- */
-@Composable
-fun SavesPage(engine: Engine, refresh: Int, step: Int?, back: @Composable () -> Unit, open: (String) -> Unit, changed: () -> Unit, finish: (() -> Unit)?, up: (() -> Unit)? = null) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snapshot by engine.snapshot.collectAsState()
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(3_000); tick++ } }
-    val unlocked = remember(tick, refresh) { ProtectedAccess.paired(context) }
-    val lines by androidx.compose.runtime.produceState<List<SaveLine>?>(null, tick, refresh, snapshot) {
-        value = withContext(Dispatchers.IO) {
-            Emulators.installed(context).filter { Emulators.synced(it.emulator.id) }.map { found ->
-                engine.saveLine(context, snapshot, found)
-            }
-        }
-    }
-    val soon = remember(refresh, tick / 4) { Emulators.installed(context).filter { !Emulators.synced(it.emulator.id) } }
-    val all = lines.orEmpty()
-    val folders = all.filter { it.group == RowGroup.FOLDERS }
-    val inApp = all.filter { it.group == RowGroup.APP_STORAGE }
-    val gated = all.filter { it.group == RowGroup.GATE }
-    val roots = remember(tick, refresh) { engine.library.romsRoots }
-    val ready = all.count { it.kind == RowKind.READY }
-    val needs = all.count { it.kind.needsUser }
-    // Flagged for want of a new save: their rows say so here, so the home page need not any more (R18).
-    val unseen = all.filter { it.kind == RowKind.READY && engine.useOf(it.found.emulator.id).flagged }
-    LaunchedEffect(unseen.map { it.found.emulator.id }) { unseen.forEach { engine.useSeen(it.found.emulator.id) } }
-    // What the mascot says is counted from the rows, so it can never say other than they do.
-    // Just unlocked: said, shown by an open padlock, and the card it opened is lit and brought into view.
-    val justUnlocked = remember(tick, lines) { System.currentTimeMillis() - ProtectedAccess.unlockedAt < 120_000 } && inApp.isNotEmpty() && gated.isEmpty()
-    val (mood, say) = when {
-        lines == null -> Mood.WORKING to "Looking."
-        justUnlocked -> Mood.DONE to "Unlocked!"
-        all.isEmpty() && soon.isNotEmpty() -> Mood.ASLEEP to "None I can look after yet."
-        all.isEmpty() -> Mood.ASLEEP to "I can't find an emulator."
-        needs == 1 -> Mood.ALERT to "One needs you."
-        needs > 1 -> Mood.ALERT to "$needs need you."
-        roots.isEmpty() -> Mood.ALERT to "I need a games folder first. Go back a step."
-        unseen.size == 1 -> Mood.ALERT to "I saw no new save from one."
-        unseen.size > 1 -> Mood.ALERT to "I saw no new save from ${unseen.size}."
-        ready == 0 -> Mood.HAPPY to "Which do you play?"
-        ready == 1 -> Mood.HAPPY to "One it is."
-        else -> Mood.HAPPY to "$ready. I'll look after them."
-    }
-    // Done is where a controller starts only when the page is come to with an emulator already added: it does not take
-    // the controller away from the list each time a folder is picked.
-    val arrived = remember(lines == null) { ready > 0 }
-    StagePage(
-        mood, say, if (justUnlocked) Prop.PADLOCK_OPEN else if (ready == 0) Prop.SHELF_EMPTY else Prop.SHELF, "Saves", "",
-        step = step, of = SETUP_STEPS, back = up,
-        footer = {
-            back()
-            // Done is never held back for an emulator: unlocking is optional (R12), and one can be added later.
-            if (finish != null) PixelButton("Done", finish, enabled = roots.isNotEmpty(), icon = PxIcon.Check, iconAfter = true, autoFocus = if (arrived && roots.isNotEmpty()) true else null)
-        },
-    ) {
-        // Emulators the app cannot look after yet are not listed: there is nothing to do about them here.
-        if (lines != null && all.isEmpty()) PixelCard(Modifier.fillMaxWidth()) {
-            if (soon.isEmpty()) StageRow("Nothing found", "Install an emulator first") else StageRow("None supported", "")
-        }
-        val row: @Composable (SaveLine) -> Unit = { line -> SavesFolderRow(engine, line, line.found.label, true, open) { tick++; changed() } }
-        val yours: @Composable () -> Unit = {
-            if (folders.isNotEmpty()) {
-                StageLabel("Your folders")
-                StageCard(Modifier.fillMaxWidth()) {
-                    for (line in folders) {
-                        if (line !== folders.first()) StageRule()
-                        row(line)
-                        // RetroArch keeps its save states in a folder of their own: a second row, the same kind.
-                        if (hasStates(line.found.emulator.id) && line.place != null) {
-                            StageRule()
-                            StatesFolderRow(engine, line.found.label + " save states", line.found.icon, open, line.found.emulator.id)
-                        }
-                    }
-                }
-            }
-        }
-        val inAppStorage: @Composable () -> Unit = {
-            if (inApp.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PixelIcon(PxIcon.Key, 14.dp, if (justUnlocked) Px.Accent else Px.Dim)
-                    StageLabel("App storage", if (justUnlocked) Px.Accent else Px.Dim)
-                }
-                StageCard(Modifier.fillMaxWidth(), border = if (justUnlocked) Px.Accent else Px.Rim) {
-                    for (line in inApp) {
-                        if (line !== inApp.first()) StageRule()
-                        row(line)
-                    }
-                }
-            }
-        }
-        // What an unlock has just opened is put first, where it cannot be missed.
-        if (justUnlocked) { inAppStorage(); yours() } else yours()
-        // App storage: locked by Android, opened for every emulator at once.
-        if (gated.isNotEmpty()) {
-            StageLabel("Locked by Android")
-            StageCard(Modifier.fillMaxWidth()) {
-                StageRow(if (gated.size == 1) "1 emulator" else "${gated.size} emulators", gated.joinToString(", ") { it.found.label }) {
-                    // The unlock is for all of them at once, so its page is opened for none of them in particular.
-                    PixelButton("Unlock", { open("unlock:") }, primary = false, compact = true)
-                }
-            }
-        }
-        if (!justUnlocked) inAppStorage()
-        // The app follows the folder it was given and cannot tell that an emulator was pointed elsewhere: said here,
-        // once, where the folders are given. See R16 in docs/RULES.md.
-        if (all.isNotEmpty()) Text(FOLDER_NOTE + if (engine.chosen(Engine.RETROARCH) && engine.followed(states = false)) " $RETROARCH_NOTE" else "", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.reachable())
-    }
 }

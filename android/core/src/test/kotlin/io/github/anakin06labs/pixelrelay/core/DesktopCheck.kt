@@ -54,7 +54,6 @@ fun main(args: Array<String>) {
     println("Platforms: " + platforms.joinToString { "${it.folder} (${it.romCount})" })
     val roms = platforms.flatMap(client::roms)
     println("ROMs on the server: ${roms.size}")
-    val matcher = Matcher(roms)
     val scan = SaveScanner.scan(saves)
     println("Layout: ${scan.layout}; saves: ${scan.saves.size}; skipped entries: ${scan.skipped.size}")
 
@@ -81,13 +80,10 @@ fun main(args: Array<String>) {
             override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = line.pushCard(game, card, expected, device)
             override fun unit(save: ChannelSave) = line.downloadSave(save.saveId, null)
             override fun merge(save: ChannelSave, card: ByteArray) = line.mergeIntoCard(save, card, device)
-            override fun delete(save: ChannelSave) = line.deleteChannel(save.channelId)
         }
         val runner = CardSyncRunner(BackupLedger(File(work, args.getOrElse(4) { "card-ledger" }), quietMillis = 0), games, cardServer, quietMillis = 0, log = { println("  log: $it") }, keySuffix = "@$emulator")
         // A decision, when one is given: `sendMine <key>` sends this card's save for a game as the current one.
         if (args.getOrNull(6) == "sendMine") println("  decided: " + runner.sendMine(args[7], store).let { "${it.state} ${it.detail}" })
-        // `delete <key>` removes this line's save for a game from the server, and stops there: a pass after it would send the card's again.
-        if (args.getOrNull(6) == "delete") return println("  deleted: " + runner.deleteEverywhere(args[7]).let { "${it.state} ${it.detail}" })
         // `swap <key>` puts the game's version before this one back, as a person restoring it would: a real change, and one
         // that the same word undoes.
         if (args.getOrNull(6) == "swap") {
@@ -107,12 +103,11 @@ fun main(args: Array<String>) {
         val ledger = BackupLedger(File(work, "line-ledger"), quietMillis = 0)
         // RetroArch's list for this device, when one is put beside its files: which core plays each game here.
         val played = File(work, "content_history.lpl").takeIf { it.isFile }?.let { RetroArchFiles.played(it.readText()) }.orEmpty()
-        val runner = SyncRunner(ledger, roms, RetroArchSaves(client, device), log = { println("  log: $it") }, playsFrom = RetroArchPlaces(saves, played, null, roms))
+        val runner = SyncRunner(ledger, roms, RetroArchSaves(client, device), log = { println("  log: $it") }, playsFrom = RetroArchPlaces(saves, played, null, hereOf(roms)))
         when (args.getOrNull(4)) {
             null -> Unit
             "keepMine" -> println(runner.keepMine(args[5], saves))
             "takeTheirs" -> println(runner.takeTheirs(args[5], saves))
-            "delete" -> println(runner.deleteEverywhere(args[5]))
             else -> error("unknown decision")
         }
         val statuses = runner.run(saves)

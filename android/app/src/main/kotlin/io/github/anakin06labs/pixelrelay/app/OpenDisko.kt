@@ -17,11 +17,11 @@ import androidx.compose.ui.graphics.toArgb
 import io.github.anakin06labs.pixelrelay.app.Engine.Light
 
 /**
- * Disko over an open emulator: the save's status light (R45). He is there while the emulator is, and changes
+ * Disko over an open emulator: the save's status light (DISKO-1). He is there while the emulator is, and changes
  * without a word: faded when the save is safe, with a moving arrow while it goes or comes, with three grey dots
  * when it waits, bright with a red mark when something needs the user. Pressed, he says how the save stands, with
  * one button when there is something to do. He is moved along either side by dragging; pushed to the edge, only a
- * sliver of him stays. He never takes the controller, and is never over anything but an emulator (R77).
+ * sliver of him stays. He never takes the controller, and is never over anything but an emulator (DISKO-2).
  */
 object OpenDisko {
     private val main = Handler(Looper.getMainLooper())
@@ -62,20 +62,70 @@ object OpenDisko {
     private const val ARROW_MILLIS = 1_500L
     private const val CHECKING_MILLIS = 1_000L
     private const val WORDS_MILLIS = 8_000L
+    /** After the emulator is left: the least he stays, the most, and how long his last words stand. */
+    private const val STAY_LEAST_MILLIS = 1_200L
+    private const val STAY_MOST_MILLIS = 20_000L
+    private const val SAID_MILLIS = 3_000L
     private const val NEED = 0xFFE5372A.toInt()
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator, at: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
-        main.post { if (!restarting) { over = found; this.engine = engine; toasted = null } }
+        main.post { if (!restarting) { leftAt = 0L; going?.let(main::removeCallbacks); going = null; over = found; this.engine = engine; toasted = null } }
         // Mostly the answer is there before this. Behind a look that is under way it is not, and he is not missing meanwhile.
         main.postDelayed({ if (!restarting && !rehearsing && over === found && light == null) put(app, engine.checking(found)) }, CHECKING_MILLIS)
         val now = engine.atOpen(found, at)
         main.post { if (!restarting && over?.packageName == found.packageName) put(app, now) }
     }
 
-    /** The emulator was left: he goes with it. */
-    fun left(context: Context) { main.post { if (!restarting && !rehearsing) leave() } }
+    /**
+     * The emulator was left. With [stay] he remains until the look that follows has ended, says in words what came of the
+     * save, and goes (DISKO-1): the player sees that the save is synced without opening anything. Otherwise he goes with it.
+     */
+    fun left(context: Context, stay: Boolean = true) {
+        main.post {
+            if (restarting || rehearsing) return@post
+            if (!stay || window == null || light == null || engine == null) return@post leave()
+            leftAt = android.os.SystemClock.elapsedRealtime()
+            farewell()
+        }
+    }
+
+    /** When the emulator he stands for was left; zero while it is on the screen. */
+    private var leftAt = 0L
+    private var going: Runnable? = null
+
+    private fun farewell() {
+        going?.let(main::removeCallbacks); going = null
+        val since = leftAt
+        if (since == 0L) return
+        val e = engine ?: return leave()
+        val waited = android.os.SystemClock.elapsedRealtime() - since
+        // The look after an emulator is left begins a moment later; a save still being written is looked at once more.
+        // Once the save of the game that was played is on the server, he says so: the rest of the look is not waited for.
+        val sent = over?.let { found -> runCatching { e.sentJustNow(found) }.getOrDefault(false) } == true
+        // A save seen being written that no look has seen to yet: he waits for that look, and does not speak before it.
+        val pending = over?.let { found -> runCatching { e.writePending(found.emulator.id) }.getOrDefault(false) } == true
+        val busy = waited < STAY_LEAST_MILLIS || !sent && (pending || e.snapshot.value.running || e.unsettled() || arrowIs != null)
+        when {
+            waited >= STAY_MOST_MILLIS -> leave()
+            busy -> going = Runnable { farewell() }.also { main.postDelayed(it, 250) }
+            else -> kotlin.concurrent.thread(name = "pixelrelay-light") {
+                val found = over
+                val now = found?.let { runCatching { e.light(it) }.getOrNull() }
+                main.post {
+                    if (leftAt != since) return@post
+                    if (now == null) return@post leave()
+                    // Still on its way: he does not speak yet.
+                    if (now.kind == Light.Kind.UP || now.kind == Light.Kind.DOWN) { going = Runnable { farewell() }.also { main.postDelayed(it, 250) }; return@post }
+                    // The arrow has done its work: what he says now is how the save stands.
+                    later?.let(main::removeCallbacks); later = null; arrowIs = null
+                    light = now; draw(); show(true)
+                    going = Runnable { if (leftAt == since) leave() }.also { main.postDelayed(it, SAID_MILLIS) }
+                }
+            }
+        }
+    }
 
     /** A look has ended, or another game is being played: he shows how things stand now. */
     fun refresh(context: Context, engine: Engine) {
@@ -128,8 +178,7 @@ object OpenDisko {
     }
 
     private fun leave() {
-        // He was there long enough to be seen: what is asked only once has been asked.
-        light?.let { seen -> val e = engine; if (window != null && e != null) runCatching { e.lightSeen(seen) } }
+        leftAt = 0L; going?.let(main::removeCallbacks); going = null
         remove()
         over = null; light = null; toasted = null
     }
@@ -367,7 +416,7 @@ object OpenDisko {
         "Newer save" to Light(Light.Kind.NEEDS, "The Minish Cap", "Newer save on the server", System.currentTimeMillis(), Light.Press.LOAD),
         "Conflict" to Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", System.currentTimeMillis(), Light.Press.REVIEW),
         "Server out of reach" to Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", System.currentTimeMillis()),
-        "Not on server" to Light(Light.Kind.NEEDS, "The Minish Cap", Engine.NOT_ON_SERVER, null, Light.Press.OPEN),
+        "Not on server" to Light(Light.Kind.WAITING, "The Minish Cap", Engine.NOT_ON_SERVER, null, Light.Press.OPEN),
     )
     private var rehearsed = -1
 
@@ -380,7 +429,7 @@ object OpenDisko {
     }
 
     /** For checks: as if no emulator had been open yet. */
-    internal fun reset() { window = null; params = null; shownIn = null; over = null; engine = null; light = null; arrowIs = null; later = null; closing = null; open = false; asking = false; restarting = false; rehearsing = false; toasted = null; said = null; touched = false }
+    internal fun reset() { leftAt = 0L; going = null; window = null; params = null; shownIn = null; over = null; engine = null; light = null; arrowIs = null; later = null; closing = null; open = false; asking = false; restarting = false; rehearsing = false; toasted = null; said = null; touched = false }
 
     /** The disk with his face, as in the app, standing still. */
     private class Face(context: Context, size: Float) : View(context) {

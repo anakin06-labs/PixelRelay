@@ -35,7 +35,6 @@ class TwoCardsTest {
         }
 
         override fun unit(save: ChannelSave): ByteArray = current.values.first { it.first.saveId == save.saveId }.second
-        override fun delete(save: ChannelSave) { current.entries.removeIf { it.value.first.saveId == save.saveId } }
 
         override fun merge(save: ChannelSave, card: ByteArray): ByteArray {
             val theirs = parse(current.values.first { it.first.saveId == save.saveId }.second)
@@ -135,19 +134,6 @@ class TwoCardsTest {
     }
 }
 
-/** The user's own word on which game a file belongs to. */
-class ByHandTest {
-    @Test
-    fun `a game file tied by hand stays tied, and one said to be none is left untied`() {
-        val local = listOf(LocalGame("gba", "Zelda.gba", "/r/gba/Zelda.gba", 10), LocalGame("gba", "Hack.gba", "/r/gba/Hack.gba", 11))
-        val remote = listOf(RemoteRom(1, "gba", "Zelda", "Zelda.gba"), RemoteRom(2, "gba", "Zelda DX", "Zelda DX.gba"), RemoteRom(3, "gba", "Hack", "Hack.gba"))
-        val built = LibraryBuilder.build(local, remote, kept = { if (it.stem == "Zelda") 2L else LinkLedger.NONE })
-        assertEquals(2L, built.first { it.local?.stem == "Zelda" }.rom?.id)
-        assertNull(built.first { it.local?.stem == "Hack" }.rom)
-        // The games nothing here is tied to are still listed as on the server only.
-        assertEquals(setOf(1L, 3L), built.filter { !it.here }.mapNotNull { it.rom?.id }.toSet())
-    }
-}
 
 /** A device that arrives with the same save the server has, and then plays on. */
 class JoinedWithSameSaveTest {
@@ -170,7 +156,6 @@ class JoinedWithSameSaveTest {
                 return UploadResult.Stored(stored.id)
             }
             override fun download(save: RemoteSave) = error("nothing should be fetched")
-            override fun deleteAll(romId: Long) {}
             override fun holds(save: RemoteSave) { knows += save.id; told++ }
         }
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
@@ -197,7 +182,6 @@ class ArrivingSavesTest {
         override fun currentSaves() = roms.associate { it.id to RemoteSave(it.id * 10, it.id, RommClient.md5(byteArrayOf(1, 2, 3, 4)), "t", "${it.nameNoExtension}.srm", 4, "other") }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult = error("nothing should be sent")
         override fun download(save: RemoteSave): ByteArray { fetched += save.romId; return byteArrayOf(1, 2, 3, 4) }
-        override fun deleteAll(romId: Long) {}
     }
 
     @Test
@@ -247,7 +231,6 @@ class TwoEmulatorsTest {
                 return UploadResult.Stored(held.getValue(rom.id).id)
             }
             override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
-            override fun deleteAll(romId: Long) {}
         }
         val retroArch = Files.createTempDirectory("saves").toFile().also { java.io.File(it, "mGBA/Shared Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(200) { 1 }) } }
         val other = Files.createTempDirectory("staging").toFile().also { java.io.File(it, "Shared Game.prsave").writeBytes(ByteArray(300) { 2 }) }
@@ -269,12 +252,12 @@ class TwoEmulatorsTest {
             override fun currentSaves() = emptyMap<Long, RemoteSave>()
             override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult = error("nothing should be sent")
             override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
-            override fun deleteAll(romId: Long) {}
         }
         val one = Files.createTempDirectory("one").toFile().also { java.io.File(it, "Some Game.psp").writeBytes(ByteArray(300) { 1 }) }
         val two = Files.createTempDirectory("two").toFile().also { java.io.File(it, "Some Game.psp").writeBytes(ByteArray(300) { 2 }) }
-        fun passes() = SyncRunner(ledger, emptyList(), server, emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
-            SyncRunner(ledger, emptyList(), server, emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
+        val here = gamesByName { listOf(gameFile("psp", "Some Game.rom") to null) }
+        fun passes() = SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
+            SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
         assertEquals(listOf("one:Some Game.psp", "two:Some Game.psp"), passes().map { it.key })
         passes()
         assertEquals(1, ledger.record("one:Some Game.psp")!!.versions.size)
@@ -289,7 +272,6 @@ class TwoEmulatorsTest {
                 mine[rom.id] = RemoteSave(1, rom.id, RommClient.md5(data), "t", fileName, data.size.toLong(), "me"); return UploadResult.Stored(1)
             }
             override fun download(save: RemoteSave): ByteArray = error("nothing should be fetched")
-            override fun deleteAll(romId: Long) {}
         }
         val after = SyncRunner(ledger, listOf(rom), line("one"), emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
             SyncRunner(ledger, listOf(rom), line("two"), emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)

@@ -61,8 +61,6 @@ android {
         }
     }
 
-    // The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB.
-    sourceSets.getByName("main").assets.srcDir(rootProject.file("../server/windows"))
     sourceSets.getByName("test").kotlin.srcDir(rootProject.file("core/src/testShared/kotlin"))
 
     buildFeatures {
@@ -87,6 +85,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+/**
+ * The Windows helper that sets up a server is carried inside the app, so setup can hand it over by USB. That one file by its
+ * name, and never its folder: the game organizer writes the user's own list of games beside it (PROJECT-1).
+ */
+abstract class CarryServerHelper : DefaultTask() {
+    @get:InputFile abstract val helper: RegularFileProperty
+    @get:OutputDirectory abstract val into: DirectoryProperty
+    @TaskAction fun carry() { helper.get().asFile.let { it.copyTo(into.get().file(it.name).asFile, overwrite = true) } }
+}
+val carryServerHelper = tasks.register<CarryServerHelper>("carryServerHelper") { helper.set(rootProject.file("../server/windows/PixelRelay-Server-Setup.cmd")) }
+androidComponents { onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(carryServerHelper, CarryServerHelper::into) } }
 
 dependencies {
     implementation(project(":core"))

@@ -194,7 +194,7 @@ try {
     if ($opt.Start) { Start-Server }
     Write-Host ''
     Write-Host 'PixelRelay: set up a RomM server on this PC' -ForegroundColor White
-    Write-Host 'Your saves are kept on this PC.' -ForegroundColor Gray
+    Write-Host 'Your saves and games are kept on this PC.' -ForegroundColor Gray
     Write-Host 'Not affiliated with the RomM project.' -ForegroundColor DarkGray
 
     if (-not $opt.SkipDocker -and -not (Test-Admin)) {

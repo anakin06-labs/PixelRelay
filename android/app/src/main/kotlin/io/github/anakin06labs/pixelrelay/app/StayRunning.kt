@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import com.flyfishxu.kadb.Kadb
 
 /**
- * Closing the app does not stop it (R09). The launcher on some handhelds force-stops an app that is taken off the
+ * Closing the app does not stop it (SYNC-7). The launcher on some handhelds force-stops an app that is taken off the
  * recent apps screen, unless the app is on the maker's own list of those it leaves alone: a system setting, package
  * names with commas between them. The app puts itself there through the unlock, and touches nothing else on the list.
  */
@@ -25,12 +25,20 @@ object StayRunning {
     fun concerns(context: Context): Boolean =
         context.packageManager.checkPermission("android.permission.FORCE_STOP_PACKAGES", LAUNCHER) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Whether sync stops here when the app is closed: the launcher stops closed apps, and this one is not on its list yet. The
+     * user is told so, and that Unlock ends it (SYNC-7).
+     */
+    fun stopsWhenClosed(context: Context): Boolean = concerns(context) &&
+        (seen(context)?.let { with(it, context.packageName) != null } ?: !ProtectedAccess.paired(context))
+
+    private fun seen(context: Context): String? = runCatching { android.provider.Settings.System.getString(context.contentResolver, LIST) }.getOrNull()
+
     /** Safe to call at every start: the device is only written to when the app is not on the list yet. */
     fun ensure(context: Context) {
         if (!concerns(context) || !ProtectedAccess.paired(context)) return
         // Read directly where Android allows it, so that the unlock is not opened only to find all is well.
-        val seen = runCatching { android.provider.Settings.System.getString(context.contentResolver, LIST) }.getOrNull()
-        if (seen != null && with(seen, context.packageName) == null) return
+        if (seen(context)?.let { with(it, context.packageName) == null } == true) return
         ProtectedAccess.withDevice(context) { adb -> with(read(adb), context.packageName)?.let { write(adb, it) } }
     }
 

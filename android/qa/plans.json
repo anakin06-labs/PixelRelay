@@ -1,0 +1,14 @@
+[
+ {"id": "setup", "name": "Setup and server", "about": "First start, pairing, Unlock, reaching the server", "rules": ["SETUP-1", "SETUP-2", "SETUP-3", "SETUP-4", "SETUP-5"]},
+ {"id": "find", "name": "Finding emulators and saves", "about": "Which emulators are installed and where each keeps its saves", "rules": ["FIND-1", "FIND-2", "FIND-3", "FIND-4", "FIND-5", "FIND-6", "FIND-7"]},
+ {"id": "match", "name": "Matching saves to games", "about": "Knowing which game a save belongs to", "rules": ["MATCH-1", "MATCH-2", "MATCH-3", "MATCH-4"]},
+ {"id": "sync", "name": "Save sync", "about": "Saves going up, coming down, and how fast", "rules": ["SYNC-1", "SYNC-2", "SYNC-4", "SYNC-5", "SYNC-6"]},
+ {"id": "safety", "name": "Save safety", "about": "Conflicts, damaged saves, missing folders, earlier saves", "rules": ["SAFE-1", "SAFE-2", "SAFE-3", "SAFE-4", "SAFE-5", "SAFE-6"]},
+ {"id": "cards", "name": "PS2 memory cards", "about": "One game's save inside a card shared by many", "rules": ["CARD-1", "CARD-2", "CARD-3"]},
+ {"id": "states", "name": "Save states", "about": "Save states of every emulator that has them", "rules": ["STATE-1", "STATE-2"]},
+ {"id": "games", "name": "Games", "about": "Finding, downloading and removing games", "rules": ["GAME-1", "GAME-2", "GAME-3", "GAME-4", "GAME-5", "GAME-6"]},
+ {"id": "disko", "name": "Disko", "about": "The status light over an emulator, and messages outside the app", "rules": ["DISKO-1", "DISKO-2", "DISKO-3"]},
+ {"id": "screens", "name": "Screens and wording", "about": "Every page: what it says, how it looks, how it is controlled", "rules": ["SCREEN-1", "SCREEN-2", "SCREEN-3", "SCREEN-4", "SCREEN-5", "SCREEN-6", "SCREEN-7"]},
+ {"id": "background", "name": "Running in the background", "about": "Syncing while the app is closed", "rules": ["SYNC-3", "SYNC-7"]},
+ {"id": "project", "name": "Privacy and PC tools", "about": "What is published, and the game organizer", "rules": ["PROJECT-1", "PROJECT-2", "PROJECT-3"]}
+]

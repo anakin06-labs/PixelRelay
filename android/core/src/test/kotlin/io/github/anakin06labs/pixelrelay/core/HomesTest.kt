@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** R115: a save is followed where its emulator writes it, game by game. */
+/** FIND-2: a save is followed where its emulator writes it, game by game. */
 class HomesTest {
     private val root = Files.createTempDirectory("homes").toFile()
     private val a = File(root, "a").apply { mkdirs() }
@@ -130,7 +130,7 @@ class HomesTest {
     @Test fun `a save its emulator has to make the file for waits alone, and is put in once the file is there`() {
         val staging = File(root, "staging").apply { mkdirs() }; var closed = true
         a.save("Two.sav", 2, t)
-        fun stage() = BundleStaging(Locked(FileTree(a)), staging, ".prsave", keyOf) { closed }
+        fun stage() = BundleStaging(Locked(FileTree(a)), staging, ".prsave", keyOf, { closed })
         val arrived = SaveBundle.pack(mapOf("One.sav" to ByteArray(50) { 8 }))
         stage().apply { pack { it }; File(staging, "One.prsave").writeBytes(arrived); assertTrue(unpack().isEmpty()); assertEquals(setOf("One.prsave"), waiting.keys); assertFalse(waiting.getValue("One.prsave")) }
         // The other game goes on.

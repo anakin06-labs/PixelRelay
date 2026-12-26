@@ -123,7 +123,7 @@ object Emulators {
     /**
      * A newer list only ever adds: more names an emulator this app knows may be installed under, and more
      * emulators to recognise. It cannot take away or rename what the app came with. One that is not newer than the
-     * app's own adds nothing: what it has more was taken out since (R81).
+     * app's own adds nothing: what it has more was taken out since (FIND-4).
      */
     private fun merged(list: Pair<Int, List<KnownEmulator>>): List<KnownEmulator> {
         val newer = if (list.first > own.first) list.second else return builtIn
@@ -140,20 +140,26 @@ object Emulators {
 
     /** Looks for a newer list, at most once a day. Nothing about this device is sent: it is one plain download. */
     fun refresh(context: Context, store: Store) {
-        if (store.flag("listOff") || System.currentTimeMillis() - (store.text("listAt")?.toLongOrNull() ?: 0) < 24 * 3_600_000L) return
+        if (System.currentTimeMillis() - (store.text("listAt")?.toLongOrNull() ?: 0) < 24 * 3_600_000L) return
         store.setText("listAt", System.currentTimeMillis().toString())
         runCatching {
-            val link = java.net.URL(LIST).openConnection() as java.net.HttpURLConnection
-            link.connectTimeout = 10_000; link.readTimeout = 10_000; link.instanceFollowRedirects = false
-            try {
-                if (link.responseCode != 200) return
-                val text = link.inputStream.use { it.readNBytes(200_001) }.decodeToString()
-                val read = parse(text) ?: return
-                File(context.filesDir, KEPT).writeText(text)
-                families = merged(read)
-                rebuild()
-            } finally { link.disconnect() }
+            val text = (listForTest ?: ::newestList)() ?: return
+            val read = parse(text) ?: return
+            File(context.filesDir, KEPT).writeText(text)
+            families = merged(read)
+            rebuild()
         }
+    }
+
+    /** For tests: the newest list, in place of asking for it. */
+    @Volatile var listForTest: (() -> String?)? = null
+
+    private fun newestList(): String? {
+        val link = java.net.URL(LIST).openConnection() as java.net.HttpURLConnection
+        link.connectTimeout = 10_000; link.readTimeout = 10_000; link.instanceFollowRedirects = false
+        try {
+            return if (link.responseCode == 200) link.inputStream.use { it.readNBytes(200_001) }.decodeToString() else null
+        } finally { link.disconnect() }
     }
 
     /** True for an emulator whose saves this version of the app syncs. Every other one it recognises waits. */
@@ -228,7 +234,7 @@ object Emulators {
     }
 
     /**
-     * An app's icon as a full square (R107), every one the same size. Android cuts an icon into the launcher's
+     * An app's icon as a full square (SCREEN-6), every one the same size. Android cuts an icon into the launcher's
      * circle, but gives its two layers whole, larger than what is shown: the middle two thirds is what it means to
      * be seen. An older icon has no layers and is set on a plain square of its own.
      */

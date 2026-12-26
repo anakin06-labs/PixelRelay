@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /*
- * The app's own icons (R71): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
+ * The app's own icons (SCREEN-3): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
  * purpose, beside the retro type and Disko, because an icon is read at a glance and at a small size.
  */
 
@@ -55,7 +55,7 @@ private fun wheel(): String = buildString {
 private const val CLOUD = "M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 18.9 10.6 4.25 4.25 0 0 1 18 19z"
 
 enum class PxIcon(vararg val pieces: Piece) {
-    // ---- how a save stands (R71) ----
+    // ---- how a save stands (SCREEN-3) ----
     Synced(fill(round(12.0, 12.0, 10.0)), cutLine(2.7, "M7.4 12.4l3.2 3.2 6-6.4")),
     Sync(line(2.7, "M19.6 10.2A8 8 0 0 0 5.4 7.6M4.4 13.8a8 8 0 0 0 14.2 2.6"), line(2.7, "M4.6 3.4v5h5M19.4 20.6v-5h-5")),
     Off(fill(CLOUD), cutLine(5.4, "M4 3.6l16.6 17"), line(2.3, "M4 3.6l16.6 17")),
@@ -134,7 +134,7 @@ enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark:
 /** True while saves or games are moving: then, and only then, the arrows of what is on its way turn. */
 val LocalMoving = staticCompositionLocalOf { false }
 
-/** The mark (R71): beside the line it belongs to, never on a picture. */
+/** The mark (SCREEN-3): beside the line it belongs to, never on a picture. */
 @Composable
 fun MarkIcon(mark: Engine.Mark, size: Dp, modifier: Modifier = Modifier) {
     val look = MarkLook.of(mark)

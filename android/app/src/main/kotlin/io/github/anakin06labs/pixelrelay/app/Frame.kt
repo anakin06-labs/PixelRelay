@@ -3,7 +3,6 @@ package io.github.anakin06labs.pixelrelay.app
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,13 +52,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /*
- * The frame every section of the app is drawn in (R100, R107): one slim bar along the top, and under it
+ * The frame every section of the app is drawn in (SCREEN-5, SCREEN-6): one slim bar along the top, and under it
  * the user's own things, on cards of one size.
  */
 
@@ -86,7 +82,7 @@ val PageFoot = 16.dp
 /** A card's size, and how many go across and down a page. */
 data class CardSize(val across: Int, val down: Int, val width: Dp, val height: Dp)
 
-/** The size every card has on a screen with this much room under the bar: the largest of which three rows fit (R107). */
+/** The size every card has on a screen with this much room under the bar: the largest of which three rows fit (SCREEN-6). */
 fun cardSize(width: Dp, height: Dp): CardSize {
     fun at(across: Int): CardSize {
         val wide = (width - CardGap * (across - 1)) / across - 0.5.dp // so that rounding never leaves the last one short
@@ -189,12 +185,12 @@ private fun KeyChip(name: String) {
     }
 }
 
-/** How Disko is on a page that says nothing of its own: what the app is doing, and where pressing him goes (R73). */
+/** How Disko is on a page that says nothing of its own: what the app is doing, and where pressing him goes (DISKO-3). */
 class Disko(val mood: Mood, val press: () -> Unit)
 
 val LocalDisko = androidx.compose.runtime.compositionLocalOf { Disko(Mood.HAPPY) {} }
 
-/** Disko at the top left, the same size in the same place on every page (R73). */
+/** Disko at the top left, the same size in the same place on every page (DISKO-3). */
 @Composable
 private fun DiskoInBar(mood: Mood, say: String?, press: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
@@ -225,11 +221,11 @@ fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) {
     }
 }
 
-/** True inside the app's own frame. Setup, which has none, keeps Disko's scene (R108). */
+/** True inside the app's own frame. Setup, which has none, keeps Disko's scene (SCREEN-5). */
 val LocalFramed = staticCompositionLocalOf { false }
 
 /**
- * The bar of a page opened from another (R108), of the height the sections' bar has: Disko, the way back and the
+ * The bar of a page opened from another (SCREEN-5), of the height the sections' bar has: Disko, the way back and the
  * page's name, its tabs in the middle, its few actions on the right. What Disko has to say ([say]) stands after
  * the name, which is always there. On an upright phone that and the middle go under it, and so do actions too wide to stand
  * beside the name ([below]).
@@ -288,7 +284,7 @@ fun PageBar(
     }
 }
 
-/** Where the middle of a page's bar starts: centred on the screen, or as far aside as the name or the actions need (R108). */
+/** Where the middle of a page's bar starts: centred on the screen, or as far aside as the name or the actions need (SCREEN-5). */
 fun middleAt(whole: Int, name: Int, middle: Int, right: Int, gap: Int): Int =
     ((whole - middle) / 2).coerceAtMost(whole - right - gap - middle).coerceAtLeast(name + gap)
 
@@ -299,11 +295,15 @@ fun tabBeside(on: Int, by: Int, count: Int): Int? = (on + by).takeIf { it in 0 u
 private val LocalRoomy = staticCompositionLocalOf { false }
 
 /** One of a page's tabs: its word, its picture, and how many things are behind it. */
-class Tab(val word: String, val icon: PxIcon, /** Null while it is not known (R117). */ val count: Int?)
+class Tab(val word: String, val icon: PxIcon, /** Null while it is not known (SCREEN-2). */ val count: Int?)
 
-/** A page's tabs, drawn as the sections are. Without room for words ([named] false) they are the picture and the number. With [keys], LB and RB move between them. */
+/**
+ * A page's tabs, drawn as the sections are. Without room for words ([named] false) they are the picture and the number. With [keys], LB and RB
+ * move between them. From [apartFrom] on, the tabs stand apart in a group of their own, and the one shown there is drawn in the quiet grey of the
+ * not-on-server mark, never in the accent: it lists, and has nothing to do (GAME-3). LB and RB still step through every tab in order.
+ */
 @Composable
-fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, pick: (Int) -> Unit) {
+fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, apartFrom: Int? = null, pick: (Int) -> Unit) {
     val labelled = keys && LocalRoomy.current
     if (keys) {
         val now by androidx.compose.runtime.rememberUpdatedState { by: Int -> tabBeside(on, by, tabs.size)?.let(pick); Unit }
@@ -313,35 +313,47 @@ fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false,
             onDispose { if (Shoulders.tabs === mine) Shoulders.tabs = null }
         }
     }
+    val quiet = MarkLook.OFF.colour()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
     if (labelled) KeyChip("LB")
+    for ((group, apart) in tabGroups(tabs.size, apartFrom)) {
+    if (apart) Box(Modifier.width(10.dp))
     Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(ChipCorner)).background(Px.Panel)) {
-        tabs.forEachIndexed { at, tab ->
+        for (at in group) {
+            val tab = tabs[at]
             val here = at == on
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
+            val ink = if (here && !apart) Px.OnAccent else Px.Ink
             Row(
                 Modifier.place("tab:" + tab.word).height(ChipSize)
                     .drawBehind {
-                        if (here) drawRect(Px.Accent)
-                        if (focused) drawRect(if (here) Px.Ink else Px.Focus, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                        if (here && !apart) drawRect(Px.Accent)
+                        // Apart and shown: a grey panel with a light outline.
+                        if (here && apart) { drawRect(quiet.copy(alpha = 0.22f)); drawRect(quiet, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
+                        if (focused) drawRect(if (here && !apart) Px.Ink else Px.Focus, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
                     }
                     .semantics { contentDescription = tab.word; selected = here }
                     .clickable(interactionSource = source, indication = null, role = Role.Tab) { pick(at) }
                     .padding(horizontal = if (named) 14.dp else TabEdge),
                 horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                PixelIcon(tab.icon, 18.dp, if (here) Px.OnAccent else Px.Ink)
-                if (named) Text(tab.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
-                if (tab.count != null) Text(tab.count.toString(), color = if (here) Px.OnAccent else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
+                PixelIcon(tab.icon, 18.dp, if (apart) quiet else ink)
+                if (named) Text(tab.word, color = ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
+                if (tab.count != null) Text(tab.count.toString(), color = if (here && !apart) Px.OnAccent else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
             }
         }
+    }
     }
     if (labelled) KeyChip("RB")
     }
 }
 
-/** A few words to choose one of, in a row under the bar: how a page is sorted, or what it shows (R108). */
+/** The groups a page's tabs are drawn in, each with whether it stands apart: all together, or two groups split at [apartFrom]. */
+fun tabGroups(count: Int, apartFrom: Int?): List<Pair<IntRange, Boolean>> =
+    if (apartFrom == null || apartFrom !in 1 until count) listOf((0 until count) to false) else listOf((0 until apartFrom) to false, (apartFrom until count) to true)
+
+/** A few words to choose one of, in a row under the bar: how a page is sorted, or what it shows (SCREEN-5). */
 @Composable
 fun Choices(words: List<String>, on: Int, pick: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -399,7 +411,7 @@ fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean =
 }
 
 /**
- * The one card (R107): a picture filling a square, a name, and a line under it that starts with the mark (R71).
+ * The one card (SCREEN-6): a picture filling a square, a name, and a line under it that starts with the mark (SCREEN-3).
  * An emulator and a game are both this, everywhere they are shown.
  */
 @Composable
@@ -453,7 +465,7 @@ fun letterPages(letters: List<Char>, each: Int): Map<Char, Int> =
     letters.withIndex().groupBy({ it.value }, { it.index }).mapValues { it.value.first() / each }
 
 /**
- * [count] cards in pages of one grid (R100), swiped to left and right. Every card has the same size
+ * [count] cards in pages of one grid (SCREEN-5), swiped to left and right. Every card has the same size
  * whatever the count; a page that is not full keeps its gaps, and more than one page has a block for each under them.
  * A long list from A to Z has its [letters] there instead: pressing one goes to its page.
  */

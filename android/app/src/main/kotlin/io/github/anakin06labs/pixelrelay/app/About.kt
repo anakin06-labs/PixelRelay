@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import io.github.anakin06labs.pixelrelay.core.ActivityLog
@@ -97,6 +93,8 @@ object Diag {
     /** Detailed logging lasts an hour and then stops by itself, so it is never left on by accident. */
     val detailed: Boolean get() = (store?.text("detailUntil")?.toLongOrNull() ?: 0) > System.currentTimeMillis()
     val detailedMinutesLeft: Int get() = (((store?.text("detailUntil")?.toLongOrNull() ?: 0) - System.currentTimeMillis()) / 60_000).toInt().coerceAtLeast(0)
+    /** Test builds only: detailed notes for a whole session, so that a long test is recorded to its end. */
+    fun setDetailedFor(hours: Int) { store?.setText("detailUntil", (System.currentTimeMillis() + hours.coerceIn(1, 24) * 3_600_000L).toString()); note("Detailed logging on for $hours hours.") }
     fun setDetailed(on: Boolean) {
         store?.setText("detailUntil", if (on) (System.currentTimeMillis() + 3_600_000).toString() else "0")
         note(if (on) "Detailed logging on for an hour." else "Detailed logging off.")
@@ -153,7 +151,7 @@ object Diag {
         part("SETTINGS") {
             listOf(
                 "Setup done: " + store.setupDone, "First sync done: " + store.firstSyncDone, "Paused: " + store.pausedAll, "Save states: " + engine.statesOn,
-                "No new save flagged after: ${engine.flagAfter} openings, ${engine.flagHours} h apart", "May add games to your server: " + engine.canUpload,
+                "No new save flagged after: ${engine.flagAfter} openings, ${engine.flagHours} h apart",
                 "Pass running: " + state.running + ", waiting for a save to settle: " + state.settling,
                 "Problem shown: " + (state.problem ?: "none"), "Last problem: " + (store.lastProblem ?: "none"),
             ).joinToString("\n")
@@ -330,7 +328,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 developer = !developer; store.setFlag("developer", developer)
             }
             if (developer) {
-                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (R45), one answer for
+                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (DISKO-1), one answer for
                 // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
                 if (debug && Feedback.canShowPill(context)) {
                     var shown by remember { mutableStateOf("Not shown") }
@@ -341,7 +339,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
                     Diag.setDetailed(!detailed); detailed = !detailed
                 }
-                // When an emulator without a new save is flagged (R18). The usual numbers stand beside any other.
+                // When an emulator without a new save is flagged (FIND-7). The usual numbers stand beside any other.
                 var after by remember { mutableIntStateOf(engine.flagAfter) }
                 var hours by remember { mutableIntStateOf(engine.flagHours) }
                 StepLine(PxIcon.Alert, "No new save: openings", "$after in a row" + if (after != LastSave.ENOUGH) " · usually ${LastSave.ENOUGH}" else "", after > 1, after < 20) { up ->

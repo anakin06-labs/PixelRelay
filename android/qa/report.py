@@ -1,7 +1,7 @@
-"""The ship report: every rule in docs/RULES.md against the checks it names.
+"""The ship report: every requirement in docs/REQUIREMENTS.md against the checks docs/CHECKS.md names for it.
 
     python android/qa/report.py            every tier that has been run
-    python android/qa/report.py --strict   also fail when a rule is not covered
+    python android/qa/report.py --strict   also fail when a requirement is not covered
 
 It reads results that are already there; it runs nothing:
   pc      android/core/build/test-results   (gradlew :core:test)
@@ -11,7 +11,7 @@ It reads results that are already there; it runs nothing:
 
 Each result carries the build it was made on (build-id.py). One from another build does not count: it is shown as "old build".
 """
-import glob, html, importlib.util, os, re, sys
+import glob, hashlib, html, importlib.util, os, re, sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.environ.get("QA_OUT", os.path.join(ROOT, "private", "qa", "out"))
@@ -27,7 +27,7 @@ def said(path):
 
 
 def junit(folder):
-    """Every test in a folder of JUnit results: name -> passed."""
+    """Every test in a folder of JUnit results: name -> passed, or None for one that was skipped."""
     found = {}
     for path in glob.glob(os.path.join(folder, "**", "*.xml"), recursive=True):
         text = open(path, encoding="utf-8", errors="replace").read()
@@ -36,7 +36,8 @@ def junit(folder):
             if not name:
                 continue
             body = case.group(3) or ""
-            found[html.unescape(name.group(1))] = not re.search(r"<(failure|error)\b", body)
+            # One that was skipped has proved nothing.
+            found[html.unescape(name.group(1))] = None if "<skipped" in body else not re.search(r"<(failure|error)\b", body)
     return found
 
 
@@ -59,19 +60,31 @@ def device(path):
         elif now and line.strip() == "END":
             runs[now][2] = True
     found = {}
-    for (name, _), (current, passed, ended) in runs.items():
+    for (name, title), (current, passed, ended) in runs.items():
         # One that did not reach its end has not been run, unless it had already failed.
         one = None if not current else False if not passed else True if ended else None
-        found[name] = one if name not in found else False if False in (one, found[name]) else None if None in (one, found[name]) else True
+        # Run for one emulator, it is a check of its own as well: "s_card_wait (armsx2)". One of two is not both.
+        of = re.search(r"\(\w+\)$", title)
+        for key in [name] + ([f"{name} {of.group(0)}"] if of else []):
+            found[key] = one if key not in found else False if False in (one, found[key]) else None if None in (one, found[key]) else True
     return found
 
 
-def rules(path):
-    """Every rule: (id, title, [(tier, text)])."""
+def rules(folder):
+    """Every requirement: (id, title, [(tier, text)]). The two files must name the same ones."""
+    wanted = re.findall(r"^#### ([A-Z]+-\d+) (.+)$", open(os.path.join(folder, "REQUIREMENTS.md"), encoding="utf-8").read(), re.M)
+    checks = {rule: named for rule, _, named in checked(os.path.join(folder, "CHECKS.md"))}
+    if set(checks) - {rule for rule, _ in wanted}:
+        sys.exit(f"docs/CHECKS.md names requirements that do not exist: {sorted(set(checks) - {rule for rule, _ in wanted})}")
+    return [(rule, title.strip(), checks.get(rule, [])) for rule, title in wanted]
+
+
+def checked(path):
+    """The checks of each requirement, as docs/CHECKS.md lists them."""
     found, now = [], None
     for line in open(path, encoding="utf-8"):
-        head = re.match(r"### (R\d+) (.+)", line)
-        check = re.match(r"- (pc|app|device|person): (.+)", line)
+        head = re.match(r"### ([A-Z]+-\d+) (.+)", line)
+        check = re.match(r"- (pc|app|device|person|server): (.+)", line)
         if head:
             now = (head.group(1), head.group(2).strip(), [])
             found.append(now)
@@ -80,18 +93,34 @@ def rules(path):
     return found
 
 
+def built():
+    """What is wrong with the app that was built, or nothing: this very build, linted, and searched for private data."""
+    note = said(os.path.join(ROOT, "android", "build", "apk-build.txt")).split()
+    apk = os.path.join(ROOT, "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk")
+    if note[:1] != [BUILD]:
+        return "not built and linted as it is now"
+    if note[2:] != ["searched"]:
+        return "not searched for private data"
+    if not os.path.isfile(apk) or hashlib.md5(open(apk, "rb").read()).hexdigest() != note[1]:
+        return "built again since it was checked"
+    return ""
+
+
 def main():
     strict = "--strict" in sys.argv
     fresh = said(os.path.join(ROOT, "android", "build", "pc-build.txt")) == BUILD
     walked = said(os.path.join(OUT, "walk.txt")).split()
+    tried = said(os.path.join(ROOT, "android", "build", "romm-tried.txt")).split()
     results = {
         "pc": junit(os.path.join(ROOT, "android", "core", "build", "test-results")) if fresh else {},
         "app": junit(os.path.join(ROOT, "android", "app", "build", "test-results")) if fresh else {},
         "device": device(os.path.join(OUT, "report.txt")),
         "person": {"walk": True} if walked[:1] == [BUILD] else {},
+        # server/try-romm.py writes the version it tried and the build it tried it with, when they work together.
+        "server": {"tried": True} if tried == [said(os.path.join(ROOT, "server", "romm-version.txt")), BUILD] else {},
     }
     lines, failed, uncovered, unknown, not_run = [], 0, 0, 0, 0
-    for rule, title, checks in rules(os.path.join(ROOT, "docs", "RULES.md")):
+    for rule, title, checks in rules(os.path.join(ROOT, "docs")):
         marks, bad, gap = [], False, False
         for tier, text in checks:
             if text == "none":
@@ -103,10 +132,16 @@ def main():
                 else:
                     marks.append("person: not looked at on this build"); not_run += 1
                 continue
+            if tier == "server":
+                if results[tier]:
+                    marks.append("server ok")
+                else:
+                    marks.append("server: not run on this build with the RomM the helper installs"); not_run += 1
+                continue
             hits = [ok for name, ok in results[tier].items() if text in name] if tier != "device" else \
                 ([results[tier][text]] if text in results[tier] else [])
             if None in hits:
-                marks.append(f"{tier}: {text} is from an old build, or was stopped halfway"); not_run += 1
+                marks.append(f"{tier}: {text} is from an old build, was skipped, or was stopped halfway"); not_run += 1
             elif not hits and tier == "device":
                 marks.append(f"{tier}: {text} not run"); not_run += 1
             elif not hits:
@@ -126,11 +161,13 @@ def main():
         summary = ", ".join(sorted(set(m for m in marks if m.endswith(" ok")))) or ""
         rest = "; ".join(m for m in marks if not m.endswith(" ok"))
         lines.append(f"[{sign}] {rule} {title}" + (f"  ({summary})" if summary else "") + (f"  <- {rest}" if rest else ""))
-    total = sum(len(r) for r in results.values())
+    wrong = built()
+    lines.append(f"[{'wait' if wrong else ' ok '}] The app itself" + (f"  <- {wrong}" if wrong else "  (built, linted, searched for private data)"))
+    not_run += bool(wrong)
     verdict = "NOT READY: a check failed" if failed or unknown else \
         "NOT READY: checks that exist have not been run" if not_run else \
-        ("Every check passes. NOT READY while rules are not covered" if uncovered else "READY")
-    text = "\n".join([f"Build {BUILD}", ""] + lines + ["", f"{len(lines)} rules, {failed} failing, {uncovered} with a gap, {not_run} checks not run. "
+        ("Every check passes. NOT READY while requirements are not covered" if uncovered else "READY")
+    text = "\n".join([f"Build {BUILD}", ""] + lines + ["", f"{len(lines) - 1} requirements, {failed} failing, {uncovered} with a gap, {not_run} checks not run. "
                                   f"Results read: {len(results['pc'])} pc, {len(results['app'])} app, {len(results['device'])} device scenarios.",
                               verdict])
     os.makedirs(os.path.join(ROOT, "android", "build"), exist_ok=True)

@@ -30,14 +30,12 @@ import kotlinx.coroutines.withContext
 
 /** What the queue says of one game: where it stands, and whether that wants the user. */
 internal fun wordsOf(item: QueueItem): String = when (item.how) {
-    Going.FAILED -> (if (item.upload) "Not uploaded" else "Not downloaded") + (item.why?.let { ": $it" } ?: "")
-    Going.MOVING -> (if (item.upload) "Uploading" else "Downloading") + " · ${item.percent}%"
-    Going.CHECKING -> "Checking"
+    Going.FAILED -> "Not downloaded" + (item.why?.let { ": $it" } ?: "")
+    Going.MOVING -> "Downloading · ${item.percent}%"
     Going.WAITING -> "Waiting"
-    Going.LATER -> "When charging, on Wi-Fi"
 }
 
-/** Every game on its way, waiting, put off or failed, each with what can be done about it (R110). */
+/** Every download on its way, waiting or failed, each with what can be done about it (GAME-4). */
 @Composable
 fun QueueScreen(engine: Engine, back: () -> Unit) {
     val library by engine.library.flow.collectAsState()
@@ -60,7 +58,7 @@ fun QueueScreen(engine: Engine, back: () -> Unit) {
                     Box(Modifier.size(48.dp)) { byKey[item.key]?.let { FileArt(engine, it) } }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            PixelIcon(if (item.upload) PxIcon.Upload else PxIcon.Download, 14.dp, Px.Dim)
+                            PixelIcon(PxIcon.Download, 14.dp, Px.Dim)
                             Text(shortTitle(item.title), color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
@@ -68,12 +66,9 @@ fun QueueScreen(engine: Engine, back: () -> Unit) {
                             color = if (item.how == Going.FAILED) Px.Need else Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         if (item.how == Going.MOVING) PixelBar(item.percent / 100f, Modifier.fillMaxWidth())
-                        if (item.how == Going.CHECKING) WorkingBar()
                     }
                     if (item.how == Going.FAILED) PixelButton("Retry", { engine.library.goNow(item.key); tick++ }, icon = PxIcon.Sync, compact = true)
-                    if (item.how == Going.LATER) PixelButton("Start", { engine.library.goNow(item.key); tick++ }, primary = false, compact = true)
-                    // The server has all of it and is taking it in: that can no longer be called back.
-                    if (item.how != Going.CHECKING) PixelButton("Cancel", { engine.library.cancel(item.key); tick++ }, primary = false, compact = true)
+                    PixelButton("Cancel", { engine.library.cancel(item.key); tick++ }, primary = false, compact = true)
                 }
             }
         }

@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What the screens list, checked on libraries of many shapes (R95). No library here is anybody's own: each is
+ * What the screens list, checked on libraries of many shapes (SCREEN-1). No library here is anybody's own: each is
  * made up from a number, with any mix of emulators and of games in every state, so a rule that only holds for
  * one person's devices fails on another. What is checked is never a figure, only that two places agree.
  */
@@ -53,14 +53,14 @@ class ShapesTest {
             val local = LocalGame(kind.system, "$title.rom", "/games/${kind.system}/$title.rom", 100 + id)
             val rom = RemoteRom(id, kind.system, title, "$title.rom")
             val key = (kind.source ?: "rom") + ":$id"
-            fun save(state: GameState, onServer: Boolean) =
-                GameStatus(if (onServer) key else "${kind.folder}/$title.srm", title, kind.system.takeIf { onServer || kind.source != null }, "${kind.folder}/$title.srm", state, "", kind.source)
+            fun save(state: GameState, onServer: Boolean, game: Boolean = true) =
+                GameStatus(if (onServer) key else "${kind.folder}/$title.srm", title, kind.system.takeIf { onServer || kind.source != null }, "${kind.folder}/$title.srm", state, "", kind.source, game = local.path.takeIf { game })
             when (random.nextInt(8)) {
                 0 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.IN_SYNC, true); played(kind, title) }
                 // Only on this device, with its file here: it can be sent.
                 1 -> { games += LibraryGame(kind.system, title, local, null); statuses += save(GameState.NO_GAME, false); played(kind, title); onlyHere += title }
                 // A save whose game is nowhere.
-                2 -> statuses += save(GameState.NO_GAME, false)
+                2 -> statuses += save(GameState.NO_GAME, false, game = false)
                 3 -> { games += LibraryGame(kind.system, title, local, rom); statuses += save(GameState.HELD, true); played(kind, title) }
                 // Never played.
                 4 -> games += LibraryGame(kind.system, title, local, rom)
@@ -83,9 +83,9 @@ class ShapesTest {
 
     @Before
     fun setUp() {
-        Engine.filesAllowed = true
+        Engine.filesAllowed = true; io.github.anakin06labs.pixelrelay.core.Ties.settledMillis = 0
         engine = Engine.forTest(RuntimeEnvironment.getApplication())
-        engine.store.setFlag("listOff", true)
+        Emulators.listForTest = { null }
         Emulators.forgetForTest(RuntimeEnvironment.getApplication())
     }
 
@@ -93,27 +93,22 @@ class ShapesTest {
     fun tearDown() { Engine.filesAllowed = null }
 
     /**
-     * The one thing checked (R95): a line's words name a page, and that page is what opens, carrying the same words and
-     * holding exactly what they name. What each line ought to hold is said from what the library was made of, never from
-     * what the app worked out, so the app cannot agree with itself and still be wrong.
+     * The one thing checked (SCREEN-1): the page an emulator on the home screen opens holds exactly the games played in it, and
+     * the home screen's own list exactly the games played in any. What each ought to hold is said from what the library was
+     * made of, never from what the app worked out, so the app cannot agree with itself and still be wrong.
      */
     @Test
-    fun `every line of the home rail opens the page its words name, holding exactly what they name, for libraries of every shape`() {
+    fun `every emulator's page holds exactly the games played in it, and home every one of them, for libraries of every shape`() {
         var localInSeveral = 0; var onStatesAlone = 0
         for (seed in 1L..200L) {
             val shape = shape(seed); val entries = use(shape)
-            val names = shape.added.associateWith { "The $it app" }
-            val lines = engine.rail(engine.homeGames(entries), shape.added.map { it to names.getValue(it) })
-            // What a person would expect behind each set of words.
-            val promised = shape.added.associate { names.getValue(it) to shape.playedIn[it].orEmpty() } + (LOCAL_WORDS to shape.local).takeIf { shape.local.isNotEmpty() }.let(::listOfNotNull)
-            assertEquals(promised.keys, lines.map { it.words }.toSet(), "library $seed: the lines there are")
-            for (line in lines) {
-                val id = line.opens.substringAfter('|')
-                val page = engine.pageGames(entries, id).filter { id == LOCAL_PAGE || it.played }.map { it.title }.toSet()
-                assertEquals(line.words, pageTitle(line.opens) { names.getValue(it) }, "library $seed: the page \"${line.words}\" opens is called something else")
-                assertEquals(promised.getValue(line.words), page, "library $seed: what the page behind \"${line.words}\" holds")
-                assertEquals(page, line.games.map { it.title }.toSet(), "library $seed: \"${line.words}\" counts other games than its page lists")
+            val home = engine.homeGames(entries)
+            for (id in shape.added) {
+                val page = engine.playedGames(engine.pageGames(entries, id)).map { it.title }
+                assertEquals(shape.playedIn[id].orEmpty().sorted(), page.sorted(), "library $seed: what the page of $id holds")
             }
+            assertEquals(shape.added.flatMap { shape.playedIn[it].orEmpty() }.toSet(), home.map { it.title }.toSet().filter { it in shape.playedIn.values.flatten() }.toSet(), "library $seed: what home lists")
+            assertEquals(shape.local, localOnly(home).map { it.title }.toSet(), "library $seed: the games not on the server")
             if (shape.statuses.filter { it.state == GameState.NO_GAME && it.title in shape.local }.map { it.source }.distinct().size > 1) localInSeveral++
             onStatesAlone += shape.states.size
         }

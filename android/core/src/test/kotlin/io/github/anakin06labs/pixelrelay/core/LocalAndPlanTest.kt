@@ -35,7 +35,6 @@ class LocalAndPlanTest {
             return UploadResult.Stored(uploads.toLong())
         }
         override fun download(save: RemoteSave): ByteArray { downloads++; return current!!.second }
-        override fun deleteAll(romId: Long) { current = null }
     }
 
     private val roms = listOf(RemoteRom(1, "gba", "Game (USA)"))

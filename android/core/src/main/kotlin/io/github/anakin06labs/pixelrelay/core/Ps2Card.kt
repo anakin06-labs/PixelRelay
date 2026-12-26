@@ -49,21 +49,24 @@ class Ps2Card(private val data: ByteArray) {
     private val clusterSize = pageLength * pagesPerCluster
 
     /** Every save folder on the card. Empty for a blank card. */
-    fun folders(): List<SaveFolder> {
-        if (!formatted) return emptyList()
-        return entries(rootCluster, null)
-            .filter { it.exists && it.isDirectory && it.name != "." && it.name != ".." }
-            .map { folder ->
-                val files = entries(folder.cluster, folder.length)
-                    .filter { it.exists && !it.isDirectory && it.name != "." && it.name != ".." }
-                    .sortedBy { it.name }
-                    .map { it.name to read(it.cluster, it.length) }
-                SaveFolder(folder.name, folder.modified, files)
-            }
+    fun folders(): List<SaveFolder> = foldersWhere { true }
+
+    /** What the save folders on the card are called. It says so of a damaged save too, whose files cannot be read. */
+    fun names(): List<String> = saveEntries().map { it.name }
+
+    /** The save folders of these names. Only they are read, so that a damaged save is trouble for its own game and no other (SAFE-6). */
+    fun foldersWhere(wanted: (String) -> Boolean): List<SaveFolder> = saveEntries().filter { wanted(it.name) }.map { folder ->
+        val files = entries(folder.cluster, folder.length)
+            .filter { it.exists && !it.isDirectory && it.name != "." && it.name != ".." }
+            .sortedBy { it.name }
+            .map { it.name to read(it.cluster, it.length) }
+        SaveFolder(folder.name, folder.modified, files)
     }
 
+    private fun saveEntries(): List<Entry> = if (!formatted) emptyList() else entries(rootCluster, null).filter { it.exists && it.isDirectory && it.name != "." && it.name != ".." }
+
     /** The folders belonging to one game: those whose name starts with the game's code, such as `BASLUS-21242`. */
-    fun foldersOf(saveTarget: String): List<SaveFolder> = folders().filter { it.name.startsWith(saveTarget) }
+    fun foldersOf(saveTarget: String): List<SaveFolder> = foldersWhere { it.startsWith(saveTarget) }
 
     private class Entry(val mode: Int, val length: Int, val cluster: Int, val modified: String, val name: String) {
         val exists get() = mode and 0x8000 != 0
@@ -83,6 +86,41 @@ class Ps2Card(private val data: ByteArray) {
             )
             Entry(view.getShort(at).toInt() and 0xFFFF, view.getInt(at + 4), view.getInt(at + 0x10), modified, name)
         }
+    }
+
+    /**
+     * This card with the contents of every save but the [wanted] ones wiped: what a copy of one game's save is kept as, for the
+     * server takes a save only on a card. Nothing else is changed, so it is as good a card as this one.
+     */
+    fun only(wanted: (String) -> Boolean): ByteArray {
+        val copy = data.copyOf()
+        if (!formatted) return copy
+        val (kept, others) = saveEntries().partition { wanted(it.name) }
+        val stay = chain(rootCluster, null).toMutableSet()
+        for (folder in kept + others) runCatching { stay += chain(folder.cluster, null) }
+        for (folder in kept) for (file in entries(folder.cluster, folder.length)) if (file.exists && !file.isDirectory) stay += chain(file.cluster, file.length)
+        // A page nothing was ever written to is all ones, on a card as in its file.
+        for (folder in others) runCatching { entries(folder.cluster, folder.length).filter { it.exists && !it.isDirectory }.flatMap { chain(it.cluster, it.length) } }.getOrDefault(emptyList())
+            .filter { it !in stay }.forEach { cluster ->
+                val from = (allocOffset + cluster) * pagesPerCluster * rawPage
+                if (from >= 0 && from + pagesPerCluster * rawPage <= copy.size) copy.fill(0xFF.toByte(), from, from + pagesPerCluster * rawPage)
+            }
+        return copy
+    }
+
+    /** The clusters of a chain, in order, as many as [length] bytes take when that is given. */
+    private fun chain(startCluster: Int, length: Int?): List<Int> {
+        if (length == 0 || startCluster == END) return emptyList()
+        val out = mutableListOf<Int>()
+        var cluster = startCluster
+        while (out.size < clusters) {
+            out += cluster
+            if (length != null && out.size.toLong() * clusterSize >= length) break
+            val next = fat(cluster)
+            if (next == END || next and CHAINED == 0) break
+            cluster = next and CHAINED.inv()
+        }
+        return out
     }
 
     /** Follows a chain of clusters from [startCluster] and returns its bytes, cut to [length] when given. */
@@ -184,6 +222,20 @@ class Ps2Card(private val data: ByteArray) {
                 b.write((new ?: ByteArray(0)).copyOf(width))
             }
             return a.toByteArray() to b.toByteArray()
+        }
+
+        /** True when files are missing and the rest is as it was: something was lost, and nothing was played. */
+        fun onlyLost(previousBlob: ByteArray, newBlob: ByteArray): Boolean {
+            val before = filesIn(previousBlob)
+            val after = filesIn(newBlob)
+            return after.all { (name, data) -> before[name]?.contentEquals(data) == true } && (before - after.keys).values.any { !Suspicion.hasNoData(it) }
+        }
+
+        /** True when a game's saves hold nothing but filler. What every save has whatever is in it, its title and its icon, says nothing. */
+        fun hasNoData(folders: List<SaveFolder>): Boolean {
+            val files = folders.flatMap { it.files }
+            val played = files.filter { (name, _) -> !name.equals("icon.sys", ignoreCase = true) && !name.endsWith(".ico", ignoreCase = true) && !name.endsWith(".icn", ignoreCase = true) }
+            return played.ifEmpty { files }.all { (_, data) -> Suspicion.hasNoData(data) }
         }
 
         fun fingerprint(folders: List<SaveFolder>): String? = if (folders.isEmpty()) null

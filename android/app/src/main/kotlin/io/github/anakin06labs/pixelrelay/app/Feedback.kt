@@ -16,7 +16,7 @@ enum class Mark(vararg val rows: String) {
     NOTE("...###...", "...###...", "...###...", "...###...", "...###...", ".........", "...###...", "...###...", "........."),
 }
 
-/** What the app says in a line of Android's own, and the marks Disko carries. Nothing is put over other apps (R77). */
+/** What the app says in a line of Android's own, and the marks Disko carries. Nothing is put over other apps (DISKO-2). */
 object Feedback {
     private val main = Handler(Looper.getMainLooper())
 

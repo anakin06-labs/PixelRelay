@@ -1,11 +1,15 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import io.github.anakin06labs.pixelrelay.core.plainly
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import io.github.anakin06labs.pixelrelay.core.GamesHere
+import io.github.anakin06labs.pixelrelay.core.LocalGame
+import io.github.anakin06labs.pixelrelay.core.Played
 import io.github.anakin06labs.pixelrelay.core.ActivityLog
 import io.github.anakin06labs.pixelrelay.core.BackupLedger
 import io.github.anakin06labs.pixelrelay.core.CardFile
@@ -26,7 +30,6 @@ import io.github.anakin06labs.pixelrelay.core.SaveServer
 import io.github.anakin06labs.pixelrelay.core.SavesFolderUnavailable
 import io.github.anakin06labs.pixelrelay.core.StatusCache
 import io.github.anakin06labs.pixelrelay.core.SyncRunner
-import io.github.anakin06labs.pixelrelay.core.UploadResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -96,7 +99,7 @@ class Store(context: Context) {
 
     fun dismiss(hint: String, count: Int) = prefs.edit().putInt("hidden:$hint", count).apply()
 
-    /** Pausing one emulator is gone (R14): one that was paused before is turned off instead, once. Never synced unasked. */
+    /** Pausing one emulator is gone (FIND-6): one that was paused before is turned off instead, once. Never synced unasked. */
     fun pausedBefore(): List<String> = prefs.all.filter { it.key.startsWith("paused:") }.also { old -> if (old.isNotEmpty()) prefs.edit().apply { old.keys.forEach { remove(it) } }.apply() }
         .filter { it.value == true }.map { it.key.removePrefix("paused:") }
 
@@ -138,10 +141,6 @@ class Store(context: Context) {
         get() = prefs.getStringSet("serverPins", emptySet()).orEmpty()
         set(value) = prefs.edit().putStringSet("serverPins", value).apply()
 
-    var hidden: Set<String>
-        get() = prefs.getStringSet("hiddenSaves", emptySet()).orEmpty()
-        set(value) = prefs.edit().putStringSet("hiddenSaves", value).apply()
-
     fun flag(name: String): Boolean = prefs.getBoolean(name, false)
 
     /** Clears every flag whose name starts with [prefix]. */
@@ -154,7 +153,7 @@ class Store(context: Context) {
 
     fun setChosen(emulatorId: String, chosen: Boolean) = prefs.edit().putBoolean("chosen:$emulatorId", chosen).apply()
 
-    /** Neither looked after nor turned off: the app looks for its saves again (R10). */
+    /** Neither looked after nor turned off: the app looks for its saves again (FIND-1). */
     fun undecide(emulatorId: String) = prefs.edit().remove("chosen:$emulatorId").apply()
 
     /** Every emulator the user has picked. */
@@ -218,11 +217,9 @@ data class Snapshot(
     val running: Boolean = false,
     val lastRunMillis: Long = 0,
     val problem: String? = null,
-    /** True when a server is connected but the first sync is waiting for the user to look at its plan. */
-    val awaitingFirstSync: Boolean = false,
     /** True when a save was written too recently to be read: the pass looked, but is not finished with it. */
     val settling: Boolean = false,
-    /** This look moves a save, or the user asked for it: what is shown as syncing (R103). */
+    /** This look moves a save, or the user asked for it: what is shown as syncing (SYNC-6). */
     val syncing: Boolean = false,
 ) {
     val needUser: List<GameStatus> get() = statuses.filter { it.needsUser }
@@ -242,7 +239,7 @@ enum class MovedWhy {
 /** A folder of RetroArch's the app moved to by itself, until the user has seen it said. */
 data class MovedFolder(val states: Boolean, val why: MovedWhy, val from: String, val to: String)
 
-/** What is known of an emulator's use (R18). Times are zero for never. [flagged] once that has happened often enough to say. [known] is false when Android does not let the app see what is opened. */
+/** What is known of an emulator's use (FIND-7). Times are zero for never. [flagged] once that has happened often enough to say. [known] is false when Android does not let the app see what is opened. */
 data class Use(val openedAt: Long, val savedAt: Long, val noNewSave: Boolean, val flagged: Boolean, val known: Boolean)
 
 /** Everything a sync pass needs, built from the stored settings. One per process. */
@@ -251,9 +248,15 @@ class Engine private constructor(private val context: Context) {
 
     val store = Store(context)
     // The theme is read here, not by a screen: the mascot at the screen's edge is drawn with no screen open.
-    init { Px.load(store); Diag.init(context, store) }
+    init { Px.load(store); Diag.init(context, store); io.github.anakin06labs.pixelrelay.core.onUnknownError = { Diag.error("an error with no words of its own", it) } }
     init { for (id in store.pausedBefore()) { store.setFlag("skip:$id", true); store.setChosen(id, false) } }
-    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger"), soonMillis = QUICK_QUIET_MILLIS, maxVersions = { versionsKept }) }
+    // Another version of the app may find what the last one could not: every emulator still waiting is looked for again (FIND-1).
+    init {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString() }.getOrNull()?.let { now ->
+            if (store.text("lookedBy") != now) { store.clearFlags("looked:"); store.setText("lookedBy", now) }
+        }
+    }
+    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger"), soonMillis = OPEN_QUIET_MILLIS, maxVersions = { versionsKept }) }
 
     /** How many versions of each save are kept on this device. The user may keep more than the usual five, never fewer. */
     var versionsKept: Int
@@ -267,7 +270,7 @@ class Engine private constructor(private val context: Context) {
     private val lock = Any()
 
     private val state = MutableStateFlow(
-        Snapshot(known(StatusCache.read(statusFile)), false, store.lastRunMillis, store.lastProblem, awaitingFirstSync = store.paired && !store.firstSyncDone),
+        Snapshot(known(StatusCache.read(statusFile)), false, store.lastRunMillis, store.lastProblem),
     )
     val snapshot: StateFlow<Snapshot> get() = state
 
@@ -278,7 +281,7 @@ class Engine private constructor(private val context: Context) {
     }
     private val look = ThreadLocal<Look?>()
 
-    /** Everything done in [work], on this thread, is one look: the server is asked for each list once (R116). */
+    /** Everything done in [work], on this thread, is one look: the server is asked for each list once (SYNC-6). */
     private fun <T> inOneLook(work: () -> T): T {
         if (look.get() != null) return work()
         look.set(Look(transport ?: io.github.anakin06labs.pixelrelay.core.UrlConnectionTransport()))
@@ -289,10 +292,10 @@ class Engine private constructor(private val context: Context) {
         .also { it.onMove = { state.update { now -> if (now.running) now.copy(syncing = true) else now } } }
         .also { it.onName = { id, name -> if (store.text("device:$id") != name) store.setText("device:$id", name) } }
 
-    /** Every device that has sent a save, and when it last did (R112). Names once seen are remembered. Asks the server. */
+    /** Every device that has sent a save, and when it last did (SCREEN-5). Names once seen are remembered. Asks the server. */
     fun devicesSending(): List<io.github.anakin06labs.pixelrelay.core.SendingDevice> = client().devicesSending(store.textsStarting("device:"), store.deviceId)
 
-    /** The user pressed Sync: the look that follows is shown as one, whatever it finds (R103). */
+    /** The user pressed Sync: the look that follows is shown as one, whatever it finds (SYNC-6). */
     @Volatile var pressed = false
 
     /** The games on this device and on the server, and anything moving between them. */
@@ -303,9 +306,6 @@ class Engine private constructor(private val context: Context) {
      * folder. Nothing is looked after until then, and one with no folder is not added, whatever else is so.
      */
     fun chosen(emulatorId: String): Boolean = store.chosen(emulatorId) == true && given(emulatorId) != null && Emulators.synced(emulatorId)
-
-    /** True when sending games to the server is allowed for this device. */
-    val canUpload: Boolean get() = store.paired && store.scopes.containsAll(RommClient.LIBRARY_SCOPES.take(1))
 
     private fun remember(pin: io.github.anakin06labs.pixelrelay.core.Pin) { store.pins = store.pins + "${pin.channelId}|${pin.snapshotId}" }
 
@@ -341,20 +341,68 @@ class Engine private constructor(private val context: Context) {
     fun thisDeviceName(): String = store.deviceId?.let { deviceNames[it] } ?: android.os.Build.MODEL
 
     /**
-     * The games whose files are on this device, by the server's id for each. Null when that cannot be
-     * told (no games folder is linked, or it could not be read), and every arriving save is then taken.
+     * The games on this device as one emulator's saves are told to belong to them (MATCH-2, MATCH-4). While a games folder
+     * cannot be read, that a game is not seen says nothing.
      */
-    private fun gamesHere(): Set<Long>? {
-        if (library.romsRoots.isEmpty()) return null
-        // The first pass after the app starts comes before the library has been read: it is read first.
-        if (library.flow.value.games.isEmpty()) runCatching { library.refreshNow() }
-        val games = library.flow.value.games.takeIf { it.isNotEmpty() } ?: return null
-        return games.filter { it.here }.mapNotNull { it.rom?.id }.toSet()
+    private fun seen(by: GamesHere): GamesHere = if (library.readWhole) by else io.github.anakin06labs.pixelrelay.core.GamesInPart(by)
+
+    /** For an emulator that names its saves after the game's file. Null [systems] for one that plays any. */
+    private fun byName(systems: (String) -> Boolean, choose: (List<LocalGame>, io.github.anakin06labs.pixelrelay.core.LocalSave) -> LocalGame? = { _, _ -> null }, inside: (LocalGame) -> List<String> = { emptyList() }): GamesHere =
+        seen(io.github.anakin06labs.pixelrelay.core.GamesByName(library.onDevice?.filter { systems(it.system) }, library.ties, inside = inside, choose = choose))
+
+    /** RetroArch's: its own list of what was played says which of two games of one name a save is of, and what is played from inside an archive. */
+    private fun retroArchGames(played: List<Played> = RetroArchRecord.played(context), systems: (String) -> Boolean = { true }): GamesHere {
+        val archives by lazy { codesOn("inside", null, library.onDevice.orEmpty().filter { it.fileName.endsWith(".zip", ignoreCase = true) }, ::namesInside).mapKeys { it.key.path } }
+        val tree = besideTree()
+        return byName(systems,
+            choose = io.github.anakin06labs.pixelrelay.core.RetroArchChoice(played, if (besideGames) { game -> tree.nameOf(File(game.path))?.substringBeforeLast('/', "") } else null).let { choice -> { games, save -> choice(games, save) } },
+            inside = { game -> played.filter { it.inside != null && it.fileName.equals(game.fileName, ignoreCase = true) }.map { it.inside!! } + archives[game.path].orEmpty() },
+        )
     }
 
-    /** The name of each game's own file on this device, without its ending, by the game's number on the server. */
-    private fun namesHere(): Map<Long, String> = library.flow.value.games
-        .mapNotNull { game -> val id = game.rom?.id; val file = game.local?.fileName; if (id == null || file == null) null else id to file.substringBeforeLast('.') }.toMap()
+    /** The names of the games inside a .zip, without their endings. */
+    private fun namesInside(file: File): List<String> = java.util.zip.ZipFile(file).use { zip ->
+        zip.entries().asSequence().filter { !it.isDirectory }.take(MAX_INSIDE).map { it.name.replace('\\', '/').substringAfterLast('/').substringBeforeLast('.') }.filter { it.isNotBlank() }.toList()
+    }
+
+    /**
+     * For an emulator whose saves carry a code of their game: [games] are the files here by that code, and [codeOf] is a save's.
+     * Two files of one code are two games with one save between them. It is the one's it was last recorded for.
+     */
+    private fun byCode(games: Map<String, List<LocalGame>>, mine: (String) -> Boolean, codeOf: (io.github.anakin06labs.pixelrelay.core.LocalSave) -> String?): GamesHere {
+        val standing = games.mapValues { (_, files) ->
+            if (files.size == 1) files.single() else {
+                val recorded = ledger.records().filter { (key, record) -> mine(key) && record.game != null }.values.sortedByDescending { it.syncedAtMillis }
+                recorded.firstNotNullOfOrNull { record -> files.firstOrNull { library.ties.signatureOf(it) == record.game } } ?: files.minBy { it.path }
+            }
+        }
+        val paths = games.values.flatten().map { it.path }.toSet()
+        val stands = standing.values.map { it.path }.toSet()
+        return seen(io.github.anakin06labs.pixelrelay.core.GamesByCode(library.ties, { save -> codeOf(save)?.let { standing[it] } }, readable = library.onDevice != null, stands = { it.path !in paths || it.path in stands }))
+    }
+
+    /** What one line of saves goes by: the bundle a save is in says its game's key. */
+    private fun gamesOf(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): GamesHere {
+        val systems = { system: String -> source.platforms == null || system in source.platforms }
+        // Named after its game: the key is the name of the game's file.
+        if (source.gameFiles == ANY_FILE) return named(byName(systems)) { stage.keyOfBundle(it) }
+        val first = firstTitles(source)
+        val games = mutableMapOf<String, MutableList<LocalGame>>()
+        for ((game, keys) in codesOn(source.id, source.platforms, library.onDevice.orEmpty(), source.gameKeys)) for (key in keys) games.getOrPut(first[key] ?: key) { mutableListOf() }.let { if (game !in it) it += game }
+        return byCode(games, { it.startsWith("${source.id}:") }) { save -> stage.keyOfBundle(save.relativePath) }
+    }
+
+    /** The same games, asked about a save under the name [name] gives for its file. */
+    private fun named(games: GamesHere, name: (String) -> String?): GamesHere = object : GamesHere {
+        private fun of(save: io.github.anakin06labs.pixelrelay.core.LocalSave) = name(save.relativePath)?.let { save.copy(stem = it) } ?: save
+        override fun owner(save: io.github.anakin06labs.pixelrelay.core.LocalSave) = games.owner(of(save))
+        override fun fileOf(save: io.github.anakin06labs.pixelrelay.core.LocalSave) = games.fileOf(of(save))
+        override fun here(rom: RemoteRom) = games.here(rom)
+        override fun opens(rom: RemoteRom, place: io.github.anakin06labs.pixelrelay.core.LocalSave) = games.opens(rom, of(place))
+    }
+
+    /** The server's games whose files are here, as far as that is known without asking: for a question that must be quick. */
+    private fun knownHere(): Set<Long> = library.onDevice.orEmpty().flatMap { listOf(it) + it.discs }.mapNotNull { (library.ties.known(it) as? io.github.anakin06labs.pixelrelay.core.Tie.Same)?.rom?.id }.toSet()
 
     @Volatile private var gamesListed: Map<Long, RemoteRom> = emptyMap()
     private var besideFor: Pair<String?, io.github.anakin06labs.pixelrelay.core.Beside>? = null
@@ -367,9 +415,15 @@ class Engine private constructor(private val context: Context) {
             override fun currentSaves() = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).currentSaves()
             override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).upload(rom, fileName, data, core, overwrite)
             override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).download(save)
-            override fun deleteAll(romId: Long) = server(io.github.anakin06labs.pixelrelay.core.Beside.SLOT).deleteAll(romId)
         }
-        return io.github.anakin06labs.pixelrelay.core.Beside(line, { gamesListed[it] }, mayWrite = { !mayHold(RETROARCH_PACKAGES) }, log = ::note).also { besideFor = store.serverUrl to it }
+        return io.github.anakin06labs.pixelrelay.core.Beside(line, { gamesListed[it] }, mayWrite = { !mayHold(RETROARCH_PACKAGES) }, log = ::note, owed = object : io.github.anakin06labs.pixelrelay.core.Beside.Owed {
+            override var paths: Set<String>
+                get() = store.text("beside:owed").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
+                set(value) = store.setText("beside:owed", value.joinToString("\n"))
+            override var coming: Set<String>
+                get() = store.text("beside:coming").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
+                set(value) = store.setText("beside:coming", value.joinToString("\n"))
+        }).also { besideFor = store.serverUrl to it }
     }
 
     private fun retroArchSaves(romm: RommClient) = io.github.anakin06labs.pixelrelay.core.RetroArchSaves(romm, store.deviceId, ::remember)
@@ -382,44 +436,86 @@ class Engine private constructor(private val context: Context) {
         // A system one of RetroArch's whole-emulator cores plays has no save files of RetroArch's usual kind:
         // those are kept as that emulator keeps them, by the core's own line. Every other game is looked for
         // in every folder, whatever else on this device plays its system.
-        val cores = SaveSources.under(RETROARCH).flatMap { it.platforms.orEmpty() }.toSet()
+        val cores = SaveSources.under(RETROARCH).flatMap { it.platforms.orEmpty() }.toSet() + "wii" // Its core keeps them as Dolphin does.
         val roms = all.filterNot { io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in cores }
-        val here = gamesHere()
-        val names = namesHere()
+        val played = RetroArchRecord.played(context)
+        val games = retroArchGames(played) { it !in cores }
         return SyncRunner(
-            ledger, roms, watched(RETROARCH, retroArchSaves(client()), all),
+            ledger, roms, watched(RETROARCH, retroArchSaves(client()), all), games,
             mayWrite = { !mayHold(RETROARCH_PACKAGES) }, running = { runNow(RETROARCH_PACKAGES) }, startedSince = ::startedSince,
             log = ::note,
-            wanted = here?.let { known -> { rom: RemoteRom -> rom.id in known } } ?: { true },
-            nameHere = { rom: RemoteRom -> names[rom.id] },
-            playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, RetroArchRecord.played(context), RetroArchRecord.sorting(context, closedAt), roms,
-                beside = if (besideGames) besideWhere().let { where -> { rom: RemoteRom -> where[rom.id] } } else null),
+            playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, played, RetroArchRecord.sorting(context, closedAt),
+                library.onDevice.orEmpty().filter { it.system !in cores }.flatMap { game -> (listOf(game) + game.discs).map { it.stem to it.system } },
+                beside = if (besideGames) besideWhere(games) else null),
+            pausedNow = { store.pausedAll },
+            // A folder below RetroArch's that is known to be another emulator's is that one's: not read as RetroArch's, and not written in (FIND-1).
+            anothers = { folder -> ownerOf(folder.path).let { it != null && it != RETROARCH } },
+            timed = { Diag.detail("retroarch: $it") },
+            // RetroArch's many saves are not gone through to the end while another emulator's save waits (SYNC-2).
+            giveWay = { stepsAside && wholeLook && askedFor.isNotEmpty() && presses.get() == 0 },
         )
     }
 
-    /** True when RetroArch's settings say that it keeps each save beside its game (R17). */
+    // ---- whose a folder is (FIND-1) ----
+
+    /** The folders the user gave an emulator in Android's own picker and that hold what it keeps its saves in: folder to emulator. Read at a whole look. */
+    @Volatile private var granted: Map<String, String> = emptyMap()
+
+    private fun readGrants() {
+        granted = runCatching {
+            installedHere().filter { it.emulator.id != RETROARCH }.flatMap { found ->
+                val first = FirstRun.of(found.emulator.id)?.takeIf { it.anywhere } ?: return@flatMap emptyList()
+                grantedTo(listOf(found.packageName)).filter { base -> first.signs.all { File(base, it).isDirectory } }.map { it to found.emulator.id }
+            }.toMap()
+        }.getOrDefault(granted)
+    }
+
+    /**
+     * Whose a folder is, by evidence alone: never by where it sits or by what it is called (FIND-1). The one place that says so.
+     * In order: inside an emulator's own app storage; the folder an emulator's own settings name (RetroArch's); the folder the
+     * user gave an emulator in Android's picker; a folder an emulator was seen to save in, or was pointed at. Where one such
+     * folder is inside another, the inner one counts: an emulator's own folder inside RetroArch's saves folder is its own.
+     * Null when nothing says whose it is.
+     */
+    internal fun ownerOf(folder: String): String? {
+        val path = folder.replace('\\', '/').trimEnd('/')
+        OWN_STORAGE.find(path)?.groupValues?.get(1)?.let { app -> Emulators.known.firstOrNull { app in it.packages }?.let { return it.id } }
+        fun holds(base: String) = base.replace('\\', '/').trimEnd('/').let { path.equals(it, ignoreCase = true) || path.startsWith("$it/", ignoreCase = true) }
+        val claims = ArrayList<Pair<String, String>>()
+        if (!besideGames && store.chosen(RETROARCH) == true) given(RETROARCH)?.let { claims += it to RETROARCH }
+        // A place only pointed at, whose saves were not found below it yet, is not its folder: that says where to look, not whose it is.
+        for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true && !looking(id)) homesOf(id).forEach { claims += it to id }
+        granted.forEach { (base, id) -> claims += base to id }
+        return claims.filter { holds(it.first) }.maxByOrNull { it.first.trimEnd('/').length }?.second
+    }
+
+    /** True when RetroArch's settings say that it keeps each save beside its game (FIND-2). */
     val besideGames: Boolean get() = store.text("ra:beside") == "1"
 
     private fun besideTree() = io.github.anakin06labs.pixelrelay.core.BesideTree(library.linkedRoots)
 
-    /** The folder each game here is in, as [besideTree] names it, by the game's number on the server. */
-    private fun besideWhere(): Map<Long, io.github.anakin06labs.pixelrelay.core.GameAt> {
+    /** The folder a game here is in, as [besideTree] names it. */
+    private fun besideWhere(games: GamesHere): (RemoteRom) -> io.github.anakin06labs.pixelrelay.core.GameAt? {
         val tree = besideTree()
-        return library.flow.value.games.mapNotNull { game -> val id = game.rom?.id; val at = game.local?.let { tree.nameOf(File(it.path)) }; if (id == null || at == null) null else
-            id to io.github.anakin06labs.pixelrelay.core.GameAt(at.substringBeforeLast('/', ""), File(game.local!!.path).parentFile?.name.orEmpty()) }.toMap()
+        return { rom -> (games.here(rom) as? io.github.anakin06labs.pixelrelay.core.Where.Here)?.game?.path?.let(::File)?.let { file ->
+            tree.nameOf(file)?.let { io.github.anakin06labs.pixelrelay.core.GameAt(it.substringBeforeLast('/', ""), file.parentFile?.name.orEmpty()) }
+        } }
     }
 
     /** How RetroArch sorts saves into folders, by its own settings. */
     internal fun retroArchSorting() = RetroArchRecord.sorting(context, closedAt)
 
     /** Whether a folder is one another emulator than RetroArch is known to save in: it is that one's, wherever it is. */
-    internal fun anothers(folder: File): Boolean = SaveSources.all.map { it.emulator }.distinct().any { id -> id != RETROARCH && given(id)?.let { sameFolder(it, folder.path) } == true }
+    internal fun anothers(folder: File): Boolean = ownerOf(folder.path).let { it != null && it != RETROARCH }
 
     /** Every folder RetroArch's saves are in. */
     fun retroArchFolders(): List<String> = if (besideGames) library.romsRoots.map { it.path } else listOfNotNull(given(RETROARCH))
 
-    /** True while the server is known to be away: that is said once, by the pass as a whole (R44). */
+    /** True while the server is known to be away: that is said once, by the pass as a whole (SYNC-4). */
     @Volatile private var away = false
+    /** It answers and no longer takes this device: the user has to connect it again. */
+    @Volatile private var refused = false
+    private fun awayWords() = if (refused) REFUSED else AWAY
     private val unreached = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     /** Notes what one emulator's part of a look says. That the server could not be asked is the same news from each of them. */
@@ -437,7 +533,7 @@ class Engine private constructor(private val context: Context) {
     val savesRoot: File? get() = store.savesFolder?.takeIf { chosen(RETROARCH) }?.let { if (besideGames || locked(it)) savesCopy else File(it) }
 
     /** RetroArch's own save files, as far down as it sorts them: what the working copy of a locked folder holds. */
-    private fun isSaveFile(path: String) = path.count { it == '/' } <= 3 && (SaveScanner.SAVE_EXTENSIONS + io.github.anakin06labs.pixelrelay.core.Beside.ENDINGS).any { path.endsWith(it, ignoreCase = true) }
+    private fun isSaveFile(path: String) = path.count { it == '/' } <= SaveScanner.MAX_DEPTH && (SaveScanner.SAVE_EXTENSIONS + io.github.anakin06labs.pixelrelay.core.Beside.ENDINGS).any { path.endsWith(it, ignoreCase = true) }
 
     /**
      * Does [work] on a folder of RetroArch's. One that is an ordinary folder is worked on as it is. One
@@ -445,18 +541,41 @@ class Engine private constructor(private val context: Context) {
      * when [write] is set, what changed in the copy is put back afterwards.
      * @throws SavesFolderUnavailable when the folder is locked and cannot be reached right now.
      */
-    private fun <T> inFolder(folder: String?, copy: File, wanted: (String) -> Boolean, write: Boolean, apart: io.github.anakin06labs.pixelrelay.core.SaveTree? = null, work: () -> T): T {
+    private fun <T> inFolder(folder: String?, copy: File, wanted: (String) -> Boolean, write: Boolean, apart: io.github.anakin06labs.pixelrelay.core.SaveTree? = null, played: (List<String>) -> Unit = {}, work: () -> T): T {
         if (apart == null && (folder == null || !locked(folder))) return work()
         val tree = apart ?: treeAt(folder!!) ?: throw SavesFolderUnavailable("its folder is locked by Android")
         val mirror = io.github.anakin06labs.pixelrelay.core.MirrorFolder(tree, copy, wanted)
         try { mirror.pull() } catch (error: Exception) { throw SavesFolderUnavailable("its folder cannot be reached right now") }
+        val early = mirror.left.toList()
+        played(early)
         try { return work() } finally {
             // What could not be put back now is put back before the next look, see MirrorFolder.
-            if (write) runCatching { mirror.push() }.onFailure { activity.add("RetroArch: a save could not be returned to its folder (${it.message ?: it.javaClass.simpleName}). It will be tried again.") }
+            if (write) runCatching { mirror.push(); played(mirror.left.drop(early.size)) }.onFailure { activity.add("RetroArch: a save could not be returned to its folder (${plainly(it)}). It will be tried again.") }
         }
     }
 
-    private fun <T> inSaves(write: Boolean, work: () -> T): T = inFolder(store.savesFolder, savesCopy, ::isSaveFile, write, besideTree().takeIf { besideGames }, work)
+    private fun <T> inSaves(write: Boolean, work: () -> T): T {
+        retroArchPlayed = emptySet()
+        return inFolder(store.savesFolder, savesCopy, ::isSaveFile, write, besideTree().takeIf { besideGames }, { places ->
+            retroArchPlayed = places.toSet()
+            playedMeanwhile(places) { it.startsWith("rom:") }
+        }, work)
+    }
+
+    /** RetroArch's saves that it wrote itself while this app was putting one there, in the last look or decision. */
+    private var retroArchPlayed: Set<String> = emptySet()
+
+    /**
+     * The emulator wrote these saves while a newer one was about to be put in their place: they were left as they are. What was
+     * agreed about them before holds again, so the next look holds the two against each other (SAFE-1, SAFE-2).
+     */
+    private fun playedMeanwhile(places: Collection<String>, mine: (String) -> Boolean) {
+        if (places.isEmpty()) return
+        settling = true
+        for ((key, record) in ledger.records()) if (!record.isCard && mine(key) && record.sourcePath in places) ledger.notPlaced(key)
+    }
+
+    private fun GameStatus.unless(played: Collection<String>) = if (path in played) copy(state = GameState.WRITING, detail = "The save is still being written.") else this
 
     /**
      * Whether a newer save file must wait for its emulator: only while that emulator is the app on screen,
@@ -472,12 +591,17 @@ class Engine private constructor(private val context: Context) {
      * Whether a memory card must wait for its emulator. A card is one file a running emulator keeps open,
      * so replacing it under a live emulator would lose whatever that emulator saved next: it waits for as
      * long as the emulator's process is there. That is known exactly once the device is unlocked; until
-     * then it is taken from what was last on screen, with ten minutes' allowance.
+     * then it is taken from what was last on screen, with ten minutes' allowance. Where neither can tell,
+     * the emulator may be running, and the card is left alone (CARD-3): see [cannotTell].
      */
     private fun cardHeld(packageName: String): Boolean {
         if (ProtectedAccess.paired(context)) runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.isNotBlank() } }.getOrNull()?.let { return it }
-        return Foreground.mayBeRunning(context, setOf(packageName))
+        Foreground.frontForTest?.let { return it() == packageName }
+        return !Foreground.allowed(context) || Foreground.mayBeRunning(context, setOf(packageName))
     }
+
+    /** Whether nothing says if an emulator is running: no Unlock and no Usage access. No memory card is replaced then, and the user is told what is missing. */
+    private fun cannotTell(): Boolean = Foreground.frontForTest == null && !ProtectedAccess.paired(context) && !Foreground.allowed(context)
 
     /** Whether a save that is waiting on these apps would still have to wait now. */
     fun stillHeld(packages: Set<String>): Boolean =
@@ -506,7 +630,7 @@ class Engine private constructor(private val context: Context) {
      * server or about where its saves were is trusted any more, and the first-sync plan is shown again
      * before anything moves. The same for every emulator; no other emulator's records are touched.
      *
-     * @param ask false when the app followed RetroArch by itself (R17): sync then goes on without a plan. A
+     * @param ask false when the app followed RetroArch by itself (FIND-2): sync then goes on without a plan. A
      * save that differs is still asked about, as with nothing recorded neither side is taken for the newer.
      */
     private fun settleFolderChange(ask: Boolean = true) {
@@ -518,12 +642,12 @@ class Engine private constructor(private val context: Context) {
         val left = moved.map { id -> { status: GameStatus -> library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)) == id } }
         state.value = state.value.copy(statuses = state.value.statuses.filterNot { status -> left.any { it(status) } })
         store.moved = emptySet()
-        // No plan (R15, R34): with nothing recorded, a save that differs from the server's is a clash, and nothing is overwritten.
+        // No plan (FIND-2, SYNC-1): with nothing recorded, a save that differs from the server's is a clash, and nothing is overwritten.
         if (ask && !saidMoves.containsAll(moved)) activity.add("A saves folder changed. Its saves are compared with your server again, and one that differs is asked about.")
         saidMoves.removeAll(moved)
     }
 
-    // ---- RetroArch's folders, as its own settings name them (R17) ----
+    // ---- RetroArch's folders, as its own settings name them (FIND-2) ----
 
     /** Why RetroArch cannot be synced although a folder was given: the folder it saves to now cannot be used. Null when it can be. */
     @Volatile var retroArchHeld: String? = null
@@ -594,7 +718,7 @@ class Engine private constructor(private val context: Context) {
     /** Moves to one folder RetroArch names. False when it names another than the app has and that one is not there. */
     private fun follow(states: Boolean, said: String?, now: String?, anew: Boolean): Boolean {
         val key = if (states) "ra:states" else "ra:saves"
-        // Its save states are looked after as its saves are: from the first look, where its settings say (R61, R120).
+        // Its save states are looked after as its saves are: from the first look, where its settings say (STATE-2, FIND-1).
         if (now == null) { if (states && said != null && there(said)) { store.setText(key, said); giveStates(said) }; return true }
         val before = store.text(key).orEmpty()
         if (said == null) { if (before.isNotEmpty()) store.setText(key, ""); return true }
@@ -614,7 +738,7 @@ class Engine private constructor(private val context: Context) {
         return true
     }
 
-    // ---- whether a save was seen from the last time an emulator was opened (R18) ----
+    // ---- whether a save was seen from the last time an emulator was opened (FIND-7) ----
 
     private fun use(what: String, id: String): Long = store.text("use:$what:$id")?.toLongOrNull() ?: 0
     private fun setUse(what: String, id: String, value: Long) { if (use(what, id) != value) store.setText("use:$what:$id", value.toString()) }
@@ -691,10 +815,45 @@ class Engine private constructor(private val context: Context) {
     /** True for a folder inside an app's own storage, which is reached only through the unlock. */
     fun locked(folder: String): Boolean = "/Android/data/" in folder
 
+    /** Tests only: whether this device is unlocked. */
+    @Volatile internal var unlockedForTest: Boolean? = null
+    private fun unlocked(): Boolean = unlockedForTest ?: ProtectedAccess.paired(context)
+
+    /**
+     * An emulator whose saves cannot be seen, however often one is made, before the user has done Unlock once (SETUP-2): its
+     * saves are in app storage, or it is RetroArch, whose settings are there and say where its saves are.
+     */
+    fun needsUnlock(emulatorId: String): Boolean = !unlocked() && Emulators.synced(emulatorId) && !skipped(emulatorId) && when {
+        chosen(emulatorId) && !waiting(emulatorId) -> given(emulatorId)?.let(::locked) == true
+        // Its place was pointed at by hand: that is where it is looked for.
+        store.flag("pointed:$emulatorId") -> store.text("root:$emulatorId").orEmpty().split('\n').any(::locked)
+        emulatorId == RETROARCH -> !RetroArchRecord.readable(context)
+        // One that saves in either kind of folder was used, and nothing of it is in the ordinary ones: it saves where the lock is.
+        else -> keepsInAppStorage(emulatorId) || store.flag("behind:$emulatorId")
+    }
+
     /** Whether a folder can be reached right now, wherever it is. */
     fun reachable(folder: String): Boolean = if (locked(folder)) ProtectedAccess.paired(context) else File(folder).isDirectory
 
-    /** Turns an emulator off (R14): the app stops looking after it. Its folder and its saves are left exactly as they are. */
+    /**
+     * Whether an emulator's saves cannot be got at right now: its folder is gone, or the card it is on was taken out. How they
+     * stood at the last look says nothing any more, so nothing of it is called synced (SCREEN-3, SYNC-5).
+     */
+    fun outOfReach(emulatorId: String): Boolean = chosen(emulatorId) && !skipped(emulatorId) && !waiting(emulatorId) &&
+        ((emulatorId == RETROARCH && retroArchHeld != null) || given(emulatorId)?.let { !reachable(it) } == true)
+
+    /**
+     * The emulators whose saves the last look could not see to, each with what is said of it. How they stood before says
+     * nothing any more, so nothing of them is called synced until a look goes well again (SCREEN-3, SYNC-5).
+     */
+    private val trouble = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** What went wrong with one emulator's saves. A server that does not answer is not its trouble: that is said for all of them at once. */
+    private fun inTrouble(id: String, error: Throwable) {
+        if (error is SavesFolderUnavailable) trouble[id] = OUT_OF_REACH else if (!away && error !is RommException && error !is java.io.IOException) trouble[id] = NOT_SYNCED
+    }
+
+    /** Turns an emulator off (FIND-6): the app stops looking after it. Its folder and its saves are left exactly as they are. */
     fun remove(emulatorId: String, label: String) {
         store.setChosen(emulatorId, false); store.setFlag("skip:$emulatorId", true)
         if (emulatorId == RETROARCH) { store.setText("ra:saves", ""); store.setText("ra:states", ""); movedFoldersSeen() }
@@ -712,9 +871,9 @@ class Engine private constructor(private val context: Context) {
     }
 
     /**
-     * Takes a folder for an emulator and adds it. [byHand] is a place the user pointed at (R11): its saves are
-     * looked for below it, and it is trusted only once a save is seen written (R08). Otherwise the app found the
-     * emulator's saves in that folder itself (R19).
+     * Takes a folder for an emulator and adds it. [byHand] is a place the user pointed at (FIND-1): its saves are
+     * looked for below it, and it is trusted only once a save is seen written (SYNC-5). Otherwise the app found the
+     * emulator's saves in that folder itself (FIND-1).
      */
     fun give(emulatorId: String, folder: String, label: String, byHand: Boolean = true) {
         val before = given(emulatorId)
@@ -728,7 +887,7 @@ class Engine private constructor(private val context: Context) {
         // Another folder has yet to be seen written to by its emulator, and what was found of the old one is not true of it.
         if (before != folder) { store.setFlag("live:$emulatorId", false); store.setFlag("alone:$emulatorId", false); store.setFlag("base:$emulatorId", false) }
         if (before != folder) forgetHomes(emulatorId)
-        // The place pointed at may be anywhere above the saves (R11): they are looked for below it, at the next look.
+        // The place pointed at may be anywhere above the saves (FIND-1): they are looked for below it, at the next look.
         if (emulatorId != RETROARCH) {
             store.setText("several:$emulatorId", "")
             if (byHand) {
@@ -738,22 +897,14 @@ class Engine private constructor(private val context: Context) {
         }
     }
 
-    // ---- emulators the app could look after and does not (R46) ----
-
-    /**
-     * The emulators found on this device that the app can look after and has not been given: each is something
-     * the user has to do, and is said as one, because left alone its saves do not sync and that looks like a fault.
-     * One the user said not to sync is not among them.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun notSetUp(installed: List<InstalledEmulator>): List<InstalledEmulator> = emptyList()
+    // ---- emulators the app could look after and does not (FIND-1) ----
 
     /** The user turned this emulator off: it is not looked for or synced. Turning it on again, or giving it a folder, takes that back. */
     fun doNotSync(emulatorId: String, label: String) { store.setFlag("skip:$emulatorId", true); store.setChosen(emulatorId, false); activity.add("$label is off.") }
 
     fun skipped(emulatorId: String): Boolean = store.flag("skip:$emulatorId")
 
-    /** Turns an emulator that was off on again: its saves are looked for at once (R10). */
+    /** Turns an emulator that was off on again: its saves are looked for at once (FIND-1). */
     fun turnOn(emulatorId: String, label: String) {
         store.setFlag("skip:$emulatorId", false)
         // It goes on in the folder it had, while that is still there. One that never had one is looked for.
@@ -762,7 +913,7 @@ class Engine private constructor(private val context: Context) {
         kotlin.concurrent.thread(name = "pixelrelay-turn-on") { sync("turned on") }
     }
 
-    // ---- how the save stands, over an open emulator (R45) ----
+    // ---- how the save stands, over an open emulator (DISKO-1) ----
 
     /** How the save of the game being played stands: what Disko shows over an emulator, and what he says when pressed. */
     data class Light(
@@ -792,17 +943,17 @@ class Engine private constructor(private val context: Context) {
     fun live(emulatorId: String): Boolean = store.flag("live:$emulatorId") || (emulatorId == RETROARCH && followed(states = false))
 
     /**
-     * Whether an emulator's folder is trusted (R08): the app found its saves alone in it by looking, saw the
+     * Whether an emulator's folder is trusted (SYNC-5): the app found its saves alone in it by looking, saw the
      * emulator write there, or, for RetroArch, its own settings name it. A place pointed at by hand is not,
      * until a save is seen there.
      */
     fun trusted(emulatorId: String): Boolean = live(emulatorId) || (store.flag("alone:$emulatorId") && !store.flag("pointed:$emulatorId"))
 
-    /** Whether a save may be called synced (R08): it agrees with the server, and its emulator was seen to write it, or its folder is trusted. */
+    /** Whether a save may be called synced (SYNC-5): the server can be asked, it agrees with the server, and its emulator was seen to write it, or its folder is trusted. */
     fun calledSynced(status: GameStatus): Boolean =
-        status.state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && (status.seen ?: trusted(ownedBy(status)))
+        !away && status.state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && (status.seen ?: trusted(ownedBy(status)))
 
-    // ---- the folders an emulator was seen to save in (R115) ----
+    // ---- the folders an emulator was seen to save in (FIND-2) ----
 
     /** Every folder an emulator was seen to save in: its own first. One that was removed is left out; one that only cannot be reached now is not. */
     fun homesOf(emulatorId: String): List<String> {
@@ -842,38 +993,34 @@ class Engine private constructor(private val context: Context) {
     private fun ownedBy(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
 
     /**
-     * Whether everything of one emulator is in sync (R45): its folder is its own, every game it has a save for
+     * Whether everything of one emulator is in sync (DISKO-1): its folder is its own, every game it has a save for
      * is on the server and agrees with it, nothing is waiting, failed or wants a decision, and the same holds for
      * its save states where the app syncs them. One game short of that and it is not so.
      */
     fun allInSync(emulatorId: String): Boolean {
         if (!chosen(emulatorId) || !trusted(emulatorId) || looking(emulatorId) || severalPlaces(emulatorId).isNotEmpty()) return false
         val fine = setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED, GameState.EMPTY, GameState.OTHER_COPY)
-        if (state.value.problem != null && emulatorId == RETROARCH && retroArchHeld != null) return false
+        // While the server cannot be asked, nothing is known to agree with it (SYNC-5).
+        if (away || outOfReach(emulatorId) || trouble.containsKey(emulatorId)) return false
         if (state.value.statuses.any { ownedBy(it) == emulatorId && it.state !in fine }) return false
         if (statesWithoutServer(emulatorId).isNotEmpty()) return false
         val bad = setOf(io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED, io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING)
         return states.value.none { stateOwner(it) == emulatorId && it.outcome in bad }
     }
 
-    /** The server's saves as they stood when an emulator's opening was last answered with a whole look. */
-    private var openMark: String?
-        get() = store.text("openMark")?.ifEmpty { null }
-        set(value) = store.setText("openMark", value.orEmpty())
-
-    /** Which game is being played (R45). */
+    /** Which game is being played (DISKO-1). */
     val play = io.github.anakin06labs.pixelrelay.core.GameInPlay()
 
     /** When the emulator in front was opened. A game read a moment before that was read for it. */
     @Volatile private var openedAt = 0L
-    /** The emulator in front, and each one that was: what ran it, and the game it was playing (R45). */
+    /** The emulator in front, and each one that was: what ran it, and the game it was playing (DISKO-1). */
     @Volatile private var openIs: InstalledEmulator? = null
     private val wasPlaying = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
     /** What tells one run of an app from the next. Null when that cannot be seen. A test gives its own. */
     @Volatile internal var runOfForTest: ((String) -> String?)? = null
     private fun runOf(packageName: String): String? = runOfForTest?.let { return it(packageName) } ?: if (!ProtectedAccess.paired(context)) null
         else runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.trim().ifEmpty { null } } }.getOrNull()
-    /** The run of an emulator going on now, on screen or behind it; null when it is not running (R41). Without the unlock it is taken from what was last on screen. */
+    /** The run of an emulator going on now, on screen or behind it; null when it is not running (SYNC-2). Without the unlock it is taken from what was last on screen. */
     private fun runNow(packages: Set<String>): String? = if (runOfForTest != null || ProtectedAccess.paired(context)) packages.firstNotNullOfOrNull { runOf(it) } else "open".takeIf { Foreground.mayBeRunning(context, packages) }
     /** Whether a game was started here since a moment: its file was read. It then opened the save that was in place. */
     private fun startedSince(rom: RemoteRom, since: Long): Boolean = library.flow.value.games.any { it.rom?.id == rom.id && play.readSince(it.key, since) }
@@ -889,7 +1036,7 @@ class Engine private constructor(private val context: Context) {
 
     /**
      * An emulator has come to the front: the server is asked, and how its saves stand is the answer. One the app has
-     * not met, that keeps its saves in its own app storage, is added at this moment (R19). Null when switched off.
+     * not met, that keeps its saves in its own app storage, is added at this moment (FIND-1). Null when switched off.
      */
     fun atOpen(found: InstalledEmulator, at: Long = System.currentTimeMillis()): Light? {
         val id = found.emulator.id
@@ -908,9 +1055,11 @@ class Engine private constructor(private val context: Context) {
         val mark = runCatching { savesThere(client()) }.getOrNull()
         if (mark == null) { away = true; return light(found) }
         // Nothing has changed on the server since the last whole look, and nothing of this emulator's is waiting: said at once.
-        if (mark == openMark && !away && state.value.statuses.none { it.state == GameState.WAITING_FOR_EMULATOR && ownedBy(it) == id }) return light(found)
-        sync("opened")
-        if (!away) openMark = mark
+        // The mark is kept for each emulator: the look at one says nothing of another's saves.
+        if (mark == store.text("openMark:$id")?.ifEmpty { null } && !away && state.value.statuses.none { it.state == GameState.WAITING_FOR_EMULATOR && ownedBy(it) == id }) return light(found)
+        // The emulator that was opened is the one whose saves matter now: it alone is looked at, and Disko has his answer in a moment (DISKO-1, SYNC-2).
+        sync("opened", setOf(id))
+        if (!away) store.setText("openMark:$id", mark)
         return light(found)
     }
 
@@ -920,16 +1069,7 @@ class Engine private constructor(private val context: Context) {
         return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> emulatorId == RETROARCH || plays.isEmpty() || key.substringBefore('/') in plays } ?: wasPlaying[emulatorId]?.second
     }
 
-    /** The games not on the server that were asked about once (R45). */
-    private fun askedOnce(): Set<String> = store.text("askedOnce").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
-
-    /** The user has had the chance to see [light]: a game that is not on the server is not asked about again. */
-    fun lightSeen(light: Light) {
-        val game = light.game ?: return
-        if (light.line == NOT_ON_SERVER && game !in askedOnce()) store.setText("askedOnce", (askedOnce() + game).joinToString("\n"))
-    }
-
-    // ---- saves behind the unlock, while their emulator is open (R121) ----
+    // ---- saves behind the unlock, while their emulator is open (SYNC-5) ----
 
     /** Tests only: ordinary folders are asked about as those behind the unlock are, and cannot be. */
     @Volatile internal var alwaysPeek = false
@@ -988,8 +1128,12 @@ class Engine private constructor(private val context: Context) {
     /** How the save of the game being played stands: never safe while a save was written that no look has seen, or while that cannot be known. */
     fun light(found: InstalledEmulator): Light? = lastSeen(found)?.let { one ->
         when {
+            // Its save went up a moment ago, in a look that is not over yet: the server has it.
+            !away && runCatching { sentJustNow(found) }.getOrDefault(false) -> if (one.game != null && one.kind != Light.Kind.NEEDS) one.copy(kind = Light.Kind.SAFE, line = "Synced", press = null) else one
             one.kind != Light.Kind.SAFE || openIs?.emulator?.id != found.emulator.id -> one
             noticedAt > lookedFrom -> one.copy(kind = Light.Kind.UP, line = "Uploading")
+            // Seen being written, and not looked at since: on its way, not synced.
+            writePending(found.emulator.id) -> one.copy(kind = Light.Kind.UP, line = "Uploading")
             unseen -> one.copy(kind = Light.Kind.WAITING, line = "Saves cannot be checked now")
             else -> one
         }
@@ -1007,11 +1151,14 @@ class Engine private constructor(private val context: Context) {
         if (!Emulators.synced(id)) return waits("Not supported", null)
         if (store.pausedAll) return waits("Sync is paused", Light.Press.RESUME)
         if (skipped(id)) return waits(Light.OFF)
-        // Not known yet where it saves: one save starts it, and the look after it finds that save (R16, R19).
+        if (needsUnlock(id)) return waits(NEEDS_UNLOCK)
+        if (outOfReach(id)) return waits(OUT_OF_REACH)
+        if (!waiting(id)) trouble[id]?.let { return waits(it) }
+        // Not known yet where it saves: one save starts it, and the look after it finds that save (FIND-2, FIND-1).
         if (waiting(id)) {
-            // The server has one for this game: it cannot be put in place before that is known (R120).
+            // The server has one for this game: it cannot be put in place before that is known (FIND-1).
             val game = playing(id)?.let { key -> library.flow.value.games.firstOrNull { it.key == key } }
-            if (game?.rom != null && game.rom!!.id in thereFor[id].orEmpty()) return Light(Light.Kind.NEEDS, shortTitle(game.title), "Its save is on the server. Save once to receive it", page = "game|" + game.key, game = game.key)
+            if (game?.rom != null && game.rom!!.id in thereFor[id].orEmpty()) return Light(Light.Kind.NEEDS, shortTitle(game.title), "Its save is on the server. Save once to receive it", page = gamePage(game.key, id), game = game.key)
             return waits("Save once to start syncing", null)
         }
         val mine = state.value.statuses.filter { ownedBy(it) == id }
@@ -1019,12 +1166,12 @@ class Engine private constructor(private val context: Context) {
         val load = Light.Press.LOAD.takeIf { canRestart() }
         fun newer(title: String, many: Boolean, game: String?) = Light(
             Light.Kind.NEEDS, title, (if (many) "Newer saves on the server" else "Newer save on the server") + if (load == null) ". Close $name to load" else "",
-            press = load, page = game?.let { "game|$it" } ?: page, game = game,
+            press = load, page = game?.let { gamePage(it, id) } ?: page, game = game,
         )
         if (entry == null) {
             val newer = mine.filter { it.state == GameState.WAITING_FOR_EMULATOR }
             if (newer.isNotEmpty()) return newer(newer.singleOrNull()?.let { shortTitle(it.title) } ?: "${newer.size} games", newer.size > 1, null)
-            if (away) return waits(AWAY, null)
+            if (away) return waits(awayWords(), null)
             val good = mine.count(::calledSynced)
             val off = offServer(id)
             if (good == 0) return waits(if (off > 0) gamesOff(off) else mine.maxOfOrNull(::savedAt)?.let(::lastSave) ?: "No saves")
@@ -1034,8 +1181,8 @@ class Engine private constructor(private val context: Context) {
         val title = shortTitle(entry.gameName)
         val status = entry.status
         val at = status?.let { one -> runCatching { ledger.look(one.key)?.takeIf { it.uploadedHash != null }?.syncedAtMillis }.getOrNull() }
-        fun of(kind: Light.Kind, line: String, press: Light.Press? = null) = Light(kind, title, line, at, press, "game|" + game.key, game.key)
-        val states = states.value.filter { it.path != null && stateOwner(it) == id && (if (it.romId != null) it.romId == game.rom?.id else it.title.equals(game.title, ignoreCase = true)) }
+        fun of(kind: Light.Kind, line: String, press: Light.Press? = null) = Light(kind, title, line, at, press, gamePage(game.key, id), game.key)
+        val states = states.value.filter { it.path != null && stateOwner(it) == id && it.of(game) }
         val badState = states.any { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED || it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING || it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY }
         val saved = status != null && status.state != GameState.EMPTY
         return when {
@@ -1044,20 +1191,21 @@ class Engine private constructor(private val context: Context) {
             status?.state == GameState.WRITING && undecided(status) != null -> of(Light.Kind.NEEDS, headline(status.copy(state = undecided(status)!!)), Light.Press.REVIEW)
             status?.state == GameState.WAITING_FOR_EMULATOR -> newer(title, false, game.key).copy(syncedAt = at)
             status?.state == GameState.FAILED -> of(Light.Kind.NEEDS, "Sync failed", Light.Press.REVIEW)
-            // Its save has nowhere to go. Asked about once; a game that goes up by itself is not asked about.
+            // Its save has nowhere to go. That is said and not asked: only a conflict and a save that looks wrong are (SYNC-1).
             !game.onServer && (saved || states.isNotEmpty()) ->
-                if (uploadsByItself()) of(Light.Kind.WAITING, "Waiting for the game to upload")
-                else of(if (game.key in askedOnce()) Light.Kind.WAITING else Light.Kind.NEEDS, NOT_ON_SERVER, Light.Press.OPEN)
+                of(Light.Kind.WAITING, NOT_ON_SERVER, Light.Press.OPEN)
             status?.state == GameState.WRITING -> of(Light.Kind.UP, "Uploading")
-            status?.state == GameState.WAITING_FOR_SERVER || away -> of(Light.Kind.WAITING, AWAY)
+            status?.state == GameState.WAITING_FOR_SERVER || away -> of(Light.Kind.WAITING, awayWords())
             status?.state == GameState.PAUSED -> of(Light.Kind.WAITING, Light.OFF, Light.Press.OPEN)
             status?.state == GameState.OTHER_COPY || status?.state == GameState.NO_GAME -> of(Light.Kind.WAITING, "This save file is not synced", Light.Press.OPEN)
             badState -> of(Light.Kind.WAITING, "Save state not synced", Light.Press.OPEN)
+            // Played here, and its save not looked after yet: that none was found says nothing.
+            status == null && SaveSources.notYet(id, game.system) -> of(Light.Kind.WAITING, "${io.github.anakin06labs.pixelrelay.core.Systems.name(game.system)} saves are not synced")
             // Its saves cannot be told from another game's: that none was found says nothing.
             status == null && !tellsItsSaves(id, game) -> of(Light.Kind.WAITING, "File type not supported", Light.Press.OPEN)
             !saved && states.isEmpty() -> of(Light.Kind.SAFE, "No saves")
             status?.detail == SyncRunner.KEPT_HERE -> of(Light.Kind.WAITING, "This version is on this device only", Light.Press.OPEN)
-            // The file may be a copy: it is the one played once its emulator was seen to write it (R08, R115). What is known is said.
+            // The file may be a copy: it is the one played once its emulator was seen to write it (SYNC-5, FIND-2). What is known is said.
             status != null && saved && !calledSynced(status) || !saved && !trusted(id) -> of(Light.Kind.WAITING, lastSave(maxOf(status?.let(::savedAt) ?: 0, states.maxOfOrNull { it.atMillis } ?: 0)))
             else -> of(Light.Kind.SAFE, "Synced")
         }
@@ -1079,12 +1227,12 @@ class Engine private constructor(private val context: Context) {
         val games = library.flow.value.games
         val game = games.firstOrNull { it.key == key } ?: return null
         val all = library.entries(games.filter { it.system == game.system }, mine)
-        val name = all.firstOrNull { it.game?.key == key }?.gameName ?: return null
-        val same = all.filter { it.game != null && it.gameName == name }
+        val one = all.firstOrNull { it.game?.key == key }?.belongs ?: return null
+        val same = all.filter { it.game != null && it.belongs == one }
         return same.firstOrNull { it.status?.needsUser == true } ?: same.firstOrNull { it.status != null && it.status.state != GameState.EMPTY } ?: same.firstOrNull { it.game!!.key == key }
     }
 
-    /** The saves an open emulator has written since it was opened say which game is being played (R45). */
+    /** The saves an open emulator has written since it was opened say which game is being played (DISKO-1). */
     private fun savedInPlay(news: List<GameStatus>) {
         val since = openedAt
         if (since == 0L || !Foreground.onScreen(context, EMULATOR_PACKAGES)) return
@@ -1099,7 +1247,7 @@ class Engine private constructor(private val context: Context) {
 
     /**
      * Closes an emulator, lets a look put its newer saves in place, and opens it again: what "Restart" does when
-     * a newer save was found as the emulator opened (R45). The same for every emulator: an app is closed and
+     * a newer save was found as the emulator opened (DISKO-1). The same for every emulator: an app is closed and
      * opened by its name. True when nothing of that emulator's is left waiting.
      */
     fun restartToLoad(found: InstalledEmulator): Boolean {
@@ -1116,12 +1264,12 @@ class Engine private constructor(private val context: Context) {
         return !left
     }
 
-    // ---- finding an emulator's saves below the place it was pointed at (R19) ----
+    // ---- finding an emulator's saves below the place it was pointed at (FIND-1) ----
 
     /**
      * How many saves an emulator's own layout sees in a folder, from the files below that folder: the same way of
      * telling its saves that they are synced by. Null for RetroArch, whose folder is the one in its own settings
-     * (R17), and for an emulator whose saves cannot be told from other files by where and how they are named:
+     * (FIND-2), and for an emulator whose saves cannot be told from other files by where and how they are named:
      * that one is taken at the folder given.
      */
     private fun layoutOf(emulatorId: String): ((List<String>) -> Int)? = when {
@@ -1130,20 +1278,20 @@ class Engine private constructor(private val context: Context) {
         else -> SaveSources.under(emulatorId).firstOrNull()?.takeIf { it.finder("any folder/any file") == null }?.let { source -> { below: List<String> -> source.count(below) } }
     }
 
-    /** True while a place was pointed at for an emulator and its saves have not been found below it (R11). */
+    /** True while a place was pointed at for an emulator and its saves have not been found below it (FIND-1). */
     fun looking(emulatorId: String): Boolean = store.flag("look:$emulatorId") && store.chosen(emulatorId) == true
 
-    /** The folders an emulator's saves were found in, when that is more than one: the next save it writes says which (R19). Empty otherwise. */
+    /** The folders an emulator's saves were found in, when that is more than one: the next save it writes says which (FIND-1). Empty otherwise. */
     fun severalPlaces(emulatorId: String): List<String> = store.text("several:$emulatorId").orEmpty().split('\n').filter { it.isNotEmpty() }
 
-    /** Whether the app is waiting for an emulator's first save before it knows where it saves (R46). */
+    /** Whether the app is waiting for an emulator's first save before it knows where it saves (FIND-1). */
     fun waiting(emulatorId: String): Boolean = Emulators.synced(emulatorId) && !skipped(emulatorId) &&
         (store.chosen(emulatorId) == null || looking(emulatorId) || severalPlaces(emulatorId).isNotEmpty())
 
     /** The installed emulators, as Android lists them. A test gives its own. */
     fun installedHere(): List<InstalledEmulator> = installedForTest?.invoke() ?: Emulators.installed(context)
 
-    /** An emulator is owed a look (R19): [since] 0 looks at everything there; a moment looks only at what changed after it. */
+    /** An emulator is owed a look (FIND-1): [since] 0 looks at everything there; a moment looks only at what changed after it. */
     private fun due(emulatorId: String, since: Long) = store.setText("due:$emulatorId", since.toString())
 
     /** Kept for what an earlier version called it: an emulator that keeps its saves in app storage is looked for there at once. */
@@ -1152,7 +1300,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     /**
-     * An emulator was on the screen from [openedAt] and has been left (R16, R19). Some finish writing only some seconds after:
+     * An emulator was on the screen from [openedAt] and has been left (FIND-2, FIND-1). Some finish writing only some seconds after:
      * true when no new save was seen yet, and it is to be asked once more, as the [last] time. One whose saves are not found
      * yet, or whose folder got no new save while it was open, is looked for: by what changed while it was open.
      */
@@ -1162,7 +1310,7 @@ class Engine private constructor(private val context: Context) {
         store.setText("open:$emulatorId", "${minOf(openedAt, session(emulatorId)?.first ?: openedAt)}\t${System.currentTimeMillis()}")
         noteChanges(emulatorId)
         val known = store.chosen(emulatorId) == true && !looking(emulatorId)
-        // A save written in its folder while it was open: the emulator was seen saving there (R08).
+        // A save written in its folder while it was open: the emulator was seen saving there (SYNC-5).
         val wrote = if (known) wroteSince(emulatorId, openedAt) else null
         Diag.detail("$emulatorId was left: " + when (wrote) { true -> "it saved where it is known to"; false -> "no new save where it is known to save"; null -> "not known whether it saved" })
         if (wrote == true) markLive(emulatorId)
@@ -1190,7 +1338,7 @@ class Engine private constructor(private val context: Context) {
     /** The games whose save was, as an emulator was opened, one and the same in the folder it is followed in and in another: "folder, tab, game". */
     private val alike = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
 
-    /** Saves are copied to a new folder, and the emulator is then pointed at it: what it writes there goes on from the copy (R115). */
+    /** Saves are copied to a new folder, and the emulator is then pointed at it: what it writes there goes on from the copy (FIND-2). */
     private fun noteAlike(id: String, files: Set<String>) {
         alike.remove(id)
         val count = layoutOf(id)?.takeIf { Emulators.familyOf(id) !in CARD_EMULATORS } ?: return
@@ -1223,7 +1371,7 @@ class Engine private constructor(private val context: Context) {
         if (id in CARD_EMULATORS) newestSave(id)?.let { it >= since } else runCatching { SaveSources.under(id).mapNotNull { it.tree(this) as? io.github.anakin06labs.pixelrelay.core.HomesTree }.ifEmpty { return null }.any { it.writtenSince(since).isNotEmpty() } ||
             changedIn[id].orEmpty().any { path -> homesOf(id).any { path.startsWith("$it/") && layoutOf(id)?.invoke(listOf(path.removePrefix("$it/"))) == 1 } } }.getOrNull()
 
-    /** Whether what it wrote is a save of the game it was playing, as far as both are known: another game's says nothing of where this one's goes (R115). */
+    /** Whether what it wrote is a save of the game it was playing, as far as both are known: another game's says nothing of where this one's goes (FIND-2). */
     private fun wroteGame(id: String, since: Long): Boolean = runCatching {
         val game = playing(id) ?: return true
         SaveSources.under(id).all { source ->
@@ -1233,8 +1381,8 @@ class Engine private constructor(private val context: Context) {
     }.getOrDefault(true)
 
     /**
-     * Where an emulator's saves are looked for (R19): its own app storage on every storage, and the folders the
-     * games are kept in. A place pointed at by hand (R11) is looked below instead.
+     * Where an emulator's saves are looked for (FIND-1): its own app storage on every storage, and the folders the
+     * games are kept in. A place pointed at by hand (FIND-1) is looked below instead.
      */
     private fun placesFor(emulatorId: String, found: InstalledEmulator?): List<String> {
         if (store.flag("pointed:$emulatorId")) return store.text("root:$emulatorId").orEmpty().split('\n').filter { it.isNotEmpty() }
@@ -1250,8 +1398,14 @@ class Engine private constructor(private val context: Context) {
     private fun thereOf(folders: List<String>): List<String>? = foldersForTest?.invoke(folders) ?: if (!ProtectedAccess.paired(context)) null
         else runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell(folders.joinToString("; ") { "[ -d ${ProtectedAccess.quoted(it)} ] && echo ${ProtectedAccess.quoted(it)}" } + "; true").output.lines().map { it.trim() }.filter { it.isNotEmpty() } } }.getOrNull()
 
+    @Volatile internal var grantsForTest: ((List<String>) -> List<String>)? = null
+
+    /** The folders the user gave these apps to write in, in Android's own folder picker (FIND-1). Empty when that cannot be asked now. */
+    private fun grantedTo(packages: List<String>): List<String> = grantsForTest?.invoke(packages) ?: if (!ProtectedAccess.paired(context)) emptyList()
+        else runCatching { ProtectedAccess.withDevice(context) { adb -> Grants.written(adb.shell("dumpsys activity permissions").output, packages) } }.getOrNull().orEmpty()
+
     /**
-     * Where an emulator will save, by what it made when it was first opened, or by where its games are (R120).
+     * Where an emulator will save, by what it made when it was first opened, or by where its games are (FIND-1).
      * Null while that is not known, or could be more than one folder.
      */
     private fun firstRun(id: String, found: InstalledEmulator?): String? {
@@ -1265,17 +1419,37 @@ class Engine private constructor(private val context: Context) {
         val there = thereOf(own.flatMap { base -> listOf(base) + first.signs.map { "$base/$it" } }).orEmpty().toSet()
         val bases = own.filter { base -> base in there && first.signs.all { "$base/$it" in there } }.toMutableList()
         if (first.anywhere) {
-            // RetroArch's own PPSSPP makes the same folders inside RetroArch's saves: those are RetroArch's.
-            val notHere = if (besideGames) emptyList() else listOfNotNull(given(RETROARCH), runCatching { retroArchFolder(states = false) }.getOrNull())
+            // Where a folder sits says nothing about whose it is (FIND-1): one inside the folder RetroArch saves in is looked at like any
+            // other. Only what a core of RetroArch's own keeps there is RetroArch's, see [coreFolders].
+            val cores = coreFolders(Emulators.familyOf(id)).map { it.lowercase() }.toSet()
             bases += (Storage.roots() + library.romsRoots).filter { it.isDirectory }.flatMap { root ->
-                root.walkTopDown().maxDepth(FIRST_RUN_DEPTH).onEnter { it.name != "Android" && it.path !in notHere }
-                    .filter { it.isDirectory && first.signs.all { sign -> File(it, sign).isDirectory } }.map { it.path }.toList()
+                root.walkTopDown().maxDepth(FIRST_RUN_DEPTH).onEnter { it.name != "Android" }
+                    .filter { it.isDirectory && it.path.lowercase() !in cores && first.signs.all { sign -> File(it, sign).isDirectory } }
+                    // One known to be another emulator's own, by more than its place inside RetroArch's saves folder, is that one's.
+                    .filter { ownerOf(it.path).let { owner -> owner == null || owner == RETROARCH || Emulators.familyOf(owner) == Emulators.familyOf(id) } }.map { it.path }.toList()
             }.distinctBy { runCatching { File(it).canonicalPath }.getOrDefault(it) }
         }
-        // A folder left from an earlier setup looks the same: the one in use is the one the emulator writes in as it is opened (R19).
+        // The folder the user gave the emulator in Android's own picker is its folder: Android says so, and nothing that only looks
+        // like one counts beside it (FIND-1).
+        if (first.anywhere) grantedTo(packages).filter { base -> first.signs.all { File(base, it).isDirectory } }.singleOrNull()?.let { return first.savesIn(it) }
+        // A folder left from an earlier setup looks the same: the one in use is the one the emulator writes in as it is opened (FIND-1).
         val used = bases.singleOrNull() ?: bases.takeIf { it.isNotEmpty() }?.map { base -> File(base).list().orEmpty().toSet() }?.reduce { one, other -> one intersect other }
             ?.let { common -> bases.filter { writtenSinceOpened(id, it, common) } }?.singleOrNull()
         return used?.let(first::savesIn)
+    }
+
+    /** Whether RetroArch's own record of what it has played names this core (FIND-1). False when the record cannot be read. */
+    fun retroArchRan(core: String): Boolean = runCatching { RetroArchRecord.played(context).any { it.core.equals(core, ignoreCase = true) } }.getOrDefault(false)
+
+    /**
+     * The folders inside RetroArch's saves folder that a core of RetroArch's keeps as the emulator of this family keeps its own:
+     * the one under the core's own name, which RetroArch itself makes, and the older place without that name only when
+     * RetroArch's own record shows that the core was played. Nothing else there is RetroArch's, whatever it looks like.
+     */
+    private fun coreFolders(family: String): List<String> {
+        val (core, own, older) = CORES_LIKE[family] ?: return emptyList()
+        val saves = if (besideGames) emptyList() else listOfNotNull(given(RETROARCH), runCatching { retroArchFolder(states = false) }.getOrNull()).distinct()
+        return saves.flatMap { base -> listOf(File(base, own).path) + if (retroArchRan(core)) listOf(File(base, older).path) else emptyList() }
     }
 
     /**
@@ -1290,7 +1464,7 @@ class Engine private constructor(private val context: Context) {
 
     /**
      * An emulator that has just been opened for the first time makes its folders then. Asked while it is open and its place is
-     * not known: true when it is known now, and a look is owed (R120).
+     * not known: true when it is known now, and a look is owed (FIND-1).
      */
     fun madeItsFolders(emulatorId: String): Boolean {
         if (store.chosen(emulatorId) != null || skipped(emulatorId) || !Emulators.synced(emulatorId) || emulatorId == RETROARCH) return false
@@ -1299,7 +1473,7 @@ class Engine private constructor(private val context: Context) {
         return true
     }
 
-    /** Takes the folder an emulator made for its saves, before there is one in it (R120). One that saves beside its games is trusted at its first save. */
+    /** Takes the folder an emulator made for its saves, before there is one in it (FIND-1). One that saves beside its games is trusted at its first save. */
     private fun takeFirstRun(id: String, label: String, folder: String) {
         store.setText("several:$id", "")
         give(id, folder, label, byHand = false)
@@ -1310,13 +1484,13 @@ class Engine private constructor(private val context: Context) {
 
     /**
      * Looks for every emulator that is owed a look, in the places it is looked for in, by its own way of keeping
-     * saves (R10, R19). A newly installed emulator is owed one. One folder found is its folder; several wait for its
+     * saves (FIND-1). A newly installed emulator is owed one. One folder found is its folder; several wait for its
      * next save; none waits. Never on a timer: only what [due] asked for. A folder is listed once for every emulator.
      */
     private fun lookForSaves() {
         val installed = installedHere()
         // Before the redesign, setup wrote every emulator it was not given as not picked. Off is now a choice the user
-        // makes (R14), so one that was only not picked is undecided again, and looked for like any other (R10).
+        // makes (FIND-6), so one that was only not picked is undecided again, and looked for like any other (FIND-1).
         if (!store.flag("undecided-once")) {
             for (id in Emulators.known.map { it.id } + installed.map { it.emulator.id }) if (store.chosen(id) == false && !store.flag("skip:$id")) store.undecide(id)
             store.setFlag("undecided-once", true)
@@ -1325,9 +1499,9 @@ class Engine private constructor(private val context: Context) {
         if (ProtectedAccess.paired(context)) for (id in store.textsStarting("relook:").filterValues { it == "1" }.keys) { store.setText("relook:$id", "0"); due(id, 0) }
         for (found in installed) {
             val id = found.emulator.id
-            // RetroArch's folder is the one its own settings name (R17): found there, it is added at once.
-            if (id == RETROARCH && store.chosen(id) == null && !skipped(id) && !store.flag("looked:$id")) {
-                store.setFlag("looked:$id", true)
+            // RetroArch's folder is the one its own settings name (FIND-2): found there, it is added at once.
+            // Until then they are asked again at every look: they may not be readable yet, or name no folder that is there.
+            if (id == RETROARCH && store.chosen(id) == null && !skipped(id)) {
                 retroArchFolder(states = false)?.let { folder ->
                     give(RETROARCH, folder, found.label, byHand = false)
                     activity.add("${found.label}: saves found in ${shortPlace(folder)}, as its own settings say. Its saves are synced from now on.")
@@ -1335,12 +1509,23 @@ class Engine private constructor(private val context: Context) {
                 }
             }
             if (id != RETROARCH && store.chosen(id) == null && !skipped(id) && Emulators.synced(id) && !store.flag("looked:$id") && (store.text("due:$id")?.toLongOrNull() ?: -1) < 0) due(id, 0)
-            // A folder given by hand before the app looked by itself: looked at once, to see whether it is the one found (R08, R19).
+            // A folder given by hand before the app looked by itself: looked at once, to see whether it is the one found (SYNC-5, FIND-1).
             if (id != RETROARCH && store.chosen(id) == true && !trusted(id) && !store.flag("pointed:$id") && !looking(id) && !store.flag("checked:$id")) {
                 store.setFlag("checked:$id", true); store.setFlag("confirm:$id", true); due(id, 0)
             }
         }
-        // One that saves beside its games is known by where they are: asked again when that changes (R120).
+        // A folder that is no longer where it was has been moved or renamed: its emulator's saves are looked for again, where they
+        // are now (FIND-2). Where they were says nothing of whose they are. Not while the storage it was on is out: that is no move.
+        for (found in installed) {
+            val id = found.emulator.id
+            if (id == RETROARCH || store.chosen(id) != true || FirstRun.of(id)?.anywhere != true) continue
+            val was = given(id)?.ifEmpty { null } ?: continue
+            if (locked(was) || File(was).isDirectory || Storage.roots().none { was.startsWith(it.path) && it.isDirectory }) continue
+            val now = firstRun(id, found)?.takeIf { it != was } ?: continue
+            activity.add("${found.label}: its saves folder was moved.")
+            takeFirstRun(id, found.label, now)
+        }
+        // One that saves beside its games is known by where they are: asked again when that changes (FIND-1).
         for (found in installed) {
             val id = found.emulator.id
             if (store.chosen(id) != null || skipped(id) || !Emulators.synced(id) || id == RETROARCH) continue
@@ -1366,8 +1551,11 @@ class Engine private constructor(private val context: Context) {
                 Diag.detail("$id: ${files.size} files in ${shortPlace(place)}, ${paths.size} " + if (since > 0) "changed" else "looked at")
                 io.github.anakin06labs.pixelrelay.core.SaveFinder.find(saves, count).map { (if (it.folder.isEmpty()) place else "$place/${it.folder}") to it.saves }
             }.distinctBy { it.first }
-            // Not known yet where it saves: the folder it made when it was opened says so before there is a save in it (R120). Among
-            // several folders with saves it is the one; an emulator whose own storage it is saves there unless seen elsewhere (R115).
+            // What only looks like its saves is not taken (FIND-1): a folder known to be another emulator's is that one's, and where
+            // RetroArch keeps its saves beside the games, a save beside a game says nothing until this emulator is seen to write one.
+            if (!store.flag("pointed:$id")) hits = hits.filterNot { (folder, _) -> ownerOf(folder).let { it != null && Emulators.familyOf(it) != Emulators.familyOf(id) } || since == 0L && besideGames && store.chosen(RETROARCH) == true && library.romsRoots.any { sameFolder(it.path, folder) || folder.startsWith(it.path.trimEnd('/') + "/") } }
+            // Not known yet where it saves: the folder it made when it was opened says so before there is a save in it (FIND-1). Among
+            // several folders with saves it is the one; an emulator whose own storage it is saves there unless seen elsewhere (FIND-2).
             if (store.chosen(id) == null && !store.flag("pointed:$id")) firstRun(id, found)?.let { made ->
                 val card = Emulators.familyOf(id) in CARD_EMULATORS
                 val among = hits.firstOrNull { sameFolder(it.first, made) }
@@ -1379,14 +1567,14 @@ class Engine private constructor(private val context: Context) {
             }
             // A place that cannot be read right now says nothing about what is in it: the look is owed again.
             if (!reached && since == 0L) { due(id, since); continue }
-            // Its own storage is behind the unlock: once that is opened, it is looked in (R12, R19).
-            if (hits.isEmpty() && placesFor(id, found).any { locked(it) && listed[it] == null }) store.setText("relook:$id", "1")
+            // Its own storage is behind the unlock: once that is opened, it is looked in (SETUP-2, FIND-1).
+            if (hits.isEmpty() && placesFor(id, found).any { locked(it) && listed[it] == null }) { store.setText("relook:$id", "1"); if (since > 0) store.setFlag("behind:$id", true) }
             if (since == 0L) store.setFlag("looked:$id", true)
-            // Nothing written where its saves are looked for: the rest of the device, once, for what changed while it was open (R16).
+            // Nothing written where its saves are looked for: the rest of the device, once, for what changed while it was open (FIND-2).
             if (hits.isEmpty() && since > 0 && store.flag("wide:$id") && !store.flag("pointed:$id")) {
                 // Not while the device is asleep: that takes many times as long, and it would be kept awake for it. Looked again once it is awake.
                 if (asleep) { due(id, since); continue }
-                // Searched once this look is over and nothing waits for it (R118); what it finds is taken up by the next.
+                // Searched once this look is over and nothing waits for it (SYNC-6); what it finds is taken up by the next.
                 if (searched == null) { searchOwed[id] = { searchDevice(id, since, found?.packageName, count, reached) }; continue }
                 hits = searched
             }
@@ -1410,7 +1598,7 @@ class Engine private constructor(private val context: Context) {
         return hits.isNotEmpty()
     }
 
-    /** False for a file in a folder that only looks like one of the emulator's saves: what it keeps beside a save is not there (R19). */
+    /** False for a file in a folder that only looks like one of the emulator's saves: what it keeps beside a save is not there (FIND-1). */
     private fun besideASave(id: String, path: String, exists: (String) -> Boolean): Boolean =
         SaveSources.under(id).firstOrNull()?.marker?.let { it(path)?.let(exists) } ?: true
 
@@ -1444,7 +1632,7 @@ class Engine private constructor(private val context: Context) {
         val card = Emulators.familyOf(id) in CARD_EMULATORS
         fun what(n: Int) = if (card) (if (n == 1) "1 memory card" else "$n memory cards") else (if (n == 1) "1 save" else "$n saves")
         if (hits.isEmpty()) return
-        // An emulator whose saves are known, seen to save in another folder: that game is followed there, and the others stay (R115).
+        // An emulator whose saves are known, seen to save in another folder: that game is followed there, and the others stay (FIND-2).
         if (written && !card && store.chosen(id) == true && !looking(id) && severalPlaces(id).isEmpty() && !movedWhole(id, hits)) {
             markLive(id)
             for ((folder, _) in hits.filter { (folder, _) -> homesOf(id).none { sameFolder(it, folder) } }) {
@@ -1454,7 +1642,7 @@ class Engine private constructor(private val context: Context) {
             return
         }
         if (hits.size > 1) {
-            // Nobody is asked: the folder it writes in next is the one (R19).
+            // Nobody is asked: the folder it writes in next is the one (FIND-1).
             if (!written) store.setText("several:$id", hits.joinToString("\n") { it.first })
             return
         }
@@ -1469,7 +1657,7 @@ class Engine private constructor(private val context: Context) {
         val pointed = store.flag("pointed:$id")
         if (store.chosen(id) == true && looking(id)) { store.setText("src:$id", folder); store.setFlag("look:$id", false); store.setFlag("live:$id", false) }
         else { if (before != null) saidMoves += id; give(id, folder, label, byHand = false) }
-        // A place pointed at stays the place the app looks below; it is trusted once a save is seen (R08).
+        // A place pointed at stays the place the app looks below; it is trusted once a save is seen (SYNC-5).
         if (pointed) store.setFlag("pointed:$id", true)
         if (written) markLive(id) else if (!pointed) store.setFlag("alone:$id", true)
         when {
@@ -1479,14 +1667,14 @@ class Engine private constructor(private val context: Context) {
         }
     }
 
-    /** Whether an emulator's folder holds no save any more, and it was seen to save in one other: everything of it is there now (R15). */
+    /** Whether an emulator's folder holds no save any more, and it was seen to save in one other: everything of it is there now (FIND-2). */
     private fun movedWhole(id: String, hits: List<Pair<String, Int>>): Boolean = hits.size == 1 && homesOf(id).size == 1 &&
         runCatching { SaveSources.under(id).all { source -> source.tree(this)?.files()?.keys.orEmpty().none { source.keyOf(it) != null } } }.getOrDefault(false)
 
     /** Folders the app moved an emulator to by itself, and has said so: the move is not said a second time. */
     private val saidMoves = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /** Emulators that started syncing and have not been said outside the app yet (R104). */
+    /** Emulators that started syncing and have not been said outside the app yet (DISKO-2). */
     fun liveNews(): List<String> = store.text("news:live").orEmpty().split('\n').filter { it.isNotEmpty() }
 
     /** The news was said outside the app; Disko says it once more the next time the app is opened. */
@@ -1495,98 +1683,81 @@ class Engine private constructor(private val context: Context) {
     /** The emulators said outside the app and not yet in the app. Taken once. */
     fun takeLiveNewsForApp(): List<String> = store.text("news:said").orEmpty().split('\n').filter { it.isNotEmpty() }.also { store.setText("news:said", "") }
 
-    // ---- the status page and an emulator's page (R71, R100, R101) ----
+    // ---- the status page and an emulator's page (SCREEN-3, SCREEN-5) ----
 
     /**
-     * The four marks (R71): all synced, something needs the user, something on its way (a save syncing, or its game
-     * uploading), and off: its game is not on the server and will not go there by itself. That last is a fact, not a question.
+     * The four marks (SCREEN-3): all synced, something needs the user, a save on its way, and off: its game is not on
+     * the server, and the app uploads no game (GAME-3). That last is a fact, not a question.
      */
     enum class Mark { SYNCED, NEEDS, GOING, OFF }
 
     /** One emulator on the status page: its mark, or none when it is dimmed, and the few words beside it. */
     data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean, /** When it was last saved in, as far as the app saw. */ val at: Long = 0)
 
-    /** A save's own mark: what an emulator's tile takes the worst of (R71). Null for one that says nothing yet. */
-    fun markOf(status: GameStatus, sendable: Set<String> = sendableKeys()): Mark? = when {
+    /** A save's own mark: what an emulator's tile takes the worst of (SCREEN-3). Null for one that says nothing yet. */
+    fun markOf(status: GameStatus, onlyHere: Set<String> = onlyHereKeys()): Mark? = when {
         status.needsUser || status.state == GameState.FAILED -> Mark.NEEDS
-        // A save whose game the server lacks goes up with its game, when that game's file is here to upload (R92).
-        // When the game cannot go up by itself (the setting is off, the server takes no games from this device, or the user took it off the queue),
-        // the save stays on this device. Nothing went wrong and nothing is asked: it is said, not raised (R92).
-        status.state == GameState.NO_GAME -> if (status.key !in sendable) null else if (uploadsByItself() && status.key !in takenOff) Mark.GOING else Mark.OFF
+        // A save whose game is here and not on the server stays on this device until the game is added on the PC.
+        // Nothing went wrong and nothing is asked: it is said, not raised, and never called on its way (GAME-3).
+        status.state == GameState.NO_GAME -> if (status.key in onlyHere) Mark.OFF else null
         status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR -> Mark.GOING
         calledSynced(status) -> Mark.SYNCED
         else -> null
     }
 
-    /** The saves among [sendableKeys] whose game the user took off the queue: they stay on this device (R92). */
-    @Volatile private var takenOff: Set<String> = emptySet()
-
-    /** The saves whose game the server lacks and whose game file is here to send, by key. */
-    fun sendableKeys(): Set<String> {
+    /** The saves whose game the server lacks and whose game file is on this device, by key (GAME-3). */
+    fun onlyHereKeys(): Set<String> {
         val statuses = state.value.statuses.filter { it.state == GameState.NO_GAME }
         if (statuses.isEmpty()) return emptySet()
-        val loose = library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME && it.game?.canSend == true }
-        val off = library.takenOff()
-        takenOff = loose.filter { it.game?.key in off }.mapNotNull { it.status?.key }.toSet()
-        return loose.mapNotNull { it.status?.key }.toSet()
+        return library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME && it.game?.onlyHere == true }.mapNotNull { it.status?.key }.toSet()
     }
 
     /**
-     * The games here that an emulator has only save states of, and the server does not have (R61). Each goes up by itself
-     * like a game with a save (R92).
+     * The games here that an emulator has only save states of, and the server does not have (STATE-2). They are not on
+     * the server, like a game with a save (GAME-3).
      */
     fun statesWithoutServer(emulatorId: String): List<io.github.anakin06labs.pixelrelay.core.LibraryGame> {
         val loose = states.value.filter { it.romId == null && it.path != null && stateOwner(it) == emulatorId }.ifEmpty { return emptyList() }
-        val byTitle = library.flow.value.games.filter { it.canSend && !it.onServer }.groupBy { it.title.lowercase() }
-        return loose.mapNotNull { state -> byTitle[state.title.lowercase()]?.firstOrNull { state.platform == null || it.system == state.platform } }.distinctBy { it.key }
+        val byFile = library.flow.value.games.filter { it.onlyHere && !it.onServer }.associateBy { it.local!!.path }
+        return loose.mapNotNull { state -> byFile[state.game] }.distinctBy { it.key }
     }
-
-    /** Whether games with a save go up by themselves right now: allowed, on Wi-Fi, and not held (R92). */
-    fun sendingNow(): Boolean = uploadsByItself() && !store.pausedAll && onWifi()
-
-    /** Whether a game with a save can go up without the user: the setting is on, setup is behind, and the server takes games from this device. */
-    fun uploadsByItself(): Boolean = autoUpload && store.setupDone && store.paired && canUpload
-
-    /** Upload played games: on until the user turns it off (R92). The flag is the one that held uploads back before, so a device that was off stays off. */
-    var autoUpload: Boolean
-        get() = !store.flag("autoSendOff")
-        set(on) { store.setFlag("autoSendOff", !on); activity.add("Upload played games turned ${if (on) "on" else "off"} for this device.") }
 
     /** The saves of one emulator, as the last look left them. */
     fun savesOf(emulatorId: String): List<GameStatus> = state.value.statuses.filter { ownedBy(it) == emulatorId && it.state != GameState.OTHER_COPY }
 
     /**
-     * The status page (R100): one tile per emulator the app can look after that is installed here or looked after,
-     * with the worst mark of its games (R71). Those that need the user first; every other keeps its place.
+     * The status page (SCREEN-5): one tile per emulator the app can look after that is installed here or looked after,
+     * with the worst mark of its games (SCREEN-3). Those that need the user first; every other keeps its place.
      */
     fun tiles(installed: List<InstalledEmulator> = installedHere()): List<Tile> {
         val ids = (installed.map { it.emulator.id } + store.chosenIds()).distinct().filter { Emulators.synced(it) }
         fun name(id: String) = installed.firstOrNull { it.emulator.id == id }?.label ?: Emulators.nameOf(id)
         fun games(n: Int) = if (n == 1) "1 game" else "$n games"
-        // The games here have not been read yet: which emulators there are is known, and how they stand is not (R117).
+        // The games here have not been read yet: which emulators there are is known, and how they stand is not (SCREEN-2).
         if (!library.flow.value.read && library.romsRoots.isNotEmpty()) return ids.map { Tile(it, name(it), null, "", false) }
-        val sendable = sendableKeys()
-        val now = sendingNow()
+        val onlyHere = onlyHereKeys()
         val tiles = ids.map { id ->
             val saves = savesOf(id)
-            val marks = saves.map { markOf(it, sendable) }
-            val needs = saves.filter { markOf(it, sendable) == Mark.NEEDS }.map { it.title }.distinct().size
+            val marks = saves.map { markOf(it, onlyHere) }
+            val needs = saves.filter { markOf(it, onlyHere) == Mark.NEEDS }.map(::gameOf).distinct().size
             // Counted in games, as everything else is: a game with two saves is one game.
-            val going = saves.filter { markOf(it, sendable) == Mark.GOING }
-            // A game on its way up is an upload; a save on its way is a sync. The two are never called by one word (R74).
-            val leaving = statesWithoutServer(id).filter(::goesUp)
-            val off = offServer(id, sendable)
-            val uploading = (going.filter { it.state == GameState.NO_GAME }.map { it.title.lowercase() } + leaving.map { it.title.lowercase() }).distinct().size
+            val going = saves.filter { markOf(it, onlyHere) == Mark.GOING }
+            val off = offServer(id, onlyHere)
             when {
                 skipped(id) -> Tile(id, name(id), null, "Off", true)
                 store.pausedAll -> Tile(id, name(id), null, "Paused", true)
+                needsUnlock(id) -> Tile(id, name(id), null, NEEDS_UNLOCK, true)
                 waiting(id) || !chosen(id) -> Tile(id, name(id), null, "Save once to start", true)
+                outOfReach(id) -> Tile(id, name(id), null, OUT_OF_REACH, true)
+                trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
                 needs > 0 -> Tile(id, name(id), Mark.NEEDS, games(needs) + " to review", false)
-                uploading > 0 -> Tile(id, name(id), Mark.GOING, if (now) "Uploading " + games(uploading) else "Waiting for Wi-Fi", false)
+                // How they stood before says nothing of what the server has now (SYNC-5).
+                away -> Tile(id, name(id), null, awayWords(), true)
+                id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, NEEDS_USAGE, true)
                 going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, "Syncing", false)
                 off > 0 -> Tile(id, name(id), Mark.OFF, games(off) + " not on server", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
-                // Every save agrees with the server, but the folder has not been seen written to (R08).
+                // Every save agrees with the server, but the folder has not been seen written to (SYNC-5).
                 else -> Tile(id, name(id), null, LAST_SAVE, true)
             }
         }
@@ -1595,21 +1766,24 @@ class Engine private constructor(private val context: Context) {
             .sortedBy { it.mark != Mark.NEEDS }
     }
 
-    /** How many games an emulator has a save or a state of that are not on the server and do not go there by themselves. */
-    private fun offServer(id: String, sendable: Set<String> = sendableKeys()): Int =
-        (savesOf(id).filter { markOf(it, sendable) == Mark.OFF }.map { it.title.lowercase() } + statesWithoutServer(id).filterNot(::goesUp).map { it.title.lowercase() }).distinct().size
+    /** How many games an emulator has a save or a state of that are not on the server (GAME-3). */
+    private fun offServer(id: String, onlyHere: Set<String> = onlyHereKeys()): Int =
+        (savesOf(id).filter { markOf(it, onlyHere) == Mark.OFF }.map(::gameOf) + statesWithoutServer(id).map { it.local!!.path }).distinct().size
 
-    /** An emulator's page (R101): what needs the user, then its saves, each with its own mark. */
+    /** Which game a save counts for: the one on the server, else its file here. Two games of one name are two (MATCH-2). Only a save whose game is nowhere goes by its own name. */
+    private fun gameOf(status: GameStatus): String = romIdOf(status)?.toString() ?: status.game ?: (status.platform.orEmpty() + "/" + status.title.lowercase())
+
+    /** An emulator's page (SCREEN-5): what needs the user, then its saves, each with its own mark. */
     data class Parts(val needs: List<GameStatus>, val saves: List<GameStatus>)
 
     fun partsOf(emulatorId: String): Parts {
         val saves = savesOf(emulatorId)
-        val sendable = sendableKeys()
-        val marks = saves.associateWith { markOf(it, sendable) }
+        val onlyHere = onlyHereKeys()
+        val marks = saves.associateWith { markOf(it, onlyHere) }
         return Parts(saves.filter { marks[it] == Mark.NEEDS }, saves.filter { marks[it] != Mark.NEEDS })
     }
 
-    /** Said once per emulator, and only once setup is behind: what setup found is said at its end instead (R105). */
+    /** Said once per emulator, and only once setup is behind: what setup found is said at its end instead (SETUP-1). */
     private fun newlyLive(id: String) {
         if (!store.setupDone || store.flag("said:$id")) return
         store.setFlag("said:$id", true)
@@ -1637,7 +1811,7 @@ class Engine private constructor(private val context: Context) {
             .map { PlainCard(it, File(context.filesDir, "undo/${emulator.packageName}-${it.name}")) { cardHeld(emulator.packageName) } }
     }
 
-    /** The card an emulator will make, before it has: a save of the server's can be put on it (R120). Null for one that had a card here, or whose card cannot be told. */
+    /** The card an emulator will make, before it has: a save of the server's can be put on it (FIND-1). Null for one that had a card here, or whose card cannot be told. */
     private fun firstCard(emulator: InstalledEmulator): CardFile? {
         val id = emulator.emulator.id
         val name = FirstRun.of(id)?.card ?: return null
@@ -1661,19 +1835,18 @@ class Engine private constructor(private val context: Context) {
      * The runner for one emulator's memory cards. A save is a game and the place it sits in, so each
      * emulator's cards are a line of their own: their own records here, their own history on the server.
      */
-    private fun cardRunner(games: List<CardGame>, emulatorId: String, onlyHere: Map<String, RemoteRom> = emptyMap()): CardSyncRunner {
+    private fun cardRunner(games: List<CardGame>, emulatorId: String): CardSyncRunner {
         val romm = client().forCards(emulatorId)
         val server = object : CardServer {
-            // In a look every game's is asked for at once (R116); for a decision about one game, its own.
+            // In a look every game's is asked for at once (SYNC-6); for a decision about one game, its own.
             override fun current(game: CardGame) = if (look.get() != null) romm.channelSaves(games)[game.fileId] else romm.channelSave(game)
             override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = onItsWay(emulatorId, true, game.rom) { romm.pushCard(game, card, expected, store.deviceId) }
             override fun unit(save: ChannelSave) = romm.downloadSave(save.saveId, null)
             override fun merge(save: ChannelSave, card: ByteArray) = romm.mergeIntoCard(save, card, store.deviceId)
-            override fun delete(save: ChannelSave) = romm.deleteChannel(save.channelId)
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
-        val here = gamesHere()
-        return CardSyncRunner(ledger, games, server, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, wanted = { game -> here == null || game.rom.id in here }, keySuffix = "@$emulatorId", onlyHere = onlyHere)
+        val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll })
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -1681,30 +1854,31 @@ class Engine private constructor(private val context: Context) {
         val emulators = cardEmulators()
         if (emulators.isEmpty()) return emptyList<GameStatus>() to null
         val games = cardGames()
-        val there = games.map { it.saveTarget.drop(2).uppercase() }.toSet()
-        val onlyHere = ps2Codes().filterKeys { it !in there }.mapValues { (_, game) -> RemoteRom(-1, game.system, game.title) }
-        if (games.isEmpty() && onlyHere.isEmpty()) return emptyList<GameStatus>() to null
         var problem: String? = null
         val statuses = emulators.flatMap { emulator ->
             val id = emulator.emulator.id
             val before = state.value.statuses.filter { onCard(it.platform) && it.key.endsWith("@$id") }
             val cards = cardsOf(emulator)
-                ?: run { problem = problem ?: "${emulator.label} saves are waiting: its folder cannot be reached right now."; return@flatMap before }
+                ?: run { problem = problem ?: "${emulator.label} saves are waiting: its folder cannot be reached right now."; trouble[id] = OUT_OF_REACH; return@flatMap before }
             store.setText("cards:$id", cards.joinToString("\n") { it.path })
             // No memory card in the folder yet: the emulator makes one as its first game starts, which is too late for that game's save.
             val used = cards.ifEmpty { listOfNotNull(firstCard(emulator)) }.ifEmpty { return@flatMap emptyList() }
             try {
-                cardRunner(games, id, onlyHere).run(used, store.pausedAll).let { now ->
+                cardRunner(games, id).run(used, store.pausedAll).let { now ->
+                    trouble.remove(id)
                     // A card being written this moment is not read: what was known of the other saves on it stands.
-                    if (now.any { it.state == GameState.WRITING } && now.none { it.state == GameState.NO_GAME }) now + before.filter { it.state == GameState.NO_GAME } else now
+                    val all = if (now.any { it.state == GameState.WRITING } && now.none { it.state == GameState.NO_GAME }) now + before.filter { it.state == GameState.NO_GAME } else now
+                    if (!cannotTell()) all else all.map { if (it.state == GameState.WAITING_FOR_EMULATOR && "Close the emulator" in it.detail) it.copy(detail = "A newer save is on the server. Allow Usage access in Settings to put it on the memory card.") else it }
                 }
             } catch (error: SavesFolderUnavailable) {
                 problem = problem ?: "${emulator.label}: ${error.message}"
+                inTrouble(id, error)
                 before
             } catch (error: Exception) {
                 // One emulator's cards failing, whatever the reason, never stops the next emulator's.
                 Diag.error("memory card sync, $id", error)
-                activity.add("${emulator.label} saves could not be synced: ${error.message ?: error.javaClass.simpleName}")
+                inTrouble(id, error)
+                activity.add("${emulator.label} saves could not be synced: ${plainly(error)}")
                 before
             }
         }
@@ -1717,7 +1891,7 @@ class Engine private constructor(private val context: Context) {
         val emulator = cardEmulatorOf(key) ?: return@atOnce
         val cards = cardsOf(emulator)?.takeIf { it.isNotEmpty() } ?: return@atOnce
         state.value = state.value.copy(running = true)
-        val runner = cardRunner(cardGames(), emulator.emulator.id)
+        val runner = runCatching { library.readyFor(roms().first); cardRunner(cardGames(), emulator.emulator.id) }.getOrNull() ?: run { state.value = state.value.copy(running = false); return@atOnce }
         val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()
         publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem)
     }
@@ -1726,49 +1900,134 @@ class Engine private constructor(private val context: Context) {
      * One pass in both directions. Safe to call from anywhere, any number of times: passes never overlap.
      * Problems are recorded for the user to see, not thrown.
      */
-    fun sync(reason: String = "") {
+    fun sync(reason: String = "", only: Set<String>? = null) {
+        // A look at some emulators alone needs what a whole look found first: the games, and where each emulator saves.
+        // Not while the server is out of reach: whether it is back is found out by a whole look.
+        fun few(named: Set<String>?) = named?.map(Emulators::familyOf)?.toSet()?.takeIf { one -> gamesSeen != null && !away && store.paired && store.firstSyncDone && one.isNotEmpty() && one.all { chosen(it) || it in cardEmulators().map { card -> card.emulator.id } } }
+        val few = few(only)
+        lastOnly = few
+        var stepped = 0
         do {
             // What a person pressed is let past first. Not from inside it: there it would wait for itself.
             while (presses.get() > 0 && !Thread.holdsLock(lock)) Thread.sleep(20)
-            inOneLook { look(reason) }
+            stepsAside = stepped < 3
+            inOneLook { look(reason, few) }
+            // A save written while everything was being looked at does not wait for the rest: its emulator is seen to now, and the
+            // whole look begins again after it (SYNC-2). A game that writes without end does not hold the whole look up for ever.
+            if (few == null && cutShort && presses.get() == 0 && stepped < 3) few(askedFor.toSet().also(askedFor::removeAll))?.let { named ->
+                stepped++; lastOnly = named
+                inOneLook { look("meanwhile", named) }
+                lastOnly = null; cutShort = true
+                // Asked for by the service: the whole look is made again later, and this one ends here.
+                if (mayPutOff) { cutShort = false; wholeOwed.set(true); wholeLater = true; return }
+            }
             val found = if (cutShort) false else searchOwed.keys.toList().mapNotNull(searchOwed::remove).map { it() }.any { it }
         } while (cutShort || found)
     }
 
-    /** Presses waiting for a look to make way (R118). */
+    /** The emulators a look was asked to see to alone, since the last one (SYNC-2). A whole look is owed at the start. */
+    private val askedFor: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val wholeOwed = java.util.concurrent.atomic.AtomicBoolean(true)
+
+    /** A look is wanted: at [emulatorId] alone, whose save was written, left or sent from another device; or, with null, at everything. */
+    fun ask(emulatorId: String?) { if (emulatorId == null) wholeOwed.set(true) else askedFor.add(Emulators.familyOf(emulatorId)) }
+
+    /** The look that was asked for: at the emulators named since the last one, or at everything when that was asked or nothing was named. */
+    fun syncAsked() {
+        val whole = wholeOwed.getAndSet(false)
+        // A whole look that was put off waits while a save has just been asked for: that one first.
+        if (whole && wholeLater && askedFor.isNotEmpty()) wholeOwed.set(true)
+        val named = if (whole && !(wholeLater && askedFor.isNotEmpty())) null else askedFor.toSet().also(askedFor::removeAll).takeIf { it.isNotEmpty() }
+        // A whole look sees to everything that was named before it began.
+        if (named == null) { wholeLater = false; askedFor.clear() }
+        mayPutOff = true
+        try { sync("", named) } finally { mayPutOff = false }
+    }
+
+    /** The emulators the last look was for alone; null when it was a whole one. A save still being written is looked at again the same way. */
+    @Volatile var lastOnly: Set<String>? = null
+        private set
+
+    /** When each emulator was last seen to write in its saves, by the app's own watch on its folders. */
+    private val wroteIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** An emulator was seen to write a save now. What Android says of a file's time can be a moment behind; this is not (SYNC-2). */
+    fun wrote(emulatorId: String, at: Long = System.currentTimeMillis()) { wroteIn[Emulators.familyOf(emulatorId)] = at }
+
+    /** When the last look that saw to an emulator began. */
+    private val lookedAtFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Whether an emulator was seen to write a save that no look has seen to yet: nothing of its is called synced meanwhile (SYNC-5). */
+    fun writePending(emulatorId: String): Boolean = Emulators.familyOf(emulatorId).let { (wroteIn[it] ?: 0L) > (lookedAtFor[it] ?: 0L) }
+
+    /** Whether an emulator wrote too short a while ago for its saves to be read: they may still be being written. */
+    private fun stillWriting(emulatorId: String, now: Long = System.currentTimeMillis()): Boolean =
+        now - (wroteIn[Emulators.familyOf(emulatorId)] ?: 0L) in 0 until (if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS)
+
+    /** The emulators the last look left alone because they had just written: they are looked at again, alone, in a moment. */
+    @Volatile var leftWriting: Set<String> = emptySet()
+        private set
+
+    /** Whether a whole look under way makes room for a save that was just written. */
+    @Volatile private var stepsAside = true
+    @Volatile private var wholeLook = true
+
+    /** A whole look made way and is owed again: the service makes it in a while, not at once, so the next save does not wait for it either. */
+    @Volatile var wholeLater = false
+        private set
+    @Volatile private var mayPutOff = false
+
+    /** The states are looked at after a look at one emulator alone: the games are those the last whole look listed (SYNC-2). */
+    @Volatile private var statesAfterFew = false
+
+    /** The server's games as the last whole look had them: a look at one emulator does not ask for them again (SYNC-2, SYNC-6). */
+    @Volatile private var gamesSeen: List<RemoteRom>? = null
+
+    /** Presses waiting for a look to make way (SYNC-6). */
     private val presses = java.util.concurrent.atomic.AtomicInteger()
 
     /** The last look stopped before its end to let a press past: it is owed again, whole. Only read and set by whoever is looking. */
     @Volatile private var cutShort = false
 
-    /** Does what a person pressed: a look under way stops before its next emulator, and begins again afterwards with fresh lists (R118). */
+    /** Does what a person pressed: a look under way stops before its next emulator, and begins again afterwards with fresh lists (SYNC-6). */
     private fun <T> atOnce(work: () -> T): T {
         presses.incrementAndGet()
         var waiting = true
         try { return synchronized(lock) { waiting = false; presses.decrementAndGet(); work() } } finally { if (waiting) presses.decrementAndGet() }
     }
 
-    private fun look(reason: String) = synchronized(lock) {
+    private fun look(reason: String, only: Set<String>? = null) = synchronized(lock) {
         val began = System.currentTimeMillis()
-        try { lookAll(reason) } finally { if (!cutShort) lookedFrom = began }
+        try { lookAll(reason, only) } finally { if (!cutShort && (only == null || only.contains(openIs?.emulator?.id?.let(Emulators::familyOf).orEmpty()))) lookedFrom = began }
     }
 
-    private fun lookAll(reason: String) = synchronized(lock) {
+    /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (SYNC-2). */
+    private fun lookAll(reason: String, only: Set<String>? = null) = synchronized(lock) {
         cutShort = false
-        // An emulator left the screen moments ago and none is in front now: nothing is writing, so a few seconds of quiet are enough.
+        wholeLook = only == null
+        val lookBegan = System.currentTimeMillis()
+        val writing = mutableSetOf<String>()
+        // One that wrote a moment ago is left for the look that follows in a moment: what was last found of it stands meanwhile.
+        // Asked once for each emulator, so that the whole of a look goes by one answer.
+        val asked = HashMap<String, Boolean>()
+        fun wanted(emulatorId: String): Boolean = Emulators.familyOf(emulatorId).let { family ->
+            asked.getOrPut(family) { (only == null || family in only) && !stillWriting(family).also { if (it) writing += family } }
+        }
+        // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
         ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
-        Emulators.refresh(context, store)
-        // Emulators are looked for before anything else: with none found yet, this is what finds the first (R10, R19).
-        if (store.paired) runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
+        if (only == null) Emulators.refresh(context, store)
+        // Emulators are looked for before anything else: with none found yet, this is what finds the first (FIND-1).
+        // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (FIND-1).
+        if (store.paired && only == null && hasAllFilesAccess()) runCatching { followRetroArch() }
+        if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) } }
         var root = savesRoot
         if (root == null && (!store.paired || (cardEmulators().isEmpty() && SaveSources.all.none { chosen(it.emulator) }))) {
             // No emulator's saves to look at yet. The game library can still be shown.
             publish(emptyList(), null)
             library.refreshSoon()
-            // Games picked to go later go all the same: they need no emulator (R98).
-            runCatching { if (store.paired && charging() && onWifi()) library.kickLater() }.onFailure { Diag.error("games for later", it) }
-            runCatching { if (store.paired && onWifi()) library.kickDownloads() }.onFailure { Diag.error("games on their way down", it) }
+            // The games the user picked go all the same: they need no emulator (GAME-4).
+            moveGames()
             return@synchronized
         }
         settleFolderChange()
@@ -1783,41 +2042,54 @@ class Engine private constructor(private val context: Context) {
         }
         // Nothing syncs without a server: setup does not finish until one is connected.
         if (!store.paired) return@synchronized publish(emptyList(), null)
-        // Its own trouble, whatever it is, never ends the look: the other emulators are still looked after (R35).
-        runCatching { followRetroArch() }.onFailure { Diag.error("RetroArch's settings", it); retroArchHeld = RETROARCH_TROUBLE; statesHeld = true }
+        // Its own trouble, whatever it is, never ends the look: the other emulators are still looked after (SAFE-6).
+        if (wanted(RETROARCH)) runCatching { followRetroArch() }.onFailure { Diag.error("RetroArch's settings", it); retroArchHeld = RETROARCH_TROUBLE; statesHeld = true }
         root = savesRoot
-        // A device that was waiting for a plan before there were none goes on from here (R34).
+        // A device that was waiting for a plan before there were none goes on from here (SYNC-1).
         if (!store.firstSyncDone) store.firstSyncDone = true
         val asPressed = pressed
         state.value = state.value.copy(running = true, syncing = asPressed)
         pressed = false
         val paused = store.pausedAll
-        Diag.detail("pass start" + if (paused) " (paused)" else "")
+        Diag.detail("pass start" + (if (paused) " (paused)" else "") + (only?.let { " for " + it.joinToString() } ?: ""))
         var problem: String? = null
         var statuses = state.value.statuses
         val bundled = mutableMapOf<String, List<GameStatus>>()
         try {
             val asked = android.os.SystemClock.elapsedRealtime()
-            val (roms, reached) = roms()
-            Diag.detail("games listed in ${android.os.SystemClock.elapsedRealtime() - asked}ms")
-            away = !reached; unreached.clear()
+            val (roms, reached) = if (only != null) gamesSeen!! to !away else roms()
+            if (only == null) {
+                Diag.detail("games listed in ${android.os.SystemClock.elapsedRealtime() - asked}ms")
+                away = !reached; refused = false; unreached.clear()
+                if (reached) gamesSeen = roms
+                library.readyFor(roms)
+            }
             if (!reached && !paused) problem = "Offline. Will sync later."
             // One emulator's folder being out of reach is said, and every other emulator is still looked after.
             val held = retroArchHeld
             var files: SyncRunner? = null
-            val mine = if (held != null) {
+            var raTrouble = false
+            val mine = if (!wanted(RETROARCH)) {
+                if (held != null) problem = held
+                state.value.statuses.filter { it.source == null && !onCard(it.platform) }
+            } else if (held != null) {
                 problem = held
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } else try {
                 files = root?.let { retroArch(roms, it) }
+                Diag.detail("retroarch: ready by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
                 inSaves(write = true) {
                     (files?.run(root!!, paused) ?: emptyList()).also { done ->
-                        // What a core keeps beside a save goes with it (R28). Its trouble is its own: the saves have been seen to.
+                        // What a core keeps beside a save goes with it (MATCH-3). Its trouble is its own: the saves have been seen to.
                         if (!paused && reached && !away) root?.let { at -> runCatching { beside(roms).follow(done, at) }.onFailure { Diag.error("beside a save", it) } }
                     }
                 }
+            } catch (made: io.github.anakin06labs.pixelrelay.core.GaveWay) {
+                files = null; cutShort = true
+                state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } catch (error: SavesFolderUnavailable) {
                 problem = "RetroArch cannot sync: ${error.message}. Check the SD card."
+                inTrouble(RETROARCH, error); raTrouble = true
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } catch (error: RommException) {
                 throw error
@@ -1825,53 +2097,65 @@ class Engine private constructor(private val context: Context) {
                 // Nothing to do with the server, which its part of a look asks in its own way: an error on this device.
                 files = null
                 problem = RETROARCH_TROUBLE
-                activity.add("RetroArch saves could not be synced: ${error.message ?: error.javaClass.simpleName}")
+                inTrouble(RETROARCH, error); raTrouble = true
+                activity.add("RetroArch saves could not be synced: ${plainly(error)}")
                 Diag.error("sync retroarch", error)
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             }
-            Diag.detail("retroarch looked at by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
-            statuses = mine
-                .also { keptOnly = files?.takeIf { held == null }?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
+            if (!raTrouble && wanted(RETROARCH)) trouble.remove(RETROARCH)
+            if (wanted(RETROARCH)) Diag.detail("retroarch looked at by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
+            statuses = mine.map { if (it.source == null) it.unless(retroArchPlayed) else it }
+                .also { if (wanted(RETROARCH)) keptOnly = files?.takeIf { held == null }?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
                 // Card games are synced by their own pass below, not as files.
                 .filterNot { onCard(it.platform) } + state.value.statuses.filter { onCard(it.platform) }
             // Every other emulator the user picked: each game's save files are bundled and synced like any other save.
             for (source in SaveSources.all) {
                 // What is kept inside RetroArch's folder waits with it: the last of it stands.
                 if (held != null && source.emulator == RETROARCH) continue
-                if (presses.get() > 0) { cutShort = true; break }
+                if (!wanted(source.emulator)) continue
+                if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) { cutShort = true; break }
                 val began = android.os.SystemClock.elapsedRealtime()
                 runCatching { syncSource(source, roms) }
+                    .onSuccess {
+                        // Its folder is known and nothing could be read there: how its saves stand is not known.
+                        val unread = it == null && chosen(source.emulator) && !skipped(source.emulator) && !waiting(source.emulator) && (source.emulator != RETROARCH || savesRoot != null)
+                        if (source.emulator != RETROARCH) { if (unread) trouble[source.emulator] = OUT_OF_REACH else trouble.remove(source.emulator) }
+                        // A core of RetroArch's that keeps no folder in RetroArch's saves has no saves there: what was said of one before does not stand (FIND-1).
+                        else if (it == null && savesRoot != null && !locked(store.savesFolder.orEmpty())) bundled[source.id] = emptyList()
+                    }
                     .also { if (it.getOrNull() != null) Diag.detail("${source.id} looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") }
                     .onFailure {
                         // A folder its emulator has not made yet holds no saves: that is not a failure, and nothing is said.
                         if (it is NoFolderYet) bundled[source.id] = emptyList()
-                        else { activity.add("${source.name} saves could not be synced: ${it.message ?: it.javaClass.simpleName}"); Diag.error("sync " + source.id, it) }
+                        else { inTrouble(source.emulator, it); activity.add("${source.name} saves could not be synced: ${plainly(it)}"); Diag.error("sync " + source.id, it) }
                     }
                     .getOrNull()?.let { bundled[source.id] = it }
             }
+            if (writing.isNotEmpty()) settling = true
             // A save of any emulator still being written means another look is owed soon.
             if (bundled.values.any { list -> list.any { it.state == GameState.WRITING } }) settling = true
             if (away && problem == null && !paused) problem = "Offline. Will sync later."
         } catch (error: SavesFolderUnavailable) {
             problem = "Saves cannot sync: ${error.message}. Check the SD card."
         } catch (error: RommException) {
-            problem = if (error.code == 401 || error.code == 403) "The server no longer accepts this device"
+            if (error.code == 401 || error.code == 403) { refused = true; away = true }
+            problem = if (refused) "The server no longer accepts this device"
             else "Offline. Will sync later."
-            activity.add("Server error: ${error.message}")
+            activity.add("Server error: ${plainly(error)}")
             Diag.error("sync pass, server", error)
         } catch (error: Exception) {
             problem = "Offline. Will sync later."
-            activity.add("Could not sync: ${error.message ?: error.javaClass.simpleName}")
+            activity.add("Could not sync: ${plainly(error)}")
             Diag.error("sync pass", error)
         }
-        if (presses.get() > 0) cutShort = true
+        if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) cutShort = true
         // The emulators not reached keep what was last known of them, cards as well.
-        if (!cutShort) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
+        if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             // A card still being written is owed another look soon, like any other save.
             if (cards.any { it.state == GameState.WRITING }) settling = true
             if (problem == null) problem = cardProblem
-        }.onFailure { activity.add("Memory card sync failed: ${it.message ?: it.javaClass.simpleName}"); Diag.error("memory card sync", it) }
+        }.onFailure { activity.add("Memory card sync failed: ${plainly(it)}"); Diag.error("memory card sync", it) }
         // A bundled emulator's statuses replace its last ones when its pass ran; when it could not run, the last ones stand.
         statuses = statuses.filter { it.source == null } + SaveSources.all.flatMap { source ->
             bundled[source.id] ?: if (chosen(source.emulator)) state.value.statuses.filter { it.source == source.id } else emptyList()
@@ -1879,23 +2163,27 @@ class Engine private constructor(private val context: Context) {
         if (problem != null && problem != store.lastProblem) activity.add(problem)
         runCatching { lookAtUse() }.onFailure { Diag.error("last use", it) }
         val before = state.value.statuses
+        leftWriting = writing.toSet()
+        if (writing.isNotEmpty()) settling = true
         Diag.detail("pass done: " + statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" } + (problem?.let { "; problem: $it" } ?: ""))
+        // What was seen to in this look has been seen to as of its start: a write after that is still owed one.
+        if (!cutShort) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
         publish(statuses, problem)
+        justSent.clear()
         announce(statuses, before)
         // What follows a look waits for the whole one.
         if (cutShort) { if (asPressed) pressed = true; Diag.detail("look stopped for a press"); return@synchronized }
         if (store.paired) releasePins()
         // Save states follow the saves, off this thread: they are large, and nothing should wait on them.
+        statesAfterFew = only != null
         syncStatesSoon()
+        // The rest belongs to a whole look: the games, what is on its way down, and what is said once.
+        if (only != null) return@synchronized
+        library.lookedThrough()
         library.refreshSoon()
-        // A game with a save that the server lacks goes up by itself, its save after it, unless the user turned that off (R92).
-        // A game the user picked and that was cut off goes on, whatever Upload played games is set to (R96).
-        runCatching { if (!store.pausedAll && !away && onWifi()) library.kickDownloads() }.onFailure { Diag.error("games on their way down", it) }
-        runCatching { if (canUpload && !store.pausedAll && !away && onWifi()) library.kickPicked() }.onFailure { Diag.error("games picked", it) }
-        runCatching { sendGamesWithSaves() }.onFailure { Diag.error("games with saves", it) }
-        // What was picked to go later goes while the device charges on Wi-Fi (R98).
-        runCatching { if (store.paired && charging() && onWifi()) library.kickLater() }.onFailure { Diag.error("games for later", it) }
-        // An emulator that started syncing is said outside the app, once (R104).
+        // Downloads that were cut off go on (GAME-4). No game goes up (GAME-3).
+        if (!away) moveGames()
+        // An emulator that started syncing is said outside the app, once (DISKO-2).
         val news = liveNews()
         if (news.isNotEmpty()) runCatching {
             val names = news.map(Emulators::nameOf)
@@ -1904,39 +2192,12 @@ class Engine private constructor(private val context: Context) {
         }.onFailure { Diag.error("started syncing", it) }
     }
 
-    // ---- a game with a save goes to the server (R92, R96) ----
+    // ---- downloads go on (GAME-4) ----
 
-    /** Whether games may go up by themselves now: over Wi-Fi only, never over mobile data. A test says its own. */
-    fun onWifi(): Boolean = wifiForTest?.invoke() ?: runCatching {
-        val net = context.getSystemService(android.net.ConnectivityManager::class.java)
-        net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
-    }.getOrDefault(false)
-
-    /** Whether the device is charging now. A test says its own. */
-    fun charging(): Boolean = chargingForTest?.invoke() ?: runCatching {
-        context.getSystemService(android.os.BatteryManager::class.java).isCharging
-    }.getOrDefault(false)
-
-    /** The games on this device with a save or a save state and nothing on the server to file it under: each one that can be sent. */
-    fun gamesWithSaves(): List<io.github.anakin06labs.pixelrelay.core.LibraryGame> {
-        val statuses = state.value.statuses.filter { it.state == GameState.NO_GAME }
-        val saved = if (statuses.isEmpty()) emptyList() else library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME }.mapNotNull { it.game?.takeIf { game -> game.canSend } }
-        return (saved + store.chosenIds().flatMap(::statesWithoutServer)).distinctBy { it.key }
-    }
-
-    /** What will go up by itself once setup is finished: how many games, and how large they are together (R92). Null when there is none. */
-    fun playedToUpload(): Pair<String, Long>? = library.takenOff().let { off -> gamesWithSaves().filter { it.key !in off } }.ifEmpty { null }?.let { games -> (if (games.size == 1) "1 game" else "${games.size} games") to games.sumOf { it.sizeBytes } }
-
-    /** Whether this game, played here and not on the server, goes up by itself (R92). */
-    fun goesUp(game: io.github.anakin06labs.pixelrelay.core.LibraryGame): Boolean = uploadsByItself() && game.key !in library.takenOff()
-
-    /** Puts every game with a save that the server lacks in the queue, when it may go now. */
-    private fun sendGamesWithSaves() {
-        // Not while the user has it turned off, and never before setup has said what will go (R92).
-        if (!uploadsByItself() || store.pausedAll) return
-        val games = gamesWithSaves()
-        if (games.isEmpty() || !onWifi()) return
-        library.sendByItself(games)
+    /** Goes on with the downloads that were cut off. Pause holds them all (GAME-4). */
+    private fun moveGames() {
+        if (!store.paired || store.pausedAll) return
+        runCatching { library.kickDownloads() }.onFailure { Diag.error("games on their way down", it) }
     }
 
     @Volatile private var serverMark: String? = null
@@ -1947,8 +2208,8 @@ class Engine private constructor(private val context: Context) {
      */
     /** A mark of every save the server holds that could be for this device. Those on memory cards are a list of their own there. */
     private fun savesThere(romm: RommClient): String {
-        val here = gamesHere()
-        val games = if (cardEmulators().isEmpty()) emptyList() else CardGameCache.read(cardGameCache).orEmpty().filter { here == null || it.rom.id in here }
+        val here = knownHere()
+        val games = if (cardEmulators().isEmpty()) emptyList() else CardGameCache.read(cardGameCache).orEmpty().filter { it.rom.id in here }
         return romm.savesMark() + if (games.isEmpty()) "" else romm.cardsMark(games)
     }
 
@@ -1977,7 +2238,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun connect(serverUrl: String, token: String, deviceId: String, scopes: List<String> = emptyList()) = atOnce {
         if (store.paired && store.serverUrl == serverUrl) {
-            // The same server, approved again (to allow sending games): nothing it knows is forgotten.
+            // The same server, approved again: nothing it knows is forgotten.
             store.token = token
             store.deviceId = deviceId
             store.scopes = scopes.toSet()
@@ -1989,8 +2250,8 @@ class Engine private constructor(private val context: Context) {
         store.token = token
         store.deviceId = deviceId
         askAgain()
-        ledger.forgetServer()
-        // A server connected is when every emulator is looked for (R19).
+        forgetServer()
+        // A server connected is when every emulator is looked for (FIND-1).
         store.clearFlags("looked:")
         activity.add("Connected to $serverUrl.")
         publish(emptyList(), null)
@@ -2008,6 +2269,7 @@ class Engine private constructor(private val context: Context) {
         val root = savesRoot
         val (list, reached) = roms()
         check(reached && runCatching { client().currentSaves(); true }.getOrDefault(false)) { "The server cannot be reached right now." }
+        library.readyFor(list)
         val files = if (root == null) emptyList() else inSaves(write = false) { retroArch(list, root).plan(root) }.filterNot { onCard(it.platform) }
         // The plan is whole or it is not a plan: an emulator that cannot be looked at now fails it, so the
         // first sync is never started on the strength of a part.
@@ -2025,15 +2287,15 @@ class Engine private constructor(private val context: Context) {
             // A line kept inside another emulator's folder that is not there yet has nothing to plan.
             val stage = stageOf(source) ?: return@flatMap emptyList()
             try { packSource(source, stage) } catch (none: NoFolderYet) { return@flatMap emptyList() }
-            sourceRunner(source, list).plan(stagingDir(source)).map { it.copy(source = source.id, platform = it.platform ?: source.platforms?.firstOrNull()) }
+            sourceRunner(source, list, stage).plan(stagingDir(source)).map { it.copy(source = source.id, platform = it.platform ?: source.platforms?.firstOrNull()) }
         }
         files + cards + bundles
     }
 
-    /** The server, or the folders, changed: with a server, saves move from the first look (R34), and what differs is a clash. */
+    /** The server, or the folders, changed: with a server, saves move from the first look (SYNC-1), and what differs is a clash. */
     fun askAgain() {
         if (store.paired) store.firstSyncDone = true
-        state.value = state.value.let { Snapshot(known(it.statuses), it.running, it.lastRunMillis, it.problem, awaitingFirstSync = false, settling = it.settling) }
+        state.value = state.value.let { Snapshot(known(it.statuses), it.running, it.lastRunMillis, it.problem, settling = it.settling) }
     }
 
     /**
@@ -2051,7 +2313,7 @@ class Engine private constructor(private val context: Context) {
     @Volatile var closedAt = 0L
     @Volatile private var quick = false
 
-    /** The screen is off: an emulator left open is stopped by Android and plays nothing, so it is as good as left (R113). Set by the service. */
+    /** The screen is off: an emulator left open is stopped by Android and plays nothing, so it is as good as left (SYNC-3). Set by the service. */
     @Volatile var asleep = false
 
     /** A look is under way, for saves or for save states. */
@@ -2069,20 +2331,23 @@ class Engine private constructor(private val context: Context) {
     /** An emulator was left a moment ago and none is open, or the device sleeps: what it wrote is finished, and is read without the long wait. */
     private fun justClosed(): Boolean = asleep || System.currentTimeMillis() - closedAt < 90_000 && !Foreground.isOpen(context, EMULATOR_PACKAGES)
 
-    /** When a save too fresh to be read is looked at again (R43): in seconds once its emulator has been left, else after the long wait. */
-    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed() || now - wroteAt in 0 until 20_000) SOON_MILLIS else 65_000
+    /** When a save too fresh to be read is looked at again (SYNC-2): in seconds once its emulator has been left, else after the long wait. */
+    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed()) SOON_MILLIS else if (now - wroteAt in 0 until 20_000) OPEN_QUIET_MILLIS + 300 else 65_000
 
     /** When a save was last seen being written and a look in seconds was granted for it. */
     @Volatile private var wroteAt = 0L
 
     /**
-     * A file in a saves folder was written: how soon to look (R43). In seconds, also while its emulator is open. A game
+     * A file in a saves folder was written: how soon to look (SYNC-2). In seconds, also while its emulator is open. A game
      * that writes without end gets one such look a minute, not one for every write.
      */
-    fun afterWriteMillis(now: Long = System.currentTimeMillis()): Long {
-        if (now - wroteAt !in 0 until 60_000) wroteAt = now
-        return lookAgainMillis(now)
+    fun afterWriteMillis(now: Long = System.currentTimeMillis(), emulatorId: String = ""): Long {
+        // Counted for each emulator: one that writes without end does not make another's save wait the minute.
+        val family = Emulators.familyOf(emulatorId)
+        if (now - (soonFor[family] ?: 0L) !in 0 until 60_000) { soonFor[family] = now; wroteAt = now }
+        return if (justClosed()) SOON_MILLIS else if (now - (soonFor[family] ?: 0L) in 0 until 20_000) OPEN_QUIET_MILLIS + 300 else 65_000
     }
+    private val soonFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Tells other devices what this pass did, and keeps what moved for the notification. */
     private fun announce(statuses: List<GameStatus>, before: List<GameStatus>) {
@@ -2090,8 +2355,13 @@ class Engine private constructor(private val context: Context) {
         val news = statuses.filter { one -> before.none { it === one } }
         val sent = news.filter { it.state == GameState.SENT }
         val received = news.filter { it.state == GameState.RECEIVED }
-        if (sent.isNotEmpty()) store.serverUrl?.let(Nudge::send)
+        // The other devices are told whose saves went, so that they look at those alone (SYNC-2).
+        // Said already for those told as they went up; the rest, memory cards among them, are said here.
+        val said = toldOf.toSet().also(toldOf::removeAll)
+        (sent.mapNotNull { one -> runCatching { ownedBy(one) }.getOrNull() }.map(Emulators::familyOf).toSet() - said).takeIf { it.isNotEmpty() }?.let { rest -> store.serverUrl?.let { Nudge.send(it, rest) } }
         // What moved last is kept for the notification: it is the proof on a device that was asleep when a save arrived.
+        // What this look itself moved is not news from the server: its list is read afresh, without a look for it.
+        if (sent.size + received.size > 0) serverMark = null
         if (sent.size + received.size > 0) {
             val one = received.firstOrNull() ?: sent.first()
             store.lastMoved = Moved(shortTitle(one.title), sent.size + received.size, received.isNotEmpty(), System.currentTimeMillis())
@@ -2099,7 +2369,26 @@ class Engine private constructor(private val context: Context) {
         runCatching { savedInPlay(news) }.onFailure { Diag.error("the game being played", it) }
     }
 
-    /** Moves one save, which Disko shows while an emulator is open (R45). */
+    /** The saves that went up in the look under way, by emulator and game, with when: the server has them from that moment. */
+    private val justSent = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Whether the save of the game being played in this emulator has gone up in the look under way, and the emulator has not
+     * written since: it is on the server now, and Disko need not wait for the rest of the look to say so (DISKO-1, SYNC-2).
+     */
+    fun sentJustNow(found: InstalledEmulator): Boolean {
+        val family = Emulators.familyOf(found.emulator.id)
+        val key = playing(found.emulator.id)
+        // While the game is not known, any save of this emulator that went up is the one that was waited for.
+        val at = (if (key == null) justSent.filterKeys { it.startsWith("$family/") }.values.maxOrNull()
+            else library.flow.value.games.firstOrNull { it.key == key }?.rom?.id?.let { justSent["$family/$it"] }) ?: return false
+        return (wroteIn[family] ?: 0L) <= at
+    }
+
+    /** The emulators whose save the other devices were told of as it went up, in the look under way. */
+    private val toldOf: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Moves one save, which Disko shows while an emulator is open (DISKO-1). */
     private fun <T> onItsWay(emulatorId: String, up: Boolean, rom: RemoteRom?, move: () -> T): T {
         if (rom != null) OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension))
         return move()
@@ -2108,10 +2397,12 @@ class Engine private constructor(private val context: Context) {
     /** The server's saves, with each one that goes or comes shown on its way. */
     private fun watched(emulatorId: String, server: SaveServer, roms: List<RemoteRom>): SaveServer = object : SaveServer by server {
         // Out of reach in the middle of a look, after it had listed its games: it is away, and the look says so
-        // in its one way when it ends (R44). An answer that is wrong is another matter, and is said as it is.
+        // in its one way when it ends (SYNC-4). An answer that is wrong is another matter, and is said as it is.
         override fun currentSaves() = try { server.currentSaves() } catch (error: java.io.IOException) { away = true; throw error }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) =
             onItsWay(emulatorId, true, rom) { server.upload(rom, fileName, data, core, overwrite) }
+                // The other devices are told the moment it is there, not when the look is over (SYNC-2).
+                .also { justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = System.currentTimeMillis(); toldOf += Emulators.familyOf(emulatorId); store.serverUrl?.let { url -> runCatching { Nudge.send(url, setOf(Emulators.familyOf(emulatorId))) } } }
         override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) =
             onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }) { server.download(save) }
     }
@@ -2138,7 +2429,11 @@ class Engine private constructor(private val context: Context) {
     /** The PS2 games on this device by the code on their disc, `SLUS-21242`. */
     private fun ps2Codes(only: io.github.anakin06labs.pixelrelay.core.LibraryGame? = null) = codesOf(PS2_CODES, CARD_PLATFORMS, only?.let(::listOf)) { file -> listOfNotNull(io.github.anakin06labs.pixelrelay.core.PspDisc.ps2(file)) }
 
-    /** For a game file that holds several titles: each further title, and the first of that file (R123). */
+    /** The PS2 discs on this device, by that code. */
+    private fun ps2Files(): Map<String, List<LocalGame>> = codesOn(PS2_CODES, CARD_PLATFORMS, library.onDevice.orEmpty()) { file -> listOfNotNull(io.github.anakin06labs.pixelrelay.core.PspDisc.ps2(file)) }
+        .flatMap { (game, keys) -> keys.map { it.uppercase() to game } }.groupBy({ it.first }, { it.second })
+
+    /** For a game file that holds several titles: each further title, and the first of that file (GAME-1). */
     internal fun firstTitles(source: SaveSource): Map<String, String> =
         // Before the games have been read, what was learnt of them last time: a save must not look smaller for it.
         (if (library.flow.value.games.isEmpty()) runCatching { codeBook(source.id).readLines() }.getOrDefault(emptyList()).map { it.substringAfterLast('\t').split('/') }
@@ -2151,25 +2446,35 @@ class Engine private constructor(private val context: Context) {
         return codesOf(by.id, by.platforms, listOf(game), by.gameKeys).isNotEmpty()
     }
 
-    // One at a time: the looks at saves and at states both ask, and neither may read what the other has half written.
-    private fun codesOf(id: String, platforms: Set<String>?, of: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>? = null, gameKeys: (File) -> List<String>): Map<String, io.github.anakin06labs.pixelrelay.core.LibraryGame> = synchronized(codeBooks) {
-        for (old in listOf("ids-$id.txt", "codes-$id.txt")) File(context.filesDir, old).delete()
+    /** The first game here of each code. */
+    private fun codesOf(id: String, platforms: Set<String>?, of: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>? = null, gameKeys: (File) -> List<String>): Map<String, io.github.anakin06labs.pixelrelay.core.LibraryGame> {
+        val games = (of ?: library.flow.value.games).filter { it.local != null }.associateBy { it.local!!.path }
+        val result = mutableMapOf<String, io.github.anakin06labs.pixelrelay.core.LibraryGame>()
+        for ((game, keys) in codesOn(id, platforms, games.values.map { it.local!! }, gameKeys)) for (key in keys) result.getOrPut(key) { games.getValue(game.path) }
+        return result
+    }
+
+    /**
+     * What each of these files says it is, read from the file once and remembered as long as it is that file: by its path, size and
+     * time. One at a time: the looks at saves and at states both ask, and neither may read what the other has half written.
+     */
+    private fun codesOn(id: String, platforms: Set<String>?, of: List<LocalGame>, gameKeys: (File) -> List<String>): Map<LocalGame, List<String>> = synchronized(codeBooks) {
+        for (old in listOf("ids-$id.txt", "codes-$id.txt", "codes3-$id.txt")) File(context.filesDir, old).delete()
         val book = codeBook(id)
         val known = runCatching { book.readLines().mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { (it[0] + "|" + it[1]) to it[2] } }.toMap() }.getOrDefault(emptyMap()).toMutableMap()
         var learnt = false
-        val result = mutableMapOf<String, io.github.anakin06labs.pixelrelay.core.LibraryGame>()
-        for (game in of ?: library.flow.value.games) {
-            val file = game.local ?: continue
+        val result = linkedMapOf<LocalGame, List<String>>()
+        for (game in of) {
             if (platforms != null && game.system !in platforms) continue
-            val disc = file.firstDisc
-            val at = disc + "|" + file.sizeBytes
+            val disc = game.firstDisc
+            val at = disc + "|" + game.sizeBytes + "-" + File(disc).lastModified()
             val keys = known[at] ?: runCatching { gameKeys(File(disc)) }.getOrDefault(emptyList()).joinToString("/").also { known[at] = it; learnt = true }
-            for (key in keys.split('/')) if (key.isNotEmpty()) result.getOrPut(key) { game }
+            result[game] = keys.split('/').filter { it.isNotEmpty() }
         }
         if (learnt) runCatching {
             // Whole or not at all: an app stopped in the middle would leave a code cut short.
             val part = File(book.parentFile, book.name + ".part")
-            part.writeText(known.entries.joinToString("\n") { it.key.replace("|", "\t") + "\t" + it.value })
+            part.writeText(known.entries.joinToString("\n") { it.key.substringBeforeLast('|') + "\t" + it.key.substringAfterLast('|') + "\t" + it.value })
             java.nio.file.Files.move(part.toPath(), book.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
         result
@@ -2180,19 +2485,18 @@ class Engine private constructor(private val context: Context) {
      * What was read of the game files, for one kind of code. A file that said nothing is noted too, so it goes by another name
      * each time the app learns to read more: then every file is asked once more (last: playlists, compressed discs).
      */
-    private fun codeBook(id: String) = File(context.filesDir, "codes3-$id.txt")
+    private fun codeBook(id: String) = File(context.filesDir, "codes4-$id.txt")
 
-    private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>): SyncRunner {
-        val here = gamesHere()
+    private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): SyncRunner {
         return SyncRunner(
-            ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms),
+            ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms), gamesOf(source, stage),
             mayWrite = { !mayHold(source.packages) }, running = { runNow(source.packages) }, startedSince = ::startedSince,
             log = ::note,
-            wanted = { rom -> here == null || rom.id in here },
             // Bundles are this app's own files, one folder, each named after its game.
             emptyLayout = io.github.anakin06labs.pixelrelay.core.SaveLayout.FLAT,
             // Its own records, apart from RetroArch's and from every other emulator's.
             keyPrefix = "${source.id}:",
+            pausedNow = { store.pausedAll },
         )
     }
 
@@ -2204,7 +2508,7 @@ class Engine private constructor(private val context: Context) {
 
     /** One emulator's saves for one pass: its folders, and the bundles they are kept in step with. */
     private class Line(val homes: io.github.anakin06labs.pixelrelay.core.HomesTree?, tree: io.github.anakin06labs.pixelrelay.core.SaveTree, staging: File, source: SaveSource, engine: Engine, mayWrite: () -> Boolean) :
-        io.github.anakin06labs.pixelrelay.core.BundleStaging(tree, staging, source.extension, source.wholeKeyOf(engine), mayWrite)
+        io.github.anakin06labs.pixelrelay.core.BundleStaging(tree, staging, source.extension, source.wholeKeyOf(engine), mayWrite, byGameName = source.gameFiles == ANY_FILE)
 
     private fun stageOf(source: SaveSource): Line? =
         if (!chosen(source.emulator) || (source.emulator == RETROARCH && savesRoot == null)) null else treeOf(source)?.let { Line(it as? io.github.anakin06labs.pixelrelay.core.HomesTree, it, stagingDir(source), source, this) { !mayHold(source.packages) } }
@@ -2212,11 +2516,18 @@ class Engine private constructor(private val context: Context) {
     /** Packs each game's save files into its bundle, under the game's name when the game file is here. */
     private fun packSource(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging) {
         val games = keysOf(source)
-        stage.pack { key -> games[key]?.let { it.rom?.nameNoExtension ?: it.local?.stem } ?: key }
+        stage.pack { key -> games[key]?.local?.stem ?: key }
         // Said once for each save, not on every pass.
         for ((key, why) in stage.unpackable) if (saidUnpackable.add(source.id + "/" + key)) {
             activity.add("${source.name}: one save is not synced (${games[key]?.let { it.rom?.nameNoExtension ?: it.local?.stem } ?: key}): $why.")
         }
+        playedMeanwhile(stage.left) { it.startsWith(source.id + ":") }
+    }
+
+    /** Puts what a look brought in place. The saves its emulator wrote in the meantime are left, and named. */
+    private fun unpackSource(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): Pair<List<String>, List<String>> {
+        val early = stage.left.size
+        try { return stage.unpack() to stage.left.drop(early) } finally { playedMeanwhile(stage.left.drop(early)) { it.startsWith(source.id + ":") } }
     }
 
     private val saidUnpackable = java.util.Collections.synchronizedSet(mutableSetOf<String>())
@@ -2224,13 +2535,14 @@ class Engine private constructor(private val context: Context) {
     /** One pass over one emulator's saves. Null when it is not looked after or its saves cannot be found. */
     private fun syncSource(source: SaveSource, roms: List<RemoteRom>): List<GameStatus>? {
         val stage = stageOf(source) ?: return null
-        // Which file each game uses is seen before anything is read (R115). One now in another file has a save of its own there.
+        // Which file each game uses is seen before anything is read (FIND-2). One now in another file has a save of its own there.
         fun apart() = store.text("apart:${source.id}").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
         stage.homes?.settle(session(source.emulator), { key, home -> sawWritten(source, key, home) }, { key, home, other -> wereSame(source, key, home, other) }) { keys -> store.setText("apart:${source.id}", (apart() + keys).joinToString("\n")) }
         packSource(source, stage)
         apart().takeIf { it.isNotEmpty() }?.let { keys -> letApart(source, stage, keys); store.setText("apart:${source.id}", "") }
-        val statuses = sourceRunner(source, roms).run(stagingDir(source), store.pausedAll)
-        val unpacked = stage.unpack()
+        val seen = sourceRunner(source, roms, stage).run(stagingDir(source), store.pausedAll)
+        val (unpacked, played) = unpackSource(source, stage)
+        val statuses = seen.map { it.unless(played) }
         val name = source.name
         // The game's own line says that its save arrived.
         if (unpacked.isNotEmpty()) Diag.detail("$name: ${unpacked.size} put in place")
@@ -2244,7 +2556,7 @@ class Engine private constructor(private val context: Context) {
         for (key in keys) {
             val bundle = stage.bundleOf(key) ?: continue
             val record = ledger.records().keys.firstOrNull { it.startsWith("${source.id}:") && ledger.look(it)?.sourcePath == bundle } ?: continue
-            stage.homes?.copies(key)?.forEach { ledger.addVersion(record, it) }
+            stage.homes?.copies(key)?.forEach { ledger.addVersion(record, stage.asSent(key, it)) }
             ledger.forgetServer(places = true) { it == record }
         }
     }
@@ -2254,7 +2566,7 @@ class Engine private constructor(private val context: Context) {
         val agreed = statuses.filter { it.state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && it.path !in stage.waiting && it.seen != false }
             .mapNotNull { status -> status.path?.let(stage::keyOfBundle)?.let { it to status.key } }.toMap()
         runCatching {
-            stage.homes?.keepLevel(agreed.keys, !mayHold(source.packages)) { key, bytes -> ledger.look(agreed.getValue(key))?.versions?.any { it.hash == BackupLedger.sha256(bytes) } == true }
+            stage.homes?.keepLevel(agreed.keys, !mayHold(source.packages)) { key, bytes -> ledger.look(agreed.getValue(key))?.versions?.any { it.hash == BackupLedger.sha256(stage.asSent(key, bytes)) } == true }
         }.onFailure { Diag.error("keeping ${source.id} level", it) }
     }
 
@@ -2327,10 +2639,10 @@ class Engine private constructor(private val context: Context) {
     private fun syncStates() {
         val moved = mutableListOf<io.github.anakin06labs.pixelrelay.core.StateStatus>()
         syncRetroArchStates(moved)
-        // Every other emulator whose states are synced (R61). Its trouble is its own: RetroArch's states have been seen to.
+        // Every other emulator whose states are synced (STATE-2). Its trouble is its own: RetroArch's states have been seen to.
         val others = StateLines.all.flatMap { line ->
             val began = android.os.SystemClock.elapsedRealtime()
-            runCatching { syncStatesOf(line, moved) }.also { Diag.detail("${line.id} states in ${android.os.SystemClock.elapsedRealtime() - began}ms") }.onFailure { if (!away && it !is java.io.IOException) activity.add("${line.name} save states could not be synced: ${it.message ?: it.javaClass.simpleName}") }
+            runCatching { syncStatesOf(line, moved) }.also { Diag.detail("${line.id} states in ${android.os.SystemClock.elapsedRealtime() - began}ms") }.onFailure { if (!away && it !is java.io.IOException) { activity.add("${line.name} save states could not be synced: ${plainly(it)}"); Diag.error("states of ${line.id}", it) } }
                 // What the last look found stands while a folder or the server cannot be reached.
                 .getOrElse { stateList.value.filter { it.source == line.emulator } }
         }
@@ -2358,7 +2670,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     /**
-     * An emulator's save states folder (R61): the one beside its saves folder in its own layout, or the one the user
+     * An emulator's save states folder (STATE-2): the one beside its saves folder in its own layout, or the one the user
      * gave instead. Null when there is none to tell, and once the user has taken it away.
      */
     fun statesFolderOf(emulatorId: String): String? =
@@ -2379,41 +2691,32 @@ class Engine private constructor(private val context: Context) {
     /** What was recorded of one emulator's states. */
     private fun stateBook(line: StateLine) = File(context.filesDir, "states-${line.id}.json")
 
-    /** The games an emulator's states can be of, by the code its states carry: its title, and its game on the server when it is there. */
-    private fun gamesOf(line: StateLine, codes: Set<String>): Map<String, Pair<String, RemoteRom?>> {
-        line.kind.gameKey?.let { read -> return gamesByCode(line, codes, read) }
-        val source = SaveSources.of(line.id)
-        // A PS2 game's code is read by the server, for whatever kind of file it has: `BASLUS-21242` starts its saves,
-        // `SLUS-21242` its states. A disc here that the server lacks says its own, so its states have a name.
-        if (source == null) return ps2Codes().mapValues { (_, game) -> game.title to game.rom } +
-            CardGameCache.read(cardGameCache).orEmpty().let { games ->
-                val here = gamesHere()
-                // The same disc twice on the server: the copy this device has is the one played.
-                games.sortedBy { here != null && it.rom.id in here }.associate { it.saveTarget.drop(2).uppercase() to (it.rom.nameNoExtension to it.rom) }
-            }
-        if (line.kind.byFileName) return library.flow.value.games.filter { line.platforms == null || it.system in line.platforms }
-            .mapNotNull { game -> game.local?.fileName?.substringBeforeLast('.')?.let { it to (game.title to game.rom) } }.toMap()
-        return keysOf(source).mapValues { (_, game) -> game.title to game.rom }
+    /** The game files here that an emulator's states can be of, by the code its states carry. */
+    private fun filesOf(line: StateLine, codes: Set<String>): Map<String, List<LocalGame>> {
+        line.kind.gameKey?.let { read -> return filesByCode(line, codes, read) }
+        // A PS2 game's code: `SLUS-21242` starts its states, and `BASLUS-21242` its saves.
+        val source = SaveSources.of(line.id) ?: return ps2Files()
+        return codesOn(source.id, source.platforms, library.onDevice.orEmpty(), source.gameKeys).flatMap { (game, keys) -> keys.map { it to game } }.groupBy({ it.first }, { it.second })
     }
 
     /**
      * The games that carry the [codes] found on the states here, each game file read once and remembered. Reading a
      * whole file takes a while, so none is read while there is no state to place, and no more than it takes.
      */
-    private fun gamesByCode(line: StateLine, codes: Set<String>, read: (File) -> String?): Map<String, Pair<String, RemoteRom?>> {
-        val book = File(context.filesDir, "ids-${line.id}-states.txt")
+    private fun filesByCode(line: StateLine, codes: Set<String>, read: (File) -> String?): Map<String, List<LocalGame>> {
+        val book = File(context.filesDir, "ids4-${line.id}-states.txt")
         val known = runCatching { book.readLines().mapNotNull { row -> row.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap() }.getOrDefault(emptyMap()).toMutableMap()
         val before = known.size
-        val games = library.flow.value.games.filter { it.local != null && (line.platforms == null || it.system in line.platforms) }
-        fun at(game: io.github.anakin06labs.pixelrelay.core.LibraryGame) = game.local!!.path + "|" + game.local!!.sizeBytes
-        val found = mutableMapOf<String, Pair<String, RemoteRom?>>()
-        fun take(game: io.github.anakin06labs.pixelrelay.core.LibraryGame) { known[at(game)]?.takeIf { it in codes }?.let { found.getOrPut(it) { game.title to game.rom } } }
+        val games = library.onDevice.orEmpty().filter { line.platforms == null || it.system in line.platforms }
+        fun at(game: LocalGame) = game.path + "|" + game.sizeBytes + "-" + File(game.path).lastModified()
+        val found = mutableMapOf<String, MutableList<LocalGame>>()
+        fun take(game: LocalGame) { known[at(game)]?.takeIf { it in codes }?.let { found.getOrPut(it) { mutableListOf() } += game } }
         games.filter { at(it) in known }.forEach(::take)
         // A game this emulator has a save of is the likeliest to have a state.
-        val played = savesOf(line.emulator).map { it.title }.toSet()
-        for (game in games.filter { at(it) !in known && it.local!!.sizeBytes <= MAX_CHECKSUM }.sortedByDescending { it.title in played }) {
+        val played = savesOf(line.emulator).mapNotNull { it.game }.toSet()
+        for (game in games.filter { at(it) !in known && it.sizeBytes <= MAX_CHECKSUM }.sortedByDescending { it.path in played }) {
             if (found.keys.containsAll(codes)) break
-            known[at(game)] = runCatching { read(File(game.local!!.firstDisc)) }.getOrNull().orEmpty()
+            known[at(game)] = runCatching { read(File(game.firstDisc)) }.getOrNull().orEmpty()
             take(game)
         }
         if (known.size != before) runCatching { book.writeText(known.entries.joinToString("\n") { it.key + "\t" + it.value }) }
@@ -2426,31 +2729,32 @@ class Engine private constructor(private val context: Context) {
         val path = statesFolderOf(line.emulator)?.takeIf { chosen(line.emulator) } ?: return emptyList()
         if (!hasAllFilesAccess()) return emptyList()
         // The folder not made yet: the emulator makes it with its first state. States of other devices do not wait for that, and it
-        // is made for them (R120). One that held states before and is gone is not known to be empty: nothing is concluded from it.
+        // is made for them (FIND-1). One that held states before and is gone is not known to be empty: nothing is concluded from it.
         val never = !stateBook(line).isFile
         val folder = stateFolderAt(path) ?: (if (never && !locked(path) && File(path).parentFile?.isDirectory == true) io.github.anakin06labs.pixelrelay.core.PlainStateFolder(File(path)) else return emptyList())
         val files = try { folder.files() } catch (_: NoFolderYet) { if (never) emptyMap() else return emptyList() }
         val local = io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs)
-        val games = gamesOf(line, local.map { it.gameStem }.toSet())
+        val byFileName = line.kind.byFileName
+        val byCodeHere = if (byFileName) emptyMap() else filesOf(line, local.map { it.gameStem }.toSet())
+        // A game that is not here is named by the server, where that says its code.
+        val elsewhere = if (SaveSources.of(line.id) != null) emptyMap() else CardGameCache.read(cardGameCache).orEmpty().associate { it.saveTarget.drop(2).uppercase() to it.rom.nameNoExtension }
+        fun titleOf(code: String): String? = byCodeHere[code]?.firstOrNull()?.stem ?: elsewhere[code]
         fun titled(status: io.github.anakin06labs.pixelrelay.core.StateStatus) =
-            status.copy(source = line.emulator, title = if (status.romId != null) status.title else games[status.title]?.first ?: status.title, platform = status.platform ?: line.platforms?.singleOrNull())
-        if (!(store.paired && store.firstSyncDone && statesOn && !store.pausedAll)) return local.map {
-            titled(io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, null, it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.sizeBytes, it.modifiedMillis, false))
-        }
-        val names = namesHere()
-        val here = gamesHere()
+            status.copy(source = line.emulator, title = if (status.romId != null) status.title else titleOf(status.title) ?: status.title, platform = status.platform ?: line.platforms?.singleOrNull())
+        val here = if (byFileName) byName({ line.platforms == null || it in line.platforms }) else byCode(byCodeHere, { it.startsWith("${line.id}:") || it.endsWith("@${line.id}") }) { it.stem }
+        if (!(store.paired && store.firstSyncDone && statesOn && !store.pausedAll)) return local.map { titled(io.github.anakin06labs.pixelrelay.core.foundHere(it, here.fileOf(it.asSave()))) }
+        val known = gamesSeen?.takeIf { statesAfterFew } ?: roms().first
+        library.readyFor(known)
         val runner = io.github.anakin06labs.pixelrelay.core.StateSyncRunner(
-            io.github.anakin06labs.pixelrelay.core.StateLedger(stateBook(line)), roms().first, stateServer(line.filedAs), File(context.filesDir, "states-kept/${line.id}"),
+            io.github.anakin06labs.pixelrelay.core.StateLedger(stateBook(line)), known, stateServer(line.filedAs), File(context.filesDir, "states-kept/${line.id}"), here,
             mayWrite = { !mayHold(line.packages) },
-            wanted = { rom -> here == null || rom.id in here },
             quietMillis = QUICK_QUIET_MILLIS,
             log = activity::add,
             parse = kind.parse,
-            // A state belongs to the game its code is the code of: the same as that emulator's saves.
-            romFor = { state -> games[state.gameStem]?.second },
-            nameHere = { rom, slot, sent -> kind.named(names[rom.id], slot, sent) },
+            named = kind.named,
             sentAs = kind.sentAs,
             theirsToo = { it.emulator == line.filedAs },
+            pausedNow = { store.pausedAll },
         )
         return runner.run(folder).map(::titled).also { moved += it }
     }
@@ -2458,9 +2762,7 @@ class Engine private constructor(private val context: Context) {
     private fun syncRetroArchStates(moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>) {
         val folder = statesRoot()?.let { stateFolderAt(it.path) } ?: run { raStates = emptyList(); return }
         if (!hasAllFilesAccess() || statesHeld) return
-        fun listed() = runCatching { io.github.anakin06labs.pixelrelay.core.StateScanner.scan(folder.files()) }.getOrDefault(emptyList()).map {
-            io.github.anakin06labs.pixelrelay.core.StateStatus(null, it.gameStem, null, it.slot, it.relativePath, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "On this device.", it.sizeBytes, it.modifiedMillis, false)
-        }
+        fun listed() = retroArchGames().let { here -> runCatching { io.github.anakin06labs.pixelrelay.core.StateScanner.scan(folder.files()) }.getOrDefault(emptyList()).map { io.github.anakin06labs.pixelrelay.core.foundHere(it, here.fileOf(it.asSave())) } }
         val moving = store.paired && store.firstSyncDone && statesOn && !store.pausedAll
         if (!moving) {
             // Kept as last known when they were synced before: a pause does not make the marks forget what is on RomM.
@@ -2468,24 +2770,25 @@ class Engine private constructor(private val context: Context) {
             return
         }
         try {
-            val here = gamesHere()
+            val known = gamesSeen?.takeIf { statesAfterFew } ?: roms().first
+            library.readyFor(known)
             // Other emulators' states are on the server too, some of them named as RetroArch's are.
             val others = StateLines.all.map { it.filedAs }.toSet()
             val result = io.github.anakin06labs.pixelrelay.core.StateSyncRunner(
-                stateLedger, roms().first, stateServer(RETROARCH), File(context.filesDir, "states-kept"),
+                stateLedger, known, stateServer(RETROARCH), File(context.filesDir, "states-kept"), retroArchGames(),
                 mayWrite = { !mayHold(RETROARCH_PACKAGES) },
-                wanted = { rom -> here == null || rom.id in here },
                 quietMillis = QUICK_QUIET_MILLIS,
                 log = activity::add,
                 theirsToo = { it.emulator !in others },
+                pausedNow = { store.pausedAll },
             ).run(folder)
             raStates = result
             moved += result
         } catch (error: Exception) {
             if (raStates.isEmpty()) raStates = listed()
-            // A server out of reach is said once, by the look that finds it (R44), and never by the states as well:
+            // A server out of reach is said once, by the look that finds it (SYNC-4), and never by the states as well:
             // they may be the first to find out, before any look has said so.
-            if (!away && error !is java.io.IOException && error !is NoFolderYet) activity.add("Save states could not be synced: ${error.message ?: error.javaClass.simpleName}")
+            if (!away && error !is java.io.IOException && error !is NoFolderYet) activity.add("Save states could not be synced: ${plainly(error)}")
         }
     }
 
@@ -2499,7 +2802,7 @@ class Engine private constructor(private val context: Context) {
             val romm = client()
             if (onCard(status.platform)) {
                 val id = cardEmulatorOf(status.key)?.emulator?.id ?: return@runCatching emptyList()
-                val game = cardGames().firstOrNull { io.github.anakin06labs.pixelrelay.core.BackupRunner.keyFor(it.rom) + "@$id" == status.key } ?: return@runCatching emptyList()
+                val game = cardGames().firstOrNull { SyncRunner.keyFor(it.rom) + "@$id" == status.key } ?: return@runCatching emptyList()
                 romm.forCards(id).cardVersions(game, ownDeviceId = store.deviceId)
             } else {
                 val id = romIdOf(status) ?: return@runCatching emptyList()
@@ -2509,10 +2812,12 @@ class Engine private constructor(private val context: Context) {
         }.getOrNull()
     }
 
-    /** What the server has of one game: every save on every line, every save state, and the versions of its saves on memory cards by their own keys (R79). */
+    /** What the server has of one game: every save on every line, every save state, and the versions of its saves on memory cards by their own keys (SCREEN-5). */
     class ServerHistory(
         val saves: List<io.github.anakin06labs.pixelrelay.core.ServerVersion>, val states: List<io.github.anakin06labs.pixelrelay.core.RemoteState>,
         val cards: Map<String, List<io.github.anakin06labs.pixelrelay.core.ServerVersion>>,
+        /** The devices that sent the save states, by their number on the server. */
+        val devices: Map<String, String> = emptyMap(),
     )
 
     /** The server's history of each game, as last read, so its page can show it without waiting. */
@@ -2525,15 +2830,19 @@ class Engine private constructor(private val context: Context) {
             val romm = client()
             if (deviceNames.isEmpty()) deviceNames = romm.deviceNames()
             val versions = romIds.distinct().flatMap { romm.allVersions(it, deviceNames, store.deviceId) }
-            // A save of several files travels as one package, and only what is inside says what the emulator called it (R79).
+            // A save of several files travels as one package, and only what is inside says what the emulator called it (SCREEN-5).
             // Each is read once, by its contents; one that is no package is noted too, so it is not asked for again.
             for (one in versions.filter { it.slot?.startsWith("pixelrelay-") == true && it.md5 != null && it.sizeBytes <= 1_000_000 && store.text("called:" + it.md5) == null }.distinctBy { it.md5 }.take(12)) {
                 val data = runCatching { romm.downloadSave(one.saveId, null) }.getOrNull() ?: continue
                 store.setText("called:" + one.md5, packedName(data).orEmpty())
             }
+            val states = romIds.distinct().flatMap { romm.statesOf(it) }
+            // The server names a device with the saves it sent, and with a state only by number: the ones it named are remembered.
+            for (one in versions) one.device?.takeIf { one.deviceId != null && it != "Another device" }?.let { store.setText("device:" + one.deviceId, it) }
             ServerHistory(
-                versions, romIds.distinct().flatMap { romm.statesOf(it) },
+                versions, states,
                 saves.filter { onCard(it.platform) }.associate { it.key to serverVersions(it).orEmpty() },
+                states.mapNotNull { it.fromDeviceId }.distinct().associateWith { id -> if (id == store.deviceId) THIS_DEVICE else deviceNames[id] ?: store.text("device:$id") ?: "Another device" },
             )
         }.getOrNull()
     }
@@ -2582,6 +2891,11 @@ class Engine private constructor(private val context: Context) {
 
     /** Puts a version kept on this device back. Returns what went wrong, in a few words, or null when it was done. */
     fun restoreKeptVersion(status: GameStatus, hash: String): String? {
+        if (onCard(status.platform)) {
+            var result: GameStatus? = null
+            decideCard(status.key) { runner, file -> runner.takeKept(status.key, file, hash).also { result = it } }
+            return result.let { done -> if (done == null) "The memory card could not be opened" else if (done.state == GameState.SENT) null else done.detail }
+        }
         return whyNot(decide(status.source, status.key) { runner, root -> runner.restoreVersion(status.key, hash, root) })
     }
 
@@ -2602,13 +2916,14 @@ class Engine private constructor(private val context: Context) {
             val stage = stageOf(source) ?: return@atOnce null
             state.value = state.value.copy(running = true)
             val name = source.name
-            var result = runCatching { packSource(source, stage); action(sourceRunner(source, roms().first), stagingDir(source)) }
-                .onFailure { activity.add("$name: the action could not be completed (${it.message ?: it.javaClass.simpleName}).") }.getOrNull()
+            var result = runCatching { packSource(source, stage); val known = roms().first; library.readyFor(known); action(sourceRunner(source, known, stage), stagingDir(source)) }
+                .onFailure { activity.add("$name: the action could not be completed (${plainly(it)})."); Diag.error("decision, $name", it) }.getOrNull()
             // What was decided is only real once it is in the emulator's own folder. If it could not be put
             // there, that is said, and the save is shown as failed rather than as done.
-            runCatching { stage.unpack() }.onFailure { error ->
-                activity.add("$name: the save could not be put in its folder (${error.message ?: error.javaClass.simpleName}).")
-                result = result?.copy(state = GameState.FAILED, detail = "The save could not be put in ${name}'s folder: ${error.message ?: error.javaClass.simpleName}.")
+            runCatching { val (_, played) = unpackSource(source, stage); if (result?.path in played) result = result?.copy(state = GameState.FAILED, detail = JUST_SAVED) }.onFailure { error ->
+                Diag.error("unpack, $name", error)
+                activity.add("$name: the save could not be put in its folder (${plainly(error)}).")
+                result = result?.copy(state = GameState.FAILED, detail = "The save could not be put in ${name}'s folder: ${plainly(error)}.")
             }
             result = result?.let { level(source, stage, listOf(it)); if (it.state == GameState.FAILED) it else told(source, stage, it) }
             if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
@@ -2619,9 +2934,10 @@ class Engine private constructor(private val context: Context) {
         // A folder that is not there now is never made again to put one save in it.
         if (!locked(root.path) && root != savesCopy && !root.isDirectory) { Feedback.show(context, "RetroArch's saves folder cannot be reached"); return@atOnce null }
         state.value = state.value.copy(running = true)
-        val result = runCatching { inSaves(write = true) { action(retroArch(roms().first, root), root) } }
+        val result = runCatching { inSaves(write = true) { val known = roms().first; library.readyFor(known); action(retroArch(known, root), root) } }
+            .map { done -> if (done?.path in retroArchPlayed) done?.copy(state = GameState.FAILED, detail = JUST_SAVED) else done }
             .onFailure {
-                activity.add("The action could not be completed (${it.message ?: it.javaClass.simpleName}).")
+                activity.add("The action could not be completed (${plainly(it)}).")
                 Diag.error("decision", it)
                 Feedback.show(context, "The action could not be completed. Try again")
             }.getOrNull()
@@ -2633,26 +2949,43 @@ class Engine private constructor(private val context: Context) {
 
     private fun publish(all: List<GameStatus>, problem: String?) {
         runCatching { noteLive(state.value.statuses, all) }
-        // An emulator's first look is behind it once its saves have been listed: from then on a new save is its own doing (R08).
+        // An emulator's first look is behind it once its saves have been listed: from then on a new save is its own doing (SYNC-5).
         runCatching { for (id in all.map(::ownedBy).distinct()) if (!store.flag("base:$id")) store.setFlag("base:$id", true) }
         store.lastRunMillis = System.currentTimeMillis()
         store.lastProblem = problem
         // One funnel: a save of an emulator that is not added is never shown, whoever handed it in.
         val statuses = known(all.filter(::lookedAfter))
         runCatching { StatusCache.write(statusFile, statuses) }
-        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, awaitingFirstSync = store.paired && !store.firstSyncDone, settling = settling)
+        state.value = Snapshot(statuses, false, store.lastRunMillis, problem, settling = settling)
+    }
+
+    /** Versions pinned on RomM for a restore are let go of while this device may still ask. */
+    private fun letGoOfPins() {
+        if (store.paired) runCatching { client().let { romm -> store.pins.forEach { text -> text.split('|').getOrNull(1)?.toLongOrNull()?.let { romm.pinSnapshot(it, false) } } } }
+    }
+
+    /**
+     * Nothing that was true of the server before is held against the next one (SETUP-5): what was agreed about every save and
+     * every emulator's save states, and its lists of games, are forgotten. The versions kept on this device stay.
+     */
+    private fun forgetServer() {
+        ledger.forgetServer()
+        // In turn with the looks at the states, or one under way would write the old records back.
+        stateWorker.execute { runCatching { stateLedger.forgetServer(); context.filesDir.listFiles { file -> STATE_BOOK.matches(file.name) }?.forEach { io.github.anakin06labs.pixelrelay.core.StateLedger(it).forgetServer() } } }
+        stateList.value = emptyList(); stateFile.delete()
+        romCache.delete(); cardGameCache.delete()
+        store.pins = emptySet(); deviceNames = emptyMap(); store.setText("beside:owed", ""); store.setText("beside:coming", ""); thereFor.clear(); gamesListed = emptyMap()
+        library.anotherServer()
     }
 
     /** Forgets the server and everything recorded about it, for connecting to a different one. */
     fun disconnect() = atOnce {
+        letGoOfPins()
         store.token = null
         store.deviceId = null
         store.serverUrl = null
         store.scopes = emptySet()
-        ledger.forgetServer()
-        runCatching { stateLedger.forgetServer() }
-        stateList.value = emptyList()
-        stateFile.delete()
+        forgetServer()
         activity.add("Disconnected from the server. Saves stay protected on this device.")
         publish(emptyList(), null)
     }
@@ -2662,20 +2995,14 @@ class Engine private constructor(private val context: Context) {
      * first page of setup. Save files, games and the versions kept on this device are not touched.
      */
     fun startOver() = atOnce {
-        // Versions pinned on RomM for a restore are let go of while this device may still ask.
-        if (store.paired) runCatching { client().let { romm -> store.pins.forEach { text -> text.split('|').getOrNull(1)?.toLongOrNull()?.let { romm.pinSnapshot(it, false) } } } }
+        letGoOfPins()
         store.token = null
         store.deviceId = null
         store.serverUrl = null
         store.scopes = emptySet()
-        ledger.forgetServer()
-        runCatching { stateLedger.forgetServer() }
-        stateList.value = emptyList()
-        stateFile.delete()
+        forgetServer()
         store.forgetSetup()
         store.setFlag("fromStart", true)
-        // What was remembered of the server's lists belongs to the account just signed out of.
-        romCache.delete(); cardGameCache.delete()
         activity.add("Setup reset. Signed out of the server; saves and their versions remain on this device.")
         publish(emptyList(), null)
     }
@@ -2687,7 +3014,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun eraseEverything() {
         synchronized(lock) {
-            if (store.paired) runCatching { client().let { romm -> store.pins.forEach { text -> text.split('|').getOrNull(1)?.toLongOrNull()?.let { romm.pinSnapshot(it, false) } } } }
+            letGoOfPins()
             runCatching { ProtectedAccess.forget(context) }
             context.stopService(android.content.Intent(context, SyncService::class.java))
             runCatching { androidx.work.WorkManager.getInstance(context).cancelAllWork() }
@@ -2715,17 +3042,12 @@ class Engine private constructor(private val context: Context) {
         /** The search for what an emulator changed in its own app storage in the last minutes. */
         internal fun changedCommand(roots: List<String>, packageName: String, minutes: Long): String =
             "find ${roots.joinToString(" ") { ProtectedAccess.quoted("$it/Android/data/$packageName") }} -type f -mmin -$minutes -exec stat -c '%Y %n' {} + 2>/dev/null"
-        /** No longer used: an emulator is looked for only after it was used (R19). Kept for the tests that set it. */
+        /** No longer used: an emulator is looked for only after it was used (FIND-1). Kept for the tests that set it. */
         @Volatile var lookEveryMillis = 30_000L
 
         /** For tests: the installed emulators, in place of asking Android. */
         @Volatile var installedForTest: (() -> List<InstalledEmulator>)? = null
 
-        /** For tests: whether the device is on Wi-Fi, in place of asking Android. */
-        @Volatile var wifiForTest: (() -> Boolean)? = null
-
-        /** For tests: whether the device is charging, in place of asking Android. */
-        @Volatile var chargingForTest: (() -> Boolean)? = null
         const val RETROARCH = "retroarch"
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."
 
@@ -2744,18 +3066,36 @@ class Engine private constructor(private val context: Context) {
         /** The quiet a save needs once its emulator has left the screen. */
         /** How far below a storage's top a folder the user picked for an emulator is looked for: Emulation/data/azahar and one more. */
         private const val FIRST_RUN_DEPTH = 4
-        const val QUICK_QUIET_MILLIS = 4_000L
+        /** A path inside an app's own storage, with the app's name. */
+        private val OWN_STORAGE = Regex("/Android/(?:data|media|obb)/([^/]+)(?:/|$)")
+        /** A core of RetroArch's that keeps saves as an emulator of its own does: the core's name, its folder below RetroArch's saves, and the older place. */
+        private val CORES_LIKE = mapOf("ppsspp" to Triple("PPSSPP", "PPSSPP/PSP", "PSP"), "azahar" to Triple("Citra", "Citra", "Citra"))
+        const val QUICK_QUIET_MILLIS = 1_000L
+        /** The quiet a save needs while its emulator is still on the screen, the first time it changes after a rest (SYNC-2). */
+        const val OPEN_QUIET_MILLIS = 2_000L
+        /** What was recorded of one emulator's save states: not `states-last.json`, which is only what the last look found. */
+        private val STATE_BOOK = Regex("states-(?!last).+\\.json")
+        private const val JUST_SAVED = "This game was saved a moment ago. Try again"
+        const val NEEDS_UNLOCK = "Needs Unlock"
+        const val OUT_OF_REACH = "Saves cannot be reached"
+        /** What is said of an emulator whose saves the last look could not see to, for a reason of its own. */
+        const val NOT_SYNCED = "Could not be synced"
+        /** A PS2 emulator has a newer save waiting, and nothing tells the app when that emulator is closed (CARD-3). */
+        const val NEEDS_USAGE = "Needs Usage access"
         const val NOT_ON_SERVER = "Game not on server"
 /** An emulator whose saves are on the server, and that was not seen to write them yet: when it last saved is what is known. */
         internal const val LAST_SAVE = "Last save"
         private const val AWAY = "Server cannot be reached"
+        const val REFUSED = "Connect to the server again"
         /** A look this long after a save was written finds it quiet. */
-        const val SOON_MILLIS = QUICK_QUIET_MILLIS + 1_000
+        const val SOON_MILLIS = QUICK_QUIET_MILLIS + 300
 
         /** Where the codes read from PS2 discs here are kept. */
         const val PS2_CODES = "ps2"
 
         /** The largest game file read whole for its checksum: larger than any game of the systems that need it. */
+        /** An archive of more files than this is a collection, and is not played as a game. */
+        const val MAX_INSIDE = 64
         const val MAX_CHECKSUM = 600L * 1024 * 1024
 
         @Volatile private var instance: Engine? = null
@@ -2763,8 +3103,8 @@ class Engine private constructor(private val context: Context) {
         /** For tests: how the server is reached, in place of the network. Null in the app itself. */
         @Volatile var transport: io.github.anakin06labs.pixelrelay.core.HttpTransport? = null
 
-        /** For tests: an engine of its own, apart from the one the app keeps. */
-        fun forTest(context: Context): Engine = Engine(context.applicationContext)
+        /** For tests: a new engine, which the rest of the app uses from then on. */
+        fun forTest(context: Context): Engine = Engine(context.applicationContext).also { instance = it }
 
         fun get(context: Context): Engine = instance ?: synchronized(this) {
             instance ?: Engine(context.applicationContext).also { instance = it }

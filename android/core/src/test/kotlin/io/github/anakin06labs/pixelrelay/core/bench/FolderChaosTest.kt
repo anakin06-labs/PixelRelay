@@ -63,7 +63,7 @@ class FolderChaosTest {
     private fun SimDevice.settle(status: GameStatus, random: Random, broken: MutableList<String>) {
         val before = files()
         val mine = random.nextBoolean()
-        val after = if (status.state == GameState.GONE) { if (mine) runner().bringBack(status.key, saves) else return } else answer(status, mine)
+        val after = answer(status, mine)
         broken += brokenBy(this, before, listOf(after))
     }
 
@@ -80,7 +80,7 @@ class FolderChaosTest {
                 in 3..4 -> { val what = Meddling.entries.random(random); trail += "${device.name} ${what.words}"; val was = device.saves
                     if (what == Meddling.UNPLUG) { device.saves = File(was, "not-there"); device.pass(broken); device.saves = was } else device.meddle(what, random) }
                 else -> { trail += "${device.name} syncs"
-                    runCatching { device.pass(broken).filter { it.needsUser || it.state == GameState.GONE }.forEach { device.settle(it, random, broken) } }.onFailure { broken += "threw ${it::class.simpleName}: ${it.message}" } }
+                    runCatching { device.pass(broken).filter { it.needsUser }.forEach { device.settle(it, random, broken) } }.onFailure { broken += "threw ${it::class.simpleName}: ${it.message}" } }
             }
             // A copy the person made is theirs: no sync may write to it.
             for (d in devices) { val mine = d.files().filterKeys { " - Copy/" in it }; runCatching { d.pass(broken) }; val after = d.files(); for ((path, md5) in mine) if (after[path] != md5 && d.played.none { path.startsWith(it.core) }) broken += "${d.name}: $path, a copy the person made, was written" }

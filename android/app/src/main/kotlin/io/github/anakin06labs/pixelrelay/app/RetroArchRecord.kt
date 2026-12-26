@@ -67,6 +67,9 @@ object RetroArchRecord {
         return plain ?: throughUnlock(context, SETTINGS, places, leftAt)
     }
 
+    /** Whether RetroArch's settings can be read as things are. */
+    fun readable(context: Context): Boolean = settings(context, 0) != null
+
     /** How saves are sorted into folders. Null when the settings cannot be read. */
     fun sorting(context: Context, leftAt: Long = 0): SaveSorting? = settings(context, leftAt)?.let(RetroArchFiles::sorting)
 

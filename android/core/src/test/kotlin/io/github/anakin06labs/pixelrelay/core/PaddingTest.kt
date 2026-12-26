@@ -25,7 +25,6 @@ class PaddingTest {
             return UploadResult.Stored(id)
         }
         override fun download(save: RemoteSave) = versions.first { it.first.id == save.id }.second
-        override fun deleteAll(romId: Long) { versions.clear() }
         override fun folderOf(save: RemoteSave) = "mGBA"
     }
 

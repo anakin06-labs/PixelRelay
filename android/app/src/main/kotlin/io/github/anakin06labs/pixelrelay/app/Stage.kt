@@ -13,16 +13,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,8 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -290,14 +285,14 @@ fun StagePage(
     step: Int? = null, of: Int = 5, icon: ImageBitmap? = null,
     /** Kept in view above the part that scrolls: where the user is, on a page that has places. */
     pinned: (@Composable () -> Unit)? = null,
-    /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (R108). */
+    /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (SCREEN-5). */
     back: (() -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (back != null && LocalFramed.current) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (R73).
+            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (DISKO-3).
             PageBar(title, back, icon, say = say.takeIf { mood == Mood.ALERT || mood == Mood.WORKING }, mood = mood, right = footer)
             pinned?.invoke()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -384,7 +379,7 @@ fun StageLabel(text: String, colour: Color = Px.Dim) {
     Text(text, color = colour, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
-/** The mark that says a row wants the user, the same as on a card (R71). */
+/** The mark that says a row wants the user, the same as on a card (SCREEN-3). */
 @Composable
 fun NeedMark(size: Dp = 22.dp) = PixelIcon(PxIcon.Alert, size, Px.Need)
 

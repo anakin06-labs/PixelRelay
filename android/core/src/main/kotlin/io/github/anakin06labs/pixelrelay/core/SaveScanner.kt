@@ -48,7 +48,7 @@ data class ScanResult(
  * RetroArch's settings file sits in `Android/data`, which other apps cannot
  * read on Android 13, so the layout is worked out from what the folder holds.
  * RetroArch can sort saves by core, by the ROM's folder, or both, so saves are
- * looked for up to three folders down.
+ * looked for below it too, up to [MAX_DEPTH] folders down.
  */
 object SaveScanner {
     /**
@@ -56,13 +56,17 @@ object SaveScanner {
      * game. Files that only accompany a save (a clock beside it, for one) are not in the list.
      */
     val SAVE_EXTENSIONS = listOf(".srm", ".sav", ".dsv", ".mcr", ".mcd", ".eep", ".sra", ".fla", ".mpk", ".brm", ".bkr", PspStaging.EXTENSION, SaveRules.EXTENSION)
-    private const val MAX_DEPTH = 3
+    /** How far below the folder saves are looked for: more than any emulator sorts them, so that none is left out. */
+    const val MAX_DEPTH = 5
 
     /** The ending of a save's file name when it is one this app knows, else the usual one. */
     fun extensionOf(fileName: String): String = SAVE_EXTENSIONS.firstOrNull { fileName.endsWith(it, ignoreCase = true) } ?: SAVE_EXTENSIONS.first()
 
-    /** @param depth how many folders down saves are looked for; 0 looks only at the files in the folder itself. */
-    fun scan(savesRoot: File, depth: Int = MAX_DEPTH): ScanResult {
+    /**
+     * @param depth how many folders down saves are looked for; 0 looks only at the files in the folder itself.
+     * @param anothers a folder below that is known to be another emulator's: nothing in it is this one's, whatever it looks like (FIND-1).
+     */
+    fun scan(savesRoot: File, depth: Int = MAX_DEPTH, anothers: (File) -> Boolean = { false }): ScanResult {
         val top = savesRoot.takeIf { it.isDirectory }?.listFiles()
             ?: return ScanResult(SaveLayout.EMPTY, emptyList(), emptyList(), rootMissing = true)
         val saves = mutableListOf<LocalSave>()
@@ -76,6 +80,7 @@ object SaveScanner {
                 when {
                     entry.isFile && isSave(entry) && (entry.name.endsWith(SAVE_EXTENSIONS.first(), ignoreCase = true) || stemOf(entry).lowercase() !in usual) ->
                         saves += LocalSave(folders.lastOrNull(), stemOf(entry), relative, entry, folders)
+                    entry.isDirectory && anothers(entry) -> skipped += relative
                     entry.isDirectory && folders.size < depth ->
                         walk(entry.listFiles()?.toList().orEmpty(), folders + entry.name)
                     else -> skipped += relative

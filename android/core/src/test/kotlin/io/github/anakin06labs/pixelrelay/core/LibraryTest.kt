@@ -37,6 +37,22 @@ class LibraryTest {
     }
 
     @Test
+    fun `a game in a folder that is named after no system is found by an ending only one system has`() {
+        val root = temp()
+        root.game("Pokemon/Red hack.gba"); root.game("My DS games/Dual.nds"); root.game("Loose.sfc"); root.game("gba/In place.gba")
+        // Endings several systems share say nothing, and neither do a save, a front end's folders and an emulator's own.
+        for (path in listOf("Pokemon/Disc.iso", "Pokemon/Packed.zip", "Pokemon/Red hack.sav", "saves/Not a game.gba", "Android/x.gba", ".hidden/x.gba", "bios/gba.gba", "Other.bin")) root.game(path)
+        // A .zip is looked into: with one game in it, that game's ending counts.
+        fun zip(name: String, vararg inside: String) = java.util.zip.ZipOutputStream(File(root, name).outputStream()).use { out -> inside.forEach { out.putNextEntry(java.util.zip.ZipEntry(it)); out.write(ByteArray(20) { 3 }) } }
+        zip("Pokemon/Blue hack.zip", "Blue hack.gba"); zip("Pokemon/Two.zip", "One.gba", "Two.gba"); zip("Pokemon/Disc.zip", "Disc.iso")
+        assertEquals(setOf("gba" to "Blue hack.zip", "gba" to "Red hack.gba", "nds" to "Dual.nds", "snes" to "Loose.sfc", "gba" to "In place.gba"), RomFolders.scanAny(root).map { it.system to it.fileName }.toSet())
+        assertEquals(listOf("Blue hack.zip", "Red hack.gba"), RomFolders.scanAny(File(root, "Pokemon")).map { it.fileName }, "the folder itself is added")
+        assertEquals(File(root, "nds"), RomFolders.folderFor(listOf(root), "nds"), "a download goes where it is known what it is, whatever its ending")
+        // Every ending that decides is one that system's emulators open.
+        for ((ending, system) in RomFolders.OWN) assertTrue(RomFolders.playable(system, "x.$ending"), "$ending is not listed for $system")
+    }
+
+    @Test
     fun `a game goes to the folder that holds its system's games, then to the common name, then to a new one`() {
         val a = temp(); val b = temp()
         fun goes(system: String) = RomFolders.folderFor(listOf(a, b), system)
@@ -163,7 +179,7 @@ class LibraryTest {
             RemoteRom(3, "gba", "Golden Sun", fileName = "Golden Sun.gba", sizeBytes = 16, md5 = "abc"),
             RemoteRom(4, "megadrive", "Sonic", fileName = "Sonic.md", sizeBytes = 99),
         )
-        val games = LibraryBuilder.build(local, remote) { if (it.fileName == "Renamed.gba") "ABC" else null }
+        val games = LibraryBuilder.build(local, remote, known = { if (it.fileName == "Renamed.gba") Tie.Same(remote[2]) else null })
         fun rom(file: String) = games.first { it.local?.fileName == file }.rom?.id
         assertEquals(1, rom("Minish Cap (USA).gba"))
         assertEquals(2, rom("metroid fusion.gba"))
@@ -176,7 +192,7 @@ class LibraryTest {
     }
 
     @Test
-    fun `a kept link is used before any name, and says how each tie was made`() {
+    fun `what a file was found to be goes before any name, and a likely one is only called likely`() {
         val local = listOf(
             LocalGame("gba", "Zelda.gba", "/r/gba/Zelda.gba", 16),
             LocalGame("gba", "Metroid.gba", "/r/gba/Metroid.gba", 16),
@@ -186,75 +202,62 @@ class LibraryTest {
             RemoteRom(2, "gba", "Zelda (Rev 1)", fileName = "Zelda (Rev 1).gba", sizeBytes = 16),
             RemoteRom(3, "gba", "metroid", fileName = "metroid.gba", sizeBytes = 16),
         )
-        // The file named Zelda.gba was tied to the server's "Rev 1" earlier: it stays tied to it.
-        val games = LibraryBuilder.build(local, remote, kept = { if (it.fileName == "Zelda.gba") 2L else null })
+        // The file named Zelda.gba has the contents of the server's "Rev 1".
+        val games = LibraryBuilder.build(local, remote, known = { if (it.fileName == "Zelda.gba") Tie.Same(remote[1]) else null })
         val zelda = games.single { it.local?.fileName == "Zelda.gba" }
         assertEquals(2, zelda.rom?.id)
-        assertEquals("kept", zelda.how)
-        assertEquals(Linked.LOOSE, games.single { it.local?.fileName == "Metroid.gba" }.how)
+        assertEquals(Linked.CONTENTS, zelda.how)
+        assertEquals(Linked.LIKELY, games.single { it.local?.fileName == "Metroid.gba" }.how)
         assertNull(games.single { it.rom?.id == 1L }.local)
+        // Two entries of one file name are told apart wherever they are kept by key.
+        assertEquals(games.size, games.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun `a file of the same name that is another game stands beside the server's`() {
+        val here = LocalGame("gba", "Zelda.gba", "/r/gba/Zelda.gba", 16)
+        val bySize = LibraryBuilder.build(listOf(here), listOf(RemoteRom(1, "gba", "Zelda", fileName = "Zelda.gba", sizeBytes = 17)))
+        val byContents = LibraryBuilder.build(listOf(here), listOf(RemoteRom(1, "gba", "Zelda", fileName = "Zelda.gba", sizeBytes = 16)), apart = { _, rom -> rom.id == 1L })
+        for (games in listOf(bySize, byContents)) {
+            assertEquals(2, games.size); assertEquals(2, games.map { it.key }.toSet().size)
+            assertTrue(games.single { it.here }.onlyHere); assertTrue(games.single { it.onServer }.canFetch)
+        }
     }
 
     @Test
     fun `links are kept on the device and dropped only for a reason`() {
         val file = File(temp(), "links.json")
         val links = LinkLedger(file)
+        fun game(id: Long, size: Long = 16) = RemoteRom(id, "gba", "Zelda", "Zelda.gba", size)
         links.useServer("http://a")
-        links.linkRom("/r/gba/Zelda.gba", 16, 2, Linked.NAME)
-        links.linkRom("/r/gba/Mine.gba", 16, 9, Linked.HAND)
-        links.linkSave("save-1", "gba/Zelda.gba")
+        links.linkRom("/r/gba/Zelda.gba", "16|5", 2, Linked.CONTENTS)
+        links.linkRom("/r/gba/Mine.gba", "16|5", 9, Linked.MOVED)
+        links.setApart("/r/gba/Mine.gba", "16|5", game(3))
         links.persist()
 
         val again = LinkLedger(file)
-        assertEquals(2, again.rom("/r/gba/Zelda.gba", 16)?.romId)
-        // A file of another size at the same path is another file.
-        assertNull(again.rom("/r/gba/Zelda.gba", 17))
-        // A guess does not replace what the user said.
-        again.linkRom("/r/gba/Mine.gba", 16, 5, Linked.NAME)
-        assertEquals(9, again.rom("/r/gba/Mine.gba", 16)?.romId)
+        assertEquals(2, again.rom("/r/gba/Zelda.gba", "16|5")?.romId)
+        // A file of another size or time at the same path is another file.
+        assertNull(again.rom("/r/gba/Zelda.gba", "17|5")); assertNull(again.rom("/r/gba/Zelda.gba", "16|6"))
+        assertTrue(again.apart("/r/gba/Mine.gba", "16|5", game(3))); assertFalse(again.apart("/r/gba/Mine.gba", "16|6", game(3)))
+        // The server has another file under that number now: what was found of the one before says nothing.
+        assertFalse(again.apart("/r/gba/Mine.gba", "16|5", game(3, size = 17)))
         // A file that is gone, or a game the server no longer has, loses its link.
-        again.prune(setOf("/r/gba/Mine.gba"), setOf(9L))
-        assertNull(again.rom("/r/gba/Zelda.gba", 16))
-        assertEquals(9, again.rom("/r/gba/Mine.gba", 16)?.romId)
-        // Another server: the ROM links go, and which save belongs to which ROM stays.
+        again.prune(setOf("/r/gba/Mine.gba"), setOf(3L, 9L))
+        assertNull(again.rom("/r/gba/Zelda.gba", "16|5"))
+        assertEquals(9, again.rom("/r/gba/Mine.gba", "16|5")?.romId); assertTrue(again.apart("/r/gba/Mine.gba", "16|5", game(3)))
+        // Links to one server say nothing about another.
         again.useServer("http://b")
-        assertNull(again.rom("/r/gba/Mine.gba", 16))
-        assertEquals("gba/Zelda.gba", again.saveRom("save-1"))
+        assertNull(again.rom("/r/gba/Mine.gba", "16|5")); assertFalse(again.apart("/r/gba/Mine.gba", "16|5", game(3)))
     }
 
     @Test
-    fun `a game is sent in exact pieces and then completed`() {
-        val file = temp().game("big.gba", (RommClient.CHUNK_BYTES * 2 + 5).toInt())
-        val calls = mutableListOf<Triple<String, String, Int>>()
-        val client = RommClient("http://s", "t") { method, url, headers, body ->
-            calls += Triple(method, url.removePrefix("http://s"), body?.size ?: -1)
-            when {
-                url.endsWith("/start") -> {
-                    assertEquals("3", headers["x-upload-total-chunks"])
-                    HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
-                }
-                method == "PUT" -> HttpResponse(200, "{}".toByteArray())
-                else -> HttpResponse(201, ByteArray(0))
-            }
-        }
-        var seen = 0L
-        client.uploadRom(7, file, { seen = it })
-        assertEquals(file.length(), seen)
-        val pieces = calls.filter { it.first == "PUT" }.map { it.third }
-        val each = ((file.length() + 2) / 3).toInt()
-        assertEquals(listOf(each, each, (file.length() - 2L * each).toInt()), pieces)
-        assertEquals("/api/roms/upload/u1/complete", calls.last().second)
-    }
-
-    @Test
-    fun `a game's other files are sent into its folder on the server, and fetched one by one`() {
-        val file = temp().game("Long Game (Disc 2).chd", 10)
+    fun `a game's files on the server are listed by their place in its folder, and fetched one by one`() {
         val asked = mutableListOf<String>()
         val client = RommClient("http://s", "t", object : HttpTransport {
             override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
-                asked += "$method ${url.removePrefix("http://s")}" + if (url.endsWith("/start")) " " + String(body!!) else ""
+                asked += "$method ${url.removePrefix("http://s")}"
                 return when {
-                    url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
                     url.endsWith("/api/roms/7") -> HttpResponse(200, ("{\"fs_path\":\"roms/psx\",\"fs_name\":\"Long Game\",\"files\":[" +
                         "{\"id\":31,\"file_name\":\"Long Game.m3u\",\"file_path\":\"roms/psx/Long Game\",\"file_size_bytes\":40}," +
                         "{\"id\":32,\"file_name\":\"Long Game (Disc 2).chd\",\"file_path\":\"roms/psx/Long Game/discs\",\"file_size_bytes\":10}," +
@@ -266,111 +269,10 @@ class LibraryTest {
                 asked += "GET ${url.removePrefix("http://s")}"; into(false).use { it.write(byteArrayOf(1, 2, 3)) }; return 200
             }
         })
-        client.uploadRom(5, file, into = 7, folder = "discs")
-        assertTrue("\"rom_id\":7" in asked.first() && "\"folder\":\"discs\"" in asked.first(), asked.first())
         val files = client.romFiles(7)
         assertEquals(listOf("Long Game.m3u", "discs/Long Game (Disc 2).chd"), files.map { it.path })
         client.downloadRomFile(RemoteRom(7, "psx", "Long Game", "Long Game", singleFile = false), files.last(), File.createTempFile("disc", ".chd").apply { deleteOnExit() })
         assertEquals("GET /api/roms/7/content/Long%20Game%20%28Disc%202%29.chd?file_ids=32", asked.last())
-    }
-
-    @Test
-    fun `a refused piece cancels the upload`() {
-        val file = temp().game("a.gba", 10)
-        val urls = mutableListOf<String>()
-        val client = RommClient("http://s", "t") { method, url, _, _ ->
-            urls += url
-            when {
-                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
-                method == "PUT" -> HttpResponse(403, "{\"detail\":\"no\"}".toByteArray())
-                else -> HttpResponse(204, ByteArray(0))
-            }
-        }
-        val error = runCatching { client.uploadRom(7, file) }.exceptionOrNull()
-        assertTrue(error is RommException && error.code == 403)
-        assertTrue(urls.last().endsWith("/cancel"))
-    }
-
-    /** An upload's progress kept in memory, as the app keeps it in a file: the server's id for it and the pieces it took. */
-    private class Kept : UploadMemory {
-        var held: Pair<String, Set<Int>>? = null
-        override fun recall() = held
-        override fun note(id: String, taken: Set<Int>) { held = id to taken }
-        override fun forget() { held = null }
-    }
-
-    @Test
-    fun `pieces go side by side, and each is sent once and whole`() {
-        val file = temp().game("a.gba", 41)
-        val taken = java.util.concurrent.ConcurrentHashMap<Int, ByteArray>()
-        val sends = java.util.concurrent.atomic.AtomicInteger()
-        // Every piece waits until another is on its way too: one at a time, this would never end.
-        val together = java.util.concurrent.CyclicBarrier(2)
-        var completedWith = -1
-        val client = RommClient("http://s", "t") { method, url, headers, body ->
-            when {
-                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
-                method == "PUT" -> {
-                    together.await(5, java.util.concurrent.TimeUnit.SECONDS)
-                    sends.incrementAndGet(); taken[headers.getValue("x-chunk-index").toInt()] = body!!
-                    HttpResponse(200, "{}".toByteArray())
-                }
-                else -> { completedWith = taken.size; HttpResponse(201, ByteArray(0)) }
-            }
-        }
-        val seen = java.util.Collections.synchronizedList(mutableListOf<Long>())
-        val kept = Kept()
-        client.uploadRom(7, file, { seen += it }, memory = kept, pieceBytes = 11, lanes = 2)
-        assertEquals(4, sends.get()); assertEquals(4, completedWith)
-        assertEquals(file.readBytes().toList(), (0 until 4).flatMap { taken.getValue(it).toList() })
-        // What is said of how far it has come only grows, and ends at the whole file.
-        assertEquals(seen.sorted(), seen.toList()); assertEquals(41L, seen.last())
-        assertNull(kept.held)
-    }
-
-    @Test
-    fun `an upload cut off carries on from the last piece the server took`() {
-        val file = temp().game("a.gba", 10)
-        val calls = mutableListOf<String>()
-        var cut = true
-        val client = RommClient("http://s", "t") { method, url, headers, _ ->
-            val piece = headers["x-chunk-index"]
-            calls += method + " " + url.substringAfterLast("/api/roms/upload") + (piece?.let { " #$it" } ?: "")
-            when {
-                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u1\"}".toByteArray())
-                method == "PUT" && piece == "1" && cut -> throw java.io.IOException("connection lost")
-                else -> HttpResponse(200, "{}".toByteArray())
-            }
-        }
-        val kept = Kept()
-        assertTrue(runCatching { client.uploadRom(7, file, memory = kept, pieceBytes = 4) }.exceptionOrNull() is java.io.IOException)
-        // The server is not told to drop it: what it took is still there to build on.
-        assertTrue(calls.none { it.endsWith("/cancel") }, calls.toString())
-        assertEquals("u1" to setOf(0), kept.held)
-        calls.clear(); cut = false
-        client.uploadRom(7, file, memory = kept, pieceBytes = 4)
-        assertEquals(listOf("PUT /u1 #1", "PUT /u1 #2", "POST /u1/complete"), calls)
-        assertNull(kept.held)
-    }
-
-    @Test
-    fun `an upload the server no longer holds starts again from the first piece`() {
-        val file = temp().game("a.gba", 10)
-        val calls = mutableListOf<String>()
-        val client = RommClient("http://s", "t") { method, url, headers, _ ->
-            val piece = headers["x-chunk-index"]
-            calls += method + " " + url.substringAfterLast("/api/roms/upload") + (piece?.let { " #$it" } ?: "")
-            when {
-                url.endsWith("/start") -> HttpResponse(201, "{\"upload_id\":\"u2\"}".toByteArray())
-                // A day has passed: the server dropped what it had taken.
-                "/u1" in url -> HttpResponse(404, "{\"detail\":\"Upload session not found or expired\"}".toByteArray())
-                else -> HttpResponse(200, "{}".toByteArray())
-            }
-        }
-        val kept = Kept().apply { held = "u1" to setOf(0) }
-        client.uploadRom(7, file, memory = kept, pieceBytes = 4)
-        assertEquals(listOf("PUT /u1 #1", "POST /start", "PUT /u2 #0", "PUT /u2 #1", "PUT /u2 #2", "POST /u2/complete"), calls)
-        assertNull(kept.held)
     }
 
     @Test
@@ -463,7 +365,7 @@ class LibraryTest {
         put(internal, "ROMs/psx/Short Game.m3u", "Short Game.chd\n")
         assertEquals(listOf("Long Game.m3u", "Short Game.chd"), RomFolders.scan(File(internal, "ROMs")).map { it.fileName })
         // A server holding the discs one by one is followed: the discs are listed, each tied to its own.
-        val split = LibraryBuilder.build(games, listOf(RemoteRom(1, "psx", "Long Game (Disc 1)", "Long Game (Disc 1).chd"), RemoteRom(2, "psx", "Long Game (Disc 2)", "Long Game (Disc 2).chd")))
+        val split = LibraryBuilder.build(games, listOf(RemoteRom(1, "psx", "Long Game (Disc 1)", "Long Game (Disc 1).chd", sizeBytes = 3), RemoteRom(2, "psx", "Long Game (Disc 2)", "Long Game (Disc 2).chd", sizeBytes = 4)))
         assertEquals(listOf(1L, 2L), split.filter { it.here && it.onServer }.mapNotNull { it.rom?.id }.sorted())
         // A server that holds the game as one game: the playlist is that game.
         val whole = LibraryBuilder.build(games, listOf(RemoteRom(7, "psx", "Long Game", "Long Game", singleFile = false)))

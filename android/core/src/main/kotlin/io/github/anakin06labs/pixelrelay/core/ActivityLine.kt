@@ -4,7 +4,7 @@ package io.github.anakin06labs.pixelrelay.core
 enum class About { SAVE, GAME, APP }
 
 /**
- * One line of the activity log as the page shows it (R109): the game it is about, one or two words for what
+ * One line of the activity log as the page shows it (SCREEN-5): the game it is about, one or two words for what
  * happened, and, only when something is wrong, why. The log itself keeps the whole sentence, with its sizes and
  * file names, for the logs that can be shared.
  */

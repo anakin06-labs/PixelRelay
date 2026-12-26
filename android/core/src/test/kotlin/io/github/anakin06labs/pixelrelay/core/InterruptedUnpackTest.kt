@@ -7,7 +7,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** R36: a save arrives whole. One of several files that is stopped halfway is finished, never sent back as a new save. */
+/** SAFE-1: a save arrives whole. One of several files that is stopped halfway is finished, never sent back as a new save. */
 class InterruptedUnpackTest {
     /** A folder that stops taking writes after [allowed] of them, as when the app is closed or the folder goes away. */
     private class Flaky(private val inner: SaveTree, var allowed: Int) : SaveTree by inner {

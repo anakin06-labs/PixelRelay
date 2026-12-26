@@ -123,7 +123,8 @@ class PspSavesTest {
         assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/extdata/00000000/f00000C5/user/icon"))
         assertNull(SaveRules.n3ds("Nintendo 3DS/$zeros/$zeros/title/0004000e/0011C500/content/a.app"))
         assertEquals("GZLE", SaveRules.dolphin("GC/USA/Card A/01-GZLE-gczelda.gci"))
-        assertEquals("RMGE", SaveRules.dolphin("Wii/title/00010000/524d4745/data/GameData.bin"))
+        // A Wii save is "Soon": it is left alone.
+        assertNull(SaveRules.dolphin("Wii/title/00010000/524d4745/data/GameData.bin"))
         assertNull(SaveRules.dolphin("GC/USA/Card A/readme.txt"))
         assertNull(SaveRules.dolphin("Wii/title/00010000/524d4745/content/title.tmd"))
         assertEquals("Pokemon Unbound (v2.1.1.1)", SaveRules.byName("Pokemon Unbound (v2.1.1.1).sav"))

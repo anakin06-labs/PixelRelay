@@ -19,6 +19,10 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Some tests read files outside this module. Named here, a change to one runs the tests again.
+    inputs.files(rootDir.resolve("../server/windows"), rootDir.resolve("../docs"), rootDir.resolve("../README.md"), rootDir.resolve("qa/emulator-list.py"), rootDir.resolve("app/src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // A throwaway RomM to try the app against, when server/try-romm.py has started one.
+    inputs.property("tryRomm", System.getenv("PIXELRELAY_TRY_ROMM").orEmpty())
     // The tests make many folders. They go to one place of their own, emptied before and after, and not to the computer's temporary files.
     val temp = layout.buildDirectory.dir("tmp/test/files").get().asFile
     systemProperty("java.io.tmpdir", temp.path)

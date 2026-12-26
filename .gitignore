@@ -61,3 +61,5 @@ captures/
 
 # Release signing: never committed
 android/keystore.properties
+# What the game organizer writes beside itself: names and places of games
+server/windows/*.txt

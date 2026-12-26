@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** R30: ordinary progress is never held, whatever the save is made of. */
+/** SAFE-3: ordinary progress is never held, whatever the save is made of. */
 class BundleProgressTest {
     private fun data(size: Int, seed: Int) = ByteArray(size) { ((it * 31 + seed) % 251 + 1).toByte() }
 

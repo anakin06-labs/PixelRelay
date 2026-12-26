@@ -74,7 +74,8 @@ for node in root.iter('node'):
     a,b,c,d=map(int,re.findall(r'-?\\d+',node.get('bounds')))
     print('%s | %d | %d | %s | %s' % (name,(a+c)//2,(b+d)//2,number,' ;; '.join(w for w in words if not re.fullmatch(r'[0-9!]+',w))))" "$QA_PKG"; }
 # The section of the app on screen: the one in the bar along the top that cannot be pressed, being open. Nothing on a page without the bar.
-q_section() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | grep -oE '<node [^>]*>' | grep "package=\"$QA_PKG\"" | grep ' clickable="false"' | grep -oE 'content-desc="(Emulators|Recent|Games|Activity|Settings)"' | head -1 | cut -d'"' -f2; }
+q_section() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | grep -oE '<node [^>]*>' | grep "package=\"$QA_PKG\"" | grep -oiE ' text="(Emulators|Recent|Games|Activity|Settings)"' | head -1 | cut -d'"' -f2; }
+# The section in use is the one whose name is written out in the bar: the others are icons only.
 # The words at the top of a page: its section's name in the bar, or the first on its top row that are not the way back, the app's own name, or a note for a check.
 q_heading() { local at; at=$(q_section); [ -n "$at" ] && { echo "$at"; return; }
     q_ui | awk -F' [|] ' '$3<135 && tolower($1)!="back" && tolower($1)!="pixelrelay" && $1 !~ /^Disko/ && $1 !~ /^Games listed/ {print $2 "|" $1}' | sort -t'|' -k1 -n | head -1 | cut -d'|' -f2-; }
@@ -85,7 +86,7 @@ q_press() {
     q_tap $at "${3:-3}"
 }
 # Keeps this device's save on a page that asks: "Continue" in the row headed "This device", for a game played on two
-# devices, or "Keep" in the column headed so, for a save and the one before it. It must be seen without scrolling (R79).
+# devices, or "Keep" in the column headed so, for a save and the one before it. It must be seen without scrolling (SCREEN-5).
 q_keep_mine() {
     local at; at=$(q_ui | awk -F' [|] ' 'function off(a,b) {return a<b ? b-a : a-b}
         tolower($1)=="this device" && $3+0>y {y=$3+0; x=$2+0} tolower($1)=="continue" {row[$3+0]=$2+0} tolower($1)=="keep" {col[$2+0]=$3+0}
@@ -111,7 +112,7 @@ q_swipe_up() { q_sh "input swipe 640 760 640 300 300"; sleep 1; }
 
 # When the app last finished a pass, as the time its record of every save was written.
 q_stamp() { q_own "stat -c %Y files/status.json" 2>/dev/null | tr -d '\r'; }
-# Some devices refuse to force-stop an app that asked to be left running (R09), without a word. So the app ends its own
+# Some devices refuse to force-stop an app that asked to be left running (SYNC-7), without a word. So the app ends its own
 # process here, and "off" is its process standing still: ended, Android would start it again within seconds.
 # The detailed log, which some checks read, turns itself off after an hour: on for the next hour, whatever it was. The app is not running after it.
 q_detail() { q_kill; q_own "sed -i '/ui:detailUntil/d; s#</map>#<string name=\"ui:detailUntil\">$(( $(date +%s) + 3600 ))000</string></map>#' shared_prefs/pixelrelay.xml"; }
@@ -153,7 +154,8 @@ q_since() { q_own "tail -60 files/activity.log" | awk -F'\t' -v from="$1" '$1>=f
 q_log() { q_own "tail -${1:-5} files/activity.log" | cut -c1-220; }
 q_pref() { q_own "cat shared_prefs/pixelrelay.xml" | grep -v 'name="token"\|name="device"\|name="server"' | grep -E "$1"; }
 q_md5() { q_sh "md5sum '$1'" | cut -c1-32; }
-q_crashes() { q_adb logcat -d -t 3000 | grep -c "FATAL EXCEPTION.*\|Process: $QA_PKG"; }
+# How many crashes the device's log has of the app. "unknown" when there is no log to look in: no device is not a device without crashes.
+q_crashes() { local log; log=$(q_adb logcat -d -t 3000 2>/dev/null) && [ -n "$log" ] || { echo unknown; return; }; echo "$log" | grep -c "FATAL EXCEPTION.*\|Process: $QA_PKG"; }
 
 # Marks a file on the device with four bytes at its very end, as a small real change to a save, dated five
 # minutes ago so it is read at once. The mark is eight hex digits. A save's last bytes are padding in the
@@ -192,7 +194,7 @@ b_card() { b_run "card|$QA_WORK/card-$1.ps2|card-ledger-$1|$1${2:+|$2|$3}"; }
 l_card() { b_run "folders|$1" | tr -d '\r' | grep -E ' [0-9a-f]{64}$'; }
 q_card() { local tmp="$QA_OUT/.card.tmp"; q_adb exec-out "cat '$1'" > "$tmp"; l_card "$tmp"; rm -f "$tmp"; }
 b_md5() { md5sum "$QA_WORK/saves/$1" | cut -c1-32; }
-# The sum of a save without the empty space at its end, which is not part of it (R30): one core writes it, another not.
+# The sum of a save without the empty space at its end, which is not part of it (SAFE-3): one core writes it, another not.
 l_data() { python -I -c "
 import sys,hashlib
 d=open(sys.argv[1],'rb').read(); print(len(d.rstrip(b'\xff')), hashlib.md5(d.rstrip(b'\xff')).hexdigest())" "$1"; }
@@ -204,13 +206,13 @@ QA_FAILS=0
 # Puts the debug build on the device and notes which build that is, so each result says what it was made on.
 q_install() {
     # The note names the very file it was made for: an app built since by anything but check.sh would carry another build's name.
-    local id sum; read -r id sum 2>/dev/null < "$QA_ROOT/android/build/apk-build.txt"
+    local id sum; read -r id sum _ 2>/dev/null < "$QA_ROOT/android/build/apk-build.txt"
     [ -n "$sum" ] && [ "$sum" = "$(md5sum < "$QA_ROOT/android/app/build/outputs/apk/debug/app-debug.apk" | cut -c1-32)" ] || id=unnamed
     QA_TIMEOUT=240 q_adb install -r "$QA_ROOT/android/app/build/outputs/apk/debug/app-debug.apk" | tail -1 | grep -q Success || { echo "not installed" >&2; return 1; }
     echo "$id" > "$QA_OUT/build.txt"
 }
 q_say() { echo "$*" | tee -a "$QA_OUT/report.txt"; }
-# Each scenario is headed by its own name, which is how the rules name it: see docs/RULES.md and report.py.
+# Each scenario is headed by its own name, which is how docs/CHECKS.md names it: see there and report.py.
 q_begin() { q_say ""; q_say "== [${FUNCNAME[1]}] $* ($(date '+%Y-%m-%d %H:%M')) {$(cat "$QA_OUT/build.txt" 2>/dev/null)}"; }
 # The last line of every scenario: one that stopped halfway is not a pass, however well it went until then.
 q_done() { q_say "  END"; }

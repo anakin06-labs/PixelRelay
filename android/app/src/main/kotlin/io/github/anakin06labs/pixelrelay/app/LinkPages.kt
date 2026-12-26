@@ -252,20 +252,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         if (engine.appStorage(id) && unlocked) PixelCard(Modifier.fillMaxWidth()) {
             StageRow("Unlock", "Unlocked on this handheld.") { PixelButton("Manage", { open("unlock:$id") }, primary = false) }
         }
-        // Saves whose game is nowhere, on this device or on the server. They are not games, so they are listed
-        // here, with the folders, and nowhere else. They are left exactly as they are.
-        val entries = rememberEntries(engine)
-        val orphans by produceState(emptyList<Game>(), entries) { value = withContext(Dispatchers.IO) { engine.games(entries, id, playedOnly = true).filter { it.orphan }.sortedBy { it.title.lowercase() } } }
-        if (orphans.isNotEmpty()) {
-            var listed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            SettingGroup("") { SettingLine(PxIcon.Save, "Saves without a game", orphans.size.toString(), null, if (listed) "Hide" else "Open") { listed = !listed } }
-            if (listed) PixelCard(Modifier.fillMaxWidth()) {
-                // In handfuls a controller can step through, so the end of a long list can be reached.
-                for (some in orphans.flatMap { orphan -> orphan.saves.map { (save, _) -> save.status?.path ?: orphan.title } }.chunked(6)) Column(Modifier.fillMaxWidth().reachable()) {
-                    for (path in some) Text(path, style = TechText, color = Px.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
+        // A save whose game is not on this device is not shown, here or anywhere (MATCH-4): there is no list of saves without a game.
     }
 }
 

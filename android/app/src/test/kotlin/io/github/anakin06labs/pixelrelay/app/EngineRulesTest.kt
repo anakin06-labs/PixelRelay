@@ -2718,6 +2718,14 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `no page lists saves without a game`() {
+        // A save whose game is not on this device is not shown, not counted and not synced (MATCH-4): a line that offered a list
+        // of such saves, with a button that opened nothing, is gone with them.
+        val pages = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }
+        assertTrue(pages.none { "Saves without a game" in it.readText() }, "a page still offers saves without a game")
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))

@@ -351,6 +351,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: with a games folder out, a game that is not seen is neither here nor gone
 - pc: a newer card save waits on the server for a game that is not here
 - pc: nothing is said of a state whose game has made way for another
+- app: no page lists saves without a game
 
 ### SYNC-1 Saves sync by themselves
 - pc: progress made on one device arrives on the other without being asked for

@@ -1578,7 +1578,7 @@ class Engine private constructor(private val context: Context) {
             val kept = extra.filter { locked(it) && !ProtectedAccess.paired(context) || savesAGame(id, it) }
             if (kept.size != extra.size) {
                 store.setText("homes:$id", kept.joinToString("\n"))
-                for (gone in extra - kept.toSet()) activity.add("${Emulators.nameOf(id)}: ${shortPlace(gone)} holds copies, not the saves of its games. It is not looked in any more.")
+                for (gone in extra - kept.toSet()) activity.add("${Emulators.nameOf(id)}: ${shortPlace(gone)} holds copies of saves, not the saves of its games. The app has stopped looking there.")
             }
         }
         // App storage opened since an emulator was last looked for: those that could not be looked in there are looked for again.

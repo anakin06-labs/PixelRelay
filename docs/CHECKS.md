@@ -853,6 +853,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: an emulator not added is offered and never asks for the user
 - pc: Unlock is asked of an added emulator exactly when its saves are locked away
 - app: an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back
+- app: a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders
 
 ### SCREEN-4 Plain words, few of them
 - pc: every button is one word

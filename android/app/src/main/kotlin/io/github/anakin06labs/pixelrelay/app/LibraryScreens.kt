@@ -432,13 +432,31 @@ private fun Engine.playedIn(game: Game): String = game.lastIn(library)?.let(Emul
  * several emulators' games, which names the emulator; inside one emulator it is the system. A tick box while games are being chosen.
  */
 @Composable
-private fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modifier = Modifier, twin: Boolean = false, onClick: () -> Unit) {
     val mark = remember(game) { engine.markOf(game) }.takeIf { game.played }
     val name = shortTitle(game.title)
+    // Where it is: its save's folder when it has one here, else the game file's. Said by an icon for the storage, and in full to a screen reader.
+    val place = remember(game) { TilePlace.of(engine, game) }
+    // Two cards of one title are told apart by the folder each is in, in the place of the system's name (SCREEN-3).
+    val where = if (twin && place != null) place.substringAfterLast('/') else if (mixed) remember(game) { engine.playedIn(game) } else Systems.name(game.system)
     ArtCard(
-        name, cardLine(if (mixed) remember(game) { engine.playedIn(game) } else Systems.name(game.system), game), mark, modifier.place("game:" + game.key),
-        spoken = if (mark == null) name else name + ": " + MarkLook.of(mark).spoken, onClick = onClick,
+        name, cardLine(where, game), mark, modifier.place("game:" + game.key),
+        spoken = (if (mark == null) name else name + ": " + MarkLook.of(mark).spoken) + (place?.let { ", in " + shortPlace(it) } ?: ""), onClick = onClick,
+        storage = place?.let(TilePlace::icon),
     ) { Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (mark == Engine.Mark.OFF) 0.4f else 1f }) { GameArt(engine, game) } }
+}
+
+/** Where a game's card says it is (SCREEN-3): the folder of its save here, else of its file here; and the icon for the storage that is on. */
+internal object TilePlace {
+    fun of(engine: Engine, game: Game): String? =
+        game.saves.firstNotNullOfOrNull { (entry, _) -> entry.status?.let { runCatching { engine.savePlace(it) }.getOrNull() } }
+            ?: game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }
+
+    /** A card that can be taken out, or the device's own storage. */
+    fun icon(place: String): PxIcon = if (place.startsWith("/storage/") && !place.startsWith("/storage/emulated/")) PxIcon.Card else PxIcon.Handheld
+
+    /** The titles that stand on more than one card of a list. */
+    fun twins(titles: List<String>): Set<String> = titles.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
 }
 
 /** What is moving right now, or how the last batch ended. Pressed, it opens the queue (GAME-4). */
@@ -883,9 +901,10 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             if (shown.isEmpty()) { if (read) Empty(if (searching) "NO RESULTS" else if (place == "all") "NO GAMES FOUND" else "NO GAMES PLAYED") }
             // A list of its own for each thing shown, so each keeps the page it was on.
             else androidx.compose.runtime.key(if (searching) words else place) {
+                val twins = remember(shown) { TilePlace.twins(shown.map { it.title }) }
                 CardPages(shown.size, if (place == "all" && !searching) remember(shown) { shown.map { letterOf(it.title) } } else null) { at ->
                     val game = shown[at]
-                    GameTile(engine, game, mixed = false) { open(gamePage(game.key, id)) }
+                    GameTile(engine, game, mixed = false, twin = game.title in twins) { open(gamePage(game.key, id)) }
                 }
             }
         }

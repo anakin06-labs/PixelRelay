@@ -2633,6 +2633,25 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders`() {
+        // A card that can be taken out, or the device's own storage.
+        assertEquals(PxIcon.Card, TilePlace.icon("/storage/1A2B-3C4D/saves/mGBA")); assertEquals(PxIcon.Handheld, TilePlace.icon("/storage/emulated/0/RetroArch/saves"))
+        assertEquals(PxIcon.Handheld, TilePlace.icon("/storage/emulated/0/Android/data/app.one/files/saves"))
+        // Two cards of one title in a list are the ones told apart by their folders.
+        assertEquals(setOf("Unbound"), TilePlace.twins(listOf("Unbound", "Minish Cap", "Unbound", "Tetris")))
+        // The page says it in full, as the app names places everywhere.
+        assertEquals("Save: SD card/saves/mGBA", WhereLine.of("Save", "/storage/1A2B-3C4D/saves/mGBA"))
+        assertEquals("Game: SD card/ROMs/gba", WhereLine.of("Game", "/storage/1A2B-3C4D/ROMs/gba"))
+        // The place of a save is the folder it lies in: RetroArch's below its saves folder.
+        val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
+        val status = engine.snapshot.value.statuses.single { it.source == null }
+        assertEquals(file.parentFile.invariantSeparatorsPath, engine.savePlace(status))
+        // And the card carries the icon and takes the folder for a twin: read in the page's own code.
+        val screens = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText()
+        assertTrue("storage = place?.let(TilePlace::icon)" in screens && "twin = game.title in twins" in screens)
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))

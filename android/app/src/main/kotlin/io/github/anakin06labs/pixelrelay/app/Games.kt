@@ -99,6 +99,13 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     val asking = saves.filter { it.needsUser && engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner }
     val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mark = game?.takeIf { it.played }?.let(engine::markOf)
+    // Where this emulator's save of the game and the game's file are on this device (SCREEN-3).
+    val places: List<Pair<String, String>> = remember(saves, parts, owner) {
+        listOfNotNull(
+            saves.filter { engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner }.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() }?.let { "Save" to it },
+            parts.firstNotNullOfOrNull { part -> part.game?.local?.path }?.let { path: String -> "Game" to path.replace('\\', '/').substringBeforeLast('/') },
+        )
+    }
     val icon = remember(owner) { Emulators.installed(context).firstOrNull { it.emulator.id == owner }?.icon }
 
     // The page says what is so now (SCREEN-2): files and the server's games are read again as it opens, unless that was just done.
@@ -157,9 +164,9 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
             val side = (maxWidth * 0.29f).coerceIn(200.dp, 300.dp)
             if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 about(Modifier.width(side).fillMaxHeight().verticalScroll(rememberScrollState()), side)
-                HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.weight(1f).fillMaxHeight())
+                HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.weight(1f).fillMaxHeight(), places)
             }
-            else HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.fillMaxSize()) { about(Modifier.fillMaxWidth(), 170.dp) }
+            else HistoryList(engine, asking, rows, also, openIn, reached, mark, Modifier.fillMaxSize(), places) { about(Modifier.fillMaxWidth(), 170.dp) }
         }
     }
 }
@@ -177,6 +184,11 @@ private fun CountLine(icon: PxIcon, colour: Color, count: Int, word: String) {
 }
 
 /** What is said of a game that another emulator on this device has saved as well: one line, which opens the game's page for that emulator. */
+/** The line that says where a save or a game is on this device: what it is, and its folder as the app names places. */
+object WhereLine {
+    fun of(what: String, place: String): String = what + ": " + shortPlace(place)
+}
+
 fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(emulator)
 
 /**
@@ -184,7 +196,7 @@ fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(
  * one quiet line for each other emulator in [also] that has saved the game. [head] is what stands above it on a narrow screen.
  */
 @Composable
-private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<HistoryRow>?, also: List<String>, openIn: (String) -> Unit, reached: Boolean, mark: Engine.Mark?, modifier: Modifier, head: (@Composable () -> Unit)? = null) {
+private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<HistoryRow>?, also: List<String>, openIn: (String) -> Unit, reached: Boolean, mark: Engine.Mark?, modifier: Modifier, places: List<Pair<String, String>> = emptyList(), head: (@Composable () -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     // The row being put back, from the press until it has been done.
     var restoring by remember { mutableStateOf<String?>(null) }
@@ -235,6 +247,16 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
                             restoring = null
                         }
                     }, primary = false, icon = PxIcon.Restore, compact = true)
+                }
+            }
+        }
+        // Where the save and the game are on this device: the storage by its icon, and the folder in full. There can be a copy of
+        // either in another place, and this is how the one shown is told from it (SCREEN-3).
+        if (places.isNotEmpty()) item(key = "where") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for ((what, place) in places) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PixelIcon(TilePlace.icon(place), 16.dp, Px.Dim)
+                    Text(WhereLine.of(what, place), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }

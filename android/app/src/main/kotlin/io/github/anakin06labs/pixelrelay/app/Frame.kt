@@ -420,6 +420,8 @@ fun ArtCard(
     lineColour: Color = Px.Dim, dimmed: Boolean = false, spoken: String = name, onClick: () -> Unit,
     /** Something else for the picture's corners, such as a tick box. */
     corners: @Composable BoxScope.() -> Unit = {},
+    /** The storage it is on, as a small icon after its mark: a card, or the device itself. Null where that is not said. */
+    storage: PxIcon? = null,
     art: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -438,8 +440,9 @@ fun ArtCard(
         }
         Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(name, color = if (dimmed) Px.Dim else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            if (mark != null || line.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (mark != null || line.isNotEmpty() || storage != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (mark != null) MarkIcon(mark, 16.dp)
+                if (storage != null) PixelIcon(storage, 12.dp, Px.Dim)
                 if (line.isNotEmpty()) CardLine(line, lineColour, Modifier.weight(1f, fill = false))
             }
         }

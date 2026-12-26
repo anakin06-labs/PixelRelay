@@ -2691,6 +2691,18 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** The file a save's status stands for, wherever its emulator keeps it. */
+    /**
+     * The folder a save lies in on this device, as far as it is known: a memory card's own folder, the folder below RetroArch's
+     * saves, the folder picked for the game, else the emulator's folder. Null for a save that is not here (SCREEN-3).
+     */
+    fun savePlace(status: GameStatus): String? {
+        val path = status.path ?: return null
+        if (onCard(status.platform)) return File(path).parent?.replace('\\', '/')
+        if (status.source == null) return savesRoot?.let { File(it, path).parentFile?.invariantSeparatorsPath }
+        val owner = ownedBy(status)
+        return SaveSources.of(status.source)?.let { source -> runCatching { keysOf(source).entries.firstOrNull { it.value.local?.path == status.game }?.key?.let { gameHomes(owner)[it] ?: homeBook(source.id).mainOf(it) } }.getOrNull() } ?: given(owner)
+    }
+
     fun fileOf(status: GameStatus): File? = status.path?.let { path ->
         SaveSources.of(status.source)?.let { File(stagingDir(it), path) } ?: savesRoot?.let { File(it, path) }
     }

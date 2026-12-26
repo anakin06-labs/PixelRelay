@@ -405,6 +405,10 @@ A game and an emulator carry the same mark: synced, on its way, not on the serve
 needs you. Marks differ by shape and by colour. An emulator carries the worst of its
 games. What the user can do nothing about is never shown as something to do. The
 mark is not repeated in words.
+A game's card also says where it is: a small icon for the storage (a card that can
+be taken out, or the device itself), and, where two cards of one list carry the same
+title, the folder each is in, in the place of the system's name. The game's page
+says the folder of its save and of its file in full.
 
 #### SCREEN-4 Plain words, few of them
 Text is formal, short and clear; Disko alone is informal. A label is a name, a

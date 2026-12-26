@@ -1200,7 +1200,7 @@ class Engine private constructor(private val context: Context) {
         if (waiting(id)) {
             // The server has one for this game: it cannot be put in place before that is known (FIND-1).
             val game = playing(id)?.let { key -> library.flow.value.games.firstOrNull { it.key == key } }
-            if (game?.rom != null && game.rom!!.id in thereFor[id].orEmpty()) return Light(Light.Kind.NEEDS, shortTitle(game.title), "Its save is on the server. Save once to receive it", page = gamePage(game.key, id), game = game.key)
+            if (game?.rom != null && game.rom!!.id in thereFor[id].orEmpty()) return Light(Light.Kind.NEEDS, shortTitle(game.title), "A save for it is on the server. Save once here to get it", page = gamePage(game.key, id), game = game.key)
             return waits("Save once to start syncing", null)
         }
         val mine = state.value.statuses.filter { ownedBy(it) == id }
@@ -1857,7 +1857,7 @@ class Engine private constructor(private val context: Context) {
                 waiting(id) || !chosen(id) -> Tile(id, name(id), null, "Save once to start", true)
                 outOfReach(id) -> Tile(id, name(id), null, OUT_OF_REACH, true)
                 trouble.containsKey(id) -> Tile(id, name(id), null, trouble.getValue(id), true)
-                needs > 0 -> Tile(id, name(id), Mark.NEEDS, games(needs) + " to review", false)
+                needs > 0 -> Tile(id, name(id), Mark.NEEDS, if (needs == 1) "1 game needs you" else "$needs games need you", false)
                 // How they stood before says nothing of what the server has now (SYNC-5).
                 away -> Tile(id, name(id), null, awayWords(), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, NEEDS_USAGE, true)

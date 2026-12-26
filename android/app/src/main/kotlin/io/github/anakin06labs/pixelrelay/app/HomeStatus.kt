@@ -59,7 +59,7 @@ object HomeStatus {
 
     /** A save that waits for the user's answer, by how many games it is. */
     fun choice(stuck: Engine.Tile): String = (stuck.words.substringBefore(' ').toIntOrNull() ?: 1).let { games ->
-        if (games == 1) "A save in ${stuck.name} changed on two devices. Choose which to keep." else "$games saves in ${stuck.name} changed on two devices. Choose which to keep."
+        if (games == 1) "A save in ${stuck.name} needs you. Open it to choose what to keep." else "$games saves in ${stuck.name} need you. Open them to choose what to keep."
     }
 
     fun of(
@@ -75,7 +75,7 @@ object HomeStatus {
             running -> checking
             // The one reason it cannot go on: the first of these that is so.
             paused -> stopped("Sync is paused.", "Resume")
-            stuck != null -> stopped(choice(stuck), "Choose")
+            stuck != null -> stopped(choice(stuck), "Open")
             problem != null -> stopped(problem(problem))
             blockedBy != null -> stopped("A newer save is ready. Close $blockedBy to receive it.")
             tiles.isEmpty() -> stopped("No emulator that PixelRelay works with is installed.")

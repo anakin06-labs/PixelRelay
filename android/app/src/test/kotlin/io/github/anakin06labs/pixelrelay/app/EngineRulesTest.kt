@@ -1529,7 +1529,7 @@ class EngineRulesTest {
         assertEquals(Engine.Mark.OFF to "1 game not on server", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
         // A clash beside it is what the card speaks of.
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
-        assertEquals(Engine.Mark.NEEDS to "1 game to review", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
+        assertEquals(Engine.Mark.NEEDS to "1 game needs you", engine.tiles(listOf(raHere)).single().let { it.mark to it.words })
     }
 
     @Test
@@ -2602,7 +2602,7 @@ class EngineRulesTest {
     fun `setup's last page says an emulator is found, starts at its first save, or needs Unlock, and never shows a save's trouble`() {
         fun line(mark: Engine.Mark?, words: String) = Ready.line(Engine.Tile("x", "X", mark, words, false))
         // Whatever a tile says of its saves, here they are found: a save to review and a game the server lacks have no button on this page.
-        for ((mark, words) in listOf(Engine.Mark.NEEDS to "1 game to review", Engine.Mark.OFF to "1 game not on server", Engine.Mark.SYNCED to "All synced", Engine.Mark.GOING to "Syncing", null to Engine.LAST_SAVE))
+        for ((mark, words) in listOf(Engine.Mark.NEEDS to "1 game needs you", Engine.Mark.OFF to "1 game not on server", Engine.Mark.SYNCED to "All synced", Engine.Mark.GOING to "Syncing", null to Engine.LAST_SAVE))
             assertEquals("Saves found", line(mark, words), words)
         assertEquals("Starts at its first save", line(null, "Save once to start"))
         // One with no save at all has none to call found.
@@ -2686,8 +2686,8 @@ class EngineRulesTest {
         assertEquals("Synced.", line(synced + tile(Engine.Mark.OFF, "3 games not on server")).text)
         assertEquals("Synced.", line(synced + tile(null, Engine.LAST_SAVE) + tile(null, "Save once to start") + tile(null, "Off")).text)
         // 4. It cannot go on: the one reason, and one button when there is something to press. Work under way is said first.
-        val stuck = tile(Engine.Mark.NEEDS, "1 game to review")
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "A save in RetroArch changed on two devices. Choose which to keep.", "Choose"), line(synced + stuck, stuck = stuck))
+        val stuck = tile(Engine.Mark.NEEDS, "1 game needs you")
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "A save in RetroArch needs you. Open it to choose what to keep.", "Open"), line(synced + stuck, stuck = stuck))
         assertEquals(HomeStatus.Kind.CHECKING, line(synced + stuck, running = true, stuck = stuck).kind)
         assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "Sync is paused.", "Resume"), line(synced, paused = true))
         assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "The server cannot be reached. Saves sync when it is back."), line(synced, problem = "Offline: the server cannot be reached"))
@@ -2698,15 +2698,15 @@ class EngineRulesTest {
         // Every reason is in the user's words: what is wrong, then what to do or that the app carries on. None is an emulator's
         // name with the app's own short word behind it, and none speaks of a folder.
         val reasons = listOf("Off", "Save once to start", Engine.NEEDS_UNLOCK, Engine.NEEDS_USAGE, Engine.OUT_OF_REACH, Engine.REFUSED, Engine.AWAY, Engine.NOT_SYNCED).map { HomeStatus.reason(tile(null, it)) } +
-            listOf("Offline. Will sync later.", "The server no longer accepts this device", "RetroArch's settings cannot be read", Engine.RETROARCH_TROUBLE, "Saves cannot sync: x. Check the SD card.").map(HomeStatus::problem) + HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games to review"))
+            listOf("Offline. Will sync later.", "The server no longer accepts this device", "RetroArch's settings cannot be read", Engine.RETROARCH_TROUBLE, "Saves cannot sync: x. Check the SD card.").map(HomeStatus::problem) + HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games need you"))
         for (reason in reasons) {
             assertEquals(2, reason.split(". ").size, "what is wrong, then what follows: $reason")
             assertFalse(Regex("folder|: |Needs |review|Offline").containsMatchIn(reason), reason)
         }
         assertEquals("PPSSPP keeps its saves locked away. Turn on Unlock in Settings.", HomeStatus.reason(Engine.Tile("p", "PPSSPP", null, Engine.NEEDS_UNLOCK, true)))
-        assertEquals("3 saves in RetroArch changed on two devices. Choose which to keep.", HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games to review")))
+        assertEquals("3 saves in RetroArch need you. Open them to choose what to keep.", HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games need you")))
         // Whatever the emulators show, the line is one of the four and is never empty: every mix of every tile there is.
-        val every = listOf(tile(Engine.Mark.SYNCED, "All synced"), tile(Engine.Mark.OFF, "3 games not on server"), tile(Engine.Mark.GOING, "Syncing"), tile(Engine.Mark.GOING, "Checking"), tile(Engine.Mark.NEEDS, "1 game to review"),
+        val every = listOf(tile(Engine.Mark.SYNCED, "All synced"), tile(Engine.Mark.OFF, "3 games not on server"), tile(Engine.Mark.GOING, "Syncing"), tile(Engine.Mark.GOING, "Checking"), tile(Engine.Mark.NEEDS, "1 game needs you"),
             tile(null, "Off"), tile(null, "Paused"), tile(null, Engine.NEEDS_UNLOCK), tile(null, "Save once to start"), tile(null, Engine.LAST_SAVE), tile(null, ""))
         for (mask in 0 until (1 shl every.size)) for (running in listOf(false, true)) {
             val tiles = every.filterIndexed { at, _ -> mask shr at and 1 == 1 }
@@ -4030,7 +4030,7 @@ class EngineRulesTest {
     fun `an emulator's settings page says of its saves what its card says`() {
         fun says(mark: Engine.Mark?, words: String) = standing(Engine.Tile("ppsspp", "PPSSPP", mark, words, mark == null), Use(0, 0, false, false, true)).second
         assertEquals("All synced.", says(Engine.Mark.SYNCED, "All synced")); assertEquals("No saves yet.", says(Engine.Mark.SYNCED, "No saves yet"))
-        assertTrue("need you" in says(Engine.Mark.NEEDS, "1 game to review")); assertTrue("on their way" in says(Engine.Mark.GOING, "Syncing"))
+        assertTrue("need you" in says(Engine.Mark.NEEDS, "1 game needs you")); assertTrue("on their way" in says(Engine.Mark.GOING, "Syncing"))
         assertTrue("not on your server" in says(Engine.Mark.OFF, "1 game not on server")); assertEquals("No save yet.", says(null, "Last save"))
         assertEquals("No save yet.", standing(null, Use(0, 0, false, false, true)).second, "nothing is claimed before it is known")
     }

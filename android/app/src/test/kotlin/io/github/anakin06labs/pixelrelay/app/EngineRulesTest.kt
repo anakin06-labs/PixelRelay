@@ -3833,6 +3833,24 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `pressed with nothing to do, Disko offers to sync now, and a press looks at that emulator's saves`() {
+        val file = synced(onTop = true); inPlay()
+        assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
+        OpenDisko.press(); pass(300)
+        assertEquals("SYNC", OpenDisko.lines().last().text.toString(), "no button to sync now: " + OpenDisko.lines().map { it.text })
+        // The player has just saved, and says so: the save goes without waiting for the app to notice it.
+        val before = server.uploads
+        play(file); OpenDisko.lines().last().performClick()
+        until("the look he was asked for") { server.uploads == before + 1 }
+        // The arrow of the save that went stays a moment; then he says how it stands.
+        Thread.sleep(600); pass(3_000); again()
+        assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
+        // With something to do, the button is for that, as before.
+        clash(file); again(); OpenDisko.press(); pass(300)
+        assertEquals("REVIEW", OpenDisko.lines().last().text.toString())
+    }
+
+    @Test
     fun `a save that goes is an arrow up, and is called synced only once it is`() {
         val file = synced(onTop = true); inPlay()
         play(file); engine.sync(); pass(200)

@@ -75,6 +75,7 @@ object OpenDisko {
         // Mostly the answer is there before this. Behind a look that is under way it is not, and he is not missing meanwhile.
         main.postDelayed({ if (!restarting && !rehearsing && over === found && light == null) put(app, engine.checking(found)) }, CHECKING_MILLIS)
         val now = engine.atOpen(found, at)
+        latest = movesOf(engine)
         main.post { if (!restarting && over?.packageName == found.packageName) put(app, now) }
     }
 
@@ -98,6 +99,7 @@ object OpenDisko {
         if (restarting || rehearsing) return
         kotlin.concurrent.thread(name = "pixelrelay-light") {
             val now = runCatching { engine.light(found) }.onFailure { Diag.error("Disko's light", it) }.getOrNull()
+            latest = movesOf(engine)
             main.post { if (!restarting && !rehearsing && over === found) put(app, now) }
         }
     }
@@ -272,13 +274,16 @@ object OpenDisko {
         line(title.uppercase(), head, 13f, 0xFF111111, 2)
         line(if (asking) "Unsaved progress will be lost" else now.line, body, 18f, 0xFF111111, 2)
         if (!asking && now.syncedAt != null) line((if (now.kind == Light.Kind.SAFE) "" else "Last synced: ") + savedLong(now.syncedAt), body, 18f, 0xFF5C534B, 1)
-        val press = if (asking) "Restart" else now.press?.word
+        // With the game not known yet he says what moved last, by game: what a player wants to see before starting one (DISKO-1).
+        if (!asking && now.game == null && now.kind == Light.Kind.SAFE) for ((at, said) in latest) line(savedShort(at) + "  " + said.replace("newer save downloaded", "downloaded"), body, 16f, 0xFF5C534B, 1)
+        // One button, always: what there is to do, or, with nothing to do, a look at this emulator's saves now.
+        val press = if (asking) "Restart" else now.press?.word ?: SYNC.takeIf { engine != null && over != null && !restarting }
         if (press != null) addView(TextView(app).apply {
             text = press.uppercase(); typeface = head; setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f); setTextColor(0xFF000000.toInt())
             setPadding(dp(16), dp(9), dp(16), dp(9)); gravity = Gravity.CENTER
             background = GradientDrawable().apply { setColor(Px.Accent.toArgb()); cornerRadius = dp(8).toFloat() }
             contentDescription = press
-            setOnClickListener { pressed(app, now) }
+            setOnClickListener { if (press == SYNC) syncNow(app) else pressed(app, now) }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         // With something to do, the words themselves lead to the page they are about.
         if (now.page != null && now.press != null && !asking) setOnClickListener { openApp(app, now.page) }
@@ -315,6 +320,36 @@ object OpenDisko {
             asking || now.press == Light.Press.LOAD -> restart(app)
             now.press == Light.Press.RESUME -> { engine?.let { it.store.pausedAll = false; it.activity.add("Sync resumed on this device."); SyncService.look(app) }; show(false) }
             now.page != null -> openApp(app, now.page)
+        }
+    }
+
+    /** The two newest saves or save states that moved, each by its game's short name. */
+    private fun movesOf(engine: Engine): List<Pair<Long, String>> =
+        runCatching { HomeStatus.moves(engine.activity.entries(), 2).map { (at, said) -> at to (said.substringBeforeLast(": ").let(::shortTitle) + ": " + said.substringAfterLast(": ")) } }.getOrDefault(emptyList())
+
+    /** The word on his button when nothing else is to do: a look at this emulator's saves and save states, now. */
+    internal const val SYNC = "Sync"
+
+    /** What moved last, by game, as far as he was told: shown when he is pressed with no game known. Read off the main thread. */
+    @Volatile private var latest: List<Pair<Long, String>> = emptyList()
+
+    /**
+     * The player says that a save was just made: this emulator's saves and save states are looked at now, without waiting for
+     * the app to notice by itself (DISKO-1). What is newer here goes up, what is newer there comes down or is asked about as
+     * always; nothing is forced either way.
+     */
+    private fun syncNow(app: Context) {
+        val found = over ?: return
+        val e = engine ?: return
+        light = Light(Light.Kind.WAITING, light?.title ?: found.label, "Checking", game = light?.game)
+        show(false)
+        kotlin.concurrent.thread(name = "pixelrelay-sync-now") {
+            runCatching { e.wrote(found.emulator.id, System.currentTimeMillis() - 10_000); e.ask(found.emulator.id); e.syncAsked() }.onFailure { Diag.error("Disko's Sync", it) }
+            // Its save states follow on their own thread: he shows how things stand once they are over.
+            val until = System.currentTimeMillis() + 15_000
+            Thread.sleep(100); while (e.statesGoing && System.currentTimeMillis() < until) Thread.sleep(100)
+            val now = runCatching { e.light(found) }.getOrNull()
+            main.post { if (over === found) put(app, now) }
         }
     }
 

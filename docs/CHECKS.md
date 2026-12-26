@@ -805,6 +805,7 @@ requirement stands; a result from an earlier build does not count.
 - app: a game is not called synced while a newer save state waits on the server for its emulator to be closed
 - pc: an app that comes up on a second screen has not taken the place of an emulator still shown on the first
 - app: touched at the edge Disko comes out at once and stays out, and the strip there is large enough for a finger
+- app: pressed with nothing to do, Disko offers to sync now, and a press looks at that emulator's saves
 
 ### DISKO-2 Nothing else is put over other apps
 - app: a save that goes is an arrow up, and is called synced only once it is

@@ -2831,9 +2831,17 @@ class Engine private constructor(private val context: Context) {
     private fun stateServer(filedAs: String): io.github.anakin06labs.pixelrelay.core.StateServer {
         val romm = client()
         return object : io.github.anakin06labs.pixelrelay.core.StateServer {
+            // A save state that goes or comes is shown moving, as a save is: over its emulator, for the game being played (DISKO-1).
+            val owner = StateLines.all.firstOrNull { it.filedAs == filedAs }?.emulator ?: RETROARCH
             override fun states() = statesListed ?: romm.states().also { statesListed = it }
-            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs).also { statesListed = null }
-            override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState) = romm.downloadState(state.id)
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?): io.github.anakin06labs.pixelrelay.core.RemoteState {
+                runCatching { OpenDisko.moving(owner, true, shortTitle(rom.nameNoExtension)) }
+                return romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs).also { statesListed = null }
+            }
+            override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState): ByteArray {
+                runCatching { library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.let { OpenDisko.moving(owner, false, shortTitle(it.title)) } }
+                return romm.downloadState(state.id)
+            }
         }
     }
 

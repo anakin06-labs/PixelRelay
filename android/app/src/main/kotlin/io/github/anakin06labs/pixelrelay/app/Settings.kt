@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
@@ -75,12 +76,15 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
  * a chevron goes somewhere.
  */
 @Composable
-internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, onClick: () -> Unit = {}) {
+internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: Boolean? = null, action: String? = null, focus: Boolean = false, onClick: () -> Unit = {}) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val pressable = action != null && done != true
+    // The line a page was left from is the line it is come back to (SCREEN-7).
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
     Row(
-        Modifier.place("line:$name").fillMaxWidth().pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+        Modifier.place("line:$name").fillMaxWidth().then(if (focus) Modifier.focusRequester(requester) else Modifier).pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
             .then(if (pressable) Modifier.clickable(interactionSource = source, indication = null, role = if (action == "On" || action == "Off") Role.Switch else Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -225,7 +229,9 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     }
     // A short first page: one row for each part, with one line on how it stands, and each opens a page of its own (SCREEN-7).
     var part by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = part != null) { part = null }
+    // The part that was last open: its row has the highlight again when the first page is come back to.
+    var left by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = part != null) { left = part; part = null }
     val library by engine.library.flow.collectAsState()
     val missing = listOf(Engine.hasAllFilesAccess(), notifications, battery, usage, pill).count { !it }
     val found = remember(tick / 4) { Emulators.installed(context).count { Emulators.synced(it.emulator.id) } }
@@ -233,15 +239,15 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (part) {
             null -> SettingGroup("Settings") {
-                SettingLine(PxIcon.Server, "Server", SettingsRows.server(store.paired, store.serverUrl), if (store.paired) null else false, "Open") { part = "Server" }
-                SettingLine(PxIcon.Pad, "Emulators", SettingsRows.emulators(found, hasCardEmulator, paired), if (hasCardEmulator && !paired) false else null, "Open") { part = "Emulators" }
-                SettingLine(PxIcon.Folder, "Games", SettingsRows.games(folders, library.games.count { it.here }), if (folders == 0) false else null, "Open") { part = "Games" }
-                SettingLine(PxIcon.Gear, "Appearance", if (Px.dark) "Dark" else "Light", null, "Open") { part = "Appearance" }
-                SettingLine(PxIcon.Key, "Permissions", SettingsRows.permissions(missing), if (missing > 0) false else null, "Open") { part = "Permissions" }
-                SettingLine(PxIcon.Question, "More", "Setup, sign out, about", null, "Open") { part = "More" }
+                SettingLine(PxIcon.Server, "Server", SettingsRows.server(store.paired, store.serverUrl), if (store.paired) null else false, "Open", focus = left == "Server") { part = "Server" }
+                SettingLine(PxIcon.Pad, "Emulators", SettingsRows.emulators(found, hasCardEmulator, paired), if (hasCardEmulator && !paired) false else null, "Open", focus = left == "Emulators") { part = "Emulators" }
+                SettingLine(PxIcon.Folder, "Games", SettingsRows.games(folders, library.games.count { it.here }), if (folders == 0) false else null, "Open", focus = left == "Games") { part = "Games" }
+                SettingLine(PxIcon.Gear, "Appearance", if (Px.dark) "Dark" else "Light", null, "Open", focus = left == "Appearance") { part = "Appearance" }
+                SettingLine(PxIcon.Key, "Permissions", SettingsRows.permissions(missing), if (missing > 0) false else null, "Open", focus = left == "Permissions") { part = "Permissions" }
+                SettingLine(PxIcon.Question, "More", "Setup, sign out, about", null, "Open", focus = left == "More") { part = "More" }
             }
             else -> {
-                PixelButton("Settings", { part = null }, primary = false, icon = PxIcon.Left, compact = true, autoFocus = Unit)
+                PixelButton("Settings", { left = part; part = null }, primary = false, icon = PxIcon.Left, compact = true, autoFocus = Unit)
                 when (part) { "Server" -> serverGroup(); "Emulators" -> emulatorsGroup(); "Games" -> gamesGroup(); "Appearance" -> appearanceGroup(); "Permissions" -> permissionsGroup(); else -> moreGroup() }
             }
         }

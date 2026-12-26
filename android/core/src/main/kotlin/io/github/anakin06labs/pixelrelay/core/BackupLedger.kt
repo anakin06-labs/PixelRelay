@@ -205,7 +205,8 @@ class BackupLedger(
         val record = state.saves.getOrPut(key) { SaveRecord() }
         if (sourcePath != null) record.sourcePath = sourcePath
 
-        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data); changeRead(key, modified) }
+        // A save found here was made when its file was last written, not when this app first read it (SCREEN-2).
+        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) }
 
         val decision = when {
             hash == record.uploadedHash || hash in record.declined -> Decision.Nothing
@@ -265,7 +266,7 @@ class BackupLedger(
         // Not the last one of them, and no newer: the save went back. That stands until another is made.
         if (!asItIs) record.backTo = if (twin != null || isNew) null else if (hash != record.versions.last().hash) hash else record.backTo
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
-        if (isNew) { storeVersion(record, key, hash, data); changeRead(key, modified) } else touch(record, hash)
+        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) } else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }

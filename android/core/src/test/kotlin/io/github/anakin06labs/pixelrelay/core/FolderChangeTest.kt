@@ -117,4 +117,15 @@ class FolderChangeTest {
             }
         }
     }
+
+    // ---- SCREEN-2: a save has the date it was made (F120) ----
+
+    @Test
+    fun `a save found on the device is as old as its file, not as new as the app's first look at it`() {
+        val made = System.currentTimeMillis() - 10L * 24 * 60 * 60 * 1000
+        val folder = folderWith(3); File(folder, "mGBA/Some Game.srm").setLastModified(made)
+        assertEquals(GameState.SENT, sync().run(folder).single().state)
+        val seen = ledger.record(ledger.records().keys.single())!!.versions.single().seenAtMillis
+        assertTrue(kotlin.math.abs(seen - made) < 2_000, "the save is dated ${(System.currentTimeMillis() - seen) / 1000} s ago, and was made ten days ago")
+    }
 }

@@ -2631,6 +2631,9 @@ class EngineRulesTest {
         val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
         val rows = Regex("""SettingLine\(PxIcon\.\w+, "(\w+)", [^\n]*\{ part = "(\w+)" \}""").findAll(page).map { it.groupValues[1] to it.groupValues[2] }.toList()
         assertEquals(listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "More"), rows.map { it.first }); assertTrue(rows.all { it.first == it.second })
+        // Come back to with B, the first page has the highlight on the row that was left (SCREEN-7): each row asks for it when it is that one.
+        for ((row, _) in rows) assertTrue("focus = left == \"$row\"" in page, "$row does not take the highlight back")
+        assertTrue("BackHandler(enabled = part != null) { left = part; part = null }" in page)
         // The Games page: Remove frees space and nothing is lost by it; the list of games the server lacks keeps its own two lines.
         assertEquals("Frees space here. Game and save stay on your server.", GamesPage.purpose(Side.REMOVE))
         assertTrue("not on this device" in GamesPage.purpose(Side.DOWNLOAD)!!); assertNull(GamesPage.purpose(Side.HERE))

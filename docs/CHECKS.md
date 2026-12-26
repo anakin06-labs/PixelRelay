@@ -951,3 +951,4 @@ requirement stands; a result from an earlier build does not count.
 ### PROJECT-3 What is promised was tested
 - pc: every test says which requirement it protects, and every requirement has its checks
 - server: pairing, a game, its saves and its save states work with a real server
+- app: pages that no screen opens any more are not in the app

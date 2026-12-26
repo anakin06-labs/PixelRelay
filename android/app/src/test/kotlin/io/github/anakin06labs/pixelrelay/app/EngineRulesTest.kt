@@ -2726,6 +2726,13 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `pages that no screen opens any more are not in the app`() {
+        // The Saves page, the home rail and the "not set up" page of earlier versions: none of them is left to be kept in step by mistake.
+        val code = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        for (old in listOf("fun SavesScreen", "fun HomeRail", "notSetUp", "fun Server(")) assertFalse(old in code, "$old is still in the app")
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))

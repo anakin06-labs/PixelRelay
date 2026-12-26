@@ -198,4 +198,21 @@ class RommListsTest {
         there = "[" + saved(1, "pixelrelay@mGBA", theirs) + "]"
         assertIs<UploadResult.Stored>(saves.upload(rom, "G.srm", byteArrayOf(4), "gpSP", true))
     }
+
+    // ---- GAME-5: a game's picture is the server's cover (F144) ----
+
+    @Test
+    fun `a game's cover is asked for at the address the server gives, whichever way it writes it`() {
+        val asked = mutableListOf<String>()
+        val server = FakeServer { call -> asked += call.url; HttpResponse(if (call.url.count { it == '?' } <= 1 && "resources/assets" !in call.url && ' ' !in call.url) 200 else 404, byteArrayOf(1, 2, 3)) }
+        val romm = RommClient("http://server:8080", "rmm_abc", server)
+        // As RomM 5.5 gives it: the whole path, with the time it was made after it.
+        assertTrue(romm.cover(RemoteRom(1, "gba", "Game", cover = "/assets/romm/resources/roms/1/195/cover/small.png?ts=2026-12-12 02:09:50")) != null, "not found at ${asked.last()}")
+        assertEquals("http://server:8080/assets/romm/resources/roms/1/195/cover/small.png?ts=2026-12-12%2002:09:50", asked.last())
+        // As an older server gives it: the path below its pictures.
+        assertTrue(romm.cover(RemoteRom(2, "gba", "Game", cover = "roms/1/200/cover/small.png")) != null)
+        assertEquals("http://server:8080/assets/romm/resources/roms/1/200/cover/small.png", asked.last())
+        // A game without one is not asked about.
+        assertEquals(null, romm.cover(RemoteRom(3, "gba", "Game"))); assertEquals(2, asked.size)
+    }
 }

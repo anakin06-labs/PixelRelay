@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -132,7 +133,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
     TopBar({ Section.SETTINGS })
-    val first: @Composable () -> Unit = {
+    val serverGroup: @Composable () -> Unit = {
         SettingGroup("Server") {
         SettingLine(PxIcon.Server, "Address", store.serverUrl.orEmpty(), null, "Change") { open("server") }
         // The server's own pages open in the device's browser, never inside the app (SETUP-3).
@@ -140,9 +141,17 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
         }
 
+        // The handhelds that sync with this server are on the server's own page.
+        if (store.paired) SettingLine(PxIcon.Handheld, "Devices", "The handhelds that sync with this server", null, "Open") { open("server") }
         }
-        SettingGroup("Emulators and games") {
+    }
+    val gamesGroup: @Composable () -> Unit = {
+        SettingGroup("Games") {
         SettingLine(PxIcon.Folder, "Games folders", engine.library.romsRoots.joinToString("\n") { shortPlace(it.path) }, if (engine.library.romsRoots.isEmpty()) false else null, if (engine.library.romsRoots.isEmpty()) "Add" else "Change") { open("folders") }
+        }
+    }
+    val emulatorsGroup: @Composable () -> Unit = {
+        SettingGroup("Emulators") {
         if (hasCardEmulator) {
             if (paired) SettingLine(PxIcon.Key, "App storage", "Unlocked", null, "Manage") { open("pairing") }
             else SettingLine(PxIcon.Key, "App storage", "Locked by Android", false, "Unlock") { open("pairing") }
@@ -166,6 +175,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
 
         }
+    }
+    val appearanceGroup: @Composable () -> Unit = {
         SettingGroup("Appearance") {
         SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
         Row(
@@ -189,7 +200,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 
         }
     }
-    val second: @Composable () -> Unit = {
+    val permissionsGroup: @Composable () -> Unit = {
         SettingGroup("Permissions") {
         // One line while there is nothing to do; each that is missing is a line of its own.
         val files = Engine.hasAllFilesAccess()
@@ -206,6 +217,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         if (!usage) SettingLine(PxIcon.Pad, "Usage access", "Sync as soon as you close a game", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
         if (!pill) SettingLine(PxIcon.Check, "Display over other apps", "Status overlay", false, "Allow") { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) } }
         }
+    }
+    val moreGroup: @Composable () -> Unit = {
         SettingGroup("More") {
         SettingLine(PxIcon.Gear, "Setup", "Run setup again. No data is erased", null, "Open") { store.setupDone = false; runSetup() }
         var sure by remember { mutableStateOf("") }
@@ -227,17 +240,39 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
         }
     }
-    // Two columns where there is room, so that most of it is seen at once.
-    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val roomy = maxWidth >= 720.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (roomy) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { first() }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { second() }
-            } else { first(); second() }
+    // A short first page: one row for each part, with one line on how it stands, and each opens a page of its own (SCREEN-7).
+    var part by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = part != null) { part = null }
+    val library by engine.library.flow.collectAsState()
+    val missing = listOf(Engine.hasAllFilesAccess(), notifications, battery, usage, pill).count { !it }
+    val found = remember(tick / 4) { Emulators.installed(context).count { Emulators.synced(it.emulator.id) } }
+    val folders = engine.library.romsRoots.size
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (part) {
+            null -> SettingGroup("Settings") {
+                SettingLine(PxIcon.Server, "Server", SettingsRows.server(store.paired, store.serverUrl), if (store.paired) null else false, "Open") { part = "Server" }
+                SettingLine(PxIcon.Pad, "Emulators", SettingsRows.emulators(found, hasCardEmulator, paired), if (hasCardEmulator && !paired) false else null, "Open") { part = "Emulators" }
+                SettingLine(PxIcon.Folder, "Games", SettingsRows.games(folders, library.games.count { it.here }), if (folders == 0) false else null, "Open") { part = "Games" }
+                SettingLine(PxIcon.Gear, "Appearance", if (Px.dark) "Dark" else "Light", null, "Open") { part = "Appearance" }
+                SettingLine(PxIcon.Key, "Permissions", SettingsRows.permissions(missing), if (missing > 0) false else null, "Open") { part = "Permissions" }
+                SettingLine(PxIcon.Question, "More", "Setup, sign out, about", null, "Open") { part = "More" }
+            }
+            else -> {
+                PixelButton("Settings", { part = null }, primary = false, icon = PxIcon.Left, compact = true, autoFocus = Unit)
+                when (part) { "Server" -> serverGroup(); "Emulators" -> emulatorsGroup(); "Games" -> gamesGroup(); "Appearance" -> appearanceGroup(); "Permissions" -> permissionsGroup(); else -> moreGroup() }
+            }
         }
     }
     }
+}
+
+/** The one line under each row of the first Settings page: how that part stands now. It never repeats the row's name. */
+object SettingsRows {
+    fun server(paired: Boolean, address: String?): String = if (!paired || address.isNullOrEmpty()) "Not connected" else address.removePrefix("http://").removePrefix("https://")
+    fun emulators(found: Int, lockedOnes: Boolean, unlocked: Boolean): String =
+        (if (found == 1) "1 found" else "$found found") + if (!lockedOnes) "" else if (unlocked) ". App storage unlocked" else ". App storage is locked"
+    fun games(folders: Int, games: Int): String = if (folders == 0) "No games folder" else (if (folders == 1) "1 folder" else "$folders folders") + ". " + (if (games == 1) "1 game" else "%,d games".format(games))
+    fun permissions(missing: Int): String = if (missing == 0) "All granted" else if (missing == 1) "1 to allow" else "$missing to allow"
 }
 
 /** How many earlier saves of a game can be kept. */

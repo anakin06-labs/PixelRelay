@@ -47,6 +47,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: the server's own pages open in the browser, never inside the app
 - app: two new devices with different games need no first sync between them
 - person: walk
+- app: setup's last page shows its work as it goes, and says what came of it once, as a sentence
 
 ### SETUP-4 A server can be set up without knowing how
 - pc: the server helper brings the server back after a restart
@@ -144,6 +145,7 @@ requirement stands; a result from an earlier build does not count.
 - app: a save written elsewhere moves that game alone, and a different save there is a clash
 - app: a game whose save lies in two folders is not called synced until its emulator was seen to write one
 - pc: a save that moves to another folder keeps its history and is still checked
+- app: a saves folder switched inside an emulator is followed as the emulator is left, by the look at that emulator alone
 
 ### FIND-3 A save lands where the emulator will open it
 - pc: a save arrives in the folder RetroArch played that game from here
@@ -473,6 +475,8 @@ requirement stands; a result from an earlier build does not count.
 - pc: a first save made while the server's was fetched stays, and a file that holds nothing makes way
 - pc: a save still owed to the folder is not put over what was played since
 - pc: a save that is put back never goes over a file that was not seen before
+- pc: an older save found where the emulator went back to never goes over the newer one
+- pc: whichever folders an emulator is moved between, with older saves lying in them, the server never goes back unasked
 
 ### SAFE-2 In a conflict the user chooses
 - pc: a saves folder gone back to brings its old saves up to date, and only one never sent is asked about
@@ -675,6 +679,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: an older state found where the emulator went back to never goes over the newer one
 - pc: an older copy put back by hand does not go up, and one made since does
 - pc: whichever folders an emulator is moved between, with older states lying in them, the server never goes back
+- app: a look asked for one emulator sees to its save states alone, and the other devices are told whose went
 
 ### STATE-2 Every emulator's save states are synced
 - pc: two emulators that name their states alike keep them apart on the server
@@ -757,6 +762,7 @@ requirement stands; a result from an earlier build does not count.
 - app: Games sorts by name, size and last played
 - person: walk
 - app: no game moves by itself, and one that is picked moves alone
+- pc: a game's cover is asked for at the address the server gives, whichever way it writes it
 
 ### GAME-6 A game is removed only when the server holds the same one
 - app: a game is removed only when the server holds the same file, and its save stays
@@ -777,11 +783,11 @@ requirement stands; a result from an earlier build does not count.
 - app: switched off, nothing is shown, and nothing else is ever met with silence
 - app: what is wrong with another game is not said over the game being played
 - app: a game that is not on the server is said to be so by Disko, and never asked about
-- app: two bars mean that sync is off, and a question that was begun stays until it is answered
+- app: two bars mean that sync is off, and the button for a newer save is called Restart and pressed once
 - app: a game of a file type its emulator's saves cannot be told by is never called safe
 - app: the game being played is still the one after going away and coming back, until its emulator was closed
 - app: a folder is the emulator's own only once it has been seen to save there
-- app: Disko is there while an emulator is open, changes without a word, and when it is left says how the save stands and goes
+- app: Disko is there while an emulator is open, changes without a word, and goes with it without a word
 - app: Disko says a save is synced the moment it is on the server, before the rest of the look is over
 - app: Disko's button opens the page of the game, also when the app is already running
 - app: pushed to the edge a sliver of Disko stays, and he is there again when pulled
@@ -790,6 +796,9 @@ requirement stands; a result from an earlier build does not count.
 - pc: only games the open emulator can play say which one it is playing
 - pc: when a save last synced is when it did, not when it was first seen
 - device: s_disko
+- app: Restart fetches for its emulator alone and ahead of a look at everything, its save states too
+- app: a game is not called synced while a newer save state waits on the server for its emulator to be closed
+- pc: an app that comes up on a second screen has not taken the place of an emulator still shown on the first
 
 ### DISKO-2 Nothing else is put over other apps
 - app: a save that goes is an arrow up, and is called synced only once it is
@@ -903,6 +912,7 @@ requirement stands; a result from an earlier build does not count.
 
 ### SCREEN-7 A controller is enough
 - device: s_controller
+- app: Settings opens on a short page of its parts, each with one line on how it stands, and the Games page says what each tab is for
 
 ### PROJECT-1 Private things stay private
 - pc: a changed server copy is a conflict, and errors never contain the token

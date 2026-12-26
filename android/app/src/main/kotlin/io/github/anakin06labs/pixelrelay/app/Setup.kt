@@ -12,11 +12,16 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -127,6 +132,18 @@ object Ready {
         else -> emptyList()
     }
 
+    /** What is being done, in the page's own words: the emulator in hand, by its name. */
+    fun working(name: String?): String = if (name == null) "Reading your games" else "Checking $name"
+
+    /** How far the work is: which emulator of how many. Nothing while that is not known yet. */
+    fun howFar(step: Int?, of: Int?): String = if (step == null || of == null || of == 0) "" else if (step >= of) "Last step" else "Emulator $step of $of"
+
+    /** What came of it, said once and as a sentence. No save is called synced where none was found. */
+    fun result(synced: Int, off: Int, found: Boolean): String = when {
+        !found && synced == 0 -> "Syncing starts at your first save."
+        else -> (if (synced == 1) "1 save is synced." else "%,d saves are synced.".format(synced)) + when (off) { 0 -> ""; 1 -> " 1 game is not on your server."; else -> " %,d games are not on your server.".format(off) }
+    }
+
     /** What Disko says: never that saves sync when no emulator's saves were found. */
     fun say(looked: Boolean, lines: List<String>): Pair<Mood, String> = when {
         !looked -> Mood.WORKING to "Looking for your saves."
@@ -224,11 +241,23 @@ private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -
     var looked by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() }; runCatching { engine.sync("setup") } }
+        withContext(Dispatchers.IO) {
+            runCatching { engine.library.refreshNow() }
+            // The page is done when what it shows will not change by itself any more: the look at everything, its save states,
+            // and one more look where the first one moved saves (SETUP-3). The home page then opens as it will stay.
+            repeat(3) { round ->
+                if (round > 0 && engine.tiles().none { it.mark == Engine.Mark.GOING || it.words == Engine.LAST_SAVE }) return@repeat
+                runCatching { engine.sync("setup") }
+                delay(200); val until = System.currentTimeMillis() + 90_000
+                while (engine.busy && System.currentTimeMillis() < until) delay(200)
+            }
+        }
         looked = true
         while (true) { delay(3_000); tick++ }
     }
-    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked) { value = withContext(Dispatchers.IO) { engine.tiles() } }
+    val progress by engine.progress.collectAsState()
+    val snapshot by engine.snapshot.collectAsState()
+    val tiles by androidx.compose.runtime.produceState(emptyList<Engine.Tile>(), tick, looked, progress) { value = withContext(Dispatchers.IO) { engine.tiles() } }
     val library by engine.library.flow.collectAsState()
     // The server is asked at once, after the look, and now and then while the page is open.
     val server by androidx.compose.runtime.produceState(false to null as Long?, looked, tick / 5) { value = true to withContext(Dispatchers.IO) { engine.library.serverGames() } }
@@ -239,37 +268,85 @@ private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -
     val (mood, say) = Ready.say(looked, rows.map { it.second })
     val icons = remember(tiles) { engine.installedHere().associate { it.emulator.id to it.icon } }
     val note = Ready.note(held, here, off)
+    val synced = snapshot.statuses.count { it.state == io.github.anakin06labs.pixelrelay.core.GameState.IN_SYNC || it.state == io.github.anakin06labs.pixelrelay.core.GameState.SENT || it.state == io.github.anakin06labs.pixelrelay.core.GameState.RECEIVED }
+    val locked = rows.count { it.second == Ready.LOCKED }
     StagePage(
-        mood, say, if (Ready.FOUND in rows.map { it.second }) Prop.SHELF else Prop.SHELF_EMPTY, "Ready", "", step = step, of = of,
+        mood, say, if (Ready.FOUND in rows.map { it.second }) Prop.SHELF else Prop.SHELF_EMPTY, if (looked) "Ready" else "Finding your saves", "", step = step, of = of,
         footer = {
             back()
-            PixelButton("Done", finish, enabled = looked, icon = PxIcon.Check, iconAfter = true, autoFocus = if (looked) true else null)
+            // Not there until the work is over: a button that cannot be pressed yet says nothing of why (SETUP-3).
+            if (looked) PixelButton("Done", finish, icon = PxIcon.Check, iconAfter = true, autoFocus = true)
         },
     ) {
-        StageLabel("Server")
-        StageCard(Modifier.fillMaxWidth()) { StageRow("Games", Ready.server(server.first, held)) }
-        StageLabel("This device")
+        // One line, always in this place: what is being done and how far, and then, once, what came of it.
         StageCard(Modifier.fillMaxWidth()) {
-            StageRow("Games", if (library.read || here > 0) Ready.device(here) else "…")
-            // In the grey of the mark for it, never as a warning: nothing is wrong, and there is nothing to press (GAME-3).
-            if (off > 0) { StageRule(); StageRow(MarkLook.OFF.spoken, Ready.games(off), lead = { MarkIcon(Engine.Mark.OFF, 24.dp) }) }
+            if (!looked) {
+                val now = progress
+                StageRow(Ready.working(now?.name), Ready.howFar(now?.step, now?.of), lead = { Working(28.dp) })
+                Box(Modifier.fillMaxWidth().height(10.dp).background(Px.Rim)) {
+                    Box(Modifier.fillMaxWidth(if (now == null || now.of == 0) 0.04f else now.step.toFloat() / (now.of + 1)).height(10.dp).background(Px.Accent))
+                }
+            } else StageRow("Your saves", Ready.result(synced, off, rows.any { it.second == Ready.FOUND }), lead = { Badge(PxIcon.Check, Tone.FINE, 30.dp) })
         }
-        if (note.isNotEmpty() && (library.read || here > 0)) Text(note.joinToString(" "), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
-        if (rows.isNotEmpty()) {
-            StageLabel("Emulators")
-            StageCard(Modifier.fillMaxWidth()) {
-                // One unlock is for all of them, so there is one button, on the first that waits for it.
-                val firstLocked = rows.firstOrNull { it.second == Ready.LOCKED }?.first
-                for ((tile, line) in rows) {
-                    if (tile !== rows.first().first) StageRule()
-                    // An emulator is known by its own icon before its name is read. No mark stands beside it here.
-                    StageRow(tile.name, line, lead = { Box(Modifier.size(34.dp)) { icons[tile.id]?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) } } }) {
-                        if (tile === firstLocked) PixelButton("Unlock", unlock, primary = false, icon = PxIcon.Key, compact = true)
+        // The emulators, by their own icons: plain before its turn, at work in its turn, and with its result after.
+        if (rows.isNotEmpty() || progress != null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (tile in tiles) {
+                val line = Ready.line(tile)
+                val inHand = !looked && progress?.name == tile.name
+                // All of them in one row, on a narrow screen too: each takes its share, and none is larger than it needs to be.
+                Box(Modifier.weight(1f, fill = false).widthIn(max = 54.dp).aspectRatio(1f)) {
+                    icons[tile.id]?.let { Image(it, contentDescription = tile.name + (line?.let { said -> ", $said" } ?: ""), modifier = Modifier.fillMaxSize().alpha(if (line == null && !inHand) 0.45f else 1f)) }
+                    Box(Modifier.align(Alignment.BottomEnd)) {
+                        when {
+                            inHand -> Working(22.dp)
+                            line == Ready.FOUND -> Badge(PxIcon.Check, Tone.FINE, 22.dp)
+                            line == Ready.LOCKED -> Badge(PxIcon.Key, Tone.NEEDS, 22.dp)
+                            else -> Unit
+                        }
                     }
                 }
             }
         }
+        if (looked && locked > 0) StageCard(Modifier.fillMaxWidth()) {
+            StageRow(if (locked == 1) "1 emulator needs Unlock" else "$locked emulators need Unlock", "Android locks their saves", lead = { Badge(PxIcon.Key, Tone.NEEDS, 30.dp) }) {
+                PixelButton("Unlock", unlock, primary = false, icon = PxIcon.Key, compact = true)
+            }
+        }
+        StageLabel("Games")
+        StageCard(Modifier.fillMaxWidth()) {
+            StageRow("Server", Ready.server(server.first, held))
+            StageRule()
+            StageRow("This device", if (library.read || here > 0) Ready.device(here) else "…")
+            // In the grey of the mark for it, never as a warning: nothing is wrong, and there is nothing to press (GAME-3).
+            if (off > 0) { StageRule(); StageRow(MarkLook.OFF.spoken, Ready.games(off), lead = { MarkIcon(Engine.Mark.OFF, 24.dp) }) }
+        }
+        if (note.isNotEmpty() && (library.read || here > 0)) Text(note.joinToString(" "), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
         if (looked) Text("Disko appears when you open an emulator.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+    }
+}
+
+/** The angle of something that turns while [on], and stands upright otherwise. */
+@Composable
+fun turnWhile(on: Boolean): Float {
+    if (!on) return 0f
+    val turn by androidx.compose.animation.core.rememberInfiniteTransition(label = "turning").animateFloat(
+        0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1_400, easing = androidx.compose.animation.core.LinearEasing)), label = "angle",
+    )
+    return turn
+}
+
+/** A small mark that turns while work is going on: on the thing that is being worked on, never apart from it (SCREEN-2). */
+@Composable
+fun Working(size: Dp, modifier: Modifier = Modifier) {
+    val turn by androidx.compose.animation.core.rememberInfiniteTransition(label = "working").animateFloat(
+        0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1_100, easing = androidx.compose.animation.core.LinearEasing)), label = "turn",
+    )
+    val colour = Px.Accent; val rim = Px.Rim
+    Canvas(modifier.size(size)) {
+        val stroke = this.size.minDimension * 0.18f
+        drawCircle(Color.Black.copy(alpha = 0.55f))
+        drawArc(rim, 0f, 360f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawArc(colour, turn, 110f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
     }
 }
 

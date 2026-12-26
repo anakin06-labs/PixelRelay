@@ -71,4 +71,50 @@ class FolderChangeTest {
         assertTrue(before.contentEquals(File(second, "mGBA/Some Game.srm").readBytes()))
         assertEquals(1, server.sent)
     }
+
+    // ---- SAFE-1: a save never goes backwards when its emulator is pointed back to a folder (F139) ----
+
+    private fun bytes(n: Int) = ByteArray(400) { (it * n % 250 + 1).toByte() }
+    private fun changeFolder() = ledger.forgetServer(places = true) { it.startsWith("rom:") }
+
+    @Test
+    fun `an older save found where the emulator went back to never goes over the newer one`() {
+        val first = folderWith(3)
+        assertEquals(GameState.SENT, sync().run(first).single().state)
+        // Pointed at another folder: the save comes there, and the game is played on.
+        changeFolder(); val second = folderWith(null)
+        assertEquals(GameState.RECEIVED, sync().run(second).single().state)
+        File(second, "mGBA/Some Game.srm").writeBytes(bytes(7))
+        assertEquals(GameState.SENT, sync().run(second).single().state)
+        // And back: the older save is still lying in the first folder.
+        changeFolder()
+        val said = sync().run(first).single().state
+        assertTrue(server.data.getValue(rom.id).contentEquals(bytes(7)), "the older save went over the newer one on the server ($said)")
+        assertEquals(GameState.RECEIVED, said)
+        assertTrue(File(first, "mGBA/Some Game.srm").readBytes().contentEquals(bytes(7)))
+    }
+
+    @Test
+    fun `whichever folders an emulator is moved between, with older saves lying in them, the server never goes back unasked`() {
+        for (seed in 1..40) {
+            val lot = java.util.Random(seed.toLong())
+            val server = Server(); val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
+            val folders = List(4) { folderWith(null) }
+            var next = 1; var newest = 0
+            fun write(folder: File, n: Int) = File(folder, "mGBA/Some Game.srm").apply { parentFile.mkdirs(); writeBytes(bytes(n)) }
+            fun held() = server.data[rom.id]?.let { data -> (1 until next).firstOrNull { bytes(it).contentEquals(data) } }
+            var at = folders[0]
+            write(at, next++); SyncRunner(ledger, listOf(rom), server).run(at)
+            repeat(14) { step ->
+                if (lot.nextInt(3) == 0) {
+                    at = folders[lot.nextInt(folders.size)]
+                    ledger.forgetServer(places = true) { it.startsWith("rom:") }
+                } else if (File(at, "mGBA/Some Game.srm").isFile) write(at, next++)
+                val said = runCatching { SyncRunner(ledger, listOf(rom), server).run(at).singleOrNull()?.state }.getOrNull()
+                val now = held() ?: return@repeat
+                assertTrue(now >= newest, "seed $seed step $step: the server went back from save $newest to $now ($said)")
+                newest = now
+            }
+        }
+    }
 }

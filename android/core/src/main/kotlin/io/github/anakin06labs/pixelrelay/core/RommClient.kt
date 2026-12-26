@@ -914,7 +914,10 @@ class RommClient(
     /** A game's small cover picture, or null when the server has none. */
     fun cover(rom: RemoteRom): ByteArray? {
         val path = rom.cover ?: return null
-        val response = transport.send("GET", "$base/assets/romm/resources/${path.trimStart('/')}", authHeaders() - "Accept", null)
+        // The server gives the whole path from its own root, or only the part below its pictures: either is asked for as it is meant.
+        val below = path.trimStart('/').replace(" ", "%20")
+        val whole = if (below.startsWith("assets/")) below else "assets/romm/resources/$below"
+        val response = transport.send("GET", "$base/$whole", authHeaders() - "Accept", null)
         return response.body.takeIf { response.code == 200 && it.isNotEmpty() }
     }
 

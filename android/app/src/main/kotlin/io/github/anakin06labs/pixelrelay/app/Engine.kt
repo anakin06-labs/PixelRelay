@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import io.github.anakin06labs.pixelrelay.core.waitsForEmulator
 import io.github.anakin06labs.pixelrelay.core.plainly
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -452,7 +453,8 @@ class Engine private constructor(private val context: Context) {
             anothers = { folder -> ownerOf(folder.path).let { it != null && it != RETROARCH } },
             timed = { Diag.detail("retroarch: $it") },
             // RetroArch's many saves are not gone through to the end while another emulator's save waits (SYNC-2).
-            giveWay = { stepsAside && wholeLook && askedFor.isNotEmpty() && presses.get() == 0 },
+            // RetroArch's part of a look at everything makes room for a save just written, and for what a person pressed.
+            giveWay = { wholeLook && (presses.get() > 0 || stepsAside && askedFor.isNotEmpty()) },
         )
     }
 
@@ -931,7 +933,7 @@ class Engine private constructor(private val context: Context) {
 
         enum class Kind { SAFE, UP, DOWN, WAITING, NEEDS }
         companion object { const val OFF = "Sync is off" }
-        enum class Press(val word: String) { LOAD("Load"), REVIEW("Review"), OPEN("Open"), RESUME("Resume") }
+        enum class Press(val word: String) { LOAD("Restart"), REVIEW("Review"), OPEN("Open"), RESUME("Resume") }
     }
 
     /**
@@ -1131,9 +1133,10 @@ class Engine private constructor(private val context: Context) {
             // Its save went up a moment ago, in a look that is not over yet: the server has it.
             !away && runCatching { sentJustNow(found) }.getOrDefault(false) -> if (one.game != null && one.kind != Light.Kind.NEEDS) one.copy(kind = Light.Kind.SAFE, line = "Synced", press = null) else one
             one.kind != Light.Kind.SAFE || openIs?.emulator?.id != found.emulator.id -> one
-            noticedAt > lookedFrom -> one.copy(kind = Light.Kind.UP, line = "Uploading")
-            // Seen being written, and not looked at since: on its way, not synced.
-            writePending(found.emulator.id) -> one.copy(kind = Light.Kind.UP, line = "Uploading")
+            // Something was written in its saves and no look has seen what: it is being checked. Nothing is said to be going up
+            // before something is (DISKO-1): an emulator touches its folder as a game starts, and no save has changed.
+            noticedAt > lookedFrom -> one.copy(kind = Light.Kind.WAITING, line = CHECKING, press = null)
+            writePending(found.emulator.id) -> one.copy(kind = Light.Kind.WAITING, line = CHECKING, press = null)
             unseen -> one.copy(kind = Light.Kind.WAITING, line = "Saves cannot be checked now")
             else -> one
         }
@@ -1171,11 +1174,13 @@ class Engine private constructor(private val context: Context) {
         if (entry == null) {
             val newer = mine.filter { it.state == GameState.WAITING_FOR_EMULATOR }
             if (newer.isNotEmpty()) return newer(newer.singleOrNull()?.let { shortTitle(it.title) } ?: "${newer.size} games", newer.size > 1, null)
+            // The same for save states that wait for the emulator to be closed.
+            val states = this.states.value.filter { stateOwner(it) == id && it.waitsForEmulator }
+            if (states.isNotEmpty()) return Light(Light.Kind.NEEDS, states.map { it.title }.distinct().singleOrNull()?.let(::shortTitle) ?: name, (if (states.size > 1) "Newer save states on the server" else "Newer save state on the server") + if (load == null) ". Close $name to load" else "", press = load, page = page)
             if (away) return waits(awayWords(), null)
-            val good = mine.count(::calledSynced)
-            val off = offServer(id)
-            if (good == 0) return waits(if (off > 0) gamesOff(off) else mine.maxOfOrNull(::savedAt)?.let(::lastSave) ?: "No saves")
-            return Light(Light.Kind.SAFE, name, (if (good == 1) "1 save synced" else "$good saves synced") + if (off > 0) ", " + gamesOff(off) else "", page = page)
+            // No counts, and nothing of games the server lacks: that is said for the game in hand only, once it is known (DISKO-1).
+            if (mine.none(::calledSynced)) return waits(mine.maxOfOrNull(::savedAt)?.let(::lastSave) ?: "No saves")
+            return Light(Light.Kind.SAFE, name, "Synced", page = page)
         }
         val game = entry.game!!
         val title = shortTitle(entry.gameName)
@@ -1185,16 +1190,20 @@ class Engine private constructor(private val context: Context) {
         val states = states.value.filter { it.path != null && stateOwner(it) == id && it.of(game) }
         val badState = states.any { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED || it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING || it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY }
         val saved = status != null && status.state != GameState.EMPTY
+        val coming = this.states.value.any { stateOwner(it) == id && it.of(game) && it.waitsForEmulator }
         return when {
             status?.needsUser == true -> of(Light.Kind.NEEDS, headline(status), Light.Press.REVIEW)
             // Written again while a decision on it is open: the decision stands, and nothing goes up before it is made.
             status?.state == GameState.WRITING && undecided(status) != null -> of(Light.Kind.NEEDS, headline(status.copy(state = undecided(status)!!)), Light.Press.REVIEW)
             status?.state == GameState.WAITING_FOR_EMULATOR -> newer(title, false, game.key).copy(syncedAt = at)
+            // A newer save state is on the server and waits for the emulator to be closed: the game is not called synced (STATE-1, DISKO-1).
+            coming -> Light(Light.Kind.NEEDS, title, "Newer save state on the server" + if (load == null) ". Close $name to load" else "", at, load, gamePage(game.key, id), game.key)
             status?.state == GameState.FAILED -> of(Light.Kind.NEEDS, "Sync failed", Light.Press.REVIEW)
             // Its save has nowhere to go. That is said and not asked: only a conflict and a save that looks wrong are (SYNC-1).
             !game.onServer && (saved || states.isNotEmpty()) ->
                 of(Light.Kind.WAITING, NOT_ON_SERVER, Light.Press.OPEN)
-            status?.state == GameState.WRITING -> of(Light.Kind.UP, "Uploading")
+            // The game is writing its save: it goes up once it is whole. Until then nothing is going up.
+            status?.state == GameState.WRITING -> of(Light.Kind.WAITING, CHECKING)
             status?.state == GameState.WAITING_FOR_SERVER || away -> of(Light.Kind.WAITING, awayWords())
             status?.state == GameState.PAUSED -> of(Light.Kind.WAITING, Light.OFF, Light.Press.OPEN)
             status?.state == GameState.OTHER_COPY || status?.state == GameState.NO_GAME -> of(Light.Kind.WAITING, "This save file is not synced", Light.Press.OPEN)
@@ -1213,6 +1222,9 @@ class Engine private constructor(private val context: Context) {
 
     /** The decision a save still waits for, whatever its file is doing now. Null when there is none. */
     private fun undecided(status: GameStatus): GameState? = runCatching { ledger.look(status.key) }.getOrNull()?.let { if (it.conflict != null) GameState.CONFLICT else if (it.held != null) GameState.HELD else null }
+
+    private val CHECKING = "Checking"
+    val CHECKING_WORD: String get() = CHECKING
 
     private fun gamesOff(count: Int) = if (count == 1) "1 game not on server" else "$count games not on server"
 
@@ -1258,10 +1270,25 @@ class Engine private constructor(private val context: Context) {
         val until = System.currentTimeMillis() + 8_000
         while (mayHold(setOf(found.packageName)) && System.currentTimeMillis() < until) Thread.sleep(300)
         closedAt = System.currentTimeMillis()
-        sync("restart")
-        val left = state.value.statuses.any { it.state == GameState.WAITING_FOR_EMULATOR && library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == id }
+        val left = !loadFor(id)
         runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
         return !left
+    }
+
+    /**
+     * Puts in place what is newer on the server for one emulator, its save states too, ahead of whatever else is being looked at:
+     * the look is at that emulator alone, and one under way makes room for it, as for any press (DISKO-1, SYNC-6). True when nothing
+     * of that emulator's is left waiting.
+     */
+    fun loadFor(emulatorId: String): Boolean {
+        val family = Emulators.familyOf(emulatorId)
+        atOnce { sync("restart", setOf(family)) }
+        // Its save states follow the saves on a thread of their own: they are waited for, as the emulator opens again only once.
+        val until = System.currentTimeMillis() + STATES_AWAITED_MILLIS
+        Thread.sleep(50)
+        while (statesGoing && System.currentTimeMillis() < until) Thread.sleep(50)
+        return state.value.statuses.none { it.state == GameState.WAITING_FOR_EMULATOR && library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == emulatorId } &&
+            stateList.value.none { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING && Emulators.familyOf(it.source ?: RETROARCH) == family }
     }
 
     // ---- finding an emulator's saves below the place it was pointed at (FIND-1) ----
@@ -1314,7 +1341,14 @@ class Engine private constructor(private val context: Context) {
         val wrote = if (known) wroteSince(emulatorId, openedAt) else null
         Diag.detail("$emulatorId was left: " + when (wrote) { true -> "it saved where it is known to"; false -> "no new save where it is known to save"; null -> "not known whether it saved" })
         if (wrote == true) markLive(emulatorId)
-        if (!known || severalPlaces(emulatorId).isNotEmpty() || wrote == false || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
+        // It wrote no save where it is known to, but it made a save state where its states are: it is where it was, and is not
+        // looked for anywhere else. The state goes without waiting for a search of the device (STATE-1: as fast as saves).
+        val madeState = wrote == false && runCatching {
+            val kind = StateLines.of(emulatorId)?.kind ?: return@runCatching false
+            statesFolderOf(emulatorId)?.let(::stateFolderAt)?.files()?.let { files -> io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs).any { it.modifiedMillis >= openedAt } }
+        }.getOrNull() == true
+        if (madeState) Diag.detail("$emulatorId made a save state where its states are known to be")
+        if (!known || severalPlaces(emulatorId).isNotEmpty() || (wrote == false && !madeState) || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
         val done = last || (wrote == true && wroteGame(emulatorId, openedAt))
         store.setFlag("wide:$emulatorId", last)
         if (done) asOpened.remove(emulatorId)
@@ -1757,6 +1791,8 @@ class Engine private constructor(private val context: Context) {
                 going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, "Syncing", false)
                 off > 0 -> Tile(id, name(id), Mark.OFF, games(off) + " not on server", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
+                // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (SCREEN-2).
+                busy && saves.any { markOf(it, onlyHere) == null } -> Tile(id, name(id), Mark.GOING, CHECKING, false)
                 // Every save agrees with the server, but the folder has not been seen written to (SYNC-5).
                 else -> Tile(id, name(id), null, LAST_SAVE, true)
             }
@@ -1925,6 +1961,16 @@ class Engine private constructor(private val context: Context) {
         } while (cutShort || found)
     }
 
+    /** Where a look at everything stands: the emulator in hand, which one it is of how many. Null when none is under way (SCREEN-2). */
+    data class Progress(val name: String, val step: Int, val of: Int)
+    private val progressNow = MutableStateFlow<Progress?>(null)
+    val progress: StateFlow<Progress?> get() = progressNow
+    private var progressOf: List<String> = emptyList()
+    private fun inHand(emulatorId: String) {
+        val at = progressOf.indexOf(Emulators.familyOf(emulatorId)); if (at < 0) return
+        progressNow.value = Progress(Emulators.nameOf(emulatorId), at + 1, progressOf.size)
+    }
+
     /** The emulators a look was asked to see to alone, since the last one (SYNC-2). A whole look is owed at the start. */
     private val askedFor: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val wholeOwed = java.util.concurrent.atomic.AtomicBoolean(true)
@@ -1983,6 +2029,9 @@ class Engine private constructor(private val context: Context) {
     /** The server's games as the last whole look had them: a look at one emulator does not ask for them again (SYNC-2, SYNC-6). */
     @Volatile private var gamesSeen: List<RemoteRom>? = null
 
+    /** How long Restart waits for its emulator's save states before it opens the emulator again. */
+    private val STATES_AWAITED_MILLIS = 20_000L
+
     /** Presses waiting for a look to make way (SYNC-6). */
     private val presses = java.util.concurrent.atomic.AtomicInteger()
 
@@ -2013,6 +2062,10 @@ class Engine private constructor(private val context: Context) {
         fun wanted(emulatorId: String): Boolean = Emulators.familyOf(emulatorId).let { family ->
             asked.getOrPut(family) { (only == null || family in only) && !stillWriting(family).also { if (it) writing += family } }
         }
+        // The save states of the emulators asked about are seen to at the same time as their saves, not after them: a state
+        // is large, and a memory card takes a while to read (STATE-1: as fast as saves).
+        val statesBegun = only != null && store.paired && store.firstSyncDone
+        if (statesBegun) { statesAfterFew = true; syncStatesSoon(only) }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
         ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
@@ -2021,6 +2074,10 @@ class Engine private constructor(private val context: Context) {
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (FIND-1).
         if (store.paired && only == null && hasAllFilesAccess()) runCatching { followRetroArch() }
         if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) } }
+        // An emulator that was left without a save where it is known to save may have been pointed at another folder: it is
+        // looked for now, by the look at it alone, not at the next look at everything (FIND-2). Only what is owed is searched.
+        else if (store.paired && only != null && store.textsStarting("due:").any { (id, since) -> (since.toLongOrNull() ?: -1) >= 0 && Emulators.familyOf(id) in only })
+            runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
         var root = savesRoot
         if (root == null && (!store.paired || (cardEmulators().isEmpty() && SaveSources.all.none { chosen(it.emulator) }))) {
             // No emulator's saves to look at yet. The game library can still be shown.
@@ -2042,6 +2099,9 @@ class Engine private constructor(private val context: Context) {
         }
         // Nothing syncs without a server: setup does not finish until one is connected.
         if (!store.paired) return@synchronized publish(emptyList(), null)
+        // A look at everything says where it stands: which emulator, of how many (SCREEN-2).
+        progressOf = if (only != null) emptyList() else (listOf(RETROARCH).filter(::chosen) + SaveSources.all.map { it.emulator }.filter(::chosen) + cardEmulators().map { it.emulator.id }).map(Emulators::familyOf).distinct()
+        inHand(RETROARCH)
         // Its own trouble, whatever it is, never ends the look: the other emulators are still looked after (SAFE-6).
         if (wanted(RETROARCH)) runCatching { followRetroArch() }.onFailure { Diag.error("RetroArch's settings", it); retroArchHeld = RETROARCH_TROUBLE; statesHeld = true }
         root = savesRoot
@@ -2114,6 +2174,7 @@ class Engine private constructor(private val context: Context) {
                 if (held != null && source.emulator == RETROARCH) continue
                 if (!wanted(source.emulator)) continue
                 if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) { cutShort = true; break }
+                inHand(source.emulator)
                 val began = android.os.SystemClock.elapsedRealtime()
                 runCatching { syncSource(source, roms) }
                     .onSuccess {
@@ -2150,6 +2211,7 @@ class Engine private constructor(private val context: Context) {
         }
         if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) cutShort = true
         // The emulators not reached keep what was last known of them, cards as well.
+        if (!cutShort && only == null) cardEmulators().firstOrNull()?.let { inHand(it.emulator.id) }
         if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             // A card still being written is owed another look soon, like any other save.
@@ -2172,11 +2234,13 @@ class Engine private constructor(private val context: Context) {
         justSent.clear()
         announce(statuses, before)
         // What follows a look waits for the whole one.
-        if (cutShort) { if (asPressed) pressed = true; Diag.detail("look stopped for a press"); return@synchronized }
+        if (cutShort) { if (asPressed) pressed = true; progressNow.value = null; Diag.detail("look stopped for a press"); return@synchronized }
+        // The save states follow: they are the last step of a look at everything.
+        if (only == null) progressNow.value = progressNow.value?.let { Progress("Save states", it.of, it.of) }
         if (store.paired) releasePins()
         // Save states follow the saves, off this thread: they are large, and nothing should wait on them.
         statesAfterFew = only != null
-        syncStatesSoon()
+        if (!statesBegun) syncStatesSoon(only)
         // The rest belongs to a whole look: the games, what is on its way down, and what is said once.
         if (only != null) return@synchronized
         library.lookedThrough()
@@ -2623,24 +2687,30 @@ class Engine private constructor(private val context: Context) {
         get() = !store.flag("statesOff")
         set(value) { store.setFlag("statesOff", !value); if (value) syncStatesSoon() }
 
-    fun syncStatesSoon() {
+    fun syncStatesSoon(only: Set<String>? = null) {
+        // Whose states are asked for adds up until a look takes them: a few emulators' alone, or everyone's (STATE-1: as fast as saves).
+        if (only == null) statesOfAll = true else statesOf.addAll(only)
         // Asked for while a look is under way: it is looked at once more after it, not forgotten.
         if (!statesBusy.compareAndSet(false, true)) { statesAgain = true; return }
         statesAgain = false
         // Anything that goes wrong with save states, running out of memory on a very large one included, ends
         // that look and is noted. It never takes the app down: saves do not depend on states.
-        stateWorker.execute { val began = android.os.SystemClock.elapsedRealtime(); try { inOneLook { syncStates() }; Diag.detail("states looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") } catch (error: Throwable) { runCatching { Diag.error("save states", error) } } finally { statesSeen = began; statesBusy.set(false); if (statesAgain) syncStatesSoon() } }
+        stateWorker.execute { val began = android.os.SystemClock.elapsedRealtime(); try { val all = statesOfAll; statesOfAll = false; val named = statesOf.toSet().also(statesOf::removeAll); if (all || named.isNotEmpty()) inOneLook { syncStates(if (all) null else named) }; Diag.detail("states" + (if (all) "" else " of $named") + " looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") } catch (error: Throwable) { runCatching { Diag.error("save states", error) } } finally { statesSeen = began; statesBusy.set(false); if (statesAgain) syncStatesSoon(emptySet()) } }
     }
 
     /**
      * One pass over RetroArch's save states. With no server, or sync paused or switched off, the
      * states on this device are only listed: nothing moves.
      */
-    private fun syncStates() {
+    private fun syncStates(only: Set<String>? = null) {
         val moved = mutableListOf<io.github.anakin06labs.pixelrelay.core.StateStatus>()
-        syncRetroArchStates(moved)
+        statesListed = null
+        fun wanted(emulatorId: String) = only == null || Emulators.familyOf(emulatorId) in only
+        if (wanted(RETROARCH)) syncRetroArchStates(moved)
         // Every other emulator whose states are synced (STATE-2). Its trouble is its own: RetroArch's states have been seen to.
         val others = StateLines.all.flatMap { line ->
+            // Not asked about in this look: what the last one found of it stands.
+            if (!wanted(line.emulator)) return@flatMap stateList.value.filter { it.source == line.emulator }
             val began = android.os.SystemClock.elapsedRealtime()
             runCatching { syncStatesOf(line, moved) }.also { Diag.detail("${line.id} states in ${android.os.SystemClock.elapsedRealtime() - began}ms") }.onFailure { if (!away && it !is java.io.IOException) { activity.add("${line.name} save states could not be synced: ${plainly(it)}"); Diag.error("states of ${line.id}", it) } }
                 // What the last look found stands while a folder or the server cannot be reached.
@@ -2650,8 +2720,21 @@ class Engine private constructor(private val context: Context) {
         stateList.value = all
         if (all.isEmpty()) stateFile.delete() else runCatching { io.github.anakin06labs.pixelrelay.core.StateCache.write(stateFile, all) }
         val sent = moved.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }
-        if (sent > 0) store.serverUrl?.let(Nudge::send)
+        // The other devices are told whose states went, and look at those alone (SYNC-2).
+        if (sent > 0) lastStatesTold = moved.filter { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }.map { Emulators.familyOf(it.source ?: RETROARCH) }.toSet()
+        if (sent > 0) store.serverUrl?.let { url -> Nudge.send(url, moved.filter { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }.map { Emulators.familyOf(it.source ?: RETROARCH) }.toSet()) }
+        statesListed = null
+        if (only == null) progressNow.value = null
     }
+
+    /** The emulators whose states went up in the last look at states: what the other devices were told. */
+    @Volatile var lastStatesTold: Set<String> = emptySet()
+        private set
+    /** Whose states the next look at states is for: everyone's, or the emulators named. */
+    @Volatile private var statesOfAll = false
+    private val statesOf: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** The server's list of states, asked for once in a look at states and not once for every emulator. */
+    @Volatile private var statesListed: List<io.github.anakin06labs.pixelrelay.core.RemoteState>? = null
 
     /** RetroArch's states as last seen: kept between looks, so a pause does not make the marks forget what is on the server. */
     @Volatile private var raStates: List<io.github.anakin06labs.pixelrelay.core.StateStatus> =
@@ -2663,8 +2746,8 @@ class Engine private constructor(private val context: Context) {
     private fun stateServer(filedAs: String): io.github.anakin06labs.pixelrelay.core.StateServer {
         val romm = client()
         return object : io.github.anakin06labs.pixelrelay.core.StateServer {
-            override fun states() = romm.states()
-            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs)
+            override fun states() = statesListed ?: romm.states().also { statesListed = it }
+            override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?) = romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs).also { statesListed = null }
             override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState) = romm.downloadState(state.id)
         }
     }
@@ -3153,7 +3236,22 @@ object Foreground {
         val now = System.currentTimeMillis()
         val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(now - io.github.anakin06labs.pixelrelay.core.Fronts.BACK_MILLIS, now)
         val event = UsageEvents.Event()
-        return fronts.news(sequence { while (events.hasNextEvent()) { events.getNextEvent(event); if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) yield(event.packageName to event.timeStamp) } })
+        return fronts.news(sequence { while (events.hasNextEvent()) { events.getNextEvent(event); shown(event)?.let { yield(it) } } }, Engine.EMULATOR_PACKAGES)
+    }
+
+    /** What an event says of an app's screen: it came up, or it went. Null for every other kind of event. */
+    private fun shown(event: UsageEvents.Event): io.github.anakin06labs.pixelrelay.core.Shown? = when (event.eventType) {
+        UsageEvents.Event.ACTIVITY_RESUMED -> io.github.anakin06labs.pixelrelay.core.Shown(event.packageName, event.className, event.timeStamp, true)
+        UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> io.github.anakin06labs.pixelrelay.core.Shown(event.packageName, event.className, event.timeStamp, false)
+        else -> null
+    }
+
+    /** Every app shown now, as far as the events of [since] say: on two screens that is more than one (DISKO-1). */
+    private fun screenSince(context: Context, since: Long, into: io.github.anakin06labs.pixelrelay.core.OnScreen = io.github.anakin06labs.pixelrelay.core.OnScreen()): io.github.anakin06labs.pixelrelay.core.OnScreen {
+        val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(since, System.currentTimeMillis())
+        val event = UsageEvents.Event()
+        while (events.hasNextEvent()) { events.getNextEvent(event); shown(event)?.let(into::take) }
+        return into
     }
 
     fun allowed(context: Context): Boolean {
@@ -3174,14 +3272,14 @@ object Foreground {
         // A week back, so a game left open through a long sleep still counts as the app in front.
         val events = manager.queryEvents(now - 7L * 24 * 60 * 60 * 1000, now)
         val event = UsageEvents.Event()
-        var front: String? = null
+        val screen = io.github.anakin06labs.pixelrelay.core.OnScreen()
         var lastSeen = 0L
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) front = event.packageName
+            shown(event)?.let(screen::take)
             if (event.packageName in packages) lastSeen = event.timeStamp
         }
-        return front in packages || now - lastSeen < 10 * 60 * 1000
+        return screen.front(packages) in packages || now - lastSeen < 10 * 60 * 1000
     }
 
     /**
@@ -3193,8 +3291,8 @@ object Foreground {
 
     fun onScreen(context: Context, packages: Set<String>): Boolean = frontForTest?.let { it() in packages } ?: (allowed(context) && front(context) in packages)
 
-    private var knownFront: String? = null
     private var knownAt = 0L
+    private val screenNow = io.github.anakin06labs.pixelrelay.core.OnScreen()
 
     /**
      * The app last brought to the front. The week is read once; after that only what has happened since
@@ -3206,31 +3304,16 @@ object Foreground {
         // Android hands an event over some seconds after it happened, so each look goes back over the last
         // few minutes again. A look that went back only to the one before it missed the emulator being left.
         val from = if (knownAt == 0L || now < knownAt) now - 7L * 24 * 60 * 60 * 1000 else knownAt - 5 * 60_000
-        val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(from, now)
-        val event = UsageEvents.Event()
-        var seen: String? = null
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) seen = event.packageName
-        }
-        if (seen != null) knownFront = seen
+        // An emulator still shown on one screen is the app in front, whatever came up on another screen after it (SYNC-5).
+        screenSince(context, from, screenNow)
         knownAt = now
-        return knownFront
+        return screenNow.front(Engine.EMULATOR_PACKAGES)
     }
 
     /** The package of the app most recently brought to the front, or null when that cannot be told. */
     fun current(context: Context): String? {
         if (!allowed(context)) return null
-        val manager = context.getSystemService(UsageStatsManager::class.java)
-        val now = System.currentTimeMillis()
-        val events = manager.queryEvents(now - 6 * 60 * 60 * 1000, now)
-        val event = UsageEvents.Event()
-        var front: String? = null
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) front = event.packageName
-        }
-        return front
+        return screenSince(context, System.currentTimeMillis() - 6 * 60 * 60 * 1000).front(Engine.EMULATOR_PACKAGES)
     }
 
     fun isOpen(context: Context, packages: Set<String>): Boolean = current(context) in packages

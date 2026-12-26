@@ -54,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -757,7 +758,11 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
                     if (pausedAll) { pausedAll = false; store.pausedAll = false; engine.activity.add("Sync resumed on this device.") }
                     engine.pressed = true
                     scope.background { engine.sync() }
-                }) { PixelIcon(if (pausedAll) PxIcon.Pause else PxIcon.Sync, 20.dp, if (moving != null || snapshot.syncing) Px.Accent else if (pausedAll) Px.Dim else Px.Ink) }
+                }) {
+                    // It turns while saves are being looked at, whoever began the look: work on this page is shown by the page (SCREEN-2).
+                    val angle = turnWhile(snapshot.running && !pausedAll)
+                    PixelIcon(if (pausedAll) PxIcon.Pause else PxIcon.Sync, 20.dp, if (moving != null || snapshot.running) Px.Accent else if (pausedAll) Px.Dim else Px.Ink, androidx.compose.ui.Modifier.rotate(angle))
+                }
             }
             if (searchOpen) SearchField(query, { query = it }, Modifier.fillMaxWidth(), ready = true)
 
@@ -905,6 +910,16 @@ private fun SystemCard(engine: Engine, system: String, face: Entry, faces: List<
  * The three lists of game files, each a tab of Games (GAME-3, GAME-5, GAME-6). Download and Remove stand together: they are what can be done.
  * Not on server stands apart from them, last, and has nothing to press.
  */
+/** What the Games page says of itself, apart from how it is drawn. */
+internal object GamesPage {
+    /** The one sentence under a tab: what it does, and what stays. Nothing for the list of games the server lacks, which has its own two lines. */
+    fun purpose(way: Side): String? = when (way) {
+        Side.DOWNLOAD -> "Games on your server that are not on this device."
+        Side.REMOVE -> "Frees space here. Game and save stay on your server."
+        Side.HERE -> null
+    }
+}
+
 internal enum class Side(val word: String, val icon: PxIcon, val done: String) {
     DOWNLOAD("Download", PxIcon.Download, "All downloaded"), REMOVE("Remove", PxIcon.Trash, "No games to remove"), HERE("Not on server", PxIcon.Off, "All on your server");
 
@@ -1017,6 +1032,8 @@ fun RommScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
             else if (listed && toSend.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
                 for (line in listOf("Saves of these games stay on this device.", "Add the game to your server on the PC.")) Text(line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1)
             }
+            // What each of the two tabs is for, said once, where it is used (SCREEN-1): a newcomer asked whether Remove deletes a game for good.
+            else if (!searchOpen && system == null) GamesPage.purpose(way)?.let { line -> Text(line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 2) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (system == null && !searching) {
                     if (everySystem.isEmpty()) Empty(if (library.loading || !library.read) "LOADING" else "NO GAMES FOUND")

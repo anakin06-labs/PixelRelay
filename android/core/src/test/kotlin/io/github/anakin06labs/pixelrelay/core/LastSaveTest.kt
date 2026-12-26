@@ -92,4 +92,32 @@ class LastSaveTest {
         assertFalse(LastSave.missing(openedAt = 50, savedAt = 40, givenAt = 60, open = false), "not opened since the folder was given")
         assertFalse(LastSave.missing(openedAt = 0, savedAt = 40, givenAt = 10, open = false), "never opened")
     }
+
+    // ---- DISKO-1, SYNC-5: a device with two screens (F133) ----
+
+    @Test
+    fun `an app that comes up on a second screen has not taken the place of an emulator still shown on the first`() {
+        val fronts = Fronts(startedAt = 1_000); val held = setOf("emulator")
+        fun came(app: String, at: Long) = Shown(app, "Main", at, true)
+        fun went(app: String, at: Long) = Shown(app, "Main", at, false)
+        assertEquals("emulator", fronts.news(sequenceOf(came("emulator", 2_000)), held))
+        // The launcher on the other screen is touched, and let go again: the emulator was never left.
+        assertEquals(null, fronts.news(sequenceOf(came("emulator", 2_000), came("launcher", 3_000)), held), "the emulator was taken as left")
+        assertEquals(null, fronts.news(sequenceOf(came("launcher", 3_000), went("launcher", 3_500)), held))
+        assertEquals(null, fronts.news(sequenceOf(came("launcher", 4_000), went("launcher", 4_200)), held))
+        // Left for real: the launcher comes up and the emulator goes, said in one look or in two.
+        assertEquals(null, fronts.news(sequenceOf(came("launcher", 5_000)), held))
+        assertEquals("launcher", fronts.news(sequenceOf(came("launcher", 5_000), went("emulator", 5_300)), held), "the emulator's leaving was missed")
+        // On one screen nothing changes: what comes up takes the place of what goes, in whichever order Android says it.
+        assertEquals("emulator", fronts.news(sequenceOf(went("launcher", 6_000), came("emulator", 6_000)), held))
+        assertEquals("other", fronts.news(sequenceOf(went("emulator", 7_000), came("other", 7_100)), held))
+        // As the device wakes, both screens come up at once: the emulator is the news, not the launcher beside it (seen on the Pocket Duo).
+        val woke = Fronts(startedAt = 1_000)
+        assertEquals("emulator", woke.news(sequenceOf(came("emulator", 2_000), Shown("launcher", "Second", 2_100, true)), held), "the emulator's coming up was lost")
+        assertEquals(null, woke.news(sequenceOf(Shown("launcher", "Second", 2_100, true), Shown("launcher", "Second", 2_900, false), Shown("settings", "Home", 3_000, true)), held))
+        // Asked which is in front: the emulator still shown, whatever came up after it.
+        val screen = OnScreen()
+        listOf(came("emulator", 1), came("launcher", 2)).forEach(screen::take)
+        assertEquals("emulator", screen.front(held)); screen.take(went("emulator", 3)); assertEquals("launcher", screen.front(held))
+    }
 }

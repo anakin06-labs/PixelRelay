@@ -175,6 +175,10 @@ data class StateStatus(
     val game: String? = null,
 )
 
+/** A newer state is on the server and comes once the emulator is closed: until then the game is not in step. */
+val StateStatus.waitsForEmulator: Boolean get() = outcome == StateOutcome.WAITING && detail.endsWith(ARRIVES_ON_CLOSE)
+internal const val ARRIVES_ON_CLOSE = "Close the emulator and it will arrive."
+
 /** A save state found here, as it is known before anything is compared with the server. [game] is its game's file here. */
 fun foundHere(state: LocalState, game: String?) =
     StateStatus(null, state.gameStem, null, state.slot, state.relativePath, StateOutcome.LOCAL_ONLY, "On this device.", state.sizeBytes, state.modifiedMillis, false, game = game)
@@ -360,7 +364,7 @@ class StateSyncRunner(
             statuses += try {
                 if (relative in paths) continue
                 if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.")
-                else if (!mayWrite()) status(StateOutcome.WAITING, "Close the emulator and it will arrive.")
+                else if (!mayWrite()) status(StateOutcome.WAITING, ARRIVES_ON_CLOSE)
                 else if (!this.games.still(here.path)) status(StateOutcome.WAITING, CHANGED_GAME)
                 else {
                     val data = fetch(theirs)
@@ -400,7 +404,7 @@ class StateSyncRunner(
             return status(StateOutcome.SENT, "Uploaded.", stored.id > 0)
         }
         fun take(their: RemoteState): StateStatus {
-            if (!mayWrite()) return status(StateOutcome.WAITING, "A newer state is on the server. Close the emulator and it will arrive.", true)
+            if (!mayWrite()) return status(StateOutcome.WAITING, "A newer state is on the server. $ARRIVES_ON_CLOSE", true)
             if (!still()) return status(StateOutcome.WAITING, CHANGED_GAME, true)
             val fetched = fetch(their)
             // The one being replaced is kept, once. When it cannot be, it is not replaced.

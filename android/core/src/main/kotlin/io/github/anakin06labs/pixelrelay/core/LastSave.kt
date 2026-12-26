@@ -49,10 +49,52 @@ object LastSave {
  */
 class Fronts(startedAt: Long) {
     private var upTo = startedAt
+    private val screen = OnScreen()
+    /** An app that came to the front while an emulator stayed on a screen: it counts once the emulator has left. */
+    private var passed: String? = null
 
     /** The app that came to the front last among [events] (app and time), or null when none is newer than what was seen. */
-    fun news(events: Sequence<Pair<String, Long>>): String? =
-        events.filter { it.second > upTo }.maxByOrNull { it.second }?.also { upTo = it.second }?.first
+    fun news(events: Sequence<Pair<String, Long>>): String? = news(events.map { Shown(it.first, null, it.second, true) }, emptySet())
+
+    /**
+     * The same, on a device with more than one screen: an app that comes up on one screen while one of [held] (the emulators)
+     * is still shown on another has not taken its place. It is news only once that emulator has left its screen (DISKO-1, SYNC-5).
+     */
+    fun news(events: Sequence<Shown>, held: Set<String>): String? {
+        val fresh = events.filter { it.at > upTo }.sortedBy { it.at }.toList()
+        if (fresh.isEmpty()) return null
+        upTo = fresh.last().at
+        fresh.forEach(screen::take)
+        val came = fresh.lastOrNull { it.resumed }?.app
+        val stays = screen.shown(held)
+        // Something came up beside an emulator that is still shown. If that emulator came up in these same events, it is the news.
+        if (came != null && came !in held && stays != null) { passed = came; return fresh.lastOrNull { it.resumed && it.app in held }?.app }
+        if (came != null) { passed = null; return came }
+        return if (stays == null) passed.also { passed = null } else null
+    }
 
     companion object { const val BACK_MILLIS = 5 * 60_000L }
+}
+
+/** One thing Android says of an app's screen: it came up ([resumed]) or went ([resumed] false), and when. */
+class Shown(val app: String, val screen: String?, val at: Long, val resumed: Boolean)
+
+/**
+ * Which apps are shown, from what Android says as it happens. On a device with two screens more than one app is: the one
+ * that came up last has not replaced the others. Events may be handed in again, in the order they happened.
+ */
+class OnScreen {
+    private val open = LinkedHashMap<String, Long>()
+    private var last: String? = null
+
+    fun take(event: Shown) {
+        val key = event.app + "/" + event.screen.orEmpty()
+        if (event.resumed) { open[key] = event.at; last = event.app } else open.remove(key)
+    }
+
+    /** The one of [apps] that is still shown, the latest to come up; null when none is. */
+    fun shown(apps: Set<String>): String? = open.entries.filter { it.key.substringBefore('/') in apps }.maxByOrNull { it.value }?.key?.substringBefore('/')
+
+    /** The app in front: one of [held] that is still shown, else the last that came up. */
+    fun front(held: Set<String>): String? = shown(held) ?: last
 }

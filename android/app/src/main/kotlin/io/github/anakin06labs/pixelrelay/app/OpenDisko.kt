@@ -62,10 +62,6 @@ object OpenDisko {
     private const val ARROW_MILLIS = 1_500L
     private const val CHECKING_MILLIS = 1_000L
     private const val WORDS_MILLIS = 8_000L
-    /** After the emulator is left: the least he stays, the most, and how long his last words stand. */
-    private const val STAY_LEAST_MILLIS = 1_200L
-    private const val STAY_MOST_MILLIS = 20_000L
-    private const val SAID_MILLIS = 3_000L
     private const val NEED = 0xFFE5372A.toInt()
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
@@ -79,53 +75,17 @@ object OpenDisko {
     }
 
     /**
-     * The emulator was left. With [stay] he remains until the look that follows has ended, says in words what came of the
-     * save, and goes (DISKO-1): the player sees that the save is synced without opening anything. Otherwise he goes with it.
+     * The emulator was left: he goes with it. He never comes up or opens his words by himself, not even to say that a save is
+     * synced (DISKO-1): he is always a moment behind the player, and would speak over whatever they have gone on to. What came
+     * of the save is on the home page and in the one silent notification (DISKO-2).
      */
     fun left(context: Context, stay: Boolean = true) {
-        main.post {
-            if (restarting || rehearsing) return@post
-            if (!stay || window == null || light == null || engine == null) return@post leave()
-            leftAt = android.os.SystemClock.elapsedRealtime()
-            farewell()
-        }
+        main.post { if (!restarting && !rehearsing) leave() }
     }
 
     /** When the emulator he stands for was left; zero while it is on the screen. */
     private var leftAt = 0L
     private var going: Runnable? = null
-
-    private fun farewell() {
-        going?.let(main::removeCallbacks); going = null
-        val since = leftAt
-        if (since == 0L) return
-        val e = engine ?: return leave()
-        val waited = android.os.SystemClock.elapsedRealtime() - since
-        // The look after an emulator is left begins a moment later; a save still being written is looked at once more.
-        // Once the save of the game that was played is on the server, he says so: the rest of the look is not waited for.
-        val sent = over?.let { found -> runCatching { e.sentJustNow(found) }.getOrDefault(false) } == true
-        // A save seen being written that no look has seen to yet: he waits for that look, and does not speak before it.
-        val pending = over?.let { found -> runCatching { e.writePending(found.emulator.id) }.getOrDefault(false) } == true
-        val busy = waited < STAY_LEAST_MILLIS || !sent && (pending || e.snapshot.value.running || e.unsettled() || arrowIs != null)
-        when {
-            waited >= STAY_MOST_MILLIS -> leave()
-            busy -> going = Runnable { farewell() }.also { main.postDelayed(it, 250) }
-            else -> kotlin.concurrent.thread(name = "pixelrelay-light") {
-                val found = over
-                val now = found?.let { runCatching { e.light(it) }.getOrNull() }
-                main.post {
-                    if (leftAt != since) return@post
-                    if (now == null) return@post leave()
-                    // Still on its way: he does not speak yet.
-                    if (now.kind == Light.Kind.UP || now.kind == Light.Kind.DOWN) { going = Runnable { farewell() }.also { main.postDelayed(it, 250) }; return@post }
-                    // The arrow has done its work: what he says now is how the save stands.
-                    later?.let(main::removeCallbacks); later = null; arrowIs = null
-                    light = now; draw(); show(true)
-                    going = Runnable { if (leftAt == since) leave() }.also { main.postDelayed(it, SAID_MILLIS) }
-                }
-            }
-        }
-    }
 
     /** A look has ended, or another game is being played: he shows how things stand now. */
     fun refresh(context: Context, engine: Engine) {
@@ -334,10 +294,10 @@ object OpenDisko {
         ?.let { box -> (0 until box.childCount).map(box::getChildAt).filterIsInstance<TextView>() }.orEmpty()
 
     private fun pressed(app: Context, now: Light) {
-        if (rehearsing) { if (now.press == Light.Press.LOAD && !asking) { asking = true; show(true) } else show(false); return }
+        if (rehearsing) { show(false); return }
         when {
-            asking -> restart(app)
-            now.press == Light.Press.LOAD -> { asking = true; show(true) }
+            // One press: the word on the button says what happens, and it happens (DISKO-1).
+            asking || now.press == Light.Press.LOAD -> restart(app)
             now.press == Light.Press.RESUME -> { engine?.let { it.store.pausedAll = false; it.activity.add("Sync resumed on this device."); SyncService.look(app) }; show(false) }
             now.page != null -> openApp(app, now.page)
         }
@@ -348,7 +308,7 @@ object OpenDisko {
         val e = engine ?: return
         restarting = true
         asking = false
-        light = Light(Light.Kind.DOWN, light?.title ?: found.label, "Loading", game = light?.game)
+        light = Light(Light.Kind.DOWN, light?.title ?: found.label, "Restarting", game = light?.game)
         show(false)
         kotlin.concurrent.thread(name = "pixelrelay-restart") {
             val loaded = runCatching { e.restartToLoad(found) }.getOrDefault(false)

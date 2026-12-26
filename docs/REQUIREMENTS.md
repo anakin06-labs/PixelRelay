@@ -66,7 +66,11 @@ A server is filled on the PC: games are copied into its games folder and the
 server scans them. Setup's last step says how many games the server holds, how
 many this device has, and how many of those the server lacks, with one sentence
 on what to do and nothing to press. It names no folder of the server. The
-server's own pages open in the browser, never inside the app.
+server's own pages open in the browser, never inside the app. While the app looks
+for the saves, that step shows its work: the emulator in hand by name, which one
+it is of how many, and each emulator's mark as it is done. Its end is said once, as
+a sentence, and the button that leaves setup appears only then; the home page that
+follows shows nothing that setup's last step did not.
 
 #### SETUP-4 A server can be set up without knowing how
 A helper for Windows installs the server, starts it again when somebody signs in to
@@ -495,7 +499,7 @@ Not faults. Each changes the requirement named when it is built.
 
 | What | Changes |
 | --- | --- |
-| Disko stays after the emulator is closed until the save is confirmed, then hides at the edge and can be called back. He is not shown over PixelRelay itself. He says what the app finds it cannot do: which game, what it means for its save, what to do. No list of gaps is built in | DISKO-1, DISKO-2 |
+| Disko rests as a translucent figure with a small mark when he has something to tell; pressed, he lists what moved, by game, with when and from which device; a button on him syncs now. He says what the app finds it cannot do: which game, what it means for its save, what to do. No list of gaps is built in | DISKO-1, DISKO-2 |
 | The accepted limits are said in the app | SCREEN-1 |
 | RetroArch: save states beside the games; folders set for one core or one game | FIND-2, STATE-2 |
 | Two versions of RetroArch or of a PS2 emulator on one device | FIND-5 |

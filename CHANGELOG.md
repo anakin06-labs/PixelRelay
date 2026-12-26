@@ -16,8 +16,25 @@ All notable changes to this project are documented here. The format follows
   seconds after it is written while the emulator stays open. The app's own notice of
   the write counts as well as the file's time.
 - **The other devices are told as the save goes up,** and which emulator's it is.
-- **Disko stays when the emulator is left,** shows the save going up, says in words how
-  it stands, and goes. He is not shown over PixelRelay itself.
+- **Save states travel as saves do.** They are looked at for that emulator alone, at the
+  same time as its saves, and the other devices are told whose state went.
+- **Restart is one press, and goes first.** The button for a newer save or save state is
+  called Restart. It fetches for its emulator alone, ahead of any other look.
+
+### Fixed: never backwards, never untrue (2026-12-25)
+
+- **An older save state never goes over a newer one.** One found in a folder the
+  emulator was pointed back to, or put back by hand, is known by what the slot held
+  before. The newer one comes to it; the older is kept once.
+- **A second screen does not end the game.** An app that comes up on a second screen
+  while an emulator is still shown on the first has not taken its place.
+- **Disko says nothing by himself.** He goes with the emulator. He says "Checking", not
+  "Uploading", until something goes up, and does not call a game synced while a newer
+  save state waits on the server. He gives no counts.
+- **Setup's last step shows its work,** the emulator in hand and how far, and ends once,
+  with a sentence. The home page opens as it will stay.
+- **A switched saves folder is followed as the emulator is left.**
+- **Covers are shown again.** A game's picture is the cover the server has for it.
 
 ### Fixed: whose a folder is (2026-12-25)
 

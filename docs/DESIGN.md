@@ -716,15 +716,18 @@ comes from two things: the save the open emulator has written, which settles it,
 before that the game's file being read by itself. Many files read together are a list
 being drawn, not a game, and only games the emulator can play count. As long as the game
 is not known he speaks of the emulator: a newer save waiting for any of its games is
-shown, as it has to be loaded before that game is started, and nothing else is. Pressed,
-he counts what is synced and what is not on the server.
+shown, as it has to be loaded before that game is started, and nothing else is. He gives
+no counts, and says that a game is not on the server only of the game in hand.
 
 Pressed, he shows the game, how its save stands, when it last synced, and one button
-when there is something to do: "Load" for a newer save, "Review" for a decision, "Open"
-for the game's page, "Resume" when sync is paused. A newer save is not put in under an
-open emulator: after "Load" he asks with "Restart", as what was not saved in the game is
-lost, and the app closes the emulator, puts the save in place and opens the emulator
-again. A game that is not on the server has
+when there is something to do: "Restart" for a newer save or save state, "Review" for a
+decision, "Open" for the game's page, "Resume" when sync is paused. A newer save is not
+put in under an open emulator, and never by restarting it unasked: the button is called
+"Restart" because that is what happens, and one press does it. The app closes the
+emulator, fetches for that emulator alone and ahead of any other look, puts the save and
+its save states in place, and opens the emulator again. A save that the emulator was
+seen to write and that no look has seen yet is "Checking": nothing is said to be going
+up before something is. A game that is not on the server has
 the grey mark; pressed, he opens the game's page. A game whose file does not say which saves are its own (FIND-4) has the
 grey mark too: that no save was found then says nothing.
 

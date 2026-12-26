@@ -47,7 +47,10 @@ games are. The games folder is asked for only when the app found none, and the
 step counter always says how many steps there are. It asks nothing about
 emulators and picks no folder for saves. It does not finish without a server. It
 waits only for the permissions it cannot work without, and says what each is for
-before Android asks. Its last step says what is ready: for each emulator found on
+before Android asks. Two pages that ask for nothing follow: the game library,
+which states how many of this device's games the server knows and where games are
+added (SETUP-3), and the look, where the theme and the accent colour can be chosen
+or left as they are. Its last step says what is ready: for each emulator found on
 the device, that its saves were found, that it starts at its first save, or that
 it needs Unlock. It shows nothing the user cannot settle there: a save that needs
 a decision is asked about on the home page, right after.

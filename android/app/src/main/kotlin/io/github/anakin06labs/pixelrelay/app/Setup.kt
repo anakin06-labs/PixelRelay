@@ -68,8 +68,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The most steps setup has: welcome, the server, access, the games folder, and Ready. The games folder is left out when one is known (SETUP-1). */
-const val SETUP_STEPS = 5
+/**
+ * The most steps setup has: welcome, the server, access, the games folder, the game library, the look, and the last one, where
+ * the saves are found. The games folder is left out when one is known (SETUP-1).
+ */
+const val SETUP_STEPS = 7
 
 /**
  * The order of setup's pages, and what its counter says (SETUP-1). The games folder is asked for only when none is known:
@@ -77,14 +80,14 @@ const val SETUP_STEPS = 5
  * what it says is always true.
  */
 object SetupFlow {
-    const val WELCOME = 0; const val SERVER = 1; const val ACCESS = 2; const val FOLDER = 3; const val READY = 4
+    const val WELCOME = 0; const val SERVER = 1; const val ACCESS = 2; const val FOLDER = 3; const val LIBRARY = 4; const val LOOK = 5; const val READY = 6
 
     /** True when the games folder page is one of the steps: no folder is known, or the page has been shown and stays. */
     fun asksFolder(known: Boolean, shown: Boolean): Boolean = shown || !known
     fun count(folder: Boolean): Int = if (folder) SETUP_STEPS else SETUP_STEPS - 1
     /** The number the counter shows for a page. */
     fun number(page: Int, folder: Boolean): Int = if (!folder && page > FOLDER) page else page + 1
-    fun after(page: Int, folder: Boolean): Int = (page + 1).let { if (it == FOLDER && !folder) READY else it }.coerceAtMost(READY)
+    fun after(page: Int, folder: Boolean): Int = (page + 1).let { if (it == FOLDER && !folder) LIBRARY else it }.coerceAtMost(READY)
     fun before(page: Int, folder: Boolean): Int = (page - 1).let { if (it == FOLDER && !folder) ACCESS else it }.coerceAtLeast(WELCOME)
 }
 
@@ -222,6 +225,8 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
             SetupFlow.SERVER -> ServerStep(engine, refresh, of, back, { sub = "guide" }, changed, forward)
             SetupFlow.ACCESS -> AccessStep(engine, refresh, of, back, changed, forward)
             SetupFlow.FOLDER -> FoldersScreen(engine, {}, step = SetupFlow.number(index, folder), of = of, backButton = back, next = forward)
+            SetupFlow.LIBRARY -> LibraryStep(engine, SetupFlow.number(index, folder), of, back, forward)
+            SetupFlow.LOOK -> LookStep(engine, SetupFlow.number(index, folder), of, back, forward)
             else -> ReadyPage(engine, SetupFlow.number(SetupFlow.READY, folder), of, back, { sub = "unlock:" }, finish)
         }
     } }
@@ -343,6 +348,68 @@ fun Working(size: Dp, modifier: Modifier = Modifier) {
         drawCircle(Color.Black.copy(alpha = 0.55f))
         drawArc(rim, 0f, 360f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
         drawArc(colour, turn, 110f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+    }
+}
+
+// --------------------------------------------------------------------------- the game library, and the look
+
+/** What the game library page says, apart from how it is drawn (SETUP-3): the one fact the app can see, and where games come from. */
+object LibraryWords {
+    /** How many of this device's games the server knows. Nothing while the server's games are not known. */
+    fun known(both: Int, here: Int, server: Long?): String = when {
+        server == null -> ""
+        here == 0 -> "No games were found on this device."
+        both == here -> "Your server has all ${Ready.games(here).removeSuffix(" games").removeSuffix(" game")} games on this device.".replace("all 1 games", "the 1 game")
+        else -> "Your server has %,d of the %,d games on this device.".format(both, here)
+    }
+    const val WHY = "Saves sync for games that are on your server."
+    const val HOW = "Games are added to the server on the PC."
+    const val TOOL = "The Game Organizer sorts a collection for it."
+    const val ADDRESS = ServerGuideWords.ADDRESS
+}
+
+/**
+ * Setup's page on the game library (SETUP-3): it states how many of this device's games the server knows, which the app can
+ * see by itself, and says where games are added and with what. Nothing is asked and nothing has to be done here: Next goes on.
+ */
+@Composable
+private fun LibraryStep(engine: Engine, step: Int, of: Int, back: @Composable () -> Unit, next: () -> Unit) {
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() } } }
+    val library by engine.library.flow.collectAsState()
+    val server by androidx.compose.runtime.produceState<Long?>(null, library.read) { value = withContext(Dispatchers.IO) { engine.library.serverGames() } }
+    val here = library.games.count { it.here }
+    val both = library.games.count { it.here && it.onServer }
+    StagePage(
+        Mood.HAPPY, "Games live on your server.", if (both > 0) Prop.SHELF else Prop.SHELF_EMPTY, "Your game library", "", step = step, of = of,
+        footer = { back(); PixelButton("Next", next, icon = PxIcon.Right, iconAfter = true, autoFocus = true) },
+    ) {
+        StageCard(Modifier.fillMaxWidth()) {
+            StageRow("Server", Ready.server(library.read, server))
+            StageRule()
+            StageRow("This device", if (library.read || here > 0) Ready.device(here) else "…")
+        }
+        LibraryWords.known(both, here, server).takeIf { it.isNotEmpty() && library.read }?.let { Text(it, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp) }
+        StageLabel("Adding games")
+        StageCard(Modifier.fillMaxWidth()) {
+            for (line in listOf(LibraryWords.WHY, LibraryWords.HOW, LibraryWords.TOOL)) Text(line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp))
+            Text(LibraryWords.ADDRESS, color = Px.Ink, fontFamily = ArcadeFont, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+    }
+}
+
+/** Setup's page on the look (SCREEN-6): the theme and the accent colour. The page takes each at once; Next goes on, changed or not. */
+@Composable
+private fun LookStep(engine: Engine, step: Int, of: Int, back: @Composable () -> Unit, next: () -> Unit) {
+    StagePage(
+        Mood.PLAY, "Pick my colours.", Prop.SHELF, "Appearance", "", step = step, of = of,
+        footer = { back(); PixelButton("Next", next, icon = PxIcon.Right, iconAfter = true, autoFocus = true) },
+    ) {
+        StageCard(Modifier.fillMaxWidth()) {
+            SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(engine.store, light = Px.dark) }
+            StageRule()
+            AccentRow(engine.store)
+        }
+        Text("Both can be changed later in Settings.", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }
 }
 

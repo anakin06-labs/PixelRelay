@@ -179,24 +179,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val appearanceGroup: @Composable () -> Unit = {
         SettingGroup("Appearance") {
         SettingLine(PxIcon.Pad, "Theme", "", null, if (Px.dark) "Dark" else "Light") { Px.choose(store, light = Px.dark) }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
-            for ((place, colour) in Px.Accents.withIndex()) {
-                val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
-                val on = colour == Px.Accent
-                Box(
-                    Modifier.size(28.dp).pixelPanel(colour, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
-                        .semantics { contentDescription = named.getOrElse(place) { "Colour" } }
-                        .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
-                    contentAlignment = Alignment.Center,
-                ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
-            }
-        }
+        AccentRow(store)
 
         }
     }
@@ -263,6 +246,29 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             }
         }
     }
+    }
+}
+
+/** The accent colours to choose from, as one row: the one in use is marked, and the page takes a colour at once (SCREEN-6). */
+@Composable
+internal fun AccentRow(store: Store) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
+        for ((place, colour) in Px.Accents.withIndex()) {
+            val source = remember { MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
+            val on = colour == Px.Accent
+            Box(
+                Modifier.size(28.dp).pixelPanel(colour, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
+                    .semantics { contentDescription = named.getOrElse(place) { "Colour" } }
+                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
+                contentAlignment = Alignment.Center,
+            ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
+        }
     }
 }
 

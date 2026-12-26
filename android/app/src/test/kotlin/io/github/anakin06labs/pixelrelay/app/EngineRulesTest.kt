@@ -2747,16 +2747,22 @@ class EngineRulesTest {
 
     @Test
     fun `setup skips the games folder step when a folder is already known, and counts its steps honestly`() {
-        // A folder is known: four steps, and the page for it is passed over both ways.
+        // A folder is known: six steps, and the page for it is passed over both ways.
         assertFalse(SetupFlow.asksFolder(known = true, shown = false))
-        assertEquals(4, SetupFlow.count(false))
-        assertEquals(SetupFlow.READY, SetupFlow.after(SetupFlow.ACCESS, false)); assertEquals(SetupFlow.ACCESS, SetupFlow.before(SetupFlow.READY, false))
-        assertEquals(listOf(1, 2, 3, 4), listOf(SetupFlow.WELCOME, SetupFlow.SERVER, SetupFlow.ACCESS, SetupFlow.READY).map { SetupFlow.number(it, false) })
-        // None is known: five, with the folder fourth. Once shown the page stays, though a folder was added on it.
+        assertEquals(6, SetupFlow.count(false))
+        assertEquals(SetupFlow.LIBRARY, SetupFlow.after(SetupFlow.ACCESS, false)); assertEquals(SetupFlow.ACCESS, SetupFlow.before(SetupFlow.LIBRARY, false))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), listOf(SetupFlow.WELCOME, SetupFlow.SERVER, SetupFlow.ACCESS, SetupFlow.LIBRARY, SetupFlow.LOOK, SetupFlow.READY).map { SetupFlow.number(it, false) })
+        // None is known: seven, with the folder fourth. Once shown the page stays, though a folder was added on it.
         assertTrue(SetupFlow.asksFolder(known = false, shown = false)); assertTrue(SetupFlow.asksFolder(known = true, shown = true))
-        assertEquals(5, SetupFlow.count(true))
-        assertEquals(SetupFlow.FOLDER, SetupFlow.after(SetupFlow.ACCESS, true)); assertEquals(SetupFlow.FOLDER, SetupFlow.before(SetupFlow.READY, true))
-        assertEquals(listOf(1, 2, 3, 4, 5), (SetupFlow.WELCOME..SetupFlow.READY).map { SetupFlow.number(it, true) })
+        assertEquals(7, SetupFlow.count(true))
+        assertEquals(SetupFlow.FOLDER, SetupFlow.after(SetupFlow.ACCESS, true)); assertEquals(SetupFlow.FOLDER, SetupFlow.before(SetupFlow.LIBRARY, true))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), (SetupFlow.WELCOME..SetupFlow.READY).map { SetupFlow.number(it, true) })
+        // After the folders come the game library and the look, in that order, and then the page where the saves are found.
+        assertEquals(listOf(SetupFlow.LOOK, SetupFlow.READY), listOf(SetupFlow.after(SetupFlow.LIBRARY, true), SetupFlow.after(SetupFlow.LOOK, true)))
+        // The game library page states what the app can see, and names where games are added and with what. Nothing is asked.
+        assertEquals("Your server has 380 of the 412 games on this device.", LibraryWords.known(380, 412, 1930))
+        assertEquals("No games were found on this device.", LibraryWords.known(0, 0, 12)); assertEquals("", LibraryWords.known(3, 5, null))
+        assertEquals("github.com/anakin06-labs/PixelRelay", LibraryWords.ADDRESS); assertTrue("Game Organizer" in LibraryWords.TOOL && "PC" in LibraryWords.HOW)
         // Either way the last page is the last number, and nothing goes past the ends.
         for (folder in listOf(true, false)) { assertEquals(SetupFlow.count(folder), SetupFlow.number(SetupFlow.READY, folder)); assertEquals(SetupFlow.READY, SetupFlow.after(SetupFlow.READY, folder)); assertEquals(SetupFlow.WELCOME, SetupFlow.before(SetupFlow.WELCOME, folder)) }
         // Every page's counter is given the count there is, never a fixed one.

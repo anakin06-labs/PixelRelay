@@ -567,6 +567,9 @@ GOOD TO KNOW
     Say 'Put them here, each in its console''s folder. RomM made one for every console you picked:'
     Say "   $games"
     Say 'Then choose Scan in RomM.'
+    Say 'Games not sorted by console yet? The PixelRelay Game Organizer sorts them into these folders.'
+    Say '   Get it where you got this file: github.com/anakin06-labs/PixelRelay'
+    Say 'Box art comes from RomM: it adds a cover as it scans, for each game it recognises.'
     Step 'Step 3 of 3: Connect your handheld'
     Say '1. Open PixelRelay on your handheld, on the same Wi-Fi as this PC.'
     Say '2. Choose Connect.'

@@ -19,45 +19,71 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * How things stand, said by the home page itself in one line above the emulators (SCREEN-2, DISKO-3): the first of these
- * that is so. The page does not lean on the mascot to tell it: his mood shows the same, and his words wait for a press.
- * Formal, one sentence, and never more than was looked at.
+ * How things stand, said by the home page itself in one line above the emulators (SCREEN-2, DISKO-3). The app does three
+ * things and can be stopped in one way, and the line says which: it is checking; a save is moving; it is synced; or it
+ * cannot go on, with the one reason. What is true of a game only (the server does not have it) is its emulator's to say.
  */
 object HomeStatus {
-    enum class Kind { NEEDS, WORKING, WAITING, WELL, QUIET }
+    enum class Kind { CHECKING, MOVING, SYNCED, STOPPED }
     data class Line(val kind: Kind, val text: String, val button: String? = null, /** The newest save that moved, after the sentence. */ val last: String? = null)
 
-    /** What a problem of the look means, in the page's own words. */
+    /*
+     * Every reason is written for someone who has never seen inside the app: what is wrong in their own terms, then what
+     * they do about it, or that the app carries on by itself. No word here names a thing only the app knows of.
+     */
+
+    /** What a problem of the look means, in the user's words. */
     fun problem(problem: String): String = when {
-        problem.startsWith("Offline") -> "Server cannot be reached. Saves stay on this device."
-        "no longer accepts" in problem -> "The server asks for this device to be connected again."
-        "settings cannot be read" in problem -> "RetroArch's settings cannot be read. Open RetroArch once."
-        problem == Engine.RETROARCH_TROUBLE -> "RetroArch's saves could not be read. It is tried again."
-        else -> "A saves folder cannot be reached. Check the SD card."
+        problem.startsWith("Offline") -> SERVER_AWAY
+        "no longer accepts" in problem -> SERVER_REFUSES
+        "settings cannot be read" in problem -> "RetroArch has not been set up yet. Open RetroArch once."
+        problem == Engine.RETROARCH_TROUBLE -> "RetroArch's saves could not be read. The app tries again by itself."
+        else -> CARD
+    }
+    const val SERVER_AWAY = "The server cannot be reached. Saves sync when it is back."
+    const val SERVER_REFUSES = "The server has signed this device out. Connect again in Settings."
+    const val CARD = "Saves on the SD card cannot be read. Check that the card is in."
+    const val FIRST_SAVE = "Nothing to sync yet. Save once in a game and it starts."
+
+    /** Why one emulator's saves are not synced, when no emulator's are: by what its tile says. */
+    fun reason(tile: Engine.Tile): String = when (tile.words) {
+        "Off" -> "Sync is switched off for every emulator. Switch one on in Settings."
+        "Save once to start" -> FIRST_SAVE
+        Engine.NEEDS_UNLOCK -> "${tile.name} keeps its saves locked away. Turn on Unlock in Settings."
+        Engine.NEEDS_USAGE -> "PixelRelay cannot tell when a game is closed. Allow Usage access in Settings."
+        Engine.OUT_OF_REACH -> CARD
+        Engine.REFUSED -> SERVER_REFUSES
+        Engine.AWAY -> SERVER_AWAY
+        else -> "${tile.name}'s saves could not be synced. The app tries again by itself."
+    }
+
+    /** A save that waits for the user's answer, by how many games it is. */
+    fun choice(stuck: Engine.Tile): String = (stuck.words.substringBefore(' ').toIntOrNull() ?: 1).let { games ->
+        if (games == 1) "A save in ${stuck.name} changed on two devices. Choose which to keep." else "$games saves in ${stuck.name} changed on two devices. Choose which to keep."
     }
 
     fun of(
-        transferring: String?, paused: Boolean, stuck: Engine.Tile?, running: Boolean, progress: Engine.Progress?, problem: String?,
+        moving: String?, paused: Boolean, stuck: Engine.Tile?, running: Boolean, progress: Engine.Progress?, problem: String?,
         blockedBy: String?, tiles: List<Engine.Tile>, last: Moved?, time: (Long) -> String,
     ): Line {
-        val newest = last?.let { (if (it.count > 1) "${it.count} saves" else it.title) + (if (it.arrived) " downloaded" else " uploaded") + ", " + time(it.atMillis) }
+        fun stopped(reason: String, button: String? = null) = Line(Kind.STOPPED, reason, button)
+        val checking = Line(Kind.CHECKING, if (progress != null && progress.step < progress.of) "Checking ${progress.name}." else "Checking saves.")
+        // Found the same as the server: marked so, or agreeing with it though no save was seen written since.
+        fun same(tile: Engine.Tile) = tile.mark == Engine.Mark.SYNCED || tile.mark == Engine.Mark.OFF || tile.words == Engine.LAST_SAVE
         return when {
-            transferring != null -> Line(Kind.WORKING, transferring)
-            paused -> Line(Kind.WAITING, "Sync is paused.", "Resume")
-            stuck != null -> Line(Kind.NEEDS, "${stuck.name}: ${stuck.words}", "Open")
-            // Work under way is said as work, with the emulator in hand and how far, never as a bare word (SCREEN-2).
-            running && progress != null -> Line(Kind.WORKING, if (progress.step >= progress.of) "Checking save states." else "Checking ${progress.name}. Emulator ${progress.step} of ${progress.of}.")
-            running -> Line(Kind.WORKING, "Checking saves.")
-            problem != null -> Line(Kind.WAITING, problem(problem))
-            blockedBy != null -> Line(Kind.NEEDS, "A newer save is ready. Close $blockedBy to receive it.")
-            tiles.isEmpty() -> Line(Kind.QUIET, "No emulator found.")
-            // Nothing is called synced that was not looked at and found so: one emulator still to be told leaves the sentence out.
-            tiles.all { it.mark == Engine.Mark.SYNCED || it.words == "Off" } && tiles.any { it.mark == Engine.Mark.SYNCED } -> Line(Kind.WELL, "All saves are synced.", last = newest)
-            // A game the server lacks keeps its save on this device: with one of those, not every save is synced, and that is said.
-            tiles.all { it.mark == Engine.Mark.SYNCED || it.mark == Engine.Mark.OFF || it.words == "Off" } && tiles.any { it.mark == Engine.Mark.SYNCED || it.mark == Engine.Mark.OFF } ->
-                Line(Kind.WELL, "Synced, except games that are not on the server.", last = newest)
-            tiles.none { it.mark == Engine.Mark.SYNCED } && tiles.any { it.words == "Save once to start" } -> Line(Kind.QUIET, "Syncing starts at the first save.")
-            else -> Line(Kind.QUIET, newest?.let { "Last: $it" }.orEmpty())
+            moving != null -> Line(Kind.MOVING, moving)
+            running -> checking
+            // The one reason it cannot go on: the first of these that is so.
+            paused -> stopped("Sync is paused.", "Resume")
+            stuck != null -> stopped(choice(stuck), "Choose")
+            problem != null -> stopped(problem(problem))
+            blockedBy != null -> stopped("A newer save is ready. Close $blockedBy to receive it.")
+            tiles.isEmpty() -> stopped("No emulator that PixelRelay works with is installed.")
+            // A save on its way, or an emulator not read yet: the work is not over.
+            tiles.any { it.mark == Engine.Mark.GOING || it.mark == null && it.words.isEmpty() } -> checking
+            // Nothing is called synced where nothing was found synced: the reason is the first emulator's that has one.
+            tiles.none(::same) -> stopped(reason(tiles.firstOrNull { it.words == "Save once to start" } ?: tiles.firstOrNull { it.words != "Off" } ?: tiles.first()))
+            else -> Line(Kind.SYNCED, "Synced.", last = last?.let { (if (it.count > 1) "${it.count} saves" else shortTitle(it.title)) + (if (it.arrived) " downloaded" else " uploaded") + ", " + time(it.atMillis) })
         }
     }
 
@@ -77,16 +103,16 @@ fun StatusLine(line: HomeStatus.Line, modifier: Modifier = Modifier, act: (() ->
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             when (line.kind) {
-                HomeStatus.Kind.NEEDS -> MarkIcon(Engine.Mark.NEEDS, 22.dp)
-                HomeStatus.Kind.WORKING -> Working(22.dp)
-                HomeStatus.Kind.WELL -> MarkIcon(Engine.Mark.SYNCED, 22.dp)
-                HomeStatus.Kind.WAITING -> PixelIcon(PxIcon.Alert, 20.dp, Px.Dim)
-                HomeStatus.Kind.QUIET -> PixelIcon(PxIcon.Clock, 20.dp, Px.Dim)
+                HomeStatus.Kind.CHECKING, HomeStatus.Kind.MOVING -> Working(22.dp)
+                HomeStatus.Kind.SYNCED -> MarkIcon(Engine.Mark.SYNCED, 22.dp)
+                // What the user can settle carries the mark of what needs them; what the app waits out by itself is quiet.
+                HomeStatus.Kind.STOPPED -> if (line.button != null) MarkIcon(Engine.Mark.NEEDS, 22.dp) else PixelIcon(PxIcon.Alert, 20.dp, Px.Dim)
             }
         }
         // The sentence and the newest save take the room there is; the button, when there is one, stands at the end of the line.
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(line.text, color = if (line.kind == HomeStatus.Kind.NEEDS) Px.Need else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(line.text, color = if (line.kind == HomeStatus.Kind.STOPPED && line.button != null) Px.Need else Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (line.last == null) Modifier.weight(1f, fill = false) else Modifier)
+            // "Synced." is short: the newest save takes all the room that is left.
             if (line.last != null) Text("Last: " + line.last, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
         if (line.button != null && act != null) PixelButton(line.button, act, compact = true)

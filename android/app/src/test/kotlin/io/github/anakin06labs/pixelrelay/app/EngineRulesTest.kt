@@ -2670,29 +2670,51 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the home page says how things stand in its own line, and never more than was looked at`() {
+    fun `the home page's line is one of four - checking, moving, synced, or the one reason it cannot go on`() {
         fun tile(mark: Engine.Mark?, words: String = "") = Engine.Tile("x", "RetroArch", mark, words, mark == null)
         val time: (Long) -> String = { "14:02" }
         fun line(tiles: List<Engine.Tile>, running: Boolean = false, progress: Engine.Progress? = null, problem: String? = null, paused: Boolean = false, stuck: Engine.Tile? = null, last: Moved? = null, moving: String? = null, blocked: String? = null) =
             HomeStatus.of(moving, paused, stuck, running, progress, problem, blocked, tiles, last, time)
         val synced = listOf(tile(Engine.Mark.SYNCED), tile(Engine.Mark.SYNCED))
-        // All well: said only when every emulator was looked at and found so, with the newest save that moved.
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.WELL, "All saves are synced.", last = "Minish Cap downloaded, 14:02"), line(synced, last = Moved("Minish Cap", 1, true, 5)))
-        // A game the server lacks keeps its save here: then not every save is synced, and the line does not say so.
-        assertEquals("Synced, except games that are not on the server.", line(synced + tile(Engine.Mark.OFF, "3 games not on server")).text)
-        // One emulator not known yet: nothing is called synced.
-        assertEquals(HomeStatus.Kind.QUIET, line(synced + tile(null, Engine.LAST_SAVE)).kind); assertFalse("synced" in line(synced + tile(null, Engine.LAST_SAVE)).text.lowercase())
-        // Work is said as work, with the emulator in hand and how far; and before anything else that is not the user's to do.
-        assertEquals("Checking PPSSPP. Emulator 4 of 10.", line(synced, running = true, progress = Engine.Progress("PPSSPP", 4, 10)).text)
-        assertEquals("Checking save states.", line(synced, running = true, progress = Engine.Progress("Save states", 10, 10)).text)
-        assertEquals(HomeStatus.Kind.WORKING to "Checking saves.", line(synced, running = true).let { it.kind to it.text })
-        // What needs the user comes first, with its button; a pause says so and offers to resume.
+        // 1. Checking: with the emulator in hand when that is known.
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.CHECKING, "Checking saves."), line(synced, running = true))
+        assertEquals("Checking PPSSPP.", line(synced, running = true, progress = Engine.Progress("PPSSPP", 4, 10)).text)
+        // 2. Moving: the save by its game. It comes before everything else.
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.MOVING, "Uploading Minish Cap."), line(synced, running = true, moving = "Uploading Minish Cap."))
+        // 3. Synced: one word, with the newest save that moved. A game the server lacks is its emulator's to say, not the line's.
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.SYNCED, "Synced.", last = "Minish Cap downloaded, 14:02"), line(synced, last = Moved("Minish Cap (USA)", 1, true, 5)))
+        assertEquals("Synced.", line(synced + tile(Engine.Mark.OFF, "3 games not on server")).text)
+        assertEquals("Synced.", line(synced + tile(null, Engine.LAST_SAVE) + tile(null, "Save once to start") + tile(null, "Off")).text)
+        // 4. It cannot go on: the one reason, and one button when there is something to press. Work under way is said first.
         val stuck = tile(Engine.Mark.NEEDS, "1 game to review")
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.NEEDS, "RetroArch: 1 game to review", "Open"), line(synced + stuck, running = true, stuck = stuck))
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.WAITING, "Sync is paused.", "Resume"), line(synced, paused = true))
-        // Away from the server, in the page's own words.
-        assertEquals("Server cannot be reached. Saves stay on this device.", line(synced, problem = "Offline: the server cannot be reached").text)
-        assertEquals("Syncing starts at the first save.", line(listOf(tile(null, "Save once to start"))).text)
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "A save in RetroArch changed on two devices. Choose which to keep.", "Choose"), line(synced + stuck, stuck = stuck))
+        assertEquals(HomeStatus.Kind.CHECKING, line(synced + stuck, running = true, stuck = stuck).kind)
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "Sync is paused.", "Resume"), line(synced, paused = true))
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "The server cannot be reached. Saves sync when it is back."), line(synced, problem = "Offline: the server cannot be reached"))
+        assertEquals("A newer save is ready. Close RetroArch to receive it.", line(synced, blocked = "RetroArch").text)
+        assertEquals("No emulator that PixelRelay works with is installed.", line(emptyList()).text)
+        // Nothing synced yet is not called synced: the reason is the first save that has not been made.
+        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "Nothing to sync yet. Save once in a game and it starts."), line(listOf(tile(null, "Save once to start"), tile(null, "Off"))))
+        // Every reason is in the user's words: what is wrong, then what to do or that the app carries on. None is an emulator's
+        // name with the app's own short word behind it, and none speaks of a folder.
+        val reasons = listOf("Off", "Save once to start", Engine.NEEDS_UNLOCK, Engine.NEEDS_USAGE, Engine.OUT_OF_REACH, Engine.REFUSED, Engine.AWAY, Engine.NOT_SYNCED).map { HomeStatus.reason(tile(null, it)) } +
+            listOf("Offline. Will sync later.", "The server no longer accepts this device", "RetroArch's settings cannot be read", Engine.RETROARCH_TROUBLE, "Saves cannot sync: x. Check the SD card.").map(HomeStatus::problem) + HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games to review"))
+        for (reason in reasons) {
+            assertEquals(2, reason.split(". ").size, "what is wrong, then what follows: $reason")
+            assertFalse(Regex("folder|: |Needs |review|Offline").containsMatchIn(reason), reason)
+        }
+        assertEquals("PPSSPP keeps its saves locked away. Turn on Unlock in Settings.", HomeStatus.reason(Engine.Tile("p", "PPSSPP", null, Engine.NEEDS_UNLOCK, true)))
+        assertEquals("3 saves in RetroArch changed on two devices. Choose which to keep.", HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games to review")))
+        // Whatever the emulators show, the line is one of the four and is never empty: every mix of every tile there is.
+        val every = listOf(tile(Engine.Mark.SYNCED, "All synced"), tile(Engine.Mark.OFF, "3 games not on server"), tile(Engine.Mark.GOING, "Syncing"), tile(Engine.Mark.GOING, "Checking"), tile(Engine.Mark.NEEDS, "1 game to review"),
+            tile(null, "Off"), tile(null, "Paused"), tile(null, Engine.NEEDS_UNLOCK), tile(null, "Save once to start"), tile(null, Engine.LAST_SAVE), tile(null, ""))
+        for (mask in 0 until (1 shl every.size)) for (running in listOf(false, true)) {
+            val tiles = every.filterIndexed { at, _ -> mask shr at and 1 == 1 }
+            val said = line(tiles, running = running, stuck = tiles.firstOrNull { it.mark == Engine.Mark.NEEDS })
+            assertTrue(said.text.isNotEmpty() && said.text.endsWith(".") || said.kind == HomeStatus.Kind.STOPPED && said.button != null, "mask $mask said '${said.text}'")
+            // Synced is said only when nothing is on its way, nothing needs the user, and at least one emulator was found synced.
+            if (said.kind == HomeStatus.Kind.SYNCED) assertTrue(!running && tiles.none { it.mark == Engine.Mark.GOING || it.mark == Engine.Mark.NEEDS || it.mark == null && it.words.isEmpty() } && tiles.any { it.mark == Engine.Mark.SYNCED || it.mark == Engine.Mark.OFF || it.words == Engine.LAST_SAVE }, "mask $mask")
+        }
         // The newest moves listed under the emulators are the lines of Activity that say a save or a state moved, and no other.
         val entries = listOf(5L to "Minish Cap: newer save downloaded", 4L to "Connected to http://server.test.", 3L to "Mina: uploaded", 2L to "Armored Core 3 (USA): state 1 uploaded", 1L to "Setup finished.", 0L to "Tetris: downloaded")
         assertEquals(listOf(5L, 3L, 2L), HomeStatus.moves(entries).map { it.first })
@@ -2701,6 +2723,21 @@ class EngineRulesTest {
         assertTrue("TopBar({ Section.entries[tab.intValue] }, mood, now?.say, press)" in home, "the bar still carries his words on how things stand")
         // A tile that is only not known to be synced opens its own page, never the page that asks for a folder.
         assertTrue("engine.chosen(tile.id) && !engine.waiting(tile.id) && tile.words != Engine.NEEDS_UNLOCK" in home)
+    }
+
+    @Test
+    fun `waking the device or its network coming back starts no look unless a save changed`() {
+        var asked = 0
+        // Nothing owed and the server's saves as they were: no look, and the server was asked once.
+        assertFalse(WakeLook.needed(unsettled = false, owed = false) { asked++; false }); assertEquals(1, asked)
+        // The server's saves changed, a save here still waits to be read, or a look is owed: a look.
+        assertTrue(WakeLook.needed(false, false) { true })
+        assertTrue(WakeLook.needed(true, false) { error("not asked") })
+        assertTrue(WakeLook.needed(false, true) { error("not asked") })
+        // And that is what the screen coming on and the network coming back do: neither asks for a look by itself.
+        val service = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
+        assertTrue("sleep.on()\n            lookIfNews(\"screen on\")" in service.replace("\r\n", "\n"), "the screen coming on")
+        assertTrue("else lookIfNews(\"network back\")" in service, "the network coming back")
     }
 
     @Test

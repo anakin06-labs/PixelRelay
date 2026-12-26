@@ -64,7 +64,21 @@ class SyncService : Service() {
             if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; return sleep.off() }
             woke = true
             sleep.on()
-            request(0)
+            lookIfNews("screen on")
+        }
+    }
+
+    /**
+     * The screen came on, or the network came back: nothing is gone through for that alone (SYNC-2). The server is asked
+     * the one short question whether its saves changed, and a look follows only when they did, when the server had been
+     * away, or when a save here still waits to be read. With no network yet, the network's return asks again.
+     */
+    private fun lookIfNews(why: String) {
+        scope.launch(Dispatchers.IO) {
+            if (getSystemService(ConnectivityManager::class.java).activeNetwork == null) return@launch Diag.detail("$why: no network yet, no look")
+            val news = runCatching { WakeLook.needed(engine.unsettled(), engine.wholeOwed(), engine::serverMoved) }.getOrDefault(true)
+            Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
+            if (news) request(0)
         }
     }
     /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (DISKO-1). */
@@ -77,7 +91,7 @@ class SyncService : Service() {
     private val network = object : ConnectivityManager.NetworkCallback() {
         // Android names the network that is already there as soon as it is asked: that is not one coming back, and the
         // look at the start is enough (SYNC-6).
-        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else request(2_000) }
+        override fun onAvailable(network: Network) { if (network == atStart) atStart = null else lookIfNews("network back") }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -356,7 +370,7 @@ class SyncService : Service() {
         private const val WHOLE_LATER_MILLIS = 8_000L
         /** How soon a save another device says it sent is fetched. */
         private const val HEARD_MILLIS = 200L
-        private const val FALLBACK_MILLIS = 5 * 60_000L
+        private const val FALLBACK_MILLIS = 15 * 60_000L
         private const val LIST_MILLIS = 30_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
@@ -454,4 +468,9 @@ class KeepAliveWorker(context: Context, parameters: WorkerParameters) : Coroutin
         Engine.get(applicationContext).sync()
         return Result.success()
     }
+}
+
+/** Whether a look through everything is worth making as the device wakes or its network returns (SYNC-2): only for news. */
+object WakeLook {
+    fun needed(unsettled: Boolean, owed: Boolean, serverMoved: () -> Boolean): Boolean = unsettled || owed || serverMoved()
 }

@@ -216,6 +216,9 @@ From leaving a game to its save being on the server, and Disko saying so: under 
 seconds. It is in place on another device that is awake on the same network a few
 seconds after that. Only the emulator that saved is looked at for this; the others
 are not gone through. A save is also sent while the emulator stays open.
+Waking the device, its network coming back, or opening the app starts no look through
+every emulator: the server is asked whether a save changed, and a look follows only
+when one did.
 Exceptions: a save that is still being written is left until it is finished. A
 save that arrives waits while its emulator is on the screen. A PS2 memory card
 waits until its emulator is closed. A second save within ten minutes waits for a
@@ -409,6 +412,10 @@ finds what changed on the device and the server as it opens.
 A page never changes what it shows without showing that work is going on: the
 button that starts a look turns while one runs, an emulator not yet looked at says
 that it is being checked, and the home page's line names the emulator in hand.
+The home page's line says one of four things and no other: saves are being checked;
+a save is moving, by game; synced; or the one reason the app cannot go on, with one
+button when there is something to press. What is true of a game only, such as that
+the server does not have it, is said on its emulator and not in the line.
 Under the emulators the home page lists the newest saves that moved, by game, with
 when.
 

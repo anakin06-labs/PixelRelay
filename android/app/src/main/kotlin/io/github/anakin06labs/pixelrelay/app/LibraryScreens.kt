@@ -800,8 +800,9 @@ fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (St
                     else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
                         // One line on how things stand, where the eye is: above the emulators, in the page's own words (SCREEN-2).
                         val progress by engine.progress.collectAsState()
+                        val saveMoving by engine.moving.collectAsState()
                         val status = HomeStatus.of(
-                            if (moving != null) "Transferring games: ${library.place} of ${library.batch.size}" else null, pausedAll, stuck.takeIf { !pausedAll },
+                            saveMoving ?: if (moving != null) "Transferring games: ${library.place} of ${library.batch.size}." else null, pausedAll, stuck.takeIf { !pausedAll },
                             snapshot.running, progress, snapshot.problem, blockedBy, tiles, store.lastMoved, ::savedLong,
                         )
                         StatusLine(status) {

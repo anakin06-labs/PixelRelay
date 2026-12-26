@@ -394,6 +394,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: a file time ahead of the clock is confirmed by a second look, not waited on forever
 - pc: a file time ahead of the clock that keeps changing keeps waiting
 - pc: the old save being taken away as this app puts the new one in its place is not news of the emulator
+- app: waking the device or its network coming back starts no look unless a save changed
 
 ### SYNC-3 A save made just before sleep still goes
 - app: a device put to sleep right after a save is kept awake until it is sent, and no longer
@@ -847,7 +848,7 @@ requirement stands; a result from an earlier build does not count.
 - app: an emulator's settings page says of its saves what its card says
 - app: the notification says what is known, and never that all is in sync
 - pc: every combination is covered
-- app: the home page says how things stand in its own line, and never more than was looked at
+- app: the home page's line is one of four: checking, moving, synced, or the one reason it cannot go on
 - pc: a save found on the device is as old as its file, not as new as the app's first look at it
 
 ### SCREEN-3 One mark says how a save stands

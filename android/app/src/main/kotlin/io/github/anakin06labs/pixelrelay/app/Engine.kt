@@ -2049,6 +2049,9 @@ class Engine private constructor(private val context: Context) {
     private val wholeOwed = java.util.concurrent.atomic.AtomicBoolean(true)
 
     /** A look is wanted: at [emulatorId] alone, whose save was written, left or sent from another device; or, with null, at everything. */
+    /** A look through everything was asked for and has not been made yet. */
+    fun wholeOwed(): Boolean = wholeOwed.get() || wholeLater
+
     fun ask(emulatorId: String?) { if (emulatorId == null) wholeOwed.set(true) else askedFor.add(Emulators.familyOf(emulatorId)) }
 
     /** The look that was asked for: at the emulators named since the last one, or at everything when that was asked or nothing was named. */
@@ -2527,9 +2530,14 @@ class Engine private constructor(private val context: Context) {
 
     /** Moves one save, which Disko shows while an emulator is open (DISKO-1). */
     private fun <T> onItsWay(emulatorId: String, up: Boolean, rom: RemoteRom?, move: () -> T): T {
-        if (rom != null) OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension))
-        return move()
+        if (rom != null) { OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension)); movingNow.value = movingWords(up, shortTitle(rom.nameNoExtension)) }
+        return try { move() } finally { movingNow.value = null }
     }
+
+    /** The save that is moving at this moment, in the home page's words; null when none is (SCREEN-2). */
+    private val movingNow = MutableStateFlow<String?>(null)
+    val moving: StateFlow<String?> get() = movingNow
+    fun movingWords(up: Boolean, title: String) = (if (up) "Uploading " else "Downloading ") + title + "."
 
     /** The server's saves, with each one that goes or comes shown on its way. */
     private fun watched(emulatorId: String, server: SaveServer, roms: List<RemoteRom>): SaveServer = object : SaveServer by server {
@@ -3261,7 +3269,7 @@ class Engine private constructor(private val context: Context) {
         const val NOT_ON_SERVER = "Game not on server"
 /** An emulator whose saves are on the server, and that was not seen to write them yet: when it last saved is what is known. */
         internal const val LAST_SAVE = "Last save"
-        private const val AWAY = "Server cannot be reached"
+        const val AWAY = "Server cannot be reached"
         const val REFUSED = "Connect to the server again"
         /** A look this long after a save was written finds it quiet. */
         const val SOON_MILLIS = QUICK_QUIET_MILLIS + 300

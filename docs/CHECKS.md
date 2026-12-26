@@ -804,6 +804,7 @@ requirement stands; a result from an earlier build does not count.
 - app: Restart fetches for its emulator alone and ahead of a look at everything, its save states too
 - app: a game is not called synced while a newer save state waits on the server for its emulator to be closed
 - pc: an app that comes up on a second screen has not taken the place of an emulator still shown on the first
+- app: touched at the edge Disko comes out at once and stays out, and the strip there is large enough for a finger
 
 ### DISKO-2 Nothing else is put over other apps
 - app: a save that goes is an arrow up, and is called synced only once it is
@@ -869,6 +870,7 @@ requirement stands; a result from an earlier build does not count.
 - pc: no screen has a sentence longer than a glance, and a decision has none
 - pc: a game is uploaded or downloaded, never sent, and no label says your server
 - app: an error is said in the app's words, whatever the system calls it
+- app: what a press will forget or let go is said before the press that does it, and what stays is said first
 
 ### SCREEN-5 Every page has the same frame
 - pc: a game's page has the same parts for every game

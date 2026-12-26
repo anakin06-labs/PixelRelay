@@ -2701,6 +2701,20 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `what a press will forget or let go is said before the press that does it, and what stays is said first`() {
+        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
+        // Sign out, Erase everything and Disconnect: what stays is on the line; pressed once, the line says what goes and the button asks to confirm.
+        assertTrue("\"Sign out\", if (sure == \"over\") \"Forgets the server, emulators and folders\" else \"Saves, games and kept versions stay\"" in page, "Sign out")
+        assertTrue("\"Erase everything\", if (sure == \"erase\") \"Forgets server, folders, Unlock and kept versions\" else \"Saves and games stay\"" in page, "Erase everything")
+        assertTrue("if (confirm) \"Forgets the server and its queue\" else \"Saves, games and kept versions stay\"" in page, "Disconnect")
+        for (button in listOf("if (sure == \"over\") \"Confirm\"", "if (sure == \"erase\") \"Confirm\"", "if (confirm) \"Confirm\" else \"Disconnect\"")) assertTrue(button in page, button)
+        // Fewer earlier saves: the first press only says what will be deleted, the second does it.
+        assertTrue("if (!up && !fewer) { fewer = true; return@StepLine }" in page && "Older saves will be deleted. Press Less again" in page, "Earlier saves")
+        // The Unlock page says everything the unlock is used for, not the save folders alone.
+        for (line in listOf("Reads and writes the emulators' saves", "Sees which emulator runs, and restarts it", "Keeps PixelRelay running once closed")) assertTrue("\"$line\"" in page, line)
+    }
+
+    @Test
     fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
         // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
         assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))
@@ -3800,6 +3814,22 @@ class EngineRulesTest {
         assertTrue(OpenDisko.said!!.startsWith("NEEDS"), OpenDisko.said)
         row.measure(0, 0); row.layout(0, 0, row.measuredWidth, row.measuredHeight)
         drag(0f, 0f); assertTrue(OpenDisko.isOpen, "a press does not open his words")
+    }
+
+    @Test
+    fun `touched at the edge Disko comes out at once and stays out, and the strip there is large enough for a finger`() {
+        synced(onTop = true); inPlay()
+        OpenDisko.tuck(true); pass(300)
+        assertTrue(OpenDisko.said!!.endsWith("|edge"), OpenDisko.said)
+        // One touch: he is out, with his words; when they close he is still out, and goes back only when pushed.
+        OpenDisko.press(); pass(300)
+        assertTrue(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, OpenDisko.said)
+        pass(10_000)
+        assertFalse(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, "he slipped back to the edge by himself: " + OpenDisko.said)
+        OpenDisko.tuck(true); pass(300); assertTrue(OpenDisko.said!!.endsWith("|edge"))
+        // A thin outline is drawn there, in a strip that a finger finds at the first try.
+        assertTrue(OpenDisko.EDGE_WIDE >= 40 && OpenDisko.EDGE_HIGH >= 88, "the strip at the edge is smaller than a finger")
+        OpenDisko.tuck(false)
     }
 
     @Test

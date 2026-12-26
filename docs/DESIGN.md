@@ -731,8 +731,10 @@ up before something is. A game that is not on the server has
 the grey mark; pressed, he opens the game's page. A game whose file does not say which saves are its own (FIND-4) has the
 grey mark too: that no save was found then says nothing.
 
-He can be moved along either side. Pushed to the edge, only a sliver of him stays, in
-the colour of how things stand; pulled, he is back. He never takes the controller. One
+He can be moved along either side. At rest he is grey and see-through. Pushed to the
+edge, only a thin outline of him stays, quiet over a game, and filled in red only when
+something needs the user; the strip that takes a touch there is wider than the outline.
+Touched or pulled, he is back, and he stays out until he is pushed away again. He never takes the controller. One
 setting turns him off, and sync goes on either way. It works the same for every
 emulator.
 

@@ -63,6 +63,10 @@ object OpenDisko {
     private const val CHECKING_MILLIS = 1_000L
     private const val WORDS_MILLIS = 8_000L
     private const val NEED = 0xFFE5372A.toInt()
+    /** The strip at the edge that takes a touch: a finger's width and more, though the outline in it is thin. */
+    internal const val EDGE_WIDE = 40
+    internal const val EDGE_HIGH = 96
+    private val GREY = android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator, at: Long = System.currentTimeMillis()) {
@@ -206,6 +210,10 @@ object OpenDisko {
             if (fresh) windows.addView(row, at) else windows.updateViewLayout(row, at)
             window = row; params = at
             row.animate().alpha(if (away && now.kind == Light.Kind.SAFE) 0.45f else fade).setDuration(200).start()
+            // At rest he is grey and see-through: there, and not in the way of the game (DISKO-1). His colour comes back when
+            // something moves, waits or needs the user, and while his words are open.
+            val resting = !open && now.kind == Light.Kind.SAFE
+            row.setLayerType(View.LAYER_TYPE_HARDWARE, if (resting) GREY else null)
             val what = "${now.kind}|${now.title}|${now.line}" + (if (open) "|open" else "") + (if (away) "|edge" else "")
             if (what != said) Diag.detail("Disko shows $what")
             said = what
@@ -232,16 +240,20 @@ object OpenDisko {
         }, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
     }
 
-    /** What stays of him at the edge: a thin upright bar in the colour of how things stand, in a strip wide enough to be pulled. */
+    /**
+     * What stays of him at the edge: a thin upright outline, quiet over a game, in a strip large enough to be touched at the first
+     * try and to be pulled (DISKO-1). It is filled, in red, only when something needs the user.
+     */
     private fun sliver(app: Context, kind: Light.Kind): View = FrameLayout(app).apply {
         val bar = View(app).apply {
             background = GradientDrawable().apply {
-                setColor(when (kind) { Light.Kind.NEEDS -> NEED; Light.Kind.WAITING -> 0xFFB4B4C0.toInt(); else -> Px.Accent.toArgb() })
-                setStroke(dp(1), 0xFF000000.toInt())
+                if (kind == Light.Kind.NEEDS) { setColor(NEED); setStroke(dp(1), 0xFF000000.toInt()) }
+                else { setColor(0x33000000); setStroke(dp(2), if (kind == Light.Kind.SAFE) 0x99FFFFFF.toInt() else 0xDDFFFFFF.toInt()) }
+                cornerRadius = dp(3).toFloat()
             }
         }
-        addView(bar, FrameLayout.LayoutParams(dp(6), dp(44), Gravity.CENTER_VERTICAL or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
-        layoutParams = LinearLayout.LayoutParams(dp(22), dp(56))
+        addView(bar, FrameLayout.LayoutParams(dp(7), dp(46), Gravity.CENTER_VERTICAL or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
+        layoutParams = LinearLayout.LayoutParams(dp(EDGE_WIDE), dp(EDGE_HIGH))
     }
 
     /** What he says when pressed: the game, how its save stands, when it last synced, and one button when there is something to do. */
@@ -281,8 +293,11 @@ object OpenDisko {
         if (words && !asking) closing = Runnable { closing = null; show(false) }.also { main.postDelayed(it, WORDS_MILLIS) }
     }
 
+    /** A touch that did not move him: at the edge he comes out, and stays out; otherwise his words open or close. */
+    private fun tapped() { if (tucked) { tucked = false; show(true) } else show(!open) }
+
     /** For checks: a press on him, as a finger does it. */
-    internal fun press() = show(!open)
+    internal fun press() = tapped()
     /** For checks: his window, to be touched. */
     internal val row: LinearLayout? get() = window
     /** For checks: a press on his button. */
@@ -359,7 +374,8 @@ object OpenDisko {
                         else if (inward > screen.widthPixels / 2f) onLeft = !onLeft
                         draw()
                     }
-                    pressed -> show(!open)
+                    // Touched at the edge he comes out and stays out: he goes back there only when he is pushed (DISKO-1).
+                    pressed -> tapped()
                     else -> draw()
                 } }
             }

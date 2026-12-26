@@ -506,8 +506,14 @@ class PspStaging(savedata: File, staging: File) : BundleStaging(FileTree(savedat
 
         private val CODE = Regex("^[A-Za-z]{4}[0-9]{5}")
 
-        /** A PSP save is a folder named after its disc's code, four letters and five digits. Any other folder is nobody's. */
-        fun keyOf(path: String): String? = path.substringBefore('/', "").takeIf { '/' in path }?.let { CODE.find(it)?.value?.uppercase() }
+        /** Codes of the same shape that no PSP game has: PlayStation 3 discs and downloads, and PlayStation Vita cards. */
+        private val NOT_PSP = Regex("^(B[CL][A-Z]{2}|NP[A-Z][AB]|PCS[A-Z])", RegexOption.IGNORE_CASE)
+
+        /**
+         * A PSP save is a folder named after its disc's code, four letters and five digits. Any other folder is nobody's, and so
+         * is one that carries another console's code of the same shape: a PlayStation 3 game kept as a folder is no PSP save.
+         */
+        fun keyOf(path: String): String? = path.substringBefore('/', "").takeIf { '/' in path }?.let { CODE.find(it)?.value?.uppercase() }?.takeIf { !NOT_PSP.containsMatchIn(it) }
     }
 }
 

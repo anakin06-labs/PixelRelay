@@ -109,6 +109,7 @@ requirement stands; a result from an earlier build does not count.
 - app: whose a folder is comes from evidence, and another emulator's folder inside RetroArch's is not read as RetroArch's
 - app: while RetroArch keeps its saves beside the games, a save beside a game is not taken for another emulator's
 - app: every emulator is found by its own evidence, on whichever storage and in whatever folder that is
+- pc: a PlayStation 3 or Vita game folder is not taken for a PSP save
 
 ### FIND-2 A game's save is followed to where its emulator writes it
 - pc: changed to an empty folder, sync goes on and the save comes down into it

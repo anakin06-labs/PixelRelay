@@ -330,4 +330,14 @@ class PspSavesTest {
         folder.deleteRecursively()
     }
 
+
+    // ---- FIND-1: a folder of another console with a code of the same shape is no PSP save (audit row 6) ----
+
+    @Test
+    fun `a PlayStation 3 or Vita game folder is not taken for a PSP save`() {
+        // PSP codes, from a disc and from a download.
+        for (psp in listOf("ULUS10025", "UCES00001DATA00", "NPUH10023", "NPJH50465SLOT1", "ULJM05500")) kotlin.test.assertEquals(psp.take(9), PspStaging.keyOf("$psp/PARAM.SFO"), psp)
+        // The same shape, of another console: a PlayStation 3 disc or download, a Vita card.
+        for (other in listOf("BLUS30443", "BLES00932", "BCUS98174", "NPUB30704", "NPEA00123", "PCSE00120")) kotlin.test.assertEquals(null, PspStaging.keyOf("$other/PARAM.SFO"), "$other was taken for a PSP save")
+    }
 }

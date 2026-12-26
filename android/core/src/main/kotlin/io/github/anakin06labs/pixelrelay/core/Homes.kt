@@ -261,7 +261,9 @@ object OwnWrites {
         if (name.endsWith(STAGED)) return true
         return put.any { (path, mark) ->
             path.substringAfterLast('/').substringAfterLast('\\') == name && now - (files[path] ?: 0L) in -1_000..3_000 &&
-                runCatching { java.io.File(path).takeIf { it.length() <= 8L * 1024 * 1024 }?.readBytes()?.let(BackupLedger::sha256) }.getOrNull() == mark
+                // Gone for the moment in which this app puts the new one in the old one's place: that is its own doing too.
+                (!java.io.File(path).exists() ||
+                runCatching { java.io.File(path).takeIf { it.length() <= 8L * 1024 * 1024 }?.readBytes()?.let(BackupLedger::sha256) }.getOrNull() == mark)
         }
     }
     const val STAGED = ".pixelrelay-new"

@@ -389,6 +389,7 @@ requirement stands; a result from an earlier build does not count.
 - device: s_idle
 - pc: a file time ahead of the clock is confirmed by a second look, not waited on forever
 - pc: a file time ahead of the clock that keeps changing keeps waiting
+- pc: the old save being taken away as this app puts the new one in its place is not news of the emulator
 
 ### SYNC-3 A save made just before sleep still goes
 - app: a device put to sleep right after a save is kept awake until it is sent, and no longer

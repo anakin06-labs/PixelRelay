@@ -87,8 +87,13 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = pixelColors(), typography = PixelType) {
                 Surface(Modifier.fillMaxSize(), color = Px.Bg) {
                     Backdrop()
-                    // Clear of a camera hole and the keyboard. Android's bars are put away and take no room, so nothing moves as they go.
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.ime))) { App(engine, startPage, startScreen ?: "home", skipSetup) }
+                    // The one highlight (PR-SCREEN-7): drawn once, over every page, and gliding from thing to thing.
+                    val highlight = remember { Highlight() }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalHighlight provides highlight) {
+                        // Clear of a camera hole and the keyboard. Android's bars are put away and take no room, so nothing moves as they go.
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.ime))) { App(engine, startPage, startScreen ?: "home", skipSetup) }
+                    }
+                    HighlightLayer(highlight)
                 }
             }
         }
@@ -105,13 +110,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // A shoulder button that nothing on screen took still moves between the status page's tabs (PR-SCREEN-5).
+    // The controller's buttons that have a control of their own (PR-SCREEN-7): each does on every page what its control does,
+    // and nothing else. Taken here, whatever the page, so that none of them is ever read as A or B.
     // Lint takes this for a call inside the library, whose own copy is marked so; it is Android's, open to every app.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (super.dispatchKeyEvent(event)) return true
-        val side = when (event.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_L1 -> -1; android.view.KeyEvent.KEYCODE_BUTTON_R1 -> 1; else -> return false }
-        if (event.action == android.view.KeyEvent.ACTION_DOWN) Shoulders.pressed.value = side to System.nanoTime()
+        val key = Pad.of(event.keyCode)?.takeIf { Pad.framed } ?: return false
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) Pad.press(key)
         return true
     }
 
@@ -140,6 +146,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val store = engine.store
     // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess() || !store.paired) }
+    // Setup has no frame: there a button of the controller means what Android takes it for.
+    androidx.compose.runtime.DisposableEffect(needsSetup) { Pad.framed = !needsSetup; onDispose { Pad.framed = false } }
     if (needsSetup) {
         Onboarding(engine, refresh, startPage) { refresh++ }
         return
@@ -161,38 +169,51 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
 
-    // The five sections (PR-SCREEN-5): the first two are the status page's own, the others a page on top of it, one at a time.
-    val tab = rememberSaveable { mutableIntStateOf(0) }
+    // The three tabs (PR-SCREEN-5): Home, and Activity or Settings as one page on top of it, one at a time.
     fun section(to: Section) {
-        if (to.page == "home") { tab.intValue = to.ordinal; if (screen != "home") go("home") }
+        if (to.page == "home") { if (screen != "home") go("home") }
         else if (screen != to.page) { if (screen != "home") pages.removeState(stack.size.toString() + ":" + stack.last()); stack = listOf("home", to.page) }
     }
-    // LB and RB move between them, from any of them.
-    val shoulder = Shoulders.pressed.value
-    androidx.compose.runtime.LaunchedEffect(shoulder) {
-        if (shoulder == null) return@LaunchedEffect
-        Shoulders.pressed.value = null
-        val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen }
-        // On any other page they move between its tabs, if it has any (PR-SCREEN-5).
-        if (here == null) { Shoulders.tabs?.invoke(shoulder.first); return@LaunchedEffect }
-        Section.entries.getOrNull(here.ordinal + shoulder.first)?.let { section(it) }
-    }
 
-    // Disko, as he is on a page that says nothing of its own (PR-DISKO-3): what the app is doing, and the way to Activity.
+    // The bottom card (PR-SCREEN-5): what the last check of the saves left to show, the most pressing first. It is worked out
+    // here, once, for every page, so all pages say the same (PR-SCREEN-2).
     val games by engine.library.flow.collectAsState()
     val carrying = games.current != null
-    val mood = when { carrying -> Mood.CARRY; snapshot.syncing -> Mood.WORKING; snapshot.needUser.isNotEmpty() -> Mood.ALERT; else -> Mood.HAPPY }
-    // Wanting something, he leads to it: the page of the first game with a decision to make.
-    val asking = snapshot.needUser.firstOrNull()
-    // What his press does is read at the press: he is the same Disko from page to page, and a page that shows him is not
-    // drawn again because the user moved (PR-SCREEN-5).
-    val diskoPress = androidx.compose.runtime.rememberUpdatedState {
-        val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
-        val page = game?.let { gamePage(it.key, engine.library.pageOwner(it)) }
-        if (page != null && screen != page) go(page) else section(Section.ACTIVITY)
+    val facts = cardFacts(engine, refresh)
+    val up = BottomCards.first(facts)
+    // At the end of a move the card says "Synced" for a moment, and goes.
+    var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
+    var justMoved by remember { mutableStateOf<BottomCards.Card?>(null) }
+    androidx.compose.runtime.LaunchedEffect(up?.takeIf { it.kind == BottomCards.Kind.MOVING }) {
+        if (up?.kind == BottomCards.Kind.MOVING) moved = up
+        else moved?.let { last -> moved = null; justMoved = BottomCards.synced(last); kotlinx.coroutines.delay(BottomCards.SYNCED_MILLIS); justMoved = null }
     }
-    val disko = remember(mood) { Disko(mood) { diskoPress.value() } }
-    // The same for the ways from a section to another page and back: handed to the sections once, and read when used.
+    val card = BottomCards.shown(up, justMoved).takeIf { BottomCards.onPage(screen) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val saveTiles = remember { androidx.compose.ui.focus.FocusRequester() }
+    // The card's button: one press leads to the page where it is settled.
+    val pressCard = androidx.compose.runtime.rememberUpdatedState {
+        val now = card
+        if (now?.button != null) {
+            val route = BottomCards.route(now)
+            if (route != null) { if (screen != route) go(route) }
+            else if (now.kind == BottomCards.Kind.BACKGROUND) runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}"))) }
+        }
+        // With two saves to pick from, X moves the highlight onto them.
+        else if (now != null && now.saves.isNotEmpty()) runCatching { saveTiles.requestFocus() }
+        Unit
+    }
+    OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }
+
+    // Disko on the app's pages (PR-DISKO-3): his mood is how things stand, as the bottom card has it. By himself he speaks
+    // only of what he asks the player for; tapped, he says the last save that moved.
+    val mood = BottomCards.mood(card, snapshot.syncing, carrying)
+    val asks = BottomCards.asks(card)
+    val lastMoved = remember(snapshot.lastRunMillis) { engine.store.lastMoved?.let { it.line() + ", " + savedLong(it.atMillis) } }
+    val disko = remember(mood, asks, lastMoved) { Disko(mood, asks, lastMoved) }
+    // The ways from a tab to another page and back: handed to the tabs' pages once, and read when used, so that a page
+    // that is shown is not drawn again because the user moved (PR-SCREEN-5).
     val goNow = androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> { go(it) }
     val upNow = androidx.compose.runtime.rememberUpdatedState { up() }
     val setupNow = androidx.compose.runtime.rememberUpdatedState { stack = listOf("home"); refresh++ }
@@ -201,10 +222,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val sectionPage: @Composable (String) -> Unit = remember(engine) {
         { page ->
             when (page) {
-                "romm" -> RommScreen(engine, { goNow.value(it) }) { upNow.value() }
                 "settings" -> SettingsScreen(engine, { goNow.value(it) }) { setupNow.value() }
                 "history" -> HistoryScreen(engine) { goNow.value(it) }
-                else -> HomeScreen(engine, tab) { goNow.value(it) }
+                else -> HomeScreen(engine) { goNow.value(it) }
             }
         }
     }
@@ -213,17 +233,19 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     FitToScreen { _ ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(PagePadding)) {
             val room = maxWidth to wholeHeight(maxWidth, maxHeight)
-            val card = remember(room) { cardsBeside(room.first, room.second) }
+            val cardSize = remember(room) { cardsBeside(room.first, room.second) }
             // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
             // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
             val shown = screen
-            val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalCard provides card, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying))
-            // The five sections stay ready once opened, as the first two always did: going from one to another shows a page
-            // that is already there, and builds nothing (PR-SCREEN-5). Any other page is one page on top, as before.
-            if (Sections.among(stack)) Sections.Kept(shown, pages, around, sectionPage) else {
+            // While the card is up, a page keeps as much room at its foot, so that nothing of it is covered.
+            val foot = if (card != null) BottomCardHeight + CardGap else 0.dp
+            val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalCard provides cardSize, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying), LocalFoot provides foot, LocalCardFacts provides facts)
+            // The three tabs stay ready once opened: going from one to another shows a page that is already there, and builds
+            // nothing (PR-SCREEN-5). Any other page is one page on top.
+            if (Sections.among(stack)) Sections.Kept(shown, pages, around, foot, sectionPage) else {
             val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
+            Box(Modifier.fillMaxSize().padding(bottom = foot).graphicsLayer { alpha = fade.value }) {
                 val parts = shown.split('|', limit = 3)
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
@@ -245,29 +267,35 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "crash" -> CrashScreen { up() }
                     "mascots" -> MascotsScreen(engine) { up() }
-                    else -> HomeScreen(engine, tab) { go(it) }
+                    else -> HomeScreen(engine) { go(it) }
                 }
                 }
                 }
             }
+            }
+            // Nothing is fixed at the bottom but this, and only while it has something to show (PR-SCREEN-5).
+            BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { pressCard.value() }) { choice ->
+                card?.status?.let { status -> scope.background { engine.choose(status, choice) } }
             }
         }
     }
 }
 
 /**
- * The five sections of the app (PR-SCREEN-5). The first two are tabs of one page; the others are a page each. A section that was
- * opened is kept ready beside the others and only stops being shown, so moving between them with the shoulder buttons builds
- * nothing: before, each switch threw the page away and built the next from nothing, which took several frames.
+ * The three tabs of the app (PR-SCREEN-5): Home, Activity and Settings, a page each. A tab that was opened is kept ready
+ * beside the others and only stops being shown, so moving between them with the shoulder buttons builds nothing.
  */
 object Sections {
-    val PAGES = listOf("home", "romm", "history", "settings")
+    val PAGES = listOf("home", "history", "settings")
+
+    /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
+    val UNDER_CARD = setOf("home")
 
     /** Whether the user is on one of the sections, and not on a page opened from one. */
     fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }
 
     @Composable
-    fun Kept(shown: String, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, page: @Composable (String) -> Unit) {
+    fun Kept(shown: String, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
         // Those opened so far, in the order of the bar: a section is built the first time it is gone to.
         var opened by remember { mutableStateOf(setOf(shown)) }
         if (shown !in opened) opened = opened + shown
@@ -303,7 +331,7 @@ object Sections {
                         placed.placeWithLayer(if (here) 0 else placed.width * 3, 0) { }
                     }
                 }.drawWithContent {
-                    // The bar stands still, as it does between Emulators and Recent: only what is under it slides in.
+                    // The bar stands still: only what is under it slides in.
                     val t = if (here) slide.at(one) else 1f
                     if (t >= 1f) drawContent() else {
                         val bar = BarHeight.toPx()
@@ -318,7 +346,7 @@ object Sections {
                             }
                         }
                     }
-                }.focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup()) {
+                }.focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup().padding(bottom = if (one in UNDER_CARD) 0.dp else foot)) {
                     pages.SaveableStateProvider("section:$one") {
                         val stood = rememberSaveable { mutableStateOf<String?>(null) }
                         val place = remember { Place(stood) }

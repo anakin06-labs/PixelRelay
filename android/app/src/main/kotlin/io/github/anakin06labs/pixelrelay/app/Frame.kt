@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -48,6 +49,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,8 +62,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /*
- * The frame every section of the app is drawn in (PR-SCREEN-5, PR-SCREEN-6): one slim bar along the top, and under it
- * the user's own things, on cards of one size.
+ * The frame every page of the app is drawn in (PR-SCREEN-5, PR-SCREEN-6): floating pieces of one height along the top, and
+ * under them the user's own things, on cards of one size. Nothing is fixed at the bottom; the bottom card floats there
+ * only while there is something to show.
  */
 
 /** The space round every page, in the cards' own scale, so that a row of them still reaches both edges. */
@@ -69,8 +73,8 @@ val PagePadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 
 /** The bar's height, the height of everything in it, and the space between cards. */
 val BarHeight = 60.dp
 val ChipSize = 42.dp
-/** How round a button in the bar, its tabs and a small button in a row are. */
-val ChipCorner = 7.dp
+/** How round a button is, in a bar and in a row: less than a card (PR-SCREEN-6). */
+val ChipCorner = 11.dp
 val CardGap = 10.dp
 
 /** What a card has beside its picture: the space round it, the two lines under it, and its shadow. */
@@ -100,120 +104,110 @@ fun cardsBeside(width: Dp, height: Dp): CardSize = cardSize(width * ROUND_CARDS,
 /** The size of a card on this screen, in the cards' own scale, worked out once for every page. */
 val LocalCard = staticCompositionLocalOf { CardSize(6, 3, 146.dp, 182.dp) }
 
-/** The app's five sections, in the order LB and RB move through them. The first two are the status page's own. */
-enum class Section(val word: String, val icon: PxIcon, val page: String) {
-    EMULATORS("Emulators", PxIcon.Grid, "home"),
-    RECENT("Recent", PxIcon.Pad, "home"),
-    GAMES("Games", PxIcon.Server, "romm"),
-    ACTIVITY("Activity", PxIcon.Clock, "history"),
-    SETTINGS("Settings", PxIcon.Gear, "settings"),
+/** The app's three tabs, in the order LB and RB move through them (PR-SCREEN-5). All three are the same size. */
+enum class Section(val word: String, val page: String) {
+    HOME("Home", "home"),
+    ACTIVITY("Activity", "history"),
+    SETTINGS("Settings", "settings"),
 }
 
-/** Goes to a section. */
+/** Goes to a tab. */
 val LocalGo = staticCompositionLocalOf<(Section) -> Unit> { {} }
 
 /**
- * The bar along the top of every section: Disko and the app's name on the left, or what he says in the
- * name's place; the five sections in the middle; what a section adds of its own on the right. On an
- * upright phone there is no room for the name beside the sections, so what he says goes under the bar.
+ * The three places of a bar (PR-SCREEN-5), floating pieces of one height: Disko and what stands beside him on the left,
+ * the tabs in the middle of the screen, the page's own controls on the right. The right takes what it needs; the middle
+ * is centered, and moves aside before anything on the left is cut.
  */
 @Composable
-fun TopBar(on: () -> Section, mood: Mood = LocalDisko.current.mood, say: String? = null, press: (() -> Unit)? = LocalDisko.current.press, right: @Composable () -> Unit = {}) {
-    // Read here and not by the page, so moving between two sections of one page redraws the bar and not the page.
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val here = on()
-        val roomy = maxWidth >= 720.dp
-        // The sections are in the middle of the screen, whatever stands to their sides.
-        val beside = besideSections(maxWidth)
-        Column {
-            Box(Modifier.fillMaxWidth().height(BarHeight)) {
-                Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DiskoInBar(mood, say, press)
-                    if (roomy) {
-                        if (say != null) SmallSpeech(say, Modifier.widthIn(max = beside - 52.dp), press)
-                        else Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
-                    }
-                }
-                Row(Modifier.align(if (roomy) Alignment.Center else Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (roomy) KeyChip("LB")
-                    Sections(here, roomy)
-                    if (roomy) KeyChip("RB") else right()
-                }
-                if (roomy) Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(7.dp)) { right() }
-            }
-            if (!roomy && say != null) SmallSpeech(say, Modifier.padding(bottom = 8.dp), press)
+private fun BarPlaces(left: @Composable () -> Unit, middle: (@Composable () -> Unit)?, right: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout({
+        Box { left() }
+        Box { middle?.invoke() }
+        Box { right() }
+    }, Modifier.fillMaxWidth().height(BarHeight)) { parts, room ->
+        val gap = 12.dp.roundToPx()
+        val free = room.copy(minWidth = 0, minHeight = 0)
+        val end = parts[2].measure(free)
+        val center = parts[1].measure(free.copy(maxWidth = (room.maxWidth - end.width - gap * 2 - 200.dp.roundToPx()).coerceAtLeast(0)))
+        val start = parts[0].measure(free.copy(maxWidth = (room.maxWidth - end.width - center.width - gap * 2).coerceAtLeast(0)))
+        layout(room.maxWidth, room.maxHeight) {
+            start.place(0, (room.maxHeight - start.height) / 2)
+            center.place(middleAt(room.maxWidth, start.width, center.width, end.width, gap), (room.maxHeight - center.height) / 2)
+            end.place(room.maxWidth - end.width, (room.maxHeight - end.height) / 2)
         }
     }
 }
 
-private val SectionsWidth = ChipSize * 4 + 136.dp
-
-/** The room on either side of the sections and their LB and RB, in a bar this wide. */
-fun besideSections(width: Dp): Dp = (width - SectionsWidth) / 2 - 44.dp
-
-private val TabEdge = 7.dp
-
-/** The five sections: icons, and the name of the one on show. */
+/**
+ * The bar of Home, Activity and Settings (PR-SCREEN-5): Disko on the left, the three tabs in the middle, and on the right
+ * what a page that lists games adds: Search and View. [middle] stands in the place of the tabs while it is given: Search.
+ */
 @Composable
-private fun Sections(on: Section, named: Boolean) {
+fun TopBar(on: () -> Section, middle: (@Composable () -> Unit)? = null, right: @Composable () -> Unit = {}) {
     val go = LocalGo.current
-    Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(ChipCorner)).background(Px.Panel)) {
-        for (section in Section.entries) {
-            val here = section == on
-            val source = remember { MutableInteractionSource() }
-            val focused by source.collectIsFocusedAsState()
-            Row(
-                Modifier.place("section:" + section.name).height(ChipSize).width(if (here && named) 136.dp else ChipSize)
-                    .drawBehind {
-                        if (here) drawRect(Px.Accent)
-                        if (focused) drawRect(if (here) Px.Ink else Px.Focus, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-                    }
-                    .semantics { contentDescription = section.word; selected = here }
-                    .clickable(interactionSource = source, indication = null, role = Role.Tab) { go(section) },
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PixelIcon(section.icon, 20.dp, if (here) Px.OnAccent else Px.Ink)
-                if (here && named) Text(section.word, color = Px.OnAccent, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
+    BarPlaces(
+        left = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                var tapped by remember { androidx.compose.runtime.mutableStateOf(false) }
+                val words = diskoSays(null, LocalDisko.current, tapped)
+                DiskoInBar(LocalDisko.current.mood, words) { tapped = !tapped }
+                if (words != null) SmallSpeech(words, Modifier.weight(1f, fill = false))
             }
-        }
-    }
+        },
+        // Read here and not by the page, so moving between tabs redraws the bar and not the page.
+        middle = middle ?: { Tabs(Section.entries.map { Tab(it.word) }, on().ordinal, keys = true, prefix = "section:", ids = Section.entries.map { it.name }) { go(Section.entries[it]) } },
+        right = { Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { right() } },
+    )
 }
 
-/** The name of a shoulder button, LB or RB, beside the sections it moves between. */
+/** The letter of a controller's button, on the control it presses (PR-SCREEN-7): round for a face button, as on the controller. */
 @Composable
-private fun KeyChip(name: String) {
-    Box(Modifier.drawBehind { drawRect(Px.PanelLow) }.padding(horizontal = 6.dp, vertical = 1.dp)) {
-        Text(name, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-    }
-}
-
-/** How Disko is on a page that says nothing of its own: what the app is doing, and where pressing him goes (PR-DISKO-3). */
-class Disko(val mood: Mood, val press: () -> Unit)
-
-val LocalDisko = androidx.compose.runtime.compositionLocalOf { Disko(Mood.HAPPY) {} }
-
-/** Disko at the top left, the same size in the same place on every page (PR-DISKO-3). */
-@Composable
-private fun DiskoInBar(mood: Mood, say: String?, press: (() -> Unit)?) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+fun KeyCap(key: PadKey, onAccent: Boolean = false) {
+    val fill = if (onAccent) Color.Black else Px.Ink
     Box(
-        Modifier.place("disko").drawBehind { if (focused) drawRect(Px.Focus, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx())) }
-            .then(if (press == null) Modifier else Modifier.semantics { contentDescription = "Disko" + (say?.let { ": $it" } ?: "") }.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press)),
-    ) { Mascot(if (mood == Mood.PLAY) Mood.HAPPY else mood, 46.dp) }
+        Modifier.height(20.dp).widthIn(min = 20.dp).drawBehind { drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (key.round) size.height / 2 else 5.dp.toPx())) }.padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(key.letter, color = if (onAccent) Color.White else Px.Bg, fontFamily = HeadFont, fontSize = 13.sp, lineHeight = 13.sp, maxLines = 1) }
 }
 
-/** What Disko says in the bar: his bubble, in the size the bar has room for. Pressing it is pressing him. */
+/**
+ * How Disko is on the app's pages (PR-DISKO-3): his mood shows how things stand, as the cards' marks and the bottom card
+ * do. [asks] is what he asks the player for, which he says by himself. [line] is his one line otherwise, the last save
+ * that moved, which waits for a tap on him.
+ */
+class Disko(val mood: Mood, val asks: String? = null, val line: String? = null)
+
+val LocalDisko = androidx.compose.runtime.compositionLocalOf { Disko(Mood.HAPPY) }
+
+/**
+ * Disko at the top left, the same size in the same place on every page (PR-DISKO-3). The highlight never stands on him:
+ * he is tapped, and then says his one line.
+ */
 @Composable
-fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) {
+private fun DiskoInBar(mood: Mood, words: String?, tap: () -> Unit) {
+    val now = androidx.compose.runtime.rememberUpdatedState(tap)
+    Box(Modifier.semantics { contentDescription = "Disko" + (words?.let { ": $it" } ?: "") }.pointerInput(Unit) { detectTapGestures { now.value() } }) {
+        Mascot(if (mood == Mood.PLAY) Mood.HAPPY else mood, 46.dp)
+    }
+}
+
+/**
+ * What Disko says in a bar now (PR-DISKO-3): what the page has him say, else what he asks the player for, which he says by
+ * himself; else, once he was tapped, his one line: the last save that moved.
+ */
+fun diskoSays(page: String?, disko: Disko, tapped: Boolean): String? = page ?: disko.asks ?: disko.line?.takeIf { tapped }
+
+/** What Disko says in the bar: his bubble, rounded like a card, in the size the bar has room for. */
+@Composable
+fun SmallSpeech(text: String, modifier: Modifier) {
     val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
     Box(
         modifier.padding(start = 8.dp).drawBehind {
-            drawRect(fill)
+            drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(minOf(CardCorner.toPx(), size.height / 2)))
             val t = 7.dp.toPx()
-            drawRect(fill, Offset(-t, size.height / 2 - t / 2), Size(t, t))
-        }.then(if (press == null) Modifier else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = press))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            drawRect(fill, Offset(-t / 2, size.height / 2 - t / 2), Size(t, t))
+        }.padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         // As large as the bar has room for: a long line is smaller, never cut off.
         Text(
@@ -226,64 +220,134 @@ fun SmallSpeech(text: String, modifier: Modifier, press: (() -> Unit)?) {
 /** True inside the app's own frame. Setup, which has none, keeps Disko's scene (PR-SCREEN-5). */
 val LocalFramed = staticCompositionLocalOf { false }
 
+/** One floating piece of a bar (PR-SCREEN-5): a pill of the bar's one height, holding what stands together. */
+@Composable
+fun BarPiece(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(modifier.height(ChipSize).pixelPanel(Px.Card, corner = PillCorner).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+/** A control inside a piece: its picture, and the letter of the controller's button that presses it (PR-SCREEN-7). */
+@Composable
+fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Row(
+        Modifier.place("icon:$label").height(ChipSize - 10.dp).highlight(focused, PillCorner, onAccent = on).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(icon, 20.dp, if (on) Px.OnAccent else Px.Dim)
+        if (key != null) KeyCap(key, onAccent = on)
+    }
+}
+
 /**
- * The bar of a page opened from another (PR-SCREEN-5), of the height the sections' bar has: Disko, the way back and the
- * page's name, its tabs in the middle, its few actions on the right. What Disko has to say ([say]) stands after
- * the name, which is always there. On an upright phone that and the middle go under it, and so do actions too wide to stand
- * beside the name ([below]).
+ * The bar of a page opened from another (PR-SCREEN-5), of the height the tabs' bar has: Disko, then Back with the page's
+ * name and the letter B, its tabs in the middle, its few controls on the right. What Disko has to say ([say]) stands
+ * after the name, which is always there.
  */
 @Composable
 fun PageBar(
     title: String, back: () -> Unit, icon: androidx.compose.ui.graphics.ImageBitmap? = null, note: String = "", below: Boolean = false,
-    say: String? = null, mood: Mood = LocalDisko.current.mood, press: () -> Unit = LocalDisko.current.press,
+    say: String? = null, mood: Mood = LocalDisko.current.mood,
     right: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val roomy = maxWidth >= 720.dp
-        val name: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                DiskoInBar(mood, say, press)
-                Chip("Back", back) { PixelIcon(PxIcon.Left, 20.dp, Px.Ink) }
-                icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-                Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
-                if (say != null && roomy) SmallSpeech(say, Modifier.weight(1f, fill = false), press)
-            }
-        }
-        val actions: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = right)
-        }
-        if (roomy) CompositionLocalProvider(LocalRoomy provides true) {
-            androidx.compose.ui.layout.Layout({
-                Box { name(Modifier) }
-                Box { middle?.invoke() }
-                Box { actions(Modifier) }
-            }, Modifier.fillMaxWidth().height(BarHeight)) { parts, room ->
-                val gap = 12.dp.roundToPx()
-                val free = room.copy(minWidth = 0, minHeight = 0)
-                // The actions take what they need; the middle leaves the way back and the start of a name; the name has the rest.
-                val right = parts[2].measure(free)
-                val center = parts[1].measure(free.copy(maxWidth = (room.maxWidth - right.width - gap * 2 - 200.dp.roundToPx()).coerceAtLeast(0)))
-                val left = parts[0].measure(free.copy(maxWidth = (room.maxWidth - right.width - center.width - gap * 2).coerceAtLeast(0)))
-                layout(room.maxWidth, room.maxHeight) {
-                    left.place(0, (room.maxHeight - left.height) / 2)
-                    center.place(middleAt(room.maxWidth, left.width, center.width, right.width, gap), (room.maxHeight - center.height) / 2)
-                    right.place(room.maxWidth - right.width, (room.maxHeight - right.height) / 2)
+    BarPlaces(
+        left = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                var tapped by remember { androidx.compose.runtime.mutableStateOf(false) }
+                val words = diskoSays(say, LocalDisko.current, tapped)
+                DiskoInBar(mood, words) { tapped = !tapped }
+                BackPiece(back, Modifier.weight(1f, fill = false)) { focused ->
+                    icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) }
+                    Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = if (focused) Int.MAX_VALUE else 0))
+                    if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
                 }
+                if (words != null) SmallSpeech(words, Modifier.weight(1f, fill = false))
             }
-        }
-        else Column {
-            Row(Modifier.fillMaxWidth().height(BarHeight), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                name(Modifier.weight(1f))
-                if (!below) actions(Modifier)
-            }
-            if (say != null) SmallSpeech(say, Modifier.padding(bottom = 8.dp), press)
-            if (middle != null || below) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { middle?.invoke() }
-                if (below) actions(Modifier)
-            }
+        },
+        middle = middle,
+        right = { Row(horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = right) },
+    )
+}
+
+/** Back, as one piece with what it leads away from (PR-SCREEN-7): the letter B, the arrow, and the name. */
+@Composable
+private fun BackPiece(back: () -> Unit, modifier: Modifier = Modifier, /** The name, told whether the highlight is on the piece: one too long for its line scrolls sideways then, and is never cut with dots. */ name: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Row(
+        modifier.place("icon:Back").height(ChipSize).highlight(focused, PillCorner).pixelPanel(Px.Card, corner = PillCorner)
+            .semantics { contentDescription = "Back" }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = back).padding(start = 10.dp, end = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KeyCap(PadKey.B)
+        PixelIcon(PxIcon.Left, 18.dp, Px.Dim)
+        name(focused)
+    }
+}
+
+/**
+ * Search, in the place of the tabs (PR-SCREEN-5): the field takes the keyboard as it opens, and ends in a cross that
+ * carries B. B, or a tap on the cross, closes Search and brings the tabs back.
+ */
+@Composable
+fun SearchPiece(value: String, onChange: (String) -> Unit, close: () -> Unit) {
+    var box by remember { androidx.compose.runtime.mutableStateOf<android.widget.EditText?>(null) }
+    LaunchedEffect(box) { box?.let { it.requestFocus(); it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(it, 0) } }
+    Row(
+        Modifier.width(430.dp).height(ChipSize).pixelPanel(Px.Card, corner = PillCorner).padding(start = 14.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PixelIcon(PxIcon.Search, 18.dp, Px.Dim)
+        // The results are on screen as the name is typed, so the keyboard's Search key only puts the keyboard away.
+        NativeTextBox(value, onChange, "Search", Modifier.weight(1f), search = true, holder = { box = it })
+        Row(
+            Modifier.semantics { contentDescription = "Close search" }.focusProperties { canFocus = false }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
+                    box?.let { it.clearFocus(); it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
+                    close()
+                }.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KeyCap(PadKey.B)
+            PixelIcon(PxIcon.Cross, 16.dp, Px.Dim)
         }
     }
+}
+
+/**
+ * How far a list scrolls to bring what the highlight is on clear of the floating pieces at the top and of the bottom
+ * card (PR-SCREEN-5): [offset] and [size] are the thing's, in a list [container] long, of which [top] and [bottom] are
+ * covered. Nothing when it is clear already; something taller than the clear room is brought to its start.
+ */
+fun scrollToClear(offset: Float, size: Float, container: Float, top: Float, bottom: Float): Float {
+    val end = container - bottom
+    return when {
+        offset < top -> offset - top
+        offset + size > end -> if (size > end - top) offset - top else offset + size - end
+        else -> 0f
+    }
+}
+
+/**
+ * A list that scrolls under the floating pieces and under the bottom card (PR-SCREEN-5): it begins [top] down and keeps
+ * [bottom] at its foot, so its first and last rows can always be brought clear; and when the highlight goes to a row that
+ * is partly covered, the list scrolls until the row is clear, as one movement with the highlight.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun UnderPieces(top: Dp, bottom: Dp, content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val spec = remember(top, bottom, density) {
+        val (above, below) = with(density) { top.toPx() to bottom.toPx() }
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = scrollToClear(offset, size, containerSize, above, below)
+        }
+    }
+    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) { content(androidx.compose.foundation.layout.PaddingValues(top = top, bottom = bottom + 4.dp)) }
 }
 
 /** Where the middle of a page's bar starts: centered on the screen, or as far aside as the name or the actions need (PR-SCREEN-5). */
@@ -293,61 +357,50 @@ fun middleAt(whole: Int, name: Int, middle: Int, right: Int, gap: Int): Int =
 /** The tab LB (-1) or RB (1) goes to from the one [on] show, or null at the end. */
 fun tabBeside(on: Int, by: Int, count: Int): Int? = (on + by).takeIf { it in 0 until count }
 
-/** True in a bar with room for the names of LB and RB. */
-private val LocalRoomy = staticCompositionLocalOf { false }
-
-/** One of a page's tabs: its word, its picture, and how many things are behind it. */
-class Tab(val word: String, val icon: PxIcon, /** Null while it is not known (PR-SCREEN-2). */ val count: Int?)
+/** One of a page's tabs: its word. No tab carries a count or a picture: every tab is its word, and all are the same size. */
+class Tab(val word: String, val icon: PxIcon? = null, val count: Int? = null)
 
 /**
- * A page's tabs, drawn as the sections are. Without room for words ([named] false) they are the picture and the number. With [keys], LB and RB
- * move between them. From [apartFrom] on, the tabs stand apart in a group of their own, and the one shown there is drawn in the quiet gray of the
+ * A page's tabs (PR-SCREEN-5), one pill: every tab the same size, and the chosen one differs by its color only; none grows
+ * and none moves. With [keys], LB and RB go to the tab on the left or right, and their letters stand at the two ends. From
+ * [apartFrom] on, the tabs stand apart in a group of their own, and the one shown there is drawn in the quiet gray of the
  * not-on-server mark, never in the accent: it lists, and has nothing to do (PR-GAME-3). LB and RB still step through every tab in order.
  */
 @Composable
-fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, apartFrom: Int? = null, pick: (Int) -> Unit) {
-    val labeled = keys && LocalRoomy.current
+fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, apartFrom: Int? = null, prefix: String = "tab:", ids: List<String> = tabs.map { it.word }, pick: (Int) -> Unit) {
     if (keys) {
-        val now by androidx.compose.runtime.rememberUpdatedState { by: Int -> tabBeside(on, by, tabs.size)?.let(pick); Unit }
-        androidx.compose.runtime.DisposableEffect(Unit) {
-            val mine: (Int) -> Unit = { now(it) }
-            Shoulders.tabs = mine
-            onDispose { if (Shoulders.tabs === mine) Shoulders.tabs = null }
-        }
+        OnPad(PadKey.LB) { tabBeside(on, -1, tabs.size)?.let(pick) }
+        OnPad(PadKey.RB) { tabBeside(on, 1, tabs.size)?.let(pick) }
     }
     val quiet = MarkLook.OFF.color()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-    if (labeled) KeyChip("LB")
+    Row(Modifier.height(ChipSize).pixelPanel(Px.Card, corner = PillCorner).padding(horizontal = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (keys) KeyCap(PadKey.LB)
     for ((group, apart) in tabGroups(tabs.size, apartFrom)) {
-    if (apart) Box(Modifier.width(10.dp))
-    Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(ChipCorner)).background(Px.Panel)) {
+    if (apart) Box(Modifier.width(1.dp).height(ChipSize - 18.dp).drawBehind { drawRect(Px.Rim) })
+    // As wide as its widest word needs, each of them.
+    Row(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (at in group) {
             val tab = tabs[at]
             val here = at == on
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
-            val ink = if (here && !apart) Px.OnAccent else Px.Ink
-            Row(
-                Modifier.place("tab:" + tab.word).height(ChipSize)
+            Box(
+                Modifier.place(prefix + ids[at]).weight(1f).height(ChipSize - 10.dp).highlight(focused, PillCorner, onAccent = here && !apart)
                     .drawBehind {
-                        if (here && !apart) drawRect(Px.Accent)
-                        // Apart and shown: a gray panel with a light outline.
-                        if (here && apart) { drawRect(quiet.copy(alpha = 0.22f)); drawRect(quiet, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
-                        if (focused) drawRect(if (here && !apart) Px.Ink else Px.Focus, Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                        val round = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                        if (here && !apart) drawRoundRect(Px.Accent, cornerRadius = round)
+                        // Apart and shown: gray, never the accent.
+                        if (here && apart) drawRoundRect(quiet.copy(alpha = 0.3f), cornerRadius = round)
                     }
                     .semantics { contentDescription = tab.word; selected = here }
                     .clickable(interactionSource = source, indication = null, role = Role.Tab) { pick(at) }
-                    .padding(horizontal = if (named) 14.dp else TabEdge),
-                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PixelIcon(tab.icon, 18.dp, if (apart) quiet else ink)
-                if (named) Text(tab.word, color = ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
-                if (tab.count != null) Text(tab.count.toString(), color = if (here && !apart) Px.OnAccent else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
-            }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(tab.word, color = if (here && !apart) Px.OnAccent else if (here) Px.Ink else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1, softWrap = false) }
         }
     }
     }
-    if (labeled) KeyChip("RB")
+    if (keys) KeyCap(PadKey.RB)
     }
 }
 
@@ -363,9 +416,9 @@ fun Choices(words: List<String>, on: Int, pick: (Int) -> Unit) {
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
             Box(
-                Modifier.place("choice:$word").height(ChipSize).pixelPanel(if (at == on) Px.Accent else Px.Panel, border = if (focused) (if (at == on) Px.Ink else Px.Focus) else Px.Rim, shadow = false, borderWidth = 3.dp, corner = ChipCorner)
+                Modifier.place("choice:$word").height(ChipSize - 6.dp).highlight(focused, PillCorner, onAccent = at == on).pixelPanel(if (at == on) Px.Accent else Px.Card, border = if (at == on) Color.Transparent else Px.Rim, shadow = false, corner = PillCorner)
                     .semantics { contentDescription = word; selected = at == on }
-                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(at) }.padding(horizontal = 14.dp),
+                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(at) }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(word, color = if (at == on) Px.OnAccent else Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1) }
         }
@@ -389,26 +442,30 @@ fun BoxScope.TickBox(ticked: Boolean, onTick: (() -> Unit)? = null) {
         // Small to look at, so the picture stays whole; the place to press is larger than the box.
         Modifier.align(Alignment.TopEnd).size(40.dp)
             .then(if (onTick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Checkbox, onClick = onTick))
-            .padding(7.dp)
-            .pixelPanel(if (ticked) Px.Accent else Color(0xCC16110D), border = if (focused) Px.Ink else Color(0x59FFFFFF), shadow = false, borderWidth = 2.dp, corner = ChipCorner),
+            .padding(7.dp).highlight(focused, 7.dp, onAccent = ticked)
+            .pixelPanel(if (ticked) Px.Accent else Color(0xCC16110D), border = Color(0x59FFFFFF), shadow = false, borderWidth = 1.dp, corner = 7.dp),
         contentAlignment = Alignment.Center,
     ) { if (ticked) PixelIcon(PxIcon.Check, 18.dp, Px.OnAccent) }
 }
 
-/** A square button in the bar, the size of a section. [on] fills it, for something switched. */
+/** A control of a bar that stands by itself: a rounded piece the height of the bar's pieces. [on] fills it, for something switched. */
 @Composable
-fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean = false, key: PadKey? = null, content: @Composable BoxScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    Box(
-        Modifier.place("icon:$label").size(ChipSize).pixelPanel(if (on) Px.Accent else Px.Panel, border = if (focused) (if (on) Px.Ink else Px.Focus) else Px.Rim, shadow = false, borderWidth = 3.dp, corner = ChipCorner)
+    Row(
+        Modifier.place("icon:$label").height(ChipSize).widthIn(min = ChipSize).highlight(focused, ChipCorner, onAccent = on).pixelPanel(if (on) Px.Accent else Px.Card, border = if (on) Color.Transparent else Px.Rim, shadow = false, borderWidth = 3.dp, corner = ChipCorner)
             // Said aloud by a screen reader: the button shows only a picture.
             .semantics { contentDescription = label }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = if (key == null) 0.dp else 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        content()
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp).drawBehind { drawCircle(Px.Need) })
+        Box(contentAlignment = Alignment.Center) {
+            content()
+            // Something in it needs the player.
+            if (dot) Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp).size(8.dp).drawBehind { drawCircle(Px.Need) })
+        }
+        if (key != null) KeyCap(key, onAccent = on)
     }
 }
 
@@ -419,7 +476,7 @@ fun Chip(label: String, onClick: () -> Unit, dot: Boolean = false, on: Boolean =
 @Composable
 fun ArtCard(
     name: String, line: String, mark: Engine.Mark?, modifier: Modifier = Modifier,
-    lineColor: Color = Px.Dim, dimmed: Boolean = false, spoken: String = name, onClick: () -> Unit,
+    lineColor: Color = Px.Dim, dimmed: Boolean = false, spoken: String = name, /** False for a card that only shows: the highlight passes over it, and a tap does nothing. */ enabled: Boolean = true, onClick: () -> Unit,
     /** Something else for the picture's corners, such as a tick box. */
     corners: @Composable BoxScope.() -> Unit = {},
     /** The storage it is on, as a small icon after its mark: a card, or the device itself. Null where that is not said. */
@@ -431,12 +488,12 @@ fun ArtCard(
     val card = LocalCard.current
     Column(
         modifier.size(card.width, card.height).padding(end = CardShadow, bottom = CardShadow)
-            .pixelPanel(if (dimmed) Px.Card.copy(alpha = 0.6f) else Px.Card, border = if (focused) Px.Focus else Px.Rim, shadow = !dimmed, borderWidth = 3.dp, drop = CardShadow)
+            .highlight(focused).pixelPanel(if (dimmed) Px.Card.copy(alpha = 0.6f) else Px.Card)
             .semantics { contentDescription = spoken }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.padding(start = CardInset, end = CardInset, top = CardInset).fillMaxWidth().aspectRatio(1f).clipToBounds(), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(start = CardInset, end = CardInset, top = CardInset).fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
             art()
             corners()
         }
@@ -504,7 +561,7 @@ fun CardPages(count: Int, letters: List<Char>? = null, card: @Composable (Int) -
                     val source = remember { MutableInteractionSource() }
                     val focused by source.collectIsFocusedAsState()
                     Box(
-                        Modifier.weight(1f).height(24.dp).drawBehind { if (letter in here) drawRect(Px.Accent) else if (focused) drawRect(Px.PanelHi) }
+                        Modifier.weight(1f).height(24.dp).highlight(focused, 6.dp, onAccent = letter in here).drawBehind { if (letter in here) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())) }
                             .then(if (page == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { scope.launch { pager.scrollToPage(page) } }),
                         contentAlignment = Alignment.Center,
                     ) { Text(letter.toString(), color = if (letter in here) Px.OnAccent else if (page != null) Px.Ink else Px.PanelHi, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1) }
@@ -513,18 +570,13 @@ fun CardPages(count: Int, letters: List<Char>? = null, card: @Composable (Int) -
         }
         else if (pages > 24) Text("${pager.currentPage + 1} / $pages", color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 9.dp))
         else if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).offset(y = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(pages) { i -> Box(Modifier.size(width = if (i == pager.currentPage) 19.dp else 8.dp, height = 6.dp).drawBehind { drawRect(if (i == pager.currentPage) Px.Accent else Px.PanelHi) }) }
+            repeat(pages) { i -> Box(Modifier.size(width = if (i == pager.currentPage) 19.dp else 8.dp, height = 6.dp).drawBehind { drawRoundRect(if (i == pager.currentPage) Px.Accent else Px.PanelHi, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx(), 3.dp.toPx())) }) }
         }
     }
 }
 
 /**
- * Two things in one place, of which one is on show. Both are kept ready, so changing over draws nothing
- * anew: the one coming in slides the last little way from its own side. The other is not placed at all,
- * so it cannot be seen, touched or reached with a controller.
- */
-/**
- * How what is under the bar comes in when the user moves from one of the five sections to another: the one movement for all
+ * How what is under the bar comes in when the user moves from one of the three tabs to another: the one movement for all
  * of them, so no move looks quicker or slower than the next (PR-SCREEN-5). What is come to starts faded and a little aside from
  * the very first frame it is drawn in, and never shows whole before it has come in: that jump read as a shake.
  */
@@ -543,24 +595,5 @@ class Slide(first: Any?) {
     companion object {
         fun alpha(t: Float) = 0.25f + 0.75f * t
         fun aside(t: Float, room: Float) = (1f - t) * room
-    }
-}
-
-@Composable
-fun Switched(on: () -> Int, modifier: Modifier = Modifier, content: @Composable BoxScope.(Int) -> Unit) {
-    val slide = remember { Slide(on()) }
-    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { on() }.drop(1).collectLatest { slide.to(it) } }
-    Box(modifier) {
-        // The tab that waits is parked beside the screen in a layer of its own and keeps its cards, as a waiting section does
-        // (Sections.Kept); the controller does not enter it there.
-        for (i in 0..1) Box(Modifier.fillMaxSize().layout { what, room ->
-            val placed = what.measure(room)
-            layout(placed.width, placed.height) {
-                val here = i == on()
-                placed.placeWithLayer(if (here) 0 else placed.width * 3, 0) {
-                    if (here) { val t = slide.at(i); alpha = Slide.alpha(t); translationX = Slide.aside(t, 40.dp.toPx()) * (if (i == 0) -1 else 1) }
-                }
-            }
-        }.focusProperties { if (i != on()) onEnter = { cancelFocusChange() } }.focusGroup()) { content(i) }
     }
 }

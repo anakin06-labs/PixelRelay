@@ -24,7 +24,7 @@ class AppRulesTest {
     @Test
     fun `a page says it has no games only once the games have been read`() {
         val said = app.flatMap { file -> file.readText().lines().filter { Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).containsMatchIn(it) }.map { file.name + ": " + it.trim() } }
-        assertTrue(said.size >= 3, "the check no longer finds the pages: $said")
+        assertTrue(said.size >= 2, "the check no longer finds the pages: $said")
         wrong(said.filter { !Regex("\\bread\\b").containsMatchIn(it) }, "a page that says there are none before it has looked")
     }
 
@@ -197,22 +197,39 @@ class AppRulesTest {
     }
 
     @Test
-    fun `emulators and games are drawn by the same card`() {
-        for (name in listOf("fun EmulatorTile(", "fun GameTile(", "fun SystemCard(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
+    fun `a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art`() {
+        for (name in listOf("fun GameTile(", "fun MissingTile(", "fun SystemCard(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
         assertTrue("aspectRatio(1f)" in body("Frame.kt", "fun ArtCard("), "a card's picture is not a square")
+        // An emulator's card is its logo, its name and its mark: what cannot be on every card is on none.
+        val card = body("HomePage.kt", "private fun EmulatorCard(")
+        wrong(listOf("Logo(", "OneLine(card.name", "SignMark(card.sign").filter { it !in card }, "an emulator's card lacks")
+        wrong(listOf("cover", "GameArt(", "ArtCard(").filter { it in card }, "an emulator's card has box art")
+        // "Last played" is the one card with box art on Home, and it is as wide as two.
+        assertTrue("span = { GridItemSpan(2) }) { LastPlayedCard(" in body("HomePage.kt", "private fun HomeGrid("), "Last played is not the wide card")
+        // Every card has the same look: round corners and the thin border of the one panel, and the one mark.
+        for ((file, name) in listOf("Frame.kt" to "fun ArtCard(", "HomePage.kt" to "private fun EmulatorCard(", "HomePage.kt" to "private fun LastPlayedCard(")) assertTrue(".highlight(focused).pixelPanel(" in body(file, name), "$name has a look of its own")
     }
 
     @Test
-    fun `the status page is one slim bar with the five sections, and pages of cards under it`() {
+    fun `Home, Activity and Settings carry the one bar with the three tabs, and nothing is fixed at the bottom`() {
         val sections = body("Frame.kt", "enum class Section(")
-        wrong(listOf("\"Emulators\"", "\"Recent\"", "\"Games\"", "\"Activity\"", "\"Settings\"").filter { it !in sections }, "the sections lack")
-        val home = body("LibraryScreens.kt", "fun HomeScreen(")
-        assertTrue(home.split("CardPages(").size == 3, "emulators and games are not pages of the same grid")
-        wrong(listOf("TopBar(", "\"Sync\"", "\"Search\"").filter { it !in home }, "the status page lacks")
-        assertTrue("MascotAtHome(" !in app.first { it.name == "LibraryScreens.kt" }.readText(), "Disko takes a row of his own")
-        // The same bar on every section, not a page title and Back.
-        assertTrue("TopBar(" in body("LibraryScreens.kt", "fun RommScreen("), "Games has a bar of its own")
-        for (page in listOf("fun SettingsScreen(", "fun HistoryScreen(")) assertTrue("TopBar(" in body("Settings.kt", page), "$page has a bar of its own")
+        wrong(listOf("\"Home\"", "\"Activity\"", "\"Settings\"").filter { it !in sections }, "the tabs lack")
+        wrong(listOf("\"Emulators\"", "\"Recent\"", "\"Games\"").filter { it in sections }, "a tab that is no tab any more")
+        // All three are the same size, and the chosen one differs by its color only.
+        val tabs = body("Frame.kt", "fun Tabs(")
+        assertTrue("IntrinsicSize.Max" in tabs && ".weight(1f)" in tabs, "the tabs are not one size")
+        // The same bar on every tab: Disko, the tabs, and Search and View only on the page that lists emulators.
+        val home = body("HomePage.kt", "fun HomeScreen(")
+        wrong(listOf("TopBar(", "\"Search\"", "\"View\"").filter { it !in home }, "Home lacks")
+        for (page in listOf("fun SettingsScreen(", "fun HistoryScreen(")) body("Settings.kt", page).let { text ->
+            assertTrue("TopBar(" in text, "$page has a bar of its own")
+            wrong(listOf("\"Search\"", "\"View\"").filter { it in text }, "$page lists no games, and has")
+        }
+        wrong(app.filter { file -> file.readText().let { "StatusLine(" in it || "PixelNav(" in it || "LatestMoves(" in it || file.name !in setOf("Glass.kt", "About.kt") && "MascotAtHome(" in it } }.map { it.name }, "a status line, a rail or Disko takes a row of its own")
+        // Nothing is fixed at the bottom but the bottom card, which the frame draws once, and only while there is something to show.
+        val main = app.first { it.name == "MainActivity.kt" }.readText()
+        assertTrue("BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)" in main, "the bottom card is not the frame's")
+        wrong(app.filter { it.name != "MainActivity.kt" && it.name != "BottomCard.kt" && "BottomCardHost(" in it.readText() }.map { it.name }, "a page that draws a bottom card of its own")
     }
 
     @Test
@@ -233,8 +250,8 @@ class AppRulesTest {
     fun `LB and RB move between the tabs of an emulator's page, and are shown beside them`() {
         assertTrue("keys = true" in body("LibraryScreens.kt", "fun EmulatorScreen("), "an emulator's tabs do not answer LB and RB")
         val tabs = body("Frame.kt", "fun Tabs(")
-        wrong(listOf("Shoulders.tabs", "KeyChip(\"LB\")", "KeyChip(\"RB\")").filter { it !in tabs }, "the tabs lack")
-        assertTrue("Shoulders.tabs" in app.first { it.name == "MainActivity.kt" }.readText(), "LB and RB never reach the tabs")
+        wrong(listOf("OnPad(PadKey.LB)", "OnPad(PadKey.RB)", "KeyCap(PadKey.LB)", "KeyCap(PadKey.RB)").filter { it !in tabs }, "the tabs lack")
+        assertTrue("Pad.press(key)" in app.first { it.name == "MainActivity.kt" }.readText(), "LB and RB never reach the tabs")
     }
 
     @Test
@@ -277,13 +294,20 @@ class AppRulesTest {
     }
 
     @Test
-    fun `panels have no outline except around what the controller is on`() {
+    fun `a panel is rounded with a thin border, and only the one highlight marks what the controller is on`() {
         val pixel = app.first { it.name == "Pixel.kt" }.readLines()
+        // The border at rest is a faint line of the theme, in the dark theme and in the light one.
         val rim = pixel.firstOrNull { "val Rim get()" in it }.orEmpty()
-        assertTrue("Color.Transparent" in rim && "0x" !in rim, "a panel's resting outline is drawn: $rim")
-        // A transparent outline is not drawn at all: nothing of it may show at an edge.
+        assertTrue(Regex("0x[0-3][0-9A-F]{7}").findAll(rim).count() == 2, "a panel's resting border is not a faint line in both themes: $rim")
         val panel = body("Pixel.kt", "fun Modifier.pixelPanel(")
+        // Rounded, a card's corner unless another is asked for; the resting border is the hairline; no hard shadow.
+        assertTrue("corner: Dp = CardCorner" in app.first { it.name == "Pixel.kt" }.readText() && "drawRoundRect(fill" in panel && "Hairline.toPx()" in panel, "a panel is not a rounded shape with a thin border")
+        assertTrue("drawRect(" !in panel, "a panel draws a square or a hard shadow")
+        // A border that cannot be seen is not drawn at all: nothing of it may show at an edge.
         assertTrue("border.alpha" in panel, "pixelPanel draws an outline it should skip")
+        // What the controller is on is marked by the one highlight, not by an outline of the piece's own.
+        for (name in listOf("fun PixelButton(", "fun PixelSwitch(", "fun PixelField(")) assertTrue(".highlight(focused" in body("Pixel.kt", name), "$name marks the controller's place by itself")
+        for (name in listOf("fun Chip(", "fun ArtCard(", "fun Tabs(", "fun Choices(", "private fun BackPiece(", "fun PieceControl(")) assertTrue(".highlight(focused" in body("Frame.kt", name), "$name marks the controller's place by itself")
     }
 
     @Test
@@ -291,6 +315,11 @@ class AppRulesTest {
         val button = body("Pixel.kt", "fun PixelButton(")
         assertTrue("corner = ChipCorner" in button && "shadow = false" in button, "a button is drawn as a square slab")
         assertTrue("corner = ChipCorner" in body("Frame.kt", "fun Chip("), "a button in the bar is square")
+        // A card is rounded more than a button, and a pill is fully round: one size of each, said once.
+        val sizes = (app.first { it.name == "Pixel.kt" }.readText() + app.first { it.name == "Frame.kt" }.readText())
+        fun dp(name: String) = Regex("val $name = (\\d+)\\.dp").find(sizes)!!.groupValues[1].toInt()
+        assertTrue(dp("CardCorner") > dp("ChipCorner") && dp("PillCorner") > 100, "a card is not rounded more than a button")
+        assertEquals(1, Regex("val CardCorner = ").findAll(sizes).count()); assertEquals(1, Regex("val ChipCorner = ").findAll(sizes).count())
     }
 
     @Test

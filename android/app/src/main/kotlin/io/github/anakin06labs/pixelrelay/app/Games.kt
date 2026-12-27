@@ -266,7 +266,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
             val focused by source.collectIsFocusedAsState()
             Text(
                 alsoSavedIn(other), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1,
-                modifier = Modifier.fillMaxWidth().background(if (focused) Px.PanelHi else Color.Transparent)
+                modifier = Modifier.fillMaxWidth().highlight(focused, ChipCorner)
                     .clickable(interactionSource = source, indication = null, role = androidx.compose.ui.semantics.Role.Button) { openIn(other) }.padding(horizontal = 9.dp, vertical = 6.dp),
             )
         }
@@ -280,7 +280,7 @@ private fun HistoryLine(row: HistoryRow, modifier: Modifier, trailing: @Composab
     val focused by source.collectIsFocusedAsState()
     Row(
         // A row without a button is still stopped at, so a controller can go down the whole list.
-        modifier.fillMaxWidth().pixelPanel(Px.Card, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+        modifier.fillMaxWidth().highlight(focused).pixelPanel(Px.Card, shadow = false)
             .then(if (row.current || row.status == null || row.state) Modifier.focusable(interactionSource = source) else Modifier)
             .heightIn(min = 54.dp).padding(horizontal = 9.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically,

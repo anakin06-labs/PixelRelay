@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The app's palette. Two themes, dark and light, and one accent color the user picks; everything on
- * screen uses these (PR-SCREEN-6). The dark theme is a warm near-black with an orange glow behind it, and its
- * panels are flat warm brown slabs: no outline, one hard shadow.
+ * screen uses these (PR-SCREEN-6). The dark theme is a warm near-black with a warm glow behind it; its cards are
+ * flat and rounded, with a thin border and room between them.
  */
 object Px {
     /** Dark or light. Read by everything drawn, so changing it redraws the app. */
@@ -79,8 +79,8 @@ object Px {
     val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
     val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
     val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
-    /** The outline of a panel at rest: none (PR-SCREEN-6). A panel stands off the page by its shadow; only what the controller is on is outlined. */
-    val Rim get() = Color.Transparent
+    /** The thin border of a card, a button or a pill at rest (PR-SCREEN-6). What the controller is on carries the highlight instead. */
+    val Rim get() = if (dark) Color(0x1FFFFFFF) else Color(0x261B1A17)
     val Accent get() = picked
     /** What is written on something filled with the accent. */
     val OnAccent get() = if (0.299f * picked.red + 0.587f * picked.green + 0.114f * picked.blue > 0.55f) Color(0xFF000000) else Color(0xFFFFFFFF)
@@ -198,32 +198,26 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
     }
 }
 
+/** How round things are (PR-SCREEN-6): a card more than a button, a pill fully. One size of each on every page. */
+val CardCorner = 14.dp
+/** A pill is as round as it is tall. */
+val PillCorner = 999.dp
+/** The thin border everything has at rest, and the width of the highlight. */
+val Hairline = 1.dp
+val HighlightWidth = 2.dp
+
 /**
- * A hard-edged panel: a fill, a solid border, and a blocky shadow with no blur, down and to the right,
- * which is what makes it look like a slab standing off the page. A black shadow could not be seen on
- * black, so a filled panel's shadow is the side of the slab: a darker cut of what it is filled with.
- * It is drawn only where it shows, never under the glass itself.
+ * A panel in the app's look (PR-SCREEN-6): a flat fill with round corners and a thin border. At rest the border is the
+ * hairline; any other border (a mark's color, the accent of something switched on) is the highlight's width. A card's
+ * corner unless another is asked for; something tiny is a pill.
  */
-fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp, corner: Dp = 0.dp): Modifier =
+fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp, corner: Dp = CardCorner): Modifier =
     drawBehind {
-        // One hard shadow, down and to the right, and only under something that is filled.
-        if (shadow && fill.alpha > 0f) {
-            val d = drop.toPx()
-            val side = if (Px.dark) Color(0x8C000000) else Color(0x401B1A17)
-            drawRect(side, Offset(size.width, d), Size(d, size.height))
-            drawRect(side, Offset(d, size.height), Size(size.width - d, d))
-        }
-        val b = borderWidth.toPx()
-        if (corner > 0.dp) {
-            // Something tiny keeps a corner in proportion, or it would turn into a dot.
-            val r = minOf(corner.toPx(), size.minDimension / 4)
-            drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-            if (b > 0f && border.alpha > 0f) drawRoundRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - b / 2), style = Stroke(b))
-            return@drawBehind
-        }
-        drawRect(fill)
-        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (PR-SCREEN-6).
-        if (b > 0f && border.alpha > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
+        val r = minOf(corner.toPx(), size.minDimension / 2)
+        if (fill.alpha > 0f) drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        val b = if (borderWidth <= 0.dp) 0f else if (border == Px.Rim) Hairline.toPx() else minOf(borderWidth, HighlightWidth).toPx()
+        // A border that cannot be seen is not drawn: nothing of it shows at an edge (PR-SCREEN-6).
+        if (b > 0f && border.alpha > 0f) drawRoundRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - b / 2).coerceAtLeast(0f)), style = Stroke(b))
     }
 
 /**
@@ -234,12 +228,15 @@ fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = t
 fun Modifier.reachable(): Modifier {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    return drawBehind { if (focused) drawRect(Px.Focus, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
-        .then(Modifier.focusable(interactionSource = source))
+    return highlight(focused, ChipCorner).then(Modifier.focusable(interactionSource = source))
 }
 
 /** Where a controller was on a page: kept while another page is open on top, and gone back to once. */
-class Place(val last: androidx.compose.runtime.MutableState<String?>) { var owed: String? = last.value }
+class Place(val last: androidx.compose.runtime.MutableState<String?>) {
+    var owed: String? = last.value
+    /** The thing the page asks the controller to stand on now: its first card as it opens, so the highlight is always on something (PR-SCREEN-7). */
+    var ask by mutableStateOf<String?>(null)
+}
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 
@@ -264,10 +261,17 @@ fun Modifier.place(id: String): Modifier {
             runCatching { requester.requestFocus() }
         }
     }
+    val asked = place.ask == id
+    LaunchedEffect(asked) {
+        if (asked) { androidx.compose.runtime.withFrameNanos { }; place.ask = null; runCatching { requester.requestFocus() } }
+    }
     return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null } }
 }
 
-/** A button that sinks when pressed and shows a white border when a gamepad or keyboard has it focused. */
+/**
+ * A button (PR-SCREEN-6): rounded, flat, at most two words. The main one is filled with the accent; a plain one has the
+ * thin border. With [key], the controller's button that presses it from anywhere is shown on it (PR-SCREEN-7).
+ */
 @Composable
 fun PixelButton(
     text: String,
@@ -281,6 +285,8 @@ fun PixelButton(
     autoFocus: Any? = null,
     /** A little shorter, for a button that sits inside a row of a list. */
     compact: Boolean = false,
+    /** The controller's button that presses it, shown on it. */
+    key: PadKey? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val requester = remember { FocusRequester() }
@@ -297,14 +303,15 @@ fun PixelButton(
         primary -> Px.OnAccent
         else -> Px.Ink
     }
-    val shift = if (pressed) 3.dp else 0.dp
+    val shift = if (pressed) 1.dp else 0.dp
     Row(
         modifier
             .padding(end = 4.dp, bottom = 4.dp)
             .offset(shift, shift)
+            .highlight(focused, ChipCorner, onAccent = fill == Px.Accent)
             .pixelPanel(
                 fill,
-                border = if (focused) (if (fill == Px.Accent) Px.Ink else Px.Focus) else Px.Rim,
+                border = if (fill == Px.Accent) Color.Transparent else Px.Rim,
                 shadow = false,
                 borderWidth = 3.dp,
                 corner = ChipCorner,
@@ -316,6 +323,7 @@ fun PixelButton(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (key != null) KeyCap(key, onAccent = fill == Px.Accent)
         if (icon != null && !iconAfter) PixelIcon(icon, 18.dp, ink)
         Text(text, color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 16.sp)
         if (icon != null && iconAfter) PixelIcon(icon, 18.dp, ink)
@@ -325,7 +333,7 @@ fun PixelButton(
 @Composable
 fun PixelCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(fill).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.pixelPanel(fill).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
@@ -345,7 +353,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
         val focused by source.collectIsFocusedAsState()
         Row(
             modifier.padding(end = 4.dp, bottom = 4.dp)
-                .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+                .highlight(focused, ChipCorner).pixelPanel(Px.Panel, shadow = false, corner = ChipCorner)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
                 .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -358,7 +366,7 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
     // Typing happens in Android's own box; it closes when Done is pressed or the box is left.
     var had by remember { mutableStateOf(false) }
     Row(
-        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Focus, shadow = false, borderWidth = 5.dp)
+        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Focus, shadow = false, corner = ChipCorner)
             .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -376,7 +384,7 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     val focused by source.collectIsFocusedAsState()
     Row(
         modifier
-            .pixelPanel(if (on) Px.Ink else Px.PanelHi, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
+            .highlight(focused, PillCorner).pixelPanel(if (on) Px.Ink else Px.PanelHi, shadow = false, corner = PillCorner)
             .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
             .defaultMinSize(minHeight = 46.dp)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -384,7 +392,7 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
-        Box(Modifier.size(22.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 2.dp))
+        Box(Modifier.size(22.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 0.dp, corner = PillCorner))
         if (!on) Text(offLabel, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp))
     }
 }
@@ -393,7 +401,7 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
 @Composable
 fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {
     Row(
-        Modifier.pixelPanel(Color.Transparent, border = color, shadow = false, borderWidth = 2.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.pixelPanel(Color.Transparent, border = color, shadow = false, borderWidth = 1.dp, corner = PillCorner).padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -472,34 +480,6 @@ fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
         else -> "${seconds / 86_400} days ago"
     }
 }
-
-/** The app's three places. Shown as a rail on a wide screen and a bar along the bottom on a tall one. */
-@Composable
-fun PixelNav(current: String, wide: Boolean, badge: Int, select: (String) -> Unit) {
-    val items = listOf(Triple("home", "Library", PxIcon.Pad), Triple("history", "Activity", PxIcon.Clock), Triple("settings", "Settings", PxIcon.Gear))
-    val item: @Composable (Triple<String, String, PxIcon>, Modifier) -> Unit = { (id, label, icon), modifier ->
-        val source = remember { MutableInteractionSource() }
-        val focused by source.collectIsFocusedAsState()
-        val on = current == id
-        Column(
-            modifier
-                .pixelPanel(if (on) Px.Ink else Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp)
-                .clickable(interactionSource = source, indication = null, role = Role.Tab) { select(id) }
-                .padding(vertical = 8.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box {
-                PixelIcon(icon, 22.dp, if (on) Px.Edge else Px.Ink)
-                if (id == "home" && badge > 0 && !on) Box(Modifier.size(8.dp).offset(18.dp, (-2).dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 1.dp))
-            }
-            Text(label, color = if (on) Px.Edge else Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-        }
-    }
-    if (wide) Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (i in items) item(i, Modifier.weight(1f)) }
-}
-
 
 /** A section heading: pixel capitals with a rule running to the edge, so it can never be read as content. */
 @Composable
@@ -686,20 +666,13 @@ fun NativeTextBox(
 }
 
 
-/**
- * How far along something with a known end is: a track that fills from the left in blocks. White, like
- * every other mark that says "this is going well"; orange is kept for what needs the user.
- */
+/** How far along something with a known end is (PR-SCREEN-6): a thin round track that fills from the left in the accent. */
 @Composable
 fun PixelBar(fraction: Float, modifier: Modifier = Modifier) {
-    Canvas(modifier.height(14.dp).pixelPanel(Px.Bg, shadow = false, borderWidth = 2.dp)) {
-        val inset = 4.dp.toPx()
-        val cells = 24
-        val gap = 2.dp.toPx()
-        val cell = (size.width - inset * 2 - gap * (cells - 1)) / cells
-        val lit = (fraction.coerceIn(0f, 1f) * cells).let { if (fraction > 0f) maxOf(1, it.toInt()) else 0 }
-        for (i in 0 until cells) {
-            drawRect(if (i < lit) Px.Ink else Px.PanelHi, Offset(inset + i * (cell + gap), inset), Size(cell, size.height - inset * 2))
-        }
+    Canvas(modifier.height(6.dp)) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(Px.PanelHi, cornerRadius = r)
+        val lit = size.width * fraction.coerceIn(0f, 1f)
+        if (lit > 0f) drawRoundRect(Px.Accent, size = Size(maxOf(lit, size.height), size.height), cornerRadius = r)
     }
 }

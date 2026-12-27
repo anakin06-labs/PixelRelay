@@ -227,9 +227,10 @@ fun StageSpeech(text: String, modifier: Modifier = Modifier, oneLine: Boolean = 
     val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
     val ink = if (Px.dark) Color(0xFF111111) else Color.White
     Box(modifier.padding(bottom = 10.dp).drawBehind {
-        drawRect(fill)
+        // Rounded like a card (PR-SCREEN-6).
+        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(CardCorner.toPx(), CardCorner.toPx()))
         val t = 10.dp.toPx()
-        drawRect(fill, Offset(t * 4.2f, size.height), Size(t, t))
+        drawRect(fill, Offset(t * 4.2f, size.height - t / 2), Size(t, t))
     }.padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(text, color = ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
     }

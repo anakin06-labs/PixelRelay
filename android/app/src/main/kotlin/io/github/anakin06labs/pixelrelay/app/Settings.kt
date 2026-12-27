@@ -84,7 +84,7 @@ internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: B
     val requester = remember { androidx.compose.ui.focus.FocusRequester() }
     if (focus) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
     Row(
-        Modifier.place("line:$name").fillMaxWidth().then(if (focus) Modifier.focusRequester(requester) else Modifier).pixelPanel(Color.Transparent, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = 3.dp)
+        Modifier.place("line:$name").fillMaxWidth().then(if (focus) Modifier.focusRequester(requester) else Modifier).highlight(focused, ChipCorner)
             .then(if (pressable) Modifier.clickable(interactionSource = source, indication = null, role = if (action == "On" || action == "Off") Role.Switch else Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -349,7 +349,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                     val focused by source.collectIsFocusedAsState()
                     Row(
                         Modifier.fillMaxWidth().then(if (entry != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { open(gamePage(entry.key, engine.library.pageOwner(entry))) } else Modifier.focusable(interactionSource = source))
-                            .background(if (focused) Px.PanelHi else Color.Transparent).padding(horizontal = 8.dp, vertical = 4.dp),
+                            .highlight(focused, ChipCorner).padding(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {

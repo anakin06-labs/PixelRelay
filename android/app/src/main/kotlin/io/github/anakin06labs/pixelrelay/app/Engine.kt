@@ -1834,7 +1834,7 @@ class Engine private constructor(private val context: Context) {
 
     /**
      * The status page (PR-SCREEN-5): one tile per emulator the app can look after that is installed here or looked after,
-     * with the worst mark of its games (PR-SCREEN-3). Those that need the user first; every other keeps its place.
+     * with the worst mark of its games (PR-SCREEN-3). A card never changes its place: one that needs the player is marked where it stands.
      */
     fun tiles(installed: List<InstalledEmulator> = installedHere()): List<Tile> {
         val ids = (installed.map { it.emulator.id } + store.chosenIds()).distinct().filter { Emulators.synced(it) }
@@ -1872,7 +1872,6 @@ class Engine private constructor(private val context: Context) {
         }
         val stated = states.value.filter { it.path != null }.groupBy(::stateOwner)
         return tiles.map { tile -> tile.copy(at = maxOf(savesOf(tile.id).maxOfOrNull { savedAt(Entry(it.platform.orEmpty(), it.title, null, it)) } ?: 0, stated[tile.id]?.maxOfOrNull { it.atMillis } ?: 0)) }
-            .sortedBy { it.mark != Mark.NEEDS }
     }
 
     /** How many games an emulator has a save or a state of that are not on the server (PR-GAME-3). */
@@ -2529,10 +2528,18 @@ class Engine private constructor(private val context: Context) {
     private val toldOf: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     /** Moves one save, which Disko shows while an emulator is open (PR-DISKO-1). */
-    private fun <T> onItsWay(emulatorId: String, up: Boolean, rom: RemoteRom?, move: () -> T): T {
-        if (rom != null) { OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension)); movingNow.value = movingWords(up, shortTitle(rom.nameNoExtension)) }
-        return try { move() } finally { movingNow.value = null }
+    private fun <T> onItsWay(emulatorId: String, up: Boolean, rom: RemoteRom?, file: String = "", move: () -> T): T {
+        if (rom != null) {
+            OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension)); movingNow.value = movingWords(up, shortTitle(rom.nameNoExtension))
+            movingSaveNow.value = MovingSave(up, shortTitle(rom.nameNoExtension), file, Emulators.familyOf(emulatorId), rom.id)
+        }
+        return try { move() } finally { movingNow.value = null; movingSaveNow.value = null }
     }
+
+    /** The save that is moving at this moment, as the bottom card shows it (PR-SYNC-5): which way, its game, its file's name. */
+    data class MovingSave(val up: Boolean, val title: String, val file: String, val emulator: String, val romId: Long)
+    private val movingSaveNow = MutableStateFlow<MovingSave?>(null)
+    val movingSave: StateFlow<MovingSave?> get() = movingSaveNow
 
     /** The save that is moving at this moment, in the home page's words; null when none is (PR-SCREEN-2). */
     private val movingNow = MutableStateFlow<String?>(null)
@@ -2545,11 +2552,11 @@ class Engine private constructor(private val context: Context) {
         // in its one way when it ends (PR-SYNC-4). An answer that is wrong is another matter, and is said as it is.
         override fun currentSaves() = try { server.currentSaves() } catch (error: java.io.IOException) { away = true; throw error }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) =
-            onItsWay(emulatorId, true, rom) { server.upload(rom, fileName, data, core, overwrite) }
+            onItsWay(emulatorId, true, rom, fileName) { server.upload(rom, fileName, data, core, overwrite) }
                 // The other devices are told the moment it is there, not when the look is over (PR-SYNC-2).
                 .also { justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = System.currentTimeMillis(); toldOf += Emulators.familyOf(emulatorId); store.serverUrl?.let { url -> runCatching { Nudge.send(url, setOf(Emulators.familyOf(emulatorId))) } } }
         override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) =
-            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }) { server.download(save) }
+            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }, save.fileName) { server.download(save) }
     }
 
     // ---- emulators outside RetroArch: each game's save files, bundled ----

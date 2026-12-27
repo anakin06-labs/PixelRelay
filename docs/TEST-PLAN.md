@@ -2217,6 +2217,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-039 | pc | PR-SAFE-2.1 | a save made while the server's is being fetched is asked about, whether it is the first here or not |
 | TC-SAFE-040 | pc | PR-SAFE-2.1 | this device's save does not go over one that was sent after the user was asked |
 | TC-SAFE-041 | pc | PR-SAFE-2.1 | a version kept only here is not restored over a save another device has sent since |
+| TC-SAFE-144 | app | PR-SAFE-2.2 | the two saves of a choice are each named by its time, then from its device, then its size |
+| TC-SAFE-145 | app | PR-SAFE-2.2 | a waiting choice comes up in the bottom card with its two saves, and goes once it is answered |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -3280,6 +3282,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-023 | pc | PR-DISKO-1 | an app that comes up on a second screen has not taken the place of an emulator still shown on the first |
 | TC-DISKO-024 | app | PR-DISKO-1.8 | touched at the edge Disko comes out at once and stays out, and the strip there is large enough for a finger |
 | TC-DISKO-025 | app | PR-DISKO-1.3 | pressed with nothing to do, Disko offers to sync now, and a press looks at that emulator's saves |
+| TC-DISKO-045 | app | PR-DISKO-1 | Disko over an emulator lists the saves that moved, as Activity says them |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -3405,6 +3408,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-DISKO-040 | pc | PR-DISKO-3.1 | Disko is in the bar of every page, and nowhere else on it |
 | TC-DISKO-041 | pc | PR-DISKO-3 | what Disko says in the bar is made to fit it, never cut off |
+| TC-DISKO-044 | app | PR-DISKO-3 | in the bar Disko speaks by himself only of what he asks the player for, and says his one line when tapped |
 
 #### TS-DISKO-3.2 By hand
 
@@ -3590,7 +3594,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-020 | app | PR-SCREEN-2.1 | an emulator's settings page says of its saves what its card says |
 | TC-SCREEN-021 | app | PR-SCREEN-2.2 | the notification says what is known, and never that all is in sync |
 | TC-SCREEN-022 | pc | PR-SCREEN-2 | every combination is covered |
-| TC-SCREEN-023 | app | PR-SCREEN-2.8 | the home page's line is one of four - checking, moving, synced, or the one reason it cannot go on |
+| TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |
 
 #### TS-SCREEN-2.2 By hand
@@ -3769,11 +3773,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-063 | app | PR-SCREEN-5 | LB and RB go one tab to the side and stop at the last |
 | TC-SCREEN-064 | app | PR-SCREEN-5 | the tabs are in the middle of the bar, and move aside before the page's name is cut |
 | TC-SCREEN-065 | pc | PR-SCREEN-5 | LB and RB move between the tabs of an emulator's page, and are shown beside them |
-| TC-SCREEN-066 | pc | PR-SCREEN-5.1 | the status page is one slim bar with the five sections, and pages of cards under it |
+| TC-SCREEN-066 | pc | PR-SCREEN-5.1 | Home, Activity and Settings carry the one bar with the three tabs, and nothing is fixed at the bottom |
 | TC-SCREEN-067 | pc | PR-SCREEN-5 | Android's own bars are hidden while the app is open |
-| TC-SCREEN-068 | app | PR-SCREEN-5 | three buttons in the bar never reach RB, on any width |
-| TC-SCREEN-069 | app | PR-SCREEN-5 | the status page has one tile per emulator the app can look after, those that need the user first |
-| TC-SCREEN-070 | app | PR-SCREEN-5 | a card keeps its place on the home page unless it needs the user |
+| TC-SCREEN-069 | app | PR-SCREEN-5 | Home has one card for each emulator the app can look after, and one that needs the player keeps its place |
+| TC-SCREEN-070 | app | PR-SCREEN-5 | a card never changes its place on Home |
 | TC-SCREEN-071 | app | PR-SCREEN-5 | a tile says all synced only when everything of that emulator is in sync and its folder is trusted |
 | TC-SCREEN-072 | app | PR-SCREEN-5 | an emulator's page is what needs the user, then its saves, a save whose game is not on the server among them |
 | TC-SCREEN-073 | app | PR-SCREEN-5 | Played is what needs the user, then the last played first, a game with only a save state among them |
@@ -3787,7 +3790,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-081 | app | PR-SCREEN-5 | the devices are those that sent a save, each with its last |
 | TC-SCREEN-082 | app | PR-SCREEN-5 | a save state's history says which device made it, as a save's does |
 | TC-SCREEN-083 | app | PR-SCREEN-5 | a memory card save on the server is never said to be RetroArch's |
-| TC-SCREEN-084 | app | PR-SCREEN-5 | the five sections stay ready side by side, and only the one shown answers Back |
+| TC-SCREEN-084 | app | PR-SCREEN-5 | the three tabs stay ready side by side, and only the one shown answers Back |
+| TC-SCREEN-104 | app | PR-SCREEN-5 | Home is the emulators only, each card with the one mark, and Search finds the games of every emulator |
+| TC-SCREEN-105 | app | PR-SCREEN-5 | a list scrolls until the row the highlight is on is clear of the floating pieces and the bottom card |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -3850,10 +3855,10 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-087 | pc | PR-SCREEN-6 | panels have no outline except around what the controller is on |
+| TC-SCREEN-087 | pc | PR-SCREEN-6.2 | a panel is rounded with a thin border, and only the one highlight marks what the controller is on |
 | TC-SCREEN-088 | pc | PR-SCREEN-6.2 | every button is flat with round corners |
 | TC-SCREEN-089 | pc | PR-SCREEN-6 | a button stands out from the panel under it, in the dark theme and the light one |
-| TC-SCREEN-090 | pc | PR-SCREEN-6.1 | emulators and games are drawn by the same card |
+| TC-SCREEN-090 | pc | PR-SCREEN-6.1 | a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art |
 | TC-SCREEN-091 | pc | PR-SCREEN-6.1 | every page is drawn at the one scale, in the same few sizes of text |
 | TC-SCREEN-092 | app | PR-SCREEN-6.1 | a card is the largest of which three rows fit, on a square and on a wide screen |
 | TC-SCREEN-093 | app | PR-SCREEN-6.1 | what is round the cards is one fixed step larger than they are, and the cards keep their size and three rows |
@@ -3921,6 +3926,8 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on a short page of its parts, each with one line on how it stands, and the Games page says what each tab is for |
+| TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
+| TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
 
 #### TS-SCREEN-7.2 On a handheld
 

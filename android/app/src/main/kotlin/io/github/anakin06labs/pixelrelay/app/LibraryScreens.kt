@@ -213,15 +213,6 @@ fun rememberEntries(engine: Engine): List<Entry> {
 /** The last joined list of games and saves, with what it was made from: going from screen to screen does not make it again. */
 private var keptEntries: Triple<List<LibraryGame>, List<io.github.anakin06labs.pixelrelay.core.GameStatus>, List<Entry>>? = null
 
-/** The games last shown on the home screen and on each emulator's page, so coming back to one shows it at once while it is looked at afresh. */
-private var keptHome: List<Game>? = null
-
-/** How each emulator stood at the last look, by the name it is installed under, so the rail never has to guess while it looks again. */
-private var keptLinks: Map<String, Link> = emptyMap()
-
-/** The status page's tiles as last worked out, so the page opens with them at once. */
-private var keptTiles: List<Engine.Tile>? = null
-
 /** A game's mark (PR-SCREEN-3): the worst of its saves, by the same test that marks its emulator. None for a game never played. */
 internal fun Engine.markOf(game: Game): Engine.Mark? {
     val marks = game.saves.mapNotNull { (entry, _) -> entry.status?.let { markOf(it, if (entry.game?.onlyHere == true) setOf(it.key) else emptySet()) } }
@@ -240,33 +231,6 @@ internal fun Engine.playedGames(games: List<Game>): List<Game> = games.filter { 
 
 /** The line under a game's name (PR-SCREEN-3), after its mark: [where] it belongs, and when it was last saved. A game never played has only the first. */
 internal fun cardLine(where: String, game: Game): String = listOf(where, if (game.played) savedShort(game.at) else "").filter { it.isNotEmpty() }.joinToString(" · ")
-
-/** The few words on an emulator's card: when it last had a save if all is well, else the fewest that say what is not. */
-private fun cardWords(tile: Engine.Tile, savedAt: Long): String = when {
-    tile.mark == Engine.Mark.SYNCED -> savedShort(savedAt)
-    tile.mark == Engine.Mark.NEEDS || tile.mark == Engine.Mark.OFF -> tile.words.replace(Regex(" games?"), "")
-    tile.mark == Engine.Mark.GOING -> tile.words
-    // There are saves, and when the last one was is a fact; that they are synced is not said (PR-SYNC-5).
-    tile.words == Engine.LAST_SAVE -> savedShort(savedAt).ifEmpty { "No saves" }
-    tile.words == "Save once to start" -> "No saves"
-    else -> tile.words
-}
-
-/**
- * An emulator on the status page (PR-SCREEN-5): the one card, with its own icon as the picture. Grayed and dimmed
- * while it waits for its first save, is paused or is off.
- */
-@Composable
-private fun EmulatorTile(tile: Engine.Tile, icon: ImageBitmap?, savedAt: Long, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ArtCard(
-        tile.name, cardWords(tile, savedAt), tile.mark, modifier, dimmed = tile.dimmed, onClick = onClick,
-        lineColor = if (tile.mark == Engine.Mark.NEEDS) Px.Need else Px.Dim, spoken = listOf(tile.name, tile.words).filter { it.isNotEmpty() }.joinToString(": "),
-    ) {
-        val gray = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
-        if (icon != null) Image(icon, contentDescription = null, colorFilter = if (tile.dimmed) gray else null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (tile.dimmed) 0.4f else 1f })
-        else PixelIcon(PxIcon.Pad, 56.dp, Px.Dim)
-    }
-}
 
 private val keptEmulator = java.util.concurrent.ConcurrentHashMap<String, List<Game>>()
 
@@ -404,7 +368,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
     if (ready) LaunchedEffect(box) { box?.let { it.requestFocus(); it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(it, 0) } }
     Row(
         modifier.padding(end = 4.dp, bottom = 4.dp).height(40.dp)
-            .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, borderWidth = if (focused) 5.dp else 3.dp).padding(horizontal = 10.dp),
+            .pixelPanel(Px.Panel, border = if (focused) Px.Focus else Px.Rim, shadow = false, corner = PillCorner).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(PxIcon.Search, 16.dp, if (value.isEmpty()) Px.Dim else Px.Ink)
@@ -432,7 +396,7 @@ private fun Engine.playedIn(game: Game): String = game.lastIn(library)?.let(Emul
  * several emulators' games, which names the emulator; inside one emulator it is the system. A tick box while games are being chosen.
  */
 @Composable
-private fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modifier = Modifier, twin: Boolean = false, onClick: () -> Unit) {
+internal fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modifier = Modifier, twin: Boolean = false, onClick: () -> Unit) {
     val mark = remember(game) { engine.markOf(game) }.takeIf { game.played }
     val name = shortTitle(game.title)
     // Where it is: its save's folder when it has one here, else the game file's. Said by an icon for the storage, and in full to a screen reader.
@@ -444,6 +408,15 @@ private fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modif
         spoken = (if (mark == null) name else name + ": " + MarkLook.of(mark).spoken) + (place?.let { ", in " + shortPlace(it) } ?: ""), onClick = onClick,
         storage = place?.let(TilePlace::icon),
     ) { Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (mark == Engine.Mark.OFF) 0.4f else 1f }) { GameArt(engine, game) } }
+}
+
+/** A game that is missing on the server (PR-GAME-3): its card grayed, with the badge in the place of its mark line. Nothing of it can be pressed. */
+@Composable
+internal fun MissingTile(engine: Engine, game: Game) {
+    val name = shortTitle(game.title)
+    ArtCard(name, "Missing on server", null, dimmed = true, spoken = "$name: Missing on server", enabled = false, onClick = {}) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.4f }) { GameArt(engine, game) }
+    }
 }
 
 /** Where a game's card says it is (PR-SCREEN-3): the folder of its save here, else of its file here; and the icon for the storage that is on. */
@@ -473,7 +446,7 @@ fun TransferCard(engine: Engine, library: LibraryState, open: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(
-        Modifier.place("queue").fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.PanelHi, border = if (focused) Px.Focus else Px.Rim)
+        Modifier.place("queue").fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).highlight(focused).pixelPanel(Px.PanelHi)
             .semantics { contentDescription = "Queue" }.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = open).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -507,338 +480,6 @@ internal fun inOrder(list: List<Entry>, order: Order, playedAt: Map<String, Long
 
 /** What a search on Games finds: of the games the open tab lists, wherever they are, those whose title has these words (PR-GAME-5). */
 internal fun searched(side: List<Entry>, query: String): List<Entry> = side.filter { query.trim().lowercase() in it.title.lowercase() }
-
-/** What was found by typing, instead of the page on home: the games that have been played first. */
-@Composable
-private fun androidx.compose.foundation.layout.ColumnScope.FoundGames(engine: Engine, entries: List<Entry>, words: String, open: (String) -> Unit) {
-    val everything by produceState<List<Game>?>(null, entries) { value = withContext(Dispatchers.IO) { engine.games(entries, null).filter { !it.orphan } } }
-    val matches = remember(words, everything) { everything.orEmpty().filter { words in it.title.lowercase() }.sortedWith(compareBy({ !it.played }, { it.title.lowercase() })).take(300) }
-    Heading("Found", if (everything == null) "" else matches.size.toString())
-    if (matches.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth()) { Empty(if (everything == null) "LOADING" else "NO RESULTS") }
-    else Box(Modifier.weight(1f).fillMaxWidth()) { AtCardScale { LazyVerticalGrid(GridCells.FixedSize(LocalCard.current.width), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        items(matches, key = { it.key }) { game -> GameTile(engine, game, mixed = true) { open(gamePage(game.key, engine.library.pageOwner(game))) } }
-    } } }
-}
-
-// ---------------------------------------------------------------------------------------- home
-
-/** Something the mascot brings up on the home screen: what it says, and the one button that deals with it. */
-private class Pending(val say: String, val button: String, val required: Boolean, val act: () -> Unit)
-
-/** One thing in the mascot's tray: its heading, whether it wants the user, and what is shown for it. */
-private class TrayItem(val title: String, val needs: Boolean, val content: @Composable () -> Unit)
-
-/**
- * The mascot's tray: the one place for anything that takes more than a line to say, or a decision.
- * It opens over the home screen and shows one thing at a time: a save to decide on, the first sync,
- * games on the move, something to allow or unlock. When that thing is dealt with it shows the next,
- * and when nothing is left it closes by itself.
- */
-@Composable
-private fun DiskoTray(items: List<TrayItem>, lately: List<Pair<Long, String>>, start: Int, log: () -> Unit, close: () -> Unit) {
-    // It opens at what was asked for: Start at the first sync, View at the games, not always at the first thing in it.
-    var at by remember { mutableIntStateOf(start) }
-    // Opened with things in it, it closes when the last is dealt with. Opened empty, it stays to show what was done lately.
-    val had = remember { items.isNotEmpty() }
-    LaunchedEffect(items.isEmpty()) { if (items.isEmpty() && had) close() }
-    if (items.isEmpty() && had) return
-    androidx.activity.compose.BackHandler { close() }
-    val one = items.getOrNull(at.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
-    val shade = remember { MutableInteractionSource() }
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color(0xB8000000), Offset(-200.dp.toPx(), -200.dp.toPx()), Size(size.width + 400.dp.toPx(), size.height + 400.dp.toPx())) }.pointerInput(Unit) { detectTapGestures { close() } }, contentAlignment = Alignment.Center) {
-        val panel = remember { MutableInteractionSource() }
-        Column(
-            Modifier.fillMaxWidth(0.86f).heightIn(max = 470.dp).padding(end = 6.dp, bottom = 6.dp)
-                .pixelPanel(if (Px.dark) Color(0xFF2C2A27) else Px.Bg, borderWidth = 4.dp)
-                // Touches on the panel stop here. A controller lands only on its buttons, and does not wander off to the page behind.
-                .pointerInput(Unit) { detectTapGestures { } }
-                .focusProperties { onExit = { cancelFocusChange() } }
-                .focusGroup()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    if (items.size > 1) Text("${at.coerceIn(0, items.size - 1) + 1} OF ${items.size}", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-                    Text((one?.title ?: "Nothing to review"), color = if (one?.needs == true) Px.Need else Px.Ink, fontFamily = HeadFont, fontSize = 22.sp, lineHeight = 26.sp)
-                }
-            }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (one != null) one.content()
-                // Nothing waiting: the last few things it did, so pressing it always shows something.
-                else if (lately.isEmpty()) Text("No activity", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-                else for ((time, message) in lately) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(ago(time), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.width(92.dp))
-                    Text(message, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                PixelButton("Close", close, primary = false, autoFocus = if (one?.needs == true) null else Unit)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PixelButton("Log", log, primary = false, icon = PxIcon.Clock)
-                    if (items.size > 1) PixelButton("Next", { at = (at.coerceIn(0, items.size - 1) + 1) % items.size }, primary = false, icon = PxIcon.Right, iconAfter = true)
-                }
-            }
-        }
-    }
-}
-
-/** The last shoulder button pressed that nothing on screen took: -1 for LB, 1 for RB, and when. Filled by the activity, and read where the pages are changed. */
-object Shoulders {
-    val pressed = mutableStateOf<Pair<Int, Long>?>(null)
-    /** What moves between the tabs of the page on show (PR-SCREEN-5), or null on a page without any. */
-    var tabs: ((Int) -> Unit)? = null
-}
-
-/**
- * The status page (PR-SCREEN-5): the bar, and under it the emulators or the games played lately, as pages of
- * cards. How things stand is on the cards, on the bar's cloud, and with Disko, who has one line of words
- * when there is something to say. Anything that needs more than that, or a decision, is in his tray.
- */
-@Composable
-fun HomeScreen(engine: Engine, tab: androidx.compose.runtime.IntState, open: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snapshot by engine.snapshot.collectAsState()
-    val library by engine.library.flow.collectAsState()
-    val entries = rememberEntries(engine)
-    val store = engine.store
-    var tick by remember { mutableIntStateOf(0) }
-    // Read again whenever a pass reports: Pause can be pressed in the notification too.
-    var pausedAll by remember(snapshot.lastRunMillis, tick) { mutableStateOf(store.pausedAll) }
-    val installed = remember(tick) { Emulators.installed(context) }
-    // At each coming to the page; and read again every few seconds only while it is the page shown.
-    val shownNow = LocalShown.current
-    LaunchedEffect(LocalVisit.current) { SyncService.ensureRunning(context); engine.library.refreshSoon() }
-    LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }
-    val stateStatuses by engine.states.collectAsState()
-    // Null until the games have been read once: an app that has only just opened has not found "nothing".
-    val loaded by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
-    val games = loaded.orEmpty()
-    val loading = loaded == null || !library.read
-    val recent = games.filter { it.at > 0 }.take(18)
-    val picked = installed.filter { engine.chosen(it.emulator.id) }
-    // Those whose saves Android locks: one Unlock is for all of them (PR-SETUP-2), so it is asked for once and not for each.
-    val locked by produceState(emptyList<InstalledEmulator>(), tick, snapshot, installed.size) { value = withContext(Dispatchers.IO) { installed.filter { engine.needsUnlock(it.emulator.id) } } }
-    // How each emulator stands is worked out off the screen's own thread: it means looking at folders.
-    // Kept by the name each is installed under: the list of what is installed is read afresh every few seconds.
-    val links by produceState(keptLinks, tick, snapshot, picked.size) { value = withContext(Dispatchers.IO) { picked.associate { it.packageName to engine.linkOf(context, it) } }.also { keptLinks = it } }
-    val waiting = snapshot.needUser.size
-    val background = remember(tick) { backgroundAllowed(context) }
-    val noGamesFolder by produceState(false, tick) { value = withContext(Dispatchers.IO) { engine.library.romsRoots.isEmpty() } }
-    // A newer save that cannot be put in place while its emulator is open: the emulator's name, so the user knows what to close.
-    val blockedBy = snapshot.statuses.firstOrNull { it.state == GameState.WAITING_FOR_EMULATOR && it.path != null }
-        ?.let { Emulators.nameOf(engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it))) }
-    // The status page's tiles, worked out off the screen's own thread (PR-SCREEN-5).
-    // Null until they are: that there is no emulator is said once it is known (PR-SCREEN-2).
-    val tiles by produceState(keptTiles, snapshot, tick, installed.size, stateStatuses, library.games) { value = withContext(Dispatchers.IO) { engine.tiles(installed) }.also { keptTiles = it } }
-    // An emulator that started syncing while the app was closed: Disko says it once more here (PR-DISKO-2).
-    var started by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(Unit) { started = withContext(Dispatchers.IO) { engine.takeLiveNewsForApp() } }
-    val moving = library.current
-    val failed = library.failed.isNotEmpty() && moving == null
-
-    var trayOpen by rememberSaveable { mutableStateOf(false) }
-    var trayAt by remember { mutableIntStateOf(0) }
-
-    // Everything wanted of the user that one button settles, most pressing first.
-    val asks = buildList {
-        if (!background) add(Pending("I fall asleep when your game starts.", "Allow", true) {
-            runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}"))) }
-        })
-        if (noGamesFolder) add(Pending("Where are your games?", "Add", true) { open("folders") })
-        if (locked.isNotEmpty()) add(Pending(if (locked.size == 1) "${locked.single().label}'s saves are locked." else "${locked.size} emulators have their saves locked.", "Unlock", locked.any { engine.chosen(it.emulator.id) }) { open("pairing") })
-        for (found in picked) {
-            if (locked.any { it.packageName == found.packageName }) continue
-            val link = links[found.packageName] ?: continue
-            val want = wantOf(link, found) ?: continue
-            val id = found.emulator.id
-            add(Pending(
-                when (want.second) { "Unlock" -> "${found.label}'s saves are locked."; "Choose" -> "I can't find ${found.label}'s saves."; "Open" -> "Open ${found.label} once for me."; else -> "${found.label} needs a server." },
-                want.second, true,
-            ) {
-                when (want.second) { "Unlock" -> open("pairing|$id"); "Choose" -> open("link|$id"); "Connect" -> open("server"); else -> Emulators.open(context, found.packageName) }
-            })
-        }
-    }
-    // A folder the app moved to by itself is said until it has been seen.
-    val movedFolders = remember(snapshot, tick) { engine.movedFolders() }
-    // An emulator opened without a new save is said once for each time (PR-FIND-7).
-    val unsaidUses = remember(snapshot, tick) { engine.unsaidUses() }
-    // The tray: every decision and every detail, one after another.
-    val tray = buildList {
-        for (status in snapshot.needUser) add(TrayItem(headline(status), true) { AttentionCard(engine, status, busy = false, onPage = false) })
-        for (ask in asks) add(TrayItem(if (ask.required) "Setup to finish" else "Locked by Android", ask.required) {
-            PixelCard(Modifier.fillMaxWidth(), fill = if (!ask.required) Px.Panel else if (Px.dark) Color(0x33FFD23F) else Color(0x55FFD23F)) {
-                Text(ask.say, color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp)
-                PixelButton(ask.button, { trayOpen = false; ask.act() })
-            }
-        })
-        if (movedFolders.isNotEmpty()) add(TrayItem("RetroArch folder changed", false) { MovedFolderCard(movedFolders) { engine.movedFoldersSeen(); tick++ } })
-    }
-    val required = snapshot.needUser.size + (if (failed) 1 else 0) + asks.count { it.required }
-
-    // What the mascot brings up on the page, one at a time, round and round: nothing is said once and forgotten.
-    val pending = buildList {
-        if (waiting > 0) {
-            // It is decided on the game's own page, beside its history. Said by the game's name, not as a number.
-            val first = snapshot.needUser.first()
-            add(Pending(if (waiting == 1) shortTitle(first.title) + ": " + headline(first).replaceFirstChar { it.lowercase() } + "." else "$waiting games need a decision.", "Review", true) {
-                val page = engine.library.entries(engine.library.flow.value.games, snapshot.statuses).firstOrNull { it.status?.key == first.key && it.status.source == first.source }
-                if (page != null) open(gamePage(page.key, engine.library.pageOwner(page))) else { trayAt = 0; trayOpen = true } })
-        }
-        if (failed) add(Pending("Some games did not make it across.", "View", true) { open("queue") })
-        addAll(asks)
-        // One at a time: looking at one says it is seen, and the next is said.
-        unsaidUses.firstOrNull()?.let { id -> add(Pending("You opened ${Emulators.nameOf(id)}, but I saw no new save.", "View", false) { open("link|$id") }) }
-        if (movedFolders.isNotEmpty()) add(Pending(if (movedFolders.all { it.states }) "RetroArch has a new save states folder. I'm using it too." else "RetroArch has a new saves folder. I'm using it too.", "View", false) { trayAt = tray.size - 1; trayOpen = true })
-    }
-    var turn by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pending.size) { turn = 0; while (pending.size > 1) { delay(6_000); turn++ } }
-    val now = if (pending.isEmpty()) null else pending[turn % pending.size]
-
-    // One short cheer when a pass has just sent or fetched something, then back to how things stand.
-    var cheer by remember { mutableStateOf(false) }
-    var cheerSay by remember { mutableStateOf("") }
-    var wasRunning by remember { mutableStateOf(false) }
-    LaunchedEffect(snapshot.running) {
-        val sent = snapshot.statuses.any { it.state == GameState.SENT }
-        val got = snapshot.statuses.any { it.state == GameState.RECEIVED }
-        val moved = sent || got
-        // It says what happened: a save that only arrived was not sent.
-        cheerSay = if (sent && got) "Synced. Your saves are safe." else if (got) "Got it. Your save is here." else "Sent. Your save is safe."
-        if (wasRunning && !snapshot.running && moved && waiting == 0) { cheer = true; delay(2_600); cheer = false }
-        wasRunning = snapshot.running
-    }
-    // An emulator with a decision or a failure wants the user. A game that is only not on the server does not (PR-GAME-3).
-    val stands = tiles.orEmpty()
-    val stuck = stands.firstOrNull { it.mark == Engine.Mark.NEEDS }
-    val mood = when {
-        moving != null -> Mood.CARRY
-        snapshot.syncing -> Mood.WORKING
-        cheer -> Mood.DONE
-        (required > 0 || stuck != null) && !pausedAll -> Mood.ALERT
-        pausedAll || snapshot.problem != null -> Mood.ASLEEP
-        // Something to offer: it stands and says so, but nothing is wrong.
-        now != null -> Mood.HAPPY
-        // Nothing to do: it plays.
-        else -> Mood.PLAY
-    }
-    // What the mascot says: what it is doing, else what it wants of the user, else how things stand.
-    // Counted in games, as the rail and every list count: a game is safe when all of its saves are on the server.
-    val played = games.size
-    val safe = games.count { it.standing == Standing.SYNCED || it.standing == null }
-    val localOnly = localOnly(games).size
-    val busy = when {
-        moving != null -> "Transferring games: ${library.place} of ${library.batch.size}."
-        snapshot.syncing -> "Syncing your saves."
-        cheer -> cheerSay
-        else -> null
-    }
-    // Nothing when all is well: the app's name stands there then.
-    val say: String? = busy ?: now?.say ?: when {
-        snapshot.settling && !pausedAll -> "A game just closed. Giving it a moment."
-        pausedAll -> "Sync is paused."
-        // It says which thing is wrong: a folder that cannot be read is not the server being away.
-        snapshot.problem?.startsWith("Offline") == true -> "Your server is out of reach. I'll keep trying."
-        snapshot.problem?.contains("no longer accepts") == true -> "Your server wants this device connected again."
-        snapshot.problem?.contains("settings cannot be read") == true -> "I can't read RetroArch's settings. Open it once for me."
-        snapshot.problem == Engine.RETROARCH_TROUBLE -> "RetroArch's saves gave me trouble. I'll try again."
-        snapshot.problem != null -> "A saves folder is out of reach. Check the SD card."
-        blockedBy != null -> "A newer save is ready. Close $blockedBy and I'll download it."
-        started.isNotEmpty() -> "I'm looking after ${started.joinToString(" and ") { Emulators.nameOf(it) }} now."
-        stuck != null -> "${stuck.name}: ${stuck.words.lowercase()}."
-        stands.none { it.mark == Engine.Mark.SYNCED } && stands.any { it.words == "Save once to start" } -> "Play and save once. I'll pick it up."
-        loading -> null
-        played == 0 -> "Play something. I'll look after the save."
-        // Not on the server is said on the cards, and is no news for him (PR-GAME-3).
-        safe + localOnly < played -> "$safe of $played games are synced. The rest are waiting."
-        else -> null
-    }
-    // Pressing him or his words: what is moving while games move, the page of something that is only worth a look, else his tray.
-    val press: () -> Unit = {
-        val at = now
-        if (moving != null) open("queue")
-        else if (at != null && waiting == 0 && failed) open("queue")
-        else if (at != null && !at.required) at.act()
-        else if (tray.isEmpty() && stuck != null) open("emu|" + stuck.id)
-        else if (tray.isEmpty()) open("history")
-        else { trayAt = 0; trayOpen = true }
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            var query by rememberSaveable { mutableStateOf("") }
-            var searchOpen by rememberSaveable { mutableStateOf(false) }
-            val words = query.trim().lowercase()
-            val searching = searchOpen && words.length >= 2
-            // How things stand is said by the page, in the line under the bar. Disko shows it by his mood, and speaks in the bar only
-            // of something he asks the user for; everything else of his waits for a press (PR-DISKO-3).
-            TopBar({ Section.entries[tab.intValue] }, mood, now?.say, press) {
-                Chip("Search", { searchOpen = !searchOpen; query = "" }) { PixelIcon(PxIcon.Search, 20.dp, Px.Ink) }
-                // A look at once. How things stand is on the cards and with Disko. Paused from the notification, pressing it resumes.
-                Chip(if (pausedAll) "Resume" else "Sync", {
-                    if (pausedAll) { pausedAll = false; store.pausedAll = false; engine.activity.add("Sync resumed on this device.") }
-                    engine.pressed = true
-                    scope.background { engine.sync() }
-                }) {
-                    // It turns while saves are being looked at, whoever began the look: work on this page is shown by the page (PR-SCREEN-2).
-                    val angle = turnWhile(snapshot.running && !pausedAll)
-                    PixelIcon(if (pausedAll) PxIcon.Pause else PxIcon.Sync, 20.dp, if (moving != null || snapshot.running) Px.Accent else if (pausedAll) Px.Dim else Px.Ink, androidx.compose.ui.Modifier.rotate(angle))
-                }
-            }
-            if (searchOpen) SearchField(query, { query = it }, Modifier.fillMaxWidth(), ready = true)
-
-            // Typing replaces the page with what was found.
-            if (searching) {
-                FoundGames(engine, entries, words, open)
-                return@Column
-            }
-
-            val shown = recent.take(12)
-            Switched({ tab.intValue }, Modifier.weight(1f).fillMaxWidth()) { which ->
-                if (which == 0) {
-                    val tiles = tiles
-                    if (tiles == null) Unit
-                    else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                        // One line on how things stand, where the eye is: above the emulators, in the page's own words (PR-SCREEN-2).
-                        val progress by engine.progress.collectAsState()
-                        val saveMoving by engine.moving.collectAsState()
-                        val status = HomeStatus.of(
-                            saveMoving ?: if (moving != null) "Transferring games: ${library.place} of ${library.batch.size}." else null, pausedAll, stuck.takeIf { !pausedAll },
-                            snapshot.running, progress, snapshot.problem, blockedBy, tiles, store.lastMoved, ::savedLong,
-                        )
-                        StatusLine(status) {
-                            if (pausedAll) { pausedAll = false; store.pausedAll = false; engine.activity.add("Sync resumed on this device."); scope.background { engine.sync() } }
-                            else stuck?.let { open("emu|" + it.id) }
-                        }
-                        // The emulators keep their rows; the line takes the room of the last one, which ten emulators never need.
-                        val size = LocalCard.current
-                        Box(Modifier.fillMaxWidth().height((size.height + CardGap) * ((tiles.size + size.across - 1) / size.across).coerceIn(1, (size.down - 1).coerceAtLeast(1)))) {
-                            androidx.compose.runtime.CompositionLocalProvider(LocalCard provides size.copy(down = (size.down - 1).coerceAtLeast(1))) {
-                                CardPages(tiles.size) { at ->
-                                    val tile = tiles[at]
-                                    val found = installed.firstOrNull { it.emulator.id == tile.id }
-                                    EmulatorTile(tile, found?.icon, tile.at, Modifier.place("tile:" + tile.id)) {
-                                        // The page that asks for a folder is for an emulator whose saves are not found yet, and for no other:
-                                        // one that is only not known to be synced at this moment opens its own page (PR-SCREEN-2).
-                                        open(if (engine.chosen(tile.id) && !engine.waiting(tile.id) && tile.words != Engine.NEEDS_UNLOCK) "emu|${tile.id}" else "link|${tile.id}")
-                                    }
-                                }
-                            }
-                        }
-                        // What came and what went last, by game: read before playing, with nothing to press.
-                        val moves = remember(snapshot.lastRunMillis) { HomeStatus.moves(engine.activity.entries()) }
-                        LatestMoves(moves, ::savedLong)
-                    }
-                }
-                else if (shown.isEmpty()) { if (library.read && !loading) Text("No games played", style = MaterialTheme.typography.bodyMedium, color = Px.Dim, modifier = Modifier.align(Alignment.Center)) }
-                else CardPages(shown.size) { at -> GameTile(engine, shown[at], mixed = true) { open(gamePage(shown[at].key, engine.library.pageOwner(shown[at]))) } }
-            }
-        }
-        if (trayOpen) DiskoTray(tray, remember(snapshot) { engine.activity.entries().take(6) }, trayAt, { trayOpen = false; open("history") }) { trayOpen = false }
-    }
-}
 
 // ----------------------------------------------------------------------------- one emulator
 
@@ -879,17 +520,22 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
         val ready = found == null || link == Link.READY
+        // Y is Search and Start is the gear, here as on every page that has them (PR-SCREEN-7).
+        OnPad(PadKey.Y, enabled = ready) { searchOpen = !searchOpen; query = "" }
+        OnPad(PadKey.START) { open("link|$id") }
         PageBar(
             shortTitle(found?.label ?: Emulators.nameOf(id)), back, found?.icon, "",
             // Something here waits for the user: it is the first card, with its mark, and pressing him goes to it.
-            mood = if (asking.isEmpty()) LocalDisko.current.mood else Mood.ALERT, press = asking.firstOrNull()?.let { first -> { open(gamePage(first.key, id)) } } ?: LocalDisko.current.press,
+            mood = if (asking.isEmpty()) LocalDisko.current.mood else Mood.ALERT,
             right = {
                 // How many games the page lists as it opens, said for a screen reader, and for the check that every number
                 // on the home page is the number of games behind it (PR-SCREEN-1). Nothing is drawn.
                 Box(Modifier.size(1.dp).semantics { contentDescription = "Games listed: " + played.size })
-                    if (ready) Chip("Search", { searchOpen = !searchOpen; query = "" }, on = searchOpen) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.OnAccent else Px.Ink) }
+                    if (ready) Chip("Search", { searchOpen = !searchOpen; query = "" }, on = searchOpen, key = PadKey.Y) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.OnAccent else Px.Ink) }
+                    // The games on the server that are not on this device, to download: they are an emulator's, not a tab of the app's.
+                    if (ready) Chip("On server", { open("romm") }) { PixelIcon(PxIcon.Download, 20.dp, Px.Ink) }
                     // Its settings, behind one button (PR-SCREEN-5): where its saves are, Off, and save states.
-                    Chip("Settings", { open("link|$id") }, dot = link != Link.READY) { PixelIcon(PxIcon.Gear, 20.dp, Px.Ink) }
+                    Chip("Settings", { open("link|$id") }, dot = link != Link.READY, key = PadKey.START) { PixelIcon(PxIcon.Gear, 20.dp, Px.Ink) }
             },
             middle = if (!ready) null else ({
                 if (searchOpen) SearchField(query, { query = it }, Modifier.widthIn(max = 340.dp), ready = true)
@@ -1046,7 +692,7 @@ fun RommScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
             if (system == null) {
-                TopBar({ Section.GAMES }) {
+                PageBar("Games", back, right = {
                     Chip("Search", { searchOpen = !searchOpen; query = ""; sortOpen = false }, on = searchOpen) { PixelIcon(PxIcon.Search, 20.dp, if (searchOpen) Px.OnAccent else Px.Ink) }
                     Chip("Sort", { sortOpen = !sortOpen; searchOpen = false; query = "" }, on = sortOpen) { PixelIcon(PxIcon.Sort, 20.dp, if (sortOpen) Px.OnAccent else Px.Ink) }
                     val moving = library.active.size
@@ -1054,7 +700,7 @@ fun RommScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
                         if (moving == 0) PixelIcon(PxIcon.Queue, 20.dp, Px.Ink)
                         else Text(moving.toString(), color = Px.Accent, fontFamily = HeadFont, fontSize = 16.sp)
                     }
-                }
+                })
                 // What is found is ticked and moved from the search's own line: there is no second one.
                 if (searchOpen) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(query, { query = it }, Modifier.weight(1f), ready = true)
@@ -1065,7 +711,7 @@ fun RommScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit) {
                 }
                 if (sortOpen) Choices(Order.entries.map { it.word }, order.ordinal) { order = Order.entries[it]; orderKept.value = order.name }
                 else if (!searchOpen) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Tabs(Side.entries.map { Tab(it.word, it.icon, when (it) { Side.DOWNLOAD -> toGet.size; Side.REMOVE -> both.size; Side.HERE -> toSend.size }) }, way.ordinal, apartFrom = Side.HERE.ordinal, named = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) { way = Side.entries[it]; sideKept.value = way.name }
+                    Tabs(Side.entries.map { Tab(it.word, it.icon, when (it) { Side.DOWNLOAD -> toGet.size; Side.REMOVE -> both.size; Side.HERE -> toSend.size }) }, way.ordinal, keys = true, apartFrom = Side.HERE.ordinal) { way = Side.entries[it]; sideKept.value = way.name }
                     Text(free?.let { size(it) + " free" }.orEmpty(), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
                 }
             } else PageBar(

@@ -1461,16 +1461,23 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the status page has one tile per emulator the app can look after, those that need the user first`() {
+    fun `Home has one card for each emulator the app can look after, and one that needs the player keeps its place`() {
         retroArchOpen()
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
         val tiles = engine.tiles(listOf(app("melonds", "melonDS"), raHere, app("eden", "Eden")))
-        assertEquals(listOf(Engine.RETROARCH, "melonds"), tiles.map { it.id })
-        assertEquals(Engine.Mark.NEEDS, tiles.first().mark)
+        // The one with a choice to make is marked where it stands: it is not moved to the front.
+        assertEquals(listOf("melonds", Engine.RETROARCH), tiles.map { it.id })
+        assertEquals(Engine.Mark.NEEDS, tiles.single { it.id == Engine.RETROARCH }.mark)
+        // On Home the cards stand in the order of the list of supported emulators, whatever order they were found in.
+        val order = Emulators.known.map { it.id }
+        val cards = HomePage.cards(tiles, order)
+        assertEquals(tiles.map { it.id }.sortedBy(order::indexOf), cards.map { it.id })
+        assertEquals(Sign.NEEDS, cards.single { it.id == Engine.RETROARCH }.sign)
+        assertEquals(cards.map { it.id }, HomePage.cards(tiles.reversed(), order).map { it.id })
     }
 
     @Test
-    fun `a card keeps its place on the home page unless it needs the user`() {
+    fun `a card never changes its place on Home`() {
         val installed = listOf(app("melonds", "melonDS"), retroArchOpen(), app("ppsspp", "PPSSPP"))
         fun order() = engine.tiles(installed).map { it.id }
         val before = order()
@@ -1672,7 +1679,9 @@ class EngineRulesTest {
         // An emulator's page, its search included, opens every game as its own; no page opens one without saying whose.
         val screens = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText().replace("\r\n", "\n")
         val emulator = screens.substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        assertEquals(2, Regex("open\\(gamePage\\((game|first)\\.key, id\\)\\)").findAll(emulator).count(), "an emulator's page opens a game for another emulator")
+        assertEquals(1, Regex("open\\(gamePage\\(game\\.key, id\\)\\)").findAll(emulator).count(), "an emulator's page opens a game for another emulator")
+        // Search on Home lists a game under each emulator's name, and opens it for the emulator it is listed under.
+        assertTrue("open(gamePage(game.key, group.id))" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText())
         for (file in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!) assertFalse("\"game|\" +" in file.readText() || "\"game|$" in file.readText().replace("\"game|\$key\"", ""), "${file.name} opens a game's page for no emulator")
         // From a place that is no emulator's: the emulator of the save shown, else the one that plays the system.
         savedInTwo()
@@ -2670,59 +2679,164 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the home page's line is one of four - checking, moving, synced, or the one reason it cannot go on`() {
-        fun tile(mark: Engine.Mark?, words: String = "") = Engine.Tile("x", "RetroArch", mark, words, mark == null)
-        val time: (Long) -> String = { "14:02" }
-        fun line(tiles: List<Engine.Tile>, running: Boolean = false, progress: Engine.Progress? = null, problem: String? = null, paused: Boolean = false, stuck: Engine.Tile? = null, last: Moved? = null, moving: String? = null, blocked: String? = null) =
-            HomeStatus.of(moving, paused, stuck, running, progress, problem, blocked, tiles, last, time)
-        val synced = listOf(tile(Engine.Mark.SYNCED), tile(Engine.Mark.SYNCED))
-        // 1. Checking: with the emulator in hand when that is known.
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.CHECKING, "Checking saves."), line(synced, running = true))
-        assertEquals("Checking PPSSPP.", line(synced, running = true, progress = Engine.Progress("PPSSPP", 4, 10)).text)
-        // 2. Moving: the save by its game. It comes before everything else.
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.MOVING, "Uploading Minish Cap."), line(synced, running = true, moving = "Uploading Minish Cap."))
-        // 3. Synced: one word, with the newest save that moved. A game the server lacks is its emulator's to say, not the line's.
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.SYNCED, "Synced.", last = "Minish Cap downloaded, 14:02"), line(synced, last = Moved("Minish Cap (USA)", 1, true, 5)))
-        assertEquals("Synced.", line(synced + tile(Engine.Mark.OFF, "3 games not on server")).text)
-        assertEquals("Synced.", line(synced + tile(null, Engine.LAST_SAVE) + tile(null, "Save once to start") + tile(null, "Off")).text)
-        // 4. It cannot go on: the one reason, and one button when there is something to press. Work under way is said first.
-        val stuck = tile(Engine.Mark.NEEDS, "1 game needs your decision")
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "A save in RetroArch needs your decision. Open it to choose what to keep.", "Open"), line(synced + stuck, stuck = stuck))
-        assertEquals(HomeStatus.Kind.CHECKING, line(synced + stuck, running = true, stuck = stuck).kind)
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "Sync is paused.", "Resume"), line(synced, paused = true))
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "The server cannot be reached. Saves sync when it is back."), line(synced, problem = "Offline: the server cannot be reached"))
-        assertEquals("A newer save is ready. Close RetroArch to receive it.", line(synced, blocked = "RetroArch").text)
-        assertEquals("No emulator that PixelRelay works with is installed.", line(emptyList()).text)
-        // Nothing synced yet is not called synced: the reason is the first save that has not been made.
-        assertEquals(HomeStatus.Line(HomeStatus.Kind.STOPPED, "Nothing to sync yet. Save once in a game and it starts."), line(listOf(tile(null, "Save once to start"), tile(null, "Off"))))
-        // Every reason is in the user's words: what is wrong, then what to do or that the app carries on. None is an emulator's
-        // name with the app's own short word behind it, and none speaks of a folder.
-        val reasons = listOf("Off", "Save once to start", Engine.NEEDS_UNLOCK, Engine.NEEDS_USAGE, Engine.OUT_OF_REACH, Engine.REFUSED, Engine.AWAY, Engine.NOT_SYNCED).map { HomeStatus.reason(tile(null, it)) } +
-            listOf("Offline. Will sync later.", "The server no longer accepts this device", "RetroArch's settings cannot be read", Engine.RETROARCH_TROUBLE, "Saves cannot sync: x. Check the SD card.").map(HomeStatus::problem) + HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games need you"))
-        for (reason in reasons) {
-            assertEquals(2, reason.split(". ").size, "what is wrong, then what follows: $reason")
-            assertFalse(Regex("folder|: |Needs |review|Offline").containsMatchIn(reason), reason)
+    fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
+        fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
+        val tiles = listOf(BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS))
+        // Nothing to say: no card. It never comes up to say that all is synced.
+        assertNull(BottomCards.first(BottomCards.Facts())); assertNull(BottomCards.first(BottomCards.Facts(emulators = 10)))
+        // Everything at once: one card at a time, in the order Home lists them.
+        val all = BottomCards.Facts(
+            decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles), BottomCards.Decision(status(GameState.HELD, "The save shrank"), tiles)), server = false,
+            locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP"), BottomCards.Emulator("dolphin", "Dolphin")), choose = listOf(BottomCards.Emulator("retroarch", "RetroArch", "Saves cannot be reached")),
+            gamesFolder = false, background = false, emulators = 0, away = true, moving = Engine.MovingSave(true, "The Minish Cap", "The Minish Cap (USA).srm", "retroarch", 5),
+        )
+        val kinds = BottomCards.all(all).map { it.kind }
+        assertEquals(listOf(BottomCards.Kind.CHOICE, BottomCards.Kind.HELD, BottomCards.Kind.NO_SERVER, BottomCards.Kind.LOCKED, BottomCards.Kind.SAVE_FOLDER, BottomCards.Kind.GAMES_FOLDER, BottomCards.Kind.BACKGROUND, BottomCards.Kind.NO_EMULATORS, BottomCards.Kind.SERVER_AWAY, BottomCards.Kind.MOVING), kinds)
+        assertEquals(kinds, kinds.sorted(), "the order of the kinds is the order they come up in")
+        assertEquals(BottomCards.Kind.CHOICE, BottomCards.first(all)!!.kind)
+        // Each settled, the next comes up.
+        assertEquals(BottomCards.Kind.NO_SERVER, BottomCards.first(all.copy(decisions = emptyList()))!!.kind)
+        assertEquals(BottomCards.Kind.LOCKED, BottomCards.first(all.copy(decisions = emptyList(), server = true))!!.kind)
+        // The words are the page's own, and the same at every level.
+        fun card(facts: BottomCards.Facts) = BottomCards.first(facts)!!
+        fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
+        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Two different saves", "Pick the one to keep", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
+        assertEquals(tiles, card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles)))).saves)
+        // A save held back is the same card with the same two tiles: only its first line changes, to the reason.
+        val held = card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.HELD, "The save shrank from 8 to 2 KB"), tiles))))
+        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
+        assertEquals(setOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save"),
+            listOf("is blank", "shrank", "no longer there", "changed in one step", "different format", "older").map(BottomCards::heldReason).toSet())
+        assertEquals(listOf("Server", "", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
+        assertEquals(listOf("PPSSPP", "Saves locked by Android", "Not synced", "Unlock to sync its saves", "Unlock"), said(card(BottomCards.Facts(locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP"))))))
+        // Android locks all of them together: one card, with one Unlock for all.
+        val four = card(BottomCards.Facts(locked = List(4) { BottomCards.Emulator("e$it", "E$it") }))
+        assertEquals(listOf("4 emulators", "Saves locked by Android", "Not synced", "Unlock once, for all of them", "Unlock"), said(four)); assertEquals(Sign.LOCKED, four.sign)
+        assertEquals(1, BottomCards.all(BottomCards.Facts(locked = List(4) { BottomCards.Emulator("e$it", "E$it") })).size)
+        assertEquals(listOf("RetroArch", "Saves cannot be reached", "Not synced", "Choose its save folder", "Choose"), said(card(BottomCards.Facts(choose = listOf(BottomCards.Emulator("retroarch", "RetroArch", "Saves cannot be reached"))))))
+        assertEquals(listOf("Games not found", "Choose"), card(BottomCards.Facts(gamesFolder = false)).let { listOf(it.first, it.button) })
+        assertEquals(listOf("Sync stops in games", "Allow"), card(BottomCards.Facts(background = false)).let { listOf(it.first, it.button) })
+        assertEquals(listOf("This device", "", "No emulators found", "", null), said(card(BottomCards.Facts(emulators = 0))))
+        assertEquals(listOf("Server", "", "Server not reached", "Saves sync when it is back", null), said(card(BottomCards.Facts(away = true))))
+        val moving = card(BottomCards.Facts(moving = Engine.MovingSave(true, "The Minish Cap", "The Minish Cap (USA).srm", "retroarch", 5)))
+        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Uploading", "", null), said(moving)); assertTrue(moving.bar); assertEquals(Sign.UP, moving.sign)
+        assertEquals("Downloading" to Sign.DOWN, card(BottomCards.Facts(moving = Engine.MovingSave(false, "A", "a.srm", "retroarch", 5))).let { it.first to it.sign })
+        // "No emulators found" comes after every card that has a button.
+        assertEquals(BottomCards.Kind.BACKGROUND, card(BottomCards.Facts(background = false, emulators = 0)).kind)
+        // What needs the player is red, with one button or the two saves; what the app waits out by itself is gray and has nothing to press.
+        for (one in BottomCards.all(all)) {
+            assertEquals(one.sign.tone == SignTone.NEEDS, one.pressable, one.kind.name)
+            assertTrue(one.button == null || one.saves.isEmpty(), "one thing to press: ${one.kind}")
+            assertTrue(one.button?.matches(Regex("[A-Z][a-z]+( [a-z]+)?")) != false, "a button of more than two words: ${one.button}")
         }
-        assertEquals("PPSSPP keeps its saves locked away. Turn on Unlock in Settings.", HomeStatus.reason(Engine.Tile("p", "PPSSPP", null, Engine.NEEDS_UNLOCK, true)))
-        assertEquals("3 saves in RetroArch need your decision. Open them to choose what to keep.", HomeStatus.choice(tile(Engine.Mark.NEEDS, "3 games need you")))
-        // Whatever the emulators show, the line is one of the four and is never empty: every mix of every tile there is.
-        val every = listOf(tile(Engine.Mark.SYNCED, "All synced"), tile(Engine.Mark.OFF, "3 games not on server"), tile(Engine.Mark.GOING, "Syncing"), tile(Engine.Mark.GOING, "Checking"), tile(Engine.Mark.NEEDS, "1 game needs your decision"),
-            tile(null, "Off"), tile(null, "Paused"), tile(null, Engine.NEEDS_UNLOCK), tile(null, "Save once to start"), tile(null, Engine.LAST_SAVE), tile(null, ""))
-        for (mask in 0 until (1 shl every.size)) for (running in listOf(false, true)) {
-            val tiles = every.filterIndexed { at, _ -> mask shr at and 1 == 1 }
-            val said = line(tiles, running = running, stuck = tiles.firstOrNull { it.mark == Engine.Mark.NEEDS })
-            assertTrue(said.text.isNotEmpty() && said.text.endsWith(".") || said.kind == HomeStatus.Kind.STOPPED && said.button != null, "mask $mask said '${said.text}'")
-            // Synced is said only when nothing is on its way, nothing needs the user, and at least one emulator was found synced.
-            if (said.kind == HomeStatus.Kind.SYNCED) assertTrue(!running && tiles.none { it.mark == Engine.Mark.GOING || it.mark == Engine.Mark.NEEDS || it.mark == null && it.words.isEmpty() } && tiles.any { it.mark == Engine.Mark.SYNCED || it.mark == Engine.Mark.OFF || it.words == Engine.LAST_SAVE }, "mask $mask")
-        }
-        // The newest moves listed under the emulators are the lines of Activity that say a save or a state moved, and no other.
+        // At the end of a move the card says "Synced" for a moment and goes; it never keeps a card with something to press waiting.
+        val done = BottomCards.synced(moving)
+        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Synced", "Just now", null), said(done)); assertFalse(done.bar); assertEquals(Sign.SYNCED, done.sign)
+        assertEquals(done, BottomCards.shown(null, done)); assertNull(BottomCards.shown(null, null))
+        assertEquals(four, BottomCards.shown(four, done)); assertEquals(done, BottomCards.shown(card(BottomCards.Facts(away = true)), done))
+        // One press leads to the page where it is settled; Allow opens Android's own screen, and a card with nothing to press leads nowhere.
+        assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "folders", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
+        // No card comes up over the pages that settle what it asks for.
+        for (page in listOf("home", "history", "settings", "emu|retroarch", "game|@retroarch|gba/a.gba", "romm", "about")) assertTrue(BottomCards.onPage(page), page)
+        for (page in listOf("pairing", "pairing|ppsspp", "server", "browse|retroarch", "link|retroarch", "folders")) assertFalse(BottomCards.onPage(page), page)
+        // The app draws it once, for every page: no page makes a card of its own.
+        val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        assertTrue("val up = BottomCards.first(facts)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
+        assertEquals(1, java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.sumOf { Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() })
+        // It is one size in every case: its height and its two places on the right are fixed, whatever is in them.
+        val view = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText()
+        assertTrue("modifier.fillMaxWidth().height(BottomCardHeight)" in view && "for (slot in 0..1) Box(Modifier.size(SlotWidth, SlotHeight))" in view)
+    }
+
+    @Test
+    fun `the two saves of a choice are each named by its time, then from its device, then its size`() {
+        val zone = java.time.ZoneId.of("UTC"); val locale = java.util.Locale.US
+        val now = java.time.LocalDateTime.of(2026, 12, 27, 12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        val here = java.time.LocalDateTime.of(2026, 12, 27, 11, 10).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        val detail = "Played on two devices, sent 2026-12-27 11:02 UTC. Here: 8192 bytes. On the server: 4096 bytes"
+        val (mine, theirs) = conflictTiles(detail, here, 8192, "Nova", null, now, zone, locale)
+        assertEquals(BottomCards.SaveTile("11:10 AM", "from this device", size(8192), Choice.MINE), mine)
+        assertEquals(BottomCards.SaveTile("11:02 AM", "from Nova", size(4096), Choice.THEIRS), theirs)
+        // The server could not be asked who sent it: nothing is guessed.
+        assertEquals("from the server", conflictTiles(detail, here, 8192, null, null, now, zone, locale)[1].from)
+        // A save of another day carries its day; one whose time is not known carries none.
+        assertEquals("Yesterday, 11:10 AM", tileTime(here - 86_400_000, now, zone, locale)); assertEquals("", tileTime(null)); assertEquals("", tileTime(0))
+        // Pressing a tile keeps that save: read in the frame's own code.
+        val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        assertTrue("card?.status?.let { status -> scope.background { engine.choose(status, choice) } }" in main)
+    }
+
+    @Test
+    fun `a waiting choice comes up in the bottom card with its two saves, and goes once it is answered`() {
+        retroArchOpen()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
+        Engine.installedForTest = { listOf(raHere) }
+        val facts = engine.cardFacts(RuntimeEnvironment.getApplication())
+        val card = BottomCards.first(facts.copy(background = true))!!
+        assertEquals(BottomCards.Kind.CHOICE, card.kind); assertEquals("Game", card.name); assertEquals("Game.srm", card.file)
+        assertEquals(listOf(Choice.MINE, Choice.THEIRS), card.saves.map { it.choice })
+        assertEquals("from this device", card.saves[0].from); assertEquals("from Second handheld", card.saves[1].from)
+        assertEquals("I have two saves of Game.", BottomCards.asks(card)); assertEquals(Mood.ALERT, BottomCards.mood(card, syncing = false, carrying = false))
+        // Answered on the card itself: the save picked is kept, and the card is gone.
+        engine.choose(card.status!!, Choice.MINE)
+        assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).decisions.isEmpty())
+    }
+
+    @Test
+    fun `Home is the emulators only, each card with the one mark, and Search finds the games of every emulator`() {
+        fun tile(mark: Engine.Mark?, words: String = "", id: String = "x") = Engine.Tile(id, id, mark, words, mark == null)
+        // Green for synced, gray for waiting or off, red for what needs the player; that a game is missing on the server is not said here.
+        assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced"))); assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.OFF, "3 games not on server")))
+        for (words in listOf("Save once to start", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, HomePage.sign(tile(null, words)), words)
+        assertEquals(Sign.WAITING, HomePage.sign(tile(Engine.Mark.SYNCED, "No saves yet")))
+        assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Off"))); assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Paused")))
+        assertEquals(Sign.LOCKED, HomePage.sign(tile(null, Engine.NEEDS_UNLOCK)))
+        for (words in listOf(Engine.OUT_OF_REACH, Engine.NEEDS_USAGE, Engine.REFUSED)) assertEquals(Sign.NEEDS, HomePage.sign(tile(null, words)), words)
+        assertEquals(Sign.NEEDS, HomePage.sign(tile(Engine.Mark.NEEDS, "1 game needs your decision")))
+        // Its save folder is to be chosen: red, where it stands, however it stood before.
+        assertEquals(Sign.NEEDS, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced", "ppsspp"), setOf("ppsspp")))
+        assertEquals(Sign.CHECKING, HomePage.sign(tile(Engine.Mark.GOING, "Syncing"))); assertEquals(Sign.CHECKING, HomePage.sign(tile(null, "")))
+        // What the app waits out by itself is gray: nothing is shown as something to do.
+        assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.AWAY))); assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.NOT_SYNCED)))
+        assertEquals(SignTone.QUIET, Sign.AWAY.tone); assertEquals(SignTone.QUIET, Sign.WAITING.tone); assertEquals(SignTone.QUIET, Sign.PAUSED.tone)
+        assertEquals(SignTone.NEEDS, Sign.LOCKED.tone); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone); assertEquals(SignTone.FINE, Sign.SYNCED.tone)
+        // The cards stand in the order of the list of supported emulators, and none changes its place when its mark changes.
+        val order = listOf("retroarch", "armsx2", "ppsspp", "dolphin")
+        val found = listOf(tile(Engine.Mark.SYNCED, "All synced", "dolphin"), tile(null, Engine.NEEDS_UNLOCK, "ppsspp"), tile(Engine.Mark.SYNCED, "All synced", "retroarch"), tile(Engine.Mark.NEEDS, "1 game", "armsx2"))
+        assertEquals(order, HomePage.cards(found, order).map { it.id })
+        assertEquals(order, HomePage.cards(found.map { it.copy(mark = Engine.Mark.NEEDS) }.shuffled(kotlin.random.Random(3)), order).map { it.id })
+        // Five in a row on the wide screen, four on the nearly square one; a card is upright.
+        assertEquals(5, HomePage.across(832f, 468f)); assertEquals(4, HomePage.across(640f, 480f)); assertEquals(4, HomePage.across(600f, 540f)); assertTrue(HomePage.UPRIGHT > 1f)
+        // Last played: when it was last saved, and from which device when that is known.
+        assertEquals("Today, 10:40 PM from Nova", HomePage.lastLine(5, "Nova") { "Today, 10:40 PM" }); assertEquals("Today, 10:40 PM", HomePage.lastLine(5, null) { "Today, 10:40 PM" })
+        // The carousel: left and right move one card and stop at the ends; the one in the middle adds two lines.
+        assertEquals(listOf(0, 0, 1, 10, 10), listOf(0 to -1, 1 to -1, 0 to 1, 9 to 1, 10 to 1).map { (at, by) -> HomePage.step(at, by, 11) }); assertEquals(0, HomePage.step(0, 1, 0))
+        assertEquals("91 games played", HomePage.played(91)); assertEquals("1 game played", HomePage.played(1)); assertEquals("Last save Today, 10:40 PM", HomePage.lastSave(5) { "Today, 10:40 PM" }); assertEquals("", HomePage.lastSave(0) { "x" })
+        // A press on an emulator's card opens the emulator; one whose sync is off opens where it is turned on again.
+        assertEquals("emu|ppsspp", HomePage.route("ppsspp", off = false)); assertEquals("link|ppsspp", HomePage.route("ppsspp", off = true))
+        // Search: the games whose name has the words, under each emulator's name in the order of Home's cards, played first; an emulator with no result is not named.
+        val cards = HomePage.cards(found, order)
+        val games = mapOf("retroarch" to listOf("Zelda: A Link to the Past" to false, "Zelda: The Minish Cap" to true, "Tetris" to true), "dolphin" to listOf("Zelda: The Wind Waker" to false), "ppsspp" to listOf("Lumines" to true))
+        val hits = HomePage.found(" zelda ", cards, { games[it].orEmpty() }, { it.first }, { it.second })
+        assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.first } })
+        assertTrue(HomePage.found("", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty()); assertTrue(HomePage.found("mario", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty())
+        assertEquals("Results appear here, played games first", HomePage.SEARCH_HINT); assertEquals("No results", HomePage.NO_RESULTS)
+        // The page itself: the cards and nothing else. No status line, no list of saves that moved, no list of games, no box art on an emulator's card.
+        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText()
+        val page = home.substringAfter("fun HomeScreen(").substringBefore("\n}")
+        for (gone in listOf("StatusLine(", "LatestMoves(", "CardPages(", "Sync\"", "DiskoTray(")) assertFalse(gone in home, gone)
+        assertTrue("PieceControl(\"Search\", PxIcon.Search, PadKey.Y" in page && "PadKey.SELECT" in page && "TopBar(" in page)
+        assertFalse("cover" in home.substringAfter("private fun EmulatorCard(").substringBefore("\n}"), "box art on an emulator's card")
+        // The view chosen is remembered, and the highlight is on the first card as the page opens, or on the Home tab when there is none.
+        assertTrue("store.setFlag(\"home:carousel\", carousel)" in page && "store.flag(\"home:carousel\")" in page)
+        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id } ?: \"section:HOME\"" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
+    }
+
+    @Test
+    fun `Disko over an emulator lists the saves that moved, as Activity says them`() {
         val entries = listOf(5L to "Minish Cap: newer save downloaded", 4L to "Connected to http://server.test.", 3L to "Mina: uploaded", 2L to "Armored Core 3 (USA): state 1 uploaded", 1L to "Setup finished.", 0L to "Tetris: downloaded")
         assertEquals(listOf(5L, 3L, 2L), HomeStatus.moves(entries).map { it.first })
-        // Disko's words are not what tells it: in the bar he speaks only of what he asks the user for.
-        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText()
-        assertTrue("TopBar({ Section.entries[tab.intValue] }, mood, now?.say, press)" in home, "the bar still carries his words on how things stand")
-        // A tile that is only not known to be synced opens its own page, never the page that asks for a folder.
-        assertTrue("engine.chosen(tile.id) && !engine.waiting(tile.id) && tile.words != Engine.NEEDS_UNLOCK" in home)
+        assertEquals(listOf(5L, 3L), HomeStatus.moves(entries, 2).map { it.first })
     }
 
     @Test
@@ -2741,26 +2855,26 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the five sections stay ready side by side, and only the one shown answers Back`() {
-        // On a section: the home page alone, or one section's page on top of it. A page opened from one is not a section.
-        assertTrue(Sections.among(listOf("home"))); assertTrue(Sections.among(listOf("home", "romm"))); assertTrue(Sections.among(listOf("home", "history"))); assertTrue(Sections.among(listOf("home", "settings")))
-        assertTrue(Sections.among(listOf("romm")))
-        assertFalse(Sections.among(listOf("home", "emu|retroarch"))); assertFalse(Sections.among(listOf("home", "romm", "game|@x|gba/a.gba"))); assertFalse(Sections.among(listOf("home", "settings", "about")))
-        // Every section the bar names is one of them.
-        assertEquals(Sections.PAGES.toSet(), Section.entries.map { it.page }.toSet())
+    fun `the three tabs stay ready side by side, and only the one shown answers Back`() {
+        // On a tab: Home alone, or Activity or Settings on top of it. A page opened from one is not a tab.
+        assertTrue(Sections.among(listOf("home"))); assertTrue(Sections.among(listOf("home", "history"))); assertTrue(Sections.among(listOf("home", "settings")))
+        assertTrue(Sections.among(listOf("settings")))
+        assertFalse(Sections.among(listOf("home", "emu|retroarch"))); assertFalse(Sections.among(listOf("home", "romm"))); assertFalse(Sections.among(listOf("home", "settings", "about")))
+        // The tabs are Home, Activity and Settings, and every tab the bar names is one of the pages kept.
+        assertEquals(listOf("Home", "Activity", "Settings"), Section.entries.map { it.word })
+        assertEquals(Sections.PAGES, Section.entries.map { it.page })
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        // A section is built once and then only shown or not: the one shown is placed, the others are kept and not placed.
+        // A tab is built once and then only shown or not: the one shown is placed, the others are kept and not placed.
         assertTrue("for (one in PAGES) if (one in opened) androidx.compose.runtime.key(one)" in main && "placed.placeWithLayer(if (here) 0 else placed.width * 3, 0)" in main && "if (!here) onEnter = { cancelFocusChange() }" in main, "kept side by side")
-        // The bar stands still at a move between sections, as it does between the first two: only what is under it slides.
+        // The bar stands still at a move between tabs: only what is under it slides.
         assertTrue("clipRect(bottom = bar) { this@drawWithContent.drawContent() }" in main && "clipRect(top = bar)" in main, "the bar stands still")
-        // A move between sections hands no page a new way to go or to come back: none is drawn again for it.
-        assertTrue("Sections.Kept(shown, pages, around, sectionPage)" in main && "LocalGo provides goSection" in main && "val disko = remember(mood) { Disko(mood) { diskoPress.value() } }" in main, "pages left untouched")
-        // One movement for all five: the tabs of the home page and the sections come in by the same code, at the same speed.
-        val frame = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText()
-        assertTrue("collectLatest { slide.to(it) }" in frame && "slide.to(shown)" in main && Regex("tween\\(").findAll(main.substringAfter("object Sections")).none(), "one movement")
+        // A move between tabs hands no page a new way to go or to come back: none is drawn again for it.
+        assertTrue("Sections.Kept(shown, pages, around, foot, sectionPage)" in main && "LocalGo provides goSection" in main && "val disko = remember(mood, asks, lastMoved) { Disko(mood, asks, lastMoved) }" in main, "pages left untouched")
+        // One movement for every tab, at one speed.
+        assertTrue("slide.to(shown)" in main && Regex("tween\\(").findAll(main.substringAfter("object Sections")).none(), "one movement")
         // What is come to is never drawn whole before its movement has begun: until then it stands at the start of it.
         val slide = Slide("home")
-        assertEquals(1f, slide.at("home")); assertEquals(0f, slide.at("romm"))
+        assertEquals(1f, slide.at("home")); assertEquals(0f, slide.at("history"))
         assertEquals(0.25f, Slide.alpha(0f)); assertEquals(1f, Slide.alpha(1f)); assertEquals(40f, Slide.aside(0f, 40f)); assertEquals(0f, Slide.aside(1f, 40f))
         // Back is the shown page's alone, and the controller returns to where it stood there.
         assertTrue("val back = if (here && real != null) real else idle" in main, "Back")
@@ -2770,8 +2884,135 @@ class EngineRulesTest {
         val engineCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Engine.kt").readText()
         assertTrue("state.value.games.takeIf { it == made } ?: made" in library && "state.value.statuses.takeIf { it == statuses } ?: statuses" in engineCode, "unchanged lists")
         // What a page does as it is opened it does at each coming to it; what it reads again by the clock, only while shown.
-        val screens = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText()
-        assertTrue("LaunchedEffect(LocalVisit.current) { engine.library.refreshSoon() }" in screens && "LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }" in screens)
+        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText()
+        assertTrue("LaunchedEffect(LocalVisit.current) { SyncService.ensureRunning(context); engine.library.refreshSoon() }" in home && "LaunchedEffect(shownNow) { while (shownNow) { delay(6_000); tick++ } }" in home)
+    }
+
+    @Test
+    fun `there is one highlight, on exactly one thing, and it glides from the thing it left`() {
+        val highlight = Highlight()
+        val a = Any(); val b = Any()
+        val first = androidx.compose.ui.geometry.Rect(0f, 0f, 100f, 100f); val second = androidx.compose.ui.geometry.Rect(200f, 0f, 300f, 100f)
+        // The controller is on nothing that shows it: no highlight.
+        assertNull(highlight.at)
+        highlight.on(a, first, 14f, false)
+        assertEquals(first, highlight.at); assertNull(highlight.from); assertEquals(1, highlight.moves)
+        // It goes to the next thing: it is on that one alone, and starts from where it stood.
+        highlight.on(b, second, 14f, false)
+        assertEquals(second, highlight.at); assertEquals(first, highlight.from); assertEquals(2, highlight.moves)
+        // The thing it left cannot take it away, in whatever order the two hear of it.
+        highlight.off(a); assertEquals(second, highlight.at)
+        // A list scrolls under it: it follows the thing it is on, and that is no move to another thing.
+        val scrolled = second.translate(0f, -40f)
+        highlight.on(b, scrolled, 14f, false); assertEquals(scrolled, highlight.at); assertEquals(2, highlight.moves)
+        // Left before the next thing has it: it starts from where it last stood, never from nowhere.
+        highlight.off(b); assertNull(highlight.at)
+        highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.from)
+        // The glide: from where it stood to where it is, and nothing it is on changes its size for it.
+        assertEquals(first, Highlight.between(first, second, 0f)); assertEquals(second, Highlight.between(first, second, 1f)); assertEquals(second, Highlight.between(null, second, 0.3f))
+        assertEquals(androidx.compose.ui.geometry.Rect(100f, 0f, 200f, 100f), Highlight.between(first, second, 0.5f))
+        // It is drawn once, over every page; and no shared piece draws an outline of its own for the controller.
+        val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        assertTrue("LocalHighlight provides highlight" in main && "HighlightLayer(highlight)" in main)
+        for (name in listOf("Frame.kt", "Pixel.kt", "HomePage.kt", "BottomCard.kt")) {
+            val code = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText()
+            assertFalse(Regex("if \\(focused\\) (Px\\.Focus|drawRect)").containsMatchIn(code), "$name outlines what the controller is on by itself")
+        }
+        // Disko is never what the controller is on: he is tapped.
+        val bar = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().substringAfter("private fun DiskoInBar(").substringBefore("\n}")
+        assertTrue("detectTapGestures" in bar && "clickable" !in bar && "focus" !in bar)
+    }
+
+    @Test
+    fun `a button of the controller does the same thing on every page, and its letter stands on its control`() {
+        // The six that have a control of their own; the D-pad, A and B are Android's.
+        assertEquals(PadKey.LB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_L1)); assertEquals(PadKey.RB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_R1))
+        assertEquals(PadKey.X, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_X)); assertEquals(PadKey.Y, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_Y))
+        assertEquals(PadKey.SELECT, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_SELECT)); assertEquals(PadKey.START, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_START))
+        for (own in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_BACK)) assertNull(Pad.of(own))
+        assertEquals(listOf("LB", "RB", "X", "Y", "SEL", "ST", "B"), PadKey.entries.map { it.letter })
+        // A button with nothing to do on a page does nothing. It never does another button's work.
+        Pad.clear()
+        try {
+            var searched = 0; var pressed = 0
+            assertFalse(Pad.press(PadKey.Y))
+            val search = { searched++; Unit }; val card = { pressed++; Unit }
+            Pad.give(PadKey.Y, search); Pad.give(PadKey.X, card)
+            assertTrue(Pad.press(PadKey.Y)); assertEquals(1 to 0, searched to pressed)
+            assertTrue(Pad.press(PadKey.X)); assertEquals(1 to 1, searched to pressed)
+            assertFalse(Pad.press(PadKey.SELECT)); assertFalse(Pad.press(PadKey.START))
+            // A page on top says what the button does there; when it goes, the page under it has its own again.
+            var inner = 0; val other = { inner++; Unit }
+            Pad.give(PadKey.Y, other); Pad.press(PadKey.Y); assertEquals(1 to 1, searched to inner)
+            Pad.take(PadKey.Y, other); Pad.press(PadKey.Y); assertEquals(2 to 1, searched to inner)
+            Pad.take(PadKey.Y, search); assertFalse(Pad.press(PadKey.Y))
+        } finally { Pad.clear() }
+        // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they are left alone.
+        val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
+        assertTrue("val key = Pad.of(event.keyCode)?.takeIf { Pad.framed } ?: return false" in main && "Pad.press(key)\n        return true" in main)
+        // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
+        assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
+        // The letters stand on the controls: B on Back, LB and RB at the two ends of the tabs, X on the card's button, Y on Search, SEL on View, ST on the gear.
+        val frame = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText()
+        assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("private fun BackPiece(").substringBefore("\n}"))
+        val tabs = frame.substringAfter("fun Tabs(").substringBefore("\n}")
+        assertTrue(tabs.indexOf("KeyCap(PadKey.LB)") in 0 until tabs.indexOf("for ((group, apart)") && tabs.indexOf("KeyCap(PadKey.RB)") > tabs.indexOf("for ((group, apart)"))
+        assertTrue("OnPad(PadKey.LB) { tabBeside(on, -1, tabs.size)?.let(pick) }" in tabs && "OnPad(PadKey.RB) { tabBeside(on, 1, tabs.size)?.let(pick) }" in tabs)
+        assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("fun SearchPiece(").substringBefore("\n}"), "the cross of Search carries B")
+        val cardCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().substringAfter("private fun CardButton(").substringBefore("\n}")
+        assertTrue("KeyCap(PadKey.X, onAccent = true)" in cardCode && "canFocus = false" in cardCode, "the card's button carries X, and the highlight stays where it is")
+        val emulator = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText().substringAfter("fun EmulatorScreen(").substringBefore("\n}")
+        assertTrue("key = PadKey.Y" in emulator && "key = PadKey.START" in emulator && "OnPad(PadKey.START) { open(\"link|\$id\") }" in emulator)
+        // No strip of hints anywhere.
+        assertFalse(java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.any { "Hints(" in it.readText() })
+    }
+
+    @Test
+    fun `a list scrolls until the row the highlight is on is clear of the floating pieces and the bottom card`() {
+        // A list 600 long, of which the top 80 is under the floating pieces and the foot 120 under the bottom card.
+        fun by(offset: Float, size: Float) = scrollToClear(offset, size, 600f, 80f, 120f)
+        // Clear already: nothing moves.
+        assertEquals(0f, by(80f, 100f)); assertEquals(0f, by(380f, 100f)); assertEquals(0f, by(200f, 100f))
+        // Under the pieces at the top, wholly or partly: down until it begins under them.
+        assertEquals(-50f, by(30f, 100f)); assertEquals(-180f, by(-100f, 100f))
+        // Under the bottom card, wholly or partly: up until its foot is above the card.
+        assertEquals(60f, by(440f, 100f)); assertEquals(200f, by(580f, 100f))
+        // With no card up, the last row comes to the foot of the list.
+        assertEquals(80f, scrollToClear(580f, 100f, 600f, 80f, 0f))
+        // Taller than the clear room: brought to its start.
+        assertEquals(20f, by(100f, 500f))
+        for (offset in -300..900 step 17) for (size in listOf(40f, 150f, 399f)) {
+            val moved = offset - by(offset.toFloat(), size)
+            assertTrue(moved >= 80f - 0.01f && moved + size <= 480f + 0.01f, "$offset, $size")
+        }
+        // Home's grid and Search's results are lists of this kind.
+        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText()
+        assertEquals(2, Regex("UnderPieces\\(top = ").findAll(home).count())
+    }
+
+    @Test
+    fun `in the bar Disko speaks by himself only of what he asks the player for, and says his one line when tapped`() {
+        val quiet = Disko(Mood.HAPPY, asks = null, line = "Minish Cap uploaded, Today, 10:40 PM")
+        // Nothing asked: he says nothing by himself, and his one line once he is tapped.
+        assertNull(diskoSays(null, quiet, tapped = false)); assertEquals("Minish Cap uploaded, Today, 10:40 PM", diskoSays(null, quiet, tapped = true))
+        // Something asked: said by himself, tapped or not.
+        val asking = Disko(Mood.ALERT, asks = "I can't reach its saves.", line = "Minish Cap uploaded, Today, 10:40 PM")
+        assertEquals("I can't reach its saves.", diskoSays(null, asking, false)); assertEquals("I can't reach its saves.", diskoSays(null, asking, true))
+        // Nothing moved yet and nothing asked: nothing to say.
+        assertNull(diskoSays(null, Disko(Mood.HAPPY), tapped = true))
+        // He asks only for what the player can settle: a card with nothing to press is not asked for.
+        fun card(kind: BottomCards.Kind, button: String? = null) = BottomCards.Card(kind, BottomCards.Picture.DEVICE, "PPSSPP", "", if (button != null) Sign.NEEDS else Sign.AWAY, "", button = button, emulator = "ppsspp")
+        assertNull(BottomCards.asks(null))
+        for (kind in listOf(BottomCards.Kind.SERVER_AWAY, BottomCards.Kind.MOVING, BottomCards.Kind.SYNCED, BottomCards.Kind.NO_EMULATORS)) assertNull(BottomCards.asks(card(kind)), kind.name)
+        for (kind in listOf(BottomCards.Kind.NO_SERVER, BottomCards.Kind.LOCKED, BottomCards.Kind.SAVE_FOLDER, BottomCards.Kind.GAMES_FOLDER, BottomCards.Kind.BACKGROUND)) assertNotNull(BottomCards.asks(card(kind, "Unlock")), kind.name)
+        assertEquals("I can't reach its saves.", BottomCards.asks(card(BottomCards.Kind.LOCKED, "Unlock")))
+        // His mood is how things stand, as the bottom card has it.
+        assertEquals(Mood.HAPPY, BottomCards.mood(null, syncing = false, carrying = false)); assertEquals(Mood.ALERT, BottomCards.mood(card(BottomCards.Kind.LOCKED, "Unlock"), false, false))
+        assertEquals(Mood.ASLEEP, BottomCards.mood(card(BottomCards.Kind.SERVER_AWAY), false, false)); assertEquals(Mood.CARRY, BottomCards.mood(card(BottomCards.Kind.MOVING), false, false))
+        assertEquals(Mood.WORKING, BottomCards.mood(null, syncing = true, carrying = false)); assertEquals(Mood.DONE, BottomCards.mood(card(BottomCards.Kind.SYNCED), false, false))
+        // On a page that has Back with a name, his words stand after the name.
+        val bar = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().substringAfter("fun PageBar(").substringBefore("\n}")
+        assertTrue(bar.indexOf("BackPiece(") in 0 until bar.indexOf("SmallSpeech("))
     }
 
     @Test
@@ -4546,13 +4787,6 @@ class EngineRulesTest {
         }
     }
 
-    // ---- PR-SCREEN-5, the bar ----
-
-    @Test
-    fun `three buttons in the bar never reach RB, on any width`() {
-        for (width in 720..1500 step 7) assertTrue(ChipSize * 3 + 7.dp * 2 <= besideSections(width.dp), "$width wide")
-    }
-
     // ---- PR-GAME-3, the tabs of Games ----
 
     @Test
@@ -4568,7 +4802,7 @@ class EngineRulesTest {
         assertEquals(listOf(1, 2, null), (0..2).map { tabBeside(it, 1, Side.entries.size) }); assertEquals(listOf(null, 0, 1), (0..2).map { tabBeside(it, -1, Side.entries.size) })
         // Apart, the one shown is gray with an outline, never the accent.
         val tabs = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().replace("\r\n", "\n").substringAfter("fun Tabs(").substringBefore("\n}\n")
-        assertTrue("if (here && !apart) drawRect(Px.Accent)" in tabs && "MarkLook.OFF.color()" in tabs)
+        assertTrue("if (here && !apart) drawRoundRect(Px.Accent" in tabs && "if (here && apart) drawRoundRect(quiet" in tabs && "MarkLook.OFF.color()" in tabs)
         assertTrue("apartFrom = Side.HERE.ordinal" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/LibraryScreens.kt").readText())
     }
 

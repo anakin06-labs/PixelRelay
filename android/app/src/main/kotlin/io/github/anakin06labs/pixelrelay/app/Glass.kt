@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,21 +48,21 @@ fun Px.choose(store: Store, light: Boolean = !dark, color: Color = picked) {
 }
 
 /**
- * What the glass sits on: two soft glows on the plain background, one in the color of the game last
- * played and one in the accent. They are plain gradients, drawn once, so the panels above need no blur.
+ * What every page stands on (PR-SCREEN-6): the theme's plain base, and one warm glow behind the top of the page, in the
+ * accent the player picked. A plain gradient, drawn once.
  */
 @Composable
 fun Backdrop() {
-    // With no cover to take a color from, the left glow is the accent again, but fainter, so the page is not all one color.
-    val left = Color(0xFFFF9628)
-    val right = Px.Accent
-    val strength = if (Px.dark) 1f else 0.7f
+    val accent = Px.Accent
+    val base = Px.Bg
+    val warm = androidx.compose.ui.graphics.lerp(base, accent, if (Px.dark) 0.2f else 0.24f)
     Box(Modifier.fillMaxSize().drawBehind {
-        // Warm (PR-SCREEN-6): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
-        drawRect(Px.Bg)
-        val corner = Offset(size.width, size.height)
-        drawRect(Brush.radialGradient(0f to right.copy(alpha = 0.42f * strength), 0.55f to right.copy(alpha = 0.10f * strength), 1f to Color.Transparent, center = corner, radius = size.width * 0.75f))
-        drawRect(Brush.radialGradient(listOf(left.copy(alpha = 0.14f * strength), Color.Transparent), Offset.Zero, size.width * 0.5f))
+        drawRect(base)
+        // Wider than it is tall, from the middle of the top edge, and gone before the middle of the page.
+        val reach = size.height * 0.62f
+        scale(size.width * 0.6f / reach, 1f, Offset(size.width / 2, 0f)) {
+            drawCircle(Brush.radialGradient(listOf(warm, base.copy(alpha = 0f)), Offset(size.width / 2, 0f), reach), reach, Offset(size.width / 2, 0f))
+        }
     })
 }
 
@@ -166,10 +167,11 @@ fun Speech(text: String, modifier: Modifier = Modifier, left: Boolean = false) {
     val ink = if (Px.dark) Color(0xFF111111) else Color.White
     // The tail points at the mascot: out of the right side, or the left when it stands on that side.
     Box(modifier.padding(start = if (left) 10.dp else 0.dp, end = if (left) 0.dp else 10.dp).drawBehind {
-        drawRect(fill)
+        // Rounded like a card (PR-SCREEN-6).
+        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(CardCorner.toPx(), CardCorner.toPx()))
         val t = 10.dp.toPx()
-        if (left) drawRect(fill, Offset(-t, size.height / 2 - t / 2), Size(t, t))
-        else drawRect(fill, Offset(size.width, size.height - t * 2.2f), Size(t, t))
+        if (left) drawRect(fill, Offset(-t / 2, size.height / 2 - t / 2), Size(t, t))
+        else drawRect(fill, Offset(size.width - t / 2, size.height - t * 2.6f), Size(t, t))
     }.padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(text, color = ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }

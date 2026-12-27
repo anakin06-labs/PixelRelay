@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -102,6 +103,15 @@ enum class PxIcon(vararg val pieces: Piece) {
     Wifi(line(2.9, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), fill(round(12.0, 18.0, 2.1))),
     Question(fill(round(12.0, 12.0, 10.0)), cutLine(2.4, "M9.2 9.6a2.9 2.9 0 1 1 4.4 2.5c-1 .6-1.6 1-1.6 2"), cut(round(12.0, 17.3, 1.5))),
     Warn(fill("M10.2 3.9a2.1 2.1 0 0 1 3.6 0l8 13.9a2.1 2.1 0 0 1-1.8 3.2H4a2.1 2.1 0 0 1-1.8-3.2z"), cutLine(2.5, "M12 9v4.4"), cut(round(12.0, 17.2, 1.5))),
+    // ---- what stands inside a mark's circle (PR-SCREEN-3) ----
+    Lock(fill(box(4.6, 10.2, 14.8, 10.6, 2.6)), line(2.7, "M8 10.2V7.6a4 4 0 0 1 8 0v2.6")),
+    Hourglass(line(2.4, "M6.6 3.6h10.8M6.6 20.4h10.8M7.8 3.6c0 4.4 4.2 5.4 4.2 8.4s-4.2 4-4.2 8.4M16.2 3.6c0 4.4-4.2 5.4-4.2 8.4s4.2 4 4.2 8.4")),
+    ArrowUp(line(3.1, "M12 19.6V5M5.6 11.4L12 5l6.4 6.4")),
+    ArrowDown(line(3.1, "M12 4.4V19M5.6 12.6L12 19l6.4-6.4")),
+    Bang(line(3.3, "M12 4.6v8.8"), fill(round(12.0, 18.6, 2.0))),
+    Cross(line(3.0, "M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8")),
+    // ---- the two views of Home ----
+    Carousel(fill(box(7.0, 4.0, 10.0, 16.0, 2.4)), fill(box(1.6, 7.0, 3.4, 10.0, 1.3)), fill(box(19.0, 7.0, 3.4, 10.0, 1.3))),
 }
 
 /** An icon in one color, [size] across. */
@@ -134,10 +144,59 @@ enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark:
 /** True while saves or games are moving: then, and only then, the arrows of what is on its way turn. */
 val LocalMoving = staticCompositionLocalOf { false }
 
-/** The mark (PR-SCREEN-3): beside the line it belongs to, never on a picture. */
+/** What a mark says, by its color (PR-SCREEN-3): green for synced, the accent for what is moving, gray for waiting, red for what needs the player. */
+enum class SignTone { FINE, MOVING, QUIET, NEEDS }
+
+/**
+ * The one mark (PR-SCREEN-3): a small round sign that says how a save stands, the same on a game, on its emulator, on the
+ * bottom card and at Disko. Each differs from the others by its shape and by its color.
+ */
+enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
+    SYNCED(PxIcon.Check, SignTone.FINE, "Synced"),
+    CHECKING(PxIcon.Sync, SignTone.MOVING, "Checking"),
+    UP(PxIcon.ArrowUp, SignTone.MOVING, "Uploading"),
+    DOWN(PxIcon.ArrowDown, SignTone.MOVING, "Downloading"),
+    /** The emulator waits for its first save: nothing is asked. */
+    WAITING(PxIcon.Hourglass, SignTone.QUIET, "Waiting for a first save"),
+    /** Sync is switched off. */
+    PAUSED(PxIcon.Pause, SignTone.QUIET, "Sync off"),
+    /** Not on the server, or the server is not reached: nothing the player can do here. */
+    AWAY(PxIcon.Off, SignTone.QUIET, "Not on server"),
+    /** Nothing was found. */
+    NONE(PxIcon.Search, SignTone.QUIET, "Not found"),
+    LOCKED(PxIcon.Lock, SignTone.NEEDS, "Locked by Android"),
+    NEEDS(PxIcon.Bang, SignTone.NEEDS, "Not synced"),
+    /** A newer save waits to be loaded. */
+    NEWER(PxIcon.ArrowDown, SignTone.NEEDS, "Newer save found");
+
+    companion object {
+        /** The sign of a game's or an emulator's mark, as the engine works it out. */
+        fun of(mark: Engine.Mark): Sign = when (mark) { Engine.Mark.SYNCED -> SYNCED; Engine.Mark.GOING -> CHECKING; Engine.Mark.OFF -> AWAY; Engine.Mark.NEEDS -> NEEDS }
+    }
+}
+
+/** The circle and the shape of a tone: what the sign stands on, and what it is drawn in. */
+fun SignTone.colors(dark: Boolean = Px.dark, accent: Color = Px.Accent, onAccent: Color = Px.OnAccent): Pair<Color, Color> = when (this) {
+    SignTone.FINE -> if (dark) Color(0xFF2F6B1F) to Color(0xFFD6F5C6) else Color(0xFFDFF0D2) to Color(0xFF2F6B1F)
+    SignTone.MOVING -> accent to onAccent
+    SignTone.QUIET -> if (dark) Color(0xFF4A3A2E) to Color(0xFFB4B4C0) else Color(0xFFDDD2BF) to Color(0xFF5F5A50)
+    SignTone.NEEDS -> Color(0xFFFF4D2E) to Color(0xFFFFFFFF)
+}
+
+/** A sign, drawn: its shape, smooth, on a circle of its color. The arrows of a check turn while saves are moving. */
+@Composable
+fun SignMark(sign: Sign, size: Dp, modifier: Modifier = Modifier, spoken: String = sign.spoken) {
+    val (circle, shape) = sign.tone.colors()
+    val turned = if (sign == Sign.CHECKING && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(1_400, easing = LinearEasing)), label = "going") else null
+    androidx.compose.foundation.layout.Box(
+        modifier.size(size).semantics { contentDescription = spoken }.drawBehind { drawCircle(circle) },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { PixelIcon(sign.icon, size * 0.62f, shape, Modifier.graphicsLayer { rotationZ = turned?.value ?: 0f }) }
+}
+
+/** The mark (PR-SCREEN-3): beside the line it belongs to, never on a picture. Spoken as the engine's mark is. */
 @Composable
 fun MarkIcon(mark: Engine.Mark, size: Dp, modifier: Modifier = Modifier) {
     val look = MarkLook.of(mark)
-    val turned = if (mark == Engine.Mark.GOING && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(1_400, easing = LinearEasing)), label = "going") else null
-    PixelIcon(look.icon, size, look.color(), modifier.semantics { contentDescription = look.spoken }.graphicsLayer { rotationZ = turned?.value ?: 0f })
+    SignMark(Sign.of(mark), size, modifier, look.spoken)
 }

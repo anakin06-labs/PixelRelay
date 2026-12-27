@@ -1186,7 +1186,6 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-123 | app | PR-FIND-4.1 | every emulator the app calls working is one the device checks prove with a real save |
 | TC-FIND-124 | app | PR-FIND-4.1 | the README names the same game files for each emulator as the app does |
 | TC-FIND-1002 | app | PR-FIND-4.1 | an emulator that was taken out is in neither the app's list nor the README |
-| TC-FIND-1003 | app | PR-FIND-4.1 | Settings lists every emulator that is synced with its game files, the same as the README |
 | TC-FIND-125 | pc | PR-FIND-4 | a Peanuts Native game's number is read from its own game file, whatever comes first in it |
 | TC-FIND-126 | pc | PR-FIND-4 | Peanuts Native's saves are told by their number, and what it keeps beside them is left alone |
 | TC-FIND-127 | app | PR-FIND-4.2 | a Switch emulator is Soon, and one added before is no longer looked after |
@@ -1195,7 +1194,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-130 | app | PR-FIND-4 | an older list does not bring back an emulator that was taken out |
 | TC-FIND-131 | app | PR-FIND-4.3 | a newer list of emulators is taken once a day, also on a device where that was once switched off |
 | TC-FIND-132 | app | PR-FIND-4.2 | a system whose saves are Soon is never called safe, and its saves are left alone |
-| TC-FIND-1100 | app | PR-FIND-4.1 | Emulators holds App storage, Save states, Disko, Earlier saves and the list of supported emulators with their game files |
+| TC-FIND-1100 | app | PR-FIND-4.1 | Emulators holds App storage, Save states, Disko and Earlier saves, and nothing else |
 
 #### TS-FIND-4.2 On a handheld
 
@@ -1283,19 +1282,19 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-FIND-136 | person | PR-FIND-4.1 | Settings, under Emulators, lists every synced emulator with its game files |
+| TC-FIND-136 | person | PR-FIND-4.1 | the README names, for each emulator, the kinds of game file it was checked with |
 
-**TC-FIND-136.** An emulator's page names the kinds of game file that emulator works with.
+**TC-FIND-136.** The README names, for each emulator, the kinds of game file it was checked with.
 
-**Precondition.** The build under test is installed on a handheld, signed in and unlocked. At least one emulator is shown on the app's home page.
+**Precondition.** The README of the build under test is open. The app is open on a handheld, signed in and unlocked, with its home page shown.
 
 **Steps.**
 
-1. Open the app's home page.
-2. Open an emulator's page.
-3. Read the kinds of game file the page names for that emulator.
+1. Find the README's table of supported emulators.
+2. For each emulator shown on the app's home page, find its row in the table.
+3. Read the kinds of game file the row names.
 
-**Expected result.** The emulator's page names the kinds of game file for that emulator, where a person can read them.
+**Expected result.** Every emulator the app shows as working has a row in the README's table, and the row names the kinds of game file that emulator was checked with.
 
 ### PR-FIND-5 Two versions of one emulator share a save
 
@@ -4704,7 +4703,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-06 | What is on it |
 | TC-UX-SET-02 | manual | UX-SET-07 to UX-SET-10 | Inside a part |
-| TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-16, UX-SET-73, UX-SET-17 | Emulators |
+| TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
 | TC-UX-SET-04 | manual | UX-SET-18 to UX-SET-21 | Server |
 | TC-UX-SET-05 | manual | UX-SET-22 to UX-SET-23, UX-SET-57 to UX-SET-58, UX-SET-55 | Games |
 | TC-UX-SET-06 | manual | UX-SET-24 to UX-SET-25 | Appearance |

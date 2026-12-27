@@ -184,18 +184,7 @@ object SaveSources {
     fun notYet(emulator: String, system: String) = system == "wii" || system == "arcade" || emulator == "pokedaisy" && system == "3ds"
 
     /**
-     * Every emulator whose saves are synced, by name, with the game files it was checked with: the list Settings shows
-     * under Emulators, the same as the README's table (PR-FIND-4.1). RetroArch stands three times: once for the games it
-     * names its saves after, and once each for the PSP and GameCube games that keep folders of their own in it.
-     */
-    fun supported(): List<Pair<String, String>> = (
-        listOf("RetroArch" to gameFiles(Engine.RETROARCH), "RetroArch, PSP" to of("ppsspp-core")!!.gameFiles, "RetroArch, GameCube" to of("dolphin-core")!!.gameFiles) +
-            Engine.CARD_EMULATORS.map { Emulators.nameOf(it) to gameFiles(it) } +
-            all.filter { it.emulator != Engine.RETROARCH && '~' !in it.emulator }.map { Emulators.nameOf(it.emulator) to it.gameFiles }
-        ).distinctBy { it.first }
-
-    /**
-     * The game files an emulator is checked with, as its page and the README say them (PR-FIND-4). RetroArch names
+     * The game files an emulator is checked with, as the README says them (PR-FIND-4). RetroArch names
      * a save after its game, so any file will do; a PS2 game's code is read by the app, from the kinds of disc image
      * that have been through it.
      */

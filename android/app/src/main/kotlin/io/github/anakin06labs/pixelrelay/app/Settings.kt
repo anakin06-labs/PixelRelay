@@ -311,7 +311,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) },
             dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
-            devices = devices, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null, supported = SaveSources.supported(),
+            devices = devices, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
         )
     }
     val place = LocalPlace.current

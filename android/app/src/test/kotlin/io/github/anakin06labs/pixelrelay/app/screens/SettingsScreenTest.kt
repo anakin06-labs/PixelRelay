@@ -179,7 +179,7 @@ class SettingsScreenTest {
         }
     }
 
-    // UX-SET-02, UX-SET-09, UX-SET-10, UX-SET-20, UX-SET-28, UX-SET-73
+    // UX-SET-02, UX-SET-09, UX-SET-10, UX-SET-20, UX-SET-28
     @Test
     fun `every row is drawn with its picture at the left and its one control at the right, a switch in the accent while it is on, and nothing at the right of a row with nothing to press`() {
         stage.setUp()
@@ -205,7 +205,7 @@ class SettingsScreenTest {
             }
         }
         look("the six rows")
-        for (part in parts) { openPart(part); look(part, bare = setOf("Devices", "Supported", "All allowed")); stage.press(Key.B) }
+        for (part in parts) { openPart(part); look(part, bare = setOf("Devices", "All allowed")); stage.press(Key.B) }
         // A switch is filled with the accent while it is on, and is not while it is off.
         openPart("Emulators")
         fun accent(row: Thing): Int {
@@ -257,22 +257,17 @@ class SettingsScreenTest {
         stage.picture("fresh-Server")
     }
 
-    // UX-SET-11, UX-SET-13, UX-SET-14, UX-SET-15, UX-SET-73, UX-SET-09, UX-SET-10, UX-SET-17
+    // UX-SET-11, UX-SET-13, UX-SET-14, UX-SET-15, UX-SET-09, UX-SET-10, UX-SET-17
     @Test
-    fun `Emulators holds App storage, Save states, Disko, Earlier saves and the list of supported emulators with their game files`() {
+    fun `Emulators holds App storage, Save states, Disko and Earlier saves, and nothing else`() {
         stage.setUp()
         stage.engine.versionsKept = 10
         stage.open("settings")
         openPart("Emulators")
-        assertEquals(listOf("App storage Unlocked Manage", "Save states On · all supported emulators", "Disko On · while an emulator is open", "Earlier saves 10 kept for each game"), said().take(4))
-        assertEquals(5, said().size, "one emulator's own settings are not here: " + said())
+        assertEquals(listOf("App storage Unlocked Manage", "Save states On · all supported emulators", "Disko On · while an emulator is open", "Earlier saves 10 kept for each game"), said(), "one emulator's own settings are not here")
         // Minus and plus stand on Earlier saves, and on no other row.
         assertEquals(listOf("Minus", "Plus"), stage.inside(row("Earlier saves")).map { it.described })
         assertEquals(2, stage.things().count { it.described == "Minus" || it.described == "Plus" })
-        // Every synced emulator, one to a line, each with its game files.
-        val supported = textsIn(row("Supported")).drop(1)
-        assertEquals(SaveSources.supported().map { it.first + " · " + it.second }, supported)
-        assertTrue("PPSSPP · .iso, .chd, .cso" in supported, supported.toString())
         assertNull(markOf(row("App storage")), "App storage carries a mark while it is unlocked")
         stage.picture("set-up-Emulators")
     }
@@ -1004,28 +999,36 @@ class SettingsScreenTest {
     @Test
     fun `rows that do not fit scroll up and down, and the row the highlight goes to is brought clear of the bar and of the bottom card`() {
         stage.setUp(unlocked = false, emulators = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "armsx2" to "ARMSX2"))
-        stage.open("settings")
-        openPart("Emulators")
-        val card = assertNotNull(stage.card())
-        val scroll = rows().first().scroll!!
-        assertTrue(scroll.most > 0f, "the rows of Emulators fit the nearly square screen: this check needs them not to")
-        val barFoot = stage.thing("Back").bounds.bottom
-        for (name in listOf("Save states", "Disko", "Earlier saves", "Supported", "Earlier saves", "Disko", "Save states", "App storage")) {
-            moveTo(name)
-            val at = row(name)
-            // A row taller than the room between the bar and the card cannot be clear of both: its top is brought under the bar.
-            val fits = at.bounds.height <= card.bounds.top - barFoot
-            assertTrue(at.bounds.top >= barFoot - 1f, "'$name' has the highlight and lies under the bar by " + (barFoot - at.bounds.top).toInt() + " px")
-            if (fits) assertTrue(at.bounds.bottom <= card.bounds.top + 1f, "'$name' has the highlight and lies under the bottom card by " + (at.bounds.bottom - card.bounds.top).toInt() + " px")
-            if (name == "Supported") stage.picture("locked-Emulators-last-row")
-        }
-        // The bar and the card did not move, and nothing scrolls sideways.
-        assertEquals(card.bounds, stage.card()!!.bounds); assertEquals(barFoot, stage.thing("Back").bounds.bottom)
-        assertTrue(rows().all { it.bounds.left == rows().first().bounds.left })
-        // By the end of the list, the last row is whole above the card or as far up as it goes.
-        moveTo("Supported")
-        val last = row("Supported")
-        assertTrue(last.scroll!!.at > 0f, "the list did not scroll")
+        // Seven games folders: with "Add folder" and "Set up game library" under them, more rows than the nearly square screen holds.
+        val more = (2..7).map { File(stage.games.parentFile, stage.games.name + "-$it").apply { File(this, "gba/Game $it.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 4 }) } } }
+        for (folder in more) stage.engine.library.addFolder(folder.path)
+        stage.engine.library.refreshNow()
+        try {
+            stage.open("settings")
+            openPart("Games")
+            val card = assertNotNull(stage.card())
+            val scroll = rows().first().scroll!!
+            assertTrue(scroll.most > 0f, "the rows of Games fit the nearly square screen: this check needs them not to")
+            val barFoot = stage.thing("Back").bounds.bottom
+            val folders = (listOf(stage.games) + more).map { "Games folder " + it.name }
+            val down = folders.drop(1) + listOf("Add folder", "Set up game library")
+            for (name in down + down.reversed().drop(1) + folders.first()) {
+                moveTo(name)
+                val at = row(name)
+                // A row taller than the room between the bar and the card cannot be clear of both: its top is brought under the bar.
+                val fits = at.bounds.height <= card.bounds.top - barFoot
+                assertTrue(at.bounds.top >= barFoot - 1f, "'$name' has the highlight and lies under the bar by " + (barFoot - at.bounds.top).toInt() + " px")
+                if (fits) assertTrue(at.bounds.bottom <= card.bounds.top + 1f, "'$name' has the highlight and lies under the bottom card by " + (at.bounds.bottom - card.bounds.top).toInt() + " px")
+                if (name == "Set up game library") stage.picture("locked-Games-last-row")
+            }
+            // The bar and the card did not move, and nothing scrolls sideways.
+            assertEquals(card.bounds, stage.card()!!.bounds); assertEquals(barFoot, stage.thing("Back").bounds.bottom)
+            assertTrue(rows().all { it.bounds.left == rows().first().bounds.left })
+            // By the end of the list, the last row is whole above the card or as far up as it goes.
+            moveTo("Set up game library")
+            val last = row("Set up game library")
+            assertTrue(last.scroll!!.at > 0f, "the list did not scroll")
+        } finally { more.forEach { it.deleteRecursively() } }
     }
 
     // ---- the layout, at both sizes and in both looks ----

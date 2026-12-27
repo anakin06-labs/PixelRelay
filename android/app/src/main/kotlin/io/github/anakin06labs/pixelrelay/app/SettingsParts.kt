@@ -73,7 +73,6 @@ object SettingsParts {
         /** Whether the page that moves games over the cable can be opened by itself. */
         val library: Boolean = false,
         /** Every emulator that is synced, with the game files it was checked with. */
-        val supported: List<Pair<String, String>> = emptyList(),
     ) {
         val locked: Boolean get() = appStorage && !unlocked
     }
@@ -147,8 +146,6 @@ object SettingsParts {
         Row("Save states", PxIcon.State, "Save states", if (facts.statesOn) Said("On", " · all supported emulators") else Said("Off"), Control.Switch(facts.statesOn)),
         Row("Disko", PxIcon.Save, "Disko", if (facts.diskoOn) Said("On", " · while an emulator is open") else Said("Off"), Control.Switch(facts.diskoOn)),
         Row("Earlier saves", PxIcon.Restore, "Earlier saves", Said("${facts.kept} kept", " for each game"), Control.Steps(facts.kept > KEPT.first(), facts.kept < KEPT.last())),
-        // Every emulator that is synced, each with its game files: a list to read, with nothing to press (PR-FIND-4.1).
-        if (facts.supported.isEmpty()) null else Row("Supported", PxIcon.Pad, "Supported", facts.supported.map { Said(it.first, " · " + it.second) }, Control.None),
     )
 
     private fun games(facts: Facts): List<Row> =

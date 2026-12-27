@@ -193,18 +193,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `Settings lists every emulator that is synced with its game files, the same as the README`() {
-        val readme = File("../../README.md").readLines().filter { it.startsWith("| ") && it.count { c -> c == '|' } == 5 }.drop(2).map { row -> row.split('|').map { it.trim() } }
-            .map { it[1].split(", ").first() + (if (it[1].startsWith("RetroArch, ")) ", " + it[2] else "") to it[4] }
-        val listed = SaveSources.supported()
-        assertEquals(readme.toSet(), listed.toSet())
-        assertEquals(listed.size, listed.map { it.first }.distinct().size, "an emulator is listed once")
-        val row = SettingsParts.part(SettingsParts.EMULATORS, SettingsParts.Facts(supported = listed)).single { it.id == "Supported" }
-        assertEquals(listed.map { it.first to " · " + it.second }, row.says.map { it.strong to it.rest })
-        assertFalse(row.pressable, "the list only shows")
-    }
-
-    @Test
     fun `the README names the same game files for each emulator as the app does`() {
         val rows = File("../../README.md").readLines().filter { it.startsWith("| ") && it.count { c -> c == '|' } == 5 }.map { row -> row.split('|').map { it.trim() } }
         fun said(emulator: String, system: String? = null) = rows.single { it[1].split(", ").first() == emulator && (system == null || it[2] == system) }[4]

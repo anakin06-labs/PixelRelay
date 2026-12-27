@@ -73,8 +73,8 @@ class Store(context: Context) {
 
     /** The last time saves moved, for the notification: what, which way, from where, and when. Null until one has. */
     var lastMoved: Moved?
-        get() = prefs.getString("lastMoved", null)?.split('\t')?.takeIf { it.size == 4 }?.let { Moved(it[0], it[1].toIntOrNull() ?: 1, it[2] == "in", it[3].toLongOrNull() ?: 0) }
-        set(value) = prefs.edit().putString("lastMoved", value?.let { listOf(it.title.replace('\t', ' '), it.count, if (it.arrived) "in" else "out", it.atMillis).joinToString("\t") }).apply()
+        get() = prefs.getString("lastMoved", null)?.split('\t')?.takeIf { it.size == 4 || it.size == 5 }?.let { Moved(it[0], it[1].toIntOrNull() ?: 1, it[2] == "in", it[3].toLongOrNull() ?: 0, it.getOrNull(4)?.ifEmpty { null }) }
+        set(value) = prefs.edit().putString("lastMoved", value?.let { listOf(it.title.replace('\t', ' '), it.count, if (it.arrived) "in" else "out", it.atMillis, it.device.orEmpty().replace('\t', ' ')).joinToString("\t") }).apply()
 
     /**
      * False from the moment a server is connected until the user has seen what the first sync will
@@ -203,7 +203,7 @@ object Storage {
 
 /** What the app knows after its latest pass, for every screen to show. */
 /** The last time saves moved: one game's name (the first, when there were several), how many, whether they arrived, from which device, and when. */
-data class Moved(val title: String, val count: Int, val arrived: Boolean, val atMillis: Long) {
+data class Moved(val title: String, val count: Int, val arrived: Boolean, val atMillis: Long, /** The device a save that arrived came from, when the server says. */ val device: String? = null) {
     /** How the notification says it. Formal, and short enough for one line. */
     fun line(): String = when {
         count > 1 -> "$count saves synced"
@@ -455,6 +455,7 @@ class Engine private constructor(private val context: Context) {
             // RetroArch's many saves are not gone through to the end while another emulator's save waits (PR-SYNC-2).
             // RetroArch's part of a look at everything makes room for a save just written, and for what a person pressed.
             giveWay = { wholeLook && (presses.get() > 0 || stepsAside && askedFor.isNotEmpty()) },
+            only = onlyGame,
         )
     }
 
@@ -933,9 +934,6 @@ class Engine private constructor(private val context: Context) {
         /** The game this is about; null while it is not known, and [title] is then the emulator's. */
         val game: String? = null,
     ) {
-        /** Sync was turned off, for everything or for this emulator: the only thing two bars stand for. */
-        val paused: Boolean get() = line == OFF || press == Press.RESUME
-
         enum class Kind { SAFE, UP, DOWN, WAITING, NEEDS }
         companion object { const val OFF = "Sync is off" }
         enum class Press(val word: String) { LOAD("Restart"), REVIEW("Review"), OPEN("Open"), RESUME("Resume") }
@@ -1282,6 +1280,9 @@ class Engine private constructor(private val context: Context) {
         val same = all.filter { it.game != null && it.belongs == one }
         return same.firstOrNull { it.status?.needsUser == true } ?: same.firstOrNull { it.status != null && it.status.state != GameState.EMPTY } ?: same.firstOrNull { it.game!!.key == key }
     }
+
+    /** The save one emulator keeps for a game, as the last look left it: what Disko's bubble about that game is made of (PR-DISKO-1). Null for a game with no save. */
+    fun statusInPlay(emulatorId: String, key: String): GameStatus? = entryOf(key, state.value.statuses.filter { ownedBy(it) == emulatorId })?.status
 
     /** The saves an open emulator has written since it was opened say which game is being played (PR-DISKO-1). */
     private fun savedInPlay(news: List<GameStatus>) {
@@ -1926,7 +1927,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
-        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll })
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -1944,7 +1945,7 @@ class Engine private constructor(private val context: Context) {
             // No memory card in the folder yet: the emulator makes one as its first game starts, which is too late for that game's save.
             val used = cards.ifEmpty { listOfNotNull(firstCard(emulator)) }.ifEmpty { return@flatMap emptyList() }
             try {
-                cardRunner(games, id).run(used, store.pausedAll).let { now ->
+                cardRunner(games, id).run(used, store.pausedAll).let { ofGame(it, before) }.let { now ->
                     trouble.remove(id)
                     // A card being written this moment is not read: what was known of the other saves on it stands.
                     val all = if (now.any { it.state == GameState.WRITING } && now.none { it.state == GameState.NO_GAME }) now + before.filter { it.state == GameState.NO_GAME } else now
@@ -2094,7 +2095,31 @@ class Engine private constructor(private val context: Context) {
 
     private fun look(reason: String, only: Set<String>? = null) = synchronized(lock) {
         val began = System.currentTimeMillis()
-        try { lookAll(reason, only) } finally { if (!cutShort && (only == null || only.contains(openIs?.emulator?.id?.let(Emulators::familyOf).orEmpty()))) lookedFrom = began }
+        // A look asked for one game is for that game alone only while it is a look at that game's emulator alone (PR-DISKO-1).
+        onlyGame = gameAsked.get()?.takeIf { only?.singleOrNull() == it.first }?.second
+        try { lookAll(reason, only) } finally { if (!cutShort && onlyGame == null && (only == null || only.contains(openIs?.emulator?.id?.let(Emulators::familyOf).orEmpty()))) lookedFrom = began; onlyGame = null }
+    }
+
+    /** The one game the look under way is for, by its number on the server; null for a look at whole emulators (PR-DISKO-1). */
+    @Volatile private var onlyGame: Long? = null
+    /** The game a look was asked for, with its emulator: known only to the thread that asked, so no other look is narrowed by it. */
+    private val gameAsked = ThreadLocal<Pair<String, Long>?>()
+
+    /** What a look at one game found, with what was last found of every other game: those stand as they were. */
+    private fun ofGame(now: List<GameStatus>, before: List<GameStatus>): List<GameStatus> =
+        onlyGame?.let { one -> before.filterNot { romIdOf(it) == one } + now.filter { romIdOf(it) == one } } ?: now
+
+    /**
+     * A look at one game's save and save states in one emulator, and at nothing else (PR-DISKO-1): what Disko's Sync does
+     * while a game is played. Nothing is forced either way: what is newer here goes up, what is newer there comes down or is
+     * asked about, as in every look. A write of another game stays owed a look, and nothing of this emulator is called synced
+     * for it. While the server is out of reach, or before the games were listed once, the look is the one the app makes by itself.
+     */
+    fun syncGame(emulatorId: String, gameKey: String) {
+        // A game the server lacks is not looked after (PR-GAME-3).
+        val rom = library.flow.value.games.firstOrNull { it.key == gameKey }?.rom?.id ?: return
+        gameAsked.set(Emulators.familyOf(emulatorId) to rom)
+        try { sync("this game", setOf(emulatorId)) } finally { gameAsked.remove() }
     }
 
     /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (PR-SYNC-2). */
@@ -2112,7 +2137,7 @@ class Engine private constructor(private val context: Context) {
         // The save states of the emulators asked about are seen to at the same time as their saves, not after them: a state
         // is large, and a memory card takes a while to read (PR-STATE-1: as fast as saves).
         val statesBegun = only != null && store.paired && store.firstSyncDone
-        if (statesBegun) { statesAfterFew = true; syncStatesSoon(only) }
+        if (statesBegun) { statesAfterFew = true; syncStatesSoon(only, onlyGame) }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
         ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
@@ -2189,7 +2214,7 @@ class Engine private constructor(private val context: Context) {
                     (files?.run(root!!, paused) ?: emptyList()).also { done ->
                         // What a core keeps beside a save goes with it (PR-MATCH-3). Its trouble is its own: the saves have been seen to.
                         if (!paused && reached && !away) root?.let { at -> runCatching { beside(roms).follow(done, at) }.onFailure { Diag.error("beside a save", it) } }
-                    }
+                    }.let { ofGame(it, state.value.statuses.filter { one -> one.source == null && !onCard(one.platform) }) }
                 }
             } catch (made: io.github.anakin06labs.pixelrelay.core.GaveWay) {
                 files = null; cutShort = true
@@ -2212,7 +2237,7 @@ class Engine private constructor(private val context: Context) {
             if (!raTrouble && wanted(RETROARCH)) trouble.remove(RETROARCH)
             if (wanted(RETROARCH)) Diag.detail("retroarch looked at by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
             statuses = mine.map { if (it.source == null) it.unless(retroArchPlayed) else it }
-                .also { if (wanted(RETROARCH)) keptOnly = files?.takeIf { held == null }?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
+                .also { if (wanted(RETROARCH) && onlyGame == null) keptOnly = files?.takeIf { held == null }?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
                 // Card games are synced by their own pass below, not as files.
                 .filterNot { onCard(it.platform) } + state.value.statuses.filter { onCard(it.platform) }
             // Every other emulator the user picked: each game's save files are bundled and synced like any other save.
@@ -2237,7 +2262,7 @@ class Engine private constructor(private val context: Context) {
                         if (it is NoFolderYet) bundled[source.id] = emptyList()
                         else { inTrouble(source.emulator, it); activity.add("${source.name} saves could not be synced: ${plainly(it)}"); Diag.error("sync " + source.id, it) }
                     }
-                    .getOrNull()?.let { bundled[source.id] = it }
+                    .getOrNull()?.let { bundled[source.id] = ofGame(it, state.value.statuses.filter { one -> one.source == source.id }) }
             }
             if (writing.isNotEmpty()) settling = true
             // A save of any emulator still being written means another look is owed soon.
@@ -2276,7 +2301,8 @@ class Engine private constructor(private val context: Context) {
         if (writing.isNotEmpty()) settling = true
         Diag.detail("pass done: " + statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" } + (problem?.let { "; problem: $it" } ?: ""))
         // What was seen to in this look has been seen to as of its start: a write after that is still owed one.
-        if (!cutShort) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
+        // A look at one game has not seen to its emulator's other saves: a write there is still owed one (PR-SYNC-5).
+        if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
         publish(statuses, problem)
         justSent.clear()
         announce(statuses, before)
@@ -2297,8 +2323,7 @@ class Engine private constructor(private val context: Context) {
         // An emulator that started syncing is said outside the app, once (PR-DISKO-2).
         val news = liveNews()
         if (news.isNotEmpty()) runCatching {
-            val names = news.map(Emulators::nameOf)
-            SyncService.startedSyncing(context, names)
+            SyncService.startedSyncing(context, news)
             liveNewsSaid()
         }.onFailure { Diag.error("started syncing", it) }
     }
@@ -2475,7 +2500,10 @@ class Engine private constructor(private val context: Context) {
         if (sent.size + received.size > 0) serverMark = null
         if (sent.size + received.size > 0) {
             val one = received.firstOrNull() ?: sent.first()
-            store.lastMoved = Moved(shortTitle(one.title), sent.size + received.size, received.isNotEmpty(), System.currentTimeMillis())
+            // A save that arrived is said with the device it came from (PR-DISKO-2), as the server named it when it was fetched.
+            val from = received.firstOrNull()?.let(::romIdOf)?.let(cameFrom::get)?.takeIf { it != store.deviceId }?.let { id -> deviceNames[id] ?: store.text("device:$id") }
+            cameFrom.clear()
+            store.lastMoved = Moved(shortTitle(one.title), sent.size + received.size, received.isNotEmpty(), System.currentTimeMillis(), from)
         }
         runCatching { savedInPlay(news) }.onFailure { Diag.error("the game being played", it) }
     }
@@ -2528,8 +2556,11 @@ class Engine private constructor(private val context: Context) {
                 // The other devices are told the moment it is there, not when the look is over (PR-SYNC-2).
                 .also { justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = System.currentTimeMillis(); toldOf += Emulators.familyOf(emulatorId); store.serverUrl?.let { url -> runCatching { Nudge.send(url, setOf(Emulators.familyOf(emulatorId))) } } }
         override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) =
-            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }, save.fileName) { server.download(save) }
+            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }, save.fileName) { server.download(save) }.also { save.fromDeviceId?.let { from -> cameFrom[save.romId] = from } }
     }
+
+    /** The device each save fetched in the look under way was sent from, by the game's number on the server. */
+    private val cameFrom = java.util.concurrent.ConcurrentHashMap<Long, String>()
 
     // ---- emulators outside RetroArch: each game's save files, bundled ----
 
@@ -2621,6 +2652,7 @@ class Engine private constructor(private val context: Context) {
             // Its own records, apart from RetroArch's and from every other emulator's.
             keyPrefix = "${source.id}:",
             pausedNow = { store.pausedAll },
+            only = onlyGame,
         )
     }
 
@@ -2759,7 +2791,9 @@ class Engine private constructor(private val context: Context) {
         get() = !store.flag("statesOff")
         set(value) { store.setFlag("statesOff", !value); if (value) syncStatesSoon() }
 
-    fun syncStatesSoon(only: Set<String>? = null) {
+    fun syncStatesSoon(only: Set<String>? = null, game: Long? = null) {
+        // One game's states alone, only while nothing else is waiting to be looked at: whatever is asked for besides is looked at whole (PR-DISKO-1).
+        statesGame = game?.takeIf { only?.size == 1 && !statesOfAll && statesOf.isEmpty() }
         // Whose states are asked for adds up until a look takes them: a few emulators' alone, or everyone's (PR-STATE-1: as fast as saves).
         if (only == null) statesOfAll = true else statesOf.addAll(only)
         // Asked for while a look is under way: it is looked at once more after it, not forgotten.
@@ -2777,6 +2811,7 @@ class Engine private constructor(private val context: Context) {
     private fun syncStates(only: Set<String>? = null) {
         val moved = mutableListOf<io.github.anakin06labs.pixelrelay.core.StateStatus>()
         statesListed = null
+        statesOnly = statesGame.takeIf { only?.size == 1 }; statesGame = null
         fun wanted(emulatorId: String) = only == null || Emulators.familyOf(emulatorId) in only
         if (wanted(RETROARCH)) syncRetroArchStates(moved)
         // Every other emulator whose states are synced (PR-STATE-2). Its trouble is its own: RetroArch's states have been seen to.
@@ -2798,6 +2833,12 @@ class Engine private constructor(private val context: Context) {
         statesListed = null
         if (only == null) progressNow.value = null
     }
+
+    /** The one game the next look at states is for, and the one the look under way is for: null for every game of the emulators asked about (PR-DISKO-1). */
+    @Volatile private var statesGame: Long? = null
+    @Volatile private var statesOnly: Long? = null
+    private fun statesOfGame(now: List<io.github.anakin06labs.pixelrelay.core.StateStatus>, before: List<io.github.anakin06labs.pixelrelay.core.StateStatus>) =
+        statesOnly?.let { one -> before.filterNot { it.romId == one } + now.filter { it.romId == one } } ?: now
 
     /** The emulators whose states went up in the last look at states: what the other devices were told. */
     @Volatile var lastStatesTold: Set<String> = emptySet()
@@ -2918,8 +2959,9 @@ class Engine private constructor(private val context: Context) {
             sentAs = kind.sentAs,
             theirsToo = { it.emulator == line.filedAs },
             pausedNow = { store.pausedAll },
+            only = statesOnly,
         )
-        return runner.run(folder).map(::titled).also { moved += it }
+        return runner.run(folder).map(::titled).also { moved += it }.let { statesOfGame(it, stateList.value.filter { one -> one.source == line.emulator }) }
     }
 
     private fun syncRetroArchStates(moved: MutableList<io.github.anakin06labs.pixelrelay.core.StateStatus>) {
@@ -2944,8 +2986,9 @@ class Engine private constructor(private val context: Context) {
                 log = activity::add,
                 theirsToo = { it.emulator !in others },
                 pausedNow = { store.pausedAll },
+                only = statesOnly,
             ).run(folder)
-            raStates = result
+            raStates = statesOfGame(result, raStates)
             moved += result
         } catch (error: Exception) {
             if (raStates.isEmpty()) raStates = listed()

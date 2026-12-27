@@ -32,8 +32,9 @@ fun SyncRunner(
     startedSince: (RemoteRom, Long) -> Boolean = { _, _ -> false }, log: (String) -> Unit = {},
     wanted: (RemoteRom) -> Boolean = { true }, nameHere: (RemoteRom) -> String? = { null },
     emptyLayout: SaveLayout? = null, keyPrefix: String = "rom:", playsFrom: PlaysFrom? = null, choose: (List<LocalGame>, LocalSave) -> LocalGame? = { _, _ -> null },
+    only: Long? = null,
 ) = SyncRunner(ledger, roms, server, gamesByName(choose) { onDevice(roms, nameHere, wanted) }, settings, mayWrite = mayWrite, running = running,
-    startedSince = startedSince, log = log, emptyLayout = emptyLayout, keyPrefix = keyPrefix, playsFrom = playsFrom)
+    startedSince = startedSince, log = log, emptyLayout = emptyLayout, keyPrefix = keyPrefix, playsFrom = playsFrom, only = only)
 
 fun hereOf(roms: List<RemoteRom>) = roms.map { it.nameNoExtension to Systems.canon(it.platform) }
 
@@ -41,17 +42,17 @@ fun hereOf(roms: List<RemoteRom>) = roms.map { it.nameNoExtension to Systems.can
 fun CardSyncRunner(
     ledger: BackupLedger, games: List<CardGame>, server: CardServer, quietMillis: Long = 60_000, clock: () -> Long = System::currentTimeMillis,
     log: (String) -> Unit = {}, wanted: (CardGame) -> Boolean = { true }, keySuffix: String = "", onlyHere: Map<String, RemoteRom> = emptyMap(),
-    pausedNow: () -> Boolean = { false },
+    pausedNow: () -> Boolean = { false }, only: Long? = null,
 ): CardSyncRunner {
     fun discs() = games.filter(wanted).map { it.saveTarget.drop(2) to (gameFile("ps2", it.rom.nameNoExtension + ".iso") to it.rom as RemoteRom?) } +
         onlyHere.map { (code, rom) -> code to (gameFile(rom.platform, rom.nameNoExtension + ".iso") to null) }
     return CardSyncRunner(ledger, games, server, GamesByCode(KnownTies(now = { discs().map { it.second } }), { save -> discs().firstOrNull { it.first.equals(save.stem, ignoreCase = true) }?.second?.first }),
-        quietMillis = quietMillis, clock = clock, log = log, keySuffix = keySuffix, pausedNow = pausedNow)
+        quietMillis = quietMillis, clock = clock, log = log, keySuffix = keySuffix, pausedNow = pausedNow, only = only)
 }
 
 /** The same for save states. */
 fun StateSyncRunner(
     ledger: StateLedger, roms: List<RemoteRom>, server: StateServer, keepDir: File, mayWrite: () -> Boolean = { true }, wanted: (RemoteRom) -> Boolean = { true },
     quietMillis: Long = 60_000, clock: () -> Long = System::currentTimeMillis, log: (String) -> Unit = {}, read: (File) -> ByteArray = { it.readBytes() },
-    pausedNow: () -> Boolean = { false },
-) = StateSyncRunner(ledger, roms, server, keepDir, gamesByName { onDevice(roms, wanted = wanted) }, mayWrite, quietMillis, clock = clock, log = log, read = read, pausedNow = pausedNow)
+    pausedNow: () -> Boolean = { false }, only: Long? = null,
+) = StateSyncRunner(ledger, roms, server, keepDir, gamesByName { onDevice(roms, wanted = wanted) }, mayWrite, quietMillis, clock = clock, log = log, read = read, pausedNow = pausedNow, only = only)

@@ -625,4 +625,22 @@ class CardSyncTest {
         assertEquals(GameState.CONFLICT, a.runner.takeKept("rom:1", a, first).state)
         assertContentEquals(theirs, server.current.getValue(1).second, "the other device's save was replaced on the server unseen"); assertContentEquals(card, a.card)
     }
+
+    // ---- PR-DISKO-1 ----
+
+    @Test
+    fun `a look at one game on a memory card sends and fetches that game's save and no other's`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2))
+        fun one(device: Device, game: CardGame) = CardSyncRunner(device.ledger, listOf(burnout, gta), server, clock = { now }, only = game.rom.id).run(device).associate { it.title to it.state }
+        // Only the game asked about is said and sent: the other's save stays on the card, and the server has nothing of it.
+        assertEquals(mapOf("Burnout" to GameState.SENT), one(a, burnout))
+        assertEquals(setOf(1L), server.current.keys)
+        assertContentEquals(saveOf(gta, 2).values.single().getValue("data"), a.on(gta)!!.getValue("data"))
+        // On the other device the same: the one game arrives, and nothing else is fetched.
+        a.sync()
+        assertEquals(mapOf("Vice City" to GameState.RECEIVED), one(b, gta))
+        assertEquals(null, b.on(burnout), "another game's save was fetched by a look at one game")
+        // The look at everything that follows sees to the rest.
+        assertEquals(GameState.RECEIVED, b.sync()["Burnout"])
+    }
 }

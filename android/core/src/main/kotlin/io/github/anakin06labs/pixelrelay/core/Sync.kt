@@ -146,6 +146,11 @@ class SyncRunner(
     private val timed: (String) -> Unit = {},
     /** Asked before each save: true when this look should stop here and be made again later (PR-SYNC-2). */
     private val giveWay: () -> Boolean = { false },
+    /**
+     * The one game this look is for, by its number on the server (PR-DISKO-1.3): nothing of any other game is compared, sent,
+     * fetched or said, and what was last found of it stands. Null for a look at every save in the folder.
+     */
+    private val only: Long? = null,
 ) {
     private val romsById = roms.associateBy { it.id }
     private val places = mutableMapOf<Long, Where>()
@@ -208,6 +213,8 @@ class SyncRunner(
             (owners.getValue(save) as? Whose.Game)?.rom?.id?.let { remote?.get(it)?.madeAt } ?: 0L)
         for (save in scan.saves.sortedByDescending(::changedAt)) {
             if (!planning && giveWay()) throw GaveWay()
+            // A look at one game alone passes every other save by.
+            if (only != null && (owners.getValue(save) as? Whose.Game)?.rom?.id != only) continue
             when (val whose = owners.getValue(save)) {
                 is Whose.Nobody -> {
                     // Its game is here and the server lacks it: the save is not looked after at all. It is not kept in versions and
@@ -262,6 +269,7 @@ class SyncRunner(
         // Saves this device used to have, in a folder that is still there.
         for ((key, record) in ledger.records()) {
             val rom = romOf(key) ?: continue
+            if (only != null && rom.id != only) continue
             if (rom.id in seenRoms || record.sourcePath == null || record.isCard) continue
             // Nothing is agreed with this server for the game yet (a new server, or a new folder): a save
             // on the server is handled as one arriving, below.
@@ -277,6 +285,7 @@ class SyncRunner(
         if (remote != null) {
             for ((romId, save) in remote) {
                 val rom = romsById[romId] ?: continue
+                if (only != null && romId != only) continue
                 if (romId in seenRoms) continue
                 val arrived = try {
                     arriving(rom, save, savesRoot, scan)

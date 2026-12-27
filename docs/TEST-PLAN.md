@@ -3286,13 +3286,13 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-006 | app | PR-DISKO-1.8 | switched off, nothing is shown, and nothing else is ever met with silence |
 | TC-DISKO-007 | app | PR-DISKO-1.1 | what is wrong with another game is not said over the game being played |
 | TC-DISKO-008 | app | PR-DISKO-1.4 | Disko says nothing of a game that is missing on the server, as if no game were running |
-| TC-DISKO-009 | app | PR-DISKO-1.5 | two bars mean that sync is off, and the button for a newer save is called Restart and pressed once |
+| TC-DISKO-009 | app | PR-DISKO-1.5 | the button for a newer save is called Restart, and a second tap on Disko closes his bubble |
 | TC-DISKO-010 | app | PR-DISKO-1.1 | a game of a file type its emulator's saves cannot be told by is never called safe |
 | TC-DISKO-011 | app | PR-DISKO-1 | the game being played is still the one after going away and coming back, until its emulator was closed |
 | TC-DISKO-012 | app | PR-DISKO-1 | a folder is the emulator's own only once it has been seen to save there |
-| TC-DISKO-013 | app | PR-DISKO-1.2 | Disko is there while an emulator is open, changes without a word, and goes with it without a word |
+| TC-DISKO-013 | app | PR-DISKO-1.2 | Disko is there while an emulator is open, never opens by himself, and goes three seconds after it is left |
 | TC-DISKO-014 | app | PR-DISKO-1.1 | Disko says a save is synced the moment it is on the server, before the rest of the look is over |
-| TC-DISKO-015 | app | PR-DISKO-1 | Disko's button opens the page of the game, also when the app is already running |
+| TC-DISKO-015 | app | PR-DISKO-1 | Disko's button for an emulator opens the page that settles it, also when the app is already running |
 | TC-DISKO-016 | app | PR-DISKO-1.8 | pushed to the edge a sliver of Disko stays, and he is there again when pulled |
 | TC-DISKO-017 | app | PR-DISKO-1.8 | Disko is dragged by a finger, whatever happens meanwhile |
 | TC-DISKO-018 | pc | PR-DISKO-1 | the game being played is the one read by itself, or the one that saved |
@@ -3302,8 +3302,26 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-022 | app | PR-DISKO-1.1 | a game is not called synced while a newer save state waits on the server for its emulator to be closed |
 | TC-DISKO-023 | pc | PR-DISKO-1 | an app that comes up on a second screen has not taken the place of an emulator still shown on the first |
 | TC-DISKO-024 | app | PR-DISKO-1.8 | touched at the edge Disko comes out at once and stays out, and the strip there is large enough for a finger |
-| TC-DISKO-025 | app | PR-DISKO-1.3 | pressed with nothing to do, Disko offers to sync now, and a press looks at that emulator's saves |
-| TC-DISKO-045 | app | PR-DISKO-1 | Disko over an emulator lists the saves that moved, as Activity says them |
+| TC-DISKO-025 | app | PR-DISKO-1.3 | in a game Disko has one Sync button, for this game only, and it is not there where a choice is asked |
+| TC-DISKO-700 | pc | PR-DISKO-1.3 | a look at one game sends that game's save and no other's |
+| TC-DISKO-701 | pc | PR-DISKO-1.3 | a look at one game fetches that game's newer save and leaves every other game's as it is |
+| TC-DISKO-702 | pc | PR-DISKO-1.3 | a look at one game never sends an older save over a newer one, and asks as a look at everything does |
+| TC-DISKO-703 | pc | PR-DISKO-1.3 | a look at one game sends and fetches that game's save states and no other's |
+| TC-DISKO-704 | pc | PR-DISKO-1.3 | a look at one game on a memory card sends and fetches that game's save and no other's |
+| TC-DISKO-705 | app | PR-DISKO-1.3 | Disko's Sync in a game looks at that game alone, and a write of another game is still owed its look |
+| TC-DISKO-706 | app | PR-DISKO-1 | Disko lists the open emulator's own games only, the newest synced first |
+| TC-DISKO-707 | app | PR-DISKO-1.7 | with no game known Disko lists the last saves synced, and a card that needs the player opens its choice in the same bubble |
+| TC-DISKO-708 | app | PR-DISKO-1 | a tap on a tile picks that save, the bubble closes, and nothing is overwritten before the pick |
+| TC-DISKO-709 | app | PR-DISKO-1.2 | the tick is shown for three seconds once a save arrived, and then he rests |
+| TC-DISKO-710 | app | PR-DISKO-1.1 | the status form shows the game, its save's file name, one line and one mark, and Sync for this game only |
+| TC-DISKO-711 | app | PR-DISKO-1.1 | while a save moves the bar stands in the place of the line, with no word, and Sync is not shown |
+| TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
+| TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
+| TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
+| TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |
+| TC-DISKO-716 | app | PR-DISKO-1 | one bubble width and one card for every bubble, with the file name once and the mark in the same place |
+| TC-DISKO-717 | app | PR-DISKO-1.2 | Disko rests, shows an arrow, a tick, or red, and red stays while a save moves |
+| TC-DISKO-718 | app | PR-DISKO-1.1 | how the engine says a save stands is one of the bubble's states |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -3405,10 +3423,14 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-033 | app | PR-DISKO-2 | a save of another emulator that arrives does not say which game is being played |
 | TC-DISKO-034 | app | PR-DISKO-2 | a save that cannot go for want of a connection is waiting, never called synced |
 | TC-DISKO-035 | app | PR-DISKO-2.1 | with no emulator open nothing is put over the screen, whatever moved or needs a decision |
-| TC-DISKO-036 | app | PR-DISKO-2.2 | where the app may not appear over others, what needs the user is Android's own message, once |
-| TC-DISKO-037 | app | PR-DISKO-2.1 | a save that needs a decision is in the notification |
+| TC-DISKO-036 | app | PR-DISKO-2.2 | where the app may not appear over others, what needs the player is a notification |
+| TC-DISKO-037 | app | PR-DISKO-2.1 | a save that needs a decision is a notification by its game, unless Disko shows it over its emulator |
 | TC-DISKO-038 | app | PR-DISKO-2.1 | an emulator that starts syncing is said once, and not again at its next save |
 | TC-DISKO-039 | app | PR-DISKO-2 | an emulator that starts syncing is written in Activity |
+| TC-DISKO-719 | app | PR-DISKO-2.1 | every notification is a title and a text in the words of its kind |
+| TC-DISKO-720 | app | PR-DISKO-2.2 | a decision Disko shows over its emulator is not a notification as well |
+| TC-DISKO-721 | app | PR-DISKO-2.2 | turned off in Settings Disko is not shown, and an emulator that needs the player is a notification |
+| TC-DISKO-722 | app | PR-DISKO-2.1 | the one notification names the last save that moved, and says Paused with Resume while everything is paused |
 
 ### PR-DISKO-3 Inside the app he helps, and is not needed
 
@@ -3612,7 +3634,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-017 | pc | PR-SCREEN-2.3 | a save state that arrived is as old as when it was made |
 | TC-SCREEN-018 | pc | PR-SCREEN-2 | a save that is gone together with its game stays away, and comes back with it |
 | TC-SCREEN-019 | pc | PR-SCREEN-2 | a save gone from a memory card together with its game stays away, and comes back with it |
-| TC-SCREEN-021 | app | PR-SCREEN-2.2 | the notification says what is known, and never that all is in sync |
 | TC-SCREEN-022 | pc | PR-SCREEN-2 | every combination is covered |
 | TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |

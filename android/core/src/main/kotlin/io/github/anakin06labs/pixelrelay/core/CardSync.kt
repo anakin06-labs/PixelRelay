@@ -108,6 +108,8 @@ class CardSyncRunner(
     private val keySuffix: String = "",
     /** Whether sync is paused at this moment: Pause counts in the middle of a look too, before each save. */
     private val pausedNow: () -> Boolean = { false },
+    /** The one game this look is for, by its number on the server (PR-DISKO-1.3): no other game's save is compared, sent or fetched. Null for every game. */
+    private val only: Long? = null,
 ) {
     private fun looseKey(code: String) = "card:$code$keySuffix"
     private fun codeOf(target: String) = target.drop(2).take(CODE)
@@ -219,6 +221,7 @@ class CardSyncRunner(
 
         val statuses = mutableListOf<GameStatus>()
         for (game in games) {
+            if (only != null && game.rom.id != only) continue
             val recorded = ledger.record(keyFor(game))?.sourcePath
             val code = codeOf(game.saveTarget).uppercase()
             val whose = owners[code]

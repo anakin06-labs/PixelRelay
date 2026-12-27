@@ -1,7 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -118,6 +117,8 @@ class SyncService : Service() {
         scope.launch {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
+                // A save that needs a decision is a notification, unless Disko has it over its emulator (PR-DISKO-2).
+                Notes.decisions(this@SyncService, engine, snapshot.needUser, OpenDisko.shownOver)
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
                 if (snapshot.settling && !snapshot.running) request(engine.lookAgainMillis(), engine.leftWriting.ifEmpty { null } ?: engine.lastOnly)
                 if (!snapshot.running) OpenDisko.refresh(this@SyncService, engine)
@@ -127,19 +128,6 @@ class SyncService : Service() {
         scope.launch(Dispatchers.IO) {
             var last: Any? = null
             engine.library.flow.collect { library -> if (library.games !== last) { last = library.games; runCatching { watchGames() }.onFailure { Diag.error("watching the games", it) } } }
-        }
-        // Games being sent or fetched take minutes, and the user will have gone elsewhere: how far along is in the
-        // notification, as it is for any download. Once a second is as often as Android will take it.
-        scope.launch {
-            var shown = false
-            engine.library.flow.collect { library ->
-                val now = library.active.isNotEmpty()
-                if (now || shown) {
-                    getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, engine.snapshot.value))
-                    kotlinx.coroutines.delay(1_000)
-                }
-                shown = now
-            }
         }
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
@@ -356,8 +344,6 @@ class SyncService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "sync"
-        private const val ATTENTION_CHANNEL = "attention"
         private const val NOTIFICATION = 1
         /** How soon after an emulator leaves the screen its saves are looked at. */
         private const val AGAIN_MILLIS = 30_000L
@@ -396,63 +382,15 @@ class SyncService : Service() {
             context, code, Intent(context, SyncService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
         )
 
-        private const val NEWS_CHANNEL = "news"
-        private const val NEWS = 4
+        /** An emulator started syncing (PR-DISKO-2): said once for each, by its name. A press opens its page. */
+        fun startedSyncing(context: Context, ids: List<String>) { Notes.syncsNow(context, ids) }
 
-        /** An emulator started syncing (PR-DISKO-2): a notification that stays. Opens the app. */
-        fun startedSyncing(context: Context, names: List<String>) {
-            if (names.isEmpty()) return
-            val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(NEWS_CHANNEL, "Emulators that start syncing", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
-            val open = PendingIntent.getActivity(context, 4, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val text = if (names.size == 1) "${names.single()}: its saves sync from now on" else names.joinToString(", ") + ": their saves sync from now on"
-            runCatching {
-                manager.notify(NEWS, Notification.Builder(context, NEWS_CHANNEL).setSmallIcon(R.drawable.ic_stat_pixelrelay)
-                    .setContentTitle("PixelRelay").setContentText(text).setContentIntent(open).setAutoCancel(true).build())
-            }
-        }
+        /** Disko has come over an emulator, or has gone: a decision he does not show is a notification, and one he shows is not (PR-DISKO-2). */
+        fun notes(context: Context) { val engine = Engine.get(context); Notes.decisions(context, engine, engine.snapshot.value.needUser, OpenDisko.shownOver) }
 
-        /** The one ongoing notification: silent, says how things stand, and offers Sync and Pause. */
-        fun notification(context: Context, snapshot: Snapshot): Notification {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Sync status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
-            manager.createNotificationChannel(NotificationChannel(ATTENTION_CHANNEL, "Saves that need a decision", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(true) })
-            val store = Engine.get(context).store
-            val waiting = snapshot.needUser.size
-            val library = Engine.get(context).library.flow.value
-            val moving = library.current
-            val text = when {
-                moving != null -> "Transferring games: ${library.place} of ${library.transfers.size}"
-                !store.setupDone -> "Setup is not complete"
-                !store.paired -> "No server connected"
-                store.pausedAll -> "Paused"
-                snapshot.syncing -> "Syncing…"
-                waiting > 0 -> if (waiting == 1) "1 save needs your decision" else "$waiting saves need your decision"
-                snapshot.problem != null -> snapshot.problem
-                // The last save that moved, by name: the proof, on a device picked up later, that its save followed.
-                // With none, only what is known: how many agree with the server.
-                else -> store.lastMoved?.line() ?: snapshot.statuses.count(Engine.get(context)::calledSynced).let { if (it == 0) "No saves synced yet" else if (it == 1) "1 save synced" else "$it saves synced" }
-            }
-            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            return Notification.Builder(context, if (waiting > 0 && !store.pausedAll) ATTENTION_CHANNEL else CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_pixelrelay)
-                .setContentTitle(if (moving != null) text else "PixelRelay")
-                .setContentText(text.takeIf { moving == null })
-                .setContentIntent(open)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                // When that was is shown by Android itself, so it is never a stale "2 minutes ago".
-                .setShowWhen(text == store.lastMoved?.line())
-                .setWhen(store.lastMoved?.atMillis?.takeIf { text == store.lastMoved?.line() } ?: System.currentTimeMillis())
-                .setNumber(waiting)
-                .apply { if (moving != null) setProgress(100, moving.percent, false) }
-                .addAction(Notification.Action.Builder(null, "Sync", service(context, ACTION_SYNC, 1)).build())
-                .addAction(
-                    if (store.pausedAll) Notification.Action.Builder(null, "Resume", service(context, ACTION_RESUME, 2)).build()
-                    else Notification.Action.Builder(null, "Pause", service(context, ACTION_PAUSE, 3)).build(),
-                )
-                .build()
-        }
+        /** The one ongoing notification: silent, names the last save that moved, and offers Pause, or Resume while everything is paused. */
+        fun notification(context: Context, snapshot: Snapshot): Notification =
+            Notes.ongoing(context, Engine.get(context).store) { word -> if (word == "Resume") service(context, ACTION_RESUME, 2) else service(context, ACTION_PAUSE, 3) }
     }
 }
 

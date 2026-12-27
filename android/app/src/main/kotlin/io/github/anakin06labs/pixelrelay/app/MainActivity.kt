@@ -37,9 +37,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
     companion object {
-        /** A page asked for from outside the app: one emulator's games or one game, and nothing else. */
+        /** A page asked for from outside the app: one emulator's games, one game, or the page where what an emulator needs is settled (its Unlock page, its save folder), and nothing else. */
         val wanted = androidx.compose.runtime.mutableStateOf<String?>(null)
-        private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|(@[A-Za-z0-9~._-]{1,80}\\|)?[^\\n|]{1,300}")
+        private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|(@[A-Za-z0-9~._-]{1,80}\\|)?[^\\n|]{1,300}|(pairing|browse)\\|[A-Za-z0-9~._-]{1,80}")
     }
 
     private fun asked(intent: android.content.Intent?) {

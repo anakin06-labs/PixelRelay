@@ -278,6 +278,8 @@ class StateSyncRunner(
     private val theirsToo: (RemoteState) -> Boolean = { true },
     /** Whether sync is paused at this moment: Pause counts in the middle of a look too, before each state. */
     private val pausedNow: () -> Boolean = { false },
+    /** The one game this look is for, by its number on the server (PR-DISKO-1.3): no other game's state is compared, sent or fetched. Null for every game. */
+    private val only: Long? = null,
 ) {
     private val romsById = roms.associateBy { it.id }
 
@@ -312,6 +314,7 @@ class StateSyncRunner(
         val newest = local.filter { games[it] != null }.groupBy { key(games.getValue(it)!!.id, it.slot) }.mapValues { (_, list) -> list.maxBy { it.modifiedMillis } }
         for (state in local) {
             val rom = games[state]
+            if (only != null && rom?.id != only) continue
             fun status(outcome: StateOutcome, detail: String, onServer: Boolean) =
                 StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[state])
             // A state whose game is not here is left where it is, and nothing is said of it (PR-MATCH-4).
@@ -345,6 +348,7 @@ class StateSyncRunner(
         // States the server has for slots that are not on this device.
         for (theirs in remote.groupBy { it.romId to parse(it.fileName)?.second }.mapNotNull { (id, list) -> if (id.second == null) null else list.maxWith(newer) }) {
             val rom = romsById[theirs.romId] ?: continue
+            if (only != null && rom.id != only) continue
             val slot = parse(theirs.fileName)!!.second
             val key = key(rom.id, slot)
             if (key in seen || pausedNow()) continue

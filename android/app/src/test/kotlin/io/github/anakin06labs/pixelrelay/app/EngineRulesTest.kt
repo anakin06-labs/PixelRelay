@@ -2114,18 +2114,16 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `two bars mean that sync is off, and the button for a newer save is called Restart and pressed once`() {
-        fun light(line: String, press: Engine.Light.Press? = null) = Engine.Light(Engine.Light.Kind.WAITING, "Game", line, press = press)
-        assertTrue(light(Engine.Light.OFF).paused); assertTrue(light("Sync is paused", Engine.Light.Press.RESUME).paused)
-        listOf("Save state not synced", "No save seen yet", "Server cannot be reached").forEach { assertFalse(light(it, Engine.Light.Press.OPEN).paused, it) }
+    fun `the button for a newer save is called Restart, and a second tap on Disko closes his bubble`() {
         val app = RuntimeEnvironment.getApplication(); val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); OpenDisko.reset()
         while (OpenDisko.rehearse(app) != "Newer save") looper.idle(); looper.idle()
-        // The button for a newer save says what it does, and is pressed once (PR-DISKO-1): the emulator closes and opens again.
+        // The button for a newer save says what it does (PR-DISKO-1): the emulator closes and opens again. His line says why.
         OpenDisko.press(); looper.idle()
-        assertTrue(OpenDisko.lines().any { it.text.toString() == "RESTART" }, "the button is not called Restart: " + OpenDisko.lines().map { it.text })
-        assertTrue(OpenDisko.lines().none { it.text.toString() == "LOAD" })
-        OpenDisko.press(); looper.idle(); assertTrue(OpenDisko.lines().isEmpty())
+        val said = OpenDisko.lines().map { it.text.toString() }
+        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Newer save found", "Found a newer save. Restart to load it.", "Today, 11:02 AM", "from Nova · 8 KB", "Restart"), said)
+        // A second tap on him closes the bubble, the same as a tap anywhere else.
+        OpenDisko.press(); looper.idle(); assertTrue(OpenDisko.lines().isEmpty()); assertFalse(OpenDisko.isOpen)
     }
 
     @Test
@@ -3064,13 +3062,6 @@ class EngineRulesTest {
         // The view chosen is remembered, and the highlight is on the first card as the page opens, or on the Home tab when there is none.
         assertTrue("store.setFlag(\"home:carousel\", carousel)" in page && "store.flag(\"home:carousel\")" in page)
         assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id } ?: \"section:HOME\"" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
-    }
-
-    @Test
-    fun `Disko over an emulator lists the saves that moved, as Activity says them`() {
-        val entries = listOf(5L to "Minish Cap: newer save downloaded", 4L to "Connected to http://server.test.", 3L to "Mina: uploaded", 2L to "Armored Core 3 (USA): state 1 uploaded", 1L to "Setup finished.", 0L to "Tetris: downloaded")
-        assertEquals(listOf(5L, 3L, 2L), HomeStatus.moves(entries).map { it.first })
-        assertEquals(listOf(5L, 3L), HomeStatus.moves(entries, 2).map { it.first })
     }
 
     @Test
@@ -4296,27 +4287,37 @@ class EngineRulesTest {
         assertEquals(Engine.Light.Kind.WAITING to "Checking the server", shows()); assertEquals(1, overScreen())
         go.countDown(); opening.join(20_000); pass(100)
         assertEquals(Engine.Light.Kind.SAFE, shows()?.first, shows().toString())
-        // Left: he goes with it.
-        OpenDisko.left(app); pass(300); assertEquals(0, overScreen())
+        // Left: he stays three seconds, and then he goes.
+        OpenDisko.left(app); pass(300); assertEquals(1, overScreen()); pass(3_000); assertEquals(0, overScreen())
     }
 
     @Test
-    fun `Disko is there while an emulator is open, changes without a word, and goes with it without a word`() {
+    fun `Disko is there while an emulator is open, never opens by himself, and goes three seconds after it is left`() {
         val file = synced(onTop = true); inPlay()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows()); assertEquals(1, overScreen()); assertFalse(OpenDisko.isOpen)
+        assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
         pass(600_000); assertEquals(1, overScreen(), "he left while the emulator is open")
         clash(file); again()
-        assertEquals(Engine.Light.Kind.NEEDS to "Save conflict", shows()); assertEquals(1, overScreen()); assertFalse(OpenDisko.isOpen, "his words opened by themselves")
-        // Pressed, he says it; they close by themselves.
+        assertEquals(Engine.Light.Kind.NEEDS to "Save conflict", shows()); assertEquals(1, overScreen()); assertFalse(OpenDisko.isOpen, "his bubble opened by itself")
+        assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
+        // Tapped, he opens the one bubble, in the action form: the game's card, his line, and the two saves as tiles. Sync is not there.
         OpenDisko.press(); assertTrue(OpenDisko.isOpen)
-        // Every word can be read: no line is held to the width of the button.
-        assertEquals(listOf("GAME", "Save conflict"), OpenDisko.lines().take(2).map { it.text.toString() }); assertEquals("REVIEW", OpenDisko.lines().last().text.toString())
-        assertTrue(OpenDisko.lines().all { it.layoutParams.width == android.view.ViewGroup.LayoutParams.WRAP_CONTENT }, "a line is held to the width of another")
-        pass(10_000); assertFalse(OpenDisko.isOpen); assertEquals(1, overScreen())
-        // Left: he goes with the emulator, and says nothing by himself: not his words, not a message over the screen (PR-DISKO-1).
-        OpenDisko.left(app); pass(300)
-        assertEquals(0, overScreen(), "he stayed after the emulator was left"); assertFalse(OpenDisko.isOpen); assertNull(OpenDisko.said); assertEquals(0, toasts())
-        // Left as the screen goes off, he goes with it.
+        val said = OpenDisko.lines().map { it.text.toString() }
+        assertEquals(listOf("Game", "Game.srm", "Two different saves", "Saved on two devices. Pick one to keep."), said.take(4))
+        assertTrue(said.any { it.startsWith("from this device") } && said.none { it == "Sync" || it == "Review" }, said.toString())
+        // Open, his window is the whole screen, so that a tap anywhere else is his and not the emulator's; and he takes no key.
+        assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.width); assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.height)
+        assertTrue(OpenDisko.windowParams!!.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0, "he takes the controller")
+        // It stays until it is tapped away: it never closes by itself. A tap anywhere else closes it, and the red badge stays.
+        pass(60_000); assertTrue(OpenDisko.isOpen)
+        OpenDisko.pressElsewhere(); assertFalse(OpenDisko.isOpen); assertEquals(1, overScreen()); assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
+        assertEquals(android.view.WindowManager.LayoutParams.WRAP_CONTENT, OpenDisko.windowParams!!.width)
+        // Left: his bubble closes at once, he stays three seconds, and then he goes. Nothing is said over the screen (PR-DISKO-1).
+        OpenDisko.press(); OpenDisko.left(app); pass(300)
+        assertEquals(1, overScreen(), "he went at once"); assertFalse(OpenDisko.isOpen); assertNull(OpenDisko.shownOver)
+        pass(3_000)
+        assertEquals(0, overScreen(), "he stayed after the emulator was left"); assertNull(OpenDisko.said); assertEquals(0, toasts())
+        // Left as the screen goes off, or for PixelRelay itself, he goes with it.
         inPlay(); assertEquals(1, overScreen()); OpenDisko.left(app, stay = false); pass(100); assertEquals(0, overScreen())
     }
 
@@ -4350,12 +4351,18 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `Disko's button opens the page of the game, also when the app is already running`() {
-        val file = synced(onTop = true); inPlay(); clash(file); again()
-        OpenDisko.press(); OpenDisko.pressButton()
+    fun `Disko's button for an emulator opens the page that settles it, also when the app is already running`() {
+        synced(onTop = true); inPlay()
+        // Its saves are found in two folders: the emulator's bubble stands alone, also with a game running, with the one button "Choose".
+        engine.store.setText("several:" + Engine.RETROARCH, "/storage/emulated/0/RetroArch/saves\n/storage/emulated/0/Saves"); again()
+        assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
+        OpenDisko.press()
+        assertEquals(listOf("RetroArch", "Found in 2 folders", "Not synced", "Its saves are in more than one folder.", "Choose"), OpenDisko.lines().map { it.text.toString() })
+        assertTrue(OpenDisko.tap("Choose"))
         val sent = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
-        assertEquals(gamePage(engine.library.flow.value.games.first { it.title == "Game" }.key, Engine.RETROARCH), sent.getStringExtra("open"))
+        assertEquals("browse|" + Engine.RETROARCH, sent.getStringExtra("open"))
         assertTrue(sent.flags and android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP != 0, "a running app is not told the page")
+        assertFalse(OpenDisko.isOpen)
     }
 
     @Test
@@ -4403,33 +4410,41 @@ class EngineRulesTest {
         synced(onTop = true); inPlay()
         OpenDisko.tuck(true); pass(300)
         assertTrue(OpenDisko.said!!.endsWith("|edge"), OpenDisko.said)
-        // One touch: he is out, with his words; when they close he is still out, and goes back only when pushed.
+        // One touch: he is out, at rest, and his bubble is not open. He stays out, and goes back only when pushed.
         OpenDisko.press(); pass(300)
-        assertTrue(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, OpenDisko.said)
-        pass(10_000)
+        assertFalse(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, OpenDisko.said)
+        OpenDisko.press(); pass(300); assertTrue(OpenDisko.isOpen)
+        OpenDisko.pressElsewhere(); pass(10_000)
         assertFalse(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, "he slipped back to the edge by himself: " + OpenDisko.said)
         OpenDisko.tuck(true); pass(300); assertTrue(OpenDisko.said!!.endsWith("|edge"))
-        // A thin outline is drawn there, in a strip that a finger finds at the first try.
-        assertTrue(OpenDisko.EDGE_WIDE >= 40 && OpenDisko.EDGE_HIGH >= 88, "the strip at the edge is smaller than a finger")
+        // A see-through strip is drawn there, in a strip that a finger finds at the first try: 40 by 96.
+        assertTrue(OpenDisko.EDGE_WIDE == 40 && OpenDisko.EDGE_HIGH == 96, "the strip at the edge is not a finger's size")
+        val strip = OpenDisko.row!!.getChildAt(0); strip.measure(0, 0)
+        assertEquals(40 to 96, strip.layoutParams.width to strip.layoutParams.height)
         OpenDisko.tuck(false)
     }
 
     @Test
-    fun `pressed with nothing to do, Disko offers to sync now, and a press looks at that emulator's saves`() {
+    fun `in a game Disko has one Sync button, for this game only, and it is not there where a choice is asked`() {
         val file = synced(onTop = true); inPlay()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
         OpenDisko.press(); pass(300)
-        assertEquals("SYNC", OpenDisko.lines().last().text.toString(), "no button to sync now: " + OpenDisko.lines().map { it.text })
-        // The player has just saved, and says so: the save goes without waiting for the app to notice it.
+        // The status form: the game, its save's file name, how it stands; and at the foot how far Sync reaches, and Sync.
+        val said = OpenDisko.lines().map { it.text.toString() }
+        assertEquals(listOf("Game", "Game.srm"), said.take(2)); assertTrue(said[2].startsWith("Synced · "), said.toString())
+        assertEquals(listOf("This game only", "Sync"), said.takeLast(2), "no button to sync now: $said")
+        // The player has just saved, and says so: the save goes without waiting for the app to notice it. The bubble stays.
         val before = server.uploads
-        play(file); OpenDisko.lines().last().performClick()
+        play(file); assertTrue(OpenDisko.tap("Sync"))
         until("the look he was asked for") { server.uploads == before + 1 }
+        assertTrue(OpenDisko.isOpen)
         // The arrow of the save that went stays a moment; then he says how it stands.
         Thread.sleep(600); pass(3_000); again()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
-        // With something to do, the button is for that, as before.
-        clash(file); again(); OpenDisko.press(); pass(300)
-        assertEquals("REVIEW", OpenDisko.lines().last().text.toString())
+        // Where a choice is asked, the choice is the only thing to press: Sync is not there.
+        clash(file); again(); if (!OpenDisko.isOpen) OpenDisko.press(); pass(300)
+        assertTrue(OpenDisko.lines().none { it.text.toString() == "Sync" }, OpenDisko.lines().map { it.text }.toString())
+        assertNull(OpenDisko.bubble!!.foot)
     }
 
     @Test
@@ -4499,30 +4514,178 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `where the app may not appear over others, what needs the user is Android's own message, once`() {
-        val file = synced(onTop = false); inPlay()
-        assertEquals(0, toasts(), "said although nothing is needed")
+    fun `where the app may not appear over others, what needs the player is a notification`() {
+        val file = synced(onTop = false); Notes.reset(); inPlay()
+        assertEquals(0, toasts(), "said although nothing is needed"); assertTrue(notes().none { it.second == "Two different saves" })
         clash(file); again(); again()
-        assertEquals("Game: Save conflict", toast()); assertEquals(1, toasts()); assertEquals(0, overScreen())
+        until("the notification") { notes().any { it == "Game" to "Two different saves" } }
+        // Nothing is put over the emulator, and nothing is said in a line of Android's own.
+        assertEquals(0, toasts()); assertEquals(0, overScreen()); assertNull(OpenDisko.shownOver)
+        // An emulator that needs the player is a notification there as well, by its name; it goes once nothing stands in the way.
+        engine.store.setText("several:" + Engine.RETROARCH, "/a\n/b"); again()
+        until("the emulator's notification") { notes().any { it == "RetroArch" to "Found in 2 folders" } }
+        engine.store.setText("several:" + Engine.RETROARCH, ""); again()
+        until("it goes") { notes().none { it.first == "RetroArch" } }
+    }
+
+    /** The notifications on show, each by its title and its text. */
+    private fun notes(): List<Pair<String?, String?>> = app.getSystemService(android.app.NotificationManager::class.java).activeNotifications
+        .map { it.notification.extras.getString(android.app.Notification.EXTRA_TITLE) to it.notification.extras.getString(android.app.Notification.EXTRA_TEXT) }
+
+    @Test
+    fun `a save that needs a decision is a notification by its game, unless Disko shows it over its emulator`() {
+        val file = synced(onTop = true); Notes.reset(); clash(file)
+        // No emulator is open: it does not wait for Disko. The game's name, what the matter is, and no button: a press opens the game's page.
+        Notes.decisions(app, engine, engine.snapshot.value.needUser, null)
+        val shown = app.getSystemService(android.app.NotificationManager::class.java).activeNotifications.single { it.tag?.startsWith("save:") == true }.notification
+        assertEquals("Game" to "Two different saves", shown.extras.getString(android.app.Notification.EXTRA_TITLE) to shown.extras.getString(android.app.Notification.EXTRA_TEXT))
+        assertTrue(shown.actions.isNullOrEmpty(), "a button on a decision")
+        val opens = org.robolectric.Shadows.shadowOf(shown.contentIntent).savedIntent
+        assertEquals(gamePage(engine.library.flow.value.games.first { it.title == "Game" }.key, Engine.RETROARCH), opens.getStringExtra("open"))
+        // Silent: its channel makes no sound and does not vibrate.
+        app.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel(shown.channelId).let { assertNull(it.sound); assertFalse(it.shouldVibrate()) }
+        // Its emulator is opened: Disko has it, red, and it is not a notification as well.
+        inPlay(); until("Disko has it") { notes().none { it.second == "Two different saves" } }
+        assertEquals(Engine.RETROARCH, OpenDisko.shownOver); assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
+        // The emulator is left and the matter is not answered: it is a notification again.
+        OpenDisko.left(app); pass(300); until("it is a notification again") { notes().any { it == "Game" to "Two different saves" } }
+        // Answered, it goes when the check after the answer finds nothing left to ask.
+        pass(3_000); engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); engine.sync()
+        Notes.decisions(app, engine, engine.snapshot.value.needUser, null)
+        assertTrue(notes().none { it.second == "Two different saves" })
     }
 
     @Test
-    fun `a save that needs a decision is in the notification`() {
-        clash(synced(onTop = true))
-        val note = SyncService.notification(app, engine.snapshot.value)
-        assertEquals("1 save needs your decision", note.extras.getString(android.app.Notification.EXTRA_TEXT))
+    fun `the one notification names the last save that moved, and says Paused with Resume while everything is paused`() {
+        fun note() = SyncService.notification(app, engine.snapshot.value)
+        fun said() = note().let { Triple(it.extras.getString(android.app.Notification.EXTRA_TITLE), it.extras.getString(android.app.Notification.EXTRA_TEXT), it.actions.map { action -> action.title.toString() }) }
+        // Before any save has moved: it is there all the same, and says so. Its one button is Pause.
+        engine.sync(); assertEquals(Triple("PixelRelay", "No saves synced yet", listOf("Pause")), said())
+        // A save went up: the game's name, and "Save uploaded" only now that the server has it.
+        val file = synced(onTop = true)
+        assertEquals(Triple("Game", "Save uploaded", listOf("Pause")), said())
+        // A newer save came down from another device: the same card, naming the device.
+        server.names["another"] = "Nova"
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", file.readBytes().also { it[0] = (it[0] + 1).toByte() })
+        engine.sync(); until("the newer save") { engine.store.lastMoved?.arrived == true }
+        assertEquals("Game", said().first); assertTrue(said().second!!.startsWith("Newer save downloaded"), said().toString())
+        // While everything is paused: the app's name, "Paused", and Resume in the place of Pause.
+        engine.store.pausedAll = true; assertEquals(Triple("PixelRelay", "Paused", listOf("Resume")), said()); engine.store.pausedAll = false
+        // Silent and always there.
+        assertTrue(note().flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
     }
 
     @Test
-    fun `the notification says what is known, and never that all is in sync`() {
-        fun said() = SyncService.notification(app, engine.snapshot.value).extras.getString(android.app.Notification.EXTRA_TEXT)
-        engine.store.setupDone = false; assertEquals("Setup is not complete", said())
-        engine.store.setupDone = true; engine.sync(); assertEquals("No saves synced yet", said())
-        // Two that agree with the server already: nothing has moved, and that they are synced is known.
-        val file = synced(onTop = true); assertTrue("Game" in said()!!, said())
-        engine.store.lastMoved = null; assertEquals("1 save synced", said())
-        file.delete(); engine.store.pausedAll = true; assertEquals("Paused", said()); engine.store.pausedAll = false
-        engine.disconnect(); until("it is disconnected") { !engine.store.paired }; assertEquals("No server connected", said())
+    fun `turned off in Settings Disko is not shown, and an emulator that needs the player is a notification`() {
+        synced(onTop = true); Notes.reset(); roms("Game")
+        engine.store.setFlag("openOff", true); engine.store.setText("several:" + Engine.RETROARCH, "/a\n/b")
+        Foreground.frontForTest = { retroArchApp }
+        OpenDisko.opened(app, engine, InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)); pass(300)
+        assertEquals(0, overScreen()); assertNull(OpenDisko.shownOver)
+        assertTrue(notes().any { it == "RetroArch" to "Found in 2 folders" }, notes().toString())
+        engine.store.setFlag("openOff", false)
+    }
+
+    @Test
+    fun `Disko's Sync in a game looks at that game alone, and a write of another game is still owed its look`() {
+        val game = save(saves, "mGBA/Game.srm", 3); val other = save(saves, "mGBA/Other.srm", 5)
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
+        until("the first sync") { server.uploads == 2 && !engine.snapshot.value.running }
+        val key = engine.library.flow.value.games.first { it.title == "Game" }.key
+        // Both games are played on, and the emulator was seen to write: after the look that synced them, and long enough ago to be read.
+        Thread.sleep(3_000); play(game); play(other); engine.wrote(Engine.RETROARCH, System.currentTimeMillis() - 2_200)
+        val before = server.uploads; val was = statesOf()["Other"]
+        engine.syncGame(Engine.RETROARCH, key)
+        assertEquals(before + 1, server.uploads, "more than this game's save went up: " + server.asked.takeLast(6))
+        assertTrue("rom_id=5&" in server.asked.last { it.startsWith("POST /api/saves?") }, "another game's save went up")
+        assertEquals(GameState.SENT, statesOf()["Game"]); assertEquals(was, statesOf()["Other"], "what was last found of the other game does not stand")
+        // The other game's write is still owed a look: nothing of this emulator is called synced for it meanwhile (PR-SYNC-5).
+        assertTrue(engine.writePending(Engine.RETROARCH), "a look at one game counted as a look at its emulator")
+        engine.sync()
+        assertEquals(before + 2, server.uploads); assertFalse(engine.writePending(Engine.RETROARCH))
+        // A game the server lacks is not looked after: nothing is asked for it.
+        val asked = server.asked.size
+        engine.syncGame(Engine.RETROARCH, "gba/Nowhere.gba"); assertEquals(asked, server.asked.size)
+    }
+
+    @Test
+    fun `Disko lists the open emulator's own games only, the newest synced first`() {
+        val file = synced(onTop = true)
+        // Another game of RetroArch's is saved after it, and a game of another emulator.
+        Thread.sleep(20); save(saves, "Snes9x/Third.srm", 9); engine.sync()
+        val pokemon = Files.createTempDirectory("pokedaisy").toFile(); save(pokemon, "Other.sav", 5)
+        engine.give("pokedaisy", pokemon.path, "PokeDaisy"); engine.sync()
+        until("all three are on the server") { server.uploads >= 4 && !engine.snapshot.value.running }
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        val facts = engine.diskoFacts(retroArch, engine.light(retroArch))
+        assertEquals(listOf("Third", "Game"), facts.synced.map { it.name }, "not RetroArch's own saves, the newest first")
+        assertEquals(listOf("Third.srm", "Game.srm"), facts.synced.map { it.file }); assertTrue(facts.synced.none { it.state })
+        assertTrue(engine.diskoFacts(app("pokedaisy", "PokeDaisy"), null).let { (it.synced.map { one -> one.name } + it.needs.map { one -> one.name }).none { name -> name == "Game" || name == "Third" } }, "another emulator's games are listed")
+        // The bubble: the emulator's name, the cards, and Sync for everything of this emulator.
+        val bubble = DiskoBubbles.bubble(facts)
+        assertEquals("RetroArch", bubble.header); assertEquals(listOf("Third", "Game"), bubble.cards.map { it.name }); assertEquals(DiskoBubbles.Foot("All of RetroArch", null), bubble.foot)
+        assertEquals("Third.srm · Save", bubble.cards.first().lines.last().text); assertTrue(bubble.cards.all { it.opens == null && it.sign == Sign.SYNCED })
+        // A save that needs the player stands on top, and is the only card that can be pressed.
+        clash(file)
+        val asked = DiskoBubbles.bubble(engine.diskoFacts(retroArch, engine.light(retroArch)))
+        assertEquals(listOf("Game" to true, "Third" to false), asked.cards.map { it.name to (it.opens != null) }); assertEquals(listOf("Two different saves"), asked.cards.first().lines.map { it.text })
+    }
+
+    @Test
+    fun `with no game known Disko lists the last saves synced, and a card that needs the player opens its choice in the same bubble`() {
+        val file = synced(onTop = true); roms("Game")
+        Foreground.frontForTest = { retroArchApp }
+        OpenDisko.opened(app, engine, InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)); pass(300)
+        assertNull(OpenDisko.shows!!.game); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
+        OpenDisko.press(); pass(100)
+        val said = OpenDisko.lines().map { it.text.toString() }
+        assertEquals(listOf("RetroArch", "Game"), said.take(2)); assertEquals(listOf("Game.srm · Save", "All of RetroArch", "Sync"), said.takeLast(3), said.toString())
+        // A synced card is complete in itself: a tap on it does nothing.
+        assertFalse(OpenDisko.tap("Game")); assertTrue(OpenDisko.isOpen)
+        // A save needs the player: red, and its card on top is the only one to press. One press, two views, in the same bubble.
+        clash(file); again()
+        assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look); assertTrue(OpenDisko.isOpen)
+        assertEquals(listOf("RetroArch", "Game", "Two different saves", "All of RetroArch", "Sync"), OpenDisko.lines().map { it.text.toString() })
+        assertTrue(OpenDisko.tap("Game")); pass(100)
+        val choice = OpenDisko.lines().map { it.text.toString() }
+        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Saved on two devices. Pick one to keep."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
+        assertTrue(OpenDisko.bubble!!.back)
+        // Back, the header's icon, returns to the list.
+        assertTrue(OpenDisko.tap("Back")); pass(100)
+        assertEquals("Sync", OpenDisko.lines().last().text.toString()); assertFalse(OpenDisko.bubble!!.back)
+    }
+
+    @Test
+    fun `a tap on a tile picks that save, the bubble closes, and nothing is overwritten before the pick`() {
+        val file = synced(onTop = true); inPlay(); clash(file); again()
+        val mine = file.readBytes(); val uploads = server.uploads
+        OpenDisko.press(); pass(100)
+        val tiles = OpenDisko.bubble!!.tiles
+        assertEquals(listOf(Choice.MINE, Choice.THEIRS), tiles.map { it.choice }); assertTrue(tiles.all { it.button == null }, "a tile has a button")
+        assertTrue(tiles.first().second.startsWith("from this device") && tiles.last().second.startsWith("from "), tiles.toString())
+        // Until a tile is tapped nothing moves: the save here and the one on the server are as they were.
+        assertContentEquals(mine, file.readBytes()); assertEquals(uploads, server.uploads)
+        assertTrue(OpenDisko.tap(tiles.first().time), "the tile of this device cannot be tapped")
+        assertFalse(OpenDisko.isOpen)
+        until("the picked save goes up") { server.uploads == uploads + 1 && engine.snapshot.value.needUser.isEmpty() }
+        assertContentEquals(mine, file.readBytes())
+        Thread.sleep(500); pass(300); again()
+        assertTrue(OpenDisko.look != DiskoBubbles.Look.NEEDS, "red after the answer: " + OpenDisko.look)
+    }
+
+    @Test
+    fun `the tick is shown for three seconds once a save arrived, and then he rests`() {
+        val file = synced(onTop = true); inPlay()
+        play(file); engine.sync(); pass(200)
+        assertEquals(DiskoBubbles.Look.UP, OpenDisko.look)
+        // With the save moving the bar stands in the place of the line, and Sync is not shown.
+        assertTrue(OpenDisko.bubble!!.cards.single().bar); assertNull(OpenDisko.bubble!!.foot)
+        pass(3_000); again()
+        assertEquals(DiskoBubbles.Look.DONE, OpenDisko.look); assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
+        pass(3_100)
+        assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
+        // At the edge neither is shown: the strip is see-through, and red only when something needs the player.
+        assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.atEdge(DiskoBubbles.Look.UP)); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.atEdge(DiskoBubbles.Look.DONE)); assertEquals(DiskoBubbles.Look.NEEDS, DiskoBubbles.atEdge(DiskoBubbles.Look.NEEDS))
     }
 
     // ---- PR-SCREEN-3 ----

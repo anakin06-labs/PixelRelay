@@ -63,3 +63,6 @@ captures/
 android/keystore.properties
 # What the game organizer writes beside itself: names and places of games
 server/windows/*.txt
+
+# The PC helper writes its log beside itself
+server/windows/PixelRelay-Helper.log

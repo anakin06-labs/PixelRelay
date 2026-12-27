@@ -55,6 +55,10 @@ data class LibraryState(
     val hereRead: Int? = null,
     /** The server the games were last compared with, when it answered. Null when it did not, or when there is none (PR-SETUP-3.2). */
     val comparedWith: String? = null,
+    /** While the games on this device are being read: how many were found so far. Null at any other time (PR-SETUP-3.2). */
+    val readSoFar: Int? = null,
+    /** The folders in the games folders whose console the app cannot tell, each with how many games it holds (PR-PROJECT-2.2). */
+    val unknown: List<Pair<String, Int>> = emptyList(),
 ) {
     val active: List<Transfer> get() = transfers.filter { !it.done && it.error == null }
     fun transfer(key: String): Transfer? = transfers.lastOrNull { it.key == key }
@@ -209,6 +213,12 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
+    /** The console the player chose for a folder whose games the app could not tell the console of, by the folder's path (PR-PROJECT-2.2). */
+    fun consoles(): Map<String, String> = store.textsStarting(CONSOLE)
+
+    /** One press answers it: the folder's games are that system's from the next time the games are read. */
+    fun chooseConsole(folder: String, system: String) = store.setText(CONSOLE + folder, system)
+
     /** Storage roots: shared storage, then each SD card. */
     private fun roots(): List<File> = Storage.roots()
 
@@ -305,12 +315,17 @@ class Library(private val context: Context, private val engine: Engine) {
                     store.romsAsked = true
                 } }
             }
-            state.update { it.copy(loading = true, romsFolder = store.romsFolder, hereRead = null) }
-            // A folder that cannot be read is not an empty one.
-            val read = linkedRoots.map { folder -> if (folder.isDirectory) runCatching { RomFolders.scanAny(folder) }.getOrNull() else null }
+            state.update { it.copy(loading = true, romsFolder = store.romsFolder, hereRead = null, readSoFar = 0) }
+            // A folder that cannot be read is not an empty one. The count so far is told after each system's folder.
+            val chosen = consoles()
+            var before = 0
+            val read = linkedRoots.map { folder ->
+                if (folder.isDirectory) runCatching { RomFolders.scanAny(folder, chosen) { so -> state.update { it.copy(readSoFar = before + so) } } }.getOrNull()?.also { before += it.size } else null
+            }
             val local = read.filterNotNull().flatten().distinctBy { it.path }
             onDevice = if (read.all { it == null }) null else local
-            state.update { it.copy(hereRead = local.size) }
+            val unknown = linkedRoots.filter { it.isDirectory }.flatMap { root -> runCatching { RomFolders.unknown(root, chosen) }.getOrDefault(emptyList()) }.map { it.first.path to it.second }
+            state.update { it.copy(hereRead = local.size, readSoFar = null, unknown = unknown) }
             readWhole = read.isNotEmpty() && read.none { it == null }
             links.useServer(store.serverUrl)
             fun made(remote: List<RemoteRom>): List<LibraryGame> {
@@ -722,6 +737,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     companion object {
         private const val FAILED_FILE = "transfers-failed.txt"
+        /** What a chosen console is kept under, before the folder's path. */
+        private const val CONSOLE = "console:"
         /** What an earlier version kept of games on their way up. */
         private val OLD_UPLOAD_FILES = listOf("upload-queue.txt", "upload-picked.txt", "upload-later.txt", "upload-declined.txt", "uploads")
 

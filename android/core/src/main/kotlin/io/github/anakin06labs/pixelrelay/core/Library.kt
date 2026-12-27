@@ -340,22 +340,41 @@ object RomFolders {
      * The games in a folder the user linked: either a folder holding a folder per system, or one
      * system's own folder (named after the system), for people who keep an emulator's games apart.
      */
-    fun scanAny(folder: File): List<LocalGame> =
-        if (score(folder) == 0 && Systems.of(folder.name) != null) scan(folder.parentFile ?: folder, only = folder) else scan(folder)
+    fun scanAny(folder: File, consoles: Map<String, String> = emptyMap(), seen: ((Int) -> Unit)? = null): List<LocalGame> =
+        if (score(folder) == 0 && Systems.of(folder.name) != null) scan(folder.parentFile ?: folder, only = folder, seen = seen) else scan(folder, consoles = consoles, seen = seen)
+
+    /** Whether a folder in a games folder is looked into for games at all: not an emulator's, a front end's or a hidden one. */
+    private fun forGames(folder: File): Boolean = folder.name.lowercase().let { it !in NOT_GAME_FOLDERS && it !in NOT_ROOTS && it !in SKIPPED_TOP && !it.startsWith(".") }
+
+    /** Every ending any system's games have. */
+    private val ANY_GAME: Set<String> by lazy { PLAYED.values.flatten().toSet() }
+
+    /**
+     * The folders in a games folder whose console the app cannot tell (PR-PROJECT-2.2): named after no system, with none
+     * chosen in [consoles] (a folder's path to the system chosen for it), and holding files that are games by their
+     * ending, which more than one system has. Each with how many such files it holds.
+     */
+    fun unknown(root: File, consoles: Map<String, String> = emptyMap()): List<Pair<File, Int>> =
+        // One system's own folder, linked by itself: every folder in it holds that system's games.
+        if (score(root) == 0 && Systems.of(root.name) != null) emptyList() else root.listFiles().orEmpty().filter { it.isDirectory && Systems.of(it.name) == null && it.path !in consoles && forGames(it) }.sortedBy { it.name.lowercase() }
+            .map { folder -> folder to folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") && it.length() > 0 && it.extension.lowercase() in ANY_GAME && systemOf(it) == null } }
+            .filter { it.second > 0 }
 
     /**
      * Every game in a games folder: files in each system folder, and one folder further down. In a folder that is named after
-     * no system, and in the games folder itself, a file is a game when its ending can only be one system's.
+     * no system, and in the games folder itself, a file is a game when its ending can only be one system's. [consoles]
+     * names the system the player chose for such a folder, by the folder's path. [seen] is told how many games were found so
+     * far, after each system's folder.
      */
-    fun scan(root: File, only: File? = null): List<LocalGame> {
+    fun scan(root: File, only: File? = null, consoles: Map<String, String> = emptyMap(), seen: ((Int) -> Unit)? = null): List<LocalGame> {
         val games = mutableListOf<LocalGame>()
         fun loose(file: File) = systemOf(file)?.takeIf { isGame(it, file) }?.let { games += LocalGame(it, file.name, file.path, file.length()) }
         if (only == null) root.listFiles().orEmpty().sortedBy { it.name.lowercase() }.forEach(::loose)
         for (folder in (only?.let(::listOf) ?: root.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name })) {
-            val system = Systems.of(folder.name)
+            // A folder named after no system is the system the player chose for it, where one was chosen (PR-PROJECT-2.2).
+            val system = Systems.of(folder.name) ?: consoles[folder.path]?.let(Systems::of)
             if (system == null) {
-                val name = folder.name.lowercase()
-                if (name !in NOT_GAME_FOLDERS && name !in NOT_ROOTS && name !in SKIPPED_TOP && !name.startsWith(".")) folder.listFiles().orEmpty().sortedBy { it.name.lowercase() }.forEach(::loose)
+                if (forGames(folder)) folder.listFiles().orEmpty().sortedBy { it.name.lowercase() }.forEach(::loose)
                 continue
             }
             val entries = folder.listFiles().orEmpty()
@@ -387,6 +406,8 @@ object RomFolders {
                 if (file.path in taken) continue
                 games += whole(file, tracks[file].orEmpty())
             }
+            // Told once for each system folder, not for each game: the count so far, for a page that shows it grow (PR-SETUP-3.2).
+            seen?.invoke(games.size)
         }
         return games
     }

@@ -396,9 +396,21 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-043 | app | PR-SETUP-3 | two new devices with different games need no first sync between them |
 | TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
 | TC-SETUP-614 | app | PR-SETUP-3.2 | the game library step reads, compares and states three numbers, and can be passed with nothing moved |
-| TC-SETUP-615 | app | PR-SETUP-3.4 | the rows under To move have nothing to press while nothing in the app moves games, and Move games is not offered |
+| TC-SETUP-615 | app | PR-SETUP-3.4 | the rows under To move have Choose, then Change and Move games, and nothing to press where nothing can move games |
 | TC-SETUP-616 | app | PR-SETUP-3.5 | games are chosen by whole systems, with their count and size, and Download against the free space |
 | TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
+| TC-SETUP-901 | app | PR-SETUP-3.8 | the package names every game missing on the server and every game the server alone has, each with whether it was chosen, field by field |
+| TC-SETUP-902 | app | PR-SETUP-3.8 | a game that is several files on the handheld is not offered for upload, and a chosen game the server keeps as a folder lists its files |
+| TC-SETUP-903 | app | PR-SETUP-3.8 | writing the package replaces the old one, takes the app's old result file away, and hands both to Android's index |
+| TC-SETUP-904 | app | PR-SETUP-3.9 | games arriving are counted in the handheld's own games folders, and a name ending in pixelrelay-partial is not a game |
+| TC-SETUP-905 | app | PR-SETUP-3.9 | the uploaded games are counted as the server reports them, after the app asks it to look through its games |
+| TC-SETUP-906 | app | PR-SETUP-3.9 | the helper's page for games says what moves, asks for USB debugging while it is off, and counts the games arriving |
+| TC-SETUP-907 | app | PR-SETUP-3.2 | while the games are read the strip says how many were found so far |
+| TC-SETUP-908 | app | PR-SETUP-3.6 | what was chosen stays on its row, a finished move shows Moved with its numbers, and after a stop what did not move is still chosen |
+| TC-SETUP-909 | app | PR-SETUP-3.11 | for the game library the app sends no game over the network, moves and deletes no game or save, and draws no PC, cable or server |
+| TC-SETUP-910 | app | PR-SETUP-3.12 | Set up game library and the server step open from Settings by themselves, and a games folder is chosen in the folder browser |
+| TC-SETUP-911 | app | PR-SETUP-3.8 | Move games writes one package for what was chosen and sends no game, and the uploaded games are counted once the server has looked through its games |
+| TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving over the cable is not a game - a name ending in pixelrelay-partial is never listed |
 
 #### TS-SETUP-3.2 By hand
 
@@ -665,6 +677,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the helper's page waits for the server to appear, and Continue lights up only when it is found |
+| TC-SETUP-913 | app | PR-SETUP-4.4 | the helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry |
 
 #### TS-SETUP-4.2 By hand
 
@@ -4176,6 +4189,8 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-016 | pc | PR-PROJECT-2 | the game organizer looks through every folder that was chosen |
 | TC-PROJECT-017 | pc | PR-PROJECT-2.5 | the game organizer keeps the way back when a later run moves nothing |
 | TC-PROJECT-018 | pc | PR-PROJECT-2.4 | the game organizer knows a game that RomM has with its update, and one it has only some of |
+| TC-PROJECT-027 | app | PR-PROJECT-2.2 | a folder whose console the app cannot tell has a row of its own with Choose, and one press on the list of consoles answers it |
+| TC-PROJECT-028 | pc | PR-PROJECT-2.2 | a folder whose console cannot be told is named with its count, and its games are listed once the console is chosen |
 
 #### TS-PROJECT-2.2 By hand
 

@@ -350,7 +350,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
                 "Disko" -> { store.setFlag("openOff", !store.flag("openOff")); tick++ }
                 else -> Unit
             }
-            now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(SettingsParts.FOLDER_PAGE) }
+            now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(SettingsParts.folderPage(row.id, engine.library.romsRoots.map { it.path })) }
             now == SettingsParts.PERMISSIONS -> when (SettingsParts.Permission.entries.firstOrNull { it.word == row.id }) {
                 SettingsParts.Permission.FILES -> { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } }
                 SettingsParts.Permission.BACKGROUND -> { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) } }
@@ -570,33 +570,6 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
 fun settingsAt(action: String, line: String): Intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     .putExtra(":settings:fragment_args_key", line)
     .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", line) })
-
-/** Connecting a server after setup, or changing to a different one. */
-@Composable
-fun ServerScreen(engine: Engine, back: () -> Unit) {
-    val snapshot by engine.snapshot.collectAsState()
-    var guide by rememberSaveable { mutableStateOf(false) }
-    if (guide) { androidx.activity.compose.BackHandler { guide = false }; return ServerGuide(step = null) { guide = false } }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val link = remember { ServerLink(engine, context, scope) }
-    Page("Server", back) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Disconnecting leaves this page on the way to another server: it then shows how to connect.
-            val paired = remember(snapshot) { engine.store.paired }
-            if (paired) {
-                // The server that is connected. Another one can be connected only after Sign out, in Settings.
-                PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Connected", SettingsParts.address(engine.store.serverUrl), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) })
-                }
-            } else {
-                LaunchedEffect(Unit) { link.keepLooking() }
-                LaunchedEffect(link.pairing?.deviceCode) { link.pairing?.let { if (link.awaitApproval(it)) back() } }
-                ConnectCards(link) { guide = true }
-            }
-        }
-    }
-}
 
 @Composable
 private fun StepLine(number: String, title: String, done: Boolean, hint: String, action: String? = null, onClick: () -> Unit = {}) {

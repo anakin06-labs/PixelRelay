@@ -201,9 +201,9 @@ class SetupRulesTest {
         // What Disko says.
         assertEquals("One moment. Fetching my helper.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
         assertEquals("I'll set one up with you.", HelperPage.disko(HelperFetch.State.Fetched, false).second); assertEquals("There it is. You can unplug me.", HelperPage.disko(HelperFetch.State.Fetched, true).second)
-        // The app carries no copy of the helper, and nothing in it fetches one yet: the card then says where the installer is fetched on the PC,
-        // claims nothing about the handheld's storage, and the page still waits for the server.
-        assertNull(HelperPage.fetch)
+        // The app carries no copy of the helper. What fetches it is given as the app starts; without it the card says where the
+        // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
+        assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
         assertEquals(HelperPage.Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS), HelperPage.card(null))
         assertEquals(Strip("Waiting for your server", bar = true), HelperPage.strip(null, false)); assertEquals("I'll set one up with you.", HelperPage.disko(null, false).second)
         // "Continue" goes back to the first page of the step, where the new server is already found. It does not connect by itself.
@@ -241,7 +241,7 @@ class SetupRulesTest {
         assertEquals(listOf("Games folder", "Not chosen", "Choose"), listOf(LibraryStep.FOLDER, LibraryStep.NOT_CHOSEN, LibraryStep.CHOOSE))
         assertEquals(LibraryStep.At.FOLDER, LibraryStep.highlight(LibraryStep.Phase.NO_FOLDER, null, false, false, true)); assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.NOT_REACHED, null, false, false, true))
         // What Disko says.
-        assertEquals(listOf("Reading your games.", "Where are your games?", "Comparing with your server.", "I can't reach your server.", "Here's where your games stand."), LibraryStep.Phase.entries.map { LibraryStep.disko(it).second })
+        assertEquals(listOf("Reading your games.", "Where are your games?", "Comparing with your server.", "I can't reach your server.", "Here's where your games stand.", "Which console are these for?"), LibraryStep.Phase.entries.map { LibraryStep.disko(it).second })
         // Opened from Settings the page has no "Next": with nothing chosen it has no main button, and Back is the one button at the foot.
         assertNull(LibraryStep.main(LibraryStep.Phase.ROWS, chosen = false, mover = false, inSetup = false))
         // No page before it asks for a games folder, and the page uploads and downloads nothing itself.
@@ -251,16 +251,16 @@ class SetupRulesTest {
     }
 
     @Test
-    fun `the rows under To move have nothing to press while nothing in the app moves games, and Move games is not offered`() {
-        // Nothing in the app moves games over the cable yet.
-        assertNull(LibraryStep.mover)
+    fun `the rows under To move have Choose, then Change and Move games, and nothing to press where nothing can move games`() {
+        // What writes the package is given as the app starts. Without it a row has nothing to press, and "Move games" is not offered.
+        assertTrue("if (LibraryStep.mover == null) LibraryStep.mover = CableMover(" in source("GameLibrary.kt"))
         for (count in listOf(0, 275)) for (chosen in listOf(false, true)) assertNull(LibraryStep.button(count, chosen, mover = false))
         assertEquals(Main("Next", true), LibraryStep.main(LibraryStep.Phase.ROWS, chosen = true, mover = false, inSetup = true))
         val numbers = LibraryStep.Numbers(2214, 1939, 275, 1133)
         // With nothing to press on the rows, the highlight is on "Next".
         assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.ROWS, numbers, false, mover = false, inSetup = true))
-        assertTrue("val mover = LibraryStep.mover != null && choose != null" in part("Setup.kt", "private fun LibraryPage("))
-        assertTrue("SetupSteps.LIBRARY -> LibraryPage(engine, session, SetupSteps.LIBRARY, backward, forward, null)" in part("Setup.kt", "fun Onboarding("))
+        // Once games were moved, what was not chosen is not offered again on that visit.
+        assertTrue("val mover = LibraryStep.mover != null && moved == null" in part("Setup.kt", "private fun LibraryPage("))
         // With something that moves games: "Choose" on a row that has games, none on one that has not, "Change" once something is chosen, and then "Move games".
         assertEquals("Choose", LibraryStep.button(275, false, mover = true)); assertNull(LibraryStep.button(0, false, mover = true)); assertEquals("Change", LibraryStep.button(275, true, mover = true))
         assertEquals(Main("Move games", true), LibraryStep.main(LibraryStep.Phase.ROWS, chosen = true, mover = true, inSetup = true))
@@ -309,9 +309,9 @@ class SetupRulesTest {
         assertEquals(LibraryStep.Phase.NO_FOLDER, LibraryStep.phase(asked = false, read = 0, folders = 0, compared = true, tried = true))
         // The library says which server it was compared with only when that server answered.
         val library = source("Library.kt")
-        assertTrue("comparedWith = store.serverUrl.takeIf { reached }" in library && "state.update { it.copy(hereRead = local.size) }" in library)
+        assertTrue("comparedWith = store.serverUrl.takeIf { reached }" in library && "state.update { it.copy(hereRead = local.size, readSoFar = null, unknown = unknown) }" in library)
         val page = part("Setup.kt", "private fun LibraryPage(")
-        assertTrue("if (LibraryStep.looksAgain(compared, roots, session.comparedFolders)) session.compare()" in page)
+        assertTrue("if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading) session.compare()" in page)
         assertFalse("refreshNow()" in page || "library.refresh()" in page, "the page reads the games every time it is opened")
     }
 

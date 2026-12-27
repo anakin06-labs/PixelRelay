@@ -2605,6 +2605,54 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `Move games writes one package for what was chosen and sends no game, and the uploaded games are counted once the server has looked through its games`() {
+        // This handheld: one game the server has too, two it lacks. The server alone has "Other" and "Third".
+        val games = Files.createTempDirectory("games").toFile()
+        File(games, "gba/Game.gba").apply { parentFile.mkdirs(); writeBytes(contents("Game")) }
+        File(games, "gba/Mine (USA) [T+Fr] & Co.gba").writeBytes(contents("Mine"))
+        File(games, "nds/Über Spiel (Europe).nds").apply { parentFile.mkdirs(); writeBytes(contents("Uber")) }
+        addGames(games.path); engine.library.refreshNow()
+        val numbers = LibraryStep.numbers(engine.library.flow.value.games)
+        assertEquals(listOf(3, 1, 2, 2), listOf(numbers.here, numbers.both, numbers.upload, numbers.download))
+        val shared = Files.createTempDirectory("shared").toFile(); val folder = File(shared, "PixelRelay").apply { mkdirs() }
+        File(folder, GamePackage.RESULT).writeText("{ \"package\": 1, \"made\": 1 }")
+        val shown = mutableListOf<File>(); val before = server.asked.size
+        val run = CableMover(engine, { folder }, "Made-up Handheld") { shown += it }.move(setOf("gba"), setOf("snes"))!!
+        // Every game missing on the server, with what was ticked; every game the server alone has, with where it goes on this handheld.
+        val content = run.content
+        assertEquals(listOf(File(games, "gba/Mine (USA) [T+Fr] & Co.gba").path to true, File(games, "nds/Über Spiel (Europe).nds").path to false), content.upload.map { it.path to it.chosen })
+        assertEquals(listOf("gba", "nds"), content.upload.map { it.console }); assertEquals(64L, content.upload.first().bytes)
+        assertEquals(listOf("gba" to false, "snes" to true), content.download.map { it.console to it.chosen })
+        assertEquals(File(games, "snes").path, content.download.single { it.chosen }.to); assertEquals(1, content.onBoth); assertEquals("Made-up Handheld", content.handheld)
+        assertEquals(listOf(games.path), content.folders.map { it.path })
+        // It is written where a PC shows it, the old result file is gone, and both are handed to Android's index.
+        assertEquals(GamePackage.json(content), File(folder, GamePackage.FILE).readText(Charsets.UTF_8)); assertFalse(File(folder, GamePackage.RESULT).exists())
+        assertEquals(listOf(File(folder, GamePackage.FILE), File(folder, GamePackage.RESULT)), shown)
+        // The app sent nothing: it only asked the server what it holds.
+        assertTrue(server.asked.drop(before).all { it.startsWith("GET ") }, server.asked.drop(before).toString())
+        // Nothing has arrived, and the server reports nothing yet.
+        assertEquals(0, GamePackage.arrived(run)); assertEquals(0, GamePackage.reported(run, engine.roms().first))
+        // The helper copies a game into the server's games folder on the PC. The server lists it only once it has looked through its games, which the app asks for.
+        server.copiedOnPc("gba", "Mine (USA) [T+Fr] & Co.gba")
+        assertEquals(0, GamePackage.reported(run, engine.roms().first))
+        val report = UploadReport(run, scan = { CableLink.scan(engine, run) }, ended = { engine.client().taskEnded(it) }, roms = { engine.roms().first }, apart = 0)
+        assertEquals(0, report.step(1)); assertTrue("POST /api/tasks/scan" in server.asked)
+        assertEquals(1, report.step(2))
+        // The game arriving on this handheld is counted once it has its own name.
+        val to = content.download.single { it.chosen }
+        File(to.to, to.file + GamePackage.PARTIAL).apply { parentFile.mkdirs(); writeBytes(ByteArray(10) { 7 }) }
+        assertEquals(0, GamePackage.arrived(run))
+        File(to.to, to.file + GamePackage.PARTIAL).renameTo(File(to.to, to.file))
+        assertEquals(1, GamePackage.arrived(run))
+        val progress = MovePage.Progress(content.down, GamePackage.arrived(run), content.up, report.reported)
+        assertEquals(MovePage.End.DONE, MovePage.end(progress, content.made, null, cable = true))
+        // The server cannot be asked: the package is not written, and the page says so.
+        server.down = true
+        assertNull(CableMover(engine, { File(shared, "other") }, "Made-up Handheld") { }.move(setOf("gba"), emptySet())); assertFalse(File(shared, "other").exists())
+        server.down = false
+    }
+
+    @Test
     fun `the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it`() {
         assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS); assertTrue("PC" in ServerGuideWords.GET)
         // The page the address leads to offers the installer under that name.
@@ -2704,7 +2752,10 @@ class EngineRulesTest {
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("val up = BottomCards.first(facts, onEmulator, onGame)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
-        assertEquals(1, java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.sumOf { Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() })
+        // Setup has no frame: there the folder browser, and nothing else, is given the folder's card by the card's own file.
+        val hosts = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.associate { it.name to Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() }.filterValues { it > 0 }
+        assertEquals(mapOf("MainActivity.kt" to 1, "BottomCard.kt" to 1), hosts)
+        assertTrue("BrowsePage(engine, which, \"Setup\", back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
         // It is one size in every case: its height and its two places on the right are fixed, whatever is in them.
         val view = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText()
         assertTrue("modifier.fillMaxWidth().height(BottomCardHeight)" in view && "for (slot in 0..1) Box(Modifier.size(SlotWidth, SlotHeight))" in view)

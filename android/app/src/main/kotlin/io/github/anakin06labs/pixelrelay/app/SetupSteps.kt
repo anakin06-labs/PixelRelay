@@ -217,7 +217,7 @@ object HelperPage {
         "Run PixelRelay-Helper",
     )
 
-    /** What fetches the helper. None is built into the app yet: the card then says where the installer is fetched on the PC. */
+    /** What fetches the helper: given when the app starts. Without one the card says where the installer is fetched on the PC. */
     @Volatile var fetch: HelperFetch? = null
 
     /** The helper's card: the line under its name, and what stands at its right end. */
@@ -253,12 +253,15 @@ object HelperPage {
 }
 
 /**
- * What moves the chosen games over the cable (PR-SETUP-3.8): it writes the one package and opens the helper's page.
+ * What moves the chosen games over the cable (PR-SETUP-3.8): it writes the one package, which the helper on the PC reads.
  * While the app has none, the rows under "To move" state their numbers and have nothing to press.
  */
 interface GameMover {
-    /** Writes everything into one package: what is on the handheld, on the server, on both, and what was chosen. */
-    fun move(upload: Set<String>, download: Set<String>)
+    /**
+     * Writes everything into one package: what is on the handheld, on the server, on both, and what was chosen, by
+     * system. Null when it could not be written: the server did not say what it holds. Not for the main thread.
+     */
+    fun move(upload: Set<String>, download: Set<String>): GamePackage.Run?
 }
 
 /** Set up game library (PR-SETUP-3): the games on this handheld against the server, and the two things that can be moved. */
@@ -276,20 +279,25 @@ object LibraryStep {
     const val CHOOSE = "Choose"
     const val CHANGE = "Change"
     const val RETRY = "Retry"
+    const val MOVED = "Moved"
+    const val UPLOADED = "Uploaded"
+    const val DOWNLOADED = "Downloaded"
 
-    /** What moves games. None is built into the app yet. */
+    /** What moves games: given when the app starts. */
     @Volatile var mover: GameMover? = null
 
-    enum class Phase { READING, NO_FOLDER, COMPARING, NOT_REACHED, ROWS }
+    enum class Phase { READING, NO_FOLDER, COMPARING, NOT_REACHED, ROWS, UNKNOWN }
 
     /**
      * Where the page stands. [asked]: the page itself has asked for the games to be read and compared, and that is not
      * over; [read]: how many games were read so far in that, or null while they are being read; [compared]: what is
      * known was compared with the server that is connected; [tried]: the page has asked once and it is over.
      */
-    fun phase(asked: Boolean, read: Int?, folders: Int, compared: Boolean, tried: Boolean): Phase = when {
+    fun phase(asked: Boolean, read: Int?, folders: Int, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING
         folders == 0 && (tried || compared) -> Phase.NO_FOLDER
+        // A folder whose console is not known is asked about before the rows, in setup, and can be left as it is.
+        unknown && (compared || tried) -> Phase.UNKNOWN
         compared -> Phase.ROWS
         tried -> Phase.NOT_REACHED
         else -> Phase.READING
@@ -311,7 +319,27 @@ object LibraryStep {
         Phase.COMPARING -> Strip(games(read ?: here) + " on this handheld", bar = true)
         Phase.NOT_REACHED -> Strip("Server not reached", button = RETRY)
         Phase.ROWS -> Strip(games(here) + " on this handheld")
+        Phase.UNKNOWN -> Strip(games(here) + " found")
     }
+
+    /** The strip while a folder's console is not known: how many games were found, and how many folders need their console. */
+    fun found(games: Int, folders: Int): Strip = Strip(games(games) + " found · " + (if (folders == 1) "1 folder needs its console" else "$folders folders need their console"))
+
+    /** The games folder's row while a folder is asked about: where it is, how many games, of how many consoles. */
+    fun folderLine(path: String, games: Int, consoles: Int): String = place(path) + " · " + games(games) + ", " + (if (consoles == 1) "1 console" else "$consoles consoles")
+
+    /** A folder whose console is not known, by its name under its games folder, as in "ROMs/misc". */
+    fun unknownName(folder: String): String = folder.trimEnd('/').split('/').takeLast(2).joinToString("/")
+
+    fun unknownLine(games: Int): String = games(games) + " · console not known"
+
+    /** The consoles a folder can be said to be for: every system the app knows, by its name written out. */
+    fun consoles(): List<Pair<String, String>> = Systems.ids.map { it to Systems.fullName(it) }.sortedBy { it.second.lowercase() }
+
+    const val WHICH_CONSOLE = "Which console are these for?"
+
+    /** What Disko says once games were moved, as in "396 games moved. Nice." */
+    fun moved(games: Int): Pair<Mood, String> = Mood.DONE to games(games) + " moved. Nice."
 
     /** A folder by its name. */
     fun folderName(path: String): String = path.trimEnd('/').substringAfterLast('/')
@@ -344,12 +372,13 @@ object LibraryStep {
     }
 
     /** What the highlight is on. */
-    enum class At { FOLDER, UPLOAD, DOWNLOAD, RETRY, MAIN, BACK }
+    enum class At { FOLDER, UPLOAD, DOWNLOAD, RETRY, MAIN, BACK, UNKNOWN }
 
     fun highlight(phase: Phase, numbers: Numbers?, chosen: Boolean, mover: Boolean, inSetup: Boolean): At = when (phase) {
         Phase.NO_FOLDER -> At.FOLDER
         Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
         Phase.READING, Phase.COMPARING -> At.BACK
+        Phase.UNKNOWN -> At.UNKNOWN
         Phase.ROWS -> when {
             chosen && mover -> At.MAIN
             mover && (numbers?.upload ?: 0) > 0 -> At.UPLOAD
@@ -365,6 +394,7 @@ object LibraryStep {
         Phase.COMPARING -> Mood.WORKING to "Comparing with your server."
         Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
         Phase.ROWS -> if (chosen) Mood.CARRY to "Ready when you are." else Mood.HAPPY to "Here's where your games stand."
+        Phase.UNKNOWN -> Mood.ALERT to WHICH_CONSOLE
     }
 }
 
@@ -374,7 +404,7 @@ object MoveChoice {
     data class Line(val system: String, val name: String, val games: Int, val bytes: Long)
 
     /** The systems of one row: of the games the server lacks ([upload]), or of the games the server alone has. By name. */
-    fun lines(games: List<LibraryGame>, upload: Boolean): List<Line> = games.filter { if (upload) it.here && !it.onServer else !it.here && it.onServer }
+    fun lines(games: List<LibraryGame>, upload: Boolean): List<Line> = games.filter { GamePackage.offered(it, upload) }
         .groupBy { it.system }
         .map { (system, all) -> Line(system, Systems.fullName(system), all.size, all.sumOf { (if (upload) it.local?.sizeBytes else it.rom?.sizeBytes) ?: 0L }) }
         .sortedBy { it.name.lowercase() }
@@ -402,6 +432,14 @@ object MoveChoice {
         LibraryStep.games(games(lines, ticked)) + " · " + size(bytes(lines, ticked)) + (free?.let { " · " + size(it) + " free" } ?: "")
 
     const val NO_ROOM = "Not enough room"
+    val DISKO = Mood.HAPPY to "Which systems?"
+
+    /** The strip at the foot of a list, whole: what is ticked, and before it "Not enough room" when a Download does not fit. */
+    fun footStrip(lines: List<Line>, ticked: Set<String>, free: Long?): Strip =
+        if (fits(lines, ticked, free)) Strip(foot(lines, ticked, free)) else Strip(NO_ROOM, count = foot(lines, ticked, free), sign = Sign.NEEDS)
+
+    /** The systems still ticked that have games to move: a system whose games have all moved is no longer chosen. */
+    fun still(lines: List<Line>, ticked: Set<String>): Set<String> = ticked.intersect(lines.map { it.system }.toSet())
 
     /** "Done" is lit, but for a Download that has no room. */
     fun main(lines: List<Line>, ticked: Set<String>, free: Long?): Main = Main("Done", fits(lines, ticked, free))

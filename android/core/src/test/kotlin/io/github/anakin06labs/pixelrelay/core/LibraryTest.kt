@@ -53,6 +53,44 @@ class LibraryTest {
     }
 
     @Test
+    fun `a folder whose console cannot be told is named with its count, and its games are listed once the console is chosen`() {
+        val roms = temp()
+        roms.game("gba/Minish (USA).gba")
+        // Endings that several systems share, in a folder named after no system: the app cannot tell the console.
+        roms.game("misc/Alpha [!].zip"); roms.game("misc/Béta & Co (Europe).bin"); roms.game("misc/notes.txt")
+        // An ending only one system has says the console by itself: that file is a game already, and is not counted here.
+        roms.game("misc/Loose.sfc")
+        // Folders that hold no games are never asked about.
+        roms.game("media/cover.zip"); roms.game("empty/readme.txt")
+        val misc = File(roms, "misc")
+        assertEquals(listOf(misc.path to 2), RomFolders.unknown(roms).map { it.first.path to it.second })
+        assertEquals(listOf("Loose.sfc", "Minish (USA).gba"), RomFolders.scanAny(roms).map { it.fileName }.sorted())
+        // The console is chosen: the folder's games are that system's, and the folder is not asked about again.
+        val chosen = mapOf(misc.path to "psx")
+        assertEquals(emptyList(), RomFolders.unknown(roms, chosen))
+        // One system's own folder, linked by itself: a folder in it is that system's, and is not asked about.
+        val alone = temp(); alone.game("psx/hacks/Gamma.bin"); alone.game("psx/Delta.chd")
+        assertEquals(emptyList(), RomFolders.unknown(File(alone, "psx")))
+        val games = RomFolders.scanAny(roms, chosen)
+        assertEquals(listOf("psx" to "Alpha [!].zip", "psx" to "Béta & Co (Europe).bin"), games.filter { it.path.startsWith(misc.path) && it.system == "psx" }.map { it.system to it.fileName }.sortedBy { it.second })
+        assertTrue(games.none { it.fileName == "notes.txt" })
+        // While the games are read, the count so far is told after each system's folder, and ends at the number found.
+        val counts = mutableListOf<Int>()
+        assertEquals(games, RomFolders.scanAny(roms, chosen) { counts += it })
+        assertEquals(counts.sorted(), counts); assertEquals(games.size, counts.last()); assertTrue(counts.size >= 2)
+    }
+
+    @Test
+    fun `a game that is still arriving over the cable is not a game - a name ending in pixelrelay-partial is never listed`() {
+        val roms = temp()
+        roms.game("gba/Whole (USA).gba"); roms.game("gba/Arriving (USA).gba.pixelrelay-partial"); roms.game("psx/Disc (Europe)/Disc (Europe).chd.pixelrelay-partial")
+        roms.game("misc/Loose.sfc.pixelrelay-partial")
+        assertEquals(listOf("Whole (USA).gba"), RomFolders.scanAny(roms).map { it.fileName })
+        assertEquals(emptyList(), RomFolders.unknown(roms))
+        assertEquals(1, RomFolders.score(roms))
+    }
+
+    @Test
     fun `a game goes to the folder that holds its system's games, then to the common name, then to a new one`() {
         val a = temp(); val b = temp()
         fun goes(system: String) = RomFolders.folderFor(listOf(a, b), system)

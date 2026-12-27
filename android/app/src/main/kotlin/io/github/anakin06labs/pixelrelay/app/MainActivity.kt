@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
         window.isNavigationBarContrastEnforced = false
         val engine = Engine.get(this)
         SyncService.ensureRunning(this)
+        // What fetches the PC helper and what writes the package for it (PR-SETUP-3.8, PR-SETUP-4.4).
+        CableLink.install(this, engine)
         // Debug builds only: `am start ... --ei setupPage N` opens the setup at page N, and
         // `--es screen games` opens a screen, for checking layouts.
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
@@ -286,7 +288,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "history" -> HistoryScreen(engine) { go(it) }
                     "pairing" -> UnlockPage(engine) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
-                    "server" -> ServerScreen(engine) { up(); refresh++ }
+                    // The server step of setup, by itself: it shows the server that is connected, or connects one.
+                    "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
+                    // Set up game library, by itself: the page of setup that moves games over the cable (PR-SETUP-3.12).
+                    "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "developer" -> DeveloperScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "mascots" -> MascotsScreen(engine) { up() }

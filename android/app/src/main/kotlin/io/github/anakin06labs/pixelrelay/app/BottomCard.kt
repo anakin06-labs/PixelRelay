@@ -327,7 +327,7 @@ object BottomCards {
     }
 
     /** The pages that settle what a card asks for, or stand apart from the app's own: no card comes up over them. */
-    private val WITHOUT = setOf("pairing", "server", "folders", "crash", "mascots")
+    private val WITHOUT = setOf("pairing", "server", "library", "folders", "crash", "mascots")
     fun onPage(route: String): Boolean = route.substringBefore('|') !in WITHOUT
 
     /** What Disko asks the player for, when the card is something to settle: said by himself, in the bar (PR-DISKO-3). */
@@ -596,5 +596,25 @@ fun BottomCardHost(engine: Engine, card: BottomCards.Card?, saves: FocusRequeste
     if (card != null) last = card
     AnimatedVisibility(card != null, modifier, enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
         last?.let { BottomCardView(engine, it, saves, press = press, other = other, pick = pick) }
+    }
+}
+
+/**
+ * The folder browser as setup opens it, for a games folder (PR-SETUP-1.4). Setup has no frame, so the browser is given
+ * here what the frame gives it elsewhere: the folder's card at the foot, with "Select" and "Remove", and X for the card.
+ */
+@Composable
+internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
+    val stood = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val place = remember { Place(stood) }
+    val saves = remember { FocusRequester() }
+    val card = FolderCards.card
+    androidx.compose.runtime.DisposableEffect(Unit) { val was = Pad.framed; Pad.framed = true; onDispose { Pad.framed = was } }
+    OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardHeight + CardGap else 0.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            BrowsePage(engine, which, "Setup", back)
+            BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }
+        }
     }
 }

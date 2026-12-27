@@ -321,6 +321,8 @@ fun StagePage(
     back: (() -> Unit)? = null,
     /** A page of setup, or the Unlock page: nothing floats over it (PR-SETUP-1), and on a nearly square screen its left column is narrower. */
     setup: Boolean = false,
+    /** Kept in view under the part that scrolls: what a list comes to, at its foot. */
+    under: (@Composable () -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -360,6 +362,7 @@ fun StagePage(
                         PixelIcon(PxIcon.Down, 12.dp, Px.OnAccent)
                     }
                 }
+                under?.invoke()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     if (back != null) PixelButton("Back", back, primary = false, icon = PxIcon.Left)
                     footer()

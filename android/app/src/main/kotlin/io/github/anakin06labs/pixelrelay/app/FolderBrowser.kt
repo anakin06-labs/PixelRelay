@@ -242,13 +242,14 @@ private class Seen(val folders: List<FolderBrowser.Folder>, val held: FolderBrow
  * folders, which scroll under the floating pieces and under the bottom card.
  */
 @Composable
-fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
+fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: () -> Unit) {
     val target = remember(which) { FolderBrowser.target(which) }
     val id = target.emulator
     val states = target.what == FolderBrowser.What.STATES
     val context = LocalContext.current
     val found = remember(id) { if (id == null) null else Emulators.installed(context).firstOrNull { it.emulator.id == id } }
-    val name = if (id == null) "Settings" else found?.label ?: Emulators.nameOf(id)
+    // Back names where it leads: the emulator, or for a games folder the page the browser was opened from.
+    val name = if (id == null) from else found?.label ?: Emulators.nameOf(id)
     // The emulator's own line of saves. One with plain save files, each named after its game, has none described.
     val source = remember(id) { SaveSources.of(id) }
     val cards = id in Engine.CARD_EMULATORS

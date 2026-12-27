@@ -199,8 +199,10 @@ class AppRulesTest {
         val pages = Regex("-> (\\w+(?:Screen|Page))\\(").findAll(routes).map { it.groupValues[1] }.toSet() - "MascotsScreen"
         assertTrue(pages.size >= 11, "the pages were not found: $pages")
         val barred = listOf("TopBar(", "PageBar(", "StagePage(", " Page(")
+        // A page of setup that Settings opens by itself (the server step, the game library) keeps setup's own page, which is built on the same one.
+        assertTrue("StagePage(" in body("Setup.kt", "internal fun SetupPage("), "setup's page is not built on the page with Disko")
         fun drawn(name: String): String = app.firstNotNullOf { file -> file.readText().takeIf { "fun $name(" in it }?.let { body(file.name, "fun $name(") } }
-        wrong(pages.filter { page -> drawn(page).let { text -> barred.none { it in text } && app.none { file -> Regex("(\\w+Page)\\(").findAll(text).any { "fun ${it.groupValues[1]}(" in file.readText() && "StagePage(" in drawn(it.groupValues[1]) } } } }, "a page without the bar")
+        wrong(pages.filter { page -> drawn(page).let { text -> barred.none { it in text } && app.none { file -> Regex("(\\w+Page)\\(").findAll(text).any { "fun ${it.groupValues[1]}(" in file.readText() && drawn(it.groupValues[1]).let { below -> "StagePage(" in below || "SetupPage(" in below } } } } }, "a page without the bar")
         // Drawn by the two bars, by setup's scene, and by the page that shows all his faces: not by any page again.
         val scene = setOf("Pixel.kt", "Stage.kt", "Setup.kt", "Onboarding.kt", "Glass.kt", "About.kt")
         wrong(app.filter { it.name !in scene }.flatMap { file -> file.readLines().mapIndexedNotNull { at, line -> if (Regex("\\bMascot\\(").containsMatchIn(line) && "LocalFramed" !in line && !(file.name == "Frame.kt" && "46.dp" in line)) "${file.name}:${at + 1}" else null } }, "Disko a second time")

@@ -213,8 +213,8 @@ object SettingsParts {
 
     // ---- where a row's button leads ----
 
-    /** The folder browser, for a games folder to change or to add. */
-    const val FOLDER_PAGE = "folders"
+    /** The folder browser, for the games folder of a row of "Games": that folder to change, or one to add or to choose. */
+    fun folderPage(row: String, folders: List<String>): String = FolderBrowser.gamesRoute(row.removePrefix("folder:").toIntOrNull()?.let(folders::getOrNull))
     /** The server step of setup, by itself. */
     const val SERVER_PAGE = "server"
     /** The Unlock page. */
@@ -223,6 +223,8 @@ object SettingsParts {
     const val TOOLS_PAGE = "developer"
     const val MASCOT_PAGE = "mascots"
 
-    /** The page of setup that moves games over the cable, opened by itself, or null while the app has no such page: the row is then not shown. */
-    fun libraryPage(): String? = null
+    const val LIBRARY_PAGE = "library"
+
+    /** The page of setup that moves games over the cable, opened by itself. Null if the app had no such page: the row would then not be shown. */
+    fun libraryPage(): String? = LIBRARY_PAGE
 }

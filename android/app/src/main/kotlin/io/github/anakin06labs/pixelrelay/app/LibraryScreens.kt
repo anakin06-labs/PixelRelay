@@ -56,7 +56,7 @@ private fun dateOf(millis: Long, now: Long, zone: java.time.ZoneId, locale: java
     it.format(java.time.format.DateTimeFormatter.ofPattern(if (it.year == dayOf(now, zone).year) "d MMM" else "d MMM yyyy", locale))
 }
 
-/** When a game was last saved, on its card: "4:30 PM" today, then "Yesterday", then "20 Dec". Empty when it is not known. */
+/** A time in as few characters as possible: "4:30 PM" today, then "Yesterday", then "20 Dec". Empty when it is not known. */
 fun savedShort(millis: Long, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String = when {
     millis <= 0 -> ""
     dayOf(millis, zone) == dayOf(now, zone) -> clockOf(millis, zone, locale)
@@ -64,13 +64,17 @@ fun savedShort(millis: Long, now: Long = System.currentTimeMillis(), zone: java.
     else -> dateOf(millis, now, zone, locale)
 }
 
-/** The same with the time of day always there: "Today, 4:30 PM", "Yesterday, 9:15 PM", "13 Dec, 9:43 PM". */
-fun savedLong(millis: Long, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String = when {
+/** The day a game was last saved, on its card (PR-SCREEN-3): "Today", "Yesterday", then "25 Dec". Empty when it is not known. */
+fun savedDay(millis: Long, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String = when {
     millis <= 0 -> ""
     dayOf(millis, zone) == dayOf(now, zone) -> "Today"
     dayOf(millis, zone) == dayOf(now, zone).minusDays(1) -> "Yesterday"
     else -> dateOf(millis, now, zone, locale)
-}.let { if (it.isEmpty()) it else it + ", " + clockOf(millis, zone, locale) }
+}
+
+/** The day with the time of day: "Today, 4:30 PM", "Yesterday, 9:15 PM", "13 Dec, 9:43 PM". */
+fun savedLong(millis: Long, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String =
+    savedDay(millis, now, zone, locale).let { if (it.isEmpty()) it else it + ", " + clockOf(millis, zone, locale) }
 
 /** How an added emulator stands on this device. The word is what to do about it. */
 enum class Link(val words: String) {
@@ -177,9 +181,6 @@ internal fun Engine.markOf(game: Game): Engine.Mark? {
     if (marks.isEmpty()) return game.state?.let { if (it.onServer) Engine.Mark.SYNCED else if (it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING) Engine.Mark.GOING else null }
     return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.SYNCED).firstOrNull { it in marks }
 }
-
-/** The line under a game's name (PR-SCREEN-3), after its mark: [where] it belongs, and when it was last saved. A game never played has only the first. */
-internal fun cardLine(where: String, game: Game): String = listOf(where, if (game.played) savedShort(game.at) else "").filter { it.isNotEmpty() }.joinToString(" · ")
 
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */
 internal fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->
@@ -298,50 +299,8 @@ internal fun Engine.pageGames(entries: List<Entry>, id: String): List<Game> =
 private fun List<Game>.playedFirst(): List<Game> = filter { it.played && !it.orphan }
     .sortedWith(compareBy({ it.standing != Standing.NEEDS }, { -it.at }, { it.title.lowercase() }))
 
-/** A game's picture on its card (PR-SCREEN-6): filling the square whatever shape it came in, kept from its top; without one, its system's kind of cartridge. */
-@Composable
-private fun GameArt(engine: Engine, game: Game) {
-    val picture by produceState<ImageBitmap?>(null, game.key) { value = withContext(Dispatchers.IO) { engine.library.cover(game.face) } }
-    CardArt(picture, game.system)
-}
-
-/** The emulator a game is played in, for a list that has several: whose save is the newest. Its system, for one never played. */
-private fun Engine.playedIn(game: Game): String = game.lastIn(library)?.let(Emulators::nameOf) ?: Systems.name(game.system)
-
-/**
- * One game in a list: the one card, its mark with where it belongs and when it was last saved (PR-SCREEN-3). [mixed] is a list of
- * several emulators' games, which names the emulator; inside one emulator it is the system. A tick box while games are being chosen.
- */
-@Composable
-internal fun GameTile(engine: Engine, game: Game, mixed: Boolean, modifier: Modifier = Modifier, twin: Boolean = false, onClick: () -> Unit) {
-    val mark = remember(game) { engine.markOf(game) }.takeIf { game.played }
-    val name = shortTitle(game.title)
-    // Where it is: its save's folder when it has one here, else the game file's. Said by an icon for the storage, and in full to a screen reader.
-    val place = remember(game) { TilePlace.of(engine, game) }
-    // Two cards of one title are told apart by the folder each is in, in the place of the system's name (PR-SCREEN-3).
-    val where = if (twin && place != null) place.substringAfterLast('/') else if (mixed) remember(game) { engine.playedIn(game) } else Systems.name(game.system)
-    ArtCard(
-        name, cardLine(where, game), mark, modifier.place("game:" + game.key),
-        spoken = (if (mark == null) name else name + ": " + MarkLook.of(mark).spoken) + (place?.let { ", in " + shortPlace(it) } ?: ""), onClick = onClick,
-        storage = place?.let(TilePlace::icon),
-    ) { GameArt(engine, game) }
-}
-
-/** A game that is missing on the server (PR-GAME-3): its card grayed, with the badge in the place of its mark line. Nothing of it can be pressed. */
-@Composable
-internal fun MissingTile(engine: Engine, game: Game) {
-    val name = shortTitle(game.title)
-    ArtCard(name, "Missing on server", null, dimmed = true, spoken = "$name: Missing on server", enabled = false, onClick = {}) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.4f }) { GameArt(engine, game) }
-    }
-}
-
-/** Where a game's card says it is (PR-SCREEN-3): the folder of its save here, else of its file here; and the icon for the storage that is on. */
+/** The icon for the storage a folder is on (PR-SCREEN-3). */
 internal object TilePlace {
-    fun of(engine: Engine, game: Game): String? =
-        game.saves.firstNotNullOfOrNull { (entry, _) -> entry.status?.let { runCatching { engine.savePlace(it) }.getOrNull() } }
-            ?: game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }
-
     /** A card that can be taken out, or the device's own storage. */
     fun icon(place: String): PxIcon = if (place.startsWith("/storage/") && !place.startsWith("/storage/emulated/")) PxIcon.Card else PxIcon.Handheld
 }

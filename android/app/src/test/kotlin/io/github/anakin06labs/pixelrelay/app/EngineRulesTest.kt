@@ -1585,15 +1585,16 @@ class EngineRulesTest {
         fun long(text: String) = savedLong(at(text), now, zone, us)
         assertEquals(listOf("4:30 PM", "12:00 AM", "Yesterday", "Yesterday", "20 Dec", "28 Nov", "31 Dec 2025"), listOf("2026-12-22T16:30:00", "2026-12-22T00:00:00", "2026-12-21T23:59:00", "2026-12-21T00:01:00", "2026-12-20T23:00:00", "2026-11-28T10:00:00", "2025-12-31T10:00:00").map(::short))
         assertEquals(listOf("Today, 4:30 PM", "Yesterday, 9:15 PM", "13 Dec, 9:43 PM", "3 Feb 2024, 8:05 AM"), listOf("2026-12-22T16:30:00", "2026-12-21T21:15:00", "2026-12-13T21:43:00", "2024-02-03T08:05:00").map(::long))
-        assertEquals("", savedShort(0, now, zone, us)); assertEquals("", savedLong(0, now, zone, us))
-        // On a card: where it belongs, then when. One never played has only the first, and nothing says how it stands in words.
-        Engine.installedForTest = { listOf(raHere) }
-        retroArchOpen()
-        rom("gba/Never played.gba"); addGames(roms.path); engine.library.refreshNow()
-        val page = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH)
-        assertEquals("GBA", cardLine("GBA", page.first { it.title == "Never played" }))
-        val played = page.first { it.title == "Game" }
-        assertEquals("GBA · " + savedShort(played.at), cardLine("GBA", played))
+        assertEquals("", savedShort(0, now, zone, us)); assertEquals("", savedLong(0, now, zone, us)); assertEquals("", savedDay(0, now, zone, us))
+        // On a card: the console, then the day it was last saved, never a time of day. One never played has only the first, and nothing says how it stands in words.
+        fun day(text: String) = savedDay(at(text), now, zone, us)
+        assertEquals(listOf("Today", "Today", "Yesterday", "20 Dec", "31 Dec 2025"), listOf("2026-12-22T16:30:00", "2026-12-22T00:00:00", "2026-12-21T23:59:00", "2026-12-20T23:00:00", "2025-12-31T10:00:00").map(::day))
+        val played = EmulatorPage.Item("gba/Game.gba", "Game", "gba", played = true, at = at("2026-12-20T23:00:00"))
+        assertEquals("GBA · 20 Dec", EmulatorPage.line(played, false, null) { savedDay(it, now, zone, us) }.text)
+        assertEquals("GBA", EmulatorPage.line(played.copy(played = false, at = 0), false, null) { savedDay(it, now, zone, us) }.text)
+        // The emulator's page and Search on Home give their cards the day, and the tile of a save last synced has its day.
+        val src = "src/main/kotlin/io/github/anakin06labs/pixelrelay/app/"
+        assertTrue("{ at: Long -> savedDay(at) }" in File(src + "EmulatorPage.kt").readText() && "::savedDay" in File(src + "HomePage.kt").readText() && "savedDay(it) }.orEmpty(), \"last synced\"" in File(src + "BottomCard.kt").readText())
     }
 
     @Test
@@ -1653,9 +1654,10 @@ class EngineRulesTest {
         fun state(source: String?, path: String) = io.github.anakin06labs.pixelrelay.core.StateStatus(5, "Game", "gba", "0", path, io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, "", 10, 1, false, source)
         statesAre(listOf(state(null, "mGBA/Game.state"), state("pokedaisy", "4b3d4957/ss0")))
         assertEquals(listOf("ss0"), pageNow("pokedaisy").rows.filter { it.state }.map { it.name }); assertEquals(listOf("Game.state"), pageNow(Engine.RETROARCH).rows.filter { it.state }.map { it.name })
-        // The page itself is given the emulator, and counts, marks and asks by that emulator's rows only.
-        val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n").substringAfter("fun GameScreen(").substringBefore("\n}\n")
-        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner", "it.emulator.id == owner")) assertTrue(part in page, "a game's page lacks: $part")
+        // A game's details are read for the emulator, and list, mark and date by that emulator's saves only; the bar of its page is that emulator's.
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
+        val page = games.substringAfter("internal fun gameView(").substringBefore("\n}\n") + games.substringAfter("fun GameScreen(").substringBefore("\n}\n")
+        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner", "it.emulator.id == owner", "PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon)")) assertTrue(part in page, "a game's page lacks: $part")
     }
 
     @Test
@@ -1681,9 +1683,12 @@ class EngineRulesTest {
         // A game with no save in the emulator it was opened for has no rows, and the lines to the others.
         val none = pageNow("dolphin")
         assertEquals(emptyList<HistoryRow>(), none.rows); assertEquals(listOf("melonds", "pokedaisy", Engine.RETROARCH), none.also)
-        // The line is drawn once for each, dim, with no button and no mark.
-        val list = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n").substringAfter("private fun HistoryList(").substringBefore("\n}\n").substringAfter("items(also")
-        assertTrue("alsoSavedIn(other), color = Px.Dim" in list && "openIn(other)" in list); assertFalse("PixelButton(" in list || "MarkIcon(" in list)
+        // The line is drawn once for each, under "Delete", with the emulator's name and an arrow, no button and no mark; a press opens the same game's page in that emulator.
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
+        val about = games.substringAfter("internal fun GameAbout(").substringBefore("\n}\n"); val line = games.substringAfter("private fun AlsoLine(").substringBefore("\n}\n")
+        assertTrue("for (other in view.also) AlsoLine(other) { open(gamePage(view.key, other)) }" in about && about.indexOf("AlsoLine(") > about.indexOf("if (!beside) buttons()"))
+        assertTrue("append(\"Also saved in \")" in line && "PixelIcon(PxIcon.Right" in line && ".place(GamePage.alsoId(emulator))" in line); assertFalse("PixelButton(" in line || "SignMark(" in line)
+        assertEquals("also:pokedaisy", GamePage.alsoId("pokedaisy"))
     }
 
     @Test
@@ -1773,8 +1778,7 @@ class EngineRulesTest {
         // Another app's line is not RetroArch's, and is not on its page.
         assertEquals(listOf("mGBA", "mGBA", "autosave", SaveSources.of("ppsspp-core")!!.name).sorted(), rows.filter { !it.state }.map { it.by }.sorted())
         assertEquals(listOf("Game.state", "Game.state1"), rows.filter { it.state }.map { it.name }.sorted())
-        assertTrue(rows.first().current, "the save in use is not the first")
-        assertEquals(rows.drop(1).map { it.at }.sortedDescending(), rows.drop(1).map { it.at }, "not the newest first")
+        assertEquals(rows.map { it.at }.sortedDescending(), rows.map { it.at }, "not the newest first")
         assertEquals(rows.size, rows.map { it.id }.toSet().size, "two rows are one to the list")
         // One is in use. What RetroArch can open can be put back; what has no save here cannot be from here.
         assertEquals(1, rows.count { it.current })
@@ -2708,8 +2712,8 @@ class EngineRulesTest {
         // The storage icon is where the game's file is: on a card that can be taken out, or on the device itself.
         assertEquals(listOf(PxIcon.Card, PxIcon.Handheld, PxIcon.Handheld, PxIcon.Handheld), two.map { EmulatorPage.storage(it) })
         // The page says it in full, as the app names places everywhere.
-        assertEquals("Save: SD card/saves/mGBA", WhereLine.of("Save", "/storage/1A2B-3C4D/saves/mGBA"))
-        assertEquals("Game: SD card/ROMs/gba", WhereLine.of("Game", "/storage/1A2B-3C4D/ROMs/gba"))
+        assertEquals("saves/mGBA", GamePage.folder("/storage/1A2B-3C4D/saves/mGBA")); assertEquals("ROMs/gba", GamePage.folder("/storage/emulated/0/ROMs/gba"))
+        assertEquals("App storage/saves", GamePage.folder("/storage/emulated/0/Android/data/app.one/files/saves"))
         // The place of a save is the folder it lies in: RetroArch's below its saves folder.
         val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
         val status = engine.snapshot.value.statuses.single { it.source == null }
@@ -2782,7 +2786,7 @@ class EngineRulesTest {
         for (page in listOf("pairing", "pairing|ppsspp", "server", "browse|retroarch", "link|retroarch", "folders")) assertFalse(BottomCards.onPage(page), page)
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        assertTrue("val up = BottomCards.first(facts, onEmulator)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
+        assertTrue("val up = BottomCards.first(facts, onEmulator, onGame)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
         assertEquals(1, java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.sumOf { Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() })
         // It is one size in every case: its height and its two places on the right are fixed, whatever is in them.
         val view = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText()
@@ -2929,8 +2933,8 @@ class EngineRulesTest {
         assertEquals(1, app.sumOf { Regex("^\\s+WarningHost\\(\\)", RegexOption.MULTILINE).findAll(it.readText()).count() })
         for (other in listOf("AlertDialog(", "Dialog(", "Popup(", "ModalBottomSheet(")) assertTrue(app.none { other in it.readText() }, "$other covers a page")
         // "Delete" asks first wherever it stands, and a game is deleted in no other way.
-        assertEquals(setOf("EmulatorPage.kt", "Games.kt"), app.filter { "Warnings.ask(Warning.delete(" in it.readText() }.map { it.name }.toSet())
-        assertEquals(setOf("EmulatorPage.kt", "Games.kt", "Library.kt"), app.filter { "removeHere(" in it.readText() }.map { it.name }.toSet())
+        assertEquals(setOf("Games.kt"), app.filter { "Warnings.ask(Warning.delete(" in it.readText() }.map { it.name }.toSet())
+        assertEquals(setOf("Games.kt", "Library.kt"), app.filter { "removeHere(" in it.readText() }.map { it.name }.toSet())
         // Refused: the bottom card shows the game with its console and size, "Not deleted" and the one reason. Nothing to press.
         val game = BottomCards.GameFile("ps2/Armored Core 3.iso", "Armored Core 3", "ps2", bytes, "It is not on the server")
         try {
@@ -2941,7 +2945,7 @@ class EngineRulesTest {
             // It goes with the next press, of a button or a tap; the press that asked for it is not that one.
             PageCards.pressed(now = 10_100); assertNotNull(PageCards.notDeleted); PageCards.pressed(now = 11_000); assertNull(PageCards.notDeleted)
         } finally { PageCards.pressed(now = Long.MAX_VALUE) }
-        assertEquals("The server does not have this game", BottomCards.deleteReason("The server does not have the same file")); assertEquals("The server cannot be asked", BottomCards.deleteReason("The server could not be reached"))
+        assertEquals("The server does not have this game", BottomCards.deleteReason("The server does not have the same file")); assertEquals("Server not reached", BottomCards.deleteReason("The server could not be reached"))
         assertEquals("The game is downloading", BottomCards.deleteReason("It is being transferred"))
         val main = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("PageCards.pressed()" in main.substringAfter("override fun dispatchKeyEvent").substringBefore("override fun dispatchTouchEvent") && "PageCards.pressed()" in main.substringAfter("override fun dispatchTouchEvent").substringBefore("override fun onStart"))
@@ -2950,13 +2954,13 @@ class EngineRulesTest {
     @Test
     fun `the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left`() {
         val gb = 1L shl 30
-        val here = EmulatorPage.Item("ps2/Armored Core 3.iso", "Armored Core 3", "ps2", played = true, at = 5, bytes = (1.9 * gb).toLong(), sign = Sign.SYNCED, place = "/storage/1A2B-3C4D/ROMs/ps2")
+        // A game on this device: the lines of the game's page, the storage said by its icon and the folder from below it.
         assertEquals(
-            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Last played", "25 Dec, 10:40 PM"), EmulatorPage.Detail("Game", "1.9 GB · SD card/ROMs/ps2", PxIcon.Card), EmulatorPage.Detail("Saves", "ARMSX2/memcards", PxIcon.Handheld)),
-            EmulatorPage.deviceDetails(here, "25 Dec, 10:40 PM", "/storage/emulated/0/ARMSX2/memcards"),
+            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Last played", "25 Dec, 10:40 PM"), EmulatorPage.Detail("Game", "1.9 GB · ROMs/ps2", PxIcon.Card), EmulatorPage.Detail("Saves", "ARMSX2/memcards", PxIcon.Handheld)),
+            GamePage.details("ps2", "25 Dec, 10:40 PM", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards"),
         )
-        // A game never played has no day and no saves folder to show.
-        assertEquals(listOf("Console", "Game"), EmulatorPage.deviceDetails(here.copy(played = false, at = 0), "", null).map { it.label })
+        // A game never played has no "Last played".
+        assertEquals(listOf("Console", "Game"), GamePage.details("ps2", "", gb, "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, null).map { it.label })
         // On the server: the size and where it goes, the newest save the server holds, and the room left as the last line.
         val there = EmulatorPage.Item("ps2/God of War.iso", "God of War", "ps2", onServer = true, bytes = (7.8 * gb).toLong())
         assertEquals(
@@ -2966,10 +2970,10 @@ class EngineRulesTest {
         // With no save on the server the line "Saves" is left out.
         assertEquals(listOf("Console", "Game", "Storage"), EmulatorPage.serverDetails(there, "/storage/emulated/0/ROMs/ps2", null, gb).map { it.label })
         assertEquals("25 Dec, 10:40 PM from Nova", EmulatorPage.newestSave(5, "Nova") { "25 Dec, 10:40 PM" }); assertEquals("25 Dec, 10:40 PM", EmulatorPage.newestSave(5, null) { "25 Dec, 10:40 PM" }); assertNull(EmulatorPage.newestSave(0, "Nova") { "x" })
-        // The details carry no counts, and hold one button: "Delete" for a game here, "Download" for one on the server, and nothing where "Download" stood while the game downloads or waits.
+        // The details carry no counts. Those of a game here are drawn by the code of the game's page; those of a game on the server hold one button, "Download", and nothing where it stood while the game downloads or waits.
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n")
         val device = code.substringAfter("private fun DeviceDetails(").substringBefore("\n}\n"); val server = code.substringAfter("private fun ServerDetails(").substringBefore("\n}\n")
-        assertEquals(listOf("Delete", "Restore"), Regex("PixelButton\\(\"(\\w+)\"").findAll(device).map { it.groupValues[1] }.toList())
+        assertTrue("gameView(engine, key, id)" in device && "GameAbout(engine, view" in device && "SaveRow(one, right)" in device && "PixelButton(" !in device)
         assertEquals(listOf("Download"), Regex("PixelButton\\(\"(\\w+)\"").findAll(server).map { it.groupValues[1] }.toList()); assertTrue("if (moving == null && game != null) PixelButton(\"Download\"" in server)
         // The empty lines: one for each tab, and none under "On server" while the server cannot be reached.
         assertEquals("No games played", EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = true, away = false))
@@ -5092,7 +5096,7 @@ class EngineRulesTest {
         // Download is under "On server" only: no Games page, no queue page, and no way to either.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!
         for (gone in listOf("RommScreen", "\"romm\"", "QueueScreen", "\"queue\"", "GamesPage", "RemoveButton", "\"All games\"")) assertTrue(app.none { gone in it.readText() }, "$gone is still in the app")
-        // "Download" is a button in two places: the details of a game on the server, and the bottom card of the ticked games. A game's page keeps its own until it is rebuilt.
+        // "Download" is a button in the details of a game on the server and on the bottom card of the ticked games; and beside "Delete" for a game in several discs that are not all here.
         assertEquals(setOf("EmulatorPage.kt", "Games.kt"), app.filter { "PixelButton(\"Download\"" in it.readText() }.map { it.name }.toSet())
         // An emulator opens from Home on Played, and the temporary way to the old page is gone.
         val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n").substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
@@ -5172,6 +5176,224 @@ class EngineRulesTest {
             assertEquals(3, card.down, "$width x $height")
             assertTrue(kotlin.math.abs(card.width.value - before.width.value) < 0.1f, "$width x $height: ${before.width} became ${card.width}")
         }
+    }
+    // ---- a game's page ----
+
+    private fun saveOf(title: String, state: GameState, source: String? = null) = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/$title", title, "gba", "mGBA/$title.srm", state, "", source)
+    private fun rowOf(id: String, at: Long, current: Boolean = false, state: Boolean = false, status: io.github.anakin06labs.pixelrelay.core.GameStatus? = saveOf("Game", GameState.IN_SYNC), hash: String? = "h$id", device: String? = THIS_DEVICE) =
+        HistoryRow(id, state, if (state) "Game.state" else "Game.srm", "mGBA", at, device, 8L shl 10, current, if (state) null else status, if (state) null else hash)
+
+    @Test
+    fun `a game's page shows the game by its lines, with Discs for a game in several and no Last played for one never played`() {
+        val gb = 1L shl 30
+        // "Console", "Last played", "Game" with the storage icon, the size and the folder, "Saves" with the storage icon and the saves' folder.
+        assertEquals(
+            listOf("Console" to "PlayStation 2", "Last played" to "25 Dec, 10:40 PM", "Game" to "1.9 GB · ROMs/ps2", "Saves" to "ARMSX2/memcards"),
+            GamePage.details("ps2", "25 Dec, 10:40 PM", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.label to it.value },
+        )
+        assertEquals(listOf(null, null, PxIcon.Card, PxIcon.Handheld), GamePage.details("ps2", "25 Dec, 10:40 PM", gb, "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.storage })
+        // A game in several discs adds "Discs" with how many are here, between "Game" and "Saves".
+        assertEquals(listOf("Console", "Last played", "Game", "Discs", "Saves"), GamePage.details("psx", "22 Dec, 8:15 PM", gb, "/storage/emulated/0/ROMs/psx", 1, 2, "/storage/emulated/0/RetroArch/saves").map { it.label })
+        assertEquals("1 of 2 here", GamePage.details("psx", "", gb, "/storage/emulated/0/ROMs/psx", 1, 2, null).single { it.label == "Discs" }.value)
+        // A game that was never played has no "Last played"; the saves' folder is still said.
+        assertEquals(listOf("Console", "Game", "Saves"), GamePage.details("nds", "", 32L shl 20, "/storage/emulated/0/ROMs/nds", 1, 1, "/storage/emulated/0/melonDS/saves").map { it.label })
+        // No counts anywhere, and the one line for a game with no save and no save state yet.
+        assertEquals("No saves yet", GamePage.NO_SAVES)
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
+        assertTrue("Text(GamePage.NO_SAVES" in games && "CountLine(" !in games)
+    }
+
+    @Test
+    fun `a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first`() {
+        val row = rowOf("a", 5, device = "Nova")
+        assertEquals("25 Dec, 10:40 PM from Nova", GamePage.rowTime(row) { "25 Dec, 10:40 PM" })
+        assertEquals("25 Dec, 9:12 PM from this device", GamePage.rowTime(rowOf("b", 4)) { "25 Dec, 9:12 PM" })
+        // Nothing says where it came from when nothing is known.
+        assertEquals("25 Dec, 9:12 PM", GamePage.rowTime(rowOf("c", 4, device = null)) { "25 Dec, 9:12 PM" })
+        assertEquals("Game.srm · mGBA · 8 KB", GamePage.rowFile(row)); assertEquals("Game.state · mGBA · 8 KB", GamePage.rowFile(rowOf("s", 9, state = true)))
+        // The newest first: the save in use is told by its row, wherever it stands.
+        retroArchOpen()
+        server.hold(5, "autosave", "Game.srm", ByteArray(900) { 1 })
+        val rows = historyNow()
+        assertTrue(rows.size >= 2 && rows.count { it.current } == 1); assertEquals(rows.map { it.at }.sortedDescending(), rows.map { it.at })
+        // A row keeps its name on the page while the game's history is read again: by the copy kept here, else by the server's.
+        assertEquals(GamePage.rowId(rowOf("first name", 5, hash = "abc")), GamePage.rowId(rowOf("second name", 5, hash = "abc")))
+        assertEquals("save:s1", GamePage.rowId(rowOf("s1", 5, hash = null))); assertTrue(rows.map(GamePage::rowId).all { it.startsWith("save:") && !inBar(it) })
+    }
+
+    @Test
+    fun `the right side of a save's row holds In use, Restore, a bar or Restored, and a save state's row holds nothing`() {
+        val used = rowOf("used", 9, current = true); val old = rowOf("old", 5); val state = rowOf("state", 10, state = true)
+        val all = listOf(state, used, old).map(GamePage::rowId).toSet()
+        fun right(row: HistoryRow, restoring: String? = null, restored: String? = null, listed: Set<String> = all, reached: Boolean = true) = GamePage.right(row, restoring, restored, listed, reached)
+        assertEquals(listOf(GamePage.Right.NOTHING, GamePage.Right.IN_USE, GamePage.Right.RESTORE), listOf(state, used, old).map { right(it) })
+        assertEquals(listOf("", "In use", "Restore", "", "Restored"), GamePage.Right.entries.map { it.word })
+        // While one is being restored its row shows the bar, and no other row offers "Restore".
+        val older = rowOf("older", 3)
+        assertEquals(listOf(GamePage.Right.BAR, GamePage.Right.NOTHING, GamePage.Right.IN_USE), listOf(old, older, used).map { right(it, restoring = GamePage.rowId(old)) })
+        // Restored: the row says so until the page is left, and the save it replaced can be restored in turn.
+        val now = rowOf("old", 5, current = true); val before = rowOf("used", 9)
+        assertEquals(listOf(GamePage.Right.RESTORED, GamePage.Right.RESTORE), listOf(now, before).map { right(it, restored = GamePage.rowId(old)) })
+        // Opened again, that row shows "In use".
+        assertEquals(GamePage.Right.IN_USE, right(now))
+        // Never two rows in use: until the history is read again, the save that was in use says nothing.
+        assertEquals(listOf(GamePage.Right.RESTORED, GamePage.Right.NOTHING), listOf(old, used).map { right(it, restored = GamePage.rowId(old)) })
+        // A save the server alone had is known by another name once it is here: the one in use is the one restored.
+        assertEquals(GamePage.Right.RESTORED, right(now, restored = "save:gone", listed = setOf(GamePage.rowId(now))))
+        // The two saves of a choice hold nothing on their right side: the choice is made on the bottom card.
+        val conflict = saveOf("Game", GameState.CONFLICT)
+        assertEquals(listOf(GamePage.Right.NOTHING, GamePage.Right.NOTHING), listOf(rowOf("mine", 9, current = true, status = conflict), rowOf("theirs", 8, status = conflict)).map { right(it) })
+        // A save with no copy here and none on the server cannot be restored, and a save state never.
+        assertEquals(GamePage.Right.NOTHING, right(rowOf("lost", 2, hash = null))); assertEquals(GamePage.Right.NOTHING, right(state, restored = GamePage.rowId(old)))
+        // The row is what is pressed; A does something only on a row that shows "Restore", and nothing asks first.
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
+        assertTrue("SaveRow(row, right) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
+        val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
+        assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> restoring.done = id" in restore)
+    }
+
+    @Test
+    fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
+        assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Engine.Mark.SYNCED, downloading = false))
+        assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Engine.Mark.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
+        assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Engine.Mark.SYNCED, downloading = true))
+        // No save yet: the gray mark.
+        assertEquals(Sign.WAITING, GamePage.sign(off = false, played = false, mark = null, downloading = false)); assertEquals(SignTone.QUIET, Sign.WAITING.tone)
+        // While the emulator's sync is switched off the game carries no mark, whatever else is so.
+        for (played in listOf(true, false)) for (down in listOf(true, false)) assertNull(GamePage.sign(off = true, played = played, mark = Engine.Mark.SYNCED, downloading = down))
+    }
+
+    @Test
+    fun `Delete keeps its place, and Download stands beside it only while discs are missing and none is downloading`() {
+        assertTrue(GamePage.delete(1)); assertTrue(GamePage.delete(2)); assertFalse(GamePage.delete(0))
+        assertTrue(GamePage.download(discs = 2, missing = 1, downloading = false))
+        assertFalse(GamePage.download(discs = 2, missing = 1, downloading = true)); assertFalse(GamePage.download(discs = 2, missing = 0, downloading = false))
+        // A game of one file is downloaded under "On server" only.
+        assertFalse(GamePage.download(discs = 1, missing = 1, downloading = false))
+        // "Delete" first, "Download" to its right; "Delete" asks first, and no other Cancel or button is among them.
+        val about = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n").substringAfter("internal fun GameAbout(").substringBefore("\n}\n")
+        assertEquals(listOf("Delete", "Download"), Regex("PixelButton\\(\"(\\w+)\"").findAll(about).map { it.groupValues[1] }.toList())
+        assertTrue("if (view.delete) PixelButton(\"Delete\"" in about && "if (view.download) PixelButton(\"Download\"" in about && "Warnings.ask(Warning.delete(view.name, bytes))" in about)
+    }
+
+    @Test
+    fun `on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use`() {
+        val rows = listOf(rowOf("state", 10, state = true), rowOf("used", 9, current = true), rowOf("old", 5))
+        // As the page opens: the save in use; with none in use the first row; with no rows "Delete"; with nothing else "Also saved in".
+        assertEquals(GamePage.rowId(rows[1]), GamePage.main(true, false, rows, emptyList())); assertEquals(GamePage.rowId(rows[2]), GamePage.main(true, false, rows.drop(2), emptyList()))
+        assertEquals("delete", GamePage.main(true, true, emptyList(), listOf("pokedaisy"))); assertEquals("download", GamePage.main(false, true, emptyList(), emptyList()))
+        assertEquals("also:pokedaisy", GamePage.main(false, false, emptyList(), listOf("pokedaisy"))); assertNull(GamePage.main(false, false, emptyList(), emptyList()))
+        // From a game of the list view: "Delete" or "Download", else the first save.
+        assertEquals("delete", GamePage.entry(true, false, rows, emptyList())); assertEquals(GamePage.rowId(rows[0]), GamePage.entry(false, false, rows, emptyList()))
+        // Left from the saves leads to the game's side.
+        assertEquals("delete", GamePage.left(true, true, listOf("pokedaisy"))); assertEquals("also:pokedaisy", GamePage.left(false, false, listOf("pokedaisy"))); assertNull(GamePage.left(false, false, emptyList()))
+        // Only between "Delete" and "Download" does left or right stay inside; everywhere else it leads out of the piece, or the highlight stays.
+        val inside = GamePage.Sideways.INSIDE; val out = GamePage.Sideways.OUT
+        assertEquals(inside, GamePage.sideways("delete", right = true, delete = true, download = true)); assertEquals(inside, GamePage.sideways("download", right = false, delete = true, download = true))
+        assertEquals(out, GamePage.sideways("delete", right = true, delete = true, download = false)); assertEquals(out, GamePage.sideways("delete", right = false, delete = true, download = true))
+        assertEquals(out, GamePage.sideways("download", right = true, delete = true, download = true)); assertEquals(out, GamePage.sideways("save:x", right = true, delete = true, download = true))
+        assertEquals(out, GamePage.sideways(null, right = false, delete = true, download = true))
+        // No name of a thing on the page is taken for a thing of the bar, and everything pressed has one.
+        for (id in listOf("delete", "download", "also:pokedaisy", GamePage.rowId(rows[0]))) assertFalse(inBar(id), id)
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
+        for (part in listOf("Modifier.place(GamePage.DELETE)", "Modifier.place(GamePage.DOWNLOAD)", ".place(GamePage.alsoId(emulator))", ".place(GamePage.rowId(row))", "place?.first = main")) assertTrue(part in games, part)
+        // The page has no tabs, no Search, no View and no gear: LB, RB, Y, Select and Start do nothing there.
+        assertFalse("OnPad(" in games)
+    }
+
+    @Test
+    fun `on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name`() {
+        fun status(title: String, state: GameState, source: String? = null) = saveOf(title, state, source)
+        val tiles = listOf(BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS))
+        val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20, "Not enough storage space")
+        val mine = status("Zelda", GameState.CONFLICT)
+        val game = GamePage.scope("retroarch", "gba/Zelda.gba", "Zelda (USA)", listOf(mine), listOf(rowOf("s", 9, state = true), rowOf("a", 5, current = true, status = mine)), emptyList()).copy(romIds = setOf(5))
+        assertEquals(BottomCards.OneGame("retroarch", "gba/Zelda.gba", "Zelda", "Game.srm", setOf("|gba/Zelda"), emptyList(), setOf(5)), game)
+        val all = BottomCards.Facts(
+            decisions = listOf(BottomCards.Decision(mine, tiles, "retroarch"), BottomCards.Decision(status("Mario", GameState.HELD), tiles, "retroarch"), BottomCards.Decision(status("Zelda", GameState.CONFLICT, "pokedaisy"), tiles, "pokedaisy")),
+            locked = listOf(BottomCards.Emulator("retroarch", "RetroArch"), BottomCards.Emulator("ppsspp", "PPSSPP")), away = true,
+            moving = Engine.MovingSave(true, "Mario", "Mario.srm", "retroarch", 6), ticked = BottomCards.Ticked(3, 24L shl 20, null, "ROMs"),
+            failedDownloads = listOf(file), failedSyncs = listOf(BottomCards.Failed(status("Zelda", GameState.FAILED), "retroarch"), BottomCards.Failed(status("Tetris", GameState.FAILED), "retroarch")),
+            off = listOf(BottomCards.Emulator("retroarch", "RetroArch")), gameOpen = BottomCards.GameSave("Zelda (USA)", "Zelda.srm", mine),
+        )
+        val here = BottomCards.all(all, null, game)
+        // The order is the emulator's page's, kept to this game and its emulator; "Game still open" comes before a download that failed.
+        assertEquals(listOf(K.CHOICE, K.LOCKED, K.GAME_OPEN, K.DOWNLOAD_FAILED, K.SERVER_AWAY, K.SYNC_FAILED), here.map { it.kind })
+        assertEquals(here.map { it.kind }.sorted(), here.map { it.kind })
+        // Nothing of another game, of another emulator's save of this game, or of the emulator's own page: no games ticked, no "Sync off".
+        assertEquals(listOf("Zelda", "RetroArch", "Zelda", "Astro Boy", "Zelda", "Zelda"), here.map { it.name })
+        // The choice: the game and the save's file name, "Two different saves", "Pick the one to keep", and the two saves to press.
+        fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
+        assertEquals(listOf("Zelda", "Zelda.srm", "Two different saves", "Pick the one to keep", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
+        // In the three stops the card shows the game and the save's file name on its left, and nothing to press.
+        assertEquals(listOf("Zelda", "Zelda.srm", "Game still open", "Close it to restore", null), said(here[2]))
+        assertEquals(listOf("Zelda", "Game.srm", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)
+        assertEquals(listOf("Zelda", "Zelda.srm", "Sync failed", "Trying again by itself", null), said(here[5]))
+        for (stop in listOf(here[2], here[4], here[5])) { assertFalse(stop.pressable); assertNull(BottomCards.act(stop)) }
+        // On every other page the server's stop is the server's.
+        assertEquals("Server", BottomCards.all(all).single { it.kind == K.SERVER_AWAY }.name)
+        // A save of this game that moves is shown; another game's is not.
+        assertEquals(0, here.count { it.kind == K.MOVING }); assertEquals(1, BottomCards.all(all.copy(moving = Engine.MovingSave(true, "Zelda", "Zelda.srm", "retroarch", 5)), null, game).count { it.kind == K.MOVING })
+        // The frame hands the page's game to the card.
+        val main = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        assertTrue("val onGame = PageCards.game.takeIf { screen.startsWith(\"game|\") }" in main && "\"game\"" in main.substringAfter("val UNDER_CARD").substringBefore("\n"))
+    }
+
+    @Test
+    fun `a restore that cannot start says Game still open, and one that failed says Not restored with the one reason`() {
+        val save = BottomCards.GameSave("Armored Core 3 (USA)", "Mcd001.ps2", null, "RetroArch's saves folder cannot be reached.")
+        try {
+            // Failed: the game and the save's file name, "Not restored" and the one reason. Nothing to press, and a red mark that shows what failed.
+            PageCards.failed(save, now = 10_000)
+            val card = BottomCards.first(BottomCards.Facts(notRestored = PageCards.notRestored, failedDownloads = listOf(BottomCards.GameFile("ps2/a.iso", "A", "ps2", 5, "No space"))))!!
+            assertEquals(listOf("Armored Core 3", "Mcd001.ps2", "Not restored", "Save folder not reached", null), listOf(card.name, card.file, card.first, card.second, card.button))
+            assertFalse(card.pressable); assertNull(BottomCards.act(card)); assertEquals(Sign.NOT_RESTORED, card.sign)
+            // It goes with the next press; the press that asked for the restore is not that one.
+            PageCards.pressed(now = 10_100); assertNotNull(PageCards.notRestored); PageCards.pressed(now = 11_000); assertNull(PageCards.notRestored)
+        } finally { PageCards.pressed(now = Long.MAX_VALUE) }
+        assertEquals("Server not reached", BottomCards.restoreReason("The server could not be reached")); assertEquals("Save folder not reached", BottomCards.restoreReason("The memory card could not be opened"))
+        assertEquals("The server's copy did not match its record", BottomCards.restoreReason("The server's copy did not match its record")); assertEquals("The action could not be completed", BottomCards.restoreReason("The action could not be completed. Try again"))
+        // Each of the three cards of something that failed carries a red mark of its own.
+        val marks = listOf(Sign.NOT_DOWNLOADED, Sign.NOT_RESTORED, Sign.NOT_DELETED)
+        assertTrue(marks.all { it.tone == SignTone.NEEDS }); assertEquals(3, marks.map { it.icon }.toSet().size)
+        // Still open: "Game still open", "Close it to restore", nothing to press; it comes before a download that failed and after what the emulator needs.
+        val open = BottomCards.Facts(gameOpen = save.copy(why = ""), failedDownloads = listOf(BottomCards.GameFile("ps2/a.iso", "A", "ps2", 5, "No space")))
+        val first = BottomCards.first(open)!!
+        assertEquals(listOf("Armored Core 3", "Mcd001.ps2", "Game still open", "Close it to restore", null), listOf(first.name, first.file, first.first, first.second, first.button))
+        assertEquals(Sign.GAME_OPEN, first.sign); assertEquals(SignTone.NEEDS, first.sign.tone); assertEquals(listOf(K.GAME_OPEN, K.DOWNLOAD_FAILED), BottomCards.all(open).map { it.kind })
+        // How a restore ends is one of three, and the game still open is not a failure: the row shows "Restore" again and never "Restored".
+        retroArchOpen()
+        val row = historyNow().first { it.current }
+        assertEquals(RestoreEnd.Failed("This save cannot be restored"), engine.restoreEnd(HistoryRow("x", false, "Game.srm", "mGBA", 5, null, 8)))
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
+        val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
+        assertTrue("RestoreEnd.GameOpen -> PageCards.gameOpen = save" in restore && "is RestoreEnd.Failed -> PageCards.failed(save.copy(why = end.why))" in restore && row.status != null)
+        // The card goes when the game is closed, and when the game's details are left; the restore does not start by itself.
+        val view = games.substringAfter("internal fun gameView(").substringBefore("\n}\n")
+        assertTrue("engine.restoreBlocked(status) }.getOrNull() } == null) { PageCards.gameOpen = null; break }" in view && "onDispose { PageCards.gameOpen = null }" in view && "restoreNow(" !in view)
+    }
+
+    @Test
+    fun `a disc that downloads is shown on its game's page by the game, the disc and its size, with Cancel`() {
+        val discs = listOf("psx/Alone (Disc 1).chd", "psx/Alone (Disc 2).chd")
+        val game = BottomCards.OneGame("retroarch", discs[0], "Alone in the Dark", "Alone.srm", emptySet(), discs, setOf(7, 8))
+        val facts = BottomCards.Facts(download = BottomCards.Download(BottomCards.GameFile(discs[1], "Alone (Disc 2)", "psx", 560L shl 20), 1, 1, 0.4f))
+        val card = BottomCards.first(facts, null, game)!!
+        assertEquals(listOf("Alone in the Dark", "Disc 2 · 560 MB", "Downloading", "Cancel"), listOf(card.name, card.file, card.first, card.button))
+        assertTrue(card.bar); assertEquals(0.4f, card.fraction); assertEquals(Sign.DOWN, card.sign); assertEquals(BottomCards.Act.Cancel(discs[1]), BottomCards.act(card))
+        // On the emulator's page the same download is the queue's card.
+        assertEquals("Downloading 1 of 1", BottomCards.first(facts, "retroarch")!!.first)
+        // Another game's download is the queue's card on this page too.
+        assertEquals("Downloading 1 of 1", BottomCards.first(facts, null, game.copy(discs = listOf("psx/Other.chd")))!!.first)
+    }
+
+    @Test
+    fun `the bottom card stands aside while the keyboard is open`() {
+        val card = BottomCards.first(BottomCards.Facts(ticked = BottomCards.Ticked(2, 16L shl 20, null, "ROMs")), "retroarch")!!
+        assertEquals(card, BottomCards.up(card, "emu|retroarch", keyboard = false)); assertNull(BottomCards.up(card, "emu|retroarch", keyboard = true))
+        assertNull(BottomCards.up(card, "pairing", keyboard = false)); assertNull(BottomCards.up(null, "home", keyboard = false))
+        val main = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
+        assertTrue("val typing = WindowInsets.ime.getBottom(" in main && "val card = BottomCards.up(BottomCards.shown(up, justMoved), screen, typing)" in main)
     }
 }
 

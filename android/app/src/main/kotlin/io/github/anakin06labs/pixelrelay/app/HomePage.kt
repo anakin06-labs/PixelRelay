@@ -436,8 +436,8 @@ private var keptSearch: Pair<List<Entry>, Map<String, List<Game>>>? = null
 
 /**
  * Search on Home (PR-GAME-5): the results stand under the bar as game cards, under each emulator's name, played games
- * first. A result is the game's card as in its emulator's grid, and opens that game's page in that emulator. A game that
- * is missing on the server is grayed, and nothing of it can be pressed.
+ * first. A result is the game's card of its emulator's grid, drawn by the same code, and opens that game's page in that
+ * emulator. A game that is missing on the server is grayed, and nothing of it can be pressed.
  */
 @Composable
 private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePage.Card>, query: String, foot: Dp, open: (String) -> Unit) {
@@ -446,19 +446,21 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
         value = withContext(Dispatchers.IO) { ids.associateWith { engine.pageGames(entries, it) } }.also { keptSearch = entries to it }
     }
     val found = remember(query, all, cards) { all?.let { games -> HomePage.found(query, cards, { games[it].orEmpty() }, { it.title }, { it.played }) } }
-    Box(Modifier.fillMaxSize()) {
+    // While an emulator's sync is off its games carry no mark, here as on its page.
+    val off = LocalCardFacts.current.off.map { it.id }.toSet()
+    val groups = remember(found, off) { found?.map { group -> group to group.games.take(120).map { it to engine.itemOf(it, group.id in off) } } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val across = HomePage.across(maxWidth.value, maxHeight.value)
         if (query.isBlank()) Text(HomePage.SEARCH_HINT, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
         // Said only once the games have been read.
-        else if (found != null && found.isEmpty()) Text(HomePage.NO_RESULTS, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
-        else if (found != null) AtCardScale {
-            UnderPieces(top = (BarHeight + CardGap) * ROUND_CARDS, bottom = foot * ROUND_CARDS) { padding ->
-                LazyVerticalGrid(GridCells.FixedSize(LocalCard.current.width), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                    for (group in found) {
-                        item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Text(group.name, color = Px.Dim, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
-                        items(group.games.take(120), key = { group.id + ":" + it.key }) { game ->
-                            if (game.missing) MissingTile(engine, game)
-                            else GameTile(engine, game, mixed = false) { open(gamePage(game.key, group.id)) }
-                        }
+        else if (groups != null && groups.isEmpty()) Text(HomePage.NO_RESULTS, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
+        else if (groups != null) UnderPieces(top = BarHeight + CardGap, bottom = foot) { padding ->
+            LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((group, games) in groups) {
+                    val twins = EmulatorPage.twins(games.map { it.second })
+                    item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Text(group.name, color = Px.Dim, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
+                    items(games, key = { group.id + ":" + it.first.key }) { (game, item) ->
+                        GameCard(engine, game.face, item, EmulatorPage.line(item, item.name in twins, null, ::savedDay), null) { open(gamePage(game.key, group.id)) }
                     }
                 }
             }

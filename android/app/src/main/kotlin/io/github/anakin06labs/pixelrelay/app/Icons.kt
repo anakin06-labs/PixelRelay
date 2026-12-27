@@ -95,6 +95,7 @@ enum class PxIcon(vararg val pieces: Piece) {
     Queue(fill(round(4.6, 6.0, 1.9)), fill(round(4.6, 12.0, 1.9)), fill(round(4.6, 18.0, 1.9)), line(2.9, "M10 6h10.4M10 12h10.4M10 18h10.4")),
     Plus(line(3.2, "M12 4.6v14.8M4.6 12h14.8")),
     Check(line(3.4, "M4.8 12.8l4.7 4.7L19.4 7.2")),
+    Play(fill("M8.2 5.3v13.4a1 1 0 0 0 1.52.86l10.9-6.7a1 1 0 0 0 0-1.72L9.72 4.44A1 1 0 0 0 8.2 5.3z")),
     Pause(fill(box(5.4, 4.0, 4.8, 16.0, 1.6)), fill(box(13.8, 4.0, 4.8, 16.0, 1.6))),
     // ---- the device ----
     Bell(fill("M12 2.6a6.6 6.6 0 0 1 6.6 6.6v4.2l1.7 2.9a1 1 0 0 1-.86 1.5H4.56a1 1 0 0 1-.86-1.5l1.7-2.9V9.2A6.6 6.6 0 0 1 12 2.6z"), line(2.4, "M10 20.8h4")),
@@ -170,9 +171,12 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     NEWER(PxIcon.ArrowDown, SignTone.NEEDS, "Newer save found"),
     /** A game on the server that is not on this device: it can be downloaded. */
     SERVER(PxIcon.ArrowDown, SignTone.QUIET, "On server"),
-    /** What failed, in red: a download, a "Delete". */
+    /** What failed, in red: a download, a "Delete", a restore. */
     NOT_DOWNLOADED(PxIcon.Download, SignTone.NEEDS, "Not downloaded"),
-    NOT_DELETED(PxIcon.Trash, SignTone.NEEDS, "Not deleted");
+    NOT_DELETED(PxIcon.Trash, SignTone.NEEDS, "Not deleted"),
+    NOT_RESTORED(PxIcon.Restore, SignTone.NEEDS, "Not restored"),
+    /** A restore that cannot start: the game is running. */
+    GAME_OPEN(PxIcon.Play, SignTone.NEEDS, "Game still open");
 
     companion object {
         /** The sign of a game's or an emulator's mark, as the engine works it out. */

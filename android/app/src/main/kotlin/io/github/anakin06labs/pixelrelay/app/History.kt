@@ -11,7 +11,7 @@ import io.github.anakin06labs.pixelrelay.core.saveNameOf
 
 /*
  * A game's history (PR-SCREEN-5): every save and every save state it has in one emulator, on this device and on the
- * server, as one list: the save in use, then the newest first. A game's page is one emulator's: what another
+ * server, as one list, the newest first. A game's page is one emulator's: what another
  * emulator has of the same game is on that emulator's page, and here it is one line that leads there.
  */
 
@@ -65,6 +65,21 @@ internal fun Engine.restore(row: HistoryRow): String? {
     restoreBlocked(status)?.let { return it }
     // A copy on this device is used when there is one: it needs no server.
     return if (row.localHash != null && (!Engine.onCard(status.platform) || row.server == null)) restoreKeptVersion(status, row.localHash) else restoreServerVersion(status, row.server ?: return "This save cannot be restored")
+}
+
+/** How a restore ended: done, not begun because the game is still open, or failed for one reason. */
+sealed interface RestoreEnd {
+    object Done : RestoreEnd
+    object GameOpen : RestoreEnd
+    data class Failed(val why: String) : RestoreEnd
+}
+
+/** Restores a save of a game's history, and says how it ended (PR-SAFE-5). A game that is still open is not a failure: nothing was tried. */
+internal fun Engine.restoreEnd(row: HistoryRow): RestoreEnd {
+    val status = row.status
+    if (status != null && restoreBlocked(status) != null) return RestoreEnd.GameOpen
+    val why = restore(row) ?: return RestoreEnd.Done
+    return if (why.startsWith("Close ")) RestoreEnd.GameOpen else RestoreEnd.Failed(why)
 }
 
 /** A time as the server writes it, in milliseconds. Zero when it cannot be read. */
@@ -239,6 +254,6 @@ internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus
         if (emulator !in owners) { also += owners.filter { it in installed }; continue }
         rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)
     }
-    // The save in use first: one put back is older than what it replaced, and would be found far down.
-    return GameHistory(rows.sortedWith(compareBy({ !it.current }, { -it.at })), (also - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })
+    // The newest first: the save in use is told by its row, wherever it stands.
+    return GameHistory(rows.sortedByDescending { it.at }, (also - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })
 }

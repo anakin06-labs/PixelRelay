@@ -244,7 +244,7 @@ class Place(val last: androidx.compose.runtime.MutableState<String?>) {
 }
 
 /** True for a thing of the bar: a control, a tab, Back. */
-fun inBar(id: String): Boolean = id.startsWith("icon:") || id.startsWith("choice:") || id.startsWith("section:")
+fun inBar(id: String): Boolean = id.startsWith("icon:") || id.startsWith("choice:") || id.startsWith("section:") || id.startsWith("tab:")
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 

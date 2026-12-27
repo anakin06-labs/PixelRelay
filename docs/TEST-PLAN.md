@@ -328,7 +328,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Stop the app and turn on its detailed notes for the next hour.
-2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked Current).
+2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked "In use").
 3. Open the emulator and wait ten seconds.
 4. Note the checksum of the save file, then change the file by writing four new bytes at its end.
 5. Press Home to leave the emulator.
@@ -1125,7 +1125,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Stop the app and turn on its detailed notes for the next hour.
-2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked Current).
+2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked "In use").
 3. Open the emulator and wait ten seconds.
 4. Note the checksum of the save file, then change the file by writing four new bytes at its end.
 5. Press Home to leave the emulator.
@@ -1457,7 +1457,7 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Stop the app and turn on its detailed notes for the next hour.
-2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked Current).
+2. For the first emulator, open the game's page as that emulator's page and note the row of the save in use (marked "In use").
 3. Open the emulator and wait ten seconds.
 4. Note the checksum of the save file, then change the file by writing four new bytes at its end.
 5. Press Home to leave the emulator.
@@ -2409,6 +2409,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-136 | pc | PR-SAFE-5 | clearing old versions never takes one that waits for a decision or was replaced under an open emulator |
 | TC-SAFE-137 | pc | PR-SAFE-5 | a version of a card's save that only this device has can be restored, and the restore undone |
 | TC-SAFE-138 | pc | PR-SAFE-5 | a version kept only here is not restored over a save on the card that was never sent |
+| TC-SAFE-146 | app | PR-SAFE-5 | the right side of a save's row holds In use, Restore, a bar or Restored, and a save state's row holds nothing |
+| TC-SAFE-147 | app | PR-SAFE-5.3 | a restore that cannot start says Game still open, and one that failed says Not restored with the one reason |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -3095,6 +3097,8 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-057 | app | PR-GAME-4.4 | the games card taken out during a download leaves the others waiting, not moving |
 | TC-GAME-058 | app | PR-GAME-4.3 | what could not be moved is still said after a restart, until it is tried again and goes |
 | TC-GAME-081 | app | PR-GAME-4 | a download that runs is shown by its game, its place in the queue and how far it is, and a game that waits says Waiting and has no box to tick |
+| TC-GAME-085 | app | PR-GAME-4 | Delete keeps its place, and Download stands beside it only while discs are missing and none is downloading |
+| TC-GAME-086 | app | PR-GAME-4 | a disc that downloads is shown on its game's page by the game, the disc and its size, with Cancel |
 
 ### PR-GAME-5 Games are moved on purpose in one place
 
@@ -3601,6 +3605,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |
 | TC-SCREEN-108 | app | PR-SCREEN-2 | on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button |
+| TC-SCREEN-115 | app | PR-SCREEN-2 | on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3695,6 +3700,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-036 | pc | PR-SCREEN-3 | Unlock is asked of an added emulator exactly when its saves are locked away |
 | TC-SCREEN-037 | app | PR-SCREEN-3 | an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back |
 | TC-SCREEN-038 | app | PR-SCREEN-3.6 | a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders |
+| TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -3765,7 +3771,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SCREEN-052 | pc | PR-SCREEN-5 | a game's page has the same parts for every game |
-| TC-SCREEN-053 | pc | PR-SCREEN-5 | a decision stands above the history on a game's page |
+| TC-SCREEN-053 | pc | PR-SCREEN-5 | a choice between two saves is in the bottom card, and no block stands above the saves of a game |
 | TC-SCREEN-054 | app | PR-SCREEN-5 | a game's history has every save and state, on this device and on the server, whoever sent it |
 | TC-SCREEN-055 | app | PR-SCREEN-5.3 | a game's page shows the saves of the emulator it was opened from, and none of another emulator's |
 | TC-SCREEN-056 | app | PR-SCREEN-5.3 | a game saved in another emulator as well says so in one line, and nothing of it can be restored from here |
@@ -3800,6 +3806,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-105 | app | PR-SCREEN-5 | a list scrolls until the row the highlight is on is clear of the floating pieces and the bottom card |
 | TC-SCREEN-109 | app | PR-SCREEN-5 | the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left |
 | TC-SCREEN-110 | app | PR-SCREEN-5 | an emulator's page has the three tabs Played, On device and On server, each its words and no count, and no page of games beside it |
+| TC-SCREEN-111 | app | PR-SCREEN-5 | a game's page shows the game by its lines, with Discs for a game in several and no Last played for one never played |
+| TC-SCREEN-112 | app | PR-SCREEN-5 | a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first |
+| TC-SCREEN-116 | app | PR-SCREEN-5 | the bottom card stands aside while the keyboard is open |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -3935,6 +3944,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on a short page of its parts, each with one line on how it stands |
 | TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
 | TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
+| TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use |
 
 #### TS-SCREEN-7.2 On a handheld
 

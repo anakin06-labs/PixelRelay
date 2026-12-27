@@ -190,8 +190,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val known = cardFacts(engine, refresh)
     // On an emulator's page the cards are that emulator's and its games', and the page adds its own: the games ticked there.
     val onEmulator = BottomCards.emulatorOf(screen)
-    val facts = known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted)
-    val up = BottomCards.first(facts, onEmulator)
+    // On a game's page they are that game's and its emulator's.
+    val onGame = PageCards.game.takeIf { screen.startsWith("game|") }
+    val facts = known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen)
+    val up = BottomCards.first(facts, onEmulator, onGame)
     // At the end of a move the card says "Synced" for a moment, and goes.
     var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
     var justMoved by remember { mutableStateOf<BottomCards.Card?>(null) }
@@ -199,7 +201,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         if (up?.kind == BottomCards.Kind.MOVING) moved = up
         else moved?.let { last -> moved = null; justMoved = BottomCards.synced(last); kotlinx.coroutines.delay(BottomCards.SYNCED_MILLIS); justMoved = null }
     }
-    val card = BottomCards.shown(up, justMoved).takeIf { BottomCards.onPage(screen) }
+    // While the keyboard is open the card stands aside: what is typed for stays in view.
+    val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    val card = BottomCards.up(BottomCards.shown(up, justMoved), screen, typing)
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val saveTiles = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -306,7 +310,7 @@ object Sections {
     val PAGES = listOf("home", "history", "settings")
 
     /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
-    val UNDER_CARD = setOf("home", "emu")
+    val UNDER_CARD = setOf("home", "emu", "game")
 
     /** Whether the user is on one of the sections, and not on a page opened from one. */
     fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }

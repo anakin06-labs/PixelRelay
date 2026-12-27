@@ -59,7 +59,7 @@ class AppRulesTest {
         // The app has no option to delete saves (PR-SAFE-4): a device that was off would send the save again. A game may be deleted from this
         // device (PR-GAME-6): the one button "Delete" there is stands with a game's details, and only there.
         val word = Regex("(?i)^(delete|erase|wipe|discard|forget)$")
-        val ofGame = setOf("EmulatorPage.kt", "Games.kt")
+        val ofGame = setOf("Games.kt")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
                 Regex("(?:PixelButton|Notification\\.Action\\.Builder|SettingLine)\\(.*?\"([A-Za-z ]+)\"").findAll(line)
@@ -178,7 +178,7 @@ class AppRulesTest {
         val icons = app.first { it.name == "Icons.kt" }.readText()
         assertTrue("Synced(" in icons && "State(" in icons, "the set lacks an icon")
         // How it stands is the mark's to say, not a word's beside it.
-        val tile = body("LibraryScreens.kt", "fun GameTile(")
+        val tile = body("EmulatorPage.kt", "internal fun GameCard(")
         wrong(listOf("\"Synced\"", "\"Waiting\"", "\"Not on server\"", "\"Decision needed\"").filter { it in tile }, "said twice on a card")
     }
 
@@ -205,9 +205,10 @@ class AppRulesTest {
 
     @Test
     fun `a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art`() {
-        for (name in listOf("fun GameTile(", "fun MissingTile(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
-        // In an emulator's grid a game is one card too: its cover, its name, and the one line with its mark.
-        val game = body("EmulatorPage.kt", "private fun GameCard(")
+        // A game is one card: its cover, its name, and the one line with its mark. An emulator's grid and Search on Home draw it with the same code.
+        wrong(app.filter { file -> file.readText().let { "fun GameTile(" in it || "fun MissingTile(" in it } }.map { it.name }, "a second card for a game")
+        assertTrue("GameCard(engine, game.face, item" in body("HomePage.kt", "private fun HomeSearch(") && "ArtCard(" !in body("HomePage.kt", "private fun HomeSearch("), "Search on Home draws a card of its own")
+        val game = body("EmulatorPage.kt", "internal fun GameCard(")
         wrong(listOf("GameCover(", "Text(item.name", "MarkLine(item, line, mark = true)", ".pixelPanel(Px.Card)", ".highlight(focused)").filter { it !in game }, "a game's card in an emulator's grid lacks")
         assertTrue("SignMark(item.sign" in body("EmulatorPage.kt", "private fun MarkLine("), "a game's card has another mark than the one")
         assertTrue("aspectRatio(1f)" in body("Frame.kt", "fun ArtCard("), "a card's picture is not a square")
@@ -397,9 +398,14 @@ class AppRulesTest {
     }
 
     @Test
-    fun `a decision stands above the history on a game's page`() {
-        val list = body("Games.kt", "fun HistoryList(")
-        assertTrue("AttentionCard(engine" in list && list.indexOf("AttentionCard(engine") < list.indexOf("HistoryLine(row"), "the decision is not above the history")
+    fun `a choice between two saves is in the bottom card, and no block stands above the saves of a game`() {
+        val page = app.first { it.name == "Games.kt" }.readText()
+        // No page is built around a decision: the frame's bottom card holds the choice, wherever it comes up.
+        wrong(listOf("AttentionCard(", "ConflictSides(", "HeldSides(", "\"SAVE HISTORY\"").filter { it in page }, "a game's page has a block of its own for")
+        val screen = body("Games.kt", "fun GameScreen(")
+        assertTrue("PageCards.game = about" in screen && "BottomCardHost(" !in page, "a game's page does not hand its game to the frame's bottom card")
+        // The top of the page holds Disko and Back only: no tabs, no Search, no View and no gear.
+        wrong(listOf("Tabs(", "PieceControl(", "SearchPiece(", "OnPad(").filter { it in screen }, "a game's page has")
     }
 
     @Test
@@ -409,14 +415,14 @@ class AppRulesTest {
         // Nothing says how sure the app is of a game, and nothing asks which game a file is.
         assertTrue("Matched by" !in all, "a page still says how a game was matched")
         assertTrue("MatchScreen" !in all && "\"match|\"" !in all, "a page still asks which game a file is")
-        wrong(Regex("PixelButton\\(\"(Change|Match)\"").findAll(page).map { it.value }.toList(), "buttons only some games have")
-        // One history, each line of it the same: the file's own name, then what it is, what made it, when, which device, how large.
-        val line = body("Games.kt", "fun HistoryLine(")
-        assertTrue(line.indexOf("Text(row.name") in 0 until line.indexOf("row.by"), "a line does not start with the file's own name")
-        wrong(listOf("row.by", "savedLong(row.at)", "row.device", "size(row.sizeBytes)", "\"Save state\"").filter { it !in line }, "a line lacks")
-        // How many saves and save states there are is said for every game, with none as well.
-        val game = body("Games.kt", "fun GameScreen(")
-        assertTrue(Regex("CountLine\\(").findAll(game).count() == 2 && "if (known" !in game, "the counts are left off some games")
+        wrong(Regex("PixelButton\\(\"(Change|Match|Restore|Choose)\"").findAll(page).map { it.value }.toList(), "buttons only some games have")
+        // One list, each row of it the same: its time, then "from" and the device; under it the file's real name, what made it, and its size.
+        val row = body("Games.kt", "internal fun SaveRow(")
+        wrong(listOf("GamePage.rowTime(row, ::savedLong)", "GamePage.rowFile(row)", "if (row.state) PxIcon.State else PxIcon.Save", "when (right)").filter { it !in row }, "a row lacks")
+        // The game's page and the list view of its emulator draw the game's details with the same code.
+        for ((file, name) in listOf("Games.kt" to "fun GameScreen(", "EmulatorPage.kt" to "private fun DeviceDetails(")) wrong(listOf("gameView(engine, key, ", "GameAbout(engine, view", "SaveRow(", "restoreNow(engine, scope, restoring, view, ").filter { it !in body(file, name) }, "$name draws a game's details with its own code and lacks")
+        // No counts of saves and of save states.
+        wrong(listOf("CountLine(", "\"save state\"", "known.count").filter { it in page }, "a game's page counts")
     }
 
     @Test

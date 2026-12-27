@@ -183,6 +183,16 @@ class EngineRulesTest {
     // ---- PR-FIND-4 ----
 
     @Test
+    fun `an emulator that was taken out is in neither the app's list nor the README`() {
+        val list = Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString()
+        val readme = File("../../README.md").readText()
+        for ((id, name) in listOf("play" to "Play!", "flycast" to "Flycast")) {
+            assertFalse("\"id\": \"$id\"" in list, "$name is still in the app's list")
+            assertFalse(readme.lines().any { it.startsWith("| ") && name in it.split('|').drop(2).joinToString("|") }, "$name is still in the README's table")
+        }
+    }
+
+    @Test
     fun `the README names the same game files for each emulator as the app does`() {
         val rows = File("../../README.md").readLines().filter { it.startsWith("| ") && it.count { c -> c == '|' } == 5 }.map { row -> row.split('|').map { it.trim() } }
         fun said(emulator: String, system: String? = null) = rows.single { it[1].split(", ").first() == emulator && (system == null || it[2] == system) }[4]

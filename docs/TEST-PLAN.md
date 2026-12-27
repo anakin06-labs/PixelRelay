@@ -1173,6 +1173,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-122 | pc | PR-FIND-4.2 | an emulator the app cannot look after is only ever Soon, in the quiet line |
 | TC-FIND-123 | app | PR-FIND-4.1 | every emulator the app calls working is one the device checks prove with a real save |
 | TC-FIND-124 | app | PR-FIND-4.1 | the README names the same game files for each emulator as the app does |
+| TC-FIND-1002 | app | PR-FIND-4.1 | an emulator that was taken out is in neither the app's list nor the README |
 | TC-FIND-125 | pc | PR-FIND-4 | a Peanuts Native game's number is read from its own game file, whatever comes first in it |
 | TC-FIND-126 | pc | PR-FIND-4 | Peanuts Native's saves are told by their number, and what it keeps beside them is left alone |
 | TC-FIND-127 | app | PR-FIND-4.2 | a Switch emulator is Soon, and one added before is no longer looked after |
@@ -2953,6 +2954,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-GAME-001 | pc | PR-GAME-1.3 | a game in a folder that is named after no system is found by an ending only one system has |
+| TC-GAME-1019 | pc | PR-GAME-1.3 | a folder that is never looked into for games is shown as holding none, as the app itself finds none there |
 | TC-GAME-002 | pc | PR-GAME-1.1 | the games folder is found by what it holds |
 | TC-GAME-003 | app | PR-GAME-1.1 | a games folder added while the app is still looking for one is kept |
 | TC-GAME-004 | app | PR-GAME-1.1 | a games folder added while the app is looking for one is never lost |

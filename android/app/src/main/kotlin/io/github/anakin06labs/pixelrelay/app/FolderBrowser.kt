@@ -293,7 +293,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         if (target.what == FolderBrowser.What.GAMES) {
             val top = File(folder).takeIf { it.isDirectory } ?: return null
             // Counted as the app finds games: by the games folders' own layout.
-            fun games(dir: File) = runCatching { RomFolders.scanAny(dir) }.getOrDefault(emptyList())
+            fun games(dir: File) = runCatching { RomFolders.shown(dir) }.getOrDefault(emptyList())
             fun files(dir: File): Int? = dir.walkTopDown().maxDepth(4).onEnter { !closed(it) }.filter { it.isFile }.take(1_001).count().takeIf { it <= 1_000 }
             val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.map { sub -> games(sub).size.let { count -> FolderBrowser.Folder(sub.name, count, if (count > 0) null else files(sub)) } }
             val all = games(top)

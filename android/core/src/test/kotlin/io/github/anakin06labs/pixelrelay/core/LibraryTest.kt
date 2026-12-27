@@ -37,6 +37,18 @@ class LibraryTest {
     }
 
     @Test
+    fun `a folder that is never looked into for games is shown as holding none, as the app itself finds none there`() {
+        val root = temp()
+        root.game("gba/In place.gba"); root.game("BIOS/gba.gba"); root.game("BIOS/psx/scph1001.bin"); root.game("saves/gba/Old.gba")
+        assertEquals(listOf("In place.gba"), RomFolders.scanAny(root).map { it.fileName }, "what the app finds")
+        // The folder browser says of each folder what choosing the folder above would find in it.
+        assertEquals(0, RomFolders.shown(File(root, "BIOS")).size, "a BIOS folder holds no games")
+        assertEquals(0, RomFolders.shown(File(root, "saves")).size)
+        assertEquals(1, RomFolders.shown(File(root, "gba")).size)
+        assertEquals(1, RomFolders.shown(root).size)
+    }
+
+    @Test
     fun `a game in a folder that is named after no system is found by an ending only one system has`() {
         val root = temp()
         root.game("Pokemon/Red hack.gba"); root.game("My DS games/Dual.nds"); root.game("Loose.sfc"); root.game("gba/In place.gba")

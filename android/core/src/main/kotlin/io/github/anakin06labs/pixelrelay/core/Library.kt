@@ -346,6 +346,12 @@ object RomFolders {
     /** Whether a folder in a games folder is looked into for games at all: not an emulator's, a front end's or a hidden one. */
     private fun forGames(folder: File): Boolean = folder.name.lowercase().let { it !in NOT_GAME_FOLDERS && it !in NOT_ROOTS && it !in SKIPPED_TOP && !it.startsWith(".") }
 
+    /**
+     * The games a folder is shown to hold where folders are browsed for a games folder: what [scanAny] finds in it, and
+     * none in a folder that is never looked into for games (a BIOS folder, saves, a front end's own), whatever lies in it.
+     */
+    fun shown(folder: File): List<LocalGame> = if (forGames(folder)) scanAny(folder) else emptyList()
+
     /** Every ending any system's games have. */
     private val ANY_GAME: Set<String> by lazy { PLAYED.values.flatten().toSet() }
 

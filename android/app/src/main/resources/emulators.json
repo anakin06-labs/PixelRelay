@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "emulators": [
     {"id": "retroarch", "name": "RetroArch", "systems": "Many systems", "plays": [],
      "packages": ["com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32"]},
@@ -59,8 +59,6 @@
      "packages": ["dev.lemon.lemon_emulator"]},
     {"id": "pico8-android", "name": "Pico8 Android", "systems": "PICO-8 fantasy console", "plays": [],
      "packages": ["io.wip.pico8"]},
-    {"id": "play", "name": "Play!", "systems": "PlayStation 2", "plays": ["ps2"],
-     "packages": ["com.virtualapplications.play"]},
     {"id": "scummvm", "name": "ScummVM", "systems": "Classic adventure and RPG", "plays": [],
      "packages": ["org.scummvm.scummvm"]},
     {"id": "swiff", "name": "Swiff", "systems": "Flash game", "plays": [],

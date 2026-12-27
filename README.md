@@ -246,7 +246,7 @@ with.
 | **Wii U** |  | Cemu |
 | **Nintendo Switch** | Peanuts Native | Eden<br>Eden Nightly<br>Eden Legacy<br>Citron<br>Lemon |
 | **PlayStation** | RetroArch | ARMSX1<br>DuckStation |
-| **PlayStation 2** | ARMSX2<br>NetherSX2 | Play! |
+| **PlayStation 2** | ARMSX2<br>NetherSX2 |  |
 | **PlayStation 3** |  | ARMSX3<br>aPS3e<br>RPCSX |
 | **PSP** | PPSSPP<br>RetroArch |  |
 | **PS Vita** |  | Vita3K |

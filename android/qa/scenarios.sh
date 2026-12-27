@@ -620,7 +620,8 @@ s_offline() {
     q_expect "the bottom card says it, with nothing to press, unless something more pressing is up" "$(q_bottom | head -1)" "Server not reached\. Saves sync when it is back$|Pick the one to keep$|Newer save found|Not synced\. "
     q_shot offline-home; sleep 10
     q_expect "the save waits, and is not called synced" "$(a_line)" "WAITING_FOR_SERVER"
-    q_open "game|$QA_GAME" 10; q_expect "the game's page opens, and says it too" "$(q_bottom | grep -c 'Server not reached')" "^[1-9]"; q_shot offline-game
+    q_open "game|$QA_GAME" 10; # A page of the top bar (Home) has a section; a game's page has none and is headed by its own name.
+    q_expect "the game's page opens, and says it too" "$(q_section | head -1)|$(q_heading | head -1)|$(q_bottom | grep -c 'Server not reached')" "^\|.+\|[1-9]"; q_shot offline-game
     q_sh "svc wifi enable; input keyevent KEYCODE_HOME"
     q_expect "back, it goes by itself within a minute and a half" "$(q_until 90 "^(SENT|IN_SYNC)$" q_state "$(a_line | sed 's/ |.*//')")" "^[0-9]+$"
     b_sync >/dev/null; q_expect "and the other device has it" "$(b_byte)" "^$to$"

@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.plainly
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.HttpResponse
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -5297,6 +5298,20 @@ class EngineRulesTest {
         repeat(3) { engine.sync(); Thread.sleep(200) }
         val said = engine.activity.entries().let { it.take(it.size - before) }.map { it.second }
         assertEquals(listOf("Offline. Will sync later."), said)
+    }
+
+    @Test
+    fun `the server being away is shown as soon as it is found, while the look still goes through the emulators`() {
+        three()
+        engine.sync(); until("the first look ends") { !engine.snapshot.value.running }
+        server.down = true
+        val during = java.util.concurrent.atomic.AtomicBoolean(false)
+        val watch = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            engine.snapshot.collect { if (it.running && it.problem?.startsWith("Offline") == true) during.set(true) }
+        }
+        engine.sync(); until("it is said") { !engine.snapshot.value.running && engine.snapshot.value.problem?.startsWith("Offline") == true }
+        watch.cancel()
+        assertTrue(during.get(), "the bottom card would have waited for the end of the look")
     }
 
     @Test

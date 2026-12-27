@@ -2013,6 +2013,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-049 | app | PR-SYNC-4.1 | the server being away is one line in the activity list, however many emulators and looks there are |
 | TC-SYNC-050 | app | PR-SYNC-4.1 | save states found the server away before any look did, and say nothing of their own |
 | TC-SYNC-051 | app | PR-SYNC-4.1 | a server that goes away in the middle of a look is said the same one way |
+| TC-SYNC-1021 | app | PR-SYNC-4.1 | the server being away is shown as soon as it is found, while the look still goes through the emulators |
 | TC-SYNC-052 | app | PR-SYNC-4 | away from the server, the games are its kept list, and no game's files are asked about |
 | TC-SYNC-053 | pc | PR-SYNC-4.2 | away from the server a change waits, and while paused nothing moves |
 | TC-SYNC-054 | pc | PR-SYNC-4.2 | a save is captured on the device even when the upload cannot reach the server |

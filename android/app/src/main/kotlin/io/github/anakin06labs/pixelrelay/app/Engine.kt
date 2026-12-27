@@ -2196,7 +2196,8 @@ class Engine private constructor(private val context: Context) {
                 if (reached) gamesSeen = roms
                 library.readyFor(roms)
             }
-            if (!reached && !paused) problem = "Offline. Will sync later."
+            // Said at once, not when the look through the emulators ends: the screens show it as soon as it is known.
+            if (!reached && !paused) { problem = "Offline. Will sync later."; state.update { now -> now.copy(problem = now.problem ?: problem) } }
             // One emulator's folder being out of reach is said, and every other emulator is still looked after.
             val held = retroArchHeld
             var files: SyncRunner? = null

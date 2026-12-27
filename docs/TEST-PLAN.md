@@ -4738,3 +4738,2288 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-CARD-02 | manual | UX-CARD-03 to UX-CARD-09 | What starts a check, and where the player is then |
 | TC-UX-CARD-03 | manual | UX-CARD-10 to UX-CARD-16 | Each card: when it is made, and where the player meets it first |
 | TC-UX-CARD-04 | manual | UX-CARD-17 to UX-CARD-21 | What follows for every page |
+
+## The flows
+
+One test case per sheet of the UX flow. Its steps are the presses and events of the sheet, and each has the outcome the sheet names.
+
+### Setup
+
+#### TS-FLOW-SETUP.1 Every press and what it leads to
+
+**Objective.** Prove that every press and every event on these screens leads where the UX flow says.
+
+**Precondition.** The build is installed on a handheld held sideways. Each test case starts on the screen its sheet shows.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-FLOW-SETUP-001 | manual | setup 1 | Welcome |
+| TC-FLOW-SETUP-002 | manual | setup 2.1 | Access |
+| TC-FLOW-SETUP-003 | manual | setup 2.2 | Access, on the nearly square screen |
+| TC-FLOW-SETUP-004 | manual | setup 3.1 | Server: searching |
+| TC-FLOW-SETUP-005 | manual | setup 3.2a | Server: found |
+| TC-FLOW-SETUP-006 | manual | setup 3.2b | Server: approve this code |
+| TC-FLOW-SETUP-007 | manual | setup 3.2c | Server: connected |
+| TC-FLOW-SETUP-008 | manual | setup 3.3 | I need a server: the helper is fetched |
+| TC-FLOW-SETUP-009 | manual | setup 3.4 | I need a server: no internet |
+| TC-FLOW-SETUP-010 | manual | setup 3.5 | I need a server: the four steps |
+| TC-FLOW-SETUP-011 | manual | setup 3.6 | I need a server: server found |
+| TC-FLOW-SETUP-012 | manual | setup 3.7 | Server: the new server is found |
+| TC-FLOW-SETUP-013 | manual | setup 3.8 | Server: typing the address |
+| TC-FLOW-SETUP-014 | manual | setup 3.9 | Server: nothing answers at the address |
+| TC-FLOW-SETUP-015 | manual | setup 3.10 | Server: no server found |
+| TC-FLOW-SETUP-016 | manual | setup 3.11 | Server: several servers found |
+| TC-FLOW-SETUP-017 | manual | setup 3.12 | Server: a new server with no account yet |
+| TC-FLOW-SETUP-018 | manual | setup 3.13 | Server: the code is refused |
+| TC-FLOW-SETUP-019 | manual | setup 4.1 | Set up game library: reading |
+| TC-FLOW-SETUP-020 | manual | setup 4.2 | Set up game library: no games found |
+| TC-FLOW-SETUP-021 | manual | setup 4.3 | Set up game library: a console is not known |
+| TC-FLOW-SETUP-022 | manual | setup 4.4 | Set up game library: comparing |
+| TC-FLOW-SETUP-023 | manual | setup 4.5 | Set up game library: where the games stand |
+| TC-FLOW-SETUP-024 | manual | setup 4.6 | Set up game library: upload, by system |
+| TC-FLOW-SETUP-025 | manual | setup 4.7 | Set up game library: download, by system |
+| TC-FLOW-SETUP-026 | manual | setup 4.8 | Set up game library: what was chosen |
+| TC-FLOW-SETUP-027 | manual | setup 4.9 | Set up game library: the helper's page |
+| TC-FLOW-SETUP-028 | manual | setup 4.10 | Set up game library: games arriving |
+| TC-FLOW-SETUP-029 | manual | setup 4.11 | Set up game library: done |
+| TC-FLOW-SETUP-030 | manual | setup 4.12 | Set up game library: everything in order |
+| TC-FLOW-SETUP-031 | manual | setup 4.13 | Set up game library: server not reached |
+| TC-FLOW-SETUP-032 | manual | setup 4.14 | Set up game library: not enough room |
+| TC-FLOW-SETUP-033 | manual | setup 4.15 | Set up game library: the helper stopped early |
+| TC-FLOW-SETUP-034 | manual | setup 4.16 | Set up game library: the rows after a stop |
+| TC-FLOW-SETUP-035 | manual | setup 4.17 | Set up game library: one side has nothing to move |
+| TC-FLOW-SETUP-036 | manual | setup 4.18 | Set up game library, opened from Settings |
+| TC-FLOW-SETUP-037 | manual | setup 5 | Appearance |
+| TC-FLOW-SETUP-038 | manual | setup 6.1 | Your saves |
+| TC-FLOW-SETUP-039 | manual | setup 6.2 | Your saves: syncing |
+| TC-FLOW-SETUP-040 | manual | setup 6.3 | Your saves: some are locked |
+| TC-FLOW-SETUP-041 | manual | setup 6.4 | Your saves: done |
+| TC-FLOW-SETUP-042 | manual | setup 6.5 | Your saves: server not reached |
+| TC-FLOW-SETUP-043 | manual | setup 6.6 | Your saves: an emulator with no save yet |
+| TC-FLOW-SETUP-044 | manual | setup 6.7 | Your saves: no emulator found |
+| TC-FLOW-SETUP-045 | manual | setup 6.8 | Your saves: a save needs a decision |
+| TC-FLOW-SETUP-046 | manual | setup Ua | The Unlock page |
+| TC-FLOW-SETUP-047 | manual | setup Ub | The Unlock page: every row ticked |
+| TC-FLOW-SETUP-048 | manual | setup Uc | The Unlock page: no Wi-Fi |
+| TC-FLOW-SETUP-049 | manual | setup Ud | The Unlock page: what Unlock is used for |
+
+**TC-FLOW-SETUP-001.** Welcome.
+
+**Precondition.** The screen of drawing setup 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses Start: Access opens. The screen is then "Access".
+
+**TC-FLOW-SETUP-002.** Access.
+
+**Precondition.** The screen of drawing setup 2.1 is shown.
+
+**Steps and expected results.**
+
+1. Presses Allow on a row: Android's own screen opens. Back in the app the row has its tick and the highlight is on the next open row.
+2. When "Files and Background allowed?" is answered "yes": Next lights up.
+3. When "Files and Background allowed?" is answered "no": Next stays dim.
+4. Presses Next: The server step opens. The screen is then "Server: searching".
+5. Presses Back: Welcome. The screen is then "Welcome".
+
+**TC-FLOW-SETUP-003.** Access, on the nearly square screen.
+
+**Precondition.** The screen of drawing setup 2.2 is shown.
+
+**Steps and expected results.**
+
+1. Presses Allow on a row: Android's own screen opens. Back in the app the row has its tick and the highlight is on the next open row.
+2. When "Files and Background allowed?" is answered "yes": Next lights up.
+3. When "Files and Background allowed?" is answered "no": Next stays dim.
+4. Presses Next: The server step opens. The screen is then "Server: searching".
+5. Presses Back: Welcome. The screen is then "Welcome".
+
+**TC-FLOW-SETUP-004.** Server: searching.
+
+**Precondition.** The screen of drawing setup 3.1 is shown.
+
+**Steps and expected results.**
+
+1. When "Server found on the network?" is answered "yes": It is shown on top, with Connect. The screen is then "Server: found".
+2. When "Server found on the network?" is answered "several": Each has a row of its own with its own Connect, the newest first. The screen is then "Server: several servers found".
+3. When "Server found on the network?" is answered "one with no account yet": Its row says "Make your account on the PC" and has no button. The screen is then "Server: a new server with no account yet".
+4. When "Server found on the network?" is answered "not yet": The page stays as it is, still searching. The highlight is on "I HAVE A SERVER".
+5. When "Server found on the network?" is answered "search ended, none found": The strip says "No server found" and the two cards stay. The screen is then "Server: no server found".
+6. Presses Type: One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect. The screen is then "Server: typing the address".
+7. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+8. Presses Back: Access. The screen is then "Access".
+
+**TC-FLOW-SETUP-005.** Server: found.
+
+**Precondition.** The screen of drawing setup 3.2a is shown.
+
+**Steps and expected results.**
+
+1. Presses Connect: The app asks the server for a code and shows it. The screen is then "Server: approve this code".
+
+**TC-FLOW-SETUP-006.** Server: approve this code.
+
+**Precondition.** The screen of drawing setup 3.2b is shown.
+
+**Steps and expected results.**
+
+1. Presses Open: The server's own page opens in the browser. The player approves the code there.
+2. When "Code approved?" is answered "yes": The row says Connected and Next lights up. The screen is then "Server: connected".
+3. When "Code approved?" is answered "refused, or run out": The row says "Code refused" or "Code expired" and its button is "Try again". The screen is then "Server: the code is refused".
+
+**TC-FLOW-SETUP-007.** Server: connected.
+
+**Precondition.** The screen of drawing setup 3.2c is shown.
+
+**Steps and expected results.**
+
+1. Presses Next: Set up game library opens. The screen is then "Set up game library: reading".
+
+**TC-FLOW-SETUP-008.** I need a server: the helper is fetched.
+
+**Precondition.** The screen of drawing setup 3.3 is shown.
+
+**Steps and expected results.**
+
+1. When "Helper fetched?" is answered "yes": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
+2. When "Helper fetched?" is answered "no internet": The card says so, with Retry. The screen is then "I need a server: no internet".
+3. Presses Back: The first server page. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-009.** I need a server: no internet.
+
+**Precondition.** The screen of drawing setup 3.4 is shown.
+
+**Steps and expected results.**
+
+1. Presses Retry: The app tries to fetch the helper again. The screen is then "I need a server: the helper is fetched".
+2. Presses Back: The first server page. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-010.** I need a server: the four steps.
+
+**Precondition.** The screen of drawing setup 3.5 is shown.
+
+**Steps and expected results.**
+
+1. When "New server on the network?" is answered "yes": The waiting line says "Server found" and Continue lights up. The screen is then "I need a server: server found".
+2. When "New server on the network?" is answered "not yet": The page stays as it is. Continue stays dim.
+3. Presses Back: The first server page. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-011.** I need a server: server found.
+
+**Precondition.** The screen of drawing setup 3.6 is shown.
+
+**Steps and expected results.**
+
+1. Presses Continue: The first server page, with the new server found. The screen is then "Server: the new server is found".
+2. When "Has the new server an account?" is answered "yes": Its row has Connect, with the highlight on it. The screen is then "Server: the new server is found".
+3. When "Has the new server an account?" is answered "not yet": Its row says "Make your account on the PC" and has no button. The screen is then "Server: a new server with no account yet".
+
+**TC-FLOW-SETUP-012.** Server: the new server is found.
+
+**Precondition.** The screen of drawing setup 3.7 is shown.
+
+**Steps and expected results.**
+
+1. Presses Connect: The code is shown. The screen is then "Server: approve this code".
+
+**TC-FLOW-SETUP-013.** Server: typing the address.
+
+**Precondition.** The screen of drawing setup 3.8 is shown.
+
+**Steps and expected results.**
+
+1. Presses Connect: The app asks at that address.
+2. When "Server at that address?" is answered "yes": The app asks it for a code and shows it. The screen is then "Server: approve this code".
+3. When "Server at that address?" is answered "nothing answers": "Server not found" stands under the field. The screen is then "Server: nothing answers at the address".
+4. Presses Back: The keyboard closes and the two cards are back. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-014.** Server: nothing answers at the address.
+
+**Precondition.** The screen of drawing setup 3.9 is shown.
+
+**Steps and expected results.**
+
+1. Presses Connect, with the address changed: The app asks at that address.
+2. When "Server at that address?" is answered "yes": The app asks it for a code and shows it. The screen is then "Server: approve this code".
+3. When "Server at that address?" is answered "nothing answers": The page stays as it is.
+4. Presses Back: The keyboard closes and the two cards are back. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-015.** Server: no server found.
+
+**Precondition.** The screen of drawing setup 3.10 is shown.
+
+**Steps and expected results.**
+
+1. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
+2. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+3. Presses Back: Access. The screen is then "Access".
+
+**TC-FLOW-SETUP-016.** Server: several servers found.
+
+**Precondition.** The screen of drawing setup 3.11 is shown.
+
+**Steps and expected results.**
+
+1. Presses Connect, on the first row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
+2. Presses Connect, on the second row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
+3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
+4. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+5. Presses Back: Access. The screen is then "Access".
+
+**TC-FLOW-SETUP-017.** Server: a new server with no account yet.
+
+**Precondition.** The screen of drawing setup 3.12 is shown.
+
+**Steps and expected results.**
+
+1. When "Account made on the PC?" is answered "yes": The row has Connect and the highlight moves to it. The screen is then "Server: the new server is found".
+2. When "Account made on the PC?" is answered "not yet": The row says "Make your account on the PC" and has no button.
+3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
+4. Presses Set up: The helper's page. The screen is then "I need a server: the helper is fetched".
+5. Presses Back: Access. The screen is then "Access".
+
+**TC-FLOW-SETUP-018.** Server: the code is refused.
+
+**Precondition.** The screen of drawing setup 3.13 is shown.
+
+**Steps and expected results.**
+
+1. Presses Try again: The app asks the server for a new code and shows it, with Open as before. The screen is then "Server: approve this code".
+2. Presses Back: The first page of the step. The screen is then "Server: searching".
+
+**TC-FLOW-SETUP-019.** Set up game library: reading.
+
+**Precondition.** The screen of drawing setup 4.1 is shown.
+
+**Steps and expected results.**
+
+1. When "Games found?" is answered "yes": The page compares them with the server. The screen is then "Set up game library: comparing".
+2. When "Games found?" is answered "no folder": The folder row asks, with Choose. The screen is then "Set up game library: no games found".
+3. When "Games found?" is answered "a console not known": That folder asks, with Choose. The screen is then "Set up game library: a console is not known".
+
+**TC-FLOW-SETUP-020.** Set up game library: no games found.
+
+**Precondition.** The screen of drawing setup 4.2 is shown.
+
+**Steps and expected results.**
+
+1. Presses Choose: The folder browser opens. With a folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses Next: Appearance. Nothing is compared and nothing is moved. The screen is then "Appearance".
+3. Presses Back: The server step. The screen is then "Server: connected".
+
+**TC-FLOW-SETUP-021.** Set up game library: a console is not known.
+
+**Precondition.** The screen of drawing setup 4.3 is shown.
+
+**Steps and expected results.**
+
+1. Presses Choose: A list of consoles opens, and one press answers it.
+2. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+3. Presses Next: The page goes on. Those games are left out until the console is chosen. The screen is then "Set up game library: comparing".
+
+**TC-FLOW-SETUP-022.** Set up game library: comparing.
+
+**Precondition.** The screen of drawing setup 4.4 is shown.
+
+**Steps and expected results.**
+
+1. When "Comparing done?" is answered "yes": The rows appear. The screen is then "Set up game library: where the games stand".
+2. When "Comparing done?" is answered "yes, and one side has nothing to move": That row says so and has no button. The screen is then "Set up game library: one side has nothing to move".
+3. When "Comparing done?" is answered "server not reached": The strip says "Server not reached" and carries Retry. Next goes on without the comparison. The screen is then "Set up game library: server not reached".
+
+**TC-FLOW-SETUP-023.** Set up game library: where the games stand.
+
+**Precondition.** The screen of drawing setup 4.5 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses Choose, on Upload: The games missing on the server, by system. The screen is then "Set up game library: upload, by system".
+3. Presses Choose, on Download: The games on the server only, by system. The screen is then "Set up game library: download, by system".
+4. Presses Next: Appearance. Nothing is moved. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-024.** Set up game library: upload, by system.
+
+**Precondition.** The screen of drawing setup 4.6 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a system: Its tick is set or taken away. The strip adds up what is ticked.
+2. Presses Done: Back at the rows. Upload says what was chosen. The screen is then "Set up game library: what was chosen".
+3. When "Anything ticked on either list?" is answered "yes": At the rows the main button is Move games. The screen is then "Set up game library: what was chosen".
+4. When "Anything ticked on either list?" is answered "no": At the rows the main button is Next again. The screen is then "Set up game library: where the games stand".
+5. Presses Back: Back at the rows. What was changed on this visit is dropped.
+
+**TC-FLOW-SETUP-025.** Set up game library: download, by system.
+
+**Precondition.** The screen of drawing setup 4.7 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a system: Its tick is set or taken away. The strip adds up what is ticked, against the free space.
+2. When "Room for what is ticked?" is answered "yes": Done can be pressed.
+3. When "Room for what is ticked?" is answered "no": The strip says "Not enough room" and Done is dim. The screen is then "Set up game library: not enough room".
+4. Presses Done: Back at the rows. Download says what was chosen. The screen is then "Set up game library: what was chosen".
+5. When "Anything ticked on either list?" is answered "yes": At the rows the main button is Move games. The screen is then "Set up game library: what was chosen".
+6. When "Anything ticked on either list?" is answered "no": At the rows the main button is Next again. The screen is then "Set up game library: where the games stand".
+7. Presses Back: Back at the rows. What was changed on this visit is dropped.
+
+**TC-FLOW-SETUP-026.** Set up game library: what was chosen.
+
+**Precondition.** The screen of drawing setup 4.8 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change, on Upload: The upload list, as it was left. To go on without moving, the player takes the ticks away there. The screen is then "Set up game library: upload, by system".
+2. Presses Change, on Download: The download list, as it was left. To go on without moving, the player takes the ticks away there. The screen is then "Set up game library: download, by system".
+3. Presses Move games: The app writes one package and opens the helper's page. The screen is then "Set up game library: the helper's page".
+
+**TC-FLOW-SETUP-027.** Set up game library: the helper's page.
+
+**Precondition.** The screen of drawing setup 4.9 is shown.
+
+**Steps and expected results.**
+
+1. When "USB debugging on?" is answered "yes": Step 1 has no line under it.
+2. When "USB debugging on?" is answered "no": Step 1 says "USB debugging is off", with Open.
+3. Presses Open: Android's developer options open, at the line "USB debugging". When it is on, the line and the button go away by themselves.
+4. When "Helper copying?" is answered "yes": The strip counts the games as they arrive. The screen is then "Set up game library: games arriving".
+5. When "Helper copying?" is answered "not yet": The strip says "Waiting for the helper".
+6. Presses Back: Back at the rows, with what was chosen. The screen is then "Set up game library: what was chosen".
+
+**TC-FLOW-SETUP-028.** Set up game library: games arriving.
+
+**Precondition.** The screen of drawing setup 4.10 is shown.
+
+**Steps and expected results.**
+
+1. When "Every game arrived?" is answered "yes": The strip says Done and Continue lights up. The screen is then "Set up game library: done".
+2. When "Every game arrived?" is answered "cable pulled, or helper stopped": The strip says "Stopped" with how many arrived, and the main button is Continue. The screen is then "Set up game library: the helper stopped early".
+
+**TC-FLOW-SETUP-029.** Set up game library: done.
+
+**Precondition.** The screen of drawing setup 4.11 is shown.
+
+**Steps and expected results.**
+
+1. Presses Continue: Back at the rows, every one ticked. The screen is then "Set up game library: everything in order".
+
+**TC-FLOW-SETUP-030.** Set up game library: everything in order.
+
+**Precondition.** The screen of drawing setup 4.12 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses Next: Appearance. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-031.** Set up game library: server not reached.
+
+**Precondition.** The screen of drawing setup 4.13 is shown.
+
+**Steps and expected results.**
+
+1. Presses Retry: The page compares again. The screen is then "Set up game library: comparing".
+2. Presses Next: Appearance. Nothing is compared and nothing is moved. The screen is then "Appearance".
+3. Presses Back: The server step. The screen is then "Server: connected".
+
+**TC-FLOW-SETUP-032.** Set up game library: not enough room.
+
+**Precondition.** The screen of drawing setup 4.14 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a ticked system: Its tick is taken away. When the rest fits, the strip says the count and size again and Done is lit. The screen is then "Set up game library: download, by system".
+2. Presses Back: Back at the rows. What was changed on this visit is dropped.
+
+**TC-FLOW-SETUP-033.** Set up game library: the helper stopped early.
+
+**Precondition.** The screen of drawing setup 4.15 is shown.
+
+**Steps and expected results.**
+
+1. Presses Continue: Back at the rows, with the new numbers. The screen is then "Set up game library: the rows after a stop".
+2. Presses Back: Back at the rows, with the new numbers. The screen is then "Set up game library: the rows after a stop".
+
+**TC-FLOW-SETUP-034.** Set up game library: the rows after a stop.
+
+**Precondition.** The screen of drawing setup 4.16 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change, on Upload: The upload list, with what is still ticked. The screen is then "Set up game library: upload, by system".
+2. Presses Change, on Download: The download list, with what is still ticked. The screen is then "Set up game library: download, by system".
+3. Presses Move games: The app writes one package with what is left and opens the helper's page. The screen is then "Set up game library: the helper's page".
+
+**TC-FLOW-SETUP-035.** Set up game library: one side has nothing to move.
+
+**Precondition.** The screen of drawing setup 4.17 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change: The folder browser opens. With another folder chosen, the page reads it. The screen is then "Set up game library: reading".
+2. Presses Choose, on Download: The games on the server only, by system. The screen is then "Set up game library: download, by system".
+3. Presses Next: Appearance. Nothing is moved. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-036.** Set up game library, opened from Settings.
+
+**Precondition.** The screen of drawing setup 4.18 is shown.
+
+**Steps and expected results.**
+
+1. Presses Change: The folder browser opens. With another folder chosen, the page reads and compares again.
+2. Presses Choose, on Upload: The games missing on the server, by system, as in setup. The screen is then "Set up game library: upload, by system".
+3. Presses Choose, on Download: The games on the server only, by system, as in setup. The screen is then "Set up game library: download, by system".
+4. Presses Back: Settings, at "Games".
+
+**TC-FLOW-SETUP-037.** Appearance.
+
+**Precondition.** The screen of drawing setup 5 is shown.
+
+**Steps and expected results.**
+
+1. Presses Next: Your saves. What was picked is kept. With nothing picked the look stays as it is. The screen is then "Your saves".
+2. Presses Back: Set up game library, as it was left. The screen is then "Set up game library: everything in order".
+
+**TC-FLOW-SETUP-038.** Your saves.
+
+**Precondition.** The screen of drawing setup 6.1 is shown.
+
+**Steps and expected results.**
+
+1. When "Any emulator found?" is answered "yes": They stand as cards, and the main button is Sync.
+2. When "Any emulator found?" is answered "no": The strip says "No emulators found" and the main button is Done. The screen is then "Your saves: no emulator found".
+3. Presses Sync: The app looks through each emulator and shows it as it goes. The screen is then "Your saves: syncing".
+4. Presses Back: Appearance. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-039.** Your saves: syncing.
+
+**Precondition.** The screen of drawing setup 6.2 is shown.
+
+**Steps and expected results.**
+
+1. When "Any emulator locked?" is answered "no": Every emulator has its mark. The button is Done. The screen is then "Your saves: done".
+2. When "Any emulator locked?" is answered "yes": They carry the lock. Unlock is offered once, for all of them. The screen is then "Your saves: some are locked".
+3. When "Any emulator locked?" is answered "a save needs a decision": Its emulator's card carries the red mark. The button is Done. The screen is then "Your saves: a save needs a decision".
+4. When "Any emulator locked?" is answered "server not reached": The strip says "Server not reached" and the main button is "Sync", as when the page opened. The screen is then "Your saves: server not reached".
+5. When "An emulator with no save yet?" is answered "yes": Its card carries the gray mark. The screen is then "Your saves: an emulator with no save yet".
+6. When "An emulator with no save yet?" is answered "no": Its card has its tick.
+
+**TC-FLOW-SETUP-040.** Your saves: some are locked.
+
+**Precondition.** The screen of drawing setup 6.3 is shown.
+
+**Steps and expected results.**
+
+1. Presses Unlock: The Unlock page. The screen is then "The Unlock page".
+2. Presses Done: Home. The locked emulators stay locked, and Home says so.
+
+**TC-FLOW-SETUP-041.** Your saves: done.
+
+**Precondition.** The screen of drawing setup 6.4 is shown.
+
+**Steps and expected results.**
+
+1. Presses Done: Home.
+
+**TC-FLOW-SETUP-042.** Your saves: server not reached.
+
+**Precondition.** The screen of drawing setup 6.5 is shown.
+
+**Steps and expected results.**
+
+1. Presses Sync: The app carries on with the emulators not done yet. The screen is then "Your saves: syncing".
+2. Presses Back: Appearance. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-043.** Your saves: an emulator with no save yet.
+
+**Precondition.** The screen of drawing setup 6.6 is shown.
+
+**Steps and expected results.**
+
+1. Presses Done: Home. The emulator with the gray mark waits for its first save.
+
+**TC-FLOW-SETUP-044.** Your saves: no emulator found.
+
+**Precondition.** The screen of drawing setup 6.7 is shown.
+
+**Steps and expected results.**
+
+1. Presses Done: Home, which says "No emulators found".
+2. Presses Back: Appearance. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-045.** Your saves: a save needs a decision.
+
+**Precondition.** The screen of drawing setup 6.8 is shown.
+
+**Steps and expected results.**
+
+1. Presses Done: Home. Its bottom card shows the game and "Two different saves", with the two saves to press.
+2. Presses Back: Appearance. The screen is then "Appearance".
+
+**TC-FLOW-SETUP-046.** The Unlock page.
+
+**Precondition.** The screen of drawing setup Ua is shown.
+
+**Steps and expected results.**
+
+1. Presses Open, on Wireless debugging: Android's own page for Wireless debugging opens. Back in the app the row has its tick.
+2. Presses Allow, on Notifications: Android asks for the permission to show notifications.
+3. Presses Open, on row 4: Android's Wireless debugging page opens again. "Pair device with pairing code" is tapped there, and the code is typed into the PixelRelay notification.
+4. When "Every step done?" is answered "yes": Every row has its tick and the main button Done stands beside Back. The screen is then "The Unlock page: every row ticked".
+5. When "Every step done?" is answered "not yet": Each row ticks by itself as Android reports it.
+6. When "Every step done?" is answered "no Wi-Fi": Row 2 says "Turn Wi-Fi on" and has no button until it is on. The screen is then "The Unlock page: no Wi-Fi".
+7. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+
+**TC-FLOW-SETUP-047.** The Unlock page: every row ticked.
+
+**Precondition.** The screen of drawing setup Ub is shown.
+
+**Steps and expected results.**
+
+1. Presses Done: Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks. The screen is then "Your saves: syncing".
+2. Presses Back: The same as Done. The screen is then "Your saves: syncing".
+
+**TC-FLOW-SETUP-048.** The Unlock page: no Wi-Fi.
+
+**Precondition.** The screen of drawing setup Uc is shown.
+
+**Steps and expected results.**
+
+1. When "Wi-Fi on?" is answered "yes": Row 2 says "Needs Wi-Fi" and has Open again. The screen is then "The Unlock page".
+2. When "Wi-Fi on?" is answered "not yet": Row 2 says "Turn Wi-Fi on" and has no button.
+3. Presses Allow, on Notifications: Android asks for the permission to show notifications.
+4. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+
+**TC-FLOW-SETUP-049.** The Unlock page: what Unlock is used for.
+
+**Precondition.** The screen of drawing setup Ud is shown.
+
+**Steps and expected results.**
+
+1. Presses Open, on Wireless debugging: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
+2. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+
+### The app's pages
+
+#### TS-FLOW-APP.1 Every press and what it leads to
+
+**Objective.** Prove that every press and every event on these screens leads where the UX flow says.
+
+**Precondition.** The build is installed on a handheld held sideways. Each test case starts on the screen its sheet shows.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-FLOW-APP-001 | manual | home 1 | Home: grid view |
+| TC-FLOW-APP-002 | manual | home 2 | Home: emulators are locked |
+| TC-FLOW-APP-003 | manual | home 3 | Home: carousel view |
+| TC-FLOW-APP-004 | manual | home 6 | Home: no emulator found |
+| TC-FLOW-APP-005 | manual | home 7 | Home: before any game was played |
+| TC-FLOW-APP-006 | manual | home 8 | Home: the nearly square screen |
+| TC-FLOW-APP-007 | manual | home 9 | Home: Search open |
+| TC-FLOW-APP-008 | manual | home 10 | Home: an emulator with sync off |
+| TC-FLOW-APP-009 | manual | emulator 1 | An emulator: grid view |
+| TC-FLOW-APP-010 | manual | emulator 2 | An emulator: list view |
+| TC-FLOW-APP-011 | manual | emulator 3 | An emulator: On server |
+| TC-FLOW-APP-012 | manual | emulator 4 | An emulator: a game missing on the server |
+| TC-FLOW-APP-013 | manual | emulator 5 | An emulator: Delete and its warning |
+| TC-FLOW-APP-014 | manual | emulator 6 | An emulator: On server, several ticked |
+| TC-FLOW-APP-015 | manual | emulator 7 | An emulator: Search open |
+| TC-FLOW-APP-016 | manual | emulator 8a | An emulator: not ready |
+| TC-FLOW-APP-017 | manual | emulator 9 | An emulator: On server, downloads running |
+| TC-FLOW-APP-018 | manual | emulator 10 | An emulator: sync switched off |
+| TC-FLOW-APP-019 | manual | emulator 11 | An emulator: On server, list view, downloads running |
+| TC-FLOW-APP-020 | manual | game 1 | A game: its page |
+| TC-FLOW-APP-021 | manual | game 2 | A game: two different saves |
+| TC-FLOW-APP-022 | manual | game 3 | A game: a save held back |
+| TC-FLOW-APP-023 | manual | game 4 | A game: several discs |
+| TC-FLOW-APP-024 | manual | game 6a | A game: the game is still open |
+| TC-FLOW-APP-025 | manual | game 6b | A game: the server is not reached |
+| TC-FLOW-APP-026 | manual | game 6c | A game: a sync failed |
+| TC-FLOW-APP-027 | manual | game 7 | A game: no save yet |
+| TC-FLOW-APP-028 | manual | game 8a | A game: a download failed |
+| TC-FLOW-APP-029 | manual | game 8b | A game: a restore failed |
+| TC-FLOW-APP-030 | manual | game 8c | A game: a Delete was refused |
+| TC-FLOW-APP-031 | manual | game 9 | A game: several discs, before the download |
+| TC-FLOW-APP-032 | manual | settings-emulator 1 | An emulator's settings |
+| TC-FLOW-APP-033 | manual | settings-emulator 2 | An emulator's settings: RetroArch |
+| TC-FLOW-APP-034 | manual | settings-emulator 4 | A folder row: found |
+| TC-FLOW-APP-035 | manual | settings-emulator 5 | A folder row: waiting |
+| TC-FLOW-APP-036 | manual | settings-emulator 6 | A folder row: needs you |
+| TC-FLOW-APP-037 | manual | settings-emulator 7a | An emulator's settings: the bottom card |
+| TC-FLOW-APP-038 | manual | settings-emulator 8 | An emulator's settings: Access while locked |
+| TC-FLOW-APP-039 | manual | settings-emulator 9 | An emulator's settings: RetroArch needs you |
+| TC-FLOW-APP-040 | manual | browser 1 | The folder browser: places to start from |
+| TC-FLOW-APP-041 | manual | browser 2 | The folder browser: inside a folder |
+| TC-FLOW-APP-042 | manual | browser 3 | The folder browser: the folder that holds the saves |
+| TC-FLOW-APP-043 | manual | browser 5a | The folder browser: no saves here |
+| TC-FLOW-APP-044 | manual | browser 5b | The folder browser: an added save states folder |
+| TC-FLOW-APP-045 | manual | browser 5c | The folder browser: a place cannot be opened |
+| TC-FLOW-APP-046 | manual | browser 6 | The folder browser: a save states folder |
+| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: the games folder |
+| TC-FLOW-APP-048 | manual | browser 8 | The folder browser: no save states here |
+| TC-FLOW-APP-049 | manual | activity 1 | Activity |
+| TC-FLOW-APP-050 | manual | activity 2 | Activity: Problems |
+| TC-FLOW-APP-051 | manual | activity 4 | Activity: nothing in it |
+| TC-FLOW-APP-052 | manual | activity 5 | Activity: older days and "Sync on" |
+| TC-FLOW-APP-053 | manual | settings 1 | Settings |
+| TC-FLOW-APP-054 | manual | settings 2 | Settings: inside a part, Emulators |
+| TC-FLOW-APP-055 | manual | settings 3a | Settings: Server |
+| TC-FLOW-APP-056 | manual | settings 3b | Settings: Games |
+| TC-FLOW-APP-057 | manual | settings 3c | Settings: Appearance |
+| TC-FLOW-APP-058 | manual | settings 3d | Settings: Permissions |
+| TC-FLOW-APP-059 | manual | settings 3e | Settings: More |
+| TC-FLOW-APP-060 | manual | settings 4 | Settings: the warning |
+| TC-FLOW-APP-061 | manual | settings 5 | Settings: Games, several folders |
+| TC-FLOW-APP-062 | manual | settings 6 | Settings: About |
+| TC-FLOW-APP-063 | manual | settings 7 | Settings: the Sign out warning |
+| TC-FLOW-APP-064 | manual | settings 8 | Settings: the warning for fewer earlier saves |
+| TC-FLOW-APP-065 | manual | settings 9 | Settings: Server, no server connected |
+| TC-FLOW-APP-066 | manual | settings 10 | Settings: Emulators, app storage locked |
+| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools |
+| TC-FLOW-APP-068 | manual | settings 12 | Settings: Mascot |
+
+**TC-FLOW-APP-001.** Home: grid view.
+
+**Precondition.** The screen of drawing home 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
+2. Presses A on an emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+3. Presses RB: Activity. The screen is then "Activity".
+4. Presses RB twice: Settings. The screen is then "Settings".
+5. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
+6. Presses Select, View, top right: The same cards as a carousel. The choice is remembered. The screen is then "Home: carousel view".
+7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+8. When "What does the bottom card show?" is answered "nothing to say": No card. The card never comes up to say that all is synced.
+9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
+10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
+11. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
+12. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
+13. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
+14. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
+15. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
+16. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
+17. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
+18. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
+19. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. One with no save yet has a gray mark.
+20. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
+21. When "Any game played yet?" is answered "yes": Last played shows the game, its emulator and its last save.
+22. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
+23. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark, where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+24. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+25. When "Is the screen nearly square?" is answered "yes": Four emulator cards stand in a row. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+26. When "Is the screen nearly square?" is answered "no": Five emulator cards stand in a row. With ten emulators or fewer everything fits, and nothing scrolls.
+
+**TC-FLOW-APP-002.** Home: emulators are locked.
+
+**Precondition.** The screen of drawing home 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Unlock: The Unlock page opens. Unlock is done once, for every locked emulator.
+2. Presses A on an emulator's card: The emulator opens. A locked one has nothing to list and shows the same card. The screen is then "An emulator: not ready".
+3. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
+4. Presses RB: Activity. The screen is then "Activity".
+5. Presses RB twice: Settings. The screen is then "Settings".
+6. Presses Select, View, top right: The same cards as a carousel. The screen is then "Home: carousel view".
+7. When "Are the emulators unlocked?" is answered "yes": The locks and the card are gone. No card changes its place. The screen is then "Home: grid view".
+8. When "Are the emulators unlocked?" is answered "no": The page stays as it is.
+
+**TC-FLOW-APP-003.** Home: carousel view.
+
+**Precondition.** The screen of drawing home 3 is shown.
+
+**Steps and expected results.**
+
+1. Presses left or right: The cards move by one. The dots show the place. The first stop is Last played, then the emulators.
+2. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
+3. Presses A on the emulator in the middle: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+4. Presses RB: Activity. The screen is then "Activity".
+5. Presses RB twice: Settings. The screen is then "Settings".
+6. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
+7. Presses Select, View, top right: The cards as a grid. The choice is remembered. The screen is then "Home: grid view".
+8. When "Anything for the bottom card?" is answered "yes": The same card as in the grid view. The screen is then "Home: grid view".
+9. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-004.** Home: no emulator found.
+
+**Precondition.** The screen of drawing home 6 is shown.
+
+**Steps and expected results.**
+
+1. Presses RB: Activity. The screen is then "Activity".
+2. Presses RB twice: Settings. "Emulators" says "No emulators found". The screen is then "Settings".
+3. Presses Y, Search, top right: Search opens in the place of the tabs. With no game on this device it finds nothing. The screen is then "Home: Search open".
+4. Presses Select, View, top right: The view changes and the choice is remembered. With no cards the page looks the same.
+5. Presses A: Nothing. No card is there to press. The highlight stands on the "Home" tab.
+6. Presses X: Nothing. The bottom card has nothing to press.
+7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+8. When "Is an emulator found now?" is answered "yes": One card for it, in the order of the list of supported emulators. The card "No emulators found" goes. It carries the gray mark until its first save. The screen is then "Home: before any game was played".
+9. When "Is an emulator found now?" is answered "no": The page stays as it is: no cards, and the bottom card with "No emulators found".
+10. When "Does another matter need the card?" is answered "yes, with a button": That card comes first: Connect, Choose or Allow. "No emulators found" comes after it. The screen is then "Home: grid view".
+11. When "Does another matter need the card?" is answered "no": The card shows "This device" and "No emulators found". Nothing to press.
+
+**TC-FLOW-APP-005.** Home: before any game was played.
+
+**Precondition.** The screen of drawing home 7 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on an emulator's card: The emulator opens, on its Played tab. With nothing played, "Played" shows the one line "No games played". The screen is then "An emulator: grid view".
+2. Presses RB: Activity. The screen is then "Activity".
+3. Presses RB twice: Settings. The screen is then "Settings".
+4. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
+5. Presses Select, View, top right: The same cards as a carousel. With no "Last played" card, the first stop is the first emulator. The screen is then "Home: carousel view".
+6. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+7. When "Is a game played now?" is answered "yes": The "Last played" card stands first, with the game, its emulator and its last save. The screen is then "Home: grid view".
+8. When "Is a game played now?" is answered "no": There is no "Last played" card. The emulator cards start first.
+9. When "Has an emulator saved yet?" is answered "yes": Its card carries the tick once the save is synced.
+10. When "Has an emulator saved yet?" is answered "no": Its card carries the gray mark. Nothing is asked.
+11. When "Anything for the bottom card?" is answered "yes": The same card as on Home with games played. The screen is then "Home: grid view".
+12. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-006.** Home: the nearly square screen.
+
+**Precondition.** The screen of drawing home 8 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
+2. Presses A on an emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+3. Presses RB: Activity. The screen is then "Activity".
+4. Presses RB twice: Settings. The screen is then "Settings".
+5. Presses Y, Search, top right: Search opens in the place of the tabs. The screen is then "Home: Search open".
+6. Presses Select, View, top right: The same cards as a carousel. The choice is remembered. The screen is then "Home: carousel view".
+7. Moves the highlight down, onto the row cut off at the edge: The cards scroll up, under the floating pieces, and the highlight glides, as one movement.
+8. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+9. When "Do the cards fit the screen?" is answered "yes": Nothing scrolls.
+10. When "Do the cards fit the screen?" is answered "no": Four emulator cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge, which shows that there is more.
+11. When "Anything for the bottom card?" is answered "yes": The same card as on the wide screen. The cards pass under it. The screen is then "Home: grid view".
+12. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-007.** Home: Search open.
+
+**Precondition.** The screen of drawing home 9 is shown.
+
+**Steps and expected results.**
+
+1. Types a name in the field: The results stand under the field as game cards, grouped under each emulator's name, with played games first in each group.
+2. Presses A on a result: That game's page opens, in that emulator. The screen is then "A game: its page".
+3. Presses A on a result under another emulator: That game's page opens, in that emulator. The screen is then "A game: its page".
+4. Presses B, or taps the cross at the end of the field: Search closes. The tabs are back. The screen is then "Home: grid view".
+5. Presses LB or RB: Nothing. The tabs are not there while Search is open. B closes Search first.
+6. Presses Y or Select: Nothing. Search is open already, and the results have one view.
+7. When "Anything typed?" is answered "no": The place of the results shows "Results appear here, played games first".
+8. When "Anything typed?" is answered "yes, with results": Game cards under each emulator's name. The names stand in the order of Home's cards. An emulator with no result is not named.
+9. When "Anything typed?" is answered "yes, no results": The place of the results shows "No results".
+10. When "Is the game on this device?" is answered "yes": It is found. The result is the game's card as in its emulator's grid.
+11. When "Is the game on this device?" is answered "only on the server": It is not found here. It is found under its emulator's "On server" tab, where it is downloaded.
+12. When "Is the game on this device?" is answered "here, missing on the server": Its card is grayed, with the badge "Missing on server". The highlight passes over it, and a tap on it does nothing.
+13. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+14. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-008.** Home: an emulator with sync off.
+
+**Precondition.** The screen of drawing home 10 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the card with the pause mark: The emulator opens, on its Played tab. Its games carry no mark. The bottom card says "Sync off" and has "Turn on". The screen is then "An emulator: sync switched off".
+2. Presses A on another emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+3. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
+4. Presses RB: Activity. It has a row "Sync off" for that emulator. The screen is then "Activity: older days and "Sync on"".
+5. Presses RB twice: Settings. The screen is then "Settings".
+6. Presses Y, Search, top right: Search opens in the place of the tabs. The screen is then "Home: Search open".
+7. Presses Select, View, top right: The same cards as a carousel. The card keeps its pause mark. The screen is then "Home: carousel view".
+8. Presses X: Nothing. No bottom card comes up on Home for an emulator whose sync is switched off.
+9. When "Is its sync turned on again?" is answered "yes": The pause mark goes. The card carries its usual mark, where it stands. The screen is then "Home: grid view".
+10. When "Is its sync turned on again?" is answered "no": The card keeps the gray pause mark. No card changes its place.
+11. When "Was the last game played in it?" is answered "yes": The "Last played" card carries no mark.
+12. When "Was the last game played in it?" is answered "no": The "Last played" card carries its usual mark.
+13. When "Anything for the bottom card?" is answered "yes": A card for another emulator or another matter comes up as usual. The screen is then "Home: grid view".
+14. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-009.** An emulator: grid view.
+
+**Precondition.** The screen of drawing emulator 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Home. The emulator closes back to its card. The screen is then "Home: grid view".
+2. Presses A on a game's card: That game's page opens. The screen is then "A game: its page".
+3. Presses RB: The games on this device that this emulator opens. The screen is then "An emulator: a game missing on the server".
+4. Presses RB twice: The games the server has for this emulator that are not on this device. The screen is then "An emulator: On server".
+5. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+6. Moves the highlight to Sort, top right, and presses A: The games are sorted by last played or by name. "Played" opens with the game played last first.
+7. Presses Select, View, top right: The same games as a list. The chosen view is remembered. It is one choice for all emulators. The screen is then "An emulator: list view".
+8. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+9. When "Any game played here?" is answered "yes": One card for each game played, the game played last first.
+10. When "Any game played here?" is answered "no": The one line "No games played".
+11. When "Is the emulator ready?" is answered "yes": No card for the emulator. The gear is plain.
+12. When "Is the emulator ready?" is answered "locked": Nothing to list. The bottom card comes up with Unlock. The gear carries a red dot. The screen is then "An emulator: not ready".
+13. When "Is the emulator ready?" is answered "folder to choose": Nothing to list. The bottom card comes up with "Not synced" and "Choose its save folder", with Choose. The gear carries a red dot. The screen is then "An emulator: not ready".
+14. When "Is the emulator ready?" is answered "sync switched off": The games are listed as usual and carry no mark. The bottom card shows the emulator and "Saves stay on this device", the gray pause mark, then "Sync off" and "Turn on to sync its saves", with "Turn on". The gear carries no dot. The screen is then "An emulator: sync switched off".
+15. When "A save moves, or the server is out?" is answered "yes": The bottom card comes up on this page, for this emulator and its games.
+16. When "A save moves, or the server is out?" is answered "no": No card. A synced game shows its tick on its own card.
+
+**TC-FLOW-APP-010.** An emulator: list view.
+
+**Precondition.** The screen of drawing emulator 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Home. The screen is then "Home: grid view".
+2. Moves the highlight onto another game: The right side shows that game's cover, details and saves.
+3. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
+4. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
+5. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
+6. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
+7. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+8. Presses Select, View, top right: The same games as a grid. The screen is then "An emulator: grid view".
+9. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+10. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
+11. When "Do the rows fit the screen?" is answered "no": The list of games and the details scroll apart. Each scrolls only while the highlight is in it.
+
+**TC-FLOW-APP-011.** An emulator: On server.
+
+**Precondition.** The screen of drawing emulator 3 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Home. The screen is then "Home: grid view".
+2. Presses A on a game: The highlight moves to the game's details. In the list view no game is ticked.
+3. Presses A on Download, in the details: That one game is downloaded. "Download" goes from its details, and the highlight stands on its row again. The bottom card shows the game, how far the queue is and the bar, with Cancel. The screen is then "An emulator: On server, list view, downloads running".
+4. Presses X, Cancel, on the bottom card, while a download runs: The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page.
+5. Presses LB twice: The games played. The screen is then "An emulator: grid view".
+6. Presses LB: The games on this device. The screen is then "An emulator: a game missing on the server".
+7. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+8. Presses Select, View, top right: The same games as a grid, each with a box to tick. The screen is then "An emulator: On server, several ticked".
+9. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+10. When "Is the server reached?" is answered "yes": The games are listed, grayed. The room left on the device is the last line of the details.
+11. When "Is the server reached?" is answered "yes, and it has no other game": The one line "No games found".
+12. When "Is the server reached?" is answered "no": The tab lists the games it knew last and shows no empty line. The bottom card says "Server not reached".
+13. When "Download finished?" is answered "yes": The game leaves "On server" and stands under "On device". Activity has a row "Game downloaded".
+14. When "Download finished?" is answered "still running": The card says how far the queue is, with the bar and Cancel. The game stays under "On server". The line under its name shows a bar in the place of its size, and a game waiting shows "Waiting" there. Its details have no "Download". The screen is then "An emulator: On server, list view, downloads running".
+15. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
+
+**TC-FLOW-APP-012.** An emulator: a game missing on the server.
+
+**Precondition.** The screen of drawing emulator 4 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Home. The screen is then "Home: grid view".
+2. Moves the highlight toward the grayed game, or taps it: Nothing. The highlight passes over it, and a tap on it does nothing. It has no page, no saves listed and no "Delete".
+3. Presses A on another game's card: That game's page opens. The screen is then "A game: its page".
+4. Presses LB: The games played. The screen is then "An emulator: grid view".
+5. Presses RB: The games on the server only. The screen is then "An emulator: On server".
+6. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size. "On device" opens in the order of the names.
+7. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: list view".
+8. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+9. When "Does the server have the game now?" is answered "yes": The badge goes. The game is like any other.
+10. When "Does the server have the game now?" is answered "no": The game stays grayed with its badge, in its place in the order. Nothing of it is synced.
+11. When "Any game on this device?" is answered "yes": One card for each game.
+12. When "Any game on this device?" is answered "no": The one line "No games found".
+
+**TC-FLOW-APP-013.** An emulator: Delete and its warning.
+
+**Precondition.** The screen of drawing emulator 5 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The warning closes. Nothing is deleted. Cancel is highlighted first. The screen is then "An emulator: list view".
+2. Moves to Delete and presses A: The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again. The screen is then "An emulator: On server".
+3. When "Does the server hold the same game?" is answered "yes": The game is deleted. Activity has a row "Game deleted". The screen is then "An emulator: On server".
+4. When "Does the server hold the same game?" is answered "no, or it cannot be asked": The game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press. The screen is then "A game: a Delete was refused".
+
+**TC-FLOW-APP-014.** An emulator: On server, several ticked.
+
+**Precondition.** The screen of drawing emulator 6 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Home. The screen is then "Home: grid view".
+2. Presses A on a game: Its tick is set or taken away. The card adds up the count and the size.
+3. Presses X, Download: The ticked games are downloaded. The bottom card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar, with Cancel. The screen is then "An emulator: On server, downloads running".
+4. Presses X, Cancel, on the bottom card, while a download runs: The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page.
+5. Presses right, onto the letter index, and chooses a letter: The first game of that letter comes to the top, with the highlight on it.
+6. Presses LB twice: The games played. The screen is then "An emulator: grid view".
+7. Presses LB: The games on this device. The screen is then "An emulator: a game missing on the server".
+8. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+9. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size. "On server" opens sorted by name. The letter index stands while the games are sorted by name.
+10. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: On server".
+11. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+12. When "Any game ticked?" is answered "yes": The bottom card shows the count, the size and the room left, then "Ready to download" and where they go, with Download.
+13. When "Any game ticked?" is answered "no": No card.
+14. When "Download finished?" is answered "yes": Each game leaves "On server" when its download ends and stands under "On device". Activity has a row for each.
+15. When "Download finished?" is answered "still running": The card says how far the queue is, with the bar and Cancel. The game that is downloading shows a bar in the place of its size, and a game waiting shows "Waiting" there. Neither has a box to tick. The screen is then "An emulator: On server, downloads running".
+16. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
+
+**TC-FLOW-APP-015.** An emulator: Search open.
+
+**Precondition.** The screen of drawing emulator 7 is shown.
+
+**Steps and expected results.**
+
+1. Presses B: Search closes first. The tabs are back. The screen is then "An emulator: On server, several ticked".
+2. Types a name: The results take the place of the line.
+3. When "Anything typed?" is answered "no": The line "Results appear here, played games first".
+4. When "Anything typed?" is answered "yes, with results": The games found among this emulator's games on all three tabs, played games first.
+5. When "Anything typed?" is answered "yes, no results": The line "No results".
+6. When "A result is pressed?" is answered "yes": The result acts as it does on its tab. A game under "Played" or "On device" opens its page. The screen is then "A game: its page".
+7. When "A result is pressed?" is answered "no": The page stays as it is.
+
+**TC-FLOW-APP-016.** An emulator: not ready.
+
+**Precondition.** The screen of drawing emulator 8a is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Unlock: The Unlock page opens. Unlock is done once and opens every locked emulator together.
+2. Presses B, Back: Home. The emulator's card carries the lock. The screen is then "Home: emulators are locked".
+3. Presses Start, or the gear with its dot, top right: The emulator's settings open. The row that is the cause has the same button. The screen is then "A folder row: needs you".
+4. Presses RB: The On device tab. The card stays.
+5. Presses RB twice: The On server tab. The card stays.
+6. When "Why is the emulator not ready?" is answered "locked by Android": The emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves", with Unlock.
+7. When "Why is the emulator not ready?" is answered "found in 2 folders": The emulator, "Saves found in 2 folders" and the red mark, then "Not synced" and "Choose its save folder", with Choose.
+8. When "Why is the emulator not ready?" is answered "folder not reached": The emulator, "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder", with Choose.
+9. When "Why is the emulator not ready?" is answered "no new saves": The emulator, "No new saves here" and the red mark, then "Not synced" and "Choose its save folder", with Choose. It comes after five openings, at least twelve hours apart.
+10. When "Is Choose pressed?" is answered "yes": The folder browser opens at once, for this emulator's save folder. The screen is then "The folder browser: places to start from".
+11. When "Is Choose pressed?" is answered "no": The card stays.
+12. When "Is it settled?" is answered "yes": The card and the gear's dot are gone. The screen is then "An emulator: grid view".
+13. When "Is it settled?" is answered "no": The page stays as it is.
+
+**TC-FLOW-APP-017.** An emulator: On server, downloads running.
+
+**Precondition.** The screen of drawing emulator 9 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Cancel: The game that is downloading is canceled. It has its size and its box to tick again. The next one waiting begins by itself. No other Cancel is on the page.
+2. Presses A on the game that is downloading: Nothing. It has no box to tick.
+3. Presses A on a game that waits: Nothing. It has no box to tick.
+4. Presses A on another game: Its tick is set or taken away. The other games keep their boxes while a download runs. With a game ticked, the card of the ticked games comes first, with Download. The screen is then "An emulator: On server, several ticked".
+5. Presses B, Back: Home. The download goes on, and the same card is up there. The screen is then "Home: grid view".
+6. Presses LB twice: The games played. The card stays. The screen is then "An emulator: grid view".
+7. Presses LB: The games on this device. The card stays. The screen is then "An emulator: a game missing on the server".
+8. Presses right, onto the letter index, and chooses a letter: The first game of that letter comes to the top, with the highlight on it.
+9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+10. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size.
+11. Presses Select, View, top right: The same games as a list. The line under a game's name shows the bar or "Waiting", and its details have no "Download". The screen is then "An emulator: On server, list view, downloads running".
+12. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+13. When "How does the download end?" is answered "finished, others wait": The game leaves "On server" and stands under "On device". The next one waiting begins by itself, and the card shows it. Activity has a row "Game downloaded".
+14. When "How does the download end?" is answered "finished, it was the last": The game leaves "On server" and stands under "On device". The card goes. Activity has a row "Game downloaded". The screen is then "An emulator: On server, several ticked".
+15. When "How does the download end?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. The game has its size and its box again. The next one waiting begins by itself. Activity has a row "Not downloaded". The screen is then "A game: a download failed".
+16. When "Is Download pressed for more games?" is answered "yes": They wait in the queue, each with "Waiting" in the place of its size. The card counts them in.
+17. When "Is Download pressed for more games?" is answered "no": The queue stays as it is.
+
+**TC-FLOW-APP-018.** An emulator: sync switched off.
+
+**Precondition.** The screen of drawing emulator 10 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Turn on: The emulator's sync is switched on again. The card goes, and the games carry their marks again. Activity has a row "Sync on". The screen is then "An emulator: grid view".
+2. Presses B, Back: Home. The emulator's card carries the gray pause mark. The screen is then "Home: an emulator with sync off".
+3. Presses A on a game's card: That game's page opens. The game carries no mark there. The screen is then "A game: its page".
+4. Presses RB: The games on this device, without marks. The card stays.
+5. Presses RB twice: The games on the server only. They are downloaded as usual. The screen is then "An emulator: On server".
+6. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+7. Moves the highlight to Sort, top right, and presses A: The games are sorted by last played or by name.
+8. Presses Select, View, top right: The same games as a list, without marks. The screen is then "An emulator: list view".
+9. Presses Start, or the gear, top right: The emulator's settings open. "Sync" is off there. The gear carries no dot. The screen is then "An emulator's settings".
+10. When "Is the sync on again?" is answered "yes": The card goes. The games carry their marks again. The screen is then "An emulator: grid view".
+11. When "Is the sync on again?" is answered "no": The card "Sync off" stays up for as long as the sync is off and no other card applies.
+12. When "Does another card apply?" is answered "yes": That card comes first. "Sync off" is the last in the order.
+13. When "Does another card apply?" is answered "no": The card shows the emulator and "Saves stay on this device", the gray pause mark, then "Sync off" and "Turn on to sync its saves".
+14. When "Locked, or a folder to choose?" is answered "yes": While the sync is off no card comes up for it, and the gear carries no dot. It comes up once the sync is on again.
+15. When "Locked, or a folder to choose?" is answered "no": Nothing more is shown.
+
+**TC-FLOW-APP-019.** An emulator: On server, list view, downloads running.
+
+**Precondition.** The screen of drawing emulator 11 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Cancel: The game that is downloading is canceled. Its row has its size again, and its details have "Download" again. The next one waiting begins by itself. No other Cancel is on the page.
+2. Presses A or right on the game that is downloading: Nothing. Its details have no "Download" and hold nothing to press.
+3. Moves the highlight onto a game that waits: The right side shows that game's cover and details, without "Download". A and right do nothing.
+4. Moves the highlight onto another game: The right side shows that game's cover and details, with "Download". A or right moves the highlight to its details. The screen is then "An emulator: On server".
+5. Presses A on Download, in another game's details: That game waits in the queue. Its row says "Waiting" in the place of its size, "Download" goes from its details, and the card counts it in.
+6. Presses B, Back: Home. The download goes on, and the same card is up there. The screen is then "Home: grid view".
+7. Presses LB twice: The games played. The card stays. The screen is then "An emulator: grid view".
+8. Presses LB: The games on this device. The card stays. The screen is then "An emulator: a game missing on the server".
+9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+10. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size.
+11. Presses Select, View, top right: The same games as a grid. The game that is downloading and the games that wait have no box to tick. The screen is then "An emulator: On server, downloads running".
+12. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+13. When "How does the download end?" is answered "finished, others wait": The game leaves "On server" and stands under "On device". The next one waiting begins by itself, and the card shows it. Activity has a row "Game downloaded".
+14. When "How does the download end?" is answered "finished, it was the last": The game leaves "On server" and stands under "On device". The card goes. Activity has a row "Game downloaded". The screen is then "An emulator: On server".
+15. When "How does the download end?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. The row has its size again, and the details have "Download" again. The next one waiting begins by itself. Activity has a row "Not downloaded". The screen is then "A game: a download failed".
+16. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
+17. When "Do the rows fit the screen?" is answered "no": The list of games and the details scroll apart. Each scrolls only while the highlight is in it.
+
+**TC-FLOW-APP-020.** A game: its page.
+
+**Precondition.** The screen of drawing game 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
+2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
+3. Presses A on Also saved in: The same game's page in the other emulator. The screen is then "A game: its page".
+4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored".
+5. Presses A on the save in use: Nothing.
+6. Presses A on a save state: Nothing. A save state's row holds nothing on its right side.
+7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
+8. When "Game still open at Restore?" is answered "yes": The restore cannot start. The bottom card says so. The screen is then "A game: the game is still open".
+9. When "Game still open at Restore?" is answered "no": The restore runs. The row shows a bar, then "Restored". "Restored" stays on the row until the page is left.
+10. When "Did the restore work?" is answered "yes": The row says "Restored". Activity has a row "Restored".
+11. When "Did the restore work?" is answered "no": The bottom card shows the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored". The screen is then "A game: a restore failed".
+12. When "What stops the page?" is answered "nothing": No bottom card.
+13. When "What stops the page?" is answered "two different saves": The bottom card comes up with the two saves to press. The screen is then "A game: two different saves".
+14. When "What stops the page?" is answered "a save looks wrong": The save is held back. The card has the same two tiles. The screen is then "A game: a save held back".
+15. When "What stops the page?" is answered "server not reached": The card says "Server not reached". The screen is then "A game: the server is not reached".
+16. When "What stops the page?" is answered "sync failed": The card says "Sync failed". The screen is then "A game: a sync failed".
+17. When "What stops the page?" is answered "several at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator. "Game still open" comes before a download that failed.
+18. When "Any save or save state yet?" is answered "yes": One list, the newest first. Only the list scrolls.
+19. When "Any save or save state yet?" is answered "no": The right side shows the one line "No saves yet". The game carries the gray mark. The screen is then "A game: no save yet".
+
+**TC-FLOW-APP-021.** A game: two different saves.
+
+**Precondition.** The screen of drawing game 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses the first save on the card: That save is kept. Both saves stay in the list. The card is gone. The screen is then "A game: its page".
+2. Presses the second save on the card: That save is kept. Both saves stay in the list. The card is gone. The screen is then "A game: its page".
+3. Presses X: The highlight moves onto the two saves of the card.
+4. Presses A on one of the two top rows: Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card.
+5. Presses A on Delete: The warning comes up. The screen is then "An emulator: Delete and its warning".
+6. Presses B, Back: Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home. The screen is then "An emulator: grid view".
+7. When "Is a save picked?" is answered "yes": The game's mark is the tick again. The screen is then "A game: its page".
+8. When "Is a save picked?" is answered "no": The card stays. The game's mark is red.
+
+**TC-FLOW-APP-022.** A game: a save held back.
+
+**Precondition.** The screen of drawing game 3 is shown.
+
+**Steps and expected results.**
+
+1. Presses the first tile, the save of this device: That save is kept. The card is gone. The screen is then "A game: its page".
+2. Presses the second tile, the save last synced: The save last synced is kept. The card is gone. The screen is then "A game: its page".
+3. Presses X: The highlight moves onto the two tiles.
+4. When "Why is the save held back?" is answered "it is blank": The first line says "Blank save".
+5. When "Why is the save held back?" is answered "it is smaller": The first line says "Smaller save".
+6. When "Why is the save held back?" is answered "files are missing": The first line says "Missing files".
+7. When "Why is the save held back?" is answered "it changed a lot": The first line says "Major change".
+8. When "Why is the save held back?" is answered "another format": The first line says "Different format".
+9. When "Why is the save held back?" is answered "it is older": The first line says "Older save".
+10. When "Is a save picked?" is answered "yes": The card is gone. The screen is then "A game: its page".
+11. When "Is a save picked?" is answered "no": The save stays held back. The card stays.
+
+**TC-FLOW-APP-023.** A game: several discs.
+
+**Precondition.** The screen of drawing game 4 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Cancel, on the bottom card: The download stops. The card is gone. "Download" stands beside "Delete" again. No other Cancel is on the page. The screen is then "A game: several discs, before the download".
+2. Presses B, Back: Back one level. The screen is then "An emulator: grid view".
+3. Presses A on the save in use: Nothing.
+4. When "Are all discs here?" is answered "yes": The page is like any other game's. The screen is then "A game: its page".
+5. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". The left side offers "Download" beside "Delete". Before the download no bottom card is up. The screen is then "A game: several discs, before the download".
+6. When "Is Download pressed?" is answered "yes": The bottom card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. "Download" is not shown while it runs. "Delete" keeps its place. The mark is the arrow down.
+7. When "Is Download pressed?" is answered "no": The page stays as it is.
+8. When "Download finished?" is answered "yes": The card is gone. With all discs here, the page is like any other game's. The screen is then "A game: its page".
+9. When "Download finished?" is answered "still running": The card shows the bar. To press: Cancel, with X.
+10. When "Download finished?" is answered "failed": The card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. The screen is then "A game: a download failed".
+
+**TC-FLOW-APP-024.** A game: the game is still open.
+
+**Precondition.** The screen of drawing game 6a is shown.
+
+**Steps and expected results.**
+
+1. When "Is the game closed?" is answered "yes": The card goes. The restore does not start by itself. The row shows "Restore", and the player presses it again. The screen is then "A game: its page".
+2. When "Is the game closed?" is answered "no": The card stays: "Game still open", "Close it to restore". Nothing to press.
+
+**TC-FLOW-APP-025.** A game: the server is not reached.
+
+**Precondition.** The screen of drawing game 6b is shown.
+
+**Steps and expected results.**
+
+1. When "Is the server back?" is answered "yes": The saves sync. The card is gone. The screen is then "A game: its page".
+2. When "Is the server back?" is answered "no": The card stays: "Server not reached", "Saves sync when it is back". Nothing to press.
+
+**TC-FLOW-APP-026.** A game: a sync failed.
+
+**Precondition.** The screen of drawing game 6c is shown.
+
+**Steps and expected results.**
+
+1. When "Did the next try go through?" is answered "yes": The save is synced. The card is gone. The screen is then "A game: its page".
+2. When "Did the next try go through?" is answered "no": The card stays: "Sync failed", "Trying again by itself". Nothing to press.
+
+**TC-FLOW-APP-027.** A game: no save yet.
+
+**Precondition.** The screen of drawing game 7 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
+2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
+3. Moves the highlight toward the line: Nothing. The line cannot be pressed. The highlight stays on "Delete".
+4. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
+5. When "Is a first save made?" is answered "yes": When the page is opened again, the save is in the list, "Last played" is shown, and the mark is no longer gray. The screen is then "A game: its page".
+6. When "Is a first save made?" is answered "no": The right side shows the one line "No saves yet". The game carries the gray mark, and "Last played" is left out.
+7. When "Saved in another emulator?" is answered "yes": A line "Also saved in" with that emulator's name stands under "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
+8. When "Saved in another emulator?" is answered "no": No such line.
+9. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
+10. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-028.** A game: a download failed.
+
+**Precondition.** The screen of drawing game 8a is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Retry: The download starts again. The card shows the bar and Cancel. The screen is then "An emulator: On server, downloads running".
+2. Presses B, Back: Back one level. The card stays up inside this emulator. It goes when the emulator is left.
+3. When "Does the retry go through?" is answered "yes, a game from "On server"": The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel. The screen is then "An emulator: On server, downloads running".
+4. When "Does the retry go through?" is answered "yes, a disc of this game": The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. The screen is then "A game: several discs".
+5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry.
+6. When "Is the card left alone?" is answered "yes": It stays up on this emulator's page and on the game's page until Retry is pressed or the emulator is left. It does not come up on Home.
+7. When "Is the card left alone?" is answered "the emulator is left": The card is gone. The row "Not downloaded" in Activity stays, with the same reason. The screen is then "Activity: Problems".
+8. When "Several cards at once?" is answered "yes": One card at a time, in the order of the emulator's page. "Game still open" comes before this one.
+9. When "Several cards at once?" is answered "no": This card is up. Its red mark shows that a download failed.
+
+**TC-FLOW-APP-029.** A game: a restore failed.
+
+**Precondition.** The screen of drawing game 8b is shown.
+
+**Steps and expected results.**
+
+1. Presses X: Nothing. The card has nothing to press.
+2. Presses A on the save's row, which shows Restore again: The restore is tried again. The card goes with the press. The screen is then "A game: its page".
+3. Presses B, Back: Back one level. The card goes with the press. The screen is then "An emulator: grid view".
+4. When "Did the next try work?" is answered "yes": The row shows a bar, then "Restored". Activity has a row "Restored". The screen is then "A game: its page".
+5. When "Did the next try work?" is answered "no": The card comes up again: the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
+6. When "Was a save replaced?" is answered "no": The save in use stays as it was.
+7. When "Was a save replaced?" is answered "several cards at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator.
+
+**TC-FLOW-APP-030.** A game: a Delete was refused.
+
+**Precondition.** The screen of drawing game 8c is shown.
+
+**Steps and expected results.**
+
+1. Presses X: Nothing. The card has nothing to press.
+2. Presses any button: The card goes with the next press. The game stays. The screen is then "A game: its page".
+3. When "Why was Delete refused?" is answered "the server lacks the game": The card shows the game with its console and size, then "Not deleted" and "The server does not have this game".
+4. When "Why was Delete refused?" is answered "the server cannot be asked": The card shows the game with its console and size, then "Not deleted" and "Server not reached".
+5. When "Where was Delete pressed?" is answered "on the game's page": The page stays as it was, with the game and its saves. The screen is then "A game: its page".
+6. When "Where was Delete pressed?" is answered "in the list view": The emulator's page stays as it was, with the game in its list. The screen is then "An emulator: list view".
+
+**TC-FLOW-APP-031.** A game: several discs, before the download.
+
+**Precondition.** The screen of drawing game 9 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Download: The missing disc is downloaded. The bottom card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. "Download" is not shown while it runs. "Delete" keeps its place. The screen is then "A game: several discs".
+2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
+3. Presses A on the save in use: Nothing.
+4. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
+5. Presses X: Nothing. No bottom card is up before the download.
+6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
+7. When "Are all discs here?" is answered "yes": The page is like any other game's. "Download" is not shown. The screen is then "A game: its page".
+8. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". "Download" stands beside "Delete", to its right. The game carries the tick while its save is synced.
+9. When "Does the download start?" is answered "yes": The card comes up with the bar and Cancel. The mark is the arrow down. The screen is then "A game: several discs".
+10. When "Does the download start?" is answered "no": The card shows the game, "Not downloaded" and the one reason, with Retry. The screen is then "A game: a download failed".
+11. When "More than one disc missing?" is answered "yes": "Download" downloads the missing discs one after another. The card shows the disc that is downloading. The screen is then "A game: several discs".
+12. When "More than one disc missing?" is answered "no": The one missing disc is downloaded.
+
+**TC-FLOW-APP-032.** An emulator's settings.
+
+**Precondition.** The screen of drawing settings-emulator 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: The emulator's page. The screen is then "An emulator: grid view".
+2. Presses A on Sync: The switch flips. It does not ask first. Off: the app leaves this emulator's folder and saves as they are, on the device and on the server. On again: it goes on where it was.
+3. Presses A on Saves: The folder browser opens for the saves folder. The screen is then "The folder browser: places to start from".
+4. Presses A on Save states: The folder browser opens for the save states folder. Its right piece says "Save states folder". The screen is then "The folder browser: places to start from".
+5. Presses A on Access: The Unlock page opens.
+6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View, and the settings are open.
+7. When "Has the emulator saved yet?" is answered "yes": The folder rows show the folder, with Change. The screen is then "A folder row: found".
+8. When "Has the emulator saved yet?" is answered "no": The folder rows say "Waiting for a first save", with Choose. The screen is then "A folder row: waiting".
+9. When "Does a row need the player?" is answered "no": No mark on any row and no bottom card.
+10. When "Does a row need the player?" is answered "yes": The row carries the red mark and Unlock or Choose. The bottom card has the same reason and button. The screen is then "A folder row: needs you".
+11. When "Does a row need the player?" is answered "two rows at once": One card is up. Unlock comes before Choose. When the first is settled, the card for the next comes up. The screen is then "An emulator's settings: the bottom card".
+12. When "Is Sync off?" is answered "yes": The rows keep their folders and their buttons, and no row carries a mark. The one bottom card for this emulator says "Sync off", with "Turn on". It is the same card as on the emulator's page. The screen is then "An emulator: sync switched off".
+13. When "Is Sync off?" is answered "no": The rows are as drawn.
+14. When "Is the emulator locked?" is answered "yes": "Access" shows "Locked by Android" with the red lock, and its button is "Unlock". The screen is then "An emulator's settings: Access while locked".
+15. When "Is the emulator locked?" is answered "no": "Access" shows "Unlocked" and "on this handheld", with "Manage".
+
+**TC-FLOW-APP-033.** An emulator's settings: RetroArch.
+
+**Precondition.** The screen of drawing settings-emulator 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: The emulator's page. The screen is then "An emulator: grid view".
+2. Presses A on Sync: The switch flips.
+3. Moves the highlight onto Saves or Save states: The highlight stops on the row. The row has no button, and A does nothing.
+4. Moves the highlight onto a core's row: The highlight stops on the row. The row has no button, and A does nothing.
+5. Presses A on Access: The Unlock page opens.
+6. When "Did RetroArch change its folder?" is answered "yes": The app follows it by itself. The row shows the new folder. Activity has a row "Folder followed" with the reason.
+7. When "Did RetroArch change its folder?" is answered "no": The rows stay as they are.
+8. When "Folder and settings reached?" is answered "yes": The rows show the folder and "Set in RetroArch".
+9. When "Folder and settings reached?" is answered "no": The row keeps its folder and says "Cannot be reached" in the place of "Set in RetroArch", with the red mark. It has no button, since its folders are set in RetroArch. The one button, Unlock or Choose, is on the bottom card. The screen is then "An emulator's settings: RetroArch needs you".
+10. When "Does a core keep its own folder?" is answered "yes": It has a row under Save states, indented, with its folder and count.
+11. When "Does a core keep its own folder?" is answered "no": No row for it.
+
+**TC-FLOW-APP-034.** A folder row: found.
+
+**Precondition.** The screen of drawing settings-emulator 4 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the row: The folder browser opens, on the places to start from. The screen is then "The folder browser: places to start from".
+2. When "Is the folder still reached?" is answered "yes": The row stays: the folder and how many saves. No mark.
+3. When "Is the folder still reached?" is answered "no": The row says "Cannot be reached" with the red mark and Choose. The screen is then "A folder row: needs you".
+4. When "Five openings, no new save?" is answered "yes": The emulator was opened five times, each at least twelve hours after the one before, and no save changed. The row says "No new saves here" with the red mark and Choose. The screen is then "A folder row: needs you".
+5. When "Five openings, no new save?" is answered "no": Nothing is shown.
+
+**TC-FLOW-APP-035.** A folder row: waiting.
+
+**Precondition.** The screen of drawing settings-emulator 5 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the row: The folder browser opens, on the places to start from. The screen is then "The folder browser: places to start from".
+2. When "Is a first save made?" is answered "yes": The app finds the folder. The row shows it. The screen is then "A folder row: found".
+3. When "Is a first save made?" is answered "in 2 folders": The row says "Found in 2 folders" with the red mark and Choose. The screen is then "A folder row: needs you".
+4. When "Is a first save made?" is answered "no": The row stays. No mark. Nothing is asked.
+
+**TC-FLOW-APP-036.** A folder row: needs you.
+
+**Precondition.** The screen of drawing settings-emulator 6 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the locked row: The Unlock page opens. Unlock is done once, for every locked emulator.
+2. Presses A on the row found in 2 folders: The folder browser opens. The screen is then "The folder browser: places to start from".
+3. Presses A on the row that cannot be reached: The folder browser opens. The screen is then "The folder browser: places to start from".
+4. Presses A on the row with no new saves: The folder browser opens. The screen is then "The folder browser: places to start from".
+5. When "Is the row settled?" is answered "yes": The row shows the folder. The mark and the bottom card are gone. The screen is then "A folder row: found".
+6. When "Is the row settled?" is answered "no": The row keeps its mark. The bottom card has the same reason and button. The screen is then "An emulator's settings: the bottom card".
+
+**TC-FLOW-APP-037.** An emulator's settings: the bottom card.
+
+**Precondition.** The screen of drawing settings-emulator 7a is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Unlock: The Unlock page opens.
+2. When "Which reason does the row give?" is answered "locked by Android": The emulator, "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves", with Unlock.
+3. When "Which reason does the row give?" is answered "one of the Choose reasons": The emulator, its reason and the red mark, then "Not synced" and "Choose its save folder", with Choose. X opens the folder browser. The screen is then "The folder browser: places to start from".
+4. When "Which reason does the row give?" is answered "two rows at once": One card is up. Unlock comes before Choose. When the first is settled, the card for the next comes up.
+5. When "Which reason does the row give?" is answered "no row needs the player": No card for this emulator. The screen is then "An emulator's settings".
+
+**TC-FLOW-APP-038.** An emulator's settings: Access while locked.
+
+**Precondition.** The screen of drawing settings-emulator 8 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Access: The Unlock page opens. Unlock is done once and opens every locked emulator together.
+2. Presses X, Unlock, on the bottom card: The same page opens. The card has the same reason and the same button as the row.
+3. Presses B, Back: The emulator's page. Nothing is listed, and the same card is up there. The screen is then "An emulator: not ready".
+4. When "Is the emulator unlocked now?" is answered "yes": "Access" shows "Unlocked" and "on this handheld", with "Manage". The red lock and the bottom card are gone. The screen is then "An emulator's settings".
+5. When "Is the emulator unlocked now?" is answered "no": The row stays: "Locked by Android" with the red lock and "Unlock". The bottom card stays. The screen is then "An emulator's settings: the bottom card".
+6. When "Are the folder rows locked too?" is answered "yes": Each says "Locked by Android" with the red lock and has "Unlock". One Unlock opens them all. The screen is then "A folder row: needs you".
+7. When "Are the folder rows locked too?" is answered "no": The folder rows are as they were.
+
+**TC-FLOW-APP-039.** An emulator's settings: RetroArch needs you.
+
+**Precondition.** The screen of drawing settings-emulator 9 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Choose: The folder browser opens at once, for RetroArch's save folder. The screen is then "The folder browser: places to start from".
+2. Moves the highlight onto Saves: The highlight stops on the row. The row has no button, and A does nothing. The one button is on the bottom card.
+3. Moves the highlight onto Save states: The highlight stops on the row. The row has no button, and A does nothing.
+4. Presses A on Sync: The switch flips. It does not ask first. With "Sync" off no row carries a mark, and the one card says "Sync off", with "Turn on".
+5. Presses A on Access: The Unlock page opens.
+6. Presses B, Back: The emulator's page. The same card is up there, and the gear carries a red dot. The screen is then "An emulator: not ready".
+7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View, and the settings are open.
+8. When "Which button is on the card?" is answered "a folder cannot be reached": The card shows "RetroArch", "Saves cannot be reached" and the red mark, then "Not synced" and "Choose its save folder", with Choose.
+9. When "Which button is on the card?" is answered "locked by Android": The card shows "RetroArch", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock to sync its saves", with Unlock.
+10. When "Is the row settled?" is answered "yes": The row shows the folder and "Set in RetroArch". The mark and the bottom card are gone. The screen is then "An emulator's settings: RetroArch".
+11. When "Is the row settled?" is answered "no": The row keeps its folder, "Cannot be reached" and the red mark. The card stays.
+12. When "Is it a core's row?" is answered "yes": The core's row shows the folder, under it "Cannot be reached", and the red mark. It has no button.
+13. When "Is it a core's row?" is answered "no": The cores' rows are as they were.
+
+**TC-FLOW-APP-040.** The folder browser: places to start from.
+
+**Precondition.** The screen of drawing browser 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a place: The place opens. Its folders are listed. The screen is then "The folder browser: inside a folder".
+2. Presses A on SD card: The place opens.
+3. Presses A on App storage: The place opens, if it can be opened.
+4. Presses B, Back: Back to the page the browser was opened from. Nothing is changed.
+5. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
+6. When "Can the place be opened?" is answered "yes": Its folders are listed, those that hold saves first. The screen is then "The folder browser: inside a folder".
+7. When "Can the place be opened?" is answered "no": The bottom card says "Cannot be opened". The screen is then "The folder browser: a place cannot be opened".
+8. When "Does the handheld have an SD card?" is answered "yes": The four places, the one this emulator normally saves in first. No bottom card.
+9. When "Does the handheld have an SD card?" is answered "no": The two places on the SD card are not listed.
+10. When "Which folder is being chosen?" is answered "a saves folder": The right piece says "Saves folder". A folder says how many saves the app finds in it. The screen is then "The folder browser: inside a folder".
+11. When "Which folder is being chosen?" is answered "a save states folder": The right piece says "Save states folder". A folder says how many save states the app finds in it. The screen is then "The folder browser: a save states folder".
+12. When "Which folder is being chosen?" is answered "the games folder": The left piece is Back with "Settings", and the right piece says "Games folder". A folder says how many games the app finds in it. The screen is then "The folder browser: the games folder".
+
+**TC-FLOW-APP-041.** The folder browser: inside a folder.
+
+**Precondition.** The screen of drawing browser 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a folder: The folder opens. The screen is then "The folder browser: the folder that holds the saves".
+2. Presses A on a dimmed folder: The folder opens. The card says "No saves here". The screen is then "The folder browser: no saves here".
+3. Presses A on a step of the way walked: That folder is shown.
+4. Presses X, Select: The folder stood in is chosen. The app looks for saves in it and below it. The page the browser was opened from is shown again. In the emulator's settings the folder row is found: it shows the chosen folder, and how many saves when there are some. The screen is then "A folder row: found".
+5. Presses B, Back: Up one folder.
+6. When "Where are the saves?" is answered "in folders below": The card shows the count and "in the folders below", with the folder mark.
+7. When "Where are the saves?" is answered "in this folder": The card shows the count and "in this folder", with the tick. The screen is then "The folder browser: the folder that holds the saves".
+8. When "Where are the saves?" is answered "none here or below": The card says "No saves here". The screen is then "The folder browser: no saves here".
+9. When "Where are the saves?" is answered "an added save states folder": The card shows the count, with Remove and Select. The screen is then "The folder browser: an added save states folder".
+10. When "May the app read the folder?" is answered "yes": The row says how many saves or files it holds, or "empty".
+11. When "May the app read the folder?" is answered "no": The folder is not listed. An emulator's own storage is reached through the two App storage places.
+12. When "Another matter needs the card?" is answered "yes": The card stays the folder's. The other card comes up on the page the player goes back to.
+13. When "Another matter needs the card?" is answered "no": The card is the folder stood in.
+
+**TC-FLOW-APP-042.** The folder browser: the folder that holds the saves.
+
+**Precondition.** The screen of drawing browser 3 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Select: This folder is chosen. The app looks for saves in it and below it. The page the browser was opened from is shown again, with the row found. Choosing another folder than the one in use does not ask first. The saves in the folder left behind stay where they are. The screen is then "A folder row: found".
+2. Presses A on a folder: The folder opens. A folder that holds no folders has no rows. The way walked and the card with Select are there, and the highlight stands on the last step of the way walked.
+3. Presses A on a step of the way walked: That folder is shown. The screen is then "The folder browser: inside a folder".
+4. Presses A on the first step: That folder is shown.
+5. Presses B, Back: Up one folder. The screen is then "The folder browser: inside a folder".
+6. When "Is the way longer than its line?" is answered "yes": It wraps onto a second line.
+7. When "Is the way longer than its line?" is answered "no": The way stands on one line, the step stood in marked.
+
+**TC-FLOW-APP-043.** The folder browser: no saves here.
+
+**Precondition.** The screen of drawing browser 5a is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Select: The folder is chosen. It does not ask first. The app finds the saves there once the emulator writes one. The page the browser was opened from is shown again.
+2. When "Is the folder left with B?" is answered "yes": Up one folder. The card is that folder's. The screen is then "The folder browser: inside a folder".
+3. When "Is the folder left with B?" is answered "no": The card stays.
+
+**TC-FLOW-APP-044.** The folder browser: an added save states folder.
+
+**Precondition.** The screen of drawing browser 5b is shown.
+
+**Steps and expected results.**
+
+1. Presses down from the last row, onto Remove, and presses A: The app no longer looks in that folder for save states. The folder and its files stay on the handheld. It does not ask first.
+2. Presses X, Select: This folder is chosen. The app looks for save states in it and below it. The page the browser was opened from is shown again.
+
+**TC-FLOW-APP-045.** The folder browser: a place cannot be opened.
+
+**Precondition.** The screen of drawing browser 5c is shown.
+
+**Steps and expected results.**
+
+1. When "Connected to Wi-Fi once?" is answered "yes": The card is gone. The place opens when it is pressed. The screen is then "The folder browser: places to start from".
+2. When "Connected to Wi-Fi once?" is answered "no": The card stays: "Cannot be opened", "Connect to Wi-Fi once". Nothing to press.
+
+**TC-FLOW-APP-046.** The folder browser: a save states folder.
+
+**Precondition.** The screen of drawing browser 6 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a folder: The folder opens. The card counts its save states, such as "4 save states", with "in this folder" and the tick.
+2. Presses A on a dimmed folder: The folder opens. The app finds no save states in it, and the card says "No save states here". The screen is then "The folder browser: no save states here".
+3. Presses A on a step of the way walked: That folder is shown.
+4. Presses X, Select: The folder stood in is chosen. The app looks for save states in it and below it. The emulator's settings are shown again, with the "Save states" row found. The screen is then "A folder row: found".
+5. Presses B, Back: Up one folder. From the first folder that is the places to start from. The screen is then "The folder browser: places to start from".
+6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
+7. When "Where are the save states?" is answered "in folders below": The card shows the count and "in the folders below", with the folder mark.
+8. When "Where are the save states?" is answered "in this folder": The card shows the count and "in this folder", with the tick.
+9. When "Where are the save states?" is answered "none here or below": The card says "No save states here". A folder that holds none says how many files it holds, as any other. The screen is then "The folder browser: no save states here".
+10. When "Where are the save states?" is answered "an added save states folder": The card shows the count, with Remove and Select. The screen is then "The folder browser: an added save states folder".
+
+**TC-FLOW-APP-047.** The folder browser: the games folder.
+
+**Precondition.** The screen of drawing browser 7 is shown.
+
+**Steps and expected results.**
+
+1. Presses down from the last row, onto Remove, and presses A: The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder. The screen is then "Settings: Games".
+2. Presses X, Select: After "Change" the folder stood in takes the place of that row's folder. After "Choose" on "Add folder" it is added to the games folders. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
+3. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
+4. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
+5. Presses A on a step of the way walked: That folder is shown.
+6. Presses B, Back: Up one folder. On the places to start from, B goes back to "Games" in Settings, and nothing is changed. The screen is then "The folder browser: places to start from".
+7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
+8. When "Is the folder in use?" is answered "yes": "Remove" stands on the card beside "Select".
+9. When "Is the folder in use?" is answered "no": The card has "Select" and nothing else.
+10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. The bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
+11. When "Was it the last games folder?" is answered "no": "Games" lists the folders that are left. The screen is then "Settings: Games".
+
+**TC-FLOW-APP-048.** The folder browser: no save states here.
+
+**Precondition.** The screen of drawing browser 8 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Select: The folder is chosen. It does not ask first. The app finds the save states there once the emulator writes one. The emulator's settings are shown again, with the "Save states" row found. The screen is then "A folder row: found".
+2. When "Is the folder left with B?" is answered "yes": Up one folder. The card is that folder's. The screen is then "The folder browser: a save states folder".
+3. When "Is the folder left with B?" is answered "no": The card stays.
+
+**TC-FLOW-APP-049.** Activity.
+
+**Precondition.** The screen of drawing activity 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a row about a game: That game's page opens. A row whose game is no longer on the handheld cannot be pressed. The screen is then "A game: its page".
+2. Presses A on a row about an emulator: That emulator opens. The screen is then "An emulator: grid view".
+3. Presses A on Saves: The rows about saves and save states: uploaded, downloaded, restored.
+4. Presses A on Games: The rows about games: downloaded, deleted, not downloaded.
+5. Presses A on Problems: Only what went wrong. The screen is then "Activity: Problems".
+6. Presses LB: Home. The screen is then "Home: grid view".
+7. Presses RB: Settings. The screen is then "Settings".
+8. Presses Y or Select: Nothing. Activity has no Search and one view. The four choices are the one way to narrow the rows.
+9. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+10. When "Has the app done anything yet?" is answered "yes": One row for each thing, by day, the newest first.
+11. When "Has the app done anything yet?" is answered "no": The four choices are there. The list shows the one line "No activity". The screen is then "Activity: nothing in it".
+12. When "Is a day older than yesterday?" is answered "yes": Its heading is its date, the weekday and the day, such as "Monday, December 21". The screen is then "Activity: older days and "Sync on"".
+13. When "Is a day older than yesterday?" is answered "no": Its heading is "Today" or "Yesterday".
+14. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
+15. When "Same thing several times on end?" is answered "no": One row each.
+16. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+17. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
+
+**TC-FLOW-APP-050.** Activity: Problems.
+
+**Precondition.** The screen of drawing activity 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on All: Every row. The screen is then "Activity".
+2. Presses A on a row about a game that is not on the handheld: Nothing. A row whose game is not on the handheld cannot be pressed. A row whose game is here opens that game's page.
+3. Presses A on the row about the server: Nothing. A row about the server or about the app cannot be pressed.
+4. Presses LB: Home. The screen is then "Home: grid view".
+5. Presses RB: Settings. The screen is then "Settings".
+6. When "Did anything go wrong?" is answered "yes": One row for each, with its one reason. No row has a button.
+7. When "Did anything go wrong?" is answered "no": The one line "No activity".
+8. When "Does it still need the player?" is answered "yes": It is in the bottom card, on Home and at Disko, with its button. The screen is then "Home: grid view".
+9. When "Does it still need the player?" is answered "no": The row is a record only. It stays as it is once the problem is settled. What happened after it is a row of its own.
+
+**TC-FLOW-APP-051.** Activity: nothing in it.
+
+**Precondition.** The screen of drawing activity 4 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Saves, Games or Problems: The choice is marked. The list shows the same one line, "No activity".
+2. Presses A on All: The choice is marked. The list shows "No activity".
+3. Moves the highlight down, toward the line: Nothing. The line cannot be pressed. The highlight stands on the four choices.
+4. Presses LB: Home. The screen is then "Home: grid view".
+5. Presses RB: Settings. The screen is then "Settings".
+6. Presses Y or Select: Nothing. Activity has no Search and one view.
+7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+8. When "Has the app done anything now?" is answered "yes": One row for it, under "Today". The screen is then "Activity".
+9. When "Has the app done anything now?" is answered "no": The four choices are there, and the list is the one line "No activity".
+10. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+11. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-052.** Activity: older days and "Sync on".
+
+**Precondition.** The screen of drawing activity 5 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the row "Sync on": That emulator opens. The screen is then "An emulator: grid view".
+2. Presses A on the row "Sync off": That emulator opens, as it stands now. The row is a record. The screen is then "An emulator: grid view".
+3. Presses A on a row about a game: That game's page opens. A row whose game is no longer on the handheld cannot be pressed. The screen is then "A game: its page".
+4. Presses A on Saves: The rows about saves and save states. The rows about an emulator are not among them.
+5. Presses A on Games: The rows about games.
+6. Presses A on Problems: Only what went wrong. "Sync off" and "Sync on" are not among it. The screen is then "Activity: Problems".
+7. Presses LB: Home. The screen is then "Home: grid view".
+8. Presses RB: Settings. The screen is then "Settings".
+9. Presses Y or Select: Nothing. Activity has no Search and one view.
+10. When "How old is the day?" is answered "today or yesterday": Its heading is "Today" or "Yesterday".
+11. When "How old is the day?" is answered "older": Its heading is its date, the weekday and the day, such as "Monday, December 21".
+12. When "How old is the day?" is answered "more than thirty days": Its rows leave the record without a word.
+13. When "Is an emulator turned on again?" is answered "yes": A row of its own: the emulator's mark and name, no second line, and "Sync on". The row "Sync off" stays as it is.
+14. When "Is an emulator turned on again?" is answered "no": The row "Sync off" is the last about it. The screen is then "An emulator: sync switched off".
+15. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+16. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
+
+**TC-FLOW-APP-053.** Settings.
+
+**Precondition.** The screen of drawing settings 1 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Server: That part opens. The screen is then "Settings: Server".
+2. Presses A on Emulators: That part opens. The screen is then "Settings: inside a part, Emulators".
+3. Presses A on Games: That part opens. The screen is then "Settings: Games".
+4. Presses A on Appearance: That part opens. The screen is then "Settings: Appearance".
+5. Presses A on Permissions: That part opens. The screen is then "Settings: Permissions".
+6. Presses A on More: That part opens. The screen is then "Settings: More".
+7. Presses LB: Activity. The screen is then "Activity".
+8. Presses LB twice: Home. The screen is then "Home: grid view".
+9. When "Is a permission still to allow?" is answered "yes": Permissions carries the red mark and says how many, such as "1 to allow".
+10. When "Is a permission still to allow?" is answered "no": No mark. The row says "All allowed".
+11. When "Server, emulators, games found?" is answered "yes": Each row says how it stands in a few words.
+12. When "Server, emulators, games found?" is answered "no server connected": "Server" says "Not connected" and carries the red mark.
+13. When "Server, emulators, games found?" is answered "no emulator found": "Emulators" says "No emulators found".
+14. When "Server, emulators, games found?" is answered "no games folder": "Games" says "No games folder".
+15. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser.
+16. When "Anything for the bottom card?" is answered "no": No card.
+
+**TC-FLOW-APP-054.** Settings: inside a part, Emulators.
+
+**Precondition.** The screen of drawing settings 2 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: The six rows, with the highlight on the row that was opened. The screen is then "Settings".
+2. Presses A on App storage: The Unlock page opens.
+3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
+4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+5. Presses left or right on Earlier saves: Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted: "Keep fewer?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
+8. When "Is the number made smaller?" is answered "no": The number changes at once.
+9. When "Is app storage unlocked?" is answered "yes": The row says "Unlocked", with Manage.
+10. When "Is app storage unlocked?" is answered "no": The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The bottom card names how many emulators wait and has the same button. The screen is then "Settings: Emulators, app storage locked".
+
+**TC-FLOW-APP-055.** Settings: Server.
+
+**Precondition.** The screen of drawing settings 3a is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
+2. Presses A on Website: The server's website opens in the browser.
+3. Moves the highlight onto Devices: Nothing to press. Each device is listed by name, another one with its last save.
+4. When "Is a server connected?" is answered "yes": Address shows it. Devices lists each device.
+5. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server step of setup. "Website" and "Devices" are not shown. The bottom card has the same button. The screen is then "Settings: Server, no server connected".
+
+**TC-FLOW-APP-056.** Settings: Games.
+
+**Precondition.** The screen of drawing settings 3b is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Games folder: The folder browser opens. Its left piece is Back with "Settings", and its right piece says "Games folder". The screen is then "The folder browser: places to start from".
+2. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+3. Presses A on Set up game library: The page of setup that moves games over the cable opens, by itself. Leaving that page leads back to "Games".
+4. When "How many games folders?" is answered "one": One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library".
+5. When "How many games folders?" is answered "several": One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
+6. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: places to start from".
+
+**TC-FLOW-APP-057.** Settings: Appearance.
+
+**Precondition.** The screen of drawing settings 3c is shown.
+
+**Steps and expected results.**
+
+1. Presses right on Theme, or taps Light: The choice moves. The look changes at once. The chosen one is marked.
+2. Presses left on Theme, or taps Dark: The choice moves. The look changes at once. The chosen one is marked.
+3. Presses left or right on Color, or taps one of the eight colors: The choice moves. The look changes at once. The chosen one is marked.
+
+**TC-FLOW-APP-058.** Settings: Permissions.
+
+**Precondition.** The screen of drawing settings 3d is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the row: Android's own screen opens. Back in the app, an allowed row is no longer listed.
+2. When "Anything left to allow?" is answered "yes": One row for each, with what it is for, a red mark and Allow. Five can stand here: "Files", "Background", "Notifications", "Over other apps" and "Usage access".
+3. When "Anything left to allow?" is answered "no": One row: "All allowed".
+
+**TC-FLOW-APP-059.** Settings: More.
+
+**Precondition.** The screen of drawing settings 3e is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Setup: Setup opens again. Nothing is erased.
+2. Presses A on Sign out: A warning asks first, with Cancel highlighted: "Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", with Cancel and "Sign out". The screen is then "Settings: the Sign out warning".
+3. Presses A on Erase everything: The warning comes up. The screen is then "Settings: the warning".
+4. Presses A on About: About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app's name with its version, "License", "Logs" and "Developer tools". The screen is then "Settings: About".
+
+**TC-FLOW-APP-060.** Settings: the warning.
+
+**Precondition.** The screen of drawing settings 4 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The warning closes. Nothing is erased. Cancel is highlighted first. The screen is then "Settings: More".
+2. Moves to Erase and presses A: The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server". The screen is then "Settings: More".
+3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
+4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
+
+**TC-FLOW-APP-061.** Settings: Games, several folders.
+
+**Precondition.** The screen of drawing settings 5 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the first Games folder: The folder browser opens. "Select" there puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: places to start from".
+2. Presses A on the second Games folder: The folder browser opens, the same for this row. The screen is then "The folder browser: places to start from".
+3. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+4. Presses A on Set up game library: The page of setup that moves games over the cable opens, by itself. Leaving that page leads back to "Games".
+5. Presses B, Back: The six rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games". The screen is then "Settings".
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: the games folder".
+8. When "Is a folder to be taken away?" is answered "no": The rows stay as they are.
+9. When "How many folders are left?" is answered "several": One "Games folder" row for each.
+10. When "How many folders are left?" is answered "one": One "Games folder" row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
+11. When "How many folders are left?" is answered "none": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "Settings: Games".
+
+**TC-FLOW-APP-062.** Settings: About.
+
+**Precondition.** The screen of drawing settings 6 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
+2. Presses A on Developer tools: Developer tools opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds six rows that are used to test the app. They are no part of the pages a player uses. The screen is then "Settings: Developer tools".
+3. Moves the highlight onto the name: The highlight stops on the row. The row has nothing to press, and A does nothing.
+4. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
+5. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+7. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
+8. When "Back from Android's page?" is answered "no": Android's own page stays open.
+
+**TC-FLOW-APP-063.** Settings: the Sign out warning.
+
+**Precondition.** The screen of drawing settings 7 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The warning closes. Nothing is changed. Cancel is highlighted first. The screen is then "Settings: More".
+2. Moves to Sign out and presses A: The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server", with Connect. The screen is then "Settings: More".
+3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
+4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
+5. When "Is another server wanted?" is answered "yes": After Sign out, Connect opens the server step of setup, where another server is connected. The screen is then "Settings: Server, no server connected".
+6. When "Is another server wanted?" is answered "no": The app stays signed out. Saves are not synced until a server is connected.
+
+**TC-FLOW-APP-064.** Settings: the warning for fewer earlier saves.
+
+**Precondition.** The screen of drawing settings 8 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The warning closes. The number stays as it was. Cancel is highlighted first. The screen is then "Settings: inside a part, Emulators".
+2. Moves to Keep fewer and presses A: The number goes one step down. Earlier saves beyond the number kept are cleared from this handheld. The saves stay. The warning closes. The screen is then "Settings: inside a part, Emulators".
+3. When "Is minus pressed again?" is answered "yes, in the same visit": The number goes down at once. It does not ask again while the player stays in the part. The screen is then "Settings: inside a part, Emulators".
+4. When "Is minus pressed again?" is answered "yes, after the part was left": The warning asks again, at the first press of minus.
+5. When "Is minus pressed again?" is answered "no": The number stays.
+6. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
+7. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed. The row still shows the number as it was.
+
+**TC-FLOW-APP-065.** Settings: Server, no server connected.
+
+**Precondition.** The screen of drawing settings 9 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
+2. Presses X, Connect, on the bottom card: The same step opens. The card has the same button as the row.
+3. Presses B, Back: The six rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
+4. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+5. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Website" and "Devices" are shown. The mark and the bottom card are gone. The screen is then "Settings: Server".
+6. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. The bottom card shows "Server" and "Not connected", then "Not synced" and "Connect your server".
+
+**TC-FLOW-APP-066.** Settings: Emulators, app storage locked.
+
+**Precondition.** The screen of drawing settings 10 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on App storage: The Unlock page opens.
+2. Presses X, Unlock, on the bottom card: The same page opens. Unlock is done once, for all of them.
+3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
+4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+5. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
+6. Presses B, Back: The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock. The screen is then "Settings".
+7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+8. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked", with "Manage". The red lock and the bottom card are gone. The screen is then "Settings: inside a part, Emulators".
+9. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". The bottom card stays.
+10. When "How many emulators wait?" is answered "several": The card shows the number, such as "4 emulators", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock once, for all of them".
+11. When "How many emulators wait?" is answered "none": No card for it. The screen is then "Settings: inside a part, Emulators".
+
+**TC-FLOW-APP-067.** Settings: Developer tools.
+
+**Precondition.** The screen of drawing settings 11 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Detailed logging: The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself.
+2. Presses left or right on No new save: openings: Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5".
+3. Presses left or right on No new save: hours apart: Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12".
+4. Presses A on Mascot: A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name. The screen is then "Settings: Mascot".
+5. Presses A on Setup: Setup opens again, as from "More". No data is erased.
+6. Presses A on Test crash: The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay.
+7. Presses B, Back: About, with the highlight on "Developer tools". The screen is then "Settings: About".
+8. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+9. When "Is a number at its end?" is answered "yes": Minus is dimmed at the lowest number, and plus at the highest. The press does nothing.
+10. When "Is a number at its end?" is answered "no": The number goes one step, and the row shows it at once.
+11. When "Is the app a test build?" is answered "yes": One more row stands first: "Disko at the edge", with Show. Each press shows Disko at the edge of the screen in the next of his answers. Nothing is changed by it.
+12. When "Is the app a test build?" is answered "no": The six rows, which fit the wide screen without scrolling.
+
+**TC-FLOW-APP-068.** Settings: Mascot.
+
+**Precondition.** The screen of drawing settings 12 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Developer tools, with the highlight on "Mascot". The screen is then "Settings: Developer tools".
+2. Presses A, or taps a card: Nothing. The cards cannot be pressed, and nothing is highlighted.
+3. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+4. When "Which screen is it?" is answered "wide": Five cards in a row, then two. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy".
+5. When "Which screen is it?" is answered "nearly square": Four cards in a row, then three, in the same order.
+
+### Disko, over an emulator
+
+#### TS-FLOW-DISKO.1 Every press and what it leads to
+
+**Objective.** Prove that every press and every event on these screens leads where the UX flow says.
+
+**Precondition.** The build is installed on a handheld held sideways. Each test case starts on the screen its sheet shows.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-FLOW-DISKO-001 | manual | disko-rest 8 | Disko at rest: resting |
+| TC-FLOW-DISKO-002 | manual | disko-rest 9 | Disko at rest: moving |
+| TC-FLOW-DISKO-003 | manual | disko-rest 10 | Disko at rest: done |
+| TC-FLOW-DISKO-004 | manual | disko-rest 11 | Disko at rest: needs you |
+| TC-FLOW-DISKO-005 | manual | disko-rest 12 | At the edge: nothing needs you |
+| TC-FLOW-DISKO-006 | manual | disko-rest 13 | At the edge: needs you |
+| TC-FLOW-DISKO-007 | manual | disko-rest 14 | Emulator open, no game: the last three saves |
+| TC-FLOW-DISKO-008 | manual | disko-rest 15 | Emulator open, no game: a save needs you |
+| TC-FLOW-DISKO-009 | manual | disko-rest 15 | Tapping the card that needs you: the list |
+| TC-FLOW-DISKO-010 | manual | disko-rest 16 | Tapping the card that needs you: the choice |
+| TC-FLOW-DISKO-011 | manual | disko-rest 17 | The emulator needs you: locked by Android |
+| TC-FLOW-DISKO-012 | manual | disko-rest 18 | The emulator needs you: no new saves |
+| TC-FLOW-DISKO-013 | manual | disko 2 | A game: synced |
+| TC-FLOW-DISKO-014 | manual | disko 3 | A game: a save is moving |
+| TC-FLOW-DISKO-015 | manual | disko 4 | A game: a newer save found |
+| TC-FLOW-DISKO-016 | manual | disko 5 | A game: two different saves |
+| TC-FLOW-DISKO-017 | manual | disko-rest 19 | Emulator open, no game: fewer than three saves |
+| TC-FLOW-DISKO-018 | manual | disko-rest 20 | Emulator open, no game: no saves yet |
+| TC-FLOW-DISKO-019 | manual | disko-rest 21 | Emulator open, no game: two games need you |
+| TC-FLOW-DISKO-020 | manual | disko-rest 22 | The emulator needs you: saves in more than one folder |
+| TC-FLOW-DISKO-021 | manual | disko-rest 23 | The emulator needs you: the folder cannot be reached |
+| TC-FLOW-DISKO-022 | manual | disko 6 | A game: a save held back |
+| TC-FLOW-DISKO-023 | manual | disko 7 | A game: checking |
+| TC-FLOW-DISKO-024 | manual | disko 8 | A game: not synced, server not reached |
+| TC-FLOW-DISKO-025 | manual | disko 9 | A game: no save yet |
+| TC-FLOW-DISKO-026 | manual | disko 10 | A game: not synced, sync failed |
+| TC-FLOW-DISKO-027 | manual | disko-rest 24 | Tapping the card that needs you: a save held back |
+
+**TC-FLOW-DISKO-001.** Disko at rest: resting.
+
+**Precondition.** The screen of drawing disko-rest 8 is shown.
+
+**Steps and expected results.**
+
+1. Taps Disko. The emulator is open and no game is known: His bubble opens with the last three saves synced in this emulator. The screen is then "Emulator open, no game: the last three saves".
+2. Taps Disko. A game is running: His bubble opens and is about that game. The screen is then "A game: synced".
+3. Taps Disko while a save of the game is moving: His bubble opens with the bar in place of the line. The screen is then "A game: a save is moving".
+4. Taps Disko. The game is missing on the server: The emulator's bubble opens with the last three saves, as if no game were running. Disko says nothing of such a game. The screen is then "Emulator open, no game: the last three saves".
+5. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put. Syncing goes on.
+6. Drags Disko against the edge of the screen: He becomes the see-through strip there. Syncing goes on. The screen is then "At the edge: nothing needs you".
+7. When "Save or save state moving?" is answered "yes": His badge is an arrow, up or down. The screen is then "Disko at rest: moving".
+8. When "Save or save state moving?" is answered "no": He is resting: gray, see-through, no badge.
+9. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. Then he is resting again. The screen is then "Disko at rest: done".
+10. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. He shows needs you only for what the player can do something about.
+11. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
+12. When "Something needs the player?" is answered "no": Nothing changes.
+13. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+14. When "Game closed, emulator still open?" is answered "no": His bubble stays about that game.
+15. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+16. When "Emulator left?" is answered "no": He stays at the edge of the screen.
+17. When "May Disko appear over this emulator?" is answered "yes": He is there, at rest.
+18. When "May Disko appear over this emulator?" is answered "turned off in Settings": He is not shown. Syncing goes on. What needs the player is a notification.
+19. When "May Disko appear over this emulator?" is answered "may not appear": What needs the player is a notification.
+
+**TC-FLOW-DISKO-002.** Disko at rest: moving.
+
+**Precondition.** The screen of drawing disko-rest 9 is shown.
+
+**Steps and expected results.**
+
+1. Taps Disko. A game is running: His bubble opens with the bar in place of the line. The screen is then "A game: a save is moving".
+2. Taps Disko. The emulator is open and no game is known: His bubble opens with the saves synced in this emulator. Sync is not shown while a save is moving. The screen is then "Emulator open, no game: the last three saves".
+3. Drags Disko against the edge of the screen: He becomes the see-through strip there. Moving is not shown at the edge. The screen is then "At the edge: nothing needs you".
+4. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. The screen is then "Disko at rest: done".
+5. When "Save reached the server?" is answered "not yet": The arrow stays, up or down.
+6. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "Disko at rest: resting".
+7. When "Something needs the player?" is answered "yes": His badge is red and stays. He carries one badge at most, so it is red while the save moves. The screen is then "Disko at rest: needs you".
+8. When "Something needs the player?" is answered "no": The arrow stays.
+9. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+10. When "Emulator left?" is answered "no": He stays at the edge of the screen.
+
+**TC-FLOW-DISKO-003.** Disko at rest: done.
+
+**Precondition.** The screen of drawing disko-rest 10 is shown.
+
+**Steps and expected results.**
+
+1. Taps Disko. A game is running: His bubble opens and is about that game. Its line says Synced. The screen is then "A game: synced".
+2. Taps Disko. The emulator is open and no game is known: His bubble opens, and the save that arrived is the newest card. The screen is then "Emulator open, no game: the last three saves".
+3. Drags Disko against the edge of the screen: He becomes the see-through strip there. Done is not shown at the edge. The screen is then "At the edge: nothing needs you".
+4. When "Three seconds over?" is answered "yes": The tick goes. He is resting again. The screen is then "Disko at rest: resting".
+5. When "Three seconds over?" is answered "no": The tick stays.
+6. When "Another save moving?" is answered "yes": His badge is an arrow, up or down. The screen is then "Disko at rest: moving".
+7. When "Another save moving?" is answered "no": Nothing changes.
+8. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
+9. When "Something needs the player?" is answered "no": Nothing changes.
+10. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the tick. Then he goes.
+11. When "Emulator left?" is answered "no": He stays at the edge of the screen.
+
+**TC-FLOW-DISKO-004.** Disko at rest: needs you.
+
+**Precondition.** The screen of drawing disko-rest 11 is shown.
+
+**Steps and expected results.**
+
+1. Taps Disko. A game is running and a newer save is found: His bubble opens with the newer save and Restart. The screen is then "A game: a newer save found".
+2. Taps Disko. A game is running and it has two different saves: His bubble opens with the two saves as tiles. The screen is then "A game: two different saves".
+3. Taps Disko. No game is known and a save of this emulator needs the player: His bubble opens with that game's card apart on top. The screen is then "Emulator open, no game: a save needs you".
+4. Taps Disko. The emulator is locked by Android: The emulator's bubble opens, with Unlock. The screen is then "The emulator needs you: locked by Android".
+5. Taps Disko. No new saves come from the emulator's folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: no new saves".
+6. Taps Disko. The emulator's saves are found in more than one folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: saves in more than one folder".
+7. Taps Disko. The emulator's save folder cannot be reached: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: the folder cannot be reached".
+8. Taps Disko. A game is running and its save is held back: His bubble opens with the same tiles as two different saves, and the line that names what looks wrong. The screen is then "A game: a save held back".
+9. Drags Disko against the edge of the screen: The strip is solid red and slightly wider. The screen is then "At the edge: needs you".
+10. When "Matter answered?" is answered "yes, here or on the app's pages": The red badge goes when the check after the answer finds nothing left to ask. He is resting again. The screen is then "Disko at rest: resting".
+11. When "Matter answered?" is answered "no": The red badge stays, also after his bubble is closed.
+12. When "Save moving while he needs you?" is answered "yes": The badge stays red. He carries one badge at most.
+13. When "Save moving while he needs you?" is answered "no": The red badge stays.
+
+**TC-FLOW-DISKO-005.** At the edge: nothing needs you.
+
+**Precondition.** The screen of drawing disko-rest 12 is shown.
+
+**Steps and expected results.**
+
+1. Taps the see-through strip: Disko comes out, at rest, and he stays out. The screen is then "Disko at rest: resting".
+2. When "Save moving, or arrived?" is answered "yes": Nothing is shown at the edge. Syncing goes on.
+3. When "Save moving, or arrived?" is answered "no": Nothing changes.
+4. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
+5. When "Something needs the player?" is answered "no": The strip stays see-through, with no outline.
+6. When "Emulator left?" is answered "yes": The strip stays for three seconds. Then it goes. Moving and done are not shown at the edge.
+7. When "Emulator left?" is answered "no": The strip stays.
+
+**TC-FLOW-DISKO-006.** At the edge: needs you.
+
+**Precondition.** The screen of drawing disko-rest 13 is shown.
+
+**Steps and expected results.**
+
+1. Taps the red strip: Disko comes out, with the red badge, and he stays out. The screen is then "Disko at rest: needs you".
+2. When "Matter answered on the app's pages?" is answered "yes": The strip is see-through again when the check after the answer finds nothing left to ask. The screen is then "At the edge: nothing needs you".
+3. When "Matter answered on the app's pages?" is answered "no": The strip stays red.
+
+**TC-FLOW-DISKO-007.** Emulator open, no game: the last three saves.
+
+**Precondition.** The screen of drawing disko-rest 14 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: Everything of this emulator is synced. His badge shows the arrow and then the tick. Sync is not shown while a save is moving. The list stays as it is, and a save that arrives is the newest card and stands first.
+2. Taps a synced card: Nothing. The card is complete in itself and leads nowhere.
+3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+5. When "Three saves synced in this emulator?" is answered "yes": The three newest are shown, the newest first.
+6. When "Three saves synced in this emulator?" is answered "fewer than three": The bubble holds as many cards as there are. The screen is then "Emulator open, no game: fewer than three saves".
+7. When "Three saves synced in this emulator?" is answered "none": The bubble says "No saves yet". The screen is then "Emulator open, no game: no saves yet".
+8. When "Three saves synced in this emulator?" is answered "a game is missing on the server": It is not among the cards.
+9. When "A save needs the player?" is answered "yes": Its card stands apart on top, and the two newest synced saves follow. The screen is then "Emulator open, no game: a save needs you".
+10. When "A save needs the player?" is answered "no": The list stays as it is.
+11. When "Emulator itself needs the player?" is answered "locked by Android": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: locked by Android".
+12. When "Emulator itself needs the player?" is answered "no new saves": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: no new saves".
+13. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: saves in more than one folder".
+14. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: the folder cannot be reached".
+15. When "Emulator itself needs the player?" is answered "no": The list is shown.
+16. When "Game started and known?" is answered "yes": His bubble is about that game. The screen is then "A game: synced".
+17. When "Game started and known?" is answered "no": He speaks of the emulator only.
+18. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
+19. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko rests, and the reason is in the app's bottom card.
+20. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
+21. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+22. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-008.** Emulator open, no game: a save needs you.
+
+**Precondition.** The screen of drawing disko-rest 15 is shown.
+
+**Steps and expected results.**
+
+1. Taps the card on top: That game's choice opens in the same bubble. The screen is then "Tapping the card that needs you: the choice".
+2. Taps Sync: Everything of this emulator is synced. His badge stays red. The card on top stays until it is answered.
+3. Taps a synced card: Nothing. Only a card that needs the player can be tapped.
+4. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+5. When "What does the card on top say?" is answered "two different saves": A tap opens the two saves as tiles. The screen is then "Tapping the card that needs you: the choice".
+6. When "What does the card on top say?" is answered "a newer save": A tap opens his line and the save with Restart. The screen is then "A game: a newer save found".
+7. When "What does the card on top say?" is answered "a save held back": The card names what looks wrong, as in "Older save". A tap opens the same tiles as for two different saves, the second being the save last synced. The screen is then "Tapping the card that needs you: a save held back".
+8. When "What does the card on top say?" is answered "several games at once": The newest stands on top and the others follow as cards that can be pressed, before the synced ones. The bubble still holds three cards. The screen is then "Emulator open, no game: two games need you".
+9. When "Matter answered on the app's pages?" is answered "yes": The card on top goes when the check after the answer finds nothing left to ask. The three newest synced saves are shown. The screen is then "Emulator open, no game: the last three saves".
+10. When "Matter answered on the app's pages?" is answered "no": The card stays on top, red.
+11. When "That game started?" is answered "yes": His bubble is about that game, with the same choice. The screen is then "A game: two different saves".
+12. When "That game started?" is answered "no": The list stays.
+
+**TC-FLOW-DISKO-009.** Tapping the card that needs you: the list.
+
+**Precondition.** The screen of drawing disko-rest 15 is shown.
+
+**Steps and expected results.**
+
+1. Taps the card that needs the player: The card stays where it is. The synced cards slide out and the choice slides in under it, in one short movement. The bubble keeps its place and its width, and the header's icon becomes Back. The screen is then "Tapping the card that needs you: the choice".
+2. Taps Sync: Every save of this emulator is looked at now.
+3. Taps a synced card: Nothing.
+4. Taps anywhere else: The bubble closes. The red badge stays. The screen is then "Disko at rest: needs you".
+5. When "Sync at the foot of the list?" is answered "yes": Sync stands at the foot of the list, with "All of RetroArch". It is not in the choice. The screen is then "Emulator open, no game: a save needs you".
+
+**TC-FLOW-DISKO-010.** Tapping the card that needs you: the choice.
+
+**Precondition.** The screen of drawing disko-rest 16 is shown.
+
+**Steps and expected results.**
+
+1. Taps the tile of the save from this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+2. Taps the tile of the save from the other device: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
+3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
+4. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. The screen is then "Disko at rest: needs you".
+5. When "Which choice is it?" is answered "two different saves": His line and the two saves as tiles. Sync is not there.
+6. When "Which choice is it?" is answered "a newer save": His line and the save with Restart. The screen is then "A game: a newer save found".
+7. When "Which choice is it?" is answered "a save held back": The same tiles, with the line that names what looks wrong and his line "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
+
+**TC-FLOW-DISKO-011.** The emulator needs you: locked by Android.
+
+**Precondition.** The screen of drawing disko-rest 17 is shown.
+
+**Steps and expected results.**
+
+1. Taps Unlock: PixelRelay opens on the Unlock page for this emulator. That page is not in this set.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+3. When "Emulator unlocked?" is answered "yes": The red badge goes. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
+4. When "Emulator unlocked?" is answered "no": This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
+5. When "Sync in the emulator's bubble?" is answered "no": Sync is not shown in the emulator's bubble that asks for Unlock or Choose.
+
+**TC-FLOW-DISKO-012.** The emulator needs you: no new saves.
+
+**Precondition.** The screen of drawing disko-rest 18 is shown.
+
+**Steps and expected results.**
+
+1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+3. When "Why is the folder in doubt?" is answered "five openings, no new save seen": This bubble comes, with the folder under the name. The openings are at least twelve hours apart. Before that nothing is shown.
+4. When "Why is the folder in doubt?" is answered "saves found in 2 folders": The same bubble with Choose. The line under the name is "Found in 2 folders", and his line is "Its saves are in more than one folder.". The screen is then "The emulator needs you: saves in more than one folder".
+5. When "Why is the folder in doubt?" is answered "folder cannot be reached": The same bubble with Choose. The line under the name is "Cannot be reached", and his line is "I can't reach this folder.". The screen is then "The emulator needs you: the folder cannot be reached".
+6. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. The screen is then "Emulator open, no game: the last three saves".
+7. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays.
+8. When "Sync in the emulator's bubble?" is answered "no": Sync is not shown in the emulator's bubble that asks for Unlock or Choose.
+
+**TC-FLOW-DISKO-013.** A game: synced.
+
+**Precondition.** The screen of drawing disko 2 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: This game only is synced, never the whole library. His badge shows the arrow and then the tick. The screen is then "A game: a save is moving".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. When "Emulator wrote a save?" is answered "yes": The save goes up. The bar stands in place of the line, and Sync is not shown. The screen is then "A game: a save is moving".
+5. When "Emulator wrote a save?" is answered "no": The line stays: Synced, the device, the time.
+6. When "Newer save arrived from elsewhere?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
+7. When "Newer save arrived from elsewhere?" is answered "no": Nothing changes.
+8. When "Two different saves found?" is answered "yes, at the first check after being offline": His badge is red, and the bubble asks for a pick. The screen is then "A game: two different saves".
+9. When "Two different saves found?" is answered "no": Nothing changes.
+10. When "How does the save stand otherwise?" is answered "held back": His badge is red. The bubble has the same tiles as two different saves, and the line that names what looks wrong. The screen is then "A game: a save held back".
+11. When "How does the save stand otherwise?" is answered "being checked": The line is "Checking". The screen is then "A game: checking".
+12. When "How does the save stand otherwise?" is answered "waiting for the server, or server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
+13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
+14. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". No file name is shown. The screen is then "A game: no save yet".
+15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
+16. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+17. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+18. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+19. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-014.** A game: a save is moving.
+
+**Precondition.** The screen of drawing disko 3 is shown.
+
+**Steps and expected results.**
+
+1. Taps anywhere else: The bubble closes. The save goes on moving, and his badge is the arrow. Nothing in this bubble can be tapped: Sync is not shown while a save is moving. The screen is then "Disko at rest: moving".
+2. When "Save reached the server?" is answered "yes": The line says Synced, with the device and the time. The mark is the tick, and Sync is back. The screen is then "A game: synced".
+3. When "Save reached the server?" is answered "not yet": The bar stays, alone and with no word. The arrow on the mark says which way the save goes.
+4. When "Save reached the server?" is answered "server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
+5. When "Save reached the server?" is answered "sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
+6. When "Emulator left while it moves?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+7. When "Emulator left while it moves?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-015.** A game: a newer save found.
+
+**Precondition.** The screen of drawing disko 4 is shown.
+
+**Steps and expected results.**
+
+1. Taps Restart: The bubble closes. The emulator closes and opens again, so that the newer save is put in place. It is never restarted unasked.
+2. Taps the tile, beside Restart: Nothing. Only Restart is pressed, not the tile.
+3. Taps anywhere else: The bubble closes. The newer save is not put in place while the emulator is on the screen. The red badge stays. Sync is not in this bubble. The screen is then "Disko at rest: needs you".
+4. Taps Back in the header, when the bubble was opened from the emulator's list: The list is shown again. The screen is then "Emulator open, no game: a save needs you".
+5. When "Game writes a save before Restart?" is answered "yes": The two are two different saves, and the player picks. Nothing is overwritten. The screen is then "A game: two different saves".
+6. When "Game writes a save before Restart?" is answered "no": The bubble stays as it is, red.
+7. When "Emulator left without Restart?" is answered "yes": The newer save is put in place then, and the red badge goes.
+8. When "Emulator left without Restart?" is answered "no": The newer save waits. It is not put in place.
+
+**TC-FLOW-DISKO-016.** A game: two different saves.
+
+**Precondition.** The screen of drawing disko 5 is shown.
+
+**Steps and expected results.**
+
+1. Taps the tile of this device's save: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+2. Taps the tile of the other device's save: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
+3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
+4. When "Answered on the app's pages?" is answered "yes, in the bottom card": It is answered here too. The red badge goes when the check after the answer finds nothing left to ask. The screen is then "A game: synced".
+5. When "Answered on the app's pages?" is answered "no": The choice waits, red.
+6. When "Game writes a save before the pick?" is answered "yes": Nothing is overwritten. The tile of this device shows the save just written, and the choice waits.
+7. When "Game writes a save before the pick?" is answered "no": The two tiles stay.
+8. When "Found while no emulator is open?" is answered "yes": It does not wait for Disko. It is a notification and stands in the bottom card of the app's pages. At Disko it is met when this emulator is opened.
+9. When "Found while no emulator is open?" is answered "no": The player meets it at Disko, on opening the game.
+10. When "Is the save held back?" is answered "yes": In the place of "Two different saves" stands the line that names what looks wrong, as in "Older save". His line is "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "A game: a save held back".
+11. When "Is the save held back?" is answered "no": The bubble is as drawn.
+
+**TC-FLOW-DISKO-017.** Emulator open, no game: fewer than three saves.
+
+**Precondition.** The screen of drawing disko-rest 19 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: Everything of this emulator is synced. His badge shows the arrow and then the tick. Sync is not shown while a save is moving.
+2. Taps the synced card: Nothing. The card is complete in itself and leads nowhere.
+3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+5. When "Another save synced in this emulator?" is answered "yes": It is the newest card and stands first. From three on, the three newest are shown. The screen is then "Emulator open, no game: the last three saves".
+6. When "Another save synced in this emulator?" is answered "no": The bubble holds as many cards as there are.
+7. When "A save needs the player?" is answered "yes": Its card stands apart on top, and the synced cards follow. The screen is then "Emulator open, no game: a save needs you".
+8. When "A save needs the player?" is answered "no": The list stays as it is.
+9. When "Emulator itself needs the player?" is answered "locked by Android": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: locked by Android".
+10. When "Emulator itself needs the player?" is answered "no new saves": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: no new saves".
+11. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: saves in more than one folder".
+12. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. No games are listed. The screen is then "The emulator needs you: the folder cannot be reached".
+13. When "Emulator itself needs the player?" is answered "no": The list is shown.
+14. When "Game started and known?" is answered "yes": His bubble is about that game. The screen is then "A game: synced".
+15. When "Game started and known?" is answered "no": He speaks of the emulator only.
+16. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+17. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-018.** Emulator open, no game: no saves yet.
+
+**Precondition.** The screen of drawing disko-rest 20 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: Everything of this emulator is looked at now. With no save found the bubble stays as it is.
+2. Taps the line "No saves yet": Nothing. The line leads nowhere.
+3. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
+4. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+5. When "First save synced in this emulator?" is answered "yes": Its card stands in the place of the line. The screen is then "Emulator open, no game: fewer than three saves".
+6. When "First save synced in this emulator?" is answered "no": The bubble says "No saves yet".
+7. When "Game started and known?" is answered "yes, and it has no save yet": His bubble is about that game, with the line "No save yet". The screen is then "A game: no save yet".
+8. When "Game started and known?" is answered "yes, and it has a save": His bubble is about that game. The screen is then "A game: synced".
+9. When "Game started and known?" is answered "no": He speaks of the emulator only.
+10. When "Emulator itself needs the player?" is answered "locked by Android": The emulator's bubble stands alone. The screen is then "The emulator needs you: locked by Android".
+11. When "Emulator itself needs the player?" is answered "no new saves": The emulator's bubble stands alone. The screen is then "The emulator needs you: no new saves".
+12. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. The screen is then "The emulator needs you: saves in more than one folder".
+13. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. The screen is then "The emulator needs you: the folder cannot be reached".
+14. When "Emulator itself needs the player?" is answered "no": This bubble is shown.
+15. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+16. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-019.** Emulator open, no game: two games need you.
+
+**Precondition.** The screen of drawing disko-rest 21 is shown.
+
+**Steps and expected results.**
+
+1. Taps the first card on top: That game's choice opens in the same bubble: his line and the two saves as tiles. The screen is then "Tapping the card that needs you: the choice".
+2. Taps the second card on top: That game's choice opens in the same bubble: the same tiles, with his line "Pick one to keep." The first tile is the save on this device, the second the save last synced. The screen is then "Tapping the card that needs you: a save held back".
+3. Taps Sync: Everything of this emulator is synced. His badge stays red. The cards on top stay until they are answered.
+4. Taps the synced card: Nothing. Only a card that needs the player can be tapped.
+5. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+6. When "In which order do the cards stand?" is answered "two games": The newest matter stands on top and the other follows. One synced card stands under them.
+7. When "In which order do the cards stand?" is answered "three games or more": The bubble still holds three cards: the three newest that need the player. No synced card is shown.
+8. When "One of them answered?" is answered "yes, one": Its card goes when the check after the answer finds nothing left to ask. The other stays on top, and the two newest synced saves follow. The screen is then "Emulator open, no game: a save needs you".
+9. When "One of them answered?" is answered "yes, both": The three newest synced saves are shown. The red badge goes. The screen is then "Emulator open, no game: the last three saves".
+10. When "One of them answered?" is answered "no": Both cards stay on top, red.
+11. When "One of those games started?" is answered "the one with two different saves": His bubble is about that game, with the same choice. The screen is then "A game: two different saves".
+12. When "One of those games started?" is answered "the one with the save held back": His bubble is about that game, with the same choice. The screen is then "A game: a save held back".
+13. When "One of those games started?" is answered "no": The list stays.
+
+**TC-FLOW-DISKO-020.** The emulator needs you: saves in more than one folder.
+
+**Precondition.** The screen of drawing disko-rest 22 is shown.
+
+**Steps and expected results.**
+
+1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
+4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
+5. When "Sync in the emulator's bubble?" is answered "no": Sync is not shown in the emulator's bubble that asks for Unlock or Choose.
+
+**TC-FLOW-DISKO-021.** The emulator needs you: the folder cannot be reached.
+
+**Precondition.** The screen of drawing disko-rest 23 is shown.
+
+**Steps and expected results.**
+
+1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
+3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
+4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
+5. When "Folder reached again by itself?" is answered "yes": The red badge goes when the next check finds the folder. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
+6. When "Folder reached again by itself?" is answered "no": The bubble stays.
+7. When "Sync in the emulator's bubble?" is answered "no": Sync is not shown in the emulator's bubble that asks for Unlock or Choose.
+
+**TC-FLOW-DISKO-022.** A game: a save held back.
+
+**Precondition.** The screen of drawing disko 6 is shown.
+
+**Steps and expected results.**
+
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
+3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
+4. When "What looks wrong?" is answered "one of six": The top line names it: "Blank save", "Smaller save", "Missing files", "Major change", "Different format" or "Older save". The rest of the bubble is the same.
+5. When "Answered on the app's pages?" is answered "yes, in the bottom card": It is answered here too. The red badge goes when the check after the answer finds nothing left to ask. The screen is then "A game: synced".
+6. When "Answered on the app's pages?" is answered "no": The choice waits, red. The held save is not sent.
+7. When "Game writes a save before the pick?" is answered "yes": Nothing is overwritten. The tile of this device shows the save just written, and the choice waits.
+8. When "Game writes a save before the pick?" is answered "no": The two tiles stay.
+9. When "Opened from the emulator's list?" is answered "yes": The same choice stands under the game's card, and the header's icon is Back. The screen is then "Tapping the card that needs you: a save held back".
+10. When "Opened from the emulator's list?" is answered "no": The bubble is as drawn.
+
+**TC-FLOW-DISKO-023.** A game: checking.
+
+**Precondition.** The screen of drawing disko 7 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: The look that runs goes on. Nothing else starts.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The look goes on. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. When "What does the look find?" is answered "the save is on the server and the newest": The line says Synced, with the device and the time. The mark is the tick. The screen is then "A game: synced".
+5. When "What does the look find?" is answered "a save to send": The bar stands in place of the line, and Sync is not shown. The screen is then "A game: a save is moving".
+6. When "What does the look find?" is answered "a newer save from elsewhere": His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
+7. When "What does the look find?" is answered "two different saves": His badge is red, and the bubble asks for a pick. The screen is then "A game: two different saves".
+8. When "What does the look find?" is answered "a save that looks wrong": His badge is red, and the bubble asks for a pick, naming what looks wrong. The screen is then "A game: a save held back".
+9. When "What does the look find?" is answered "the server is not reached": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
+10. When "What does the look find?" is answered "the sync fails": The line is "Not synced · Sync failed". The screen is then "A game: not synced, sync failed".
+11. When "What does the look find?" is answered "no save of this game": The line is "No save yet". The screen is then "A game: no save yet".
+12. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The look goes on.
+13. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-024.** A game: not synced, server not reached.
+
+**Precondition.** The screen of drawing disko 8 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest, gray: nothing is asked of the player. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. When "Server reached again?" is answered "yes": The app tries again by itself. A save that waited goes up, and the bar stands in place of the line. The screen is then "A game: a save is moving".
+5. When "Server reached again?" is answered "no": The line stays. Disko rests, and the reason is in the app's bottom card.
+6. When "Server reached, but the sync failed?" is answered "yes": The line is "Not synced · Sync failed". The app tries again by itself. Nothing in the bubble is red. The screen is then "A game: not synced, sync failed".
+7. When "Server reached, but the sync failed?" is answered "no": The line is as drawn.
+8. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when the server is reached. Nothing is lost.
+9. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
+10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+11. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-025.** A game: no save yet.
+
+**Precondition.** The screen of drawing disko 9 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: This game only is looked at. With no save found the line stays "No save yet".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest again, gray. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. When "Emulator wrote the first save?" is answered "yes": Its file name stands under the game's name. The save goes up, and the bar stands in place of the line. The screen is then "A game: a save is moving".
+5. When "Emulator wrote the first save?" is answered "no": The line stays "No save yet".
+6. When "Save arrived from another device?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
+7. When "Save arrived from another device?" is answered "no": Nothing changes.
+8. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+9. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+11. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-026.** A game: not synced, sync failed.
+
+**Precondition.** The screen of drawing disko 10 is shown.
+
+**Steps and expected results.**
+
+1. Taps Sync: This game is looked at again now. The screen is then "A game: checking".
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. He is at rest, gray: nothing is asked of the player. The screen is then "Disko at rest: resting".
+3. Taps Disko a second time: The bubble closes, the same as a tap anywhere else. The screen is then "Disko at rest: resting".
+4. When "App tried again by itself?" is answered "yes, and the save goes up": The bar stands in place of the line, and Sync is not shown. The screen is then "A game: a save is moving".
+5. When "App tried again by itself?" is answered "yes, and it failed again": The line stays. Nothing in the bubble is red.
+6. When "App tried again by itself?" is answered "not yet": The line stays. Disko rests, and the reason is in the app's bottom card.
+7. When "Server not reached any more?" is answered "yes": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
+8. When "Server not reached any more?" is answered "no": The line is as drawn.
+9. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when a sync goes through. Nothing is lost.
+10. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
+11. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+12. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+13. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+14. When "Emulator left?" is answered "no": He stays.
+
+**TC-FLOW-DISKO-027.** Tapping the card that needs you: a save held back.
+
+**Precondition.** The screen of drawing disko-rest 24 is shown.
+
+**Steps and expected results.**
+
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
+3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
+4. Taps the card on top: Nothing. The choice stands open under it.
+5. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The held save is not sent. The red badge stays. The screen is then "Disko at rest: needs you".
+6. When "What looks wrong?" is answered "one of six": The card on top names it: "Blank save", "Smaller save", "Missing files", "Major change", "Different format" or "Older save". The rest of the bubble is the same.
+7. When "Answered on the app's pages?" is answered "yes, in the bottom card": The card goes when the check after the answer finds nothing left to ask. The newest synced saves are shown. The screen is then "Emulator open, no game: the last three saves".
+8. When "Answered on the app's pages?" is answered "no": The choice waits, red. The held save is not sent.
+9. When "That game started?" is answered "yes": His bubble is about that game, with the same choice. The screen is then "A game: a save held back".
+10. When "That game started?" is answered "no": The choice stays.
+11. When "Sync in the choice?" is answered "no": Sync is not there. The choice is the only thing to press.

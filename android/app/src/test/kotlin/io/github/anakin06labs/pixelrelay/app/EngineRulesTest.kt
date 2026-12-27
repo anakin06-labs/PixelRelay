@@ -174,23 +174,6 @@ class EngineRulesTest {
     // ---- PR-SETUP-2 ----
 
     @Test
-    fun `the unlock page names both presses before the user leaves the app`() {
-        assertEquals("Open Wireless debugging", PairingService.OPEN_STEP); assertEquals("Pair device with pairing code", PairingService.PAIR_STEP)
-        // Before anything is pressed, and while Android's settings are open, the second press says what to do there.
-        for (stage in listOf(PairingService.Stage.Idle, PairingService.Stage.WaitingForDialog)) assertEquals("Tap it there, then type the code in the PixelRelay notification", PairingService.pairLine(stage))
-        assertEquals("Type the 6 digits into the notification", PairingService.pairLine(PairingService.Stage.CodeNeeded))
-        assertEquals("After steps 1 to 3", PairingService.openLine(PairingService.Stage.Idle, false)); assertEquals("", PairingService.openLine(PairingService.Stage.Idle, true))
-        assertEquals("No Wi-Fi", PairingService.openLine(PairingService.Stage.Failed("No Wi-Fi"), true))
-        // Each is a row of its own, the fourth and the fifth, and only the first has a button.
-        val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText().replace("\r\n", "\n").substringAfter("fun PairingScreen(").substringBefore("\n}\n")
-        val open = page.indexOf("StageRow(PairingService.OPEN_STEP"); val pair = page.indexOf("StageRow(PairingService.PAIR_STEP")
-        assertTrue(open in 0 until pair, "the two presses are not two rows, in order")
-        assertTrue("mark(reached, \"4\")" in page && "mark(false, \"5\")" in page)
-        assertFalse("PixelButton(" in page.substring(pair).substringBefore("\n"), "the press made in Android's settings has a button in the app")
-        assertFalse("PixelButton(\"Start\"" in page)
-    }
-
-    @Test
     fun `the pairing step names both presses, in order`() {
         val hint = PairingService.PAIR_HINT
         assertTrue(hint.indexOf("Wireless debugging") in 0 until hint.indexOf("Pair device with pairing code"))
@@ -1861,43 +1844,6 @@ class EngineRulesTest {
     private fun setupPage(name: String) = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText().replace("\r\n", "\n").substringAfter("fun $name(").substringBefore("\n}\n")
 
     @Test
-    fun `setup's last page says how many games are not on the server in plain gray, with one sentence and nothing to press`() {
-        rom("gba/Game.zip"); rom("gba/Mine.gba"); rom("snes/Other.sfc")
-        addGames(roms.path); engine.library.refreshNow()
-        // What the page counts: the server's games, this device's, and those of them the server lacks.
-        val held = engine.library.serverGames()
-        val here = engine.library.flow.value.games.count { it.here }; val off = engine.library.flow.value.games.count { it.here && !it.onServer }
-        assertEquals(server.games.size.toLong(), held); assertEquals(3, here); assertEquals(2, off)
-        assertEquals("%,d games".format(server.games.size), Ready.server(true, held)); assertEquals("3 games", Ready.device(here)); assertEquals("2 games", Ready.games(off))
-        assertEquals(listOf("Their saves stay on this device.", "Add the games to your server on the PC."), Ready.note(held, here, off))
-        assertEquals(listOf("Its saves stay on this device.", "Add the game to your server on the PC."), Ready.note(held, here, 1))
-        // A server that did not answer is said to be so, and nothing is said of what it lacks.
-        assertEquals("Not reachable", Ready.server(true, null)); assertEquals("…", Ready.server(false, null)); assertEquals(emptyList<String>(), Ready.note(null, here, off))
-        // How it is drawn: the gray mark of Not on server, no warning, no red, no folder of the server, and no button but Done and Unlock.
-        val page = setupPage("ReadyPage")
-        assertTrue("MarkIcon(Engine.Mark.OFF" in page && "MarkLook.OFF.spoken" in page, "the games the server lacks have another mark than the gray one")
-        for (loud in listOf("NeedMark(", "Px.Need", "Px.Bad", "Mark.NEEDS", "Tone.BAD", "library/roms", "scanServer", "tile.mark", "tile.words")) assertFalse(loud in page, "$loud is on setup's last page")
-        assertEquals(listOf("Done", "Unlock"), Regex("PixelButton\\(\"(\\w+)\"").findAll(page).map { it.groupValues[1] }.toList())
-        assertFalse("ServerGamesPage" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText())
-    }
-
-    @Test
-    fun `setup's last page fits every kind of user - a filled server, games only here, games only there, and none anywhere`() {
-        // A filled server and the same games here: nothing is left to say.
-        assertEquals(emptyList<String>(), Ready.note(held = 40, here = 12, off = 0))
-        // Games only here: they are counted, and what to do is said once.
-        assertEquals("Their saves stay on this device. Add the games to your server on the PC.", Ready.note(held = 0, here = 27, off = 27).joinToString(" "))
-        assertEquals("No games yet", Ready.server(true, 0)); assertEquals("27 games", Ready.device(27))
-        // Games only on the server: where they are downloaded.
-        assertEquals("Download games in Games.", Ready.note(held = 40, here = 0, off = 0).joinToString(" "))
-        assertEquals("No games yet", Ready.device(0)); assertEquals("40 games", Ready.server(true, 40)); assertEquals("1 game", Ready.server(true, 1))
-        // None anywhere: where games come from.
-        assertEquals("Add games to your server on the PC, then download them in Games.", Ready.note(held = 0, here = 0, off = 0).joinToString(" "))
-        // A second handheld whose saves differ is asked on the home page, right after: the last page says nothing of it.
-        assertFalse(Regex("(?i)conflict|needUser|decision|review").containsMatchIn(setupPage("ReadyPage")))
-    }
-
-    @Test
     fun `two new devices with different games need no first sync between them`() {
         // The server was filled on the PC with every game the two devices have (PR-SETUP-3).
         theirs(41, "Shared", contents("Shared")); theirs(42, "Only A", contents("Only A")); theirs(43, "Only B", ByteArray(12) { (it + 40).toByte() })
@@ -2627,7 +2573,7 @@ class EngineRulesTest {
         // Its steps, as the app has them: nothing about an emulator, no folder to pick, and the last says what was found.
         val setup = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
         val steps = setup.substringAfter("when (index) {").substringBefore("\n        }")
-        assertTrue("ReadyPage" in steps && "SavesPage" !in steps && "EmulatorLinkPage" !in steps, steps)
+        assertTrue("SavesPage" in steps && "EmulatorLinkPage" !in steps && "BrowsePage" !in steps, steps)
         assertFalse("setChosen" in setup.substringAfter("val finish = {").substringBefore("\n    }"))
         // What its last step does: looks, and an emulator not found waits, undecided, for its first save.
         save(games, "nds/Fourth.sav", 9)
@@ -2639,24 +2585,23 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `setup's last page says an emulator is found, starts at its first save, or needs Unlock, and never shows a save's trouble`() {
-        fun line(mark: Engine.Mark?, words: String) = Ready.line(Engine.Tile("x", "X", mark, words, false))
-        // Whatever a tile says of its saves, here they are found: a save to review and a game the server lacks have no button on this page.
-        for ((mark, words) in listOf(Engine.Mark.NEEDS to "1 game needs your decision", Engine.Mark.OFF to "1 game not on server", Engine.Mark.SYNCED to "All synced", Engine.Mark.GOING to "Syncing", null to Engine.LAST_SAVE))
-            assertEquals("Saves found", line(mark, words), words)
-        assertEquals("Starts at its first save", line(null, "Save once to start"))
-        // One with no save at all has none to call found.
-        assertEquals("Starts at its first save", line(Engine.Mark.SYNCED, "No saves yet"))
-        assertEquals("Needs Unlock", line(null, Engine.NEEDS_UNLOCK))
-        assertEquals("Not reachable", line(null, Engine.OUT_OF_REACH)); assertEquals("Not reachable", line(null, Engine.NOT_SYNCED))
-        // Not read yet, or turned off: not listed.
-        assertNull(line(null, "")); assertNull(line(null, "Off"))
+    fun `setup's last step gives each emulator the mark Home gives it - synced, waiting for its first save, or locked`() {
+        fun sign(mark: Engine.Mark?, words: String) = SavesStep.cards(HomePage.cards(listOf(Engine.Tile("x", "X", mark, words, false)), listOf("x")), SavesStep.Phase.ENDED, null, emptySet()).single().sign
+        // The same mark as on Home, so Home shows nothing that this step did not (PR-SETUP-3.16).
+        assertEquals(Sign.SYNCED, sign(Engine.Mark.SYNCED, "All synced")); assertEquals(Sign.SYNCED, sign(Engine.Mark.OFF, "1 game not on server"))
+        // The gray mark where the emulator has no save yet, and the red lock where Android locks its saves: never "save once".
+        for (words in listOf("Save once to start", "No saves yet", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, sign(null, words), words)
+        assertEquals(Sign.LOCKED, sign(null, Engine.NEEDS_UNLOCK))
+        // A save that needs a decision turns its emulator's card red, and is asked about on Home.
+        assertEquals(Sign.NEEDS, sign(Engine.Mark.NEEDS, "1 game needs your decision"))
         // The engine's own tiles, a real one that waits and a real one that is found, read the same way.
         server.games += FakeServer.Game(8, "nds", "Fourth")
         save(games, "nds/Fourth.sav", 9); File(games, "nds/Fourth.nds").writeBytes(contents("Fourth"))
         Engine.installedForTest = { listOf(app("melonds", "melonDS"), app("ppsspp", "PPSSPP")) }
         addGames(games.path); engine.library.refreshNow(); engine.sync("setup")
-        assertEquals(mapOf("melonds" to "Saves found", "ppsspp" to "Starts at its first save"), engine.tiles().associate { it.id to Ready.line(it) })
+        val cards = SavesStep.cards(HomePage.cards(engine.tiles(), Emulators.known.map { it.id }), SavesStep.Phase.ENDED, null, emptySet())
+        assertEquals(mapOf("melonds" to Sign.SYNCED, "ppsspp" to Sign.WAITING), cards.associate { it.id to it.sign })
+        assertFalse(SavesStep.unreached(engine.tiles()))
     }
 
     @Test
@@ -3172,9 +3117,9 @@ class EngineRulesTest {
             Pad.take(PadKey.Y, other); Pad.press(PadKey.Y); assertEquals(2 to 1, searched to inner)
             Pad.take(PadKey.Y, search); assertFalse(Pad.press(PadKey.Y))
         } finally { Pad.clear() }
-        // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they are left alone.
+        // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they do nothing.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
-        assertTrue("val key = Pad.of(event.keyCode)?.takeIf { Pad.framed } ?: return false" in main && "Pad.press(key)\n        return true" in main)
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
         // The letters stand on the controls: B on Back, LB and RB at the two ends of the tabs, X on the card's button, Y on Search, SEL on View, ST on the gear.
@@ -3253,7 +3198,7 @@ class EngineRulesTest {
         val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
         assertFalse("\"Confirm\"" in page.substringBefore("fun PairingScreen("), "a second press confirms")
         // The Unlock page says everything the unlock is used for, not the save folders alone.
-        for (line in listOf("Reads and writes the emulators' saves", "Sees which emulator runs, and restarts it", "Keeps PixelRelay running once closed")) assertTrue("\"$line\"" in page, line)
+        assertEquals(listOf("Reading and writing the emulators' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed"), UnlockRows.USED_FOR)
     }
 
     @Test
@@ -3272,14 +3217,10 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `setup's last page shows its work as it goes, and says what came of it once, as a sentence`() {
-        // While it works: what is in hand, by name, and which one of how many. Never a bare word that only says it is busy.
-        assertEquals("Checking PPSSPP", Ready.working("PPSSPP")); assertEquals("Emulator 4 of 10", Ready.howFar(4, 10))
-        assertEquals("Reading your games", Ready.working(null)); assertEquals("", Ready.howFar(null, null)); assertEquals("Last step", Ready.howFar(10, 10))
-        // What came of it: no save is called synced where none was found, and a number stands beside what it counts.
-        assertEquals("85 saves are synced. 275 games are not on your server.", Ready.result(85, 275, true))
-        assertEquals("1 save is synced.", Ready.result(1, 0, true)); assertEquals("2 saves are synced. 1 game is not on your server.", Ready.result(2, 1, true))
-        assertEquals("Syncing starts at your first save.", Ready.result(0, 0, false))
+    fun `the first sync says where it stands - the emulator in hand, and which one it is of how many`() {
+        // While it works the strip names the emulator in hand, with the count and the bar. Never a bare word that only says it is busy.
+        assertEquals(Strip("PPSSPP", count = "4 of 10", bar = true), SavesStep.strip(SavesStep.Phase.SYNCING, 10, "PPSSPP", 4, 10, 0, 0, 0))
+        assertEquals(Strip("10 emulators found", bar = true), SavesStep.strip(SavesStep.Phase.SYNCING, 10, null, null, null, 0, 0, 0))
         // A look at everything says where it stands, and says nothing once it is over.
         three(); engine.syncAsked(); Thread.sleep(300); until("the look") { !engine.busy }
         assertNull(engine.progress.value, "the look is over and is still said to be going")
@@ -3288,61 +3229,6 @@ class EngineRulesTest {
         engine.sync(); Thread.sleep(300); until("the look") { !engine.busy }; server.trouble = { null }
         assertEquals("RetroArch", seen.first().name, "the emulator in hand was not named: $seen"); assertEquals(3, seen.first().of)
         assertTrue(seen.all { it.step in 1..it.of }, seen.toString()); assertEquals(seen.map { it.step }.sorted(), seen.map { it.step }, "it went backwards")
-        // The Done button is not on the page before the work is over: nothing there to press that does nothing.
-        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText().substringAfter("private fun ReadyPage(").substringBefore("\n}\n")
-        assertTrue("if (looked) PixelButton(\"Done\"" in page, "Done is on the page before the work is over")
-    }
-
-    @Test
-    fun `setup's last page says saves sync by themselves only when an emulator's saves were found`() {
-        assertEquals("Looking for your saves.", Ready.say(false, listOf(Ready.FOUND)).second)
-        assertEquals("I found no emulator yet.", Ready.say(true, emptyList()).second)
-        assertEquals("Android locks some saves. Unlock them?", Ready.say(true, listOf(Ready.FOUND, Ready.LOCKED)).second)
-        assertEquals("All set. Saves sync by themselves now.", Ready.say(true, listOf(Ready.FIRST, Ready.FOUND)).second)
-        for (none in listOf(listOf(Ready.FIRST), listOf(Ready.FIRST, Ready.LOST), listOf(Ready.LOST))) assertEquals("All set. I start at your first save.", Ready.say(true, none).second)
-    }
-
-    @Test
-    fun `setup skips the games folder step when a folder is already known, and counts its steps honestly`() {
-        // A folder is known: six steps, and the page for it is passed over both ways.
-        assertFalse(SetupFlow.asksFolder(known = true, shown = false))
-        assertEquals(6, SetupFlow.count(false))
-        assertEquals(SetupFlow.LIBRARY, SetupFlow.after(SetupFlow.ACCESS, false)); assertEquals(SetupFlow.ACCESS, SetupFlow.before(SetupFlow.LIBRARY, false))
-        assertEquals(listOf(1, 2, 3, 4, 5, 6), listOf(SetupFlow.WELCOME, SetupFlow.SERVER, SetupFlow.ACCESS, SetupFlow.LIBRARY, SetupFlow.LOOK, SetupFlow.READY).map { SetupFlow.number(it, false) })
-        // None is known: seven, with the folder fourth. Once shown the page stays, though a folder was added on it.
-        assertTrue(SetupFlow.asksFolder(known = false, shown = false)); assertTrue(SetupFlow.asksFolder(known = true, shown = true))
-        assertEquals(7, SetupFlow.count(true))
-        assertEquals(SetupFlow.FOLDER, SetupFlow.after(SetupFlow.ACCESS, true)); assertEquals(SetupFlow.FOLDER, SetupFlow.before(SetupFlow.LIBRARY, true))
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), (SetupFlow.WELCOME..SetupFlow.READY).map { SetupFlow.number(it, true) })
-        // After the folders come the game library and the look, in that order, and then the page where the saves are found.
-        assertEquals(listOf(SetupFlow.LOOK, SetupFlow.READY), listOf(SetupFlow.after(SetupFlow.LIBRARY, true), SetupFlow.after(SetupFlow.LOOK, true)))
-        // The game library page states what the app can see, and names where games are added and with what. Nothing is asked.
-        assertEquals("Your server has 380 of the 412 games on this device.", LibraryWords.known(380, 412, 1930))
-        assertEquals("No games were found on this device.", LibraryWords.known(0, 0, 12)); assertEquals("", LibraryWords.known(3, 5, null))
-        assertEquals("github.com/anakin06-labs/PixelRelay", LibraryWords.ADDRESS); assertTrue("Game Organizer" in LibraryWords.TOOL && "PC" in LibraryWords.HOW)
-        // Either way the last page is the last number, and nothing goes past the ends.
-        for (folder in listOf(true, false)) { assertEquals(SetupFlow.count(folder), SetupFlow.number(SetupFlow.READY, folder)); assertEquals(SetupFlow.READY, SetupFlow.after(SetupFlow.READY, folder)); assertEquals(SetupFlow.WELCOME, SetupFlow.before(SetupFlow.WELCOME, folder)) }
-        // Every page's counter is given the count there is, never a fixed one.
-        val setup = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
-        assertFalse("of = SETUP_STEPS" in setup, "a page of setup counts steps by itself")
-        assertTrue("engine.library.romsRoots.isNotEmpty()" in setup.substringAfter("fun Onboarding(").substringBefore("\n}"))
-    }
-
-    @Test
-    fun `setup waits only for Files and Background, says why before Android asks, and leaves Unlock to where saves are locked`() {
-        assertEquals(listOf("Files", "Background"), AccessList.rows.filter { it.needed }.map { it.name })
-        assertEquals(listOf("Notifications", "Display over other apps", "Usage access"), AccessList.rows.filter { !it.needed }.map { it.name })
-        assertEquals("Required", AccessList.label(true)); assertEquals("Recommended", AccessList.label(false))
-        // Android's own question about the battery is announced before it appears, and gone once answered.
-        val background = AccessList.rows.single { it.name == "Background" }
-        assertEquals("Android asks once to let PixelRelay run in the background", background.asked); assertEquals("Sync while you play", background.line)
-        assertTrue(AccessList.rows.all { it.asked.isNotEmpty() })
-        // The controller starts on the first one setup waits for, and on Next once there is none.
-        assertEquals(0, AccessList.focus(listOf(false, false, false, false, false))); assertEquals(1, AccessList.focus(listOf(true, false, false, false, false))); assertNull(AccessList.focus(listOf(true, true, false, false, false)))
-        // Unlock is not on this page: it is on the last one, beside an emulator whose saves are locked.
-        val page = setupPage("AccessStep")
-        assertFalse("Unlock" in page || "unlock" in page, "Unlock is asked for with Android's permissions")
-        assertTrue("PixelButton(\"Unlock\", unlock" in setupPage("ReadyPage"))
     }
 
     // ---- PR-FIND-4 ----
@@ -5245,17 +5131,20 @@ class EngineRulesTest {
         val link = ServerLink(engine, RuntimeEnvironment.getApplication(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
         val before = server.asked.size
         link.ended(io.github.anakin06labs.pixelrelay.core.PairingStatus.Expired)
-        assertEquals("Code ran out", link.lapsed); assertNull(link.pairing); assertNull(link.message); assertFalse(link.busy)
+        assertEquals("Code expired", link.lapsed); assertNull(link.pairing); assertNull(link.message); assertFalse(link.busy)
         link.ended(io.github.anakin06labs.pixelrelay.core.PairingStatus.Denied)
-        assertEquals("Code not approved", link.lapsed)
+        assertEquals("Code refused", link.lapsed)
         // Nothing was asked of the server: no code is started by itself.
         assertEquals(before, server.asked.size)
         val setup = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText().replace("\r\n", "\n")
         for (part in listOf("fun ended(", "suspend fun awaitApproval(")) assertFalse(Regex("startPairing|again\\(|[^.]connect\\(").containsMatchIn(setup.substringAfter(part).substringBefore("\n    }\n")), "$part starts a new code")
         // The one way to a new code is the button beside what is said.
         val cards = setup.substringAfter("fun ConnectCards(").substringBefore("\n}\n")
-        assertTrue("link.lapsed != null" in cards && "PixelButton(\"Retry\", { link.again() }" in cards)
-        assertEquals(1, Regex("link\\.again\\(\\)").findAll(setup).count())
+        assertTrue("link.lapsed != null" in cards && "PixelButton(\"Try again\", { link.again() }" in cards)
+        // In setup it is the button of the code's own row, "Try again", and nothing else asks.
+        val page = setup.substringAfter("private fun ServerPage(").substringBefore("\n}\n")
+        assertTrue("button = ServerStep.AGAIN" in page && "({ link.again() })" in page); assertEquals("Try again", ServerStep.AGAIN)
+        assertEquals(2, Regex("link\\.again\\(\\)").findAll(setup).count())
     }
 
     // ---- PR-SCREEN-5, LB and RB ----

@@ -63,6 +63,8 @@ enum class Prop {
     PC,
     /** A shelf of game cartridges: the user's games. Empty until the games folder is known. */
     SHELF, SHELF_EMPTY,
+    /** The one object beside Disko on a step of setup, the same through the whole step: a battery, a row of books, a palette, a floppy disk. */
+    BATTERY, BOOKS, PALETTE, FLOPPY,
 }
 
 /** One thing from the kit, drawn to fill the space it is given. [tick] moves the parts that move. */
@@ -206,6 +208,35 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
                 drawRect(Color.Black, Offset(w * 0.42f, h * 0.7f), Size(w * 0.16f, h * 0.16f))
                 drawRect(Color.Black, Offset(w * 0.24f, h * 0.86f), Size(w * 0.52f, h * 0.1f))
             }
+            Prop.BATTERY -> {
+                box(w * 0.12f, h * 0.36f, w * 0.68f, h * 0.5f, body)
+                drawRect(Color.Black, Offset(w * 0.8f, h * 0.5f), Size(w * 0.08f, h * 0.22f))
+                for (i in 0..2) drawRect(accent, Offset(w * (0.18f + i * 0.19f), h * 0.44f), Size(w * 0.15f, h * 0.34f))
+            }
+            Prop.BOOKS -> {
+                drawRect(Color.Black, Offset(w * 0.06f + b, h * 0.92f + b), Size(w * 0.9f, h * 0.06f))
+                drawRect(Color(0xFF8A7A66), Offset(w * 0.06f, h * 0.92f), Size(w * 0.9f, h * 0.06f))
+                for ((i, tall) in listOf(0.62f, 0.5f, 0.7f, 0.56f, 0.64f).withIndex()) {
+                    val x = w * (0.1f + i * 0.165f)
+                    val top = h * (0.92f - tall)
+                    drawRect(Color.Black, Offset(x, top), Size(w * 0.15f, h * tall))
+                    drawRect(if (i % 2 == 0) accent else Color(0xFF55555E), Offset(x + b * 0.5f, top + b * 0.5f), Size(w * 0.15f - b, h * tall - b * 0.5f))
+                    drawRect(Color.White, Offset(x + w * 0.035f, top + h * 0.08f), Size(w * 0.08f, h * 0.05f))
+                }
+            }
+            Prop.PALETTE -> {
+                box(w * 0.1f, h * 0.3f, w * 0.8f, h * 0.6f, Color(0xFFECE7DD))
+                for ((i, dab) in Px.Accents.take(6).withIndex()) drawRect(dab, Offset(w * (0.2f + (i % 3) * 0.22f), h * (0.4f + (i / 3) * 0.22f)), Size(w * 0.14f, h * 0.14f))
+            }
+            Prop.FLOPPY -> {
+                val s = minOf(w, h) * 0.8f
+                val x = (w - s) / 2
+                val y = h - s - h * 0.04f
+                box(x, y, s, s, body)
+                drawRect(Color(0xFFD9D9E0), Offset(x + s * 0.24f, y + s * 0.06f), Size(s * 0.46f, s * 0.3f))
+                drawRect(Color.Black, Offset(x + s * 0.52f, y + s * 0.1f), Size(s * 0.1f, s * 0.2f))
+                drawRect(accent, Offset(x + s * 0.16f, y + s * 0.52f), Size(s * 0.68f, s * 0.38f))
+            }
             Prop.NOTE -> {
                 val lift = if (tick % 2 == 0) 0f else -h * 0.05f
                 val x = w * 0.18f
@@ -244,7 +275,7 @@ fun StageSteps(step: Int, of: Int) {
             Modifier.size(width = if (i == step) 40.dp else 16.dp, height = 12.dp)
                 .pixelPanel(if (i == step) Px.Accent else if (i < step) Px.Ink else Px.Panel, shadow = false, borderWidth = 2.dp),
         )
-        Text("$step OF $of", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
+        Text("$step of $of", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -288,6 +319,8 @@ fun StagePage(
     pinned: (@Composable () -> Unit)? = null,
     /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (PR-SCREEN-5). */
     back: (() -> Unit)? = null,
+    /** A page of setup, or the Unlock page: nothing floats over it (PR-SETUP-1), and on a nearly square screen its left column is narrower. */
+    setup: Boolean = false,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -305,6 +338,8 @@ fun StagePage(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 560.dp && maxWidth > maxHeight
+        // On a nearly square screen a setup page keeps its two columns, and the left one is narrower.
+        val left = if (setup && maxWidth < maxHeight * 1.5f) 0.3f else 0.34f
         val main: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -317,7 +352,7 @@ fun StagePage(
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
                     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
-                    if (scroll.canScrollForward) Row(
+                    if (scroll.canScrollForward && !setup) Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 8.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -332,10 +367,10 @@ fun StagePage(
             }
         }
         if (wide) Row(Modifier.fillMaxSize()) {
-            Stage(mood, say, prop, Modifier.weight(0.34f).fillMaxHeight(), step, of)
+            Stage(mood, say, prop, Modifier.weight(left).fillMaxHeight(), step, of)
             // The stage's boundary: a dark line with a thin light edge.
             Box(Modifier.fillMaxHeight().width(4.dp).drawBehind { drawRect(Color.Black); drawRect(Color(0x1AFFFFFF), Offset(size.width, 0f), Size(1.5.dp.toPx(), size.height)) })
-            main(Modifier.weight(0.66f).fillMaxHeight().padding(start = 26.dp))
+            main(Modifier.weight(1f - left).fillMaxHeight().padding(start = 26.dp))
         } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Mascot(mood, 48.dp)

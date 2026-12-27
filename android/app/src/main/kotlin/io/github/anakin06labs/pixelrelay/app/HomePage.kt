@@ -294,6 +294,21 @@ private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modi
     }
 }
 
+/**
+ * The same card where nothing on it is pressed: on setup's last step (PR-SETUP-3.14). It has no mark until its emulator
+ * was checked, and is dimmed while it waits its turn. The highlight never stands on it.
+ */
+@Composable
+fun EmulatorCardStill(name: String, sign: Sign?, icon: ImageBitmap?, dim: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.45f else 1f }.pixelPanel(Px.Card).semantics { contentDescription = name + (sign?.let { ": " + it.spoken } ?: "") }.padding(12.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(icon, Modifier.fillMaxWidth(0.52f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OneLine(name, false, Modifier.weight(1f))
+            if (sign != null) SignMark(sign, 26.dp) else androidx.compose.foundation.layout.Spacer(Modifier.size(26.dp))
+        }
+    }
+}
+
 /** "Last played" (PR-SCREEN-5): the one wide card, and the one card with box art. The game's cover, its name, its emulator, when it was last saved and from which device, and its mark. */
 @Composable
 private fun LastPlayedCard(engine: Engine, last: HomePage.Last, modifier: Modifier = Modifier, onClick: () -> Unit) {

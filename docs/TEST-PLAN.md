@@ -48,16 +48,24 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-001 | app | PR-SETUP-1 | nothing is sent or fetched before a server is connected |
 | TC-SETUP-002 | app | PR-SETUP-1.6 | setup asks nothing about emulators, and ends with what the app found |
-| TC-SETUP-003 | app | PR-SETUP-1.11 | setup's last page says an emulator is found, starts at its first save, or needs Unlock, and never shows a save's trouble |
-| TC-SETUP-004 | app | PR-SETUP-1 | setup's last page says saves sync by themselves only when an emulator's saves were found |
-| TC-SETUP-005 | app | PR-SETUP-1.4 | setup skips the games folder step when a folder is already known, and counts its steps honestly |
-| TC-SETUP-006 | app | PR-SETUP-1.8 | setup waits only for Files and Background, says why before Android asks, and leaves Unlock to where saves are locked |
+| TC-SETUP-003 | app | PR-SETUP-1.11 | setup's last step gives each emulator the mark Home gives it - synced, waiting for its first save, or locked |
 | TC-SETUP-007 | pc | PR-SETUP-1 | a plan says what would be sent and fetched, and does neither |
 | TC-SETUP-008 | pc | PR-SETUP-1 | a plan shows a save that would arrive for a game not saved here, without creating it |
 | TC-SETUP-009 | pc | PR-SETUP-1 | a plan shows a conflict without recording it |
 | TC-SETUP-010 | pc | PR-SETUP-1 | a plan shows a save that was changed a moment ago too |
 | TC-SETUP-011 | pc | PR-SETUP-1.2 | pairing asks only for the scopes a backup needs and builds the approval address |
 | TC-SETUP-012 | pc | PR-SETUP-1.2 | polling reports waiting, refusal, expiry and approval |
+| TC-SETUP-600 | app | PR-SETUP-1.1 | setup has six steps in one order, and its counter says the step of six |
+| TC-SETUP-601 | app | PR-SETUP-1.15 | setup begins at Welcome, and an app that lost its file access or its server opens at the step that gives it back |
+| TC-SETUP-602 | app | PR-SETUP-1.8 | Access has two required rows and three recommended ones, each with what it is for and Disko's line before and after |
+| TC-SETUP-603 | app | PR-SETUP-1.8 | on Access the highlight starts on the first open row, moves on as a row ticks itself, and Next lights up with the two required rows |
+| TC-SETUP-604 | app | PR-SETUP-1.7 | the server step says how its search stands, lists the servers found newest first, and its Next is dim until a server is connected |
+| TC-SETUP-605 | app | PR-SETUP-1.2 | the code is approved in the browser, and a code that was refused or ran out has its own row with Try again |
+| TC-SETUP-606 | app | PR-SETUP-1.15 | the game library step shows what is known at once, and reads and compares again only when a folder or the server has changed |
+| TC-SETUP-607 | app | PR-SETUP-1.15 | setup remembers - what a step found or settled is kept above the steps, and no step searches or syncs again on the way back |
+| TC-SETUP-608 | app | PR-SETUP-1.10 | Appearance asks for nothing - two themes, eight colors, and Next lit with the highlight on it from the start |
+| TC-SETUP-609 | app | PR-SETUP-1.13 | the last step starts nothing by itself - it shows the emulators found with no marks, and Sync is pressed by the player |
+| TC-SETUP-610 | app | PR-SETUP-1.11 | the last step ends with what is true - saves synced, emulators locked with one Unlock for all, or a save that waits for Home |
 
 #### TS-SETUP-1.2 By hand
 
@@ -286,7 +294,6 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SETUP-026 | app | PR-SETUP-2 | the pairing step names both presses, in order |
-| TC-SETUP-027 | app | PR-SETUP-2 | the unlock page names both presses before the user leaves the app |
 | TC-SETUP-028 | pc | PR-SETUP-2.1 | the gate holds exactly the app-storage emulators that are not added, while the device is locked |
 | TC-SETUP-029 | pc | PR-SETUP-2.1 | unlocking opens the gate for every emulator behind it at once |
 | TC-SETUP-030 | pc | PR-SETUP-2 | one that is not supported has nothing to press, and one behind the unlock offers it without asking |
@@ -296,6 +303,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-034 | pc | PR-SETUP-2.1 | a save that could not be put back is put back on the next look |
 | TC-SETUP-035 | pc | PR-SETUP-2.1 | but not over a save the emulator has written since |
 | TC-SETUP-036 | app | PR-SETUP-2.2 | an emulator used with nothing new in the folders that can be read says that it needs Unlock |
+| TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has five numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
+| TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the second row of Unlock has no button, and the highlight is on the next row that has one |
+| TC-SETUP-613 | app | PR-SETUP-2.3 | the Unlock page says everything Unlock is used for, and lists no emulator |
 
 #### TS-SETUP-2.2 On a handheld
 
@@ -382,11 +392,13 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-040 | app | PR-SETUP-3 | setup's last page says how many games are not on the server in plain gray, with one sentence and nothing to press |
-| TC-SETUP-041 | app | PR-SETUP-3 | setup's last page fits every kind of user - a filled server, games only here, games only there, and none anywhere |
 | TC-SETUP-042 | pc | PR-SETUP-3.13 | the server's own pages open in the browser, never inside the app |
 | TC-SETUP-043 | app | PR-SETUP-3 | two new devices with different games need no first sync between them |
-| TC-SETUP-044 | app | PR-SETUP-3 | setup's last page shows its work as it goes, and says what came of it once, as a sentence |
+| TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
+| TC-SETUP-614 | app | PR-SETUP-3.2 | the game library step reads, compares and states three numbers, and can be passed with nothing moved |
+| TC-SETUP-615 | app | PR-SETUP-3.4 | the rows under To move have nothing to press while nothing in the app moves games, and Move games is not offered |
+| TC-SETUP-616 | app | PR-SETUP-3.5 | games are chosen by whole systems, with their count and size, and Download against the free space |
+| TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
 
 #### TS-SETUP-3.2 By hand
 
@@ -652,6 +664,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-063 | pc | PR-SETUP-4.1 | the server helper ends with the same steps as the README |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it |
+| TC-SETUP-618 | app | PR-SETUP-4.7 | the helper's page waits for the server to appear, and Continue lights up only when it is found |
 
 #### TS-SETUP-4.2 By hand
 
@@ -3452,6 +3465,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-040 | pc | PR-DISKO-3.1 | Disko is in the bar of every page, and nowhere else on it |
 | TC-DISKO-041 | pc | PR-DISKO-3 | what Disko says in the bar is made to fit it, never cut off |
 | TC-DISKO-044 | app | PR-DISKO-3 | in the bar Disko speaks by himself only of what he asks the player for, and says his one line when tapped |
+| TC-DISKO-600 | app | PR-DISKO-3 | Disko's scene shows one object for each step, and it does not change within the step |
 
 #### TS-DISKO-3.2 By hand
 
@@ -3643,6 +3657,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-900 | app | PR-SCREEN-2 | Activity has its kinds of row and no others, each with its one or two words |
 | TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by its file's name and Save or Save state |
 | TC-SCREEN-905 | app | PR-SCREEN-2 | a game that arrived or went is logged with its size and its folder, and a chosen folder with its place |
+| TC-SCREEN-600 | app | PR-SCREEN-2.6 | no setup page shows a time or a price, and none moves on by itself |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3993,6 +4008,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-904 | app | PR-SCREEN-7 | a row about a game or an emulator opens it, and no other row can be pressed |
 | TC-SCREEN-908 | app | PR-SCREEN-7 | left is minus and right is plus, and a number stops at its end |
 | TC-SCREEN-910 | app | PR-SCREEN-7.1 | every row of Settings and of Activity keeps one chain of modifiers, and has its place for the controller |
+| TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |
+| TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
 
 #### TS-SCREEN-7.2 On a handheld
 

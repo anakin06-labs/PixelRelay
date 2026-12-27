@@ -118,7 +118,9 @@ class MainActivity : ComponentActivity() {
         // A card that goes with the next press goes with any button.
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) PageCards.pressed()
         if (super.dispatchKeyEvent(event)) return true
-        val key = Pad.of(event.keyCode)?.takeIf { Pad.framed } ?: return false
+        val key = Pad.of(event.keyCode) ?: return false
+        // In setup these buttons do nothing (PR-SCREEN-7): none of them is read as A or B there either.
+        if (!Pad.framed) return true
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) Pad.press(key)
         return true
     }
@@ -282,7 +284,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "folders" -> FoldersScreen(engine, { up() })
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
                     "history" -> HistoryScreen(engine) { go(it) }
-                    "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
+                    "pairing" -> UnlockPage(engine) { up() }
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     "server" -> ServerScreen(engine) { up(); refresh++ }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }

@@ -43,6 +43,9 @@ class ActivityLineTest {
         assertEquals(ActivityLine(1, About.GAME, false, "Mine: Two", "Game uploaded"), of("Mine: Two: game uploaded."))
         assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game downloaded"), of("Mine: game downloaded."))
         assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game deleted"), of("Mine: game removed from this device."))
+        // With its size and its folder, as the log keeps a game that arrived or went.
+        assertEquals(ActivityLine(1, About.GAME, false, "Mine (USA)", "Game downloaded"), of("Mine (USA): game downloaded (1.9 GB · ROMs/ps2)."))
+        assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game deleted"), of("Mine: game removed from this device (8 MB · ROMs/gba)."))
         assertEquals(ActivityLine(1, About.GAME, true, "Mine", "Not uploaded", "Timeout"), of("Could not upload Mine: timeout"))
     }
 

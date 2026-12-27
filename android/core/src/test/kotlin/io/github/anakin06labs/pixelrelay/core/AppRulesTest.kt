@@ -48,7 +48,7 @@ class AppRulesTest {
         val word = Regex("[A-Z][a-z]+( [a-z]+)?")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
-                Regex("(?:PixelButton|Notification\\.Action\\.Builder)\\((?:null, )?\"([^\"]*)\"").findAll(line)
+                Regex("(?:PixelButton|Notification\\.Action\\.Builder|Control\\.Button)\\((?:null, )?\"([^\"]*)\"").findAll(line)
                     .map { it.groupValues[1] }.filter { !it.matches(word) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
             }
         }, "buttons with more than two words")
@@ -57,14 +57,15 @@ class AppRulesTest {
     @Test
     fun `no screen offers to delete a save`() {
         // The app has no option to delete saves (PR-SAFE-4): a device that was off would send the save again. A game may be deleted from this
-        // device (PR-GAME-6): the one button "Delete" there is stands with a game's details, and only there.
+        // device (PR-GAME-6): the one button "Delete" there is stands with a game's details, and only there. "Erase", in Settings, is of
+        // what the app itself keeps: the saves and the games stay (PR-SETUP-5).
         val word = Regex("(?i)^(delete|erase|wipe|discard|forget)$")
         val ofGame = setOf("Games.kt")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
-                Regex("(?:PixelButton|Notification\\.Action\\.Builder|SettingLine)\\(.*?\"([A-Za-z ]+)\"").findAll(line)
+                Regex("(?:PixelButton|Notification\\.Action\\.Builder|SettingLine|Control\\.Button)\\(.*?\"([A-Za-z ]+)\"").findAll(line)
                     .flatMap { found -> Regex("\"([A-Za-z ]+)\"").findAll(found.value).map { it.groupValues[1] } }
-                    .filter { it.matches(word) && !(it == "Delete" && file.name in ofGame) || Regex("(?i)delete (the |this |its )?saves?").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
+                    .filter { it.matches(word) && !(it == "Delete" && file.name in ofGame) && !(it == "Erase" && file.name == "SettingsParts.kt") || Regex("(?i)delete (the |this |its )?saves?").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
             }
         }, "buttons that delete a save")
         // That "Delete" asks first, and then takes the game's own files from this device and nothing else: no save, and nothing of what is kept of one.
@@ -131,8 +132,10 @@ class AppRulesTest {
         // Disko's own lines are said with "to", after his mood, or in his bubble over an emulator.
         val talk = Regex("(?i)the other one|needs? you\\b|on its way|any more\\b|in here\\b|that could not be done|started over|lost contact|is the sd card in|goes in\\b|they go in|what you do|nothing yet|not .* yet\\b")
         val his = Regex("Mood\\.\\w+ to |->.*\\b(I|I'm|I'll|me)\\b|^\\s*//")
+        // What a permission is for is said in the words of setup's Access step, the same in Settings (PR-SETUP-1.8).
+        val named = setOf("When a save needs you")
         wrong(app.filter { it.name != "OpenDisko.kt" }.flatMap { file ->
-            file.readLines().flatMapIndexed { at, line -> if (his.containsMatchIn(line)) emptyList() else quoted(line).filter { talk.containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" } }
+            file.readLines().flatMapIndexed { at, line -> if (his.containsMatchIn(line)) emptyList() else quoted(line).filter { talk.containsMatchIn(it) && it !in named }.map { "${file.name}:${at + 1} \"$it\"" } }
         }, "worded as talk")
     }
 

@@ -770,6 +770,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-076 | pc | PR-SETUP-5.2 | another server with other numbers, and both games have a save here |
 | TC-SETUP-077 | app | PR-SETUP-5.2 | connected to another server, nothing goes on that was on its way to the one before |
 | TC-SETUP-078 | pc | PR-SETUP-5.2 | what one server agreed to says nothing on another server, also after the folder was changed |
+| TC-SETUP-900 | app | PR-SETUP-5.3 | signed out, the app stays where it is and says that no server is connected |
 
 #### TS-SETUP-5.2 By hand
 
@@ -3618,6 +3619,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-108 | app | PR-SCREEN-2 | on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button |
 | TC-SCREEN-115 | app | PR-SCREEN-2 | on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name |
 | TC-SCREEN-802 | app | PR-SCREEN-2 | inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing |
+| TC-SCREEN-900 | app | PR-SCREEN-2 | Activity has its kinds of row and no others, each with its one or two words |
+| TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by its file's name and Save or Save state |
+| TC-SCREEN-905 | app | PR-SCREEN-2 | a game that arrived or went is logged with its size and its folder, and a chosen folder with its place |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3713,6 +3717,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-037 | app | PR-SCREEN-3 | an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back |
 | TC-SCREEN-038 | app | PR-SCREEN-3.6 | a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders |
 | TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
+| TC-SCREEN-907 | app | PR-SCREEN-3 | only what is still to allow is listed under Permissions, in the words of setup |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -3809,7 +3814,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-077 | pc | PR-SCREEN-5 | games that move are told apart from saves |
 | TC-SCREEN-078 | app | PR-SCREEN-5 | a save state that moved is a line of its game, and a save that arrived is said once |
 | TC-SCREEN-079 | pc | PR-SCREEN-5 | a line about an emulator or the server is no game, and only a failure is a problem |
-| TC-SCREEN-080 | app | PR-SCREEN-5 | Activity is by day, and the same thing on end is one line |
+| TC-SCREEN-080 | app | PR-SCREEN-5 | Activity is by day, the newest first, and the same thing on end is one row with the time of the last |
 | TC-SCREEN-081 | app | PR-SCREEN-5 | the devices are those that sent a save, each with its last |
 | TC-SCREEN-082 | app | PR-SCREEN-5 | a save state's history says which device made it, as a save's does |
 | TC-SCREEN-083 | app | PR-SCREEN-5 | a memory card save on the server is never said to be RetroArch's |
@@ -3822,6 +3827,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-112 | app | PR-SCREEN-5 | a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first |
 | TC-SCREEN-116 | app | PR-SCREEN-5 | the bottom card stands aside while the keyboard is open |
 | TC-SCREEN-800 | app | PR-SCREEN-5 | an emulator's settings have one row for each thing, in the order Sync, Saves, Save states, Access |
+| TC-SCREEN-902 | app | PR-SCREEN-5 | a day's heading is Today, Yesterday or its weekday and date, and the record goes back thirty days |
+| TC-SCREEN-903 | app | PR-SCREEN-5 | the four choices narrow the rows, and a row about an emulator or the server stands under All |
+| TC-SCREEN-909 | app | PR-SCREEN-5 | Developer tools is a page of six rows, and one more in a test build |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -3893,6 +3901,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-093 | app | PR-SCREEN-6.1 | what is round the cards is one fixed step larger than they are, and the cards keep their size and three rows |
 | TC-SCREEN-094 | pc | PR-SCREEN-6 | the page behind everything is a plain color and its glow, with no lines across it |
 | TC-SCREEN-095 | pc | PR-SCREEN-6.1 | every page stands on the same background, setup too, with no light of its own |
+| TC-SCREEN-906 | app | PR-SCREEN-6 | each part of Settings is its rows, each with its one control |
 
 #### TS-SCREEN-6.2 By hand
 
@@ -3954,12 +3963,15 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on a short page of its parts, each with one line on how it stands |
+| TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on six rows, each with how it stands, and a mark only when it needs the player |
 | TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
 | TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
 | TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use |
 | TC-SCREEN-801 | app | PR-SCREEN-7 | the way walked leads back step by step, and B from the top of a place leads to the places |
 | TC-SCREEN-803 | app | PR-SCREEN-7 | the settings and the browser put the highlight on their rows, and no row changes its chain of modifiers |
+| TC-SCREEN-904 | app | PR-SCREEN-7 | a row about a game or an emulator opens it, and no other row can be pressed |
+| TC-SCREEN-908 | app | PR-SCREEN-7 | left is minus and right is plus, and a number stops at its end |
+| TC-SCREEN-910 | app | PR-SCREEN-7.1 | every row of Settings and of Activity keeps one chain of modifiers, and has its place for the controller |
 
 #### TS-SCREEN-7.2 On a handheld
 

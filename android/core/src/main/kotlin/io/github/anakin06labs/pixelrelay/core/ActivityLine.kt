@@ -36,7 +36,7 @@ data class ActivityLine(val at: Long, val about: About, val problem: Boolean, va
             Regex("^Could not (upload|download|remove) (.+?): (.+)$").find(said)?.groupValues?.let { (_, way, game, why) ->
                 return ActivityLine(at, About.GAME, true, game, when (way) { "upload" -> "Not uploaded"; "download" -> "Not downloaded"; else -> "Not deleted" }, sentence(why))
             }
-            Regex("^(.+): game (going to your server, its save after it|queued for upload|scheduled to upload while charging on Wi-Fi|uploaded|downloaded|removed from this device)\\.$").find(said)?.groupValues?.let { (_, game, what) ->
+            Regex("^(.+): game (going to your server, its save after it|queued for upload|scheduled to upload while charging on Wi-Fi|uploaded|downloaded|removed from this device)(?: \\(.*\\))?\\.$").find(said)?.groupValues?.let { (_, game, what) ->
                 return ActivityLine(at, About.GAME, false, game, when (what.substringBefore(' ')) { "removed" -> "Game deleted"; "uploaded" -> "Game uploaded"; "downloaded" -> "Game downloaded"; "scheduled" -> "Upload scheduled"; else -> "Upload queued" })
             }
             Regex("^(.+) goes to your server later").find(said)?.groupValues?.let { (_, game) -> return ActivityLine(at, About.GAME, false, game, "Upload scheduled") }

@@ -2399,16 +2399,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `Activity is by day, and the same thing on end is one line`() {
-        val zone = java.time.ZoneId.of("UTC"); val day = 86_400_000L
-        fun line(at: Long, said: String) = io.github.anakin06labs.pixelrelay.core.ActivityLine.of(at, said)
-        val days = byDay(listOf(line(3 * day + 9, "Game: uploaded"), line(3 * day + 8, "Game: uploaded"), line(3 * day + 7, "Other: uploaded"), line(3 * day + 6, "Game: uploaded"), line(3 * day - 1, "Game: uploaded")), zone)
-        assertEquals(listOf("1970-01-04", "1970-01-03"), days.map { it.first.toString() })
-        assertEquals(listOf("Game" to 2, "Other" to 1, "Game" to 1), days[0].second.map { it.line.game to it.times })
-        assertEquals(3 * day + 9, days[0].second[0].line.at, "the time is not that of the latest")
-    }
-
-    @Test
     fun `a save written as its emulator closes is looked at again in seconds`() {
         // While an emulator may still be writing, the long wait stands.
         engine.closedAt = 0
@@ -2669,22 +2659,6 @@ class EngineRulesTest {
         Engine.installedForTest = { listOf(app("melonds", "melonDS"), app("ppsspp", "PPSSPP")) }
         addGames(games.path); engine.library.refreshNow(); engine.sync("setup")
         assertEquals(mapOf("melonds" to "Saves found", "ppsspp" to "Starts at its first save"), engine.tiles().associate { it.id to Ready.line(it) })
-    }
-
-    @Test
-    fun `Settings opens on a short page of its parts, each with one line on how it stands`() {
-        // One line under each row: how that part stands now, never the row's own name again.
-        assertEquals("Not connected", SettingsRows.server(false, null)); assertEquals("192.168.1.20:8080", SettingsRows.server(true, "http://192.168.1.20:8080"))
-        assertEquals("10 found. App storage unlocked", SettingsRows.emulators(10, true, true)); assertEquals("1 found. App storage is locked", SettingsRows.emulators(1, true, false)); assertEquals("3 found", SettingsRows.emulators(3, false, false))
-        assertEquals("No games folder", SettingsRows.games(0, 0)); assertEquals("2 folders. 2,214 games", SettingsRows.games(2, 2214)); assertEquals("1 folder. 1 game", SettingsRows.games(1, 1))
-        assertEquals("All granted", SettingsRows.permissions(0)); assertEquals("1 to allow", SettingsRows.permissions(1)); assertEquals("3 to allow", SettingsRows.permissions(3))
-        // The first page has exactly the six parts, and each part is a page of its own.
-        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
-        val rows = Regex("""SettingLine\(PxIcon\.\w+, "(\w+)", [^\n]*\{ part = "(\w+)" \}""").findAll(page).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "More"), rows.map { it.first }); assertTrue(rows.all { it.first == it.second })
-        // Come back to with B, the first page has the highlight on the row that was left (PR-SCREEN-7): each row asks for it when it is that one.
-        for ((row, _) in rows) assertTrue("focus = left == \"$row\"" in page, "$row does not take the highlight back")
-        assertTrue("BackHandler(enabled = part != null) { left = part; part = null }" in page)
     }
 
     @Test
@@ -3278,14 +3252,15 @@ class EngineRulesTest {
 
     @Test
     fun `what a press will forget or let go is said before the press that does it, and what stays is said first`() {
+        // Sign out, Erase everything and fewer earlier saves: what stays is on the row, and the press brings up the one warning, which says what goes.
+        val more = SettingsParts.part(SettingsParts.MORE, SettingsParts.Facts()).associate { it.name to it.says.single().rest }
+        assertEquals("Saves, games and earlier saves stay", more["Sign out"]); assertEquals("Saves and games stay", more["Erase everything"])
+        assertEquals(Warning("Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", "Sign out"), SettingsParts.SIGN_OUT)
+        assertEquals(Warning("Erase everything?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "Erase"), SettingsParts.ERASE)
+        assertEquals(Warning("Keep fewer?", "Earlier saves beyond the number kept are cleared from this handheld. Your saves stay.", "Keep fewer"), SettingsParts.KEEP_FEWER)
+        // No act is confirmed by pressing its button a second time.
         val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
-        // Sign out, Erase everything and Disconnect: what stays is on the line; pressed once, the line says what goes and the button asks to confirm.
-        assertTrue("\"Sign out\", if (sure == \"over\") \"Forgets the server, emulators and folders\" else \"Saves, games and kept versions stay\"" in page, "Sign out")
-        assertTrue("\"Erase everything\", if (sure == \"erase\") \"Forgets server, folders, Unlock and kept versions\" else \"Saves and games stay\"" in page, "Erase everything")
-        assertTrue("if (confirm) \"Forgets the server and its queue\" else \"Saves, games and kept versions stay\"" in page, "Disconnect")
-        for (button in listOf("if (sure == \"over\") \"Confirm\"", "if (sure == \"erase\") \"Confirm\"", "if (confirm) \"Confirm\" else \"Disconnect\"")) assertTrue(button in page, button)
-        // Fewer earlier saves: the first press only says what will be deleted, the second does it.
-        assertTrue("if (!up && !fewer) { fewer = true; return@StepLine }" in page && "Older saves will be deleted. Press Less again" in page, "Earlier saves")
+        assertFalse("\"Confirm\"" in page.substringBefore("fun PairingScreen("), "a second press confirms")
         // The Unlock page says everything the unlock is used for, not the save folders alone.
         for (line in listOf("Reads and writes the emulators' saves", "Sees which emulator runs, and restarts it", "Keeps PixelRelay running once closed")) assertTrue("\"$line\"" in page, line)
     }
@@ -3450,6 +3425,9 @@ class EngineRulesTest {
         assertNull(engine.snapshot.value.problem)
         assertEquals(MovedWhy.CHANGED, engine.movedFolders().single().why)
         assertEquals(saves.path, engine.movedFolders().single().from)
+        // It is told on Activity, as a row of RetroArch's: the new folder with its reason.
+        val row = engine.activity.entries().mapNotNull { ActivityRows.of(it.first, it.second) }.single { it.kind == ActivityRows.Kind.FOLDER_FOLLOWED }
+        assertEquals("RetroArch", row.name); assertEquals("Saves folder is now ${shortPlace(empty.path)}, as its settings say", row.line.replace(empty.canonicalPath, empty.path))
         engine.movedFoldersSeen()
         engine.sync()
         assertEquals(emptyList(), engine.movedFolders(), "said once")

@@ -152,8 +152,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (PR-SYNC-4).
     androidx.compose.runtime.LaunchedEffect(Unit) { engine.library.refreshSoon() }
     val store = engine.store
-    // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
-    val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess() || !store.paired) }
+    // Setup does not finish without a server. One that was signed out of afterward leaves the app where it is: it says that no
+    // server is connected, and its one button connects one (PR-SETUP-5).
+    val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }
     // Setup has no frame: there a button of the controller means what Android takes it for.
     androidx.compose.runtime.DisposableEffect(needsSetup) { Pad.framed = !needsSetup; onDispose { Pad.framed = false } }
     if (needsSetup) {
@@ -285,7 +286,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     "server" -> ServerScreen(engine) { up(); refresh++ }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                    "crash" -> CrashScreen { up() }
+                    "developer" -> DeveloperScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "mascots" -> MascotsScreen(engine) { up() }
                     else -> HomeScreen(engine) { go(it) }
                 }
@@ -311,7 +312,7 @@ object Sections {
     val PAGES = listOf("home", "history", "settings")
 
     /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
-    val UNDER_CARD = setOf("home", "emu", "game", "link", "browse")
+    val UNDER_CARD = setOf("home", "emu", "game", "link", "browse", "history", "settings", "about", "developer")
 
     /** Whether the user is on one of the sections, and not on a page opened from one. */
     fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }

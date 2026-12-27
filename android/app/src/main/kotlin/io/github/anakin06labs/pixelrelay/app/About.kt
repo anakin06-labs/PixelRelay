@@ -1,12 +1,18 @@
 package io.github.anakin06labs.pixelrelay.app
 
-import io.github.anakin06labs.pixelrelay.core.LastSave
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -252,134 +258,77 @@ object Diag {
     }
 }
 
-@Composable
-private fun AboutLine(icon: PxIcon?, name: String, value: String = "", action: String? = null, primary: Boolean = false, onClick: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) PixelIcon(icon, 20.dp, Px.Ink)
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-        }
-        if (action != null) PixelButton(action, onClick, primary = primary)
-    }
-}
-
-/** A line with a number on it, and a button each way. */
-@Composable
-internal fun StepLine(icon: PxIcon, name: String, value: String, less: Boolean, more: Boolean, step: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PixelIcon(icon, 18.dp, Px.Dim)
-        Column(Modifier.weight(1f)) {
-            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-            Text(value, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp)
-        }
-        PixelButton("Less", { step(false) }, primary = false, enabled = less, compact = true)
-        PixelButton("More", { step(true) }, primary = false, enabled = more, compact = true)
-    }
-}
-
 /**
- * What the app is, what it has written down for when something goes wrong, and, for those who want
- * them, the tools used to build and test it. It is the last line of Settings, out of the way.
+ * About (PR-SCREEN-5), opened from "More": a page of rows like a part of Settings, with Back and "Settings" in the bar
+ * and its name on the right. The app's name with its version, its license, the logs with Share, and the developer tools.
  */
 @Composable
 fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
-    val store = engine.store
+    val rows = remember { SettingsParts.about(Engine.appVersion(context)) }
+    Box(Modifier.fillMaxSize()) {
+        // The first two rows have nothing to press: the page opens with the highlight on the logs.
+        RowsUnderBar("About/Logs") {
+            for (row in rows) SetRow("About/" + row.id, row, {
+                when (row.id) {
+                    // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
+                    // and looks into folders, so it is done off the screen's own thread.
+                    "Logs" -> { kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) } } }
+                    "Developer tools" -> open(SettingsParts.TOOLS_PAGE)
+                    else -> Unit
+                }
+            })
+        }
+        PageBar("Settings", back, right = { NamePiece("About") })
+    }
+}
+
+/**
+ * Developer tools (PR-SCREEN-5), opened from About: the rows that are used to test the app. They are no part of the pages
+ * a player uses. "Test crash" closes the app at the one press, as a crash does: nothing is lost by it.
+ */
+@Composable
+fun DeveloperScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
+    val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); tick++ } }
-    val info = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull() }
     val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
-    val crash = remember(tick) { Diag.lastCrash() }
-    var developer by remember { mutableStateOf(store.flag("developer")) }
-    var detailed by remember(tick) { mutableStateOf(Diag.detailed) }
-    Page("About", back) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading("PixelRelay")
-            AboutLine(null, "Version", "${info?.versionName} (build ${info?.longVersionCode})" + if (debug) " · test build" else "")
-            AboutLine(null, "License", "GNU GPL version 3. Fonts: SIL Open Font License")
-            AboutLine(null, "Independent project", "Not affiliated with RomM or any emulator")
-            AboutLine(null, "Source code", "github.com/anakin06-labs/PixelRelay", "Open") {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/anakin06-labs/PixelRelay"))) }
-            }
-
-            Heading("Logs")
-            Text("Stored on this device", style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-            if (crash == null) AboutLine(PxIcon.Check, "Last crash", "None")
-            else AboutLine(PxIcon.Alert, "Last crash", savedLong(crash.first), "View") { open("crash") }
-            // Gathering the file asks the server a question and looks into folders, so it is done off the screen's own thread.
-            var saved by remember { mutableStateOf<String?>(null) }
-            AboutLine(PxIcon.Download, "Save logs", saved ?: "To the Download folder", "Save") {
-                saved = "Gathering…"
-                kotlin.concurrent.thread { saved = runCatching { "Saved as Download/" + Diag.save(context, engine).name }.getOrElse { Diag.error("save logs", it); "Could not be saved: ${it.message}" } }
-            }
-            AboutLine(PxIcon.Upload, "Share logs", "", "Share") {
-                kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) } }
-            }
-
-            Heading("Developer")
-            AboutLine(PxIcon.Gear, "Developer tools", "For testing", if (developer) "On" else "Off") {
-                developer = !developer; store.setFlag("developer", developer)
-            }
-            if (developer) {
-                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (PR-DISKO-1), one answer for
-                // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
-                if (debug && Feedback.canShowPill(context)) {
-                    var shown by remember { mutableStateOf("Not shown") }
-                    AboutLine(PxIcon.Pad, "Disko at the edge", shown, "Show") {
-                        shown = OpenDisko.rehearse(context)
+    var shown by remember { mutableStateOf("Not shown") }
+    val tools = remember(tick, shown) {
+        // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (PR-DISKO-1).
+        SettingsParts.Tools(debug && Feedback.canShowPill(context), shown, Diag.detailed, Diag.detailedMinutesLeft, engine.flagAfter, engine.flagHours)
+    }
+    val rows = SettingsParts.developer(tools)
+    Box(Modifier.fillMaxSize()) {
+        RowsUnderBar("Developer tools/" + rows.first().id) {
+            for (row in rows) androidx.compose.runtime.key(row.id) {
+                SetRow("Developer tools/" + row.id, row, press = {
+                    when (row.id) {
+                        // One answer for each press, over whatever is on the screen. Nothing is changed by it.
+                        "Disko at the edge" -> shown = OpenDisko.rehearse(context)
+                        "Detailed logging" -> { Diag.setDetailed(!Diag.detailed); tick++ }
+                        "Mascot" -> open(SettingsParts.MASCOT_PAGE)
+                        "Setup" -> { engine.store.setupDone = false; runSetup() }
+                        // It does not ask first: the saves, the games and the settings stay.
+                        "Test crash" -> throw IllegalStateException("Test crash from Developer tools")
+                        else -> Unit
                     }
-                }
-                AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
-                    Diag.setDetailed(!detailed); detailed = !detailed
-                }
-                // When an emulator without a new save is flagged (PR-FIND-7). The usual numbers stand beside any other.
-                var after by remember { mutableIntStateOf(engine.flagAfter) }
-                var hours by remember { mutableIntStateOf(engine.flagHours) }
-                StepLine(PxIcon.Alert, "No new save: openings", "$after in a row" + if (after != LastSave.ENOUGH) " · usually ${LastSave.ENOUGH}" else "", after > 1, after < 20) { up ->
-                    engine.flagAfter = after + if (up) 1 else -1; after = engine.flagAfter
-                }
-                val steps = listOf(0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 36, 48, 72)
-                val usual = (LastSave.APART_MILLIS / 3_600_000L).toInt()
-                StepLine(PxIcon.Clock, "No new save: hours apart", (if (hours == 0) "Every opening" else if (hours == 1) "1 hour" else "$hours hours") + if (hours != usual) " · usually $usual" else "", hours > 0, hours < 72) { up ->
-                    engine.flagHours = if (up) steps.first { it > hours } else steps.last { it < hours }; hours = engine.flagHours
-                }
-                AboutLine(PxIcon.Pad, "Mascot", "Every state", "Open") { open("mascots") }
-                AboutLine(PxIcon.Left, "Setup", "Run setup again. No data is erased", "Open") { store.setupDone = false; runSetup() }
-                var sure by remember { mutableStateOf(false) }
-                LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false } }
-                AboutLine(PxIcon.Alert, "Test crash", "Closes the app", if (sure) "Confirm" else "Crash") {
-                    if (!sure) sure = true else throw IllegalStateException("Test crash from the About page")
-                }
+                }, step = { up ->
+                    // When an emulator without a new save is "Not synced" (PR-FIND-7). The usual numbers stand beside any other.
+                    if (row.id == "No new save: openings") engine.flagAfter = SettingsParts.openingsAfter(engine.flagAfter, up)
+                    else if (row.id == "No new save: hours apart") engine.flagHours = SettingsParts.hoursAfter(engine.flagHours, up)
+                    tick++
+                })
             }
         }
+        PageBar("Settings", back, right = { NamePiece("Developer tools") })
     }
 }
 
-/** The last crash, as it was written down. */
-@Composable
-fun CrashScreen(back: () -> Unit) {
-    val crash = remember { Diag.lastCrash() }
-    Page("Last crash", back) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (crash == null) Text("None.", style = MaterialTheme.typography.bodyMedium, color = Px.Dim)
-            else {
-                PixelButton("Clear", { Diag.clearCrash(); back() }, primary = false)
-                // In pieces a controller can step through: one long block would scroll only to its first line.
-                for (piece in Diag.scrub(crash.second).lines().chunked(10)) Text(piece.joinToString("\n"), style = TechText, color = Px.Ink, modifier = Modifier.fillMaxWidth().reachable())
-            }
-        }
-    }
-}
-
-/** Every state the mascot can be in, side by side: for looking at them without staging a wiped save or a lost server. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Mascot (PR-SCREEN-5), opened from Developer tools: Disko in each of his seven looks, each on a card with its name, for
+ * looking at them without staging a held save or a lost server. Nothing on the page can be pressed.
+ */
 @Composable
 fun MascotsScreen(engine: Engine, back: () -> Unit) {
     var fraction by remember { mutableStateOf(0f) }
@@ -387,14 +336,23 @@ fun MascotsScreen(engine: Engine, back: () -> Unit) {
     val cover by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses).take(60).firstNotNullOfOrNull { engine.library.cover(it) } }.getOrNull() }
     }
-    Page("Mascot", back) {
-        FlowRow(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for ((mood, name) in listOf(Mood.PLAY to "Playing", Mood.WORKING to "Syncing", Mood.CARRY to "Carrying", Mood.DONE to "Done", Mood.ALERT to "Decision needed", Mood.ASLEEP to "Asleep", Mood.HAPPY to "Happy")) {
-                Column(Modifier.pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(start = 12.dp, end = 12.dp, top = 26.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null)
-                    Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Five cards in a row on the wide screen, four on the nearly square one.
+        val across = HomePage.across(maxWidth.value, maxHeight.value)
+        val gap = 12.dp
+        val wide = (maxWidth - gap * (across - 1)) / across
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = BarHeight + CardGap), verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (line in SettingsParts.LOOKS.chunked(across)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for ((mood, name) in line) Column(Modifier.width(wide).pixelPanel(Px.Card).padding(start = 10.dp, end = 10.dp, top = 24.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // His scene is drawn at its own size, and made smaller as a whole where a card is narrower than it.
+                    val by = ((wide - 20.dp) / 196.dp).coerceAtMost(1f)
+                    Box(Modifier.size(196.dp * by, 112.dp * by), contentAlignment = Alignment.Center) {
+                        MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null, Modifier.requiredSize(196.dp, 112.dp).graphicsLayer { scaleX = by; scaleY = by })
+                    }
+                    Text(name, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
                 }
             }
         }
+        PageBar("Developer tools", back, right = { NamePiece("Mascot") })
     }
 }

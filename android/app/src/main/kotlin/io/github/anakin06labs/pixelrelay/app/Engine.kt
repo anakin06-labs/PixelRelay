@@ -888,6 +888,8 @@ class Engine private constructor(private val context: Context) {
         // What was seen of the old folder is not said of this one.
         if (before != folder || store.chosen(emulatorId) != true) { setUse("given", emulatorId, System.currentTimeMillis()); setUse("saved", emulatorId, 0); setUse("missing", emulatorId, 0) }
         if (store.chosen(emulatorId) != true) { store.setChosen(emulatorId, true); activity.add("$label added.") }
+        // A folder the player chose is a row of Activity (PR-SCREEN-2).
+        if (byHand && before != folder) activity.add(ActivityRows.chosen(label, folder))
         store.setFlag("skip:$emulatorId", false)
         // Another folder has yet to be seen written to by its emulator, and what was found of the old one is not true of it.
         if (before != folder) { store.setFlag("live:$emulatorId", false); store.setFlag("alone:$emulatorId", false); store.setFlag("base:$emulatorId", false) }

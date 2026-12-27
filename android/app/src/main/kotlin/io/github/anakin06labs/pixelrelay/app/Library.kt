@@ -492,13 +492,13 @@ class Library(private val context: Context, private val engine: Engine) {
                 val files = filesOf(game.local!!)
                 val paths = files.map { it.path }.toSet()
                 val shared = all.filter { it.path !in paths }.flatMap { filesOf(it) }.map { it.path }.toSet()
-                val mine = files.filter { it.path !in shared }
+                val mine = files.filter { it.path !in shared }; val bytes = mine.sumOf { it.length() }
                 mine.forEach { it.delete() }
                 if (mine.any { it.exists() }) { stayed += game.title to "Android did not allow the files to be deleted"; continue }
                 // The folder a game had to itself goes with it, only when nothing is left in it.
                 files.map { it.parentFile!! }.distinct().sortedByDescending { it.path.length }.filter { folder -> romsRoots.none { it == folder || it == folder.parentFile } }.forEach { if (it.list()?.isEmpty() == true) it.delete() }
                 gone++
-                engine.activity.add("${game.title}: game removed from this device.")
+                engine.activity.add(ActivityRows.gameMoved(game.title, deleted = true, bytes = bytes, folder = game.local!!.path.substringBeforeLast('/')))
             }
             for ((title, why) in stayed) engine.activity.add("Could not remove $title: $why")
             refresh()
@@ -533,7 +533,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Notes games that have arrived, each by its name, or as a number when there are many: nothing is said thirty times (PR-SCREEN-4). */
     private fun moved(titles: List<String>, how: String) {
-        if (titles.size > 3) engine.activity.add("${titles.size} games $how.") else titles.forEach { engine.activity.add("$it: game $how.") }
+        // Each game that arrived is a row of Activity, with its size and its folder (PR-SCREEN-2): its whole sentence is made where it arrives.
+        titles.forEach { engine.activity.add(if (it.endsWith(".")) it else "$it: game $how.") }
     }
 
     /** What a game on its way is stopped with when it may not go on for now: it is kept, with what has gone of it (PR-GAME-4). */
@@ -580,7 +581,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     if (ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here) {
                         part.deleteRecursively(); forgetDown(game.key)
                         update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
-                        got += game.title
+                        got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
                         continue
                     }
                     check(io.github.anakin06labs.pixelrelay.core.safeFileName(rom.fileName)) { "the game's file name on the server cannot be used here" }
@@ -592,7 +593,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         val home = fetchWhole(client, game, folder, part, off)
                         forgetDown(game.key)
                         nowHere(game.key, folder, home, rom)
-                        got += game.title
+                        got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
                         update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
                         continue
                     }
@@ -603,7 +604,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     check(part.renameTo(target)) { "the file could not be put in place" }
                     forgetDown(game.key)
                     nowHere(game.key, folder, target, rom)
-                    got += game.title
+                    got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
                     update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
                 } catch (error: Exception) {
                     if (off()) { part.deleteRecursively(); continue }

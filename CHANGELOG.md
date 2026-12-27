@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+### Added: the product specification (2026-12-27)
+
+- **Requirements with IDs.** Every requirement is `PR-AREA-n`, and each of its lines has
+  its own number, such as `PR-SETUP-2.1`. A requirement is a feature; what a screen shows
+  is in the UXR guide.
+- **The UX flow and the UXR guide,** in `docs/ux`: every screen as a drawing, every press
+  and what it leads to, and the written statements for each page.
+- **The Master Test Plan,** `docs/TEST-PLAN.md`, in place of the list of checks: test
+  suites with an objective, precondition, steps and expected result, and test cases with
+  IDs that name the requirement line they prove.
+
+### Changed: words (2026-12-27)
+
+- **American spelling** in the app, the documents and the code.
+- **A save that waits for an answer** is said as "needs your decision" on the emulator's
+  card and on the home line.
+
 ### Changed: a save follows you in seconds (2026-12-25)
 
 - **Only the emulator that saved is looked at.** A save written, an emulator left or
@@ -57,7 +76,7 @@ All notable changes to this project are documented here. The format follows
 - **Access waits only for Files and Background,** and says what Android is about to
   ask. Unlock is offered where an emulator's saves are locked, with its two presses in
   Android's settings as two steps.
-- **Games: Not on server stands apart** from Download and Remove, in grey, and the page
+- **Games: Not on server stands apart** from Download and Remove, in gray, and the page
   opens on Download.
 
 ### Removed: uploading games from the handheld (2026-12-25)
@@ -237,7 +256,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed: new icons, and a game's page that shows its saves (2026-12-22)
 
-- **A set of icons of its own,** coloured by meaning: a green check for synced,
+- **A set of icons of its own,** colored by meaning: a green check for synced,
   orange arrows for on its way, a red exclamation for a decision, a cloud struck
   through for not on the server. The mark stands under the name with the system
   and the time of the last save, and no longer on the cover.
@@ -571,9 +590,9 @@ Settings.
 - "Versions" is now "Earlier saves". Buttons that carried a count are one
   word.
 - The list of emulators now follows the Obtainium Emulation Pack. Ten more
-  are recognised and shown as "Soon": Dolphin MMJR2, DuckStation, Lemon,
+  are recognized and shown as "Soon": Dolphin MMJR2, DuckStation, Lemon,
   Play!, ScummVM, Pico8, Swiff, Kirikiroid2, X360 Mobile and Xendroid. Eden's
-  nightly build and Peanuts Native are recognised under their newer names.
+  nightly build and Peanuts Native are recognized under their newer names.
 - The Saves page says that a folder changed inside an emulator has to be
   changed in PixelRelay too. The README lists following it automatically,
   and reaching app storage without Wireless debugging, as goals not solved
@@ -603,7 +622,7 @@ Settings.
 - A Scan button on the Games page looks for games folders again, with a
   progress bar.
 - Fixed: Disko's speech bubble moved the home page when its words changed.
-- ARMSX2's nightly and Play Store builds are recognised.
+- ARMSX2's nightly and Play Store builds are recognized.
 - Fixed: the list of emulators on the home screen flickered every few seconds.
 - An arriving RetroArch save state goes in the folder it was sent from.
 - A save state that fails to sync is written to the log in full.
@@ -695,7 +714,7 @@ Settings.
   are in, and sets the folders inside it a step to the right.
 - A pass on an app-storage folder that was cut short is finished on the next
   look, so a save that had arrived is not asked about.
-- A saves folder spelt with other capitals than on the server is the same
+- A saves folder spelled with other capitals than on the server is the same
   folder, not a second one.
 - A memory card that already holds the server's newer save is no longer
   called a clash.
@@ -713,7 +732,7 @@ Settings.
   inside Disko's tray, and Done no longer takes focus after each Pick.
 - Picture-only buttons are named for screen readers.
 - The setup hint for a page that will not load is shorter, with what to do
-  in colour.
+  in color.
 - The first-sync plan lists every game. Each count (to send, to fetch,
   match, differ) is a tab that shows its games, however many there are.
 - After unlocking you are back on the Saves page, and the emulators it
@@ -746,7 +765,7 @@ Settings.
 ### Added (earlier in this release)
 
 - An "About" page, behind the last line of Settings: the version and build,
-  the licence, and a link to the source.
+  the license, and a link to the source.
 - Logs for when something goes wrong. A crash is written down before the app
   closes, and errors go into a technical log. "Save logs" puts one file in
   the device's Download folder and "Share logs" sends the same file with
@@ -759,7 +778,7 @@ Settings.
   page showing every state of the mascot, replaying the first sync,
   reopening setup, and a test crash.
 
-- Settings has "Theme" (dark or light) and "Colour" (the accent, from eight).
+- Settings has "Theme" (dark or light) and "Color" (the accent, from eight).
 
 - Eden (Nintendo Switch), and its Nightly and Legacy builds. A Switch
   emulator files a save under a profile number that is different on every
@@ -775,7 +794,7 @@ Settings.
   same way, and its own setting for a moved saves folder is read.
 - A saves folder moved in Eden's own settings is followed: the app reads
   where Eden says its saves are, and shows that place.
-- More emulators from the Obtainium Emulation Pack are recognised: NetherSX2
+- More emulators from the Obtainium Emulation Pack are recognized: NetherSX2
   Turnip, Eden Duo, melonDS Nightly, WatermelonDS, Citron, Gopher64, Play!,
   aPS3e, RPCSX, Vita3K, xemu and ScummVM. The forks sync with the emulator
   they come from; the rest show as "Soon".
@@ -785,9 +804,9 @@ Settings.
   the stand-alone emulator's, and RetroArch's page shows where each is.
 - The emulators the app looks for are a list in a file, not code. The app
   checks the project's pages for a newer list once a day, so a fork under a
-  new name is recognised without a new version of the app. A newer list can
+  new name is recognized without a new version of the app. A newer list can
   only add names; it cannot change how any save is handled. "Emulator list"
-  in Settings turns the check off. Azahar RF and Cemu are now recognised.
+  in Settings turns the check off. Azahar RF and Cemu are now recognized.
 - When an emulator is updated and its saves are no longer where they were,
   its saves are left completely alone and its page says so, until a version of
   PixelRelay that understands the change. Nothing is sent, put back, or taken
@@ -836,7 +855,7 @@ Settings.
   the versions kept on the device stay. "Start over and clear data" also erases
   everything the app has stored, undoes the unlock for hidden save folders, and
   restarts the app as if newly installed. Neither touches a save file or a game.
-- Saves with endings other than `.srm` are recognised (`.sav`, `.dsv`, `.mcr`,
+- Saves with endings other than `.srm` are recognized (`.sav`, `.dsv`, `.mcr`,
   `.mcd`, `.eep`, `.sra`, `.fla`, `.mpk`, `.brm`, `.bkr`). A file of the same
   name beside a game's `.srm` is treated as kept with it, not as a second save.
 - The unlock page asks for notifications as its own step, since the pairing
@@ -877,11 +896,11 @@ Settings.
 - A device whose save already matched the server's can send its later changes.
   RomM only lets a device replace a save it knows the device has seen; a device
   that arrived with the same save was never noted, and every change it made
-  afterwards was refused and retried for ever. The device now tells RomM, and a
+  afterward was refused and retried for ever. The device now tells RomM, and a
   device already stuck this way recovers on its next pass.
 - The card for two saves that differ says what there is to choose by: whose
   save each is, when it was made, which is newer, and their sizes when those
-  differ. After a choice it says what it is doing in place of greying its
+  differ. After a choice it says what it is doing in place of graying its
   buttons, and it says the other save is kept under Versions.
 - One mascot to a screen: on the home screen the header's own stands for the
   cards below it.
@@ -891,7 +910,7 @@ Settings.
 - After an upload the app waits for the game to appear in RomM's list, not for
   RomM's whole scan job, which goes on to look games up online and could hold
   "Checking" on screen for minutes.
-- The gamepad highlight is one colour everywhere: orange, drawn thick. A
+- The gamepad highlight is one color everywhere: orange, drawn thick. A
   button that is itself orange is outlined in white.
 - A device whose saves folder is still empty takes arriving saves at once when
   RetroArch's own settings say every save goes in the one folder. When they
@@ -906,7 +925,7 @@ Settings.
   show each card with its games.
 - Many more RetroArch cores are known, so a core that runs several systems
   (Genesis Plus GX with Master System and Game Gear, for one) matches each, and
-  a system is recognised whatever the server calls its folder.
+  a system is recognized whatever the server calls its folder.
 - A games folder is found on every storage, not only the fullest one, and
   storage is taken from Android's own list of what is mounted.
 - The discs of a multi-disc game are one game: one tile, and one page listing
@@ -934,10 +953,10 @@ Settings.
 
 ### Changed
 
-- The licence is the GNU General Public License, version 3.
+- The license is the GNU General Public License, version 3.
 
 - A new look. The dark theme is true black, for OLED screens, with glass
-  panels over a soft glow that takes its colour from the game last played.
+  panels over a soft glow that takes its color from the game last played.
   Panels keep their dark outline and blocky side. All text is in pixel type.
 - The home screen is rebuilt: the game last played leads the page, the games
   played lately stand in a row with their name, system and time under each,
@@ -954,9 +973,9 @@ Settings.
   Zelda, The".
 - While games are being sent or fetched and the app is not on screen, the
   mascot comes to the edge of the screen carrying its own progress bar.
-- The moment before the app draws is black, not grey.
+- The moment before the app draws is black, not gray.
 - "Needs you" is now a yellow mark of its own. Orange is no longer reserved
-  for it, because the accent colour can be changed.
+  for it, because the accent color can be changed.
 
 - An emulator is shown under the installed app's own name. A fork such as
   Eden Nightly or NetherSX2 is shown as itself, not under the name of the
@@ -971,7 +990,7 @@ Settings.
   is one word.
 - The home screen's header is its own band, with a larger app name. Its
   headings read "Recently played" and "Emulators".
-- A second save file for a game is labelled as an extra one that stays on the
+- A second save file for a game is labeled as an extra one that stays on the
   device, with a line saying why.
 - Removing a save from RomM "everywhere" removes its synced history when RomM
   will not remove the save by itself; RomM keeps the current save as a backup.
@@ -991,7 +1010,7 @@ Settings.
 
 - A save put back into an emulator's hidden folder was left belonging to the
   unlock instead of the emulator, which on storage that keeps owners could
-  stop the emulator writing its own save afterwards. It is now handed back.
+  stop the emulator writing its own save afterward. It is now handed back.
 
 - Adding a large game failed after every byte had been sent, because RomM
   takes longer than half a minute to put a game of a few GB together. The app
@@ -1097,7 +1116,7 @@ Settings.
   and "Put back"; an activity log in plain words; settings.
 - A two-second "synced" note over other apps when allowed, an ordinary toast
   when not. It is never shown over a game.
-- Pixel-art look in dark grey, orange and white, with drawn pixel icons and an
+- Pixel-art look in dark gray, orange and white, with drawn pixel icons and an
   app icon, laid out for 4:3, 16:9 and portrait screens.
 - Bundled Silkscreen, VT323 and Press Start 2P typefaces under the SIL Open
   Font License. Uses the Kadb library (Apache-2.0); one of its dependencies is
@@ -1125,7 +1144,7 @@ Settings.
 - Emulator map: system aliases, settings file locations, a table of libretro
   cores and the systems they run, and a RetroArch layout for saves written
   beside the ROMs.
-- Layout detection: recognises saves kept on a removable SD card, and uses the
+- Layout detection: recognizes saves kept on a removable SD card, and uses the
   core to settle a game name that exists under more than one system.
 - Hub save record: keeps every version of every save, decides by lineage and
   never by file time whether a device's change becomes current, and holds for

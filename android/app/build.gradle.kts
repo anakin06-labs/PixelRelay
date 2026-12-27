@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    // Several libraries ship the same licence notes at the same path; keep one copy of each.
+    // Several libraries ship the same license notes at the same path; keep one copy of each.
     packaging {
         resources.pickFirsts += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
@@ -21,8 +21,8 @@ android {
         minSdk = 33
         targetSdk = 36
         // The one place the app's version is written.
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // The release build is signed with a key that is never in the repository. Its location and
@@ -87,7 +87,7 @@ android {
 }
 
 // The Windows helper that sets up a server is not carried inside the app: it is downloaded on the PC from the project's page,
-// so that a change to it needs no new app and an older app hands out no older helper (SETUP-4).
+// so that a change to it needs no new app and an older app hands out no older helper (PR-SETUP-4).
 
 dependencies {
     implementation(project(":core"))

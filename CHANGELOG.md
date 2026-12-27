@@ -7,6 +7,141 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added: the game library over the cable
+
+- **Games move over a USB cable, in both directions, in one run.** Setup's step "Set up
+  game library" compares the games on the handheld with the server and says how many are
+  on both, missing on the server, and on the server only. Upload and Download are each
+  chosen by system, with the count, the size and, for Download, the free space.
+- **One PC helper, `PixelRelay-Helper.cmd`.** It sets up a RomM server on a Windows PC,
+  and it moves the chosen games over the cable. It reads one package the app writes,
+  copies what was chosen and nothing else, never deletes or replaces a file, and never
+  touches a save or RomM's settings.
+- **The app fetches the newest helper** into the handheld's internal shared storage, to
+  be copied to the PC. The app carries no copy of its own.
+- **The handheld counts the games as they arrive,** and says "Done" or "Stopped" when the
+  helper has ended.
+- **A folder of games whose console is not known** is asked about in that step, and can
+  be left as it is.
+- **The same page opens from Settings,** under Games, to move more games later.
+
+### Added: the bottom card
+
+- **One card at the foot of a page says the one thing that needs you,** with one button
+  at most: two saves to pick from, Restart for a newer save, Connect, Unlock, Choose,
+  Download, Cancel or Retry. The most pressing matter is shown first.
+- **A save that moves is shown by its game and its file name,** and the card says
+  "Synced" for a moment when it has arrived.
+
+### Added: notifications
+
+- **A save that needs a decision is a notification,** with the game's name and what the
+  matter is. A press opens the game's page.
+- **An emulator that needs you is a notification** where Disko cannot be shown over it.
+
+### Changed: one frame, three tabs
+
+- **Every page has the same frame:** a slim bar of floating pieces on top, with Disko,
+  the tabs Home, Activity and Settings, and the page's few controls. Nothing is fixed at
+  the bottom.
+- **A new look:** rounded cards and buttons with thin borders, one round mark for how a
+  save stands, and a warm glow in the accent color.
+- **One highlight** marks what the controller is on, and glides from one thing to the
+  next. A control that has a button of its own shows the button's letter.
+- **One warning** comes up before something that cannot be undone, with Cancel first.
+
+### Changed: Home
+
+- **Home is the emulators.** One wide card, Last played, with the game's cover; then one
+  upright card for each emulator with its logo, its name and its mark. A card keeps its
+  place whatever its saves are doing.
+- **A grid or a carousel,** switched with View.
+- **Search on Home** looks through the games of every emulator, played games first.
+
+### Changed: an emulator's page
+
+- **Three tabs: Played, On device and On server.** Games are downloaded under On server,
+  one or several at once, with Search, Sort and a grid or a list.
+- **"Remove" is "Delete",** and asks first. The game goes only when the server holds the
+  same contents; its save stays.
+- **An emulator's settings are one page of rows:** Sync, Saves, Save states and Access. A
+  folder row is found, waiting, or needs you, with one button: Unlock or Choose.
+- **"Not synced" with Choose.** An emulator that was opened five times with no new save
+  says "Not synced" on its card, on the bottom card and in its settings, and one press
+  leads to the folder browser.
+- **The folder browser** lists the places to start from and, inside a folder, what the
+  app finds in each folder. The folder stood in is the bottom card, with Select.
+
+### Changed: a game's page
+
+- **One game in one emulator.** Its details are on the left; on the right is one list of
+  its saves and save states, the newest first, each with its time, device, file name and
+  size.
+- **The save in use says "In use";** an earlier one has Restore. A restore that cannot
+  start because the game is running says "Game still open".
+- **A game in several discs** says how many are here and has Download for the rest.
+
+### Changed: a game the server lacks
+
+- **It is not looked after at all.** It is shown gray with the badge "Missing on server"
+  and has nothing to press. Its saves are not synced, not listed and not kept in
+  versions, and the app cannot delete it. From the moment the server has the game, it is
+  looked after like any other.
+- **Disko and the emulator's card say nothing of it.**
+
+### Changed: Disko over an emulator
+
+- **Four looks at rest:** gray and see-through, an arrow while a save moves, a check once
+  it has arrived, and red when something needs you. At the edge he is a see-through
+  strip, red when something needs you.
+- **One bubble, opened by a tap.** While a game is known it shows that game's save.
+  Otherwise it shows up to three cards for the emulator: what needs you on top, then the
+  saves synced last.
+- **Sync is in the bubble:** for this game only while a game is played, for the whole
+  emulator otherwise.
+- **A choice is made in the bubble:** Restart for a newer save, or a tap on the save to
+  keep.
+- **He is opened, answered and closed by touch only.**
+
+### Changed: setup, and Unlock
+
+- **Setup has six steps:** Welcome, Access, Server, Set up game library, Appearance and
+  Your saves.
+- **A page never moves on by itself.** When what you waited for has happened, a button
+  lights up.
+- **Setup remembers.** Going back and forward repeats no work, and setup opened again
+  from Settings shows what is already known.
+- **The last step starts nothing by itself.** It lists the emulators found, and the first
+  sync begins with Sync.
+- **"I need a server"** fetches the helper and waits until the new server is found on
+  the network.
+- **The Unlock page has five numbered steps,** each ticked as Android reports it, and
+  says what Unlock is used for.
+
+### Changed: Activity and Settings
+
+- **Activity is rows, by day:** one row for each save uploaded, downloaded or restored,
+  each game downloaded or deleted, each folder chosen or followed, and each problem. It
+  is narrowed to Saves, Games or Problems, and keeps thirty days.
+- **Settings has six parts:** Server, Emulators, Games, Appearance, Permissions and More.
+- **Sign out forgets the server and leaves the app where it is.** It no longer goes back
+  to setup. Sign out and Erase everything each say first what goes and what stays.
+- **The notification that is always there** names the last save that moved, by its game,
+  with Pause or Resume.
+
+### Removed
+
+- **The Games page and the Queue page.** Games are downloaded and deleted inside an
+  emulator's page, and a download is followed on the bottom card.
+- **The section "Not on server".** A game the server lacks is marked on the game itself.
+- **The status line, the list of latest moves and the Sync button on Home.**
+- **"Lock" on the Unlock page.** Erase everything forgets Unlock.
+- **The QR code on the server step's code page.**
+
+### Fixed
+
+- **Disko speaks only of the open emulator's games.**
+
 ## [0.2.0] - 2026-12-27
 
 ### Added: the product specification (2026-12-27)

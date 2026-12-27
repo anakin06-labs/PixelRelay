@@ -277,7 +277,7 @@ import json,sys
 print('\n'.join(p for e in json.load(open(sys.argv[1],encoding='utf-8'))['emulators'] if e['id']==sys.argv[2] for p in e['packages']))" "$QA_ROOT/android/app/src/main/resources/emulators.json" "$1" | tr -d '\r' | while read -r p; do q_sh "pm path $p" </dev/null | grep -q package && { echo "$p"; break; }; done;; esac; }
 
 # Every emulator that keeps save files, one after another, with a real save of its own: a save written while the emulator
-# is open goes up once it is left, he says so over it (FIND-2), and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
+# is open goes up once it is left, he says so over it (PR-FIND-2), and the app's Restore button puts the save back into that folder, byte for byte. QA_SOURCES holds a
 # line for each: id | the save's key | one file of the save on the device | the game's page | the emulator as named there, if the game has saves of several
 q_disko_said() { q_own "cat files/diag/tech.log" | awk -F'\t' -v from="$1" '$1>=from && /Disko shows/ {said=$2} END {print said}'; }
 s_every_emulator() {
@@ -286,7 +286,7 @@ s_every_emulator() {
     while IFS='|' read -r id key file page by <&9; do
         [ -n "$id" ] || continue
         # Which of the versions listed is the one in use: that is the one to be put back, and it need not be the newest.
-        # A game's page is one emulator's (SCREEN-5): it is opened as that emulator's, and the save in use there is the one.
+        # A game's page is one emulator's (PR-SCREEN-5): it is opened as that emulator's, and the save in use there is the one.
         case "$id" in *-core|retroarch) emu=retroarch;; *) emu=$id;; esac
         q_open "game|@$emu|$page" 12; date=$(q_current); app=$(q_app "$id")
         q_sh "monkey -p $app -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1; sleep 10
@@ -327,7 +327,7 @@ s_offline() {
     q_done
 }
 
-# Disko over an emulator (DISKO-1, DISKO-2): there while one is open, nowhere else, and synced while it stays open.
+# Disko over an emulator (PR-DISKO-1, PR-DISKO-2): there while one is open, nowhere else, and synced while it stays open.
 q_window() { q_sh "dumpsys window windows | grep -c 'Window{.* $QA_PKG}'" | tr -d '\r'; }
 s_disko() {
     q_begin "Disko is over an open emulator, and over nothing else"
@@ -351,7 +351,7 @@ s_sleep() {
     q_expect "it is kept awake to send it" "$(q_until 5 "^1" q_kept)" "^[0-9]+$"
     while [ $(( $(date +%s) - from )) -lt 40 ] && [ "$(b_byte)" != "$to" ]; do b_sync >/dev/null; done
     q_expect "another device has it (after $(( $(date +%s) - from ))s)" "$(b_byte)" "^$to$"
-    # SYNC-3: at most two minutes from the moment it was put to sleep. How long it took is printed.
+    # PR-SYNC-3: at most two minutes from the moment it was put to sleep. How long it took is printed.
     q_until $((120 - $(date +%s) + from)) "^0" q_kept >/dev/null; q_expect "nothing keeps it awake after that ($(( $(date +%s) - from ))s after sleep, 120 at most)" "$(q_kept)" "^0"
     q_expect "it was asleep all along" "$(q_sh "dumpsys power" | grep -oE "mWakefulness=[A-Za-z]+")" "Asleep|Dozing"
     q_wake; q_sh "input keyevent KEYCODE_HOME"
@@ -360,7 +360,7 @@ s_sleep() {
 q_note() { q_sh "dumpsys notification --noredact" | grep -A40 "pkg=$QA_PKG" | grep -E 'android.text='; }
 
 # Games: the folder is scanned when asked, and a game the server lacks is listed as not on the server, with nothing to
-# press and nothing sent (GAME-3). The game is made up, a few bytes, and is taken off the device again. QA_ROMS is the games folder.
+# press and nothing sent (PR-GAME-3). The game is made up, a few bytes, and is taken off the device again. QA_ROMS is the games folder.
 s_games() {
     q_begin "Games: found by a scan, never sent"
     local name="PixelRelay test game $(q_fresh).gba" file from; file="$QA_ROMS/gba/$name"
@@ -387,7 +387,7 @@ s_locked_screens() {
     q_done
 }
 
-# An emulator's own save states (STATE-2), with a real state Azahar made. QA_STATE is "<the state's path on the device>|<its
+# An emulator's own save states (PR-STATE-2), with a real state Azahar made. QA_STATE is "<the state's path on the device>|<its
 # game's number on the server>"; the states folder has been given in the app. The state is put back as it was at the end.
 s_states_azahar() {
     q_begin "Azahar's save states go up, come down, and are put back"
@@ -408,7 +408,7 @@ s_states_azahar() {
     q_done
 }
 
-# Every state the app calls synced is on the server as it is here (STATE-2), whichever emulators the device has. Nothing is
+# Every state the app calls synced is on the server as it is here (PR-STATE-2), whichever emulators the device has. Nothing is
 # changed. All states of the other emulators are compared, and five of RetroArch's.
 s_states_held() {
     q_begin "A state called synced is the same on the device and the server"
@@ -427,7 +427,7 @@ for s in [s for s in held if s.get('source')]+[s for s in held if not s.get('sou
     q_done
 }
 
-# Taken off the recent apps screen, the app goes on (SYNC-7): the same process, still looking after saves. The card is
+# Taken off the recent apps screen, the app goes on (PR-SYNC-7): the same process, still looking after saves. The card is
 # swiped away as a person does it. Force-stopped by the launcher, there would be no process, or another one.
 s_closed() {
     q_begin "Closed from the recent apps, the app goes on"
@@ -446,7 +446,7 @@ s_closed() {
 }
 
 # Not part of the release run: run by hand (s_walk) when wanted. What it reports is for a person to weigh, not a verdict.
-# A control does what its words say (SCREEN-1). Nothing here knows which emulators, games or pages a device has. Every
+# A control does what its words say (PR-SCREEN-1). Nothing here knows which emulators, games or pages a device has. Every
 # control on the home page is pressed, whatever it is called; and so is every control on the top row of each page that
 # opens. Where a page opens, the words at its top must be words the control carries; where the control shows a number,
 # the page must list that many. A control that opens no page (it does something, or opens a tray) is not judged here.

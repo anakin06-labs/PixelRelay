@@ -50,7 +50,7 @@ enum class RowKind(
     NEEDS_SERVER("Connect", true),
     /** Not added yet, and Android locks its saves: one Unlock opens every one of these. Not in the way of anything. */
     LOCKED("Unlock"),
-    /** Recognised, not looked after yet. */
+    /** Recognized, not looked after yet. */
     SOON(null),
 }
 

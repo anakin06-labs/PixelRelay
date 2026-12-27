@@ -1,0 +1,48 @@
+# UXR chapter. Same form as 01_all.py.
+CHAPTERS = [
+('uxr-unlock', 'The Unlock page', [('Setup', 'setup'), ('the controller', 'controller')], [
+ ('What is on it', [
+  ('UX-UNL-01', 'The Unlock page has the same two columns as a setup step (UX-SUP-07, UX-SUP-08). The heading is "UNLOCK" and the line under it is "Done once, for every emulator".', 'PR-SETUP-2.1', ''),
+  ('UX-UNL-02', 'On the right are five numbered rows, one for each step, in the order they are done.', 'PR-SETUP-2', ''),
+  ('UX-UNL-03', 'Row 1: "Developer options".', '', ''),
+  ('UX-UNL-04', 'Row 2: "Wireless debugging", "Needs Wi-Fi", with the button "Open".', '', ''),
+  ('UX-UNL-05', 'Row 3: "Notifications", "For the pairing code", with the button "Allow".', '', ''),
+  ('UX-UNL-06', 'Row 4: "Open Wireless debugging", "After steps 1 to 3", with the button "Open".', '', ''),
+  ('UX-UNL-07', 'Row 5: "Pair device with pairing code", "Tap it there, then type the code in the PixelRelay notification".', '', ''),
+  ('UX-UNL-08', 'The page has no step counter. Bottom right stands Back, with the letter B. A main button stands beside it only when every row is ticked (UX-UNL-14).', 'PR-SCREEN-7.2', ''),
+ ], [('setup', 'Ua', 'The Unlock page')]),
+ ('The states of a row', [
+  ('UX-UNL-09', 'A row that is still to do shows its number.', '', ''),
+  ('UX-UNL-10', 'A row ticks itself as Android reports it: a tick stands in place of its number, and its button is gone.', 'PR-SCREEN-2', ''),
+  ('UX-UNL-11', 'The highlight is on the step to do next.', 'PR-SCREEN-7', ''),
+  ('UX-UNL-12', 'While Developer options are off, row 1 says under its name: Tap "Build number" 7 times. Its button is "Open", which opens Android\'s own page about the handheld, where the build number stands.', '', ''),
+  ('UX-UNL-13', 'Row 4 has the button "Open", which opens Android\'s own page for Wireless debugging. It keeps the button until row 5 is ticked, so that page can always be opened again. Row 5 has no button: it is done on that page, and ticks by itself when Android reports it.', 'PR-SCREEN-7', ''),
+  ('UX-UNL-14', 'When all five rows are ticked, the main button "Done" stands beside Back, lit, with the highlight on it. A on it goes back to the page Unlock was opened from.', 'PR-SCREEN-2.6', ''),
+  ('UX-UNL-29', 'A ticked row keeps its name. The words beside the name are gone with its button.', 'PR-SCREEN-2', ''),
+ ], [('setup', 'Ub', 'Every row ticked, with Done')]),
+ ('What a press does', [
+  ('UX-UNL-15', 'A on "Open" in row 2: opens Android\'s own page for Wireless debugging.', '', ''),
+  ('UX-UNL-16', 'A on "Allow" in row 3: Android asks for the permission to show notifications.', '', ''),
+  ('UX-UNL-17', 'The pairing code is typed in the PixelRelay notification, not on this page.', '', ''),
+  ('UX-UNL-18', 'B: back to the page Unlock was opened from.', 'PR-SCREEN-7', ''),
+  ('UX-UNL-19', 'Coming back from Android\'s pages, the page is as it was left, with the rows that are done ticked (UX-ALL-23).', 'PR-SCREEN-7.3', ''),
+  ('UX-UNL-20', 'When the handheld has no Wi-Fi, row 2 says "Turn Wi-Fi on" in place of "Needs Wi-Fi" and has no button until Wi-Fi is on.', '', ''),
+  ('UX-UNL-30', 'While row 2 waits for Wi-Fi, the highlight is on the next row that has a button.', 'PR-SCREEN-7', ''),
+ ], [('setup', 'Uc', 'No Wi-Fi: row 2 has no button')]),
+ ('What Disko says', [
+  ('UX-UNL-21', 'With the page open and Unlock not done, Disko says "It\'s locked. I can\'t see its saves."', 'PR-DISKO-3', ''),
+  ('UX-UNL-22', 'Disko keeps the line of UX-UNL-21 for every row. When all five rows are ticked he says "Unlocked."', 'PR-DISKO-3', ''),
+ ]),
+ ('Where it opens from, and what it hands on', [
+  ('UX-UNL-23', 'The page opens from "Unlock" in the strip of Your saves (UX-SSAV-17) and from "Unlock" on the bottom card (UX-HOME-20).', 'PR-SETUP-2', ''),
+  ('UX-UNL-24', 'Unlock is done once. It opens every emulator that keeps its saves in its own app storage, all together.', 'PR-SETUP-2.1', ''),
+  ('UX-UNL-25', 'Unlock can be passed over. The emulators that wait for it stay named where it is offered.', 'PR-SETUP-1', ''),
+  ('UX-UNL-26', 'Under the five rows stands a strip headed "Unlock is used for". It names everything the app uses Unlock for: "Reading and writing the emulators\' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed". Nothing in it can be pressed, and the highlight never stands on it.', 'PR-SETUP-2.3', ''),
+  ('UX-UNL-31', 'The strip is the last thing on the page. Where the rows fill the screen, the page scrolls down to it (UX-ALL-06).', '', ''),
+ ], [('setup', 'Ud', 'What Unlock is used for')]),
+ ('What is not on it', [
+  ('UX-UNL-27', 'The page lists no emulator. Which emulators are locked is shown by their cards where Unlock is offered.', 'PR-SETUP-2', ''),
+  ('UX-UNL-28', 'The page shows no time (UX-SUP-24), and nothing floats over it (UX-SUP-14).', 'PR-SCREEN-2.7', ''),
+ ]),
+]),
+]

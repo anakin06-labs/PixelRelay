@@ -760,7 +760,7 @@ $leftFile = Join-Path $beside 'PixelRelay-Game-Organizer-Left.txt'
 $undoFile = Join-Path $beside 'PixelRelay-Game-Organizer-Undo.txt'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Log([string]$text) { [IO.File]::AppendAllText($logFile, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text + "`r`n", $utf8) }
-function Say([string]$text, [string]$colour = 'Gray') { Write-Host $text -ForegroundColor $colour; Log $text }
+function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color; Log $text }
 function Step([string]$text) { Write-Host ''; Write-Host ('== ' + $text) -ForegroundColor Cyan; Log ('== ' + $text) }
 function Stop-Here([string]$text, [int]$code = 1) { Write-Host ''; Write-Host $text -ForegroundColor Yellow; Log ('STOPPED: ' + $text); exit $code }
 function Ask-Yes([string]$question) { if ($opt.Yes) { return $true }; $answer = Read-Host ($question + ' (Y/N)'); Log ($question + ' -> ' + $answer); return $answer -match '^\s*y' }
@@ -773,13 +773,13 @@ function Pick-Folders([string]$title, [bool]$several) {
 function Full([string]$path) { $p = [IO.Path]::GetFullPath($path); if ($p.Length -gt 3) { $p = $p.TrimEnd('\') }; return $p }
 
 # ---- the screen: counts are in tables, what to do is in numbered steps, and what to know is in points ----
-function Heading([string]$text, [string]$colour = 'White') { Write-Host ''; Say $text.ToUpperInvariant() $colour }
-function Field([string]$name, $value, [string]$colour = 'Gray') { Say ('   {0,-16}{1}' -f $name, $value) $colour }
-function Point([string]$text, [string]$colour = 'Gray') { Say ('   - ' + $text) $colour }
-function Row([int[]]$widths, $cells, [string]$colour = 'Gray') {
+function Heading([string]$text, [string]$color = 'White') { Write-Host ''; Say $text.ToUpperInvariant() $color }
+function Field([string]$name, $value, [string]$color = 'Gray') { Say ('   {0,-16}{1}' -f $name, $value) $color }
+function Point([string]$text, [string]$color = 'Gray') { Say ('   - ' + $text) $color }
+function Row([int[]]$widths, $cells, [string]$color = 'Gray') {
     # A width below zero is a number's: set to the right.
     $line = '   '; for ($i = 0; $i -lt $widths.Count; $i++) { $w = [Math]::Abs($widths[$i]); $t = [string]$cells[$i]; if ($t.Length -gt $w) { $t = $t.Substring(0, $w - 2) + '..' }; $line += $(if ($widths[$i] -lt 0) { $t.PadLeft($w) } else { $t.PadRight($w) }) + '  ' }
-    Say $line.TrimEnd() $colour
+    Say $line.TrimEnd() $color
 }
 function Pick-Key([string]$question, [string]$key) { $typed = Read-Host $question; Log ($question + ' -> ' + $typed); return $typed -match ('^\s*' + $key) }
 function Reason([string]$why) {

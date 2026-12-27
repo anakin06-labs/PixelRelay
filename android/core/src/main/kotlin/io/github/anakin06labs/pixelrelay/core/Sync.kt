@@ -50,7 +50,7 @@ data class GameStatus(
     /** The emulator the save is kept by, when that is one outside RetroArch and the memory-card emulators. */
     val source: String? = null,
     /**
-     * Whether its emulator was seen to write this file (FIND-2). False when that is in doubt, or when the user kept another
+     * Whether its emulator was seen to write this file (PR-FIND-2). False when that is in doubt, or when the user kept another
      * version on the server: it is then not called synced, whatever agrees. Null where only its folder is known.
      */
     val seen: Boolean? = null,
@@ -85,7 +85,7 @@ interface SaveServer {
     /**
      * Tells the server this device already holds [save], byte for byte, without having fetched it. The
      * server only lets a device replace a save it knows the device has seen; a device that arrived with
-     * the same save would otherwise be refused every change it makes afterwards.
+     * the same save would otherwise be refused every change it makes afterward.
      */
     fun holds(save: RemoteSave) {}
 
@@ -114,7 +114,7 @@ class SyncRunner(
     private val ledger: BackupLedger,
     private val roms: List<RemoteRom>,
     private val server: SaveServer,
-    /** Which game here a save is of, and which of the server's games are here (MATCH-2, MATCH-4). */
+    /** Which game here a save is of, and which of the server's games are here (PR-MATCH-2, PR-MATCH-4). */
     private val games: GamesHere,
     private val settings: SuspicionSettings = SuspicionSettings(),
     private val corePlatforms: Map<String, Set<String>> = Matcher.DEFAULT_CORE_PLATFORMS,
@@ -140,11 +140,11 @@ class SyncRunner(
     private val playsFrom: PlaysFrom? = null,
     /** Whether sync is paused at this moment: Pause counts in the middle of a look too, before each save. */
     private val pausedNow: () -> Boolean = { false },
-    /** A folder below the saves folder that is known to be another emulator's (FIND-1): it is not looked in, and nothing is put in it. */
+    /** A folder below the saves folder that is known to be another emulator's (PR-FIND-1): it is not looked in, and nothing is put in it. */
     private val anothers: (File) -> Boolean = { false },
     /** Told what each part of a look took, for the detailed notes. */
     private val timed: (String) -> Unit = {},
-    /** Asked before each save: true when this look should stop here and be made again later (SYNC-2). */
+    /** Asked before each save: true when this look should stop here and be made again later (PR-SYNC-2). */
     private val giveWay: () -> Boolean = { false },
 ) {
     private val romsById = roms.associateBy { it.id }
@@ -189,7 +189,7 @@ class SyncRunner(
         if (!planning) { carryFolderRecords(savesRoot); letGoOfNumbers() }
         lap("records carried")
 
-        // A save that is new or was written since the last look: its game's file is read once more before anything is recorded under it (MATCH-2).
+        // A save that is new or was written since the last look: its game's file is read once more before anything is recorded under it (PR-MATCH-2).
         for (save in scan.saves) runCatching { if (ledger.note(placeOf(save))?.hash != BackupLedger.sha256(save.file.readBytes())) games.fileOf(save)?.let(games::still) }
         lap("saves read")
         val owners = scan.saves.associateWith(::whose)
@@ -203,7 +203,7 @@ class SyncRunner(
         val statuses = mutableListOf<GameStatus>()
         val seenRoms = mutableSetOf<Long>()
 
-        // What changed last, here or on the server, is seen to first: somebody is waiting for it (SYNC-2). What is said keeps the order found.
+        // What changed last, here or on the server, is seen to first: somebody is waiting for it (PR-SYNC-2). What is said keeps the order found.
         fun changedAt(save: LocalSave): Long = maxOf(runCatching { save.file.lastModified() }.getOrDefault(0L),
             (owners.getValue(save) as? Whose.Game)?.rom?.id?.let { remote?.get(it)?.madeAt } ?: 0L)
         for (save in scan.saves.sortedByDescending(::changedAt)) {
@@ -211,7 +211,7 @@ class SyncRunner(
             when (val whose = owners.getValue(save)) {
                 is Whose.Nobody -> {
                     if (whose.leftOver && !writtenSince(save)) continue
-                    // A game that was only opened may have a file all the same. It holds nothing, and is no save (GAME-3).
+                    // A game that was only opened may have a file all the same. It holds nothing, and is no save (PR-GAME-3).
                     if (ledger.record(looseKey(save)) == null && runCatching { Suspicion.hasNoData(save.file.readBytes()) }.getOrDefault(false)) {
                         statuses += GameStatus(looseKey(save), save.stem, whose.game?.system, save.relativePath, GameState.EMPTY, "No save yet.", game = whose.game?.path)
                         continue
@@ -239,9 +239,9 @@ class SyncRunner(
                         val game = (owners.getValue(followed) as? Whose.Game)?.game
                         takeUp(rom, followed, savesRoot) ?: bringAlong(rom, followed, present(rom, followed, remote, paused || pausedNow(), game?.signature), savesRoot, paused || pausedNow())
                     }
-                    // Its game is not here: what was played before it went is seen to, and nothing is said of it (MATCH-4).
+                    // Its game is not here: what was played before it went is seen to, and nothing is said of it (PR-MATCH-4).
                     if (where(rom) != Where.NotHere) statuses += status.copy(game = (where(rom) as? Where.Here)?.game?.path)
-                    // The same game is here once more under another name, and has been played there: that save is kept and said (SYNC-5).
+                    // The same game is here once more under another name, and has been played there: that save is kept and said (PR-SYNC-5).
                     if (followed != null) for (other in copies.getValue(rom.id)) if (!other.stem.equals(followed.stem, ignoreCase = true)) {
                         val game = (owners.getValue(other) as? Whose.Game)?.game ?: continue
                         val data = runCatching { other.file.readBytes() }.getOrNull() ?: continue
@@ -390,7 +390,7 @@ class SyncRunner(
         if (planning || paused || status.state !in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)) return status
         val own = save.folders.joinToString("/")
         val folder = opensFrom(rom) ?: own
-        // Its game's file was renamed here: the emulator looks for a save of the new name (MATCH-1).
+        // Its game's file was renamed here: the emulator looks for a save of the new name (PR-MATCH-1).
         val name = stemHere(rom)?.takeIf { !it.equals(save.stem, ignoreCase = true) && !games.opens(rom, save) }?.let { it + "." + save.file.name.substringAfterLast('.') } ?: save.file.name
         if (folder.equals(own, ignoreCase = true) && name == save.file.name) return status
         val target = File(if (folder.isEmpty()) savesRoot else File(savesRoot, folder), name)
@@ -534,7 +534,7 @@ class SyncRunner(
                 else -> Suspicion.reasons(ledger.readVersion(key, record.uploadedHash!!), captured.data, settings)
             }.ifEmpty { if (!chosen && record.backTo == captured.hash && record.replacedHash != captured.hash) listOf("the save went back to an earlier version") else emptyList() }
             // A save was put in place while its emulator was running behind another app, and that same run has now written one that is
-            // closer to what was replaced: the game was still open and has saved its old progress over the new (SYNC-2). An emulator that
+            // closer to what was replaced: the game was still open and has saved its old progress over the new (PR-SYNC-2). An emulator that
             // was closed then, or closed since, or a game started since, has opened the new save: what it writes goes on from it.
             val replaced = record.replacedHash?.takeIf { record.replacedRun != null && record.replacedRun == running() && !startedSince(rom, record.replacedAtMillis ?: 0) }
             if (!chosen && reasons.isEmpty() && replaced != null && record.uploadedHash != null) {
@@ -569,14 +569,14 @@ class SyncRunner(
     private fun status(rom: RemoteRom, state: GameState, detail: String, path: String? = null) = GameStatus(keyOf(rom), rom.nameNoExtension, rom.platform, path, state, detail)
 
     /**
-     * A save that was here and is not any more is put back (SAFE-4): the server's, or the last one kept here when the server
+     * A save that was here and is not any more is put back (PR-SAFE-4): the server's, or the last one kept here when the server
      * has none. Null when nothing can be said of it now.
      */
     private fun missing(rom: RemoteRom, key: String, record: SaveRecord, savesRoot: File, scan: ScanResult, remote: Map<Long, RemoteSave>?, paused: Boolean): GameStatus? {
         when (where(rom)) {
             // Whether its game is here cannot be told now: nothing is concluded, and nothing is put in place.
             Where.Unknown -> return null
-            // Its game has gone from this device too: with the game the save comes back (MATCH-4).
+            // Its game has gone from this device too: with the game the save comes back (PR-MATCH-4).
             Where.NotHere -> {
                 if (!planning && !record.leftWithGame) ledger.edit(key) { it.leftWithGame = true }
                 return null
@@ -587,7 +587,7 @@ class SyncRunner(
         if (paused) return status(rom, GameState.PAUSED, "Paused. The save is not on this device; it will be put back.")
         if (remote == null) return status(rom, GameState.WAITING_FOR_SERVER, "The save is not on this device. It will be put back when the server can be reached.")
         if (!planning) log("${rom.nameNoExtension}: the save is no longer on this device, and is put back")
-        // Played here and never sent: that one comes back, and is then held against the server's like any other (SYNC-4).
+        // Played here and never sent: that one comes back, and is then held against the server's like any other (PR-SYNC-4).
         val unsent = if (record.sourcePath == null) null else ledger.unsent(key)
         if (unsent == null) remote[rom.id]?.let { return arriving(rom, it, savesRoot, scan) }
         val last = unsent ?: record.uploadedHash?.takeIf { hash -> record.versions.any { it.hash == hash } } ?: record.versions.lastOrNull()?.hash ?: return status(rom, GameState.EMPTY, "No save yet.")
@@ -597,7 +597,7 @@ class SyncRunner(
         if (planning) return status(rom, GameState.RECEIVED, "The last save kept on this device will be put back.", relative)
         if (!mayWrite(target)) return status(rom, GameState.WAITING_FOR_EMULATOR, "Close the emulator and the save will be put back.", relative)
         val back = ledger.readVersion(key, last)
-        // What sits there is kept first: nothing is written over unseen (SAFE-1).
+        // What sits there is kept first: nothing is written over unseen (PR-SAFE-1).
         if (target.isFile) target.readBytes().let { there -> if (!Suspicion.hasNoData(there)) { ledger.addVersion(key, there); ledger.addVersion(key, back) } }
         writeSafely(target, back)
         // The server holds none: what was agreed with it is over, and the save is sent on the next look as one it has never had.
@@ -634,7 +634,7 @@ class SyncRunner(
 
     /**
      * Whether a save that is no known game's was written since it was first seen. One that never is, is left from a game that is not
-     * here, and is passed over. One that is, is played here from a place this app does not know (MATCH-4).
+     * here, and is passed over. One that is, is played here from a place this app does not know (PR-MATCH-4).
      */
     private fun writtenSince(save: LocalSave): Boolean {
         val now = runCatching { BackupLedger.sha256(save.file.readBytes()) }.getOrNull() ?: return false
@@ -643,7 +643,7 @@ class SyncRunner(
         return first != null && first.hash != now
     }
 
-    /** Notes what this file is the save of, for the look after another game has taken the name of its own (MATCH-2). */
+    /** Notes what this file is the save of, for the look after another game has taken the name of its own (PR-MATCH-2). */
     private fun note(save: LocalSave, whose: Whose) {
         val (game, key) = when (whose) {
             is Whose.Game -> whose.game to keyOf(whose.rom)
@@ -656,7 +656,7 @@ class SyncRunner(
 
     /**
      * A number on the server that stands for another file than it did: the server was set up anew, or its file was replaced.
-     * What is recorded under it is another game's, and is kept under that game's own signature (MATCH-1).
+     * What is recorded under it is another game's, and is kept under that game's own signature (PR-MATCH-1).
      */
     private fun letGoOfNumbers() {
         for ((key, record) in ledger.records()) if (!record.isCard && romOf(key)?.isStill(record.there) == false) ledger.setAside(key)
@@ -667,7 +667,7 @@ class SyncRunner(
         ledger.records().mapNotNull { (key, record) -> if (record.isCard || !record.sourcePath.equals(path, ignoreCase = true)) null else romOf(key)?.let { it to record } }
 
     /**
-     * The game a save is of (MATCH-2): the game file here its emulator made it for. A save that was another game's, and has not
+     * The game a save is of (PR-MATCH-2): the game file here its emulator made it for. A save that was another game's, and has not
      * been written since that game's file made way for one of the same name, is still the other's: it was not made in this one.
      */
     private fun whose(save: LocalSave): Whose {
@@ -813,7 +813,7 @@ class SyncRunner(
     }
 
     private fun fetch(rom: RemoteRom, target: File, key: String, server: RemoteSave, byUser: Boolean = false, /** The save here as this look judged it, when there is one. */ was: ByteArray? = null, status: (GameState, String) -> GameStatus): GameStatus {
-        // One that changed on another device, for a game that is not here now: it comes with the game (MATCH-4).
+        // One that changed on another device, for a game that is not here now: it comes with the game (PR-MATCH-4).
         if (where(rom) !is Where.Here && !byUser) return status(GameState.EMPTY, "The game is not on this device. Its newer save is on the server.")
         if (planning) return status(GameState.RECEIVED, "A newer save on the server will replace the one here. The one here is kept first.")
         if (!mayWrite(target)) {
@@ -824,7 +824,7 @@ class SyncRunner(
         if (was != null && seen?.contentEquals(was) != true) return written(status)
         val data = this.server.download(server)
         if (RommClient.md5(data) != server.md5) return status(GameState.FAILED, "The save downloaded from the server did not match what the server said it holds. Nothing was changed.")
-        // The game was saved in while this was fetched: that save is looked at first, and never written over unseen (SAFE-1, SAFE-2).
+        // The game was saved in while this was fetched: that save is looked at first, and never written over unseen (PR-SAFE-1, PR-SAFE-2).
         val now = target.takeIf { it.isFile }?.readBytes()
         if (now != null && !Suspicion.hasNoData(now) && seen?.contentEquals(now) != true) return written(status)
         // A file that was another game's save is in that game's history, not in this one's.
@@ -899,7 +899,7 @@ class SyncRunner(
     fun keepMine(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
         val file = fileOf(savesRoot, record) ?: return@decide gone(rom, key)
         val captured = ledger.capture(key, file, record.sourcePath) ?: return@decide writing(rom, key, record)
-        // The user chose between the saves they were shown. Another device has sent one since: it is shown first (SAFE-2).
+        // The user chose between the saves they were shown. Another device has sent one since: it is shown first (PR-SAFE-2).
         val shown = record.conflict?.serverMd5
         val theirs = server.currentSaves()[rom.id]
         if (shown != null && theirs != null && theirs.md5 != shown && theirs.md5 != RommClient.md5(captured.data))

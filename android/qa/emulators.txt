@@ -1,4 +1,4 @@
-# Every emulator the app calls working (FIND-4), and how the device suite proves it: with a real save of its own.
+# Every emulator the app calls working (PR-FIND-4), and how the device suite proves it: with a real save of its own.
 #   files  a line in QA_SOURCES, walked by s_every_emulator
 #   card   s_card_wait
 # The app's own list is held to this one by a check, so an emulator added there fails until it is proven here.

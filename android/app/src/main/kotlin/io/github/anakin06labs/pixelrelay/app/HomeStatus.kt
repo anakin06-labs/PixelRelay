@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * How things stand, said by the home page itself in one line above the emulators (SCREEN-2, DISKO-3). The app does three
+ * How things stand, said by the home page itself in one line above the emulators (PR-SCREEN-2, PR-DISKO-3). The app does three
  * things and can be stopped in one way, and the line says which: it is checking; a save is moving; it is synced; or it
  * cannot go on, with the one reason. What is true of a game only (the server does not have it) is its emulator's to say.
  */
@@ -36,7 +36,7 @@ object HomeStatus {
     fun problem(problem: String): String = when {
         problem.startsWith("Offline") -> SERVER_AWAY
         "no longer accepts" in problem -> SERVER_REFUSES
-        "settings cannot be read" in problem -> "RetroArch has not been set up yet. Open RetroArch once."
+        "settings cannot be read" in problem -> "RetroArch has not been set up. Open RetroArch once."
         problem == Engine.RETROARCH_TROUBLE -> "RetroArch's saves could not be read. The app tries again by itself."
         else -> CARD
     }
@@ -59,7 +59,7 @@ object HomeStatus {
 
     /** A save that waits for the user's answer, by how many games it is. */
     fun choice(stuck: Engine.Tile): String = (stuck.words.substringBefore(' ').toIntOrNull() ?: 1).let { games ->
-        if (games == 1) "A save in ${stuck.name} needs you. Open it to choose what to keep." else "$games saves in ${stuck.name} need you. Open them to choose what to keep."
+        if (games == 1) "A save in ${stuck.name} needs your decision. Open it to choose what to keep." else "$games saves in ${stuck.name} need your decision. Open them to choose what to keep."
     }
 
     fun of(

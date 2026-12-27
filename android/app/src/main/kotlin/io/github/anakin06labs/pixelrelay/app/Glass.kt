@@ -39,25 +39,25 @@ fun Px.load(store: Store) {
     store.text("accent")?.toLongOrNull()?.let { picked = Color(it.toInt()) }
 }
 
-fun Px.choose(store: Store, light: Boolean = !dark, colour: Color = picked) {
+fun Px.choose(store: Store, light: Boolean = !dark, color: Color = picked) {
     dark = !light
-    picked = colour
+    picked = color
     store.setFlag("themeLight", light)
-    store.setText("accent", colour.toArgb().toString())
+    store.setText("accent", color.toArgb().toString())
 }
 
 /**
- * What the glass sits on: two soft glows on the plain background, one in the colour of the game last
+ * What the glass sits on: two soft glows on the plain background, one in the color of the game last
  * played and one in the accent. They are plain gradients, drawn once, so the panels above need no blur.
  */
 @Composable
 fun Backdrop() {
-    // With no cover to take a colour from, the left glow is the accent again, but fainter, so the page is not all one colour.
+    // With no cover to take a color from, the left glow is the accent again, but fainter, so the page is not all one color.
     val left = Color(0xFFFF9628)
     val right = Px.Accent
     val strength = if (Px.dark) 1f else 0.7f
     Box(Modifier.fillMaxSize().drawBehind {
-        // Warm (SCREEN-6): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
+        // Warm (PR-SCREEN-6): a dark warm page, the accent glowing up from the bottom right, and a fainter warmth at the top left.
         drawRect(Px.Bg)
         val corner = Offset(size.width, size.height)
         drawRect(Brush.radialGradient(0f to right.copy(alpha = 0.42f * strength), 0.55f to right.copy(alpha = 0.10f * strength), 1f to Color.Transparent, center = corner, radius = size.width * 0.75f))
@@ -66,10 +66,10 @@ fun Backdrop() {
 }
 
 /** A soft light that fades out all round. It is drawn as wide as it reaches, so it never ends in a straight edge. */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glow(colour: Color, at: Offset, reach: Float) =
-    drawCircle(Brush.radialGradient(listOf(colour, Color.Transparent), at, reach), reach, at)
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glow(color: Color, at: Offset, reach: Float) =
+    drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), at, reach), reach, at)
 
-/** One colour that stands for a picture: its average, a little stronger, so a pale cover still glows. */
+/** One color that stands for a picture: its average, a little stronger, so a pale cover still glows. */
 fun tintOf(picture: ImageBitmap): Color? = runCatching {
     val one = android.graphics.Bitmap.createScaledBitmap(picture.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false), 1, 1, true)
     val hsv = FloatArray(3)
@@ -81,7 +81,7 @@ fun tintOf(picture: ImageBitmap): Color? = runCatching {
 
 /**
  * The mascot's own progress bar, carried over its head like a character's in a game. With a known end
- * it fills; with none, one lit block keeps travelling. It belongs to the mascot, not to the screen, so
+ * it fills; with none, one lit block keeps traveling. It belongs to the mascot, not to the screen, so
  * it looks the same wherever the mascot is working.
  */
 @Composable

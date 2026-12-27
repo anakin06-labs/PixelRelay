@@ -86,7 +86,7 @@ q_press() {
     q_tap $at "${3:-3}"
 }
 # Keeps this device's save on a page that asks: "Continue" in the row headed "This device", for a game played on two
-# devices, or "Keep" in the column headed so, for a save and the one before it. It must be seen without scrolling (SCREEN-5).
+# devices, or "Keep" in the column headed so, for a save and the one before it. It must be seen without scrolling (PR-SCREEN-5).
 q_keep_mine() {
     local at; at=$(q_ui | awk -F' [|] ' 'function off(a,b) {return a<b ? b-a : a-b}
         tolower($1)=="this device" && $3+0>y {y=$3+0; x=$2+0} tolower($1)=="continue" {row[$3+0]=$2+0} tolower($1)=="keep" {col[$2+0]=$3+0}
@@ -112,7 +112,7 @@ q_swipe_up() { q_sh "input swipe 640 760 640 300 300"; sleep 1; }
 
 # When the app last finished a pass, as the time its record of every save was written.
 q_stamp() { q_own "stat -c %Y files/status.json" 2>/dev/null | tr -d '\r'; }
-# Some devices refuse to force-stop an app that asked to be left running (SYNC-7), without a word. So the app ends its own
+# Some devices refuse to force-stop an app that asked to be left running (PR-SYNC-7), without a word. So the app ends its own
 # process here, and "off" is its process standing still: ended, Android would start it again within seconds.
 # The detailed log, which some checks read, turns itself off after an hour: on for the next hour, whatever it was. The app is not running after it.
 q_detail() { q_kill; q_own "sed -i '/ui:detailUntil/d; s#</map>#<string name=\"ui:detailUntil\">$(( $(date +%s) + 3600 ))000</string></map>#' shared_prefs/pixelrelay.xml"; }
@@ -194,7 +194,7 @@ b_card() { b_run "card|$QA_WORK/card-$1.ps2|card-ledger-$1|$1${2:+|$2|$3}"; }
 l_card() { b_run "folders|$1" | tr -d '\r' | grep -E ' [0-9a-f]{64}$'; }
 q_card() { local tmp="$QA_OUT/.card.tmp"; q_adb exec-out "cat '$1'" > "$tmp"; l_card "$tmp"; rm -f "$tmp"; }
 b_md5() { md5sum "$QA_WORK/saves/$1" | cut -c1-32; }
-# The sum of a save without the empty space at its end, which is not part of it (SAFE-3): one core writes it, another not.
+# The sum of a save without the empty space at its end, which is not part of it (PR-SAFE-3): one core writes it, another not.
 l_data() { python -I -c "
 import sys,hashlib
 d=open(sys.argv[1],'rb').read(); print(len(d.rstrip(b'\xff')), hashlib.md5(d.rstrip(b'\xff')).hexdigest())" "$1"; }
@@ -212,7 +212,7 @@ q_install() {
     echo "$id" > "$QA_OUT/build.txt"
 }
 q_say() { echo "$*" | tee -a "$QA_OUT/report.txt"; }
-# Each scenario is headed by its own name, which is how docs/CHECKS.md names it: see there and report.py.
+# Each scenario is headed by its own name, which is how docs/TEST-PLAN.md names it: see there and report.py.
 q_begin() { q_say ""; q_say "== [${FUNCNAME[1]}] $* ($(date '+%Y-%m-%d %H:%M')) {$(cat "$QA_OUT/build.txt" 2>/dev/null)}"; }
 # The last line of every scenario: one that stopped halfway is not a pass, however well it went until then.
 q_done() { q_say "  END"; }

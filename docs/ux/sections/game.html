@@ -1,0 +1,133 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"><style>:root{--surface-2:#fff;--border:#0000001a;--border-strong:#00000033;--text-primary:#1a1a1a;--text-secondary:#5e5e5e;--text-muted:#878787;--bg-neutral:#efefef;--text-accent:#185FA5;--bg-accent:#E6F1FB;--border-accent:#85B7EB;--bg-success:#EAF3DE;--text-success:#3B6D11;--border-success:#97C459;--bg-danger:#FCEBEB;--text-danger:#A32D2D;--border-danger:#F09595;--radius:8px}body{margin:0;padding:4px 2px 12px;width:680px;font-family:system-ui,sans-serif;font-size:16px;line-height:1.7;background:#faf9f5}</style><style>
+.cap{font-size:13px;line-height:1.4;color:var(--text-secondary);margin:0 0 6px}
+.scr{position:relative;height:382px;background:var(--bg-neutral);border-radius:12px;overflow:hidden;margin:0 0 16px}
+.pl{position:absolute;height:30px;border-radius:15px;background:var(--surface-2);border:0.5px solid var(--border-strong);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:18px;color:var(--text-primary);box-sizing:border-box;white-space:nowrap}
+.dk{left:12px;top:10px;width:30px;padding:0;justify-content:center;font-size:16px}
+.tabs{left:50%;transform:translateX(-50%);top:10px;padding:0 4px;gap:2px}
+.tab{width:84px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.tab b{font-weight:500}
+.tab i{font-size:15px}
+.tab.on{background:var(--bg-accent);color:var(--text-accent)}
+.rt{right:12px;top:10px;padding:0 6px;gap:2px}
+.ib{width:26px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-secondary)}
+.grid{position:absolute;left:12px;right:12px;top:52px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.g{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:6px;box-sizing:border-box}
+.g.f{border:2px solid var(--border-accent);padding:5px}
+.art{height:124px;border-radius:7px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px}
+.gn{font-size:12px;line-height:16px;min-height:32px;font-weight:500;color:var(--text-primary);margin:5px 0 2px;overflow-wrap:anywhere}
+.gl{display:flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.gl i{font-size:12px}
+.m{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--bg-success);color:var(--text-success);border:0.5px solid var(--border-success);flex:none}
+.lv{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px}
+.ls{display:flex;flex-direction:column;gap:5px}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:center;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:6px 9px;font-size:12px;line-height:16px;color:var(--text-primary);box-sizing:border-box}
+.li.f{border:2px solid var(--border-accent);padding:5px 8px}
+.li b{font-weight:500}
+.li small{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary)}
+.li small i{font-size:12px}
+.dp{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:12px;box-sizing:border-box;display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:14px;align-content:start}
+.cov{height:150px;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:30px}
+.dn{font-size:15px;line-height:20px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12px;line-height:17px;color:var(--text-secondary);margin-top:6px}
+.dl b{font-weight:400;color:var(--text-primary);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:8px}
+.ab{font-size:12px;line-height:18px;color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:2px 10px}
+.sh{grid-column:1 / span 2;margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;align-items:center;border:0.5px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.sr i{font-size:15px}
+.sr b{font-weight:500;color:var(--text-primary)}
+.sr span span{display:block;overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--text-success)}
+</style><style>
+.fc{height:84px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1.15fr) 20px minmax(0,1fr) 228px;column-gap:10px;align-items:center;padding:8px 10px;margin:0 0 8px}
+.fc.float{position:absolute;left:12px;right:12px;bottom:10px;margin:0}
+.cv{border-radius:6px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:18px;align-self:stretch}
+.tx{min-width:0}
+.nm{font-size:13px;line-height:17px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere}
+.fl{font-size:12px;line-height:16px;color:var(--text-secondary);overflow-wrap:anywhere}
+.mk{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:0.5px solid var(--border-strong);color:var(--text-secondary)}
+.ok{background:var(--bg-success);color:var(--text-success);border-color:var(--border-success)}
+.go{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.no{background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)}
+.say{min-width:0;font-size:13px;line-height:18px;color:var(--text-primary);border-left:0.5px solid var(--border);padding-left:10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.say small{display:block;font-size:12px;line-height:16px;color:var(--text-muted)}
+.bar{height:4px;border-radius:2px;background:var(--bg-neutral);margin-top:8px}
+.bar i{display:block;height:4px;border-radius:2px;background:var(--text-accent)}
+.slots{display:grid;grid-template-columns:110px 110px;column-gap:8px;align-self:stretch;align-items:center}
+.sv{height:58px;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:0 8px;font-size:12px;line-height:16px;color:var(--text-secondary);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.sv b{font-weight:500;color:var(--text-primary)}
+.sv.f{border:2px solid var(--border-accent)}
+.bt{height:44px;border-radius:var(--radius);background:var(--text-primary);color:var(--surface-2);font-size:13px;display:flex;align-items:center;justify-content:center}
+.gp{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:10px}
+.ab2{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:10px;box-sizing:border-box;align-self:start;display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px}
+.ab2 .cov{grid-row:1 / span 2}
+.ab2 .acts,.ab2 .also{grid-column:1 / span 2}
+.ab2 .cov{height:124px}
+.ab2 .dn{margin-top:0;align-items:flex-start;justify-content:space-between;font-size:14px;line-height:19px}
+.ab2 .dl{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:11.5px;line-height:16px}
+.ab2 .dl i{font-size:12px;vertical-align:-1px;margin-right:3px;color:var(--text-secondary)}
+.also{display:flex;align-items:center;justify-content:space-between;margin-top:8px;border-top:0.5px solid var(--border);padding-top:7px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.also b{font-weight:500;color:var(--text-primary)}
+.hs{display:flex;flex-direction:column;gap:5px}
+.hs .sr{background:var(--surface-2)}
+.sr.f{border:2px solid var(--border-accent);padding:4px 7px}
+.pbar{width:64px;height:4px;border-radius:2px;background:var(--bg-neutral)}
+.pbar i{display:block;height:4px;width:55%;border-radius:2px;background:var(--text-accent)}
+.strip{display:flex;flex-direction:column;gap:5px;margin:0 0 16px}
+.strip .sr{background:var(--surface-2)}
+.none{font-size:12px;color:var(--text-muted);text-align:center;padding:40px 0}
+</style><p class="cap">A game's page, opened from a card in the grid. It is the same as the right-hand side of the list view, with the room to itself. One layout for every game: the game on the left, its saves and save states on the right, newest first. Each save is named by its time, then where it came from, then its file. Only the list scrolls.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+<div class="gp"><div class="ab2"><div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="dn">Armored Core 3<span class="m"><i class="ti ti-check" aria-hidden="true"></i></span></div><div class="dl"><span>Console</span><b>PlayStation 2</b><span>Last played</span><b>25 Dec, 10:40 PM</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>1.9 GB · ROMs/ps2</b><span>Saves</span><b><i class="ti ti-device-mobile" aria-hidden="true"></i>ARMSX2/memcards</b></div><div class="acts"><span class="ab">Delete</span></div><div class="also"><span>Also saved in <b>NetherSX2</b></span><i class="ti ti-chevron-right" aria-hidden="true"></i></div></div><div class="hs"><div class="sr"><i class="ti ti-bookmark" aria-hidden="true"></i><span><b>25 Dec, 11:01 PM</b> from this device<span>SLUS-20435 (FDB4D261).01.p2s · ARMSX2 · 12 MB</span></span><span></span></div><div class="sr f"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 10:40 PM</b> from Nova<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="tag">In use</span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 9:12 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="ab">Restore</span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>24 Dec, 6:30 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="ab">Restore</span></div></div></div>
+</div>
+<p class="cap">A choice between two saves. The bottom card comes up, as on every page: the two saves are the two things to press. The same two saves are the top rows of the list, so nothing is explained twice.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+<div class="gp"><div class="ab2"><div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="dn">The Legend of Zelda: The Minish Cap<span class="m" style="background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)"><i class="ti ti-exclamation-mark" aria-hidden="true"></i></span></div><div class="dl"><span>Console</span><b>Game Boy Advance</b><span>Last played</span><b>Today, 11:10 AM</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>16 MB · ROMs/gba</b><span>Saves</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>RetroArch/saves</b></div><div class="acts"><span class="ab">Delete</span></div></div><div class="hs"><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>Today, 11:10 AM</b> from this device<span>Legend of Zelda, The - The Minish Cap (USA).srm · mGBA · 8 KB</span></span><span></span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>Today, 11:02 AM</b> from Nova<span>Legend of Zelda, The - The Minish Cap (USA).srm · mGBA · 8 KB</span></span><span></span></div></div></div>
+<div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">The Legend of Zelda: The Minish Cap</div><div class="fl">Legend of Zelda, The - The Minish Cap (USA).srm</div></div><span class="mk no"><i class="ti ti-exclamation-mark" aria-hidden="true"></i></span><div class="say">Two different saves<small>Pick the one to keep</small></div><div class="slots"><span class="sv f"><b>11:10 AM</b>from this device<span>8 KB</span></span><span class="sv"><b>11:02 AM</b>from Nova<span>8 KB</span></span></div></div>
+</div>
+<p class="cap">A save that changed in a way that looks wrong is held back. The same card, the same two tiles; only the first line changes. It is one of six: Blank save, Smaller save, Missing files, Major change, Different format, Older save.</p>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Tetris DS</div><div class="fl">Tetris DS (USA).sav</div></div><span class="mk no"><i class="ti ti-exclamation-mark" aria-hidden="true"></i></span><div class="say">Blank save<small>Pick the one to keep</small></div><div class="slots"><span class="sv f"><b>11:10 AM</b>from this device<span>8 KB</span></span><span class="sv"><b>25 Dec</b>last synced<span>8 KB</span></span></div></div></div>
+<p class="cap">A game in several discs, not all of them here. The left side says how many are here and offers Download; while it runs, the bottom card carries the progress and Cancel.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+<div class="gp"><div class="ab2"><div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="dn">Alone in the Dark: The New Nightmare<span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span></div><div class="dl"><span>Console</span><b>PlayStation</b><span>Last played</span><b>22 Dec, 8:15 PM</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>1.1 GB · ROMs/psx</b><span>Discs</span><b>1 of 2 here</b><span>Saves</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>RetroArch/saves</b></div><div class="acts"><span class="ab">Delete</span></div></div><div class="hs"><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>22 Dec, 8:15 PM</b> from this device<span>Alone in the Dark - The New Nightmare (USA) (Disc 1).srm · Beetle PSX · 128 KB</span></span><span class="tag">In use</span></div></div></div>
+<div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Alone in the Dark: The New Nightmare</div><div class="fl">Disc 2 · 560 MB</div></div><span class="mk go"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><div class="say">Downloading<div class="bar"><i style="width:40%"></i></div></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Cancel</span></div></div>
+</div>
+<p class="cap">What a row's right side can hold. Nothing else ever appears there.</p>
+<div class="strip"><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 10:40 PM</b> from Nova<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="tag">In use</span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 9:12 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="ab">Restore</span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 9:12 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="pbar"><i></i></span></div><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 9:12 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="tag">Restored</span></div></div>
+<p class="cap">When something stops the page, the bottom card says the one reason. Three cases.</p>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Armored Core 3</div><div class="fl">Mcd001.ps2</div></div><span class="mk no"><i class="ti ti-player-play" aria-hidden="true"></i></span><div class="say">Game still open<small>Close it to restore</small></div><div class="slots"></div></div></div>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Armored Core 3</div><div class="fl">Mcd001.ps2</div></div><span class="mk no"><i class="ti ti-cloud-off" aria-hidden="true"></i></span><div class="say">Server not reached<small>Saves sync when it is back</small></div><div class="slots"></div></div></div>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Armored Core 3</div><div class="fl">Mcd001.ps2</div></div><span class="mk no"><i class="ti ti-refresh" aria-hidden="true"></i></span><div class="say">Sync failed<small>Trying again by itself</small></div><div class="slots"></div></div></div>
+<style>
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;background:var(--text-primary);color:var(--surface-2);font-size:10px;line-height:16px;font-weight:600;letter-spacing:0.2px;box-sizing:border-box;flex:none;align-self:center;font-family:system-ui,sans-serif}
+.kb.rd{border-radius:8px}
+.pl.tabs{gap:6px;padding:0 6px}
+.bt .kb,.red .kb{background:var(--surface-2);color:var(--text-primary);margin-right:6px}
+.ib{width:auto !important;padding:0 3px;gap:3px}
+</style><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>
+<style>
+.pb{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+</style>
+<p class="cap"><b>A game with no save yet.</b> The list holds one line. The game carries the gray mark, and "Last played" is left out because it was never played.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>melonDS</div>
+<div class="gp"><div class="ab2"><div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="dn">Tetris DS<span class="m" style="background:var(--surface-2);color:var(--text-secondary);border-color:var(--border-strong)"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div><div class="dl"><span>Console</span><b>Nintendo DS</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>32 MB · ROMs/nds</b><span>Saves</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>melonDS/saves</b></div><div class="acts"><span class="ab">Delete</span></div></div><div class="hs"><div class="none">No saves yet</div></div></div>
+</div>
+<p class="cap"><b>When something the player asked for fails,</b> the bottom card says the one reason. A download that failed offers Retry; a restore that failed and a Delete that was refused have nothing to press.</p>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Burnout Revenge</div><div class="fl">PS2 · 3.1 GB</div></div><span class="mk no"><i class="ti ti-download-off" aria-hidden="true"></i></span><div class="say">Not downloaded<small>Not enough room</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Retry</span></div></div></div>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Armored Core 3</div><div class="fl">Mcd001.ps2</div></div><span class="mk no"><i class="ti ti-restore" aria-hidden="true"></i></span><div class="say">Not restored<small>Save folder not reached</small></div><div class="slots"></div></div></div>
+<div class="scr" style="height:104px"><div class="fc float"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="tx"><div class="nm">Armored Core 3</div><div class="fl">PS2 · 1.9 GB</div></div><span class="mk no"><i class="ti ti-trash-off" aria-hidden="true"></i></span><div class="say">Not deleted<small>The server does not have this game</small></div><div class="slots"></div></div></div>
+<p class="cap"><b>A game in several discs, before the download.</b> The left side says how many discs are here and offers Download beside Delete. No bottom card is up.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+<div class="gp"><div class="ab2"><div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="dn">Alone in the Dark: The New Nightmare<span class="m"><i class="ti ti-check" aria-hidden="true"></i></span></div><div class="dl"><span>Console</span><b>PlayStation</b><span>Last played</span><b>22 Dec, 8:15 PM</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>1.1 GB · ROMs/psx</b><span>Discs</span><b>1 of 2 here</b><span>Saves</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>RetroArch/saves</b></div><div class="acts"><span class="ab">Delete</span><span class="ab pb">Download</span></div></div><div class="hs"><div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>22 Dec, 8:15 PM</b> from this device<span>Alone in the Dark - The New Nightmare (USA) (Disc 1).srm · Beetle PSX · 128 KB</span></span><span class="tag">In use</span></div></div></div>
+</div>
+<script src="flow.js"></script>

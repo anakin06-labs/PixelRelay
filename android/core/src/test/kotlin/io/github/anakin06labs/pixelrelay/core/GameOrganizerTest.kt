@@ -10,7 +10,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Runs the real helper (PROJECT-2) on made-up libraries. It is a Windows program, so elsewhere there is nothing to run. */
+/** Runs the real helper (PR-PROJECT-2) on made-up libraries. It is a Windows program, so elsewhere there is nothing to run. */
 class GameOrganizerTest {
     private val script = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/REQUIREMENTS.md").exists() }.resolve("server/windows/PixelRelay-Game-Organizer.cmd")
     private val home = Files.createTempDirectory("organizer").toFile()
@@ -123,7 +123,7 @@ class GameOrganizerTest {
         assertEquals(
             sortedSetOf(
                 "ps2/Long (USA)/Long (USA) (Disc 1).chd", "ps2/Long (USA)/Long (USA) (Disc 2).chd", "ps2/Long (USA)/Long (USA).m3u",
-                // No list names these two, so each is its own (GAME-2).
+                // No list names these two, so each is its own (PR-GAME-2).
                 "psx/Other (Disc 1)/Other (Disc 1).bin", "psx/Other (Disc 1)/Other (Disc 1).cue", "psx/Other (Disc 2)/Other (Disc 2).bin", "psx/Other (Disc 2)/Other (Disc 2).cue",
                 "switch/Chronicles 3 (En-GB,Ja)/Chronicles 3.xci", "switch/Chronicles 3 (En-GB,Ja)/update/Chronicles 3 (Update).nsp",
                 "switch/loose [$id][v0]/loose [$id][v0].nsp", "switch/loose [$id][v0]/update/loose [$update][v65536].nsp", "switch/loose [$id][v0]/dlc/loose extra [$dlc][v0].nsp",

@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** A file kept beside a save, such as a Game Boy cartridge's clock (MATCH-3). */
+/** A file kept beside a save, such as a Game Boy cartridge's clock (PR-MATCH-3). */
 class BesideTest {
     private val rom = RemoteRom(1, "gbc", "Crystal (USA)")
     private fun romOf(id: Long) = rom.takeIf { it.id == id }

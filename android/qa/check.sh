@@ -40,7 +40,7 @@ elif [ "$mode" != "--report" ]; then
     else echo "$id" > "$root/android/build/pc-build.txt"; echo "A PC check failed: see the report below."; fi
     if (cd "$root/android" && ./gradlew -q :app:lintRelease :app:assembleDebug :app:assembleRelease); then echo "$id $(md5sum < "$root/android/app/build/outputs/apk/debug/app-debug.apk" | cut -c1-32)" > "$root/android/build/apk-build.txt"
     else echo "Lint or a build FAILED. Nothing below can make this ready."; exit 1; fi
-    # What was built is opened and searched: a file nobody meant to publish does not show in the code (PROJECT-1).
+    # What was built is opened and searched: a file nobody meant to publish does not show in the code (PR-PROJECT-1).
     $python "$here/apk-private.py" "$root"/android/app/build/outputs/apk/debug/app-debug.apk "$root"/android/app/build/outputs/apk/release/app-release*.apk || { echo "Private data is in the built app. It is not to be published."; rm -f "$root/android/build/apk-build.txt"; exit 1; }
     # The report counts the app itself only with this word behind it.
     echo "$(cat "$root/android/build/apk-build.txt") searched" > "$root/android/build/apk-build.txt"

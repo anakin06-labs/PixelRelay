@@ -5,7 +5,7 @@ import java.io.File
 /** A game system, under the folder name RomM uses for it, with the other folder names people give it. */
 class GameSystem(val id: String, val name: String, val disc: Boolean = false, vararg val aliases: String)
 
-/** The systems this app recognises by folder name, on the device and on the server alike. */
+/** The systems this app recognizes by folder name, on the device and on the server alike. */
 object Systems {
     val all = listOf(
         GameSystem("gb", "Game Boy", false, "gameboy"),
@@ -62,7 +62,7 @@ object Systems {
 
     /**
      * The system a folder name stands for, or null when it is not one this app knows. However it is written: short, in
-     * full, with its maker before it, or with "games" or "roms" after it (GAME-1).
+     * full, with its maker before it, or with "games" or "roms" after it (PR-GAME-1).
      */
     fun of(folder: String): GameSystem? {
         val whole = plain(folder)
@@ -91,7 +91,7 @@ object Systems {
 
     /**
      * What a new folder for a system is called: the short name in widest use, where the server's own is another. One list
-     * for everyone, and only for a system that has no folder yet (GAME-1).
+     * for everyone, and only for a system that has no folder yet (PR-GAME-1).
      */
     fun folderName(system: String): String = FOLDERS[system] ?: system
     private val FOLDERS = mapOf(
@@ -100,7 +100,7 @@ object Systems {
     )
 }
 
-/** What a disc's name says of it. Only ever shown: which game a disc belongs to is what a playlist says (GAME-2), never its name. */
+/** What a disc's name says of it. Only ever shown: which game a disc belongs to is what a playlist says (PR-GAME-2), never its name. */
 object Discs {
     private val MARK = Regex("\\s*[(\\[](?:disc|disk|cd)\\s*(\\d+|[a-d])(?:\\s*of\\s*\\d+)?[)\\]]", RegexOption.IGNORE_CASE)
 
@@ -176,7 +176,7 @@ data class LocalGame(
 ) {
     val stem: String get() = fileName.substringBeforeLast('.', fileName)
 
-    /** The file that says which game this is: a playlist's first disc, and of a disc sheet the disc itself (GAME-1). */
+    /** The file that says which game this is: a playlist's first disc, and of a disc sheet the disc itself (PR-GAME-1). */
     val firstDisc: String get() {
         val disc = discs.firstOrNull() ?: this
         val track = disc.members.firstOrNull()?.takeIf { disc.path.substringAfterLast('.').lowercase() in GameFiles.SHEETS } ?: return disc.path
@@ -190,9 +190,9 @@ object RomFolders {
     private val CD = setOf("cue", "bin", "chd", "iso", "img", "ccd", "mds", "mdf", "toc")
 
     /**
-     * The game files the emulators of each system open, by their endings (GAME-1). A file of any other kind is not a game,
+     * The game files the emulators of each system open, by their endings (PR-GAME-1). A file of any other kind is not a game,
      * whatever lies in the folder: a save, a picture, a note, an emulator's or a front end's own file. A playlist is not in
-     * the list: it is a game only by the discs it names (GAME-2).
+     * the list: it is a game only by the discs it names (PR-GAME-2).
      */
     private val PLAYED: Map<String, Set<String>> = mapOf(
         "gb" to setOf("gb", "gbc", "sgb", "dmg") + ARCHIVES,
@@ -232,7 +232,7 @@ object RomFolders {
         "virtualboy" to setOf("vb", "vboy", "bin") + ARCHIVES,
     )
 
-    /** The endings that by themselves say which system a file is for, for one kept in a folder that does not (GAME-1). */
+    /** The endings that by themselves say which system a file is for, for one kept in a folder that does not (PR-GAME-1). */
     internal val OWN: Map<String, String> = mapOf(
         "gb" to setOf("gb", "sgb", "dmg"), "gbc" to setOf("gbc", "cgb"), "gba" to setOf("gba", "agb"), "nes" to setOf("nes", "fds", "unf", "unif"),
         "snes" to setOf("sfc", "smc"), "n64" to setOf("z64", "n64", "v64", "ndd"), "nds" to setOf("nds", "dsi"),
@@ -304,7 +304,7 @@ object RomFolders {
     /**
      * The games folder on each storage that has one: for every storage root, the folder up to two
      * levels below it with the most system-named folders. The fullest comes first. With no games anywhere, the
-     * folders a front end made ahead for them (GAME-1).
+     * folders a front end made ahead for them (PR-GAME-1).
      */
     fun detectAll(storageRoots: List<File>): List<File> = eachBy(storageRoots, ::score).ifEmpty { eachBy(storageRoots) { folder -> prepared(folder).takeIf { it >= 3 } ?: 0 } }
 
@@ -312,7 +312,7 @@ object RomFolders {
         storageRoots.mapNotNull { root -> best(listOf(root), score)?.let { it to score(it) } }.distinctBy { it.first.path }.sortedByDescending { it.second }.map { it.first }
 
     /**
-     * Where a game of a system goes (GAME-1): the folder with the most of its games, in any linked folder; with none, the one
+     * Where a game of a system goes (PR-GAME-1): the folder with the most of its games, in any linked folder; with none, the one
      * of the common name; else any that is the system's; else a new one in the main folder, the first of [roots].
      */
     fun folderFor(roots: List<File>, system: String): File {
@@ -408,10 +408,10 @@ data class LibraryGame(
     /** Tells games of one file name apart: a file here and another game's on the server, or two files here in two folders. */
     val mark: String = "",
 ) {
-    /** It is here and the server does not have it, or not all of it. The app does not upload it (GAME-3). */
+    /** It is here and the server does not have it, or not all of it. The app does not upload it (PR-GAME-3). */
     val onlyHere: Boolean get() = here && (!onServer || partThere)
     /** The server has it and this device does not: it can be fetched. */
-    /** Here and, whole, on the server: it can be removed from this device (GAME-6). */
+    /** Here and, whole, on the server: it can be removed from this device (PR-GAME-6). */
     val canRemove: Boolean get() = here && onServer && !partThere
     val canFetch: Boolean get() = !here && onServer && rom!!.fileName.isNotEmpty()
     val key: String get() = system + "/" + (local?.fileName ?: rom?.fileName?.ifEmpty { rom.nameNoExtension } ?: title) + mark
@@ -425,7 +425,7 @@ object LibraryBuilder {
     private fun relax(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
 
     /**
-     * A game on both sides is one whose contents are the same (MATCH-1): [known] says what was found of a file so far. Where
+     * A game on both sides is one whose contents are the same (PR-MATCH-1): [known] says what was found of a file so far. Where
      * nothing was compared yet, a file of the same name and size is put beside the server's game as the likely one
      * ([Linked.LIKELY]). That is for the list alone: no save goes by it. [apart] says which game a file was found not to be.
      */
@@ -436,7 +436,7 @@ object LibraryBuilder {
         apart: (LocalGame, RemoteRom) -> Boolean = { _, _ -> false },
     ): List<LibraryGame> {
         val result = mutableListOf<LibraryGame>()
-        // The server lists every file in its folder as a game. The same is a game there as here (GAME-1); a game kept as a folder is
+        // The server lists every file in its folder as a game. The same is a game there as here (PR-GAME-1); a game kept as a folder is
         // one by its files, and a system this app has no name for is left as the server has it.
         val remoteBySystem = remote.groupBy { Systems.canon(it.platform) }
             .mapValues { (system, roms) -> if (Systems.of(system) == null) roms else roms.filter { !it.singleFile || '.' !in it.fileName || RomFolders.playable(system, it.fileName) } }

@@ -1,0 +1,135 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"><style>:root{--surface-2:#fff;--border:#0000001a;--border-strong:#00000033;--text-primary:#1a1a1a;--text-secondary:#5e5e5e;--text-muted:#878787;--bg-neutral:#efefef;--text-accent:#185FA5;--bg-accent:#E6F1FB;--border-accent:#85B7EB;--bg-success:#EAF3DE;--text-success:#3B6D11;--border-success:#97C459;--bg-danger:#FCEBEB;--text-danger:#A32D2D;--border-danger:#F09595;--radius:8px}body{margin:0;padding:4px 2px 12px;width:680px;font-family:system-ui,sans-serif;font-size:16px;line-height:1.7;background:#faf9f5}</style><style>
+.cap{font-size:13px;line-height:1.4;color:var(--text-secondary);margin:0 0 6px}
+.scr{position:relative;height:382px;background:var(--bg-neutral);border-radius:12px;overflow:hidden;margin:0 0 16px}
+.pl{position:absolute;height:30px;border-radius:15px;background:var(--surface-2);border:0.5px solid var(--border-strong);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:18px;color:var(--text-primary);box-sizing:border-box;white-space:nowrap}
+.dk{left:12px;top:10px;width:30px;padding:0;justify-content:center;font-size:16px}
+.tabs{left:50%;transform:translateX(-50%);top:10px;padding:0 4px;gap:2px}
+.tab{width:84px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.tab b{font-weight:500}
+.tab i{font-size:15px}
+.tab.on{background:var(--bg-accent);color:var(--text-accent)}
+.rt{right:12px;top:10px;padding:0 6px;gap:2px}
+.ib{width:26px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-secondary)}
+.grid{position:absolute;left:12px;right:12px;top:52px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.g{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:6px;box-sizing:border-box}
+.g.f{border:2px solid var(--border-accent);padding:5px}
+.art{height:124px;border-radius:7px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px}
+.gn{font-size:12px;line-height:16px;min-height:32px;font-weight:500;color:var(--text-primary);margin:5px 0 2px;overflow-wrap:anywhere}
+.gl{display:flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.gl i{font-size:12px}
+.m{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--bg-success);color:var(--text-success);border:0.5px solid var(--border-success);flex:none}
+.lv{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px}
+.ls{display:flex;flex-direction:column;gap:5px}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:center;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:6px 9px;font-size:12px;line-height:16px;color:var(--text-primary);box-sizing:border-box}
+.li.f{border:2px solid var(--border-accent);padding:5px 8px}
+.li b{font-weight:500}
+.li small{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary)}
+.li small i{font-size:12px}
+.dp{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:12px;box-sizing:border-box;display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:14px;align-content:start}
+.cov{height:150px;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:30px}
+.dn{font-size:15px;line-height:20px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12px;line-height:17px;color:var(--text-secondary);margin-top:6px}
+.dl b{font-weight:400;color:var(--text-primary);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:8px}
+.ab{font-size:12px;line-height:18px;color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:2px 10px}
+.sh{grid-column:1 / span 2;margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;align-items:center;border:0.5px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.sr i{font-size:15px}
+.sr b{font-weight:500;color:var(--text-primary)}
+.sr span span{display:block;overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--text-success)}
+</style><style>
+.fc{height:84px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1.15fr) 20px minmax(0,1fr) 228px;column-gap:10px;align-items:center;padding:8px 10px;margin:0 0 8px}
+.fc.float{position:absolute;left:12px;right:12px;bottom:10px;margin:0}
+.cv{border-radius:6px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:18px;align-self:stretch}
+.tx{min-width:0}
+.nm{font-size:13px;line-height:17px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere}
+.fl{font-size:12px;line-height:16px;color:var(--text-secondary);overflow-wrap:anywhere}
+.mk{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:0.5px solid var(--border-strong);color:var(--text-secondary)}
+.ok{background:var(--bg-success);color:var(--text-success);border-color:var(--border-success)}
+.go{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.no{background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)}
+.say{min-width:0;font-size:13px;line-height:18px;color:var(--text-primary);border-left:0.5px solid var(--border);padding-left:10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.say small{display:block;font-size:12px;line-height:16px;color:var(--text-muted)}
+.bar{height:4px;border-radius:2px;background:var(--bg-neutral);margin-top:8px}
+.bar i{display:block;height:4px;border-radius:2px;background:var(--text-accent)}
+.slots{display:grid;grid-template-columns:110px 110px;column-gap:8px;align-self:stretch;align-items:center}
+.sv{height:44px;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:0 8px;font-size:12px;line-height:17px;color:var(--text-secondary);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.sv b{font-weight:500;color:var(--text-primary)}
+.sv.f{border:2px solid var(--border-accent)}
+.bt{height:44px;border-radius:var(--radius);background:var(--text-primary);color:var(--surface-2);font-size:13px;display:flex;align-items:center;justify-content:center}
+.gp{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:10px}
+.ab2{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:10px;box-sizing:border-box;align-self:start;display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px}
+.ab2 .cov{grid-row:1 / span 2}
+.ab2 .acts,.ab2 .also{grid-column:1 / span 2}
+.ab2 .cov{height:124px}
+.ab2 .dn{margin-top:0;align-items:flex-start;justify-content:space-between;font-size:14px;line-height:19px}
+.ab2 .dl{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:11.5px;line-height:16px}
+.ab2 .dl i{font-size:12px;vertical-align:-1px;margin-right:3px;color:var(--text-secondary)}
+.also{display:flex;align-items:center;justify-content:space-between;margin-top:8px;border-top:0.5px solid var(--border);padding-top:7px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.also b{font-weight:500;color:var(--text-primary)}
+.hs{display:flex;flex-direction:column;gap:5px}
+.hs .sr{background:var(--surface-2)}
+.sr.f{border:2px solid var(--border-accent);padding:4px 7px}
+.pbar{width:64px;height:4px;border-radius:2px;background:var(--bg-neutral)}
+.pbar i{display:block;height:4px;width:55%;border-radius:2px;background:var(--text-accent)}
+.strip{display:flex;flex-direction:column;gap:5px;margin:0 0 16px}
+.strip .sr{background:var(--surface-2)}
+.none{font-size:12px;color:var(--text-muted);text-align:center;padding:40px 0}
+</style><style>
+.rows{position:absolute;left:12px;right:12px;top:52px;display:flex;flex-direction:column;gap:6px}
+.r{display:grid;grid-template-columns:20px 132px minmax(0,1fr) 20px 78px;column-gap:10px;align-items:center;min-height:44px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:5px 10px;box-sizing:border-box;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.r.f{border:2px solid var(--border-accent);padding:4px 9px}
+.r>i{font-size:16px}
+.r .n{font-size:13px;font-weight:500;color:var(--text-primary)}
+.r .v{overflow-wrap:anywhere}
+.r .v b{font-weight:400;color:var(--text-primary)}
+.r .v i{font-size:12px;vertical-align:-1px;margin-right:3px}
+.r .ab{text-align:center;padding:4px 0}
+.r.sub{margin-left:30px}
+.sw{justify-self:end;width:34px;height:18px;border-radius:9px;background:var(--text-accent);position:relative}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.mk2{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+.strip .r{margin:0}
+.sw.off{background:var(--border-strong)}
+.sw.off::after{right:auto;left:2px}
+</style><style>
+.step{margin:0 0 14px}
+.step>div:first-child{display:flex;gap:8px;align-items:baseline;margin:0 0 5px}
+.step h5{margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--text-primary)}
+.step p{margin:0;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.dz{background:var(--bg-neutral);border-radius:12px;padding:10px;position:relative}
+.bb{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;width:300px}
+.bb .s1{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;column-gap:10px;padding:8px;align-items:center}
+.bb .cv{height:50px}
+.bb .s2{border-top:0.5px solid var(--border);padding:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;font-size:13px;line-height:18px;color:var(--text-primary)}
+.bb .bt{height:auto;padding:5px 14px;font-size:12px}
+.hc{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:14px;box-sizing:border-box;height:118px;width:150px;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
+.hc .lg{width:56px;height:56px;border-radius:14px;background:var(--bg-accent);color:var(--text-accent);display:flex;align-items:center;justify-content:center;font-size:30px}
+.hc .ft{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;color:var(--text-primary)}
+.dz .fc.float{position:static;margin-top:10px}
+.tb{position:relative;height:50px}
+table.pt{border-collapse:collapse;font-size:12.5px;line-height:17px;color:var(--text-secondary);width:680px;margin:0 0 14px}
+table.pt th,table.pt td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #0000001a;vertical-align:top}
+table.pt th{font-weight:600;color:var(--text-primary)}
+</style><p class="cap">One state, said the same way at every level: the same mark, the same reason, the same button. Shown for an emulator locked by Android. Unlock is done once and opens every locked emulator together, so wherever several are locked the card speaks of all of them. A player meets it at the first level they reach, and the button there opens the page that resolves it in one press: Unlock opens Unlock, Choose opens the save folder page. The app never says that it noticed something; it says the state and gives the way out.</p>
+<div class="step"><div><h5>1. Over the emulator</h5><p>Disko. His mark at rest turns red; pressed, he shows this. He does not open by himself.</p></div><div class="dz"><div class="bb"><div class="s1"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">PPSSPP</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span></div><div class="s2"><span>I can't reach its saves.</span><span class="bt">Unlock</span></div></div></div></div>
+<div class="step"><div><h5>2. Home</h5><p>The emulator's card carries the mark. The bottom card comes up with the button.</p></div><div class="dz"><div class="hc"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div><div class="ft">PPSSPP<span class="mk no" style="width:18px;height:18px"><i class="ti ti-lock" aria-hidden="true"></i></span></div></div><div class="fc float"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">PPSSPP</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock to sync its saves</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div></div></div>
+<div class="step"><div><h5>3. The emulator's page</h5><p>The gear carries a dot. The same bottom card.</p></div><div class="dz"><div class="tb"><div class="pl" style="left:0;top:0"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>PPSSPP</div><div class="pl rt" style="right:0;top:0"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib" style="position:relative"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span><span style="position:absolute;right:2px;top:1px;width:7px;height:7px;border-radius:50%;background:var(--text-danger)"></span></span></div></div><div class="fc float"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">PPSSPP</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock to sync its saves</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div></div></div>
+<div class="step"><div><h5>4. Its settings</h5><p>The row that is the cause carries the mark and the button.</p></div><div class="dz"><div class="r"><i class="ti ti-device-floppy" aria-hidden="true"></i><span class="n">Saves</span><span class="v"><b>Locked by Android</b></span><span class="mk2 no" style="border:0.5px solid var(--border-danger)"><i class="ti ti-lock" aria-hidden="true"></i></span><span class="ab">Unlock</span></div></div></div>
+<p class="cap">What each state of a folder row shows at each level.</p>
+<table class="pt"><tr><th>State</th><th>Disko, over the emulator</th><th>Home card</th><th>Bottom card</th><th>Gear</th><th>Settings row</th></tr>
+<tr><td>Found</td><td>Gray, resting</td><td>Green tick</td><td>Not shown</td><td>Plain</td><td>Folder and count</td></tr>
+<tr><td>Waiting for a first save</td><td>Gray, resting</td><td>Gray mark</td><td>Not shown</td><td>Plain</td><td>"Waiting for a first save"</td></tr>
+<tr><td>Needs you: Locked by Android</td><td>Red; bubble with Unlock</td><td>Red lock</td><td>Unlock</td><td>Dot</td><td>Red lock, Unlock</td></tr>
+<tr><td>Needs you: Found in 2 folders</td><td>Red; bubble with Choose</td><td>Red mark</td><td>Choose</td><td>Dot</td><td>Red mark, Choose</td></tr>
+<tr><td>Needs you: Cannot be reached</td><td>Red; bubble with Choose</td><td>Red mark</td><td>Choose</td><td>Dot</td><td>Red mark, Choose</td></tr>
+<tr><td>Needs you: No new saves (opened 5 times, at least 12 hours apart, none seen)</td><td>Red; bubble with Choose</td><td>Red mark</td><td>Choose</td><td>Dot</td><td>Red mark, Choose</td></tr>
+</table><style>
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;background:var(--text-primary);color:var(--surface-2);font-size:10px;line-height:16px;font-weight:600;letter-spacing:0.2px;box-sizing:border-box;flex:none;align-self:center;font-family:system-ui,sans-serif}
+.kb.rd{border-radius:8px}
+.pl.tabs{gap:6px;padding:0 6px}
+.bt .kb,.red .kb{background:var(--surface-2);color:var(--text-primary);margin-right:6px}
+.ib{width:auto !important;padding:0 3px;gap:3px}
+</style><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>
+<script src="flow.js"></script>

@@ -52,43 +52,43 @@ class SaveSource(
      */
     val line: String = id,
     /**
-     * The game files it is checked with (FIND-4): the kinds a save can be tied to its game from. "Any" where a save is
+     * The game files it is checked with (PR-FIND-4): the kinds a save can be tied to its game from. "Any" where a save is
      * named after its game and the game file is never opened; else the kinds the game's code can be read out of.
      */
     val gameFiles: String = ANY_FILE,
-    /** How it keeps its save states (STATE-2). Null for one whose states are not synced. */
+    /** How it keeps its save states (PR-STATE-2). Null for one whose states are not synced. */
     val states: StateKind? = null,
     /** How its saves are told from other files when a folder is looked for. As they are synced by, for most. */
     val finder: (String) -> String? = keyOf,
     /**
      * A file the emulator keeps beside a save and beside nothing else, from the save's path: how a folder of saves is told
-     * from others it names the same way (FIND-1). Null for one that names nothing else so.
+     * from others it names the same way (PR-FIND-1). Null for one that names nothing else so.
      */
     val marker: ((String) -> String?)? = null,
     /**
      * What the emulator keeps beside the folder of a game's save, whatever that folder is called: the ending of that file's
-     * name after the folder's own. For one that lets a folder be picked for each game (FIND-2). Null for one that does not.
+     * name after the folder's own. For one that lets a folder be picked for each game (PR-FIND-2). Null for one that does not.
      */
     val beside: String? = null,
     /** The saves in one folder of the emulator's. */
     private val place: (Engine, String) -> SaveTree?,
 ) {
     /**
-     * Where the saves are: every folder the emulator was seen to save in, as one (FIND-2). Null when one of them cannot be
-     * reached: what is in it is then not known, and must not be taken for gone. RetroArch's is the one it names itself (FIND-2).
+     * Where the saves are: every folder the emulator was seen to save in, as one (PR-FIND-2). Null when one of them cannot be
+     * reached: what is in it is then not known, and must not be taken for gone. RetroArch's is the one it names itself (PR-FIND-2).
      */
     fun tree(engine: Engine): SaveTree? {
         if (emulator == Engine.RETROARCH) return place(engine, "")
         val folders = engine.homesOf(emulator).ifEmpty { return null }
         val games by lazy { engine.keysOf(this).keys }
-        // A folder picked for one game holds that game's save under no name of its own: it is shown under the game's (FIND-2).
+        // A folder picked for one game holds that game's save under no name of its own: it is shown under the game's (PR-FIND-2).
         val picked = engine.gameHomes(emulator).map { (key, folder) -> folder to io.github.anakin06labs.pixelrelay.core.OneGameTree(key, place(engine, folder) ?: return null) }
         return io.github.anakin06labs.pixelrelay.core.HomesTree(folders.map { it to (place(engine, it) ?: return null) } + picked, wholeKeyOf(engine), engine.homeBook(id)) { it in games }
     }
 
     /**
      * The game a file is a save of, by its path. One game file can hold several titles, each with saves under its own number:
-     * they are one game's, and go by the first of them (GAME-1).
+     * they are one game's, and go by the first of them (PR-GAME-1).
      */
     fun wholeKeyOf(engine: Engine): (String) -> String? {
         val first by lazy { engine.firstTitles(this) }
@@ -110,7 +110,7 @@ class SaveSource(
     val name: String get() = Emulators.nameOf(emulator)
 }
 
-/** How one emulator keeps its save states (STATE-2). */
+/** How one emulator keeps its save states (PR-STATE-2). */
 class StateKind(
     /** The game's code and the slot a state stands for, from the name it goes by on the server. */
     val parse: (String) -> Pair<String, String>?,
@@ -169,7 +169,7 @@ object StateLines {
         get() = SaveSources.all.mapNotNull { source -> source.states?.let { StateLine(source.id, source.emulator, it.systems ?: source.platforms, it, source.line) } } +
             Emulators.known.map { it.id }.filter { Emulators.familyOf(it) in Engine.CARD_EMULATORS }.map { StateLine(it, it, Engine.CARD_PLATFORMS, cards(it), it) }
 
-    /** An emulator's line of states, or null when its states are not synced. RetroArch's are its own (STATE-1). */
+    /** An emulator's line of states, or null when its states are not synced. RetroArch's are its own (PR-STATE-1). */
     fun of(emulator: String): StateLine? = all.firstOrNull { it.emulator == emulator }
 }
 
@@ -184,7 +184,7 @@ object SaveSources {
     fun notYet(emulator: String, system: String) = system == "wii" || system == "arcade" || emulator == "pokedaisy" && system == "3ds"
 
     /**
-     * The game files an emulator is checked with, as its page and the README say them (FIND-4). RetroArch names
+     * The game files an emulator is checked with, as its page and the README say them (PR-FIND-4). RetroArch names
      * a save after its game, so any file will do; a PS2 game's code is read by the app, from the kinds of disc image
      * that have been through it.
      */
@@ -206,7 +206,7 @@ object SaveSources {
     private fun inRetroArch(engine: Engine, systems: Set<String>, core: String, vararg places: String): SaveTree? {
         val saves = engine.given(Engine.RETROARCH)?.takeIf { engine.chosen(Engine.RETROARCH) } ?: return null
         // Under the core's own name the folder is the core's. The older place has no such name: it is the core's only when RetroArch's own
-        // record shows that the core was played, for another emulator's folder may sit there just as well (FIND-1).
+        // record shows that the core was played, for another emulator's folder may sit there just as well (PR-FIND-1).
         val below = if (engine.besideGames || engine.retroArchRan(core)) places.toList() else places.take(1)
         // With the games, the core is given the folder its game is in, sorted further as any save is. An emulator of its own may keep
         // its saves right there too: that folder is not the core's.
@@ -254,7 +254,7 @@ object SaveSources {
                 sentAs = { path -> path.split('/').takeLast(2).joinToString(".") }, named = { _, slot, _ -> "ss$slot" },
             ),
         ) { engine, folder -> engine.treeAt(folder)?.let(::NamedSaves) },
-        // Switch emulators (Eden and its family) are not here: FIND-4. Peanuts Native is, below. How their saves are laid out is in SwitchSaves.
+        // Switch emulators (Eden and its family) are not here: PR-FIND-4. Peanuts Native is, below. How their saves are laid out is in SwitchSaves.
         // melonDS: one `.sav` named after the game.
         SaveSource(
             "melonds", "melonds", setOf("nds"), SaveRules.EXTENSION, SaveRules::melonDs,
@@ -325,7 +325,7 @@ class DeferredTree(private val lastKnown: () -> String, private val find: () -> 
 }
 
 /**
- * What an emulator makes the first time it is opened, before there is any save (FIND-1): that says where it will save, so a
+ * What an emulator makes the first time it is opened, before there is any save (PR-FIND-1): that says where it will save, so a
  * new device can be given its saves before the first game is played.
  */
 class FirstRun(
@@ -354,7 +354,7 @@ class FirstRun(
             "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true),
         )
 
-        /** Null for RetroArch, whose own settings say where it saves (FIND-2), and for one that saves beside its games. */
+        /** Null for RetroArch, whose own settings say where it saves (PR-FIND-2), and for one that saves beside its games. */
         fun of(emulatorId: String): FirstRun? = byFamily[Emulators.familyOf(emulatorId)]
 
         /** Emulators that save beside the game: the folder their games are in is where their saves go. */

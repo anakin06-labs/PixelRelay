@@ -56,8 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 
 /**
- * The app's palette. Two themes, dark and light, and one accent colour the user picks; everything on
- * screen uses these (SCREEN-6). The dark theme is a warm near-black with an orange glow behind it, and its
+ * The app's palette. Two themes, dark and light, and one accent color the user picks; everything on
+ * screen uses these (PR-SCREEN-6). The dark theme is a warm near-black with an orange glow behind it, and its
  * panels are flat warm brown slabs: no outline, one hard shadow.
  */
 object Px {
@@ -65,7 +65,7 @@ object Px {
     var dark by mutableStateOf(true)
     /** The accent the user chose. */
     var picked by mutableStateOf(Color(0xFFFF7A00))
-    /** The colour that glows behind the glass on the left: taken from the cover of the game last played. */
+    /** The color that glows behind the glass on the left: taken from the cover of the game last played. */
     var glow by mutableStateOf<Color?>(null)
 
     val Bg get() = if (dark) Color(0xFF120E0B) else Color(0xFFECE7DD)
@@ -79,23 +79,23 @@ object Px {
     val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
     val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
     val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
-    /** The outline of a panel at rest: none (SCREEN-6). A panel stands off the page by its shadow; only what the controller is on is outlined. */
+    /** The outline of a panel at rest: none (PR-SCREEN-6). A panel stands off the page by its shadow; only what the controller is on is outlined. */
     val Rim get() = Color.Transparent
     val Accent get() = picked
     /** What is written on something filled with the accent. */
     val OnAccent get() = if (0.299f * picked.red + 0.587f * picked.green + 0.114f * picked.blue > 0.55f) Color(0xFF000000) else Color(0xFFFFFFFF)
 
     /**
-     * "This wants you". It is never the accent: the accent is decoration and the user may pick any colour
-     * for it, so the one mark that must not be missed has a colour of its own.
+     * "This wants you". It is never the accent: the accent is decoration and the user may pick any color
+     * for it, so the one mark that must not be missed has a color of its own.
      */
-    val Need get() = MarkLook.NEEDS.colour()
+    val Need get() = MarkLook.NEEDS.color()
     /** Disko's own sign that he wants the user, in the app and outside it. */
     val NeedFill = Color(0xFFFF8C1A)
     /** A soft warning: nothing is wrong and nothing is urgent, but it is not as it should be. */
     val AccentSoft get() = if (dark) Color(0xFFE9D08A) else Color(0xFF8A6A1E)
 
-    /** The outline of whatever a gamepad or keyboard is on. One colour everywhere, so the eye learns one thing to look for. */
+    /** The outline of whatever a gamepad or keyboard is on. One color everywhere, so the eye learns one thing to look for. */
     val Focus get() = Accent
     /** Errors only. */
     val Bad = Color(0xFFFF4D2E)
@@ -105,7 +105,7 @@ object Px {
 }
 
 /*
- * Typefaces, all bundled under the SIL Open Font License; their licence texts ship in assets/licenses.
+ * Typefaces, all bundled under the SIL Open Font License; their license texts ship in assets/licenses.
  * Silkscreen has capitals only, so it is never used for text where case matters.
  */
 
@@ -124,7 +124,7 @@ val ArcadeFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
 /** For addresses, folder paths and codes, where every digit and letter must be unmistakable. */
 val TechText = TextStyle(fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 18.sp)
 
-/** Material's colours, for the few stock parts the app uses, following the theme. */
+/** Material's colors, for the few stock parts the app uses, following the theme. */
 @Composable
 fun pixelColors() = if (Px.dark) darkColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
 else androidx.compose.material3.lightColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
@@ -165,7 +165,7 @@ fun wholeHeight(width: Dp, height: Dp): Dp {
 }
 
 /**
- * How much larger everything round the cards is drawn than the cards themselves (SCREEN-6): bars, buttons and text. One
+ * How much larger everything round the cards is drawn than the cards themselves (PR-SCREEN-6): bars, buttons and text. One
  * figure for every device and page, so a card and what stands beside it are always in the same proportion.
  */
 const val ROUND_CARDS = 1.13f
@@ -180,7 +180,7 @@ fun AtCardScale(content: @Composable () -> Unit) {
 }
 
 /**
- * The one scale (SCREEN-6): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
+ * The one scale (PR-SCREEN-6): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
  * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
  * phone show the same page without clipping. A phone is held in the hand and touched, so it shrinks less. [content] is told which layout to use.
  */
@@ -222,7 +222,7 @@ fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = t
             return@drawBehind
         }
         drawRect(fill)
-        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (SCREEN-6).
+        // An outline that cannot be seen is not drawn: nothing of it shows at an edge (PR-SCREEN-6).
         if (b > 0f && border.alpha > 0f) drawRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), style = Stroke(b))
     }
 
@@ -243,7 +243,7 @@ class Place(val last: androidx.compose.runtime.MutableState<String?>) { var owed
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 
-/** Whether the page is the one on the screen: a section kept ready beside the one shown is not (SCREEN-5). */
+/** Whether the page is the one on the screen: a section kept ready beside the one shown is not (PR-SCREEN-5). */
 val LocalShown = androidx.compose.runtime.compositionLocalOf { true }
 
 /** How many times the page has been come to: what a page does as it is opened, it does at each of these. */
@@ -518,10 +518,10 @@ fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.f
  */
 enum class Tone { FINE, NEEDS, SOFT, QUIET }
 
-/** A small mark meant to be read at a glance, in the colours of [MarkLook]: a filled icon, with nothing behind it. */
+/** A small mark meant to be read at a glance, in the colors of [MarkLook]: a filled icon, with nothing behind it. */
 @Composable
 fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) =
-    PixelIcon(icon, size, when (tone) { Tone.FINE -> MarkLook.SYNCED.colour(); Tone.NEEDS -> Px.Need; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.Dim })
+    PixelIcon(icon, size, when (tone) { Tone.FINE -> MarkLook.SYNCED.color(); Tone.NEEDS -> Px.Need; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.Dim })
 
 
 /** What the app's little disk is up to. */
@@ -538,7 +538,7 @@ enum class Mood {
     PLAY,
 }
 
-/** The mascot's body, cell by cell: X outline, O orange, G the grey shutter, W the white label. */
+/** The mascot's body, cell by cell: X outline, O orange, G the gray shutter, W the white label. */
 val DISK = listOf(
     "XXXXXXXXX.",
     "XOGGGGGOXX",
@@ -598,9 +598,9 @@ fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
         }
         // Feet: still, or stepping.
         val feet = if (moving && tick % 2 == 0) listOf(2, 3, 8, 9) else if (moving) listOf(4, 5, 6, 7) else if (mood == Mood.DONE && hop == 0) listOf(2, 3, 8, 9) else listOf(3, 4, 7, 8)
-        val grey = Color(0xFF8E8E96)
-        if (mood == Mood.PLAY) for (x in 8..11) dot(x, 13, grey)
-        else if (hop == 0 || moving) for (x in feet) dot(x, 12, grey)
+        val gray = Color(0xFF8E8E96)
+        if (mood == Mood.PLAY) for (x in 8..11) dot(x, 13, gray)
+        else if (hop == 0 || moving) for (x in feet) dot(x, 12, gray)
         // The sky: an orange "!" that flashes, a drifting "z", or arrows passing by.
         when (mood) {
             // The mark that wants the user is yellow here as everywhere, whatever the accent is.

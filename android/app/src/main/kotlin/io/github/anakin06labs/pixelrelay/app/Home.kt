@@ -70,7 +70,7 @@ private fun sentAt(detail: String): Long? = SENT_AT.find(detail)?.groupValues?.g
 }
 
 /**
- * One of the two saves a game can go on from (SCREEN-4): whose it is, when it was saved, and the
+ * One of the two saves a game can go on from (PR-SCREEN-4): whose it is, when it was saved, and the
  * button that goes on from it. The two are drawn alike, so neither is made to look like the right answer.
  */
 @Composable
@@ -101,7 +101,7 @@ fun headline(status: GameStatus): String = when (status.state) {
 }
 
 /**
- * A save that needs a decision, with nothing to read through (SCREEN-4): the heading asks, the two saves are side by
+ * A save that needs a decision, with nothing to read through (PR-SCREEN-4): the heading asks, the two saves are side by
  * side with what tells them apart, and each button names what it does. Under that heading the card starts with
  * the game; on the game's own page, where the game is plain to see, it starts with the question.
  */
@@ -110,7 +110,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, onPage: Boo
     val scope = rememberCoroutineScope()
     val snapshot by engine.snapshot.collectAsState()
     // What was chosen, from the press until it has been carried out: the card says what it is doing
-    // instead of only greying its buttons, which looked as if the press had been thrown away.
+    // instead of only graying its buttons, which looked as if the press had been thrown away.
     var doing by remember(status.key, status.state, status.detail) { mutableStateOf<String?>(null) }
     fun pick(choice: Choice) {
         doing = when (choice) {
@@ -143,7 +143,7 @@ fun AttentionCard(engine: Engine, status: GameStatus, busy: Boolean, onPage: Boo
         when (status.state) {
             GameState.CONFLICT -> ConflictSides(engine, status, rows, !busyNow, ::pick)
             GameState.HELD -> HeldSides(engine, status, rows, !busyNow, ::pick)
-            // Nothing else is asked about a save (SCREEN-4).
+            // Nothing else is asked about a save (PR-SCREEN-4).
             else -> Unit
         }
         if (doing != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +165,7 @@ private fun hereAt(engine: Engine, status: GameStatus, rows: List<HistoryRow>): 
     else rows.firstOrNull { it.current && it.status?.key == status.key && it.status.source == status.source }?.at ?: engine.fileOf(status)?.lastModified()?.takeIf { it > 0 }
 }
 
-/** A game played on two devices (SCREEN-4): the two saves by whose they are. */
+/** A game played on two devices (PR-SCREEN-4): the two saves by whose they are. */
 @Composable
 private fun ConflictSides(engine: Engine, status: GameStatus, rows: List<HistoryRow>, enabled: Boolean, pick: (Choice) -> Unit) {
     // Sizes are only worth showing when they differ: a much smaller save is often a new game started over an old one.
@@ -198,7 +198,7 @@ private fun HeldSides(engine: Engine, status: GameStatus, rows: List<HistoryRow>
     ContinueSide("Last synced", sideLine("Saved", good?.seenAtMillis, good?.sizeBytes?.takeIf { differ }), enabled) { pick(Choice.PUT_BACK) }
 }
 
-/** A folder of RetroArch's the app moved to by itself: why, then from where to where (FIND-2). Once it has been looked at and left, it is done with. */
+/** A folder of RetroArch's the app moved to by itself: why, then from where to where (PR-FIND-2). Once it has been looked at and left, it is done with. */
 @Composable
 fun MovedFolderCard(moved: List<MovedFolder>, seen: () -> Unit) {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose(seen) }

@@ -82,7 +82,7 @@ object StateScanner {
 }
 
 /**
- * How emulators other than RetroArch name their save states (STATE-2): the game a file belongs to, by the same
+ * How emulators other than RetroArch name their save states (PR-STATE-2): the game a file belongs to, by the same
  * code that emulator's saves go by, and the slot. Each was read off real files an emulator made.
  */
 object StateRules {
@@ -169,7 +169,7 @@ data class StateStatus(
     val path: String?,
     val outcome: StateOutcome, val detail: String, val sizeBytes: Long, val atMillis: Long,
     val onServer: Boolean,
-    /** The emulator whose state it is, for one other than RetroArch (STATE-2). Null for RetroArch's. */
+    /** The emulator whose state it is, for one other than RetroArch (PR-STATE-2). Null for RetroArch's. */
     val source: String? = null,
     /** The game's file on this device, when it is here. */
     val game: String? = null,
@@ -194,7 +194,7 @@ private data class StateRecord(
     var path: String? = null,
     /** What the server's file of the game was then, see [RemoteRom.content]. */
     var there: String? = null,
-    /** What the slot held before, here or on the server, newest last: one of these found again is an older state, not a new one (STATE-1). */
+    /** What the slot held before, here or on the server, newest last: one of these found again is an older state, not a new one (PR-STATE-1). */
     var earlier: List<String> = emptyList(),
 )
 
@@ -215,7 +215,7 @@ class StateLedger(private val file: File) {
         book.states[key] = StateRecord(md5, server, size = file.sizeBytes, modified = file.modifiedMillis, game = game ?: was?.game, path = path, there = there, earlier = earlier); save()
     }
     /**
-     * Whether a file that differs from what was last in step is an older state of the slot and not one made since (STATE-1):
+     * Whether a file that differs from what was last in step is an older state of the slot and not one made since (PR-STATE-1):
      * it is one the slot held before, or it was made before the one that is in step. Where it lies says nothing.
      */
     internal fun olderThanInStep(key: String, md5: String, file: StateStamp): Boolean =
@@ -257,7 +257,7 @@ class StateSyncRunner(
     private val server: StateServer,
     /** Where the copy a fetch replaces is kept: one per slot. */
     private val keepDir: File,
-    /** Which game here a state is of, and which of the server's games are here (MATCH-2, MATCH-4): as for that emulator's saves. */
+    /** Which game here a state is of, and which of the server's games are here (PR-MATCH-2, PR-MATCH-4): as for that emulator's saves. */
     private val games: GamesHere,
     private val mayWrite: () -> Boolean = { true },
     private val quietMillis: Long = 60_000,
@@ -295,7 +295,7 @@ class StateSyncRunner(
         val seen = mutableSetOf<String>()
         ledger.letGo { key, there -> romOf(key)?.let(romsById::get)?.isStill(there) != false }
         val madeFor = local.associateWith { this.games.fileOf(it.asSave()) }
-        // A state that is new or was written since the last look: its game's file is read once more before anything is recorded under it (MATCH-2).
+        // A state that is new or was written since the last look: its game's file is read once more before anything is recorded under it (PR-MATCH-2).
         for ((state, path) in madeFor) if (path != null && ledger.madeIn(state.slot, state.relativePath, StateStamp(state.sizeBytes, state.modifiedMillis)).isEmpty()) this.games.still(path)
         val owners = local.associateWith { games.owner(it.asSave()) }
         val signatures = mutableMapOf<Long, String?>()
@@ -314,7 +314,7 @@ class StateSyncRunner(
             val rom = games[state]
             fun status(outcome: StateOutcome, detail: String, onServer: Boolean) =
                 StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[state])
-            // A state whose game is not here is left where it is, and nothing is said of it (MATCH-4).
+            // A state whose game is not here is left where it is, and nothing is said of it (PR-MATCH-4).
             if (rom == null && owners.getValue(state) == Owner.Nobody) continue
             if (rom == null) { statuses += if (owners.getValue(state) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
             val key = key(rom.id, state.slot)
@@ -322,7 +322,7 @@ class StateSyncRunner(
             signatures[rom.id]?.let { ledger.of(key, it) }
             if (newest.getValue(key) !== state) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false); continue }
             if (pausedNow()) { statuses += status(StateOutcome.WAITING, "Paused.", remote.any { it.romId == rom.id && parse(it.fileName)?.second == state.slot }); continue }
-            // Only the core that made a state can open it: each core's is a state of its own, on the server too (STATE-1).
+            // Only the core that made a state can open it: each core's is a state of its own, on the server too (PR-STATE-1).
             val (own, others) = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.partition { it.folder == null || state.folder == null || it.folder.equals(state.folder, ignoreCase = true) }
             val theirs = own.maxWithOrNull(newer)
             // The server has one state of a name. Where that is another core's, this one goes beside it with its core in the name.
@@ -331,7 +331,7 @@ class StateSyncRunner(
                 else parse(plain)!!.first.let { stem -> "$stem (${state.folder})" + plain.drop(stem.length) }
             statuses += try {
                 one(folder, rom, state, key, theirs, name, signatures[rom.id], ::status).let { said ->
-                    // One that arrived was made when it was sent at the latest: the file's time here may be that of its arriving (SCREEN-2).
+                    // One that arrived was made when it was sent at the latest: the file's time here may be that of its arriving (PR-SCREEN-2).
                     if (said.outcome == StateOutcome.IN_SYNC && theirs != null && theirs.updatedAtMillis in 1 until said.atMillis) said.copy(atMillis = theirs.updatedAtMillis) else said
                 }
             } catch (error: Exception) {
@@ -348,7 +348,7 @@ class StateSyncRunner(
             if (key in seen || pausedNow()) continue
             fun status(outcome: StateOutcome, detail: String, path: String? = null) =
                 StateStatus(rom.id, rom.nameNoExtension, rom.platform, slot, path, outcome, detail, theirs.sizeBytes, theirs.updatedAtMillis, true)
-            // It was here and was deleted here: that one is not brought back. One made since is another state, and is (STATE-1).
+            // It was here and was deleted here: that one is not brought back. One made since is another state, and is (PR-STATE-1).
             if (ledger.record(key)?.second == theirs.mark) continue
             val here = (this.games.here(rom) as? Where.Here)?.game ?: continue
             // A state is put in the folder it sat in on the device that sent it, as a save is: at the top of
@@ -381,7 +381,7 @@ class StateSyncRunner(
                 status(StateOutcome.FAILED, plainly(error) + ".")
             }
         }
-        // Of a game that is not here nothing is said: what was made before it went has been seen to (MATCH-4).
+        // Of a game that is not here nothing is said: what was made before it went has been seen to (PR-MATCH-4).
         val gone = statuses.mapNotNull { it.romId }.distinct().filter { id -> romsById[id]?.let(this.games::here) == Where.NotHere }.toSet()
         return statuses.filter { it.romId !in gone }
     }
@@ -425,7 +425,7 @@ class StateSyncRunner(
             localSame -> take(theirs)
             // What is here is not what was last in step, and the server still has that. An older state of the slot, found
             // where the emulator was pointed back to or put back by hand, is no change made now: it never goes up over the
-            // newer one. The newer one comes here instead, and the older is kept once (STATE-1).
+            // newer one. The newer one comes here instead, and the older is kept once (PR-STATE-1).
             serverSame -> if (ledger.olderThanInStep(key, mine, file)) take(theirs) else send()
             // Both changed, or the two have never met: the newer one wins.
             file.modifiedMillis >= theirs.updatedAtMillis -> send()

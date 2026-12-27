@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** FIND-2: a save is followed where its emulator writes it, game by game. */
+/** PR-FIND-2: a save is followed where its emulator writes it, game by game. */
 class HomesTest {
     private val root = Files.createTempDirectory("homes").toFile()
     private val a = File(root, "a").apply { mkdirs() }
@@ -189,7 +189,7 @@ class HomesTest {
         assertTrue(asked > 100 && moved > 1_000, "the play has to reach both: asked $asked, moved $moved")
     }
 
-    // ---- SYNC-2: what a watch on a folder is told of this app's own writing (F146) ----
+    // ---- PR-SYNC-2: what a watch on a folder is told of this app's own writing (F146) ----
 
     @Test
     fun `the old save being taken away as this app puts the new one in its place is not news of the emulator`() {

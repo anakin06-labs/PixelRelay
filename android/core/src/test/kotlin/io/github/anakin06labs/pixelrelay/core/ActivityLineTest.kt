@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What a line of the log is shown as (SCREEN-5). The lines are ones the app writes, with other names and numbers in them. */
+/** What a line of the log is shown as (PR-SCREEN-5). The lines are ones the app writes, with other names and numbers in them. */
 class ActivityLineTest {
     private fun of(said: String) = ActivityLine.of(1, said)
 

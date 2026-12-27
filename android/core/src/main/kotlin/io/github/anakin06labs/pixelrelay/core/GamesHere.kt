@@ -11,7 +11,7 @@ data class HereGame(
     val signature: String?,
 )
 
-/** Whose a save file is (MATCH-2): the game file here that its emulator made it for, and what that is on the server. */
+/** Whose a save file is (PR-MATCH-2): the game file here that its emulator made it for, and what that is on the server. */
 sealed interface Owner {
     /** A game here that the server has. */
     data class Of(val rom: RemoteRom, val game: HereGame) : Owner
@@ -143,7 +143,7 @@ class GamesByCode(
     private val gameOf: (LocalSave) -> LocalGame?,
     /** False while the games here cannot be read. */
     private val readable: Boolean = true,
-    /** Whether this file is the one its code stands for: of two files with one code, one is (MATCH-2). */
+    /** Whether this file is the one its code stands for: of two files with one code, one is (PR-MATCH-2). */
     private val stands: (LocalGame) -> Boolean = { true },
 ) : GamesOnDevice(ties) {
     override fun serves(game: LocalGame) = stands(game)

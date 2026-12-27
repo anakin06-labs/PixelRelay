@@ -72,7 +72,7 @@ class FolderChangeTest {
         assertEquals(1, server.sent)
     }
 
-    // ---- SAFE-1: a save never goes backwards when its emulator is pointed back to a folder (F139) ----
+    // ---- PR-SAFE-1: a save never goes backwards when its emulator is pointed back to a folder (F139) ----
 
     private fun bytes(n: Int) = ByteArray(400) { (it * n % 250 + 1).toByte() }
     private fun changeFolder() = ledger.forgetServer(places = true) { it.startsWith("rom:") }
@@ -118,7 +118,7 @@ class FolderChangeTest {
         }
     }
 
-    // ---- SCREEN-2: a save has the date it was made (F120) ----
+    // ---- PR-SCREEN-2: a save has the date it was made (F120) ----
 
     @Test
     fun `a save found on the device is as old as its file, not as new as the app's first look at it`() {

@@ -46,7 +46,7 @@ import java.io.File
 
 /** One line of an emulator's page for something kept inside it: what, how many, the folder, and Change. */
 @Composable
-private fun KeptRow(name: String, count: Int?, path: String, note: String? = null, noteColour: Color = Px.Dim, action: String? = null, primary: Boolean = false, onClick: () -> Unit = {}) {
+private fun KeptRow(name: String, count: Int?, path: String, note: String? = null, noteColor: Color = Px.Dim, action: String? = null, primary: Boolean = false, onClick: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -54,7 +54,7 @@ private fun KeptRow(name: String, count: Int?, path: String, note: String? = nul
                 if (count != null) Text(count.toString(), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
             }
             if (path.isNotEmpty()) Text(path, style = TechText, color = Px.Ink)
-            if (note != null) Text(note, color = noteColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            if (note != null) Text(note, color = noteColor, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
         }
         if (action != null) PixelButton(action, onClick, primary = primary)
     }
@@ -99,7 +99,7 @@ fun PlaceRow(name: String, icon: ImageBitmap?, line: String, need: Boolean, butt
     StageRow(
         name, line,
         lead = if (need || icon != null) ({ if (need) NeedMark(); icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(34.dp)) } }) else null,
-        lineColour = if (lit) Px.Need else Px.Dim,
+        lineColor = if (lit) Px.Need else Px.Dim,
     ) { if (button != null) PixelButton(button, onClick, Modifier.place("row:$name"), primary = need, compact = true) }
 }
 
@@ -111,14 +111,14 @@ fun PlaceRow(name: String, icon: ImageBitmap?, line: String, need: Boolean, butt
 fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, open: (String) -> Unit, changed: () -> Unit) {
     val id = line.found.emulator.id
     val context = LocalContext.current
-    // RetroArch's folder is the one in its own settings (FIND-2): when that cannot be used it is said here, and there is nothing to choose.
+    // RetroArch's folder is the one in its own settings (PR-FIND-2): when that cannot be used it is said here, and there is nothing to choose.
     val held = id == Engine.RETROARCH && line.place != null && engine.retroArchHeld != null
     val followed = id == Engine.RETROARCH && engine.followed(states = false)
     if (held) return PlaceRow(name, if (icon) line.found.icon else null, engine.retroArchWants?.let { shortPlace(it) + " · cannot be reached" } ?: "RetroArch's settings cannot be read", true, null) {}
-    // Opened without a new save: the two facts, beside the folder they are about and the button that changes it. Lit once it is flagged (FIND-7).
+    // Opened without a new save: the two facts, beside the folder they are about and the button that changes it. Lit once it is flagged (PR-FIND-7).
     val use = engine.useOf(id)
     val unseen = line.kind == RowKind.READY && use.noNewSave
-    // Its saves were found in more than one folder (FIND-1): the app does not choose. The folders are shown, the ones with saves first.
+    // Its saves were found in more than one folder (PR-FIND-1): the app does not choose. The folders are shown, the ones with saves first.
     val several = if (line.kind == RowKind.READY) engine.severalPlaces(id) else emptyList()
     if (several.isNotEmpty()) return PlaceRow(name, if (icon) line.found.icon else null, "Saves are in ${several.size} folders", true, "Choose") { open("browse:$id") }
     val looking = line.kind == RowKind.READY && line.count == 0 && engine.looking(id)
@@ -139,7 +139,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
         when (line.kind) {
             RowKind.NEEDS_UNLOCK, RowKind.LOCKED -> open("unlock:$id")
             RowKind.NEEDS_SERVER -> open("server:")
-            // One that keeps its saves in its own app storage is added without asking where (FIND-1): the app looks through it.
+            // One that keeps its saves in its own app storage is added without asking where (PR-FIND-1): the app looks through it.
             RowKind.PICK -> if (engine.keepsInAppStorage(id) && ProtectedAccess.paired(context)) kotlin.concurrent.thread { engine.addByLooking(line.found); runCatching { engine.sync() }; changed() } else open("browse:$id")
             else -> open("browse:$id")
         }
@@ -149,7 +149,7 @@ fun SavesFolderRow(engine: Engine, line: SaveLine, name: String, icon: Boolean, 
 /** When the last save was, as a fact and no more. */
 fun lastSave(use: Use): String = if (use.savedAt <= 0) "No save yet." else "Last save: ${savedLong(use.savedAt)}."
 
-/** What Disko says on an emulator's page when nothing there needs the user: how its saves stand, from the same facts as its card (SCREEN-2). */
+/** What Disko says on an emulator's page when nothing there needs the user: how its saves stand, from the same facts as its card (PR-SCREEN-2). */
 internal fun standing(tile: Engine.Tile?, use: Use): Pair<Mood, String> = when (tile?.mark) {
     Engine.Mark.NEEDS -> Mood.ALERT to "Some of its games need you."
     Engine.Mark.GOING -> Mood.HAPPY to "Its saves are on their way."
@@ -158,7 +158,7 @@ internal fun standing(tile: Engine.Tile?, use: Use): Pair<Mood, String> = when (
     null -> if (tile?.words == Engine.OUT_OF_REACH) Mood.ALERT to "I can't get to where it saves." else if (tile?.words == Engine.NOT_SYNCED) Mood.ALERT to "Its saves gave me trouble. I'll try again." else Mood.HAPPY to lastSave(use)
 }
 
-/** An emulator's save states folder: the same row, for the second folder an emulator has (STATE-1, STATE-2). */
+/** An emulator's save states folder: the same row, for the second folder an emulator has (PR-STATE-1, PR-STATE-2). */
 @Composable
 fun StatesFolderRow(engine: Engine, name: String, icon: ImageBitmap?, open: (String) -> Unit, id: String = Engine.RETROARCH) {
     val states = engine.statesFolderOf(id)
@@ -173,7 +173,7 @@ fun hasStates(id: String): Boolean = id == Engine.RETROARCH || StateLines.of(id)
  * What the app looks after for one emulator, and where. The same rows for every emulator, in the
  * same order: its saves; its save states, where the app syncs them; and, in a card of their own,
  * any system that keeps its own folders inside this emulator. Reached from setup's Link step and,
- * afterwards, from the emulator's own page.
+ * afterward, from the emulator's own page.
  */
 @Composable
 fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: () -> Unit) {
@@ -193,10 +193,10 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     val use = remember(tick, snapshot) { engine.useOf(id) }
     val follows = remember(tick, snapshot) { id == Engine.RETROARCH && engine.followed(states = false) }
     LaunchedEffect(use.flagged) { if (use.flagged) engine.useSeen(id) }
-    // Waiting for its first save (FIND-1): nothing is wrong and nothing is asked. Pointing at a place is only the way out (FIND-1).
+    // Waiting for its first save (PR-FIND-1): nothing is wrong and nothing is asked. Pointing at a place is only the way out (PR-FIND-1).
     val waiting = remember(tick, snapshot) { engine.waiting(id) }
     val locked = remember(tick, snapshot) { engine.needsUnlock(id) }
-    // The same facts as its card, so the two never disagree (SCREEN-2).
+    // The same facts as its card, so the two never disagree (PR-SCREEN-2).
     val tile by produceState<Engine.Tile?>(null, tick, snapshot) { value = withContext(Dispatchers.IO) { runCatching { engine.tiles(listOfNotNull(found)).firstOrNull { it.id == id } }.getOrNull() } }
     val (mood, say) = when {
         held -> Mood.ALERT to if (engine.retroArchWants != null) "I can't get to where it saves." else "I can't read its settings. Open it once for me."
@@ -217,7 +217,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         icon = found?.icon, back = back,
         footer = {},
     ) {
-        // An emulator is turned off, and on again, here on its own page (FIND-6). Its folder and its saves are left as they are.
+        // An emulator is turned off, and on again, here on its own page (PR-FIND-6). Its folder and its saves are left as they are.
         var on by remember(id, tick) { mutableStateOf(!engine.skipped(id)) }
         if (found != null && Emulators.synced(id)) SettingGroup("") {
             SettingLine(PxIcon.Sync, "Sync", if (id == Engine.RETROARCH || StateLines.of(id) != null) "Saves and save states" else "Saves", null, if (on) "On" else "Off") { on = !on; if (on) engine.turnOn(id, name) else engine.remove(id, name); tick++ }
@@ -252,7 +252,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         if (engine.appStorage(id) && unlocked) PixelCard(Modifier.fillMaxWidth()) {
             StageRow("Unlock", "Unlocked on this handheld.") { PixelButton("Manage", { open("unlock:$id") }, primary = false) }
         }
-        // A save whose game is not on this device is not shown, here or anywhere (MATCH-4): there is no list of saves without a game.
+        // A save whose game is not on this device is not shown, here or anywhere (PR-MATCH-4): there is no list of saves without a game.
     }
 }
 
@@ -409,7 +409,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
         },
         back = up,
         footer = {
-            // An emulator's states folder is its to have or not (STATE-2): one that was added can be taken away again, here.
+            // An emulator's states folder is its to have or not (PR-STATE-2): one that was added can be taken away again, here.
             if (states && id != Engine.RETROARCH && engine.statesFolderOf(id) != null) PixelButton("Remove", { engine.giveStatesOf(id, null); back() }, primary = false)
             PixelButton("Select", {
                 val folder = at ?: return@PixelButton
@@ -428,7 +428,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
                 val first = counted.firstOrNull { "$root/${it.first}" == left }?.first ?: counted.firstOrNull()?.first
                 counted.forEachIndexed { index, (folder, count, files) ->
                     if (index > 0) StageRule()
-                    StageRow(folder, said(count, files ?: 0, files != null), lead = folderMark, lineColour = if (count > 0) Px.Ink else Px.Dim) { PixelButton("Open", { at = "$root/$folder" }, primary = false, compact = true, autoFocus = root.takeIf { folder == first }) }
+                    StageRow(folder, said(count, files ?: 0, files != null), lead = folderMark, lineColor = if (count > 0) Px.Ink else Px.Dim) { PixelButton("Open", { at = "$root/$folder" }, primary = false, compact = true, autoFocus = root.takeIf { folder == first }) }
                 }
             }
         }
@@ -451,7 +451,7 @@ fun BrowsePage(engine: Engine, which: String, back: () -> Unit) {
                     Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.PanelHi, border = Px.Ink).padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    StageRow(stood.substringAfterLast('/'), said(hereCount, listing!!.files.size, listing.whole), lead = { PixelIcon(PxIcon.Folder, 24.dp, Px.Ink) }, lineColour = if (hereCount > 0) Px.Ink else Px.Dim)
+                    StageRow(stood.substringAfterLast('/'), said(hereCount, listing!!.files.size, listing.whole), lead = { PixelIcon(PxIcon.Folder, 24.dp, Px.Ink) }, lineColor = if (hereCount > 0) Px.Ink else Px.Dim)
                 }
                 if (listing!!.folders.isNotEmpty() || atTop) {
                     if (atTop) rows(stood, listing)
@@ -535,7 +535,7 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, of: Int =
                 KeptRow(shortPlace(root.path), null, "", if (count > 0) (if (count == 1) "1 game" else "%,d games".format(count)) else if (count == 0 && !scanning && library.read && !library.loading) "No games found" else null, if (count > 0) Px.Dim else Px.Need, "Remove") { engine.library.removeFolder(root.path); tick++ }
             }
         }
-        // A device with no games yet: a new folder, on the storage of their choice (GAME-1).
+        // A device with no games yet: a new folder, on the storage of their choice (PR-GAME-1).
         else {
             val places = remember(tick) { engine.library.newFolders().map { it to (it.parentFile?.usableSpace ?: 0L) }.filter { it.second > 0 } }
             StageLabel("New folder")
@@ -554,7 +554,7 @@ fun FoldersScreen(engine: Engine, back: () -> Unit, step: Int? = null, of: Int =
                 MascotBar(null, 96.dp)
                 Text(if (scanning) "Searching this device's storage" else "Reading games folders", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
             } else changed?.takeIf { roots.isNotEmpty() }?.let { different ->
-                // What Scan found is on the page itself, where the button was pressed (DISKO-3, GAME-1).
+                // What Scan found is on the page itself, where the button was pressed (PR-DISKO-3, PR-GAME-1).
                 Text(if (different) "Updated" else "Nothing new", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
             }
         }

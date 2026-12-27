@@ -4,7 +4,48 @@ Notes for whoever changes the code. [REQUIREMENTS.md](REQUIREMENTS.md) says what
 has to do, and wins where the two differ. This file says how it is done, and why that
 way.
 
-## SETUP-1 Setup asks for three things and ends with the truth
+## The model of a save: four variables
+
+Everything this file says about saves rests on one model.
+
+A save is a unit that an emulator keeps. Four variables describe it.
+
+| Variable | What it says | How it is expressed | Part of the save's identity |
+| --- | --- | --- | --- |
+| Emulator | Which emulator family reads it | The family | Yes |
+| Game | Which games it is for: none, one or several | Each game file's signature (PR-MATCH-1) | Yes |
+| Unit | Which piece it is | The whole file or folder, or one entry on a shared card | Yes |
+| Location | Where that piece sits on this device | A path | No: it belongs to one device |
+
+**The law.** A save is identified by its emulator, its unit and the games it is for.
+Its location only says where to find it on one device. No single variable has to be
+unique; the three together are.
+
+**What follows from it.**
+
+- A game is its file, known by its signature and never by its name (PR-MATCH-1). The same
+  file on two devices is the same game, whatever it is called and wherever it sits.
+- A save belongs to the game its emulator made it for (PR-MATCH-2), and a game has one
+  save in each emulator (PR-MATCH-3). Saves of two emulators never meet.
+- Location is never identity. A folder can be moved, renamed or chosen anew and the
+  save is still the same save; whose a folder is comes from evidence, never from where
+  it sits (PR-FIND-1, PR-FIND-2, PR-FIND-3).
+- One game's entry on a shared memory card is a unit of its own (PR-CARD-1).
+
+**How each variable is filled in today.**
+
+| Variable | Filled in by |
+| --- | --- |
+| Emulator | The list of supported emulators |
+| Game | What the save itself says (a code inside it, or its name), leading to a game file on the device; that file's signature then decides |
+| Unit | What is written down for each emulator about the shape of its saves |
+| Location | Evidence, in one decision (`Engine.ownerOf`): the emulator's own app storage, RetroArch's settings, what Android says the emulator may write, a folder it was seen saving in |
+
+**On the server.** A save hangs under the server's own number for its game. The
+server's copy carries no label of its own: each device works out which of its games a
+save is for, from its own record and the signature of its own file.
+
+## PR-SETUP-1 Setup asks for three things and ends with the truth
 
 **A server is needed.** PixelRelay syncs through the user's own server. There is no mode
 that works without one: setup does not finish until a server is connected.
@@ -16,7 +57,7 @@ Recommended, which does not hold Next back. The games folder is looked for as so
 files can be read, and its page is passed over, forwards and backwards, when a folder is
 known; the counter then has four steps (`SetupFlow`). Ready starts the first look and
 says three things (`Ready`): the server's games, this device's games with those the
-server lacks in the grey of that mark, and each emulator in one of four lines (Saves
+server lacks in the gray of that mark, and each emulator in one of four lines (Saves
 found, Starts at its first save, Needs Unlock, Not reachable), with no mark and no count.
 Unlock is offered there only, beside the first emulator that needs it, and can be passed
 over. A save that needs a decision is not on it: the home page asks, right after. On each
@@ -25,7 +66,7 @@ refused or ran out is said, and a new one is asked for only by its button. Setup
 nothing about emulators, picks no saves folder and shows no plan. It ends on the status
 page.
 
-## SETUP-2 Unlock opens every locked emulator at once
+## PR-SETUP-2 Unlock opens every locked emulator at once
 
 **The gate.** Emulators that keep saves in app storage are named behind one Unlock while
 the device is locked. Unlocking is optional and opens all of them at once. Setup and the
@@ -40,7 +81,7 @@ is pressed there. The notification names both, in order.
 storage is read and written through the unlock, for every emulator alike, RetroArch
 included.
 
-## SETUP-3 The server's games come from the PC
+## PR-SETUP-3 The server's games come from the PC
 
 **The server's games come from the PC.** A server is filled from the PC: the games are
 copied in bulk into its games folder, one folder per console, and the server scans them.
@@ -50,13 +91,13 @@ app: Settings has Website, which opens them in the device's browser. Setup's las
 counts them: the server's games, this device's, and how many of those the server lacks,
 with one sentence on what to do. No folder of the server is named, and the app does not
 ask the server to scan. A game only on this device is not
-uploaded by the app: it is added to the server on the PC (GAME-3). A game copied to the
+uploaded by the app: it is added to the server on the PC (PR-GAME-3). A game copied to the
 server from a file with other contents than the one on a device is a different game, and
 their saves do not meet; the README says so. Two devices need no first sync between
 them: each settles its own saves, and a save that differs from the server's is asked
-about on its own (SYNC-1).
+about on its own (PR-SYNC-1).
 
-## SETUP-4 A server can be set up without knowing how
+## PR-SETUP-4 A server can be set up without knowing how
 
 **The server comes back after a restart.** The helper that sets a server up on a Windows
 PC asks once whether the server should start when the user signs in to Windows, and then
@@ -72,19 +113,19 @@ folder, and never moves, copies or sorts a game. The helper ends with what is le
 the user to do, in order: the account and the consoles, the games, the handheld. The
 README has the same steps.
 
-## SETUP-5 Another server gets everything
+## PR-SETUP-5 Another server gets everything
 
-Not built yet.
+This document has no notes of its own for this requirement.
 
-## FIND-1 An emulator is found by itself
+## PR-FIND-1 An emulator is found by itself
 
 **The app works out where saves are, from what emulators do.** Nobody is asked where an
 emulator keeps its saves. The app looks for them itself, in each emulator's own storage
 and where the games are kept, and goes by that emulator's own way of keeping saves. A
 folder found by looking is taken; a save the emulator is then seen to write settles it
-(FIND-2). Besides saves, the one app whose settings it reads is RetroArch: which folders
-it saves to (FIND-2), how it sorts its saves, and what was played with which core
-(FIND-3). That is a record, not a guess: where it says nothing, nothing is made up.
+(PR-FIND-2). Besides saves, the one app whose settings it reads is RetroArch: which folders
+it saves to (PR-FIND-2), how it sorts its saves, and what was played with which core
+(PR-FIND-3). That is a record, not a guess: where it says nothing, nothing is made up.
 
 **An emulator is added by finding its saves.** An installed emulator the app can look
 after is added by itself as soon as its saves are found. There is nothing to tick and no
@@ -105,7 +146,7 @@ with.
 **Where the app looks, and when.** The app looks for an emulator's saves in the
 emulator's own app storage, on the device and on each card, and in the places where the
 games are kept. The rest of the storage is searched only after a use that left no new
-save where one was expected (FIND-2). It tells an emulator's saves by that emulator's
+save where one was expected (PR-FIND-2). It tells an emulator's saves by that emulator's
 own way of keeping them, the same one they are synced by. It looks when a server is
 connected, when an emulator is newly installed, when Unlock is done and when the games
 folders change; after that only right after an emulator that is waiting, or whose folder
@@ -114,7 +155,7 @@ needed does not count as one. Saves found in one folder: that is the folder. In 
 than one: none is chosen and nobody is asked; the one the emulator is next seen to write
 in is the one, unless one of them is the folder the emulator made. None: the emulator is
 known by the folders it made, or waits for its first save. RetroArch's folder is the one
-in its own settings (FIND-2). Where an emulator files other things in folders named as its
+in its own settings (PR-FIND-2). Where an emulator files other things in folders named as its
 saves are, what it keeps beside a save and nothing else tells the two apart.
 
 **Every folder below the saves folder is looked in.** Every folder below an emulator's
@@ -122,9 +163,9 @@ saves folder is found afresh on each look, so a folder that appears later (a new
 new system) is picked up by itself.
 
 **What is waiting is shown, never asked.** An installed emulator the app can look after
-whose saves have not been found is shown on the status page (SCREEN-5) as waiting: its
+whose saves have not been found is shown on the status page (PR-SCREEN-5) as waiting: its
 tile says "Save once to start", dimmed and without a mark. It is not asked about, and
-there is nothing to set up. One turned off says Off (FIND-6).
+there is nothing to set up. One turned off says Off (PR-FIND-6).
 
 **An emulator is known before its first save.** A new device gets a game's save and its
 save states before the game is first played. An emulator's saves folder is known as soon
@@ -137,25 +178,25 @@ at while it is open. Where it could be more than one folder, the one it writes i
 is opened is the one, be it only its log; where that does not tell, it waits for its
 first save, and Disko says that the server has a save for the game being played.
 
-## FIND-2 A game's save is followed to where its emulator writes it
+## PR-FIND-2 A game's save is followed to where its emulator writes it
 
 **A folder is changed by a save.** When an emulator is seen to save a game in another
 folder than the one held for it, that folder is that game's from then on; its other
 games stay where they are. A folder counts as the emulator's once it was seen to save
 there. Nothing recorded about the old folder is held against the new one, a different
-save there is a conflict (SAFE-2), and no other emulator is touched. A place pointed at
-by hand (FIND-1) is taken the same way. Nothing waits for a plan.
+save there is a conflict (PR-SAFE-2), and no other emulator is touched. A place pointed at
+by hand (PR-FIND-1) is taken the same way. Nothing waits for a plan.
 
 **A folder changed inside an emulator is followed.** When an emulator was used and no
 new save of the game played appeared where it is known, the app looks again where it
-looks first (FIND-1), then on the rest of the device's storage, for saves of that
+looks first (PR-FIND-1), then on the rest of the device's storage, for saves of that
 emulator written while it was open. One found in another folder is followed there. None
-found says nothing new: people often play without saving (FIND-7).
+found says nothing new: people often play without saving (PR-FIND-7).
 
 **RetroArch's folders are the ones in its own settings.** RetroArch writes down where it
 saves, and that is read on every pass, for its saves and its save states. When it names
 another folder that is there, the app moves to it by itself, without a plan or a
-question, and says so afterwards: from where, to where, and why. Nothing recorded about
+question, and says so afterward: from where, to where, and why. Nothing recorded about
 the old folder is held against the new one, so a different save there is asked about and
 an empty folder is filled. When the folder it names is not there, or settings that were
 read before cannot be read any more, RetroArch alone waits, keeps the folder it had, and
@@ -165,7 +206,7 @@ that each save is kept beside its game, the games folders are the place, and onl
 of RetroArch's own ending (`.srm`) are its saves there. RetroArch sorts them there as it
 does anywhere, by the games folder's name and by the core, starting from the game's own
 folder. A folder another emulator saves in is that emulator's, beside the games too.
-Save states kept beside the games are not found yet (section 5 of the requirements).
+Save states kept beside the games are not found yet.
 
 **A save is followed where its emulator writes it, game by game.** An emulator does not
 have one saves folder: some choose a place for each game, and may choose another for the
@@ -177,7 +218,7 @@ once more half a minute later when nothing was seen, as some write it out only t
 that holds nothing is no save, and is never set against one that does. A save that turns
 up in another folder is a save of its own, whatever its time says: never the next
 version of the one known. With the same content there is nothing to ask; with other
-content it is a conflict (SAFE-2), and the earlier file is left as it is. Where the two
+content it is a conflict (PR-SAFE-2), and the earlier file is left as it is. Where the two
 were one and the same as the emulator was opened, as when saves were copied to a new
 folder, the one it writes goes on from the other, and nothing is asked. A game's save is
 kept the same in every folder its emulator was seen to save in, so that whichever it
@@ -186,7 +227,7 @@ while the emulator is open. An emulator that lets no new file be made in its fol
 to make it: the save waits for that game alone, is put in once the file is there and the
 emulator is closed, and holds up no other game.
 
-## FIND-3 A save lands where the emulator will open it
+## PR-FIND-3 A save lands where the emulator will open it
 
 **A save comes down where this device will open it.** RetroArch keeps a list of what was
 played with which core, and each core can have its own folder. A save is put in the
@@ -200,7 +241,7 @@ neither tells, it is left alone. A save that is gone from where it was is missin
 when old copies of it are left in other cores' folders. Nothing is said about any of
 this. An emulator with one place for each save has nothing to choose between.
 
-## FIND-4 An emulator works fully, or it is "Soon"
+## PR-FIND-4 An emulator works fully, or it is "Soon"
 
 **One rule for every emulator.** How an emulator is added, where its saves are, and how
 they sync follows the same rules for every emulator. Where a rule differs, the
@@ -231,35 +272,35 @@ what the server holds stay as they are. Peanuts Native is held to the same rule 
 meets it: the only game file it plays from is the `.nup` it makes itself, and every
 `.nup` gives the number.
 
-**The list of emulators follows the Obtainium Emulation Pack.** PixelRelay recognises
+**The list of emulators follows the Obtainium Emulation Pack.** PixelRelay recognizes
 every emulator in the [Obtainium Emulation
 Pack](https://github.com/RJNY/Obtainium-Emulation-Pack). `python
 android/qa/emulator-list.py` says what the pack has that the list does not, and
-`--write` adds it. Recognising is not supporting: a new one is "Soon" until a real save
+`--write` adds it. Recognizing is not supporting: a new one is "Soon" until a real save
 has been through it. One that was taken out on purpose is named in that script and is
-not added again: Flycast, 2026-12-23. The app takes a list from outside only when it is
+not added again: Flycast. The app takes a list from outside only when it is
 newer than its own, so an older one does not bring back what was taken out.
 
-## FIND-5 Two versions of one emulator share a save
+## PR-FIND-5 Two versions of one emulator share a save
 
 **Versions of one emulator share its saves.** An emulator and its forks keep saves the
 same way, each in a folder of its own. Each one that is installed is its own tile, added
-when its saves are found like any emulator (FIND-1). Of two versions of RetroArch, or of
-one PS2 emulator, only one is looked after for now (section 5 of the requirements).
+when its saves are found like any emulator (PR-FIND-1). Of two versions of RetroArch, or of
+one PS2 emulator, only one is looked after for now.
 ARMSX2 and NetherSX2 are two emulators, not two versions of one. Versions share one
 save for each game: on one device and across devices, a save made in one is put in the
-others, by the same rules as between two devices (SAFE-3, SAFE-2, SYNC-2). Which apps
-are versions of which emulator is in the list of emulators (FIND-4). That list is data:
+others, by the same rules as between two devices (PR-SAFE-3, PR-SAFE-2, PR-SYNC-2). Which apps
+are versions of which emulator is in the list of emulators (PR-FIND-4). That list is data:
 a new fork needs a line in it, and no new version of the app.
 
-## FIND-6 One switch turns an emulator off
+## PR-FIND-6 One switch turns an emulator off
 
 **Turning an emulator off touches nothing of its own.** An emulator's settings begin
 with one switch, Sync. Off, the app stops looking after it: its folder and its saves are
 left exactly as they are, its saves leave every list at once, and its tile says Off. On
 again, it goes on in the folder it had. There is no second way to stop one emulator.
 
-## FIND-7 A change inside an emulator does not go unnoticed
+## PR-FIND-7 A change inside an emulator does not go unnoticed
 
 **All is well only when a save was seen.** When an emulator was opened and left, and no
 save in its folder has changed since it was opened, its page says those two facts in
@@ -272,9 +313,9 @@ as it cannot be known. Nothing is stopped, changed or popped up, and any new sav
 another folder, starts the count again from nothing. Both numbers can be changed under
 Developer tools, where the usual ones are shown beside them. Without usage access only
 the last save is said. The same for every emulator; RetroArch, while its folder is
-followed (FIND-2), needs none of it.
+followed (PR-FIND-2), needs none of it.
 
-## MATCH-1 A game is known by its signature, never by its name
+## PR-MATCH-1 A game is known by its signature, never by its name
 
 **Games are listed from the folders the user gives.** The games on a device are the
 files in its games folders. A save or a save state kept beside a game is not a game:
@@ -285,7 +326,7 @@ are the same (`Signature.kt`). The server says the size and the md5 of each file
 holds. A file of the same size is read here and compared with that. Reading a large one
 takes minutes, so five parts of it, 64 KB each and spread over the file, are first
 compared with the same parts of the server's: that is the short signature, and it is
-enough to begin. The whole of the file is read afterwards, in the background, and wins if
+enough to begin. The whole of the file is read afterward, in the background, and wins if
 it disagrees; no save is moved between the two games then. For a `.zip` or a `.7z` the
 server's md5 is of the game inside, so such a file is compared with the server's own,
 part by part. For a `.chd` it is of the file itself.
@@ -299,7 +340,7 @@ kept with the file's size and time, and found again when either has changed.
 with the server's by size and name, and marks nothing on the strength of it: no save is
 sent, fetched or shown by a pair made that way, and no game is removed by it.
 
-## MATCH-2 A save belongs to the game its emulator made it for
+## PR-MATCH-2 A save belongs to the game its emulator made it for
 
 **From the save to the game, and never by the save's own name on the server.** An
 emulator says which of the games on this device a save is of, in its own way: the name of
@@ -314,20 +355,20 @@ again. A record made before signatures were kept is taken to be of the file that
 
 **An emulator inside RetroArch is handled by that emulator's rule.** Most RetroArch
 cores write one file per game, named after the game, and need nothing of their own:
-FIND-1 covers every one of them, known or not. A core that is a whole emulator packed
+PR-FIND-1 covers every one of them, known or not. A core that is a whole emulator packed
 inside RetroArch keeps that emulator's own folders instead. Its saves are handled by the
 same rule as the standalone emulator, in the folder the core made inside RetroArch's
 saves folder. Like any emulator, such a core is supported only after a real save has
-been through it (FIND-4). Today that is the PSP and the GameCube cores.
+been through it (PR-FIND-4). Today that is the PSP and the GameCube cores.
 
-## MATCH-3 A game has one save in each emulator
+## PR-MATCH-3 A game has one save in each emulator
 
 **A game has one save in each emulator.** RetroArch is one emulator, whichever core
 plays the game. The save that counts is the one in the folder RetroArch plays the game
 from. Any other file of that game's, such as a copy the user made, is left exactly as it
 is: not sent, not written, not asked about. The same game in two emulators is two saves,
 each with its own history, and neither is merged into the other. Versions of one
-emulator are not two emulators (FIND-5).
+emulator are not two emulators (PR-FIND-5).
 
 **What is kept beside a save goes with it.** Some cores keep a second file beside a
 game's save and read the two together: a Game Boy cartridge's clock (`.rtc`). It is not
@@ -336,7 +377,7 @@ arrives when its save arrives, so two devices never send theirs back and forth. 
 could not be sent is tried again. Besides that it moves only to a save that is here
 without it.
 
-## MATCH-4 Only the games on the device count
+## PR-MATCH-4 Only the games on the device count
 
 **A save arrives only for a game that is here.** A save is brought to a device only when
 that game's file is on the device.
@@ -353,25 +394,25 @@ the game went is still sent; a newer save from elsewhere arrives once the game i
 the app can tell when it is written again: then somebody plays its game here, from a
 folder the app does not know, and that is said.
 
-## SYNC-1 Saves sync by themselves
+## PR-SYNC-1 Saves sync by themselves
 
 **Sync needs no one.** Sync is automatic. Nothing is confirmed, and the user is asked
-only about a conflict (SAFE-2) and a save that looks wrong (SAFE-3).
+only about a conflict (PR-SAFE-2) and a save that looks wrong (PR-SAFE-3).
 
 **What is looked after is synced, all of it.** Once an emulator's saves are found, every
 game's save there is the same on every device you own. That is the whole of what the app
 does. There is no choice per game: no save in a looked-after folder is skipped, kept off
 a device, or kept off the server. An emulator that is not to be synced is turned off
-(FIND-6). Pause, in the notification, stops everything for a while; it does not set
-anything apart. A save missing on a device comes back by itself (SAFE-4).
+(PR-FIND-6). Pause, in the notification, stops everything for a while; it does not set
+anything apart. A save missing on a device comes back by itself (PR-SAFE-4).
 
 **There is no plan: saves move from the first look.** Once a server is connected, saves
 sync from the first look, with nothing to look over first. A game whose save here and on
-the server differ, and neither came from the other, is a conflict for the user (SAFE-2),
+the server differ, and neither came from the other, is a conflict for the user (PR-SAFE-2),
 asked about on its own; nothing is overwritten. So a save made on a new device, in a
 game the server already has a different save for, is never an upload over the server's.
 
-## SYNC-2 A save follows you in seconds
+## PR-SYNC-2 A save follows you in seconds
 
 **A save being written is left alone.**
 
@@ -391,7 +432,7 @@ of it. A save needs one second of quiet once its emulator has left the screen, t
 it is still on it. The device that sent it tells the others on the network which
 emulator's save went, and they look at that one alone, at once. A whole look is still
 made at the start, when the screen comes on, when the network or the server's list
-changes, and on the slow timer. Measured on two handhelds: see docs/CHECKS.md, SYNC-2.
+changes, and on the slow timer. Measured on two handhelds: see docs/TEST-PLAN.md, PR-SYNC-2.
 Not counted: the time a save waits for its emulator to leave the screen there, or a
 memory card for its emulator to close. Devices on the same network tell each other at
 once. One that was not told, because it is on another network or the message was lost,
@@ -404,30 +445,30 @@ left alone for a minute, so a game that writes all the time does not fill the hi
 with itself. A memory card always has the minute while its emulator is open, as it is
 written in pieces.
 
-## SYNC-3 A save made just before sleep still goes
+## PR-SYNC-3 A save made just before sleep still goes
 
 **A save made just before sleep goes before the device sleeps.** A handheld is put to
 sleep with the game open, often right after saving. The device is kept awake for the
 seconds it takes to look and to send, then let go: at most two minutes, and not at all
 when no emulator is open and nothing is waiting. While the screen is off an emulator
-left open counts as left, so no save waits the minute it would wait in play (SYNC-2).
+left open counts as left, so no save waits the minute it would wait in play (PR-SYNC-2).
 Save states go the same way. Without the server or a network the save goes on waking.
 
-## SYNC-4 Away from the server, nothing is lost and it is said
+## PR-SYNC-4 Away from the server, nothing is lost and it is said
 
 **Away from the server, the app says so in seconds.** A server that cannot be reached is
 found out in seconds, once, and the pass ends saying "Offline". It does not wait on each
 thing it would have asked.
 
-## SYNC-5 "Synced" is only said when it is true
+## PR-SYNC-5 "Synced" is only said when it is true
 
 **A check mark is earned: by finding the saves, or by seeing one written.** An
 emulator's folder is trusted when the app found that emulator's saves in that one folder
-by looking (FIND-1), when it saw the emulator write a save there, or, for RetroArch,
-when its own settings name it (FIND-2). A place pointed at by hand (FIND-1), and a
+by looking (PR-FIND-1), when it saw the emulator write a save there, or, for RetroArch,
+when its own settings name it (PR-FIND-2). A place pointed at by hand (PR-FIND-1), and a
 folder among several, is trusted only once a save is seen written there. Nothing is
 called synced, on a tile, a game or in Disko's words, while its emulator's folder is not
-trusted and its emulator was not seen to write that save (FIND-2). What is known is said
+trusted and its emulator was not seen to write that save (PR-FIND-2). What is known is said
 instead: when the save was last written.
 
 **Disko calls a save safe only when it was looked for.** Android tells the app at once
@@ -437,7 +478,7 @@ or a save state: it alone, and only for the times of its files. A new save turns
 to on its way at once, until a look has sent it. Where the folder cannot be reached, he
 says that the saves cannot be checked, and calls nothing safe.
 
-## SYNC-6 The app is light, and the user goes first
+## PR-SYNC-6 The app is light, and the user goes first
 
 **One look asks for each thing once.** Looking after every emulator takes one list of
 the server's games, one of its saves and one of its save states. Each is asked for once
@@ -455,12 +496,12 @@ and is not shown: no words, no arrow, no working Disko. They appear from the mom
 save or a save state goes up or comes down, until that look ends, and when the user has
 pressed Sync. The start of the app is one look, not two.
 
-## SYNC-7 It keeps running
+## PR-SYNC-7 It keeps running
 
 **An app you almost never open.** PixelRelay works in the background. What it needs to
 do its job, it does without the user opening it. The app itself is for checking, for
 moving games on purpose, and for the rare decision. Its face is Disko when an emulator
-opens (DISKO-1).
+opens (PR-DISKO-1).
 
 **Closing the app does not stop it.** Taking PixelRelay off the recent apps screen
 clears its card and nothing else: saves go on syncing and Disko goes on answering. Some
@@ -471,7 +512,7 @@ that list stays. Until then Settings says that closing the app stops sync there,
 Unlock beside it; on every other device nothing is said. Giving up the unlock takes PixelRelay off it again. "Force stop" in
 Android's own settings is the user's word and is obeyed.
 
-## SAFE-1 No save is overwritten without a copy
+## PR-SAFE-1 No save is overwritten without a copy
 
 **Nothing is lost.** A save is never overwritten without a copy being kept first, on the
 device and on the server. When two saves disagree and the app cannot tell which is
@@ -486,14 +527,14 @@ one game's save in another game's file, and never stops working.
 stopped halfway, it is finished before the folder is read again, so a half-placed save
 is never taken for the user's own and sent.
 
-## SAFE-2 In a conflict the user chooses
+## PR-SAFE-2 In a conflict the user chooses
 
 **Two changed saves are a conflict, and the user chooses.** A file that this server has
 already had from this device is not a changed one, also when it is found in a folder
 gone back to: the server's newer save is put in its place, and the old one stays in
 history.
 
-## SAFE-3 A save that looks wrong is held
+## PR-SAFE-3 A save that looks wrong is held
 
 **A save that looks wrong is held.** A save that went back to an earlier version, was
 wiped, or was replaced by a new game is held and the user is asked. So is one of several
@@ -507,10 +548,10 @@ its contents and not by their place, and an encrypted or compressed one, which c
 throughout whenever it is written, is not judged this way at all. Every version is kept
 in either case.
 
-## SAFE-4 PixelRelay never deletes a save
+## PR-SAFE-4 PixelRelay never deletes a save
 
 **Nothing in the app deletes a save.** There is no button for it and no code behind one,
-on the device or towards the server. A save that is missing while its game is here is put
+on the device or toward the server. A save that is missing while its game is here is put
 back: the server's, or where the server has none, the last version kept on the device,
 which is then sent again. It waits for the emulator to be closed and for the server to be
 reached, as every arriving save does.
@@ -519,17 +560,17 @@ reached, as every arriving save does.
 there is waited for, and said. One that is there and is empty is like a new one: every
 game here gets its save again. Nor is an answer from the server that is not a list taken for an empty server.
 
-## SAFE-5 An earlier save can be put back
+## PR-SAFE-5 An earlier save can be put back
 
 **Earlier saves can be put back.** The save that is replaced is kept first, so a restore
 can itself be undone. A restore that could not be done says why, and is never shown as
 done.
 
-## SAFE-6 One emulator's trouble stops no other
+## PR-SAFE-6 One emulator's trouble stops no other
 
 **One emulator's trouble does not stop the others.**
 
-## CARD-1 One game moves, the rest of the card is untouched
+## PR-CARD-1 One game moves, the rest of the card is untouched
 
 **The cards are the card files in the emulator's folder.**
 
@@ -537,7 +578,7 @@ done.
 
 **A card the emulator has not formatted yet can take a save.**
 
-## CARD-2 Saves on a card are as safe as any other
+## PR-CARD-2 Saves on a card are as safe as any other
 
 **One game on a card is one save.** Every protection of a save in a file holds for it: the
 copy of what is replaced is kept in that game's own history first, a save that went back,
@@ -545,37 +586,37 @@ was wiped or lost a part is held, one that is missing is put back, and a card th
 every save at once is waited for (`CardSync.kt`). Two kinds of file of one disc have one
 place on the card. The save there belongs to the file that is on this device.
 
-## CARD-3 A card is replaced only while its emulator is closed
+## PR-CARD-3 A card is replaced only while its emulator is closed
 
 **A memory card waits until its emulator is closed.** A running emulator keeps the card
 file open, so the card is only replaced when the emulator's process is gone. The first
 card made for an emulator that has none is the one case with nothing to wait for.
 
-## STATE-1 The newest save state wins
+## PR-STATE-1 The newest save state wins
 
 **Newest wins, nothing is asked.** The newest save state of a slot wins on every device.
-A state travels as fast as a save does (SYNC-2): it goes when the emulator is left,
+A state travels as fast as a save does (PR-SYNC-2): it goes when the emulator is left,
 other devices are told, and one that was not told notices. Only the core that made a
 state can open it, so another core's is never put over it. A state deleted on a device
 stays deleted there; a newer one made in that slot on another device is a new state, and
 arrives.
 
-## STATE-2 Every emulator's save states are synced
+## PR-STATE-2 Every emulator's save states are synced
 
 **Save states of other emulators.** The states of every emulator the app looks after are
 synced, as its saves are. Its states folder is not asked for: an emulator keeps it
 beside its saves folder, so the one says where the other is. The second folder row on
 its page shows it, and there it can be changed or taken away; nothing else is disturbed.
-Its states follow STATE-1. A state is tied to its game by the code in its name, and is
+Its states follow PR-STATE-1. A state is tied to its game by the code in its name, and is
 put on another device under the name the emulator there reads. Two emulators that name
 their states alike keep them apart on the server, because neither opens the other's. The
 copies an emulator keeps for its own use (a backup, an undo) are not states and stay
 where they are. A game with states only, which the server lacks, is not on the server
-like one with a save (GAME-3): its states stay on the device.
+like one with a save (PR-GAME-3): its states stay on the device.
 What has been through a real device, and what has not, is said in the README. Peanuts
 Native has no save states, so there are none to sync.
 
-## GAME-1 Games are the files in the games folders
+## PR-GAME-1 Games are the files in the games folders
 
 **Games folders are looked for, and the user can add or scan again.** A folder the user
 adds always counts, also while the app is still looking. Scan looks for new folders and
@@ -609,13 +650,13 @@ folder is not one. A playlist or a disc sheet is read through to its first disc 
 which game it is, so its saves are found as a single disc's are. A compressed disc
 (`.chd`, `.cso`) says which game it is as a plain one does, for every emulator that
 opens it, and only the few parts asked for are unpacked. One that could not be read is
-read again once the app has learnt more kinds. A playlist the app makes names discs and
+read again once the app has learned more kinds. A playlist the app makes names discs and
 nothing else. A file that holds several titles is one game, and the saves of all of them
 are its save. PokeDaisy's saves are the files in its saves folder, and not what is below
 it. When it was seen to save in a folder for each game, each of those folders counts the
 same way.
 
-## GAME-2 A game of several files is one game
+## PR-GAME-2 A game of several files is one game
 
 **A game of several files is one game.** A game is its entry file and every file the
 entry names: a playlist (`.m3u`) names its discs, and a disc sheet (`.cue`, `.gdi`)
@@ -626,25 +667,25 @@ lists as games of their own is shown disc by disc, as the server has it. A game 
 a folder of its own on the server, of the same name, also when it is one file: it is
 fetched as that folder, its files under their own names.
 
-## GAME-3 The app does not upload games
+## PR-GAME-3 The app does not upload games
 
 **The server is filled on the PC, and the app sends it no game.** Uploading from a
-handheld was removed on 2026-12-25: a server is set up once, from the PC (SETUP-3). The
+handheld was removed: a server is set up once, from the PC (PR-SETUP-3). The
 app has no code
 that sends a game, and when it pairs it does not ask the server for the right to add or
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder.
 
 **A game already on the device is not downloaded again.** A game is known by what is in
-its file (MATCH-1). Once the server has the same file, under any name, the game here is
+its file (PR-MATCH-1). Once the server has the same file, under any name, the game here is
 tied to it at the next look and its save syncs, with nothing downloaded, nothing deleted
 and nothing asked.
 
 **A game the server lacks stays as it is.** Its saves and save states are kept on the
 device with their earlier versions, are not sent, and are never called synced. That is
 a fact and not a warning: the game and its emulator carry the struck-through cloud
-(SCREEN-3), the emulator's card says how many games are not on the server, nothing is
-raised, and what Disko shows over it is in DISKO-1. A save on a memory card is no
+(PR-SCREEN-3), the emulator's card says how many games are not on the server, nothing is
+raised, and what Disko shows over it is in PR-DISKO-1. A save on a memory card is no
 different: it is told by the code of the game's own disc. Games lists these games apart,
 under "Not on server", with nothing to press, and says once that their saves stay on
 this device until the game is added on the PC. No game is downloaded by itself.
@@ -653,12 +694,12 @@ this device until the game is added on the PC. No game is downloaded by itself.
 pieces of uploads that were begun and the uploads that had failed are deleted once when
 the app starts. The setting Upload played games is gone.
 
-## GAME-4 What was started is finished
+## PR-GAME-4 What was started is finished
 
 **The queue.** Queue, on Games, is every download: what failed first, then what is
 moving, then what waits. Each has Cancel, and one that failed has Retry. Cancel takes
 that one game off and no other, with what came of it. One that failed stays until it is
-tried again or cancelled, and says why in plain words, never in the system's own: those
+tried again or canceled, and says why in plain words, never in the system's own: those
 go to the log. Games can be added while others move. Pause holds them all.
 
 **A download goes on from where it stopped.** A game asked for stays in the queue until
@@ -668,39 +709,39 @@ its own, and only the rest is fetched. It is a game here only once it is whole. 
 removes it and what came of it. One the server refuses, or that has no room, ends and
 says why.
 
-## GAME-5 Games are moved on purpose in one place
+## PR-GAME-5 Games are moved on purpose in one place
 
 **Games is where games are moved on purpose.** The page for moving games between this
 device and the server is called Games, and is opened by name from the status page. It
 has three tabs under the bar: Not on server, what only this device has, listed with
-nothing to press (GAME-3); Download, what only the server has; Remove, what both have
-(GAME-6). Beside them is the room left on this
+nothing to press (PR-GAME-3); Download, what only the server has; Remove, what both have
+(PR-GAME-6). Beside them is the room left on this
 device. A system is a card; opening it shows its games, on Download and Remove with a
 box for each and one for all, and what can be done with them once one is ticked. The bar has Search, Sort (name,
-size, last played) and Queue (GAME-4). Search looks through what the open tab lists, so
+size, last played) and Queue (PR-GAME-4). Search looks through what the open tab lists, so
 on Download it finds games that are only on the server; what it finds is ticked and
 moved as anywhere on the page. A games folder is asked for on the page itself, and
 only while there is none.
 
-## GAME-6 A game is removed only when the server holds the same one
+## PR-GAME-6 A game is removed only when the server holds the same one
 
 **A game can be removed from this device.** To make room, a game can be removed from
 this device: on its own page, or ticked in Games. It is offered only for a game that is
 also on the server. The app asks once, then asks the server again, and removes the game
 only when the server holds every file of it with the same contents; otherwise it stays
 and why is said. Only this device's copy goes. Its save stays here and goes on being
-synced (MATCH-4), nothing on the server is touched, and a file another game here also
+synced (PR-MATCH-4), nothing on the server is touched, and a file another game here also
 needs is left.
 
-## DISKO-1 Disko is the save's status light
+## PR-DISKO-1 Disko is the save's status light
 
 **Disko is the save's status light.** While an emulator is open, Disko is at the edge of
 the screen. He goes when it is left, and he is never over the home screen or another
 app. He does not pop up and says nothing by himself: he changes. Faded, the save is
-safe. With a moving arrow, a save is on its way. With three grey dots, a save waits for
+safe. With a moving arrow, a save is on its way. With three gray dots, a save waits for
 something that is no one's task, such as a server that cannot be reached. Two bars mean
 that sync was turned off, and nothing else. He is there within a second or two of the
-emulator opening, also while the app is still asking the server: he then has the grey
+emulator opening, also while the app is still asking the server: he then has the gray
 mark and says "Checking the server", as nothing may be called synced yet. Bright, with a
 red mark, something needs the user. That stays until it is decided: a game writing its
 save meanwhile does not turn it into an upload. While he is there the server is asked
@@ -728,21 +769,21 @@ emulator, fetches for that emulator alone and ahead of any other look, puts the 
 its save states in place, and opens the emulator again. A save that the emulator was
 seen to write and that no look has seen yet is "Checking": nothing is said to be going
 up before something is. A game that is not on the server has
-the grey mark; pressed, he opens the game's page. A game whose file does not say which saves are its own (FIND-4) has the
-grey mark too: that no save was found then says nothing.
+the gray mark; pressed, he opens the game's page. A game whose file does not say which saves are its own (PR-FIND-4) has the
+gray mark too: that no save was found then says nothing.
 
-He can be moved along either side. At rest he is grey and see-through. Pushed to the
+He can be moved along either side. At rest he is gray and see-through. Pushed to the
 edge, only a thin outline of him stays, quiet over a game, and filled in red only when
 something needs the user; the strip that takes a touch there is wider than the outline.
 Touched or pulled, he is back, and he stays out until he is pushed away again. He never takes the controller. One
 setting turns him off, and sync goes on either way. It works the same for every
 emulator.
 
-## DISKO-2 Nothing else is put over other apps
+## PR-DISKO-2 Nothing else is put over other apps
 
 **Trust is earned outside the app.** The app works in the background, and people are not
 in it. That a save is safe is seen where they are: on Disko, while the emulator is still
-open, seconds after the save was made (SYNC-2, DISKO-1). An arrow is shown up for a save
+open, seconds after the save was made (PR-SYNC-2, PR-DISKO-1). An arrow is shown up for a save
 that goes and down for one that comes, and only what is done is called synced. The
 notification names the last save that moved, and when. The icon in the status bar does
 not change. The home page is for checking and for the rare decision.
@@ -759,7 +800,7 @@ an emulator saves, it says so outside the app: a notification that stays. Activi
 writes it down, and the next time the app is opened Disko says it once more. Once per
 emulator, never per save.
 
-## DISKO-3 Inside the app he helps, and is not needed
+## PR-DISKO-3 Inside the app he helps, and is not needed
 
 **Disko helps; the screen does not need him.** Disko is at the top left of every page,
 in the same place, and speaks only when there is something to say: a decision, something
@@ -769,7 +810,7 @@ and are gone when they no longer hold. Pressed, he goes to what he speaks of; si
 opens Activity. Every screen is still understood without reading him: what each thing is
 and what to press is on the thing itself. One mascot per screen.
 
-## SCREEN-1 A newcomer understands every page
+## PR-SCREEN-1 A newcomer understands every page
 
 **A screen is read by someone who was told nothing.** A person works out what the app
 does from what a screen offers. So every control traces to a rule here, and an option
@@ -786,7 +827,7 @@ What a control counts and what its page lists are one list. Whether a path makes
 to a person is still for a person to judge; this rule is the part of it a check can
 hold.
 
-## SCREEN-2 Every page says the same, and it is so now
+## PR-SCREEN-2 Every page says the same, and it is so now
 
 **What is not known yet is not said.** As the app opens it has yet to read the games and
 the saves on the device, which takes a second or two. Until it has, an emulator's card
@@ -804,17 +845,17 @@ opens, and is not said to be missing before that was done. A game that has arriv
 here from that moment. When a game was last played, and in which emulator, comes from
 playing: a save or a save state that arrived counts from when it was made, not from when
 it came. A save that is gone together with its game is no decision: nothing is asked,
-and it comes back with the game (MATCH-4). The page stays with its game when that is
+and it comes back with the game (PR-MATCH-4). The page stays with its game when that is
 fetched, sent or removed, whatever its file is called on either side.
 
-## SCREEN-3 One mark says how a save stands
+## PR-SCREEN-3 One mark says how a save stands
 
-**A mark says how it stands, by shape and by colour.** An emulator and a game carry the
+**A mark says how it stands, by shape and by color.** An emulator and a game carry the
 same small mark, at the start of the line under their name and never on their picture.
 There are four: a check in green for synced, two turning arrows in orange for on its
-way, a cloud struck through in grey for a game that is not on the server, and an exclamation in red for a decision or a failure. What the user
+way, a cloud struck through in gray for a game that is not on the server, and an exclamation in red for a decision or a failure. What the user
 has to do nothing about is never raised as if they had to. They differ by shape as well
-as by colour, and each stands out from the card it is on by at least 4.5 to 1. The mark
+as by color, and each stands out from the card it is on by at least 4.5 to 1. The mark
 is not said again in words beside it: after it stand the system, or the emulator where a list has several, and when it
 was last saved. A screen reader says the mark in words. The picture of a game that is
 not on the server is dimmed. A card carries the worst of its games: a game and its
@@ -823,10 +864,10 @@ save, or off, carries none and is dimmed. Icons and marks are drawn in one moder
 the app's own, rounded and filled; the retro look is for Disko, the headings and the
 text.
 
-## SCREEN-4 Plain words, few of them
+## PR-SCREEN-4 Plain words, few of them
 
-**One row, one button, one word.** Every emulator is shown by the same card (SCREEN-6),
-and every button in the app is one word.
+**One row, one button, two words at most.** Every emulator is shown by the same card (PR-SCREEN-6),
+and every button in the app is at most two words.
 
 **Words.** The server is called "server". The word "core" does not appear. No other
 app's look is copied. Everything the app says is formal: plain, standard words, no
@@ -849,7 +890,7 @@ page about one thing names it, and so does every line about one game: "1 game do
 does not say which. A label says what it is about ("Last save", "Game file"), and no
 words lean on something said elsewhere ("the other one", "needs you").
 
-## SCREEN-5 Every page has the same frame
+## PR-SCREEN-5 Every page has the same frame
 
 **A page keeps its shape.** A page has one structure, the same for every game and every
 emulator: the same parts, in the same places, each said the same way. A game's page has
@@ -873,7 +914,7 @@ save was first seen from, and stays that one when the server lets go of its olde
 and another device's copy of the same save is left. The save in use says Current, and
 the earlier ones have Restore, where this device can put them back. A name that is not
 known until the save is downloaded is said as the server has it. The app ties a file to
-the server's game itself (MATCH-1), and does not ask which game a file is. The one part
+the server's game itself (PR-MATCH-1), and does not ask which game a file is. The one part
 that comes and goes is a decision the user has to make: it stands above the history,
 seen without scrolling.
 
@@ -902,7 +943,7 @@ On its right are Search and Sync, two arrows in a circle, lit while something mo
 things stand is on the cards and with Disko, not on that button. Emulators is one card
 per installed emulator the app can look after, those that need the user first; every
 other card keeps its place, whatever its saves are doing. Recent is the last games
-played. Both are pages of one grid of the same card (SCREEN-6), swiped to left and
+played. Both are pages of one grid of the same card (PR-SCREEN-6), swiped to left and
 right. No page the app opens on is a list of every game.
 
 **Inside an emulator.** An emulator's page has two tabs in its bar. Played is every game
@@ -910,8 +951,8 @@ with a save or a save state, what needs the user first and then the last played 
 All games is every game it can open, A to Z, with the letters along the foot; one never
 played shows its system and no mark. Each is the one card: its cover, its name, and
 under it its mark, its system and when it was last saved. The page opens on Played.
-There is no button to sync them all, because they sync by themselves (SYNC-1). Search
-and Settings are icons in the bar. Turned off in its settings (FIND-6), its page closes.
+There is no button to sync them all, because they sync by themselves (PR-SYNC-1). Search
+and Settings are icons in the bar. Turned off in its settings (PR-FIND-6), its page closes.
 
 **Activity.** Activity is what the app did, by day, newest first. A line about a game is
 its picture, its short name, one or two words and the time, and opens that game; a
@@ -925,7 +966,7 @@ when each last did, by what the server says of the saves it holds. RomM names an
 device only in the history of a save, and most saves have none: a name seen there once
 is remembered, and until then it is "Another device".
 
-## SCREEN-6 One look
+## PR-SCREEN-6 One look
 
 **One look.** Every page is drawn the same way: a dark, warm page with an orange glow
 behind it and nothing else, no lines or pattern; panels that are flat and
@@ -939,24 +980,24 @@ scale, chosen from the screen alone: cards are drawn to it, and everything round
 proportion to a card on every device. No page has sizes of its own. The keyboard covers
 part of a page; it never shrinks it. Text is in the app's pixel faces: blocky capitals
 for names and buttons, a terminal face for sentences, the arcade face for the app's
-name. Colour is the accent for what the controller is on and for the main button, and
-orange for what needs the user. The marks (SCREEN-3) and the icons of a save and a save
-state have colours of their own, by what they mean. Icons are the app's own set: filled,
+name. Color is the accent for what the controller is on and for the main button, and
+orange for what needs the user. The marks (PR-SCREEN-3) and the icons of a save and a save
+state have colors of their own, by what they mean. Icons are the app's own set: filled,
 with round corners. Pixel art is kept for Disko.
 
-## SCREEN-7 A controller is enough
+## PR-SCREEN-7 A controller is enough
 
 **A controller is enough.** Everything can be reached and pressed with a controller
 alone, and what it is on is always marked. Opening a list stands on its first line.
 Coming back to a page, by controller or touch, finds it as it was left.
 
-## PROJECT-1 Private things stay private
+## PR-PROJECT-1 Private things stay private
 
 **Private things stay private.** No device serial, email, Windows user name, token or
 key is ever committed. Notes, device data and logs live in the git-ignored `private/`
 folder.
 
-## PROJECT-2 The game organizer never guesses
+## PR-PROJECT-2 The game organizer never guesses
 
 **The game organizer never guesses.** A helper for Windows puts games the user already
 has into RomM's folders. The user names the folders to look in, sorted or not. What
@@ -983,6 +1024,6 @@ the window is closed; one that is there already is not replaced. The helper stan
 alone: it is only about RomM, says nothing of what PixelRelay syncs, and no change to
 the app or its list of emulators asks for a change to it.
 
-## PROJECT-3 What is promised was tested
+## PR-PROJECT-3 What is promised was tested
 
-Not built yet.
+This document has no notes of its own for this requirement.

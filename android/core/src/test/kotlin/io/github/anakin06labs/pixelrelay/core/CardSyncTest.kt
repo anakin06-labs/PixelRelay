@@ -286,7 +286,7 @@ class CardSyncTest {
         assertEquals(GameState.SENT, a.sync()["Burnout"])
     }
 
-    // ---- CARD-2: as safe as any other save ----
+    // ---- PR-CARD-2: as safe as any other save ----
 
     @Test
     fun `a card that lost every save at once gets them all back`() {

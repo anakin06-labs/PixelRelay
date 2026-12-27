@@ -285,14 +285,14 @@ fun StagePage(
     step: Int? = null, of: Int = 5, icon: ImageBitmap? = null,
     /** Kept in view above the part that scrolls: where the user is, on a page that has places. */
     pinned: (@Composable () -> Unit)? = null,
-    /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (SCREEN-5). */
+    /** The way back, for a page opened from another. Inside the app's frame it is in the page's bar, with everything the footer holds (PR-SCREEN-5). */
     back: (() -> Unit)? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (back != null && LocalFramed.current) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (DISKO-3).
+            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (PR-DISKO-3).
             PageBar(title, back, icon, say = say.takeIf { mood == Mood.ALERT || mood == Mood.WORKING }, mood = mood, right = footer)
             pinned?.invoke()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -350,12 +350,12 @@ fun StagePage(
 
 /** A row inside a setup card: a name, one line under it, and at most one thing to press. */
 @Composable
-fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, lineColour: Color = Px.Dim, trail: (@Composable () -> Unit)? = null) {
+fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, lineColor: Color = Px.Dim, trail: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp)
-            if (line.isNotEmpty()) Text(line, color = lineColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            if (line.isNotEmpty()) Text(line, color = lineColor, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
         }
         trail?.invoke()
     }
@@ -375,13 +375,13 @@ fun StageRule() {
 
 /** A small heading over a card: what the rows under it have in common. */
 @Composable
-fun StageLabel(text: String, colour: Color = Px.Dim) {
-    Text(text, color = colour, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+fun StageLabel(text: String, color: Color = Px.Dim) {
+    Text(text, color = color, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
-/** The mark that says a row wants the user, the same as on a card (SCREEN-3). */
+/** The mark that says a row wants the user, the same as on a card (PR-SCREEN-3). */
 @Composable
 fun NeedMark(size: Dp = 22.dp) = PixelIcon(PxIcon.Alert, size, Px.Need)
 
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */
-fun DrawScope.floor(colour: Color, thickness: Float) = drawRect(colour, Offset(0f, size.height - thickness), Size(size.width, thickness))
+fun DrawScope.floor(color: Color, thickness: Float) = drawRect(color, Offset(0f, size.height - thickness), Size(size.width, thickness))

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** SYNC-4: away from the server, the app says so in seconds. */
+/** PR-SYNC-4: away from the server, the app says so in seconds. */
 class ReachTest {
     @AfterTest fun reset() { Reach.clock = System::currentTimeMillis; Reach.forget() }
 

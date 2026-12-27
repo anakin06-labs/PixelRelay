@@ -14,7 +14,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The app's own server code against a real RomM (PROJECT-3). It runs only when `server/try-romm.py` has started a throwaway
+ * The app's own server code against a real RomM (PR-PROJECT-3). It runs only when `server/try-romm.py` has started a throwaway
  * server and says where it is, and only on one that nobody has set up: a server somebody uses is never touched.
  */
 class RealServerTest {
@@ -35,7 +35,7 @@ class RealServerTest {
         return if (text.isEmpty()) JsonNull else json.parseToJsonElement(text)
     }
 
-    /** Puts a game file in a system's folder on the server, as its owner signed in to RomM: the app itself has no way to (GAME-3). */
+    /** Puts a game file in a system's folder on the server, as its owner signed in to RomM: the app itself has no way to (PR-GAME-3). */
     private fun added(platformId: Long, file: File, login: String) {
         fun call(method: String, path: String, headers: Map<String, String>, body: ByteArray): String {
             val to = URI(base + path).toURL().openConnection() as HttpURLConnection
@@ -71,7 +71,7 @@ class RealServerTest {
         }
         val (one, first) = pair("One"); val (two, second) = pair("Two")
 
-        // A game put on the server by its owner, as from the PC and not by the app (GAME-3), is listed after a scan with its checksum, and any stretch of it can be read by itself.
+        // A game put on the server by its owner, as from the PC and not by the app (PR-GAME-3), is listed after a scan with its checksum, and any stretch of it can be read by itself.
         val work = Files.createTempDirectory("real").toFile(); val game = File(work, "Try me (USA).gba").apply { writeBytes(ByteArray(700_000) { (it * 31 % 253).toByte() }) }
         val platform = one.platforms().firstOrNull { it.folder == "gba" } ?: run { ask("POST", "/api/platforms", buildJsonObject { put("fs_slug", "gba") }, login); one.platforms().first { it.folder == "gba" } }
         fun scanned() { val task = one.startScan(listOf(platform.id)); val end = System.currentTimeMillis() + 180_000; while (!one.taskEnded(task)) { check(System.currentTimeMillis() < end) { "the scan did not end" }; Thread.sleep(1_000) } }

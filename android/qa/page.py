@@ -5,7 +5,7 @@
 
 It runs nothing and nobody can write a result into it: it only reads what the tests themselves left behind.
   module      plans.json
-  test plan   a requirement in docs/REQUIREMENTS.md, with its checks in docs/CHECKS.md
+  test plan   a requirement in docs/REQUIREMENTS.md, with its test cases in docs/TEST-PLAN.md
   test case   a check that rule names
 Three private files are read when they are there (QA_NOTES, default private): backlog.md, qa/faults.json, qa/weak.json.
 The page is qa/status.html beside them. While tests run, android/build/qa-running.txt holds "<build> <what>".

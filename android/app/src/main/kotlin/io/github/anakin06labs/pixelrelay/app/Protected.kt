@@ -90,7 +90,7 @@ object ProtectedAccess {
     @Volatile private var keptPort: Int? = null
 
     /**
-     * While an emulator is open its folder is asked about every few seconds (SYNC-5). Where that needs Wireless debugging, it
+     * While an emulator is open its folder is asked about every few seconds (PR-SYNC-5). Where that needs Wireless debugging, it
      * stays on until the emulator is left, instead of going on and off each time.
      */
     fun keep(context: Context, on: Boolean) {
@@ -101,7 +101,7 @@ object ProtectedAccess {
     /**
      * Runs [work] with a debugging connection to this device, or returns null when none can be made
      * right now (not paired, or no Wi-Fi since the last restart). Wireless debugging is switched back
-     * off afterwards if this call switched it on.
+     * off afterward if this call switched it on.
      */
     fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = synchronized(lock) {
         if (!paired(context)) return null
@@ -538,7 +538,7 @@ class PairingService : Service() {
          * are named. The words of the line open the page; its switch would only turn Wireless debugging off.
          */
         const val PAIR_HINT = "Tap the words \"Wireless debugging\", then \"Pair device with pairing code\""
-        /** The two presses as the unlock page names them, a row each, before the app is left (SETUP-2). */
+        /** The two presses as the unlock page names them, a row each, before the app is left (PR-SETUP-2). */
         const val OPEN_STEP = "Open Wireless debugging"
         const val PAIR_STEP = "Pair device with pairing code"
         const val PAIR_LINE = "Tap it there, then type the code in the PixelRelay notification"

@@ -16,7 +16,7 @@ enum class Mark(vararg val rows: String) {
     NOTE("...###...", "...###...", "...###...", "...###...", "...###...", ".........", "...###...", "...###...", "........."),
 }
 
-/** What the app says in a line of Android's own, and the marks Disko carries. Nothing is put over other apps (DISKO-2). */
+/** What the app says in a line of Android's own, and the marks Disko carries. Nothing is put over other apps (PR-DISKO-2). */
 object Feedback {
     private val main = Handler(Looper.getMainLooper())
 
@@ -35,9 +35,9 @@ object Feedback {
     }
 
     /** A mark in square dots. An arrow travels the way it points, round and round; the others stand still. */
-    internal class MarkView(context: Context, private val mark: Mark, colour: Int) : android.view.View(context) {
+    internal class MarkView(context: Context, private val mark: Mark, tint: Int) : android.view.View(context) {
         private val cell = 2 * context.resources.displayMetrics.density
-        private val paint = android.graphics.Paint().apply { color = colour }
+        private val paint = android.graphics.Paint().apply { color = tint }
         private var tick = 0
         private val way = when (mark) { Mark.UP -> 1; Mark.DOWN -> -1; else -> 0 }
         private val step = object : Runnable { override fun run() { tick++; invalidate(); postDelayed(this, 90) } }

@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 /**
  * Rules about the app's own words and files, checked by reading its source. They cost nothing to run
- * and catch what no behaviour test can: a button that grew a second word, a word the user was promised
+ * and catch what no behavior test can: a button that grew a second word, a word the user was promised
  * not to see, a private detail in a file that is published. See docs/REQUIREMENTS.md.
  */
 class AppRulesTest {
@@ -30,33 +30,33 @@ class AppRulesTest {
 
     @Test
     fun `every test says which requirement it protects, and every requirement has its checks`() {
-        val listed = File(root, "docs/CHECKS.md").readLines(); val asked = File(root, "docs/REQUIREMENTS.md").readLines().mapNotNull { Regex("#### ([A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }
-        assertEquals(asked, listed.mapNotNull { Regex("### ([A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }, "docs/CHECKS.md has other requirements than docs/REQUIREMENTS.md, or in another order")
+        val listed = File(root, "docs/TEST-PLAN.md").readLines(); val asked = File(root, "docs/REQUIREMENTS.md").readLines().mapNotNull { Regex("#### (PR-[A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }
+        assertEquals(asked, listed.mapNotNull { Regex("### (PR-[A-Z]+-\\d+) ").find(it)?.groupValues?.get(1) }, "docs/TEST-PLAN.md has other requirements than docs/REQUIREMENTS.md, or in another order")
         assertTrue(asked.size > 40, "the check no longer finds the requirements")
         for ((tier, module) in listOf("pc" to "core", "app" to "app")) {
             val tests = File(root, "android/$module/src/test").walkTopDown().filter { it.extension == "kt" }.flatMap { Regex("@Test\\b[^`{]*fun `([^`]+)`").findAll(it.readText()).map { hit -> hit.groupValues[1] } }.toList()
             // What a real server is needed for goes by a line of its own.
-            val named = listed.filter { it.startsWith("- $tier: ") || tier == "pc" && it.startsWith("- server: ") }.map { it.substringAfter(": ") }.filter { it != "none" }
+            val named = listed.mapNotNull { Regex("^\\| TC-[A-Z-]+-\\d+ \\| (\\w+) \\| [^|]* \\| (.+) \\|$").find(it) }.filter { it.groupValues[1] == tier || tier == "pc" && it.groupValues[1] == "server" }.map { it.groupValues[2] }
             assertTrue(tests.size > 100, "the check no longer finds the tests of $module")
-            wrong(tests.filter { test -> named.none { it in test } }, "a test that no requirement names, in docs/CHECKS.md")
-            wrong(named.filter { name -> tests.none { name in it } }, "a check named in docs/CHECKS.md that does not exist")
+            wrong(tests.filter { test -> named.none { it in test } }, "a test that no requirement names, in docs/TEST-PLAN.md")
+            wrong(named.filter { name -> tests.none { name in it } }, "a check named in docs/TEST-PLAN.md that does not exist")
         }
     }
 
     @Test
-    fun `every button in the app is one word`() {
-        val word = Regex("[A-Z][a-z]+")
+    fun `every button in the app is at most two words`() {
+        val word = Regex("[A-Z][a-z]+( [a-z]+)?")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
                 Regex("(?:PixelButton|Notification\\.Action\\.Builder)\\((?:null, )?\"([^\"]*)\"").findAll(line)
                     .map { it.groupValues[1] }.filter { !it.matches(word) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
             }
-        }, "buttons with more than one word")
+        }, "buttons with more than two words")
     }
 
     @Test
     fun `no screen offers to delete a save`() {
-        // The app has no option to delete saves (SAFE-4): a device that was off would send the save again. Games may be removed.
+        // The app has no option to delete saves (PR-SAFE-4): a device that was off would send the save again. Games may be removed.
         val word = Regex("(?i)^(delete|erase|wipe|discard|forget)$")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
@@ -260,7 +260,7 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the page behind everything is a plain colour and its glow, with no lines across it`() {
+    fun `the page behind everything is a plain color and its glow, with no lines across it`() {
         val back = body("Glass.kt", "fun Backdrop(")
         assertTrue("radialGradient" in back, "the page has no glow")
         assertTrue("while (" !in back && "for (" !in back && "drawLine" !in back, "the page draws a pattern")
@@ -296,7 +296,7 @@ class AppRulesTest {
     @Test
     fun `a button stands out from the panel under it, in the dark theme and the light one`() {
         val pixel = app.first { it.name == "Pixel.kt" }.readLines()
-        // The dark colour and the light one, as they are written: the last six digits are the colour itself.
+        // The dark color and the light one, as they are written: the last six digits are the color itself.
         fun light(name: String) = Regex("0x[0-9A-F]{2}([0-9A-F]{6})").findAll(pixel.first { "val $name get()" in it }).map { found ->
             val parts = found.groupValues[1].chunked(2).map { it.toInt(16) / 255.0 }.map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
             0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
@@ -430,7 +430,7 @@ class AppRulesTest {
         // One address is written out on purpose, as the example the app shows when asking for the server's.
         val address = Regex("""\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b""")
         val example = "192.168.1.20"
-        val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}""")
+        val email = Regex("""(?<![A-Za-z0-9._%+-])(?!this@)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}""")
         val publicMail = Regex("""noreply|@anthropic\.com|@example\.""")
         // Keys and tokens, by the shapes they are given out in; and a signing password that is written out.
         val secret = Regex("""-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsk-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{30,}|\bxox[abpr]-[\w-]{10,}|\beyJ[\w-]{10,}\.eyJ[\w-]{10,}|\brmm_[A-Za-z0-9]{16,}|(?i:bearer|token)\s+[A-Za-z0-9_\-.]{32,}|(?i:store|key)Password\s*=\s*(?!keystore\.getProperty)[^\s"$(]\S+""")

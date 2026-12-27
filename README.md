@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/anakin06-labs/PixelRelay/releases"><img alt="Latest version" src="https://img.shields.io/github/v/release/anakin06-labs/PixelRelay?include_prereleases&label=version&style=flat-square&color=1A1A1A"></a>
-  <a href="LICENSE"><img alt="GPL version 3 licence" src="https://img.shields.io/badge/licence-GPL--3.0-1A1A1A?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL version 3 license" src="https://img.shields.io/badge/license-GPL--3.0-1A1A1A?style=flat-square"></a>
 </p>
 
 ---
@@ -151,7 +151,7 @@ And these from a 4:3 one:
   </tr>
 </table>
 
-There is a light theme too, and the accent colour is yours to pick.
+There is a light theme too, and the accent color is yours to pick.
 
 <p align="center">
   <img src="docs/img/screen-light.png" alt="RetroArch's page in the light theme" width="640">
@@ -206,7 +206,7 @@ matter.
 
 </details>
 
-New forks of these are recognised without an app update. Missing yours?
+New forks of these are recognized without an app update. Missing yours?
 [Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
 
 ## Set up the server
@@ -221,7 +221,7 @@ or 11 PC.
 2. **Double-click it.** Windows asks once for permission. The helper says what
    it is about to do and asks before it installs anything.
 3. **Let it work.** It installs Docker Desktop if the PC has none; Windows may
-   restart once, and the helper carries on by itself afterwards. If Docker
+   restart once, and the helper carries on by itself afterward. If Docker
    asks you to sign in, skip that.
 4. **Answer its last question.** It asks whether RomM should start when you
    sign in to Windows. Say yes, and the server is back after every restart.
@@ -408,7 +408,7 @@ save of the game you are playing stands, and nothing pops up over your game.
 | --- | --- | --- |
 | Disko, faded | The save is safe | Play |
 | Disko with a moving arrow | The save is uploading or downloading | Nothing |
-| Disko with three grey dots | The save waits, for example because your server cannot be reached | Nothing: it goes by itself |
+| Disko with three gray dots | The save waits, for example because your server cannot be reached | Nothing: it goes by itself |
 | Disko, bright, with a red mark | A newer save, a conflict, or a game that is not on your server | Tap him |
 
 **Tap him** for the game's name, how its save stands and when it last synced,
@@ -422,7 +422,7 @@ opens the emulator again. Restart needs the Unlock (see
 [Protected saves](#protected-saves)); without it, close the emulator and the save
 goes in.
 
-**Move him** by dragging. Pushed to the edge, only a sliver stays, in the colour
+**Move him** by dragging. Pushed to the edge, only a sliver stays, in the color
 of how things stand; pull it and he is back. He leaves when you leave the
 emulator. To turn him off, use Settings, "Status overlay". Sync goes on either
 way.
@@ -536,12 +536,12 @@ writes one file with what the app was doing, with your server's address and
 sign-in taken out. Attach it to
 [an issue](https://github.com/anakin06-labs/PixelRelay/issues).
 
-## Licence and credits
+## License and credits
 
 PixelRelay is copyright © 2026 anakin06 and released under the
 [GNU General Public License, version 3](LICENSE). You may use it, change it
 and share it; if you share a changed version, its source must be shared under
-the same licence.
+the same license.
 
 The app bundles three typefaces under the
 [SIL Open Font License](https://openfontlicense.org):

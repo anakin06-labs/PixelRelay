@@ -32,7 +32,7 @@ class InstalledEmulator(val emulator: KnownEmulator, val packageName: String, va
 /**
  * The emulators this app looks for. They are a list, not code: an app's name, the names it may be installed
  * under (itself and its forks), and the systems it plays. The list comes with the app, and a newer one is
- * read from the project's own pages now and then, so a fork under a new name is recognised without a new
+ * read from the project's own pages now and then, so a fork under a new name is recognized without a new
  * version of the app. How an emulator keeps its saves is never in the list: that is in [SaveSources], and
  * is only ever added after it has been checked with a real save.
  */
@@ -122,8 +122,8 @@ object Emulators {
 
     /**
      * A newer list only ever adds: more names an emulator this app knows may be installed under, and more
-     * emulators to recognise. It cannot take away or rename what the app came with. One that is not newer than the
-     * app's own adds nothing: what it has more was taken out since (FIND-4).
+     * emulators to recognize. It cannot take away or rename what the app came with. One that is not newer than the
+     * app's own adds nothing: what it has more was taken out since (PR-FIND-4).
      */
     private fun merged(list: Pair<Int, List<KnownEmulator>>): List<KnownEmulator> {
         val newer = if (list.first > own.first) list.second else return builtIn
@@ -162,7 +162,7 @@ object Emulators {
         } finally { link.disconnect() }
     }
 
-    /** True for an emulator whose saves this version of the app syncs. Every other one it recognises waits. */
+    /** True for an emulator whose saves this version of the app syncs. Every other one it recognizes waits. */
     fun synced(id: String): Boolean = id == Engine.RETROARCH || id in Engine.CARD_EMULATORS || SaveSources.under(id).isNotEmpty()
 
     private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -234,7 +234,7 @@ object Emulators {
     }
 
     /**
-     * An app's icon as a full square (SCREEN-6), every one the same size. Android cuts an icon into the launcher's
+     * An app's icon as a full square (PR-SCREEN-6), every one the same size. Android cuts an icon into the launcher's
      * circle, but gives its two layers whole, larger than what is shown: the middle two thirds is what it means to
      * be seen. An older icon has no layers and is set on a plain square of its own.
      */

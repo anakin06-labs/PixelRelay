@@ -30,7 +30,7 @@ class FakeServer : HttpTransport {
     var down = false
     /** A question that goes wrong, as "GET /api/saves": answered with what this returns instead. Null answers as usual. */
     var trouble: (String) -> HttpResponse? = { null }
-    /** Games copied into the games folder on the PC: listed only after a scan, as on the real one. No game is taken from a device: asked to, this one answers 404 (GAME-3). */
+    /** Games copied into the games folder on the PC: listed only after a scan, as on the real one. No game is taken from a device: asked to, this one answers 404 (PR-GAME-3). */
     private val unlisted = java.util.concurrent.CopyOnWriteArrayList<Game>()
     val gameData = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
     /**

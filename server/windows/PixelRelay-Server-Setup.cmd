@@ -57,7 +57,7 @@ $self = $env:PR_SELF
 $logFile = Join-Path (Split-Path -Parent $self) 'PixelRelay-Server-Setup.log'
 try { Add-Content -LiteralPath $logFile -Value '' -ErrorAction Stop } catch { $logFile = Join-Path $env:TEMP 'PixelRelay-Server-Setup.log' }
 function Log([string]$text) { Add-Content -LiteralPath $logFile -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text) }
-function Say([string]$text, [string]$colour = 'Gray') { Write-Host $text -ForegroundColor $colour; Log $text }
+function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color; Log $text }
 function Step([string]$text) { Write-Host ''; Write-Host ('== ' + $text) -ForegroundColor Cyan; Log ('== ' + $text) }
 function Stop-Here([string]$text, [int]$code = 1) {
     Write-Host ''; Write-Host $text -ForegroundColor Yellow; Log ('STOPPED: ' + $text)
@@ -141,7 +141,7 @@ function Keep-Helper([string]$root) {
     return $kept
 }
 function Set-StartAtSignIn([string]$root, [string]$name) {
-    # Windows runs this file, minimised, each time this person signs in. Docker Desktop's own setting is not relied on.
+    # Windows runs this file, minimized, each time this person signs in. Docker Desktop's own setting is not relied on.
     $command = 'cmd /c start "" /min "' + (Keep-Helper $root) + '" -Start -Root "' + $root + '" -Name ' + $name
     New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PixelRelayServer' -Value $command -PropertyType String -Force | Out-Null
     Log ('Set to start at sign-in: ' + $command)
@@ -569,7 +569,7 @@ GOOD TO KNOW
     Say 'Then choose Scan in RomM.'
     Say 'Games not sorted by console yet? The PixelRelay Game Organizer sorts them into these folders.'
     Say '   Get it where you got this file: github.com/anakin06-labs/PixelRelay'
-    Say 'Box art comes from RomM: it adds a cover as it scans, for each game it recognises.'
+    Say 'Box art comes from RomM: it adds a cover as it scans, for each game it recognizes.'
     Step 'Step 3 of 3: Connect your handheld'
     Say '1. Open PixelRelay on your handheld, on the same Wi-Fi as this PC.'
     Say '2. Choose Connect.'

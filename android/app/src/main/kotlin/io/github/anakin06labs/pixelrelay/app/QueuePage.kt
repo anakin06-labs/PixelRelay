@@ -35,7 +35,7 @@ internal fun wordsOf(item: QueueItem): String = when (item.how) {
     Going.WAITING -> "Waiting"
 }
 
-/** Every download on its way, waiting or failed, each with what can be done about it (GAME-4). */
+/** Every download on its way, waiting or failed, each with what can be done about it (PR-GAME-4). */
 @Composable
 fun QueueScreen(engine: Engine, back: () -> Unit) {
     val library by engine.library.flow.collectAsState()

@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What the screens list, checked on libraries of many shapes (SCREEN-1). No library here is anybody's own: each is
+ * What the screens list, checked on libraries of many shapes (PR-SCREEN-1). No library here is anybody's own: each is
  * made up from a number, with any mix of emulators and of games in every state, so a rule that only holds for
  * one person's devices fails on another. What is checked is never a figure, only that two places agree.
  */
@@ -93,7 +93,7 @@ class ShapesTest {
     fun tearDown() { Engine.filesAllowed = null }
 
     /**
-     * The one thing checked (SCREEN-1): the page an emulator on the home screen opens holds exactly the games played in it, and
+     * The one thing checked (PR-SCREEN-1): the page an emulator on the home screen opens holds exactly the games played in it, and
      * the home screen's own list exactly the games played in any. What each ought to hold is said from what the library was
      * made of, never from what the app worked out, so the app cannot agree with itself and still be wrong.
      */

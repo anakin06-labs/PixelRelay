@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** SAFE-3: a save is only judged by what can be read from it. Found by playing Mina the Hollower, whose save is text. */
+/** PR-SAFE-3: a save is only judged by what can be read from it. Found by playing Mina the Hollower, whose save is text. */
 class FixedPlacesTest {
     private fun noise(seed: Long, size: Int) = ByteArray(size).also { Random(seed).nextBytes(it) }
     private fun chip(seed: Int, size: Int) = ByteArray(size) { ((seed * 31 + it * 7) % 251 + 1).toByte() }

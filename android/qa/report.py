@@ -1,4 +1,4 @@
-"""The ship report: every requirement in docs/REQUIREMENTS.md against the checks docs/CHECKS.md names for it.
+"""The ship report: every requirement in docs/REQUIREMENTS.md against the test cases docs/TEST-PLAN.md names for it.
 
     python android/qa/report.py            every tier that has been run
     python android/qa/report.py --strict   also fail when a requirement is not covered
@@ -72,19 +72,24 @@ def device(path):
 
 def rules(folder):
     """Every requirement: (id, title, [(tier, text)]). The two files must name the same ones."""
-    wanted = re.findall(r"^#### ([A-Z]+-\d+) (.+)$", open(os.path.join(folder, "REQUIREMENTS.md"), encoding="utf-8").read(), re.M)
-    checks = {rule: named for rule, _, named in checked(os.path.join(folder, "CHECKS.md"))}
+    wanted = re.findall(r"^#### (PR-[A-Z]+-\d+) (.+)$", open(os.path.join(folder, "REQUIREMENTS.md"), encoding="utf-8").read(), re.M)
+    checks = {rule: named for rule, _, named in checked(os.path.join(folder, "TEST-PLAN.md"))}
     if set(checks) - {rule for rule, _ in wanted}:
-        sys.exit(f"docs/CHECKS.md names requirements that do not exist: {sorted(set(checks) - {rule for rule, _ in wanted})}")
+        sys.exit(f"docs/TEST-PLAN.md names requirements that do not exist: {sorted(set(checks) - {rule for rule, _ in wanted})}")
     return [(rule, title.strip(), checks.get(rule, [])) for rule, title in wanted]
 
 
 def checked(path):
-    """The checks of each requirement, as docs/CHECKS.md lists them."""
+    """The checks of each requirement, as docs/TEST-PLAN.md lists them."""
     found, now = [], None
     for line in open(path, encoding="utf-8"):
-        head = re.match(r"### ([A-Z]+-\d+) (.+)", line)
-        check = re.match(r"- (pc|app|device|person|server): (.+)", line)
+        head = re.match(r"### (PR-[A-Z]+-\d+) (.+)", line)
+        # A test case is a row of a suite's table: its ID, its type, the line it covers, its name. One run by hand is a person's.
+        check = re.match(r"\| TC-[A-Z-]+-\d+ \| (pc|app|device|person|server|manual) \| [^|]* \| (.+) \|$", line.rstrip())
+        if check and check.group(1) == "manual":
+            check = re.match(r"(person)(walk)", "personwalk")
+        if re.match(r"##? ", line):
+            now = None
         if head:
             now = (head.group(1), head.group(2).strip(), [])
             found.append(now)

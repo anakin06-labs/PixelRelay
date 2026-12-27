@@ -4,7 +4,7 @@
     python android/qa/emulator-list.py --write   add them to the list
 
 The pack (https://github.com/RJNY/Obtainium-Emulation-Pack) is the list of emulators people install on
-Android handhelds today. PixelRelay recognises every emulator in it. Recognising is not supporting: an
+Android handhelds today. PixelRelay recognizes every emulator in it. Recognizing is not supporting: an
 emulator shows as working only after a real save has been through it on a real device, and until then
 it is listed as "Soon". How an emulator keeps its saves is never taken from the pack.
 
@@ -18,7 +18,7 @@ LIST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # Another build of an emulator already in the list: the same app under another name, keeping its saves the same way.
 FORKS = {"dev.eden.eden_nightly": "eden", "dev.nxnative.android.peanuts": "peanuts"}
-# Taken out on purpose (FIND-4), and not added again: by the name each is installed under.
+# Taken out on purpose (PR-FIND-4), and not added again: by the name each is installed under.
 LEFT_OUT = {"com.flycast.emulator"}
 # The systems an emulator plays, by PixelRelay's own names for them, where that is plain.
 PLAYS = {"PlayStation 1": ["psx"], "PlayStation 2": ["ps2"], "Nintendo Switch": ["switch"], "GameCube and Wii": ["ngc", "wii"]}

@@ -3,7 +3,7 @@ package io.github.anakin06labs.pixelrelay.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Finding an emulator's saves below a place (FIND-1). The layouts here are the ones the app syncs by, not made for the test. */
+/** Finding an emulator's saves below a place (PR-FIND-1). The layouts here are the ones the app syncs by, not made for the test. */
 class SaveFinderTest {
     /** A memory card emulator: card files directly in the folder. */
     private val cards = { below: List<String> -> below.count { '/' !in it && it.endsWith(".ps2", ignoreCase = true) } }

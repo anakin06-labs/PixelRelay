@@ -131,7 +131,7 @@ object RetroArchFiles {
 }
 
 /**
- * Of several games here of one name, the one RetroArch made a save for (MATCH-2). It is told by where the save is: with its
+ * Of several games here of one name, the one RetroArch made a save for (PR-MATCH-2). It is told by where the save is: with its
  * game, for saves kept so; in a folder called as its game's is, as RetroArch sorts them. Else by what was played last under
  * that name with the core whose folder it is in. Null when nothing says.
  */
@@ -249,7 +249,7 @@ class RetroArchPlaces(
     private fun holds(folder: String, stem: String): Boolean =
         (if (folder.isEmpty()) savesRoot else File(savesRoot, folder)).listFiles().orEmpty().any { it.isFile && isSave(it.name) && it.name.substringBeforeLast('.').equals(stem, ignoreCase = true) }
 
-    /** A folder below the saves folder as it is spelt here, or null when it is not here. */
+    /** A folder below the saves folder as it is spelled here, or null when it is not here. */
     private fun present(parts: List<String>, base: String): String? {
         if (parts.any { !safeFolderName(it) }) return null
         var at = if (base.isEmpty()) savesRoot else File(savesRoot, base)

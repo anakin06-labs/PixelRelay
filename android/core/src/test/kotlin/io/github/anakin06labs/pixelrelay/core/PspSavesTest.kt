@@ -141,7 +141,7 @@ class PspSavesTest {
     }
 
     @Test
-    fun `a save that is one file among many is bundled and put back without touching its neighbours`() {
+    fun `a save that is one file among many is bundled and put back without touching its neighbors`() {
         val zeros = "0".repeat(32)
         val root = Files.createTempDirectory("sdmc").toFile()
         val staging = Files.createTempDirectory("staging").toFile()
@@ -331,7 +331,7 @@ class PspSavesTest {
     }
 
 
-    // ---- FIND-1: a folder of another console with a code of the same shape is no PSP save (audit row 6) ----
+    // ---- PR-FIND-1: a folder of another console with a code of the same shape is no PSP save (audit row 6) ----
 
     @Test
     fun `a PlayStation 3 or Vita game folder is not taken for a PSP save`() {

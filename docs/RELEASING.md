@@ -6,9 +6,9 @@ prints READY, and a person has then used the app and found nothing serious.
 ## While a version is being made
 
 1. A new decision changes [REQUIREMENTS.md](REQUIREMENTS.md) first, at the
-   requirement it belongs to. The check that will prove it is named in
-   [CHECKS.md](CHECKS.md); until it exists it says `none`, and nothing can be
-   READY.
+   requirement it belongs to. The test case that will prove it is added to the
+   [Master Test Plan](TEST-PLAN.md); a requirement without a test case keeps the
+   build from being READY.
 2. A bug gets a check that fails because of it, then the fix.
 3. An emulator added to the app is added to `android/qa/emulators.txt`, and is
    proven with a real save of its own.

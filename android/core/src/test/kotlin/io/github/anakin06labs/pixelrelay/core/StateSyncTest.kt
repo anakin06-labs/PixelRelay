@@ -52,7 +52,7 @@ class StateSyncTest {
         assertEquals("Game.state", StateScanner.fileName("Game", "0"))
     }
 
-    // ---- SYNC-1 ----
+    // ---- PR-SYNC-1 ----
 
     @Test
     fun `Pause in the middle of a look at save states stops the rest of it`() {
@@ -64,7 +64,7 @@ class StateSyncTest {
         b.pausedNow = false; b.sync(); assertEquals(2, b.root.walk().count { it.isFile })
     }
 
-    // ---- STATE-2 ----
+    // ---- PR-STATE-2 ----
 
     @Test
     fun `each emulator's state names give the game and the slot`() {
@@ -355,7 +355,7 @@ class StateSyncTest {
         assertContentEquals(last, got.single().readBytes(), "the one the server took first was taken as the slot's")
     }
 
-    // ---- STATE-1: a state never goes backwards (F139) ----
+    // ---- PR-STATE-1: a state never goes backwards (F139) ----
 
     @Test
     fun `an older state found where the emulator went back to never goes over the newer one`() {

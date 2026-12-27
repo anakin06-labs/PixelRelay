@@ -16,7 +16,7 @@ import kotlin.concurrent.thread
  *
  * The message carries no save data and nothing private: a fixed word, a short fingerprint of the
  * server address, so devices paired with a different server ignore it, and which emulators' saves
- * went, so that the others look at those alone and have the save in seconds (SYNC-2). A device that is asleep will
+ * went, so that the others look at those alone and have the save in seconds (PR-SYNC-2). A device that is asleep will
  * not hear it; it catches up when it wakes.
  */
 object Nudge {

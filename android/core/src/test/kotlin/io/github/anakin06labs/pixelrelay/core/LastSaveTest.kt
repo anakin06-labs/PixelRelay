@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** SAFE-1: how many versions of a save are kept is the user's to raise. */
+/** PR-SAFE-1: how many versions of a save are kept is the user's to raise. */
 class KeptVersionsTest {
     @Test
     fun `an emulator that was left is noticed however late Android says so, and once`() {
@@ -35,7 +35,7 @@ class KeptVersionsTest {
     }
 }
 
-/** FIND-7: all is well only when a save was seen. */
+/** PR-FIND-7: all is well only when a save was seen. */
 class LastSaveTest {
     @Test
     fun `an emulator is opened when it comes up from another app, not each time its own pages change`() {
@@ -93,7 +93,7 @@ class LastSaveTest {
         assertFalse(LastSave.missing(openedAt = 0, savedAt = 40, givenAt = 10, open = false), "never opened")
     }
 
-    // ---- DISKO-1, SYNC-5: a device with two screens (F133) ----
+    // ---- PR-DISKO-1, PR-SYNC-5: a device with two screens (F133) ----
 
     @Test
     fun `an app that comes up on a second screen has not taken the place of an emulator still shown on the first`() {

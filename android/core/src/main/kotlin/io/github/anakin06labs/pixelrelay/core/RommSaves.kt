@@ -44,7 +44,7 @@ class RetroArchSaves(private val romm: RommClient, private val deviceId: String?
 
     override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult {
         // The first save of a game. Another device may have sent its own since this look began, in the line of another folder,
-        // where the server sees no clash between the two: so it is asked now (SAFE-2).
+        // where the server sees no clash between the two: so it is asked now (PR-SAFE-2).
         if (!overwrite && rom.id !in had) romm.newestOf(rom.id) { it.startsWith(SLOT) }?.let { theirs ->
             if (theirs.md5 != RommClient.md5(data)) return UploadResult.Conflict("another device has sent a save of this game")
             return UploadResult.Stored(theirs.id).also { runCatching { holds(theirs) } }

@@ -1,5 +1,5 @@
-"""Tries a version of RomM with PixelRelay (PROJECT-3): starts it with the settings the Windows helper writes, and runs the app's
-own server code against it. The server is a throwaway one of its own name and port, and is taken away afterwards.
+"""Tries a version of RomM with PixelRelay (PR-PROJECT-3): starts it with the settings the Windows helper writes, and runs the app's
+own server code against it. The server is a throwaway one of its own name and port, and is taken away afterward.
 
     python server/try-romm.py            the newest version RomM has released
     python server/try-romm.py 5.5.2      that version

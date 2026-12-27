@@ -90,7 +90,7 @@ object Sfo {
  * That is what lets two devices tell "the same save" from "a changed save" by comparing the files.
  *
  * It is not a zip on purpose: the server works out a zip's checksum from what is inside it, not from the
- * file, so a zip sent by this app could never be recognised as the one it sent.
+ * file, so a zip sent by this app could never be recognized as the one it sent.
  */
 object SaveBundle {
     private const val BLOCK = 512
@@ -292,7 +292,7 @@ open class BundleStaging(
     private val mayWrite: () -> Boolean = { true },
     /**
      * True for an emulator that names a save after the game's file: a bundle then goes by that name, and the name inside it is
-     * the one it was first sent under. The same game may be called otherwise on each device, and its save is one (MATCH-1).
+     * the one it was first sent under. The same game may be called otherwise on each device, and its save is one (PR-MATCH-1).
      */
     private val byGameName: Boolean = false,
 ) {
@@ -324,7 +324,7 @@ open class BundleStaging(
         return if (byGameName) bundle.removeSuffix(extension) else inside
     }
     /**
-     * The bundles that have arrived and are not in the emulator's folder yet (FIND-2). True for one whose file is there and
+     * The bundles that have arrived and are not in the emulator's folder yet (PR-FIND-2). True for one whose file is there and
      * waits only for the emulator to be closed; false for one the emulator has to make the file for first.
      */
     val waiting = mutableMapOf<String, Boolean>()
@@ -407,7 +407,7 @@ open class BundleStaging(
             val key = before?.first ?: keyIn(bundle.name, files) ?: continue
             // A save refused is refused whole, and is said once the others have been put in place.
             if (!ofOne(key, files)) { refused = refused ?: IllegalArgumentException("the save holds files that are not this game's"); continue }
-            // Played since it was packed: what the emulator wrote is never written over (SAFE-1). It is packed at the next look.
+            // Played since it was packed: what the emulator wrote is never written over (PR-SAFE-1). It is packed at the next look.
             val here = filesOf(key)
             val asPacked = if (before == null) here.isEmpty() else runCatching { RommClient.md5(SaveBundle.pack(asSent(key, here))) == before.second }.getOrDefault(false)
             if (!asPacked && !here.values.all(Suspicion::hasNoData)) { left += bundle.name; continue }

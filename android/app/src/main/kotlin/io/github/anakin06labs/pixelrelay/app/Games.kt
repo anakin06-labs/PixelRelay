@@ -55,7 +55,7 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 fun shortTitle(title: String): String = title.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").trim().ifEmpty { title }
     .replace(Regex("^(.+?), (The|A|An)(?= - |$)")) { it.groupValues[2] + " " + it.groupValues[1] }
 
-/** The route of a game's page as one emulator's (SCREEN-5): from an emulator's page or its search, that emulator. */
+/** The route of a game's page as one emulator's (PR-SCREEN-5): from an emulator's page or its search, that emulator. */
 fun gamePage(key: String, emulator: String?): String = if (emulator.isNullOrEmpty()) "game|$key" else "game|@$emulator|$key"
 
 /** The emulator and the game of a route to a game's page. No emulator is named by a route made before pages were an emulator's. */
@@ -63,14 +63,14 @@ fun gameRoute(route: String): Pair<String?, String> = route.substringAfter('|').
     if (rest.startsWith("@") && '|' in rest) rest.substring(1).substringBefore('|') to rest.substringAfter('|') else null to rest
 }
 
-/** Whose page a game opens as from a place that is no emulator's (SCREEN-5): the emulator of its save, else the one that plays its system. */
+/** Whose page a game opens as from a place that is no emulator's (PR-SCREEN-5): the emulator of its save, else the one that plays its system. */
 fun Library.pageOwner(entry: Entry): String = if (entry.status != null) saveOwner(entry) else owner(entry.system)
 
 /** The same for a game with all its saves: the emulator it was last played in, else the one that plays its system. */
 fun Library.pageOwner(game: Game): String = game.lastIn(this) ?: owner(game.system)
 
 /**
- * One game in one emulator: the unit of the app (SCREEN-5). The page is opened for an [emulator], and everything on it is that
+ * One game in one emulator: the unit of the app (PR-SCREEN-5). The page is opened for an [emulator], and everything on it is that
  * emulator's: the icon, the saves and save states, their counts, the save in use and the decision. What another emulator has of
  * the same game is on that emulator's page, one line away. On the left the game itself: its picture, how it stands, when it was last
  * saved, how many saves and save states it has, and what can be done with its file. On the right, one history of
@@ -99,7 +99,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     val asking = saves.filter { it.needsUser && engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner }
     val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mark = game?.takeIf { it.played }?.let(engine::markOf)
-    // Where this emulator's save of the game and the game's file are on this device (SCREEN-3).
+    // Where this emulator's save of the game and the game's file are on this device (PR-SCREEN-3).
     val places: List<Pair<String, String>> = remember(saves, parts, owner) {
         listOfNotNull(
             saves.filter { engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner }.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() }?.let { "Save" to it },
@@ -108,7 +108,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     }
     val icon = remember(owner) { Emulators.installed(context).firstOrNull { it.emulator.id == owner }?.icon }
 
-    // The page says what is so now (SCREEN-2): files and the server's games are read again as it opens, unless that was just done.
+    // The page says what is so now (PR-SCREEN-2): files and the server's games are read again as it opens, unless that was just done.
     var looked by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) { withContext(Dispatchers.IO) { runCatching { engine.library.upToDate() } }; looked = true }
 
@@ -140,7 +140,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         val about: @Composable (Modifier, androidx.compose.ui.unit.Dp) -> Unit = { modifier, picture ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(picture).graphicsLayer { alpha = if (mark == Engine.Mark.OFF) 0.4f else 1f }) { Cover(engine, entry, picture, fit = true, top = true) }
-                // Each mark stands by what it is about (SCREEN-5): synced or on its way by the save in use, "Not on server" by the game's
+                // Each mark stands by what it is about (PR-SCREEN-5): synced or on its way by the save in use, "Not on server" by the game's
                 // file, and what needs a decision by the decision itself. The system's name has none.
                 run {
                     Text(if (entry.system == Library.OTHER_SAVES) "Other" else Systems.fullName(entry.system), color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
@@ -151,7 +151,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
                 if (saves.any { it.state == GameState.FAILED }) Text("Sync failed. Retrying automatically.", color = Px.Need, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
                 val known = rows.orEmpty()
                 CountLine(PxIcon.Save, Px.Ink, known.count { !it.state }, "save")
-                CountLine(PxIcon.State, MarkLook.GOING.colour(), known.count { it.state }, "save state")
+                CountLine(PxIcon.State, MarkLook.GOING.color(), known.count { it.state }, "save state")
                 GameFile(engine, discs, library, open)
                 if (mark == Engine.Mark.OFF) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     MarkIcon(mark, 20.dp)
@@ -171,14 +171,14 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     }
 }
 
-/** What is asked when a game was played on two devices (SCREEN-4). */
+/** What is asked when a game was played on two devices (PR-SCREEN-4). */
 const val CONTINUE_FROM = "Which save do you want to continue from?"
 
 /** "10 saves", with the icon the history has for them. */
 @Composable
-private fun CountLine(icon: PxIcon, colour: Color, count: Int, word: String) {
+private fun CountLine(icon: PxIcon, color: Color, count: Int, word: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        PixelIcon(icon, 20.dp, if (count == 0) Px.Dim else colour)
+        PixelIcon(icon, 20.dp, if (count == 0) Px.Dim else color)
         Text((if (count == 0) "No" else count.toString()) + " " + word + if (count == 1) "" else "s", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
     }
 }
@@ -192,7 +192,7 @@ object WhereLine {
 fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(emulator)
 
 /**
- * A game's history in one emulator (SCREEN-5): the decisions to make, then every save and save state of that emulator, and under them
+ * A game's history in one emulator (PR-SCREEN-5): the decisions to make, then every save and save state of that emulator, and under them
  * one quiet line for each other emulator in [also] that has saved the game. [head] is what stands above it on a narrow screen.
  */
 @Composable
@@ -251,7 +251,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
             }
         }
         // Where the save and the game are on this device: the storage by its icon, and the folder in full. There can be a copy of
-        // either in another place, and this is how the one shown is told from it (SCREEN-3).
+        // either in another place, and this is how the one shown is told from it (PR-SCREEN-3).
         if (places.isNotEmpty()) item(key = "where") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for ((what, place) in places) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -286,14 +286,14 @@ private fun HistoryLine(row: HistoryRow, modifier: Modifier, trailing: @Composab
         horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(36.dp).pixelPanel(Px.PanelHi, shadow = false, borderWidth = 0.dp, corner = ChipCorner), contentAlignment = Alignment.Center) {
-            PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 20.dp, if (row.state) MarkLook.GOING.colour() else Px.Ink)
+            PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 20.dp, if (row.state) MarkLook.GOING.color() else Px.Ink)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             // Too long for its line, it is cut in the middle: how it ends says which kind of save it is.
             Text(row.name, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
-                    pushStyle(androidx.compose.ui.text.SpanStyle(color = if (row.state) MarkLook.GOING.colour() else Px.Ink))
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = if (row.state) MarkLook.GOING.color() else Px.Ink))
                     append(if (row.state) "Save state" else "Save"); pop()
                     append(listOfNotNull(row.by, savedLong(row.at), row.device, size(row.sizeBytes)).filter { it.isNotEmpty() }
                         // The line may break between two of them, never inside one.
@@ -308,7 +308,7 @@ private fun HistoryLine(row: HistoryRow, modifier: Modifier, trailing: @Composab
 
 /**
  * What can be done with the game's file, or its files for a game on several discs: Download when this device lacks it,
- * Remove when both have it. One the server lacks has nothing to press (GAME-3). While it moves, how far it is.
+ * Remove when both have it. One the server lacks has nothing to press (PR-GAME-3). While it moves, how far it is.
  */
 @Composable
 private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
@@ -321,7 +321,7 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
     val moving = moves.firstOrNull { !it.done && it.error == null }
     // The last try did not work: said here, on the game's own page, until it is tried again.
     val failed = moves.firstOrNull { it.error != null && it.why != null }
-    @Composable fun note(text: String, colour: Color = Px.Dim) = Text(text, color = colour, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp)
+    @Composable fun note(text: String, color: Color = Px.Dim) = Text(text, color = color, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp)
     // What the button under it is about: the game's own file, and not its saves.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PixelIcon(if (Systems.of(discs.first().system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 20.dp, Px.Dim)
@@ -331,7 +331,7 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
     if (failed != null) note("Download failed: " + failed.why + ".", Px.Need)
     when {
         moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(PxIcon.Download, 18.dp, MarkLook.GOING.colour())
+            PixelIcon(PxIcon.Download, 18.dp, MarkLook.GOING.color())
             PixelBar(moving.percent / 100f, Modifier.width(110.dp))
             Text("${moving.percent}%", color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp)
         }
@@ -345,7 +345,7 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
     if (said.isNotEmpty()) note(said, Px.Need)
 }
 
-/** Removes games from this device, pressed twice (GAME-6). [say] is told what will happen in between, and why any stayed. */
+/** Removes games from this device, pressed twice (PR-GAME-6). [say] is told what will happen in between, and why any stayed. */
 @Composable
 fun RemoveButton(engine: Engine, games: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, compact: Boolean = true, removed: () -> Unit = {}, say: (String) -> Unit) {
     var sure by remember(games.map { it.key }) { mutableStateOf(false) }

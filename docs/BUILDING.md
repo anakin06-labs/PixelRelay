@@ -53,7 +53,7 @@ cd android
 | `android/app/src/test` | Checks of the app's engine, run on a PC. |
 | `android/qa` | Checks run on a real device, the one-command runner and the ship report. |
 | `docs/REQUIREMENTS.md` | What the app has to do. |
-| `docs/CHECKS.md` | The checks that prove each requirement. |
+| `docs/TEST-PLAN.md` | The Master Test Plan: the test cases that prove each requirement. |
 | `docs/DESIGN.md` | How each requirement is built, and why that way. |
 
 The app's version lives in one place: `versionName` in

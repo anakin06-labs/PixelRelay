@@ -58,7 +58,7 @@ object Discovery {
      * network is usually 254 addresses, but some routers hand out a wider one, and a server on the other
      * half of it would never be asked if only this device's own 254 were tried. Nearest addresses first.
      */
-    private fun neighbours(): List<String> = runCatching {
+    private fun neighbors(): List<String> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
             .flatMap { it.interfaceAddresses }
             .filter { (it.address as? Inet4Address)?.isSiteLocalAddress == true }
@@ -82,7 +82,7 @@ object Discovery {
      */
     fun find(seen: ((FoundServer) -> Unit)? = null): List<FoundServer> {
         val found = ConcurrentLinkedQueue<FoundServer>()
-        val hosts = neighbours()
+        val hosts = neighbors()
         val pool = Executors.newFixedThreadPool(96)
         fun ask(host: String, port: Int, timeout: Int) {
             val url = "http://$host" + if (port == 80) "" else ":$port"

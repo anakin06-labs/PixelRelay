@@ -6,7 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** How a game file here was found to be a game of the server's. By its contents each time (MATCH-1). */
+/** How a game file here was found to be a game of the server's. By its contents each time (PR-MATCH-1). */
 object Linked {
     /** The whole contents are the same. */
     const val CONTENTS = "same"

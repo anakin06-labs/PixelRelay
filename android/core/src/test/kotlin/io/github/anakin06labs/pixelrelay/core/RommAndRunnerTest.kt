@@ -41,7 +41,7 @@ class RommClientTest {
         val sent = call.body!!.toString(Charsets.UTF_8)
         assertTrue(listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write", "tasks.run").all { "\"$it\"" in sent }, sent)
         assertFalse("users" in sent)
-        // Never the right to add or change a game or a system's folder: the app uploads no game (GAME-3).
+        // Never the right to add or change a game or a system's folder: the app uploads no game (PR-GAME-3).
         assertFalse("roms.write" in sent || "platforms.write" in sent, sent)
     }
 
@@ -80,7 +80,7 @@ class RommClientTest {
             assertTrue((System.nanoTime() - from) / 1_000_000 < 5_000, "it was waited for")
             Reach.forget()
         }
-        // One that does not even take the call is given up on sooner (SYNC-6).
+        // One that does not even take the call is given up on sooner (PR-SYNC-6).
         assertTrue(Reach.CONNECT_MILLIS <= 5_000)
     }
 
@@ -199,7 +199,7 @@ class RommListsTest {
         assertIs<UploadResult.Stored>(saves.upload(rom, "G.srm", byteArrayOf(4), "gpSP", true))
     }
 
-    // ---- GAME-5: a game's picture is the server's cover (F144) ----
+    // ---- PR-GAME-5: a game's picture is the server's cover (F144) ----
 
     @Test
     fun `a game's cover is asked for at the address the server gives, whichever way it writes it`() {

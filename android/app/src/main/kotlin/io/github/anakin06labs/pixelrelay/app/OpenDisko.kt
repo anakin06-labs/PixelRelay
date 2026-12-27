@@ -17,11 +17,11 @@ import androidx.compose.ui.graphics.toArgb
 import io.github.anakin06labs.pixelrelay.app.Engine.Light
 
 /**
- * Disko over an open emulator: the save's status light (DISKO-1). He is there while the emulator is, and changes
- * without a word: faded when the save is safe, with a moving arrow while it goes or comes, with three grey dots
+ * Disko over an open emulator: the save's status light (PR-DISKO-1). He is there while the emulator is, and changes
+ * without a word: faded when the save is safe, with a moving arrow while it goes or comes, with three gray dots
  * when it waits, bright with a red mark when something needs the user. Pressed, he says how the save stands, with
  * one button when there is something to do. He is moved along either side by dragging; pushed to the edge, only a
- * sliver of him stays. He never takes the controller, and is never over anything but an emulator (DISKO-2).
+ * sliver of him stays. He never takes the controller, and is never over anything but an emulator (PR-DISKO-2).
  */
 object OpenDisko {
     private val main = Handler(Looper.getMainLooper())
@@ -66,7 +66,7 @@ object OpenDisko {
     /** The strip at the edge that takes a touch: a finger's width and more, though the outline in it is thin. */
     internal const val EDGE_WIDE = 40
     internal const val EDGE_HIGH = 96
-    private val GREY = android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }
+    private val GRAY = android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator, at: Long = System.currentTimeMillis()) {
@@ -81,8 +81,8 @@ object OpenDisko {
 
     /**
      * The emulator was left: he goes with it. He never comes up or opens his words by himself, not even to say that a save is
-     * synced (DISKO-1): he is always a moment behind the player, and would speak over whatever they have gone on to. What came
-     * of the save is on the home page and in the one silent notification (DISKO-2).
+     * synced (PR-DISKO-1): he is always a moment behind the player, and would speak over whatever they have gone on to. What came
+     * of the save is on the home page and in the one silent notification (PR-DISKO-2).
      */
     fun left(context: Context, stay: Boolean = true) {
         main.post { if (!restarting && !rehearsing) leave() }
@@ -212,10 +212,10 @@ object OpenDisko {
             if (fresh) windows.addView(row, at) else windows.updateViewLayout(row, at)
             window = row; params = at
             row.animate().alpha(if (away && now.kind == Light.Kind.SAFE) 0.45f else fade).setDuration(200).start()
-            // At rest he is grey and see-through: there, and not in the way of the game (DISKO-1). His colour comes back when
+            // At rest he is gray and see-through: there, and not in the way of the game (PR-DISKO-1). His color comes back when
             // something moves, waits or needs the user, and while his words are open.
             val resting = !open && now.kind == Light.Kind.SAFE
-            row.setLayerType(View.LAYER_TYPE_HARDWARE, if (resting) GREY else null)
+            row.setLayerType(View.LAYER_TYPE_HARDWARE, if (resting) GRAY else null)
             val what = "${now.kind}|${now.title}|${now.line}" + (if (open) "|open" else "") + (if (away) "|edge" else "")
             if (what != said) Diag.detail("Disko shows $what")
             said = what
@@ -227,7 +227,7 @@ object OpenDisko {
         val room = dp(10)
         setPadding(if (onLeft) room else 0, room, if (onLeft) 0 else room, 0)
         addView(Face(app, cell))
-        val (mark, colour) = when (kind) {
+        val (mark, color) = when (kind) {
             Light.Kind.UP -> Mark.UP to Px.Accent.toArgb()
             Light.Kind.DOWN -> Mark.DOWN to Px.Accent.toArgb()
             Light.Kind.WAITING -> (if (paused) Mark.PAUSED else Mark.WAIT) to 0xFFB4B4C0.toInt()
@@ -235,7 +235,7 @@ object OpenDisko {
             Light.Kind.SAFE -> return@apply
         }
         val wrap = FrameLayout.LayoutParams.WRAP_CONTENT
-        addView(Feedback.MarkView(app, mark, colour).apply {
+        addView(Feedback.MarkView(app, mark, color).apply {
             // Red for what needs the user: his own orange would not be told from him.
             background = GradientDrawable().apply { setColor(if (kind == Light.Kind.NEEDS) NEED else 0xFF101010.toInt()); cornerRadius = dp(if (kind == Light.Kind.NEEDS) 12 else 4).toFloat() }
             setPadding(dp(3), dp(3), dp(3), dp(3))
@@ -244,7 +244,7 @@ object OpenDisko {
 
     /**
      * What stays of him at the edge: a thin upright outline, quiet over a game, in a strip large enough to be touched at the first
-     * try and to be pulled (DISKO-1). It is filled, in red, only when something needs the user.
+     * try and to be pulled (PR-DISKO-1). It is filled, in red, only when something needs the user.
      */
     private fun sliver(app: Context, kind: Light.Kind): View = FrameLayout(app).apply {
         val bar = View(app).apply {
@@ -265,8 +265,8 @@ object OpenDisko {
         val wide = (app.resources.displayMetrics.widthPixels * 0.45f).toInt()
         setPadding(dp(14), dp(10), dp(14), dp(12))
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFFF2EBE4.toInt()); setStroke(dp(3), 0xFF000000.toInt()) }
-        fun line(words: String, font: android.graphics.Typeface, size: Float, colour: Long, lines: Int) = addView(TextView(app).apply {
-            text = words; typeface = font; setTextSize(TypedValue.COMPLEX_UNIT_DIP, size); setTextColor(colour.toInt()); maxWidth = wide
+        fun line(words: String, font: android.graphics.Typeface, size: Float, color: Long, lines: Int) = addView(TextView(app).apply {
+            text = words; typeface = font; setTextSize(TypedValue.COMPLEX_UNIT_DIP, size); setTextColor(color.toInt()); maxWidth = wide
             maxLines = lines; ellipsize = android.text.TextUtils.TruncateAt.END
             // As wide as its words: a column would otherwise hold them to the width of the button below.
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -274,7 +274,7 @@ object OpenDisko {
         line(title.uppercase(), head, 13f, 0xFF111111, 2)
         line(if (asking) "Unsaved progress will be lost" else now.line, body, 18f, 0xFF111111, 2)
         if (!asking && now.syncedAt != null) line((if (now.kind == Light.Kind.SAFE) "" else "Last synced: ") + savedLong(now.syncedAt), body, 18f, 0xFF5C534B, 1)
-        // With the game not known yet he says what moved last, by game: what a player wants to see before starting one (DISKO-1).
+        // With the game not known yet he says what moved last, by game: what a player wants to see before starting one (PR-DISKO-1).
         if (!asking && now.game == null && now.kind == Light.Kind.SAFE) for ((at, said) in latest) line(savedShort(at) + "  " + said.replace("newer save downloaded", "downloaded"), body, 16f, 0xFF5C534B, 1)
         // One button, always: what there is to do, or, with nothing to do, a look at this emulator's saves now.
         val press = if (asking) "Restart" else now.press?.word ?: SYNC.takeIf { engine != null && over != null && !restarting }
@@ -316,7 +316,7 @@ object OpenDisko {
     private fun pressed(app: Context, now: Light) {
         if (rehearsing) { show(false); return }
         when {
-            // One press: the word on the button says what happens, and it happens (DISKO-1).
+            // One press: the word on the button says what happens, and it happens (PR-DISKO-1).
             asking || now.press == Light.Press.LOAD -> restart(app)
             now.press == Light.Press.RESUME -> { engine?.let { it.store.pausedAll = false; it.activity.add("Sync resumed on this device."); SyncService.look(app) }; show(false) }
             now.page != null -> openApp(app, now.page)
@@ -335,7 +335,7 @@ object OpenDisko {
 
     /**
      * The player says that a save was just made: this emulator's saves and save states are looked at now, without waiting for
-     * the app to notice by itself (DISKO-1). What is newer here goes up, what is newer there comes down or is asked about as
+     * the app to notice by itself (PR-DISKO-1). What is newer here goes up, what is newer there comes down or is asked about as
      * always; nothing is forced either way.
      */
     private fun syncNow(app: Context) {
@@ -409,7 +409,7 @@ object OpenDisko {
                         else if (inward > screen.widthPixels / 2f) onLeft = !onLeft
                         draw()
                     }
-                    // Touched at the edge he comes out and stays out: he goes back there only when he is pushed (DISKO-1).
+                    // Touched at the edge he comes out and stays out: he goes back there only when he is pushed (PR-DISKO-1).
                     pressed -> tapped()
                     else -> draw()
                 } }
@@ -449,11 +449,11 @@ object OpenDisko {
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((cell * 12).toInt(), (cell * 13).toInt())
         override fun onDraw(canvas: android.graphics.Canvas) {
             fun dot(x: Int, y: Int, color: Int) { paint.color = color; canvas.drawRect(x * cell, y * cell, (x + 1) * cell + 0.5f, (y + 1) * cell + 0.5f, paint) }
-            val edge = 0xFF000000.toInt(); val body = Px.Accent.toArgb(); val grey = 0xFF9A9A9A.toInt(); val white = 0xFFFFFFFF.toInt(); val dark = 0xFF2A2A2A.toInt()
-            DISK.forEachIndexed { y, line -> line.forEachIndexed { x, c -> when (c) { 'X' -> dot(x + 1, y + 1, edge); 'O' -> dot(x + 1, y + 1, body); 'G' -> dot(x + 1, y + 1, grey); 'W' -> dot(x + 1, y + 1, white) } } }
+            val edge = 0xFF000000.toInt(); val body = Px.Accent.toArgb(); val gray = 0xFF9A9A9A.toInt(); val white = 0xFFFFFFFF.toInt(); val dark = 0xFF2A2A2A.toInt()
+            DISK.forEachIndexed { y, line -> line.forEachIndexed { x, c -> when (c) { 'X' -> dot(x + 1, y + 1, edge); 'O' -> dot(x + 1, y + 1, body); 'G' -> dot(x + 1, y + 1, gray); 'W' -> dot(x + 1, y + 1, white) } } }
             dot(4, 6, dark); dot(4, 7, dark); dot(8, 6, dark); dot(8, 7, dark)
             dot(5, 9, dark); dot(6, 9, dark); dot(7, 9, dark)
-            for (x in listOf(3, 4, 7, 8)) dot(x, 11, grey)
+            for (x in listOf(3, 4, 7, 8)) dot(x, 11, gray)
         }
     }
 }

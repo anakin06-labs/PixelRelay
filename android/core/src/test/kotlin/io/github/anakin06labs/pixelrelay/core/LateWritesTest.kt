@@ -9,7 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** SAFE-1, SAFE-2: a save the emulator writes while a look is under way is never written over by what the look brings. */
+/** PR-SAFE-1, PR-SAFE-2: a save the emulator writes while a look is under way is never written over by what the look brings. */
 class LateWritesTest {
     private val old = 1_600_000_000_000L
     private fun folder(name: String) = Files.createTempDirectory(name).toFile()
@@ -126,7 +126,7 @@ class LateWritesTest {
         val runner = SyncRunner(ledger, listOf(rom), server)
         fun play(data: ByteArray) { file.parentFile.mkdirs(); file.writeBytes(data); file.setLastModified(now - 120_000) }
         fun sync(): GameState? { now += 300_000; if (file.isFile && file.lastModified() > now) file.setLastModified(now - 120_000); return runner.run(saves).firstOrNull { it.key == "rom:1" }?.state }
-        // A folder that lost its only save is another matter (SAFE-4).
+        // A folder that lost its only save is another matter (PR-SAFE-4).
         init { File(saves, "mGBA/Homebrew.srm").apply { parentFile.mkdirs(); writeBytes(v(8)); setLastModified(1_000) } }
     }
 

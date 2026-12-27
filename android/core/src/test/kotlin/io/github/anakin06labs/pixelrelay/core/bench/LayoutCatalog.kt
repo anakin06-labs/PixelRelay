@@ -9,8 +9,8 @@ import java.io.File
  * The app never looks for a saves folder and never works one out. The user points at it, and it is
  * taken as it is. So an entry says where the saves are, and that is the folder the user points at.
  *
- * To add a layout: one entry in [LayoutCatalogue.all]. To add an emulator: its entries, and its rule
- * in LayoutCatalogueTest.
+ * To add a layout: one entry in [LayoutCatalog.all]. To add an emulator: its entries, and its rule
+ * in LayoutCatalogTest.
  */
 class Layout(
     /** The emulator's id, as the app knows it. */
@@ -30,7 +30,7 @@ class Layout(
     val habit: Habit? = null,
 )
 
-object LayoutCatalogue {
+object LayoutCatalog {
     private const val N3DS = "Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00055d00/data/00000001/main"
 
     val all: List<Layout> = listOf(

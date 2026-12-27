@@ -95,7 +95,7 @@ private class Handheld(val server: ServerWithGames, var now: () -> Long) {
     fun state(rom: RemoteRom): GameState? = sync().firstOrNull { it.key == "rom:${rom.id}" }?.state
 }
 
-/** MATCH-1: a game is known by what is in its file, never by its name. */
+/** PR-MATCH-1: a game is known by what is in its file, never by its name. */
 class GameByContentsTest {
     private var now = 2_000_000_000L
     private val server = ServerWithGames()
@@ -228,7 +228,7 @@ class GameByContentsTest {
     }
 }
 
-/** MATCH-2 and MATCH-4: a save goes with the contents of its game, between devices that call it what they like. */
+/** PR-MATCH-2 and PR-MATCH-4: a save goes with the contents of its game, between devices that call it what they like. */
 class SaveByContentsTest {
     private var now = 2_000_000_000L
     private val server = ServerWithGames()
@@ -300,7 +300,7 @@ class SaveByContentsTest {
         away.renameTo(file); b.gamesReadable = true; assertEquals(GameState.IN_SYNC, b.state(rom))
     }
 
-    @Test fun `with the server away a save waits, and is sent to its own game afterwards`() {
+    @Test fun `with the server away a save waits, and is sent to its own game afterward`() {
         val rom = server.put("gba", "Zelda.gba", zelda, hashed = false); server.away = true
         a.game("gba/x.gba", zelda); a.save("x.srm", v(1)); assertEquals(listOf(GameState.WAITING_FOR_SERVER), a.sync().map { it.state })
         server.away = false; assertEquals(GameState.SENT, a.state(rom)); assertContentEquals(v(1), server.save(rom))

@@ -5,7 +5,7 @@ import java.io.RandomAccessFile
 import java.security.MessageDigest
 
 /**
- * The short signature of a file (MATCH-1): its size, and a checksum of five pieces of it, from its start to its end. A small
+ * The short signature of a file (PR-MATCH-1): its size, and a checksum of five pieces of it, from its start to its end. A small
  * file is one piece, the whole of it. It is the same for the same contents, whatever the file is called and wherever it is.
  */
 data class Signature(val sizeBytes: Long, val pieces: List<String>) {
@@ -69,7 +69,7 @@ interface ServerFiles {
 sealed interface Tie {
     /**
      * The server has this very game: the same contents. [whole] is false when it holds only some of the game's files. [sure] is
-     * false while only pieces of it have been compared and the rest is still to be read: no save goes either way on that (MATCH-1).
+     * false while only pieces of it have been compared and the rest is still to be read: no save goes either way on that (PR-MATCH-1).
      */
     data class Same(val rom: RemoteRom, val whole: Boolean = true, val sure: Boolean = true) : Tie
     /** Every game there that could have been this one was looked at, and none is. */
@@ -86,7 +86,7 @@ sealed interface Presence {
 }
 
 /**
- * Which of the server's games a game file here is (MATCH-1). It is told by the contents and by nothing else. A name only
+ * Which of the server's games a game file here is (PR-MATCH-1). It is told by the contents and by nothing else. A name only
  * says which one to look at first.
  *
  * It is worked out for a game when it is asked for: when the game has a save here or on the server. Nothing goes through the
@@ -97,9 +97,9 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
     private var there: Map<String, List<RemoteRom>> = emptyMap()
     private var byId: Map<Long, RemoteRom> = emptyMap()
 
-    /** Whether anything was learnt since this was last asked: what the screens show of the games is then out of date. */
-    @Volatile private var learnt = false
-    fun learntSomething(): Boolean = learnt.also { learnt = false }
+    /** Whether anything was learned since this was last asked: what the screens show of the games is then out of date. */
+    @Volatile private var learned = false
+    fun learnedSomething(): Boolean = learned.also { learned = false }
 
     /** The games to go by. [local] is null while the games on this device cannot be read. */
     @Synchronized fun list(local: List<LocalGame>?, remote: List<RemoteRom>) {
@@ -163,7 +163,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         val changed = partsOf(game).filter { file -> val was = book["f|" + stamp(file)] ?: return@filter false; runCatching { Signature.of(file).pieces.joinToString(",") }.getOrNull() != was }
         if (changed.isEmpty()) return true
         for (file in changed) { book.remove("f|" + stamp(file)); book.remove("m|" + stamp(file)) }
-        links.forget(path); learnt = true
+        links.forget(path); learned = true
         return false
     }
 
@@ -237,13 +237,13 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         for (rom in there[game.system].orEmpty().filter { possible(game, it) }.sortedWith(compareBy({ relax(it.nameNoExtension) != relax(game.stem) }, { it.id }))) {
             if (links.apart(game.path, stamp, rom)) continue
             val result = try { compare(game, rom, quick = false) } catch (_: Exception) { unsure = true; continue }
-            if (result == Found.OTHER) { links.setApart(game.path, stamp, rom); learnt = true } else found += rom to result
+            if (result == Found.OTHER) { links.setApart(game.path, stamp, rom); learned = true } else found += rom to result
         }
         if (unsure) return Tie.Unknown
         // The same game twice on the server: every device takes the one it has had longest, so their saves meet.
         val (rom, how) = found.filter { it.second == Found.SAME }.minByOrNull { it.first.id } ?: found.minByOrNull { it.first.id } ?: return Tie.NotThere
         links.linkRom(game.path, stamp, rom.id, if (how == Found.PART) Linked.PART else if (checked(game, rom)) Linked.CONTENTS else Linked.PIECES, rom.content)
-        learnt = true
+        learned = true
         return Tie.Same(rom, how == Found.SAME, how == Found.PART || checked(game, rom))
     }
 
@@ -274,7 +274,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         of.firstOrNull { listedAs(it)?.romId == rom.id && (known(it) as? Tie.Same)?.rom?.id == rom.id }?.let { return Presence.Here(it, (known(it) as Tie.Same).sure) }
         var unsure = false
         for (game in of.filter { couldBe(it, rom) && File(it.path).isFile && possible(it, rom) && known(it) == null && !apart(it, rom) }.sortedBy { relax(it.stem) != relax(rom.nameNoExtension) }) {
-            try { if (compare(game, rom, quick = true) == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learnt = true; continue } } catch (_: Exception) { unsure = true; continue }
+            try { if (compare(game, rom, quick = true) == Found.OTHER) { links.setApart(game.path, stampOf(game), rom); learned = true; continue } } catch (_: Exception) { unsure = true; continue }
             when (val tie = of(game)) { is Tie.Same -> if (tie.rom.id == rom.id) return Presence.Here(game, tie.sure); Tie.Unknown -> unsure = true; Tie.NotThere -> {} }
         }
         return if (unsure) Presence.Unknown else Presence.NotHere
@@ -311,7 +311,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         }
     }
 
-    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (MATCH-1). */
+    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (PR-MATCH-1). */
     fun arrivedWhole(file: File, rom: RemoteRom, part: RemoteFile? = null, name: String = part?.name ?: rom.fileName): Boolean {
         val theirs = (if (part == null) rom.md5 else part.md5)?.lowercase()
         if (theirs != null && plain(name)) return Signature.md5(file) == theirs
@@ -320,7 +320,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
     }
 
     /** The app has just sent this file to the server, or fetched it from there, byte for byte: it is that game. */
-    @Synchronized fun moved(game: LocalGame, romId: Long) { runCatching { links.linkRom(game.path, stampOf(game), romId, Linked.MOVED, byId[romId]?.content) }; learnt = true }
+    @Synchronized fun moved(game: LocalGame, romId: Long) { runCatching { links.linkRom(game.path, stampOf(game), romId, Linked.MOVED, byId[romId]?.content) }; learned = true }
 
     /** The games told by pieces, whose whole contents are still to be held against the server's checksum. */
     @Synchronized fun unfinished(): List<LocalGame> = games.orEmpty().filter { game -> runCatching { links.rom(game.path, stampOf(game)) }.getOrNull()?.let(::tieOf)?.sure == false }
@@ -335,7 +335,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         return synchronized(this) {
             if (stampOf(game) != stamp) return true
             if (same) { links.linkRom(game.path, stamp, rom.id, Linked.CONTENTS, rom.content); true }
-            else { links.unlinkRom(game.path); links.setApart(game.path, stamp, rom); learnt = true; false }
+            else { links.unlinkRom(game.path); links.setApart(game.path, stamp, rom); learned = true; false }
         }
     }
 

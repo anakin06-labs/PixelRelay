@@ -1,0 +1,65 @@
+# UXR chapter. Same form as 01_all.py.
+CHAPTERS = [
+('uxr-activity', 'Activity', [('Activity', 'activity'), ('frame, controller', 'controller'), ('the bottom card', 'bottom-card')], [
+ ('What is on it', [
+  ('UX-ACT-01', 'Activity is the record of what the app did. It is the second tab.', 'PR-SCREEN-2', ''),
+  ('UX-ACT-02', 'The bar holds Disko and the three tabs. Activity lists no games and has one view, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
+  ('UX-ACT-03', 'Under the bar stand four choices: "All", "Saves", "Games", "Problems". They are always there.', '', ''),
+  ('UX-ACT-04', 'The rows are grouped by day, the newest day first, and inside a day the newest row first. Each day has its heading: "Today", "Yesterday".', '', ''),
+  ('UX-ACT-05', 'A day before yesterday has its date as its heading, the weekday and the day, such as "Monday, December 21".', '', ''),
+  ('UX-ACT-06', 'There is one row for each thing that happened. The row is the same thin card as a save has everywhere else in the app.', 'PR-SCREEN-6', ''),
+  ('UX-ACT-07', 'Every row has one layout. On the left: a game\'s cover, or the emulator\'s or the app\'s mark. Then the name, and under it one line. On the right: what happened in one or two words, its mark, and the time.', 'PR-SCREEN-1', ''),
+  ('UX-ACT-08', 'The layout never changes from one kind of row to another. Only the contents change.', 'PR-SCREEN-6', ''),
+  ('UX-ACT-09', 'The same thing several times on end is one row, with the number after the word: "Uploaded ×3".', '', ''),
+  ('UX-ACT-10', 'A row that stands for several shows the time of the last of them.', '', ''),
+ ], [('activity', '1', 'Activity, all rows by day'), ('activity', '5', 'Older days, and Sync on')]),
+ ('The kinds of row and their words', [
+  ('UX-ACT-11', 'A save that moved: the game\'s cover and name, the save\'s file name and "Save" or "Save state", and "Uploaded" or "Downloaded".', 'PR-SCREEN-2', ''),
+  ('UX-ACT-12', 'An earlier save that was put back: the game\'s cover and name, the save\'s file name and its type, and "Restored".', 'PR-SAFE-5', ''),
+  ('UX-ACT-13', 'A game that was downloaded or deleted: the game\'s cover and name, its size and its folder (as in "1.9 GB · ROMs/ps2"), and "Game downloaded" or "Game deleted".', '', ''),
+  ('UX-ACT-14', 'A save folder the player chose: the emulator\'s mark and name, the folder, and "Folder chosen".', '', ''),
+  ('UX-ACT-15', 'A save folder the app followed by itself: the emulator\'s mark and name, the new folder with its reason (as in "Saves folder is now RetroArch/saves, as its settings say"), and "Folder followed".', 'PR-FIND-2.2', ''),
+  ('UX-ACT-16', 'An emulator that was turned off: the emulator\'s mark and name, no second line, and "Sync off".', 'PR-FIND-6', ''),
+  ('UX-ACT-17', 'The server connected: the app\'s mark, "Server", the server\'s address, and "Connected".', '', ''),
+  ('UX-ACT-18', 'A download that failed: the game\'s cover and name, the one reason (as in "Not enough room"), and "Not downloaded".', 'PR-GAME-4.3', ''),
+  ('UX-ACT-19', 'The server out of reach: the app\'s mark, "Server", "It could not be reached", and "Not synced".', 'PR-SYNC-4', ''),
+  ('UX-ACT-20', 'These are all the kinds of row, with one more: an emulator turned on again is the row of "Sync off" with "Sync on". A choice between two saves shows as the move that followed it. A save held back, Sign out and a change of the games folder make no row.', '', ''),
+  ('UX-ACT-21', 'A row holds no whole sentence about what happened. Whole sentences are in the logs that can be shared.', 'PR-SCREEN-4', ''),
+ ], [('activity', '3', 'The kinds of row')]),
+ ('The four choices', [
+  ('UX-ACT-22', '"All" shows every row.', '', ''),
+  ('UX-ACT-23', '"Problems" shows only what went wrong, each row with its one reason.', 'PR-SCREEN-2', ''),
+  ('UX-ACT-24', '"Saves" shows the rows about saves and save states: uploaded, downloaded, restored. "Games" shows the rows about games: downloaded, deleted, not downloaded. The rows about an emulator and about the server stand under "All", and under "Problems" when something went wrong.', '', ''),
+  ('UX-ACT-25', 'The chosen choice is marked. Activity opens on "All". While the app stays open the choice is kept, as the page is left (UX-ALL-23).', '', ''),
+ ], [('activity', '2', 'Problems chosen')]),
+ ('Scrolling', [
+  ('UX-ACT-26', 'The rows scroll up and down, under the floating pieces (UX-ALL-06, UX-ALL-07).', '', ''),
+  ('UX-ACT-27', 'The four choices stay in place while the rows scroll under them. A day\'s heading scrolls with its rows.', '', ''),
+  ('UX-ACT-28', 'The record goes back thirty days. Older rows leave it without a word.', '', ''),
+ ]),
+ ('What a press does', [
+  ('UX-ACT-29', 'The highlight stands on the four choices and on the rows (UX-ALL-12).', 'PR-SCREEN-7', ''),
+  ('UX-ACT-30', 'A row about a game: A, or a tap, opens that game\'s page. A row whose game is no longer on the handheld cannot be pressed.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-31', 'A row about an emulator: A, or a tap, opens that emulator. A row about the server or about the app cannot be pressed.', '', ''),
+  ('UX-ACT-32', 'One of the four choices: A, or a tap, shows the rows of that choice.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-33', 'LB and RB go to Home and to Settings (UX-ALL-17). Y and Select do nothing on Activity.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-34', 'Activity has no Search. The four choices are the one way to narrow the rows.', '', ''),
+  ('UX-ACT-35', 'Disko, top left: the same as on every page.', 'PR-DISKO-3.1', ''),
+ ]),
+ ('Problems and what needs the player', [
+  ('UX-ACT-36', 'A problem on Activity is a record. Its row has no button.', 'PR-SCREEN-2', ''),
+  ('UX-ACT-37', 'What still needs the player is in the bottom card, on Home and at Disko, with its button (UX-ALL-33).', 'PR-SCREEN-2', ''),
+  ('UX-ACT-38', 'The bottom card comes up on Activity as on every page (UX-ALL-34), and X presses its button (UX-ALL-18).', 'PR-SCREEN-5', ''),
+  ('UX-ACT-39', 'A problem\'s row stays as it is once the problem is settled. What happened after it is a row of its own.', '', ''),
+ ], [('activity', '2', 'Problems: a record, no buttons')]),
+ ('What is not on Activity', [
+  ('UX-ACT-40', 'No row has a button, and nothing is settled on this page.', 'PR-SCREEN-2', ''),
+  ('UX-ACT-41', 'No status line and no count of what is synced.', 'PR-SCREEN-2', ''),
+ ]),
+ ('Empty and first moments', [
+  ('UX-ACT-42', 'Before the app has done anything, the four choices are there and the list shows the one line "No activity".', '', ''),
+  ('UX-ACT-43', 'A choice that has no rows shows the same one line, "No activity".', '', ''),
+  ('UX-ACT-44', 'The line "No activity" stands in the place of the rows and cannot be pressed. The highlight stands on the four choices.', 'PR-SCREEN-7', ''),
+ ], [('activity', '4', 'Activity with nothing in it')]),
+]),
+]

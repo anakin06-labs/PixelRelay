@@ -6,7 +6,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 
 /**
- * The device being put to sleep with a save not yet sent (SYNC-3). Android stops the processor moments after the screen
+ * The device being put to sleep with a save not yet sent (PR-SYNC-3). Android stops the processor moments after the screen
  * goes off, and every wait stops with it: a save made just before would go only on waking, and until then another device
  * would not have it. So the device is kept awake for the seconds it takes to look and to send, and then let go. When
  * nothing can be waiting it is not kept awake at all.

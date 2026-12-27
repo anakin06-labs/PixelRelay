@@ -58,7 +58,7 @@ class Fronts(startedAt: Long) {
 
     /**
      * The same, on a device with more than one screen: an app that comes up on one screen while one of [held] (the emulators)
-     * is still shown on another has not taken its place. It is news only once that emulator has left its screen (DISKO-1, SYNC-5).
+     * is still shown on another has not taken its place. It is news only once that emulator has left its screen (PR-DISKO-1, PR-SYNC-5).
      */
     fun news(events: Sequence<Shown>, held: Set<String>): String? {
         val fresh = events.filter { it.at > upTo }.sortedBy { it.at }.toList()

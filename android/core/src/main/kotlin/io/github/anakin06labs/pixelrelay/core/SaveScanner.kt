@@ -64,7 +64,7 @@ object SaveScanner {
 
     /**
      * @param depth how many folders down saves are looked for; 0 looks only at the files in the folder itself.
-     * @param anothers a folder below that is known to be another emulator's: nothing in it is this one's, whatever it looks like (FIND-1).
+     * @param anothers a folder below that is known to be another emulator's: nothing in it is this one's, whatever it looks like (PR-FIND-1).
      */
     fun scan(savesRoot: File, depth: Int = MAX_DEPTH, anothers: (File) -> Boolean = { false }): ScanResult {
         val top = savesRoot.takeIf { it.isDirectory }?.listFiles()

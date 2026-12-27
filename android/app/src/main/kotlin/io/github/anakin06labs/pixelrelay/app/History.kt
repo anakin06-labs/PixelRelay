@@ -10,7 +10,7 @@ import io.github.anakin06labs.pixelrelay.core.StateStatus
 import io.github.anakin06labs.pixelrelay.core.saveNameOf
 
 /*
- * A game's history (SCREEN-5): every save and every save state it has in one emulator, on this device and on the
+ * A game's history (PR-SCREEN-5): every save and every save state it has in one emulator, on this device and on the
  * server, as one list: the save in use, then the newest first. A game's page is one emulator's: what another
  * emulator has of the same game is on that emulator's page, and here it is one line that leads there.
  */
@@ -163,7 +163,7 @@ private val NOT_THERE_YET = setOf(io.github.anakin06labs.pixelrelay.core.StateOu
 internal fun historyOf(engine: Engine, saves: List<GameStatus>, states: List<StateStatus>, server: Engine.ServerHistory?, emulator: String): List<HistoryRow> = historyFor(engine, emulator, saves, states, server).rows
 
 /**
- * Everything there is of one game in one [emulator] (SCREEN-5), out of all the game's [saves] and [states]. [server] is null when
+ * Everything there is of one game in one [emulator] (PR-SCREEN-5), out of all the game's [saves] and [states]. [server] is null when
  * the server could not be asked, and then only what is here is listed. What another emulator has of the game is left out, and that
  * emulator is named when it is on this device. What is on a line of no emulator here, another app's say, is neither listed nor named.
  */
@@ -186,7 +186,7 @@ internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus
     // Lines no save here is on. This emulator's are listed; another emulator's is that emulator's to list; another app's is nobody's here.
     for ((_, copies) in left.groupBy { it.slot.orEmpty() + ":" + (it.md5 ?: it.saveId) }) {
         val first = copies.minBy { it.storedAt }
-        // A version on a memory card's line is a card emulator's, and is listed with that emulator's card: it is never RetroArch's (SCREEN-5).
+        // A version on a memory card's line is a card emulator's, and is listed with that emulator's card: it is never RetroArch's (PR-SCREEN-5).
         if (first.channelId != null) continue
         val owners = lineOwners(engine, first.slot)
         if (emulator !in owners) { also += owners.filter { it in installed }; continue }
@@ -215,7 +215,7 @@ internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus
     for (state in server?.states.orEmpty()) {
         val name = io.github.anakin06labs.pixelrelay.core.ownName(state.fileName)
         if (Triple(state.romId, state.emulator, slotOf(state.emulator, name)) in here) continue
-        // A state filed under RetroArch's name for a system kept on memory cards is not RetroArch's: it has no such save (SCREEN-5).
+        // A state filed under RetroArch's name for a system kept on memory cards is not RetroArch's: it has no such save (PR-SCREEN-5).
         val owners = filedOwners(state.emulator).let { all -> if (Engine.RETROARCH in all && Engine.onCard(engine.library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.system)) all - Engine.RETROARCH else all }
         if (emulator !in owners) { also += owners.filter { it in installed }; continue }
         rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)

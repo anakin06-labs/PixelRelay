@@ -10,7 +10,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The games every simulated device may hold. Their names are the ones the catalogue's layouts use. */
+/** The games every simulated device may hold. Their names are the ones the catalog's layouts use. */
 val BENCH_ROMS = listOf(
     RemoteRom(1, "gba", "Game"), RemoteRom(2, "snes", "Other"), RemoteRom(3, "genesis", "Oasis"),
     RemoteRom(4, "nes", "Quest"), RemoteRom(5, "gba", "Second"), RemoteRom(6, "psx", "Disc"),
@@ -94,14 +94,14 @@ class SyncSimTest {
 }
 
 /**
- * Every RetroArch layout in the catalogue is set up the way the app would, then meets a device that
+ * Every RetroArch layout in the catalog is set up the way the app would, then meets a device that
  * already has saves on the server. Each pairing is run with each habit the emulator may have.
  */
 class OnboardingWalkTest {
     @Test
     fun `each layout, set up and synced against a device that was there first`() {
         val broken = mutableListOf<String>()
-        for (layout in LayoutCatalogue.all.filter { it.emulator == "retroarch" }) for (first in Habits.all + Habits.BY_GAMES_FOLDER)
+        for (layout in LayoutCatalog.all.filter { it.emulator == "retroarch" }) for (first in Habits.all + Habits.BY_GAMES_FOLDER)
             // The emulator's habit is what its files show; where there are none yet, each habit is tried.
             for (habit in layout.habit?.let(::listOf) ?: (Habits.all + Habits.BY_GAMES_FOLDER)) for (mine in listOf(true, false)) {
             val what = "${layout.name} / first device ${first.name} / this device ${habit.name} / answers ${if (mine) "mine" else "theirs"}"
@@ -114,7 +114,7 @@ class OnboardingWalkTest {
             clock.pass()
 
             // Setup on the new device: the folder its user gave RetroArch, taken as it is.
-            val storage = LayoutCatalogue.build(layout)
+            val storage = LayoutCatalog.build(layout)
             val before = storage.walkTopDown().count()
             val root = layout.saves?.let { File(storage, it) }
             if (root == null) {

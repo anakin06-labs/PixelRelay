@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /*
- * The app's own icons (SCREEN-3): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
+ * The app's own icons (PR-SCREEN-3): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
  * purpose, beside the retro type and Disko, because an icon is read at a glance and at a small size.
  */
 
@@ -55,7 +55,7 @@ private fun wheel(): String = buildString {
 private const val CLOUD = "M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 18.9 10.6 4.25 4.25 0 0 1 18 19z"
 
 enum class PxIcon(vararg val pieces: Piece) {
-    // ---- how a save stands (SCREEN-3) ----
+    // ---- how a save stands (PR-SCREEN-3) ----
     Synced(fill(round(12.0, 12.0, 10.0)), cutLine(2.7, "M7.4 12.4l3.2 3.2 6-6.4")),
     Sync(line(2.7, "M19.6 10.2A8 8 0 0 0 5.4 7.6M4.4 13.8a8 8 0 0 0 14.2 2.6"), line(2.7, "M4.6 3.4v5h5M19.4 20.6v-5h-5")),
     Off(fill(CLOUD), cutLine(5.4, "M4 3.6l16.6 17"), line(2.3, "M4 3.6l16.6 17")),
@@ -104,7 +104,7 @@ enum class PxIcon(vararg val pieces: Piece) {
     Warn(fill("M10.2 3.9a2.1 2.1 0 0 1 3.6 0l8 13.9a2.1 2.1 0 0 1-1.8 3.2H4a2.1 2.1 0 0 1-1.8-3.2z"), cutLine(2.5, "M12 9v4.4"), cut(round(12.0, 17.2, 1.5))),
 }
 
-/** An icon in one colour, [size] across. */
+/** An icon in one color, [size] across. */
 @Composable
 fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifier) {
     // What is cut out shows whatever the icon lies on, so an icon with a cut is put together on a sheet of its own first.
@@ -119,14 +119,14 @@ fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifie
     }
 }
 
-/** How a game or an emulator stands, as it is drawn: the shape, its colour on the dark theme and on the light one, and what a screen reader says. */
+/** How a game or an emulator stands, as it is drawn: the shape, its color on the dark theme and on the light one, and what a screen reader says. */
 enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark: Color, private val onLight: Color, val spoken: String) {
     SYNCED(Engine.Mark.SYNCED, PxIcon.Synced, Color(0xFF6FDC8C), Color(0xFF1E7A3C), "Synced"),
     GOING(Engine.Mark.GOING, PxIcon.Sync, Color(0xFFFFA047), Color(0xFFA85800), "Syncing"),
     OFF(Engine.Mark.OFF, PxIcon.Off, Color(0xFFC9C1B8), Color(0xFF5F5A50), "Not on server"),
     NEEDS(Engine.Mark.NEEDS, PxIcon.Alert, Color(0xFFFF6B5E), Color(0xFFB3261E), "Decision needed");
 
-    fun colour(dark: Boolean = Px.dark): Color = if (dark) onDark else onLight
+    fun color(dark: Boolean = Px.dark): Color = if (dark) onDark else onLight
 
     companion object { fun of(mark: Engine.Mark) = entries.first { it.mark == mark } }
 }
@@ -134,10 +134,10 @@ enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark:
 /** True while saves or games are moving: then, and only then, the arrows of what is on its way turn. */
 val LocalMoving = staticCompositionLocalOf { false }
 
-/** The mark (SCREEN-3): beside the line it belongs to, never on a picture. */
+/** The mark (PR-SCREEN-3): beside the line it belongs to, never on a picture. */
 @Composable
 fun MarkIcon(mark: Engine.Mark, size: Dp, modifier: Modifier = Modifier) {
     val look = MarkLook.of(mark)
     val turned = if (mark == Engine.Mark.GOING && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(1_400, easing = LinearEasing)), label = "going") else null
-    PixelIcon(look.icon, size, look.colour(), modifier.semantics { contentDescription = look.spoken }.graphicsLayer { rotationZ = turned?.value ?: 0f })
+    PixelIcon(look.icon, size, look.color(), modifier.semantics { contentDescription = look.spoken }.graphicsLayer { rotationZ = turned?.value ?: 0f })
 }

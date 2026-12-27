@@ -54,7 +54,7 @@ class Ps2Card(private val data: ByteArray) {
     /** What the save folders on the card are called. It says so of a damaged save too, whose files cannot be read. */
     fun names(): List<String> = saveEntries().map { it.name }
 
-    /** The save folders of these names. Only they are read, so that a damaged save is trouble for its own game and no other (SAFE-6). */
+    /** The save folders of these names. Only they are read, so that a damaged save is trouble for its own game and no other (PR-SAFE-6). */
     fun foldersWhere(wanted: (String) -> Boolean): List<SaveFolder> = saveEntries().filter { wanted(it.name) }.map { folder ->
         val files = entries(folder.cluster, folder.length)
             .filter { it.exists && !it.isDirectory && it.name != "." && it.name != ".." }

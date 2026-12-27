@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         val startPage = intent.getIntExtra("setupPage", -1).takeIf { debuggable && it >= 0 }
         val startScreen = intent.getStringExtra("screen").takeIf { debuggable }
-        // Disko, pressed at the edge of the screen, opens the app at one emulator's games (DISKO-1).
+        // Disko, pressed at the edge of the screen, opens the app at one emulator's games (PR-DISKO-1).
         asked(intent)
         if (startPage != null) engine.store.setupDone = false
         // Debug builds only: `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Android's own bars are put away, so the whole screen is the app's (SCREEN-5): a swipe from the edge shows them for a
+    // Android's own bars are put away, so the whole screen is the app's (PR-SCREEN-5): a swipe from the edge shows them for a
     // moment. Android brings them back with the keyboard or another app, so they are put away again on every return.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // A shoulder button that nothing on screen took still moves between the status page's tabs (SCREEN-5).
+    // A shoulder button that nothing on screen took still moves between the status page's tabs (PR-SCREEN-5).
     // Lint takes this for a call inside the library, whose own copy is marked so; it is Android's, open to every app.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
@@ -135,7 +135,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         onPauseOrDispose { }
     }
     // The games are read as the app opens, whatever page it opens on: a page opened straight from outside
-    // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (SYNC-4).
+    // (a game's, an emulator's) has them at once, and does not wait for a look at the server to end (PR-SYNC-4).
     androidx.compose.runtime.LaunchedEffect(Unit) { engine.library.refreshSoon() }
     val store = engine.store
     // The server is part of setup: without one nothing can sync, so a device that has none is taken back to that step.
@@ -161,7 +161,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
 
-    // The five sections (SCREEN-5): the first two are the status page's own, the others a page on top of it, one at a time.
+    // The five sections (PR-SCREEN-5): the first two are the status page's own, the others a page on top of it, one at a time.
     val tab = rememberSaveable { mutableIntStateOf(0) }
     fun section(to: Section) {
         if (to.page == "home") { tab.intValue = to.ordinal; if (screen != "home") go("home") }
@@ -173,19 +173,19 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         if (shoulder == null) return@LaunchedEffect
         Shoulders.pressed.value = null
         val here = if (screen == "home") Section.entries[tab.intValue] else Section.entries.firstOrNull { it.page == screen }
-        // On any other page they move between its tabs, if it has any (SCREEN-5).
+        // On any other page they move between its tabs, if it has any (PR-SCREEN-5).
         if (here == null) { Shoulders.tabs?.invoke(shoulder.first); return@LaunchedEffect }
         Section.entries.getOrNull(here.ordinal + shoulder.first)?.let { section(it) }
     }
 
-    // Disko, as he is on a page that says nothing of its own (DISKO-3): what the app is doing, and the way to Activity.
+    // Disko, as he is on a page that says nothing of its own (PR-DISKO-3): what the app is doing, and the way to Activity.
     val games by engine.library.flow.collectAsState()
     val carrying = games.current != null
     val mood = when { carrying -> Mood.CARRY; snapshot.syncing -> Mood.WORKING; snapshot.needUser.isNotEmpty() -> Mood.ALERT; else -> Mood.HAPPY }
     // Wanting something, he leads to it: the page of the first game with a decision to make.
     val asking = snapshot.needUser.firstOrNull()
     // What his press does is read at the press: he is the same Disko from page to page, and a page that shows him is not
-    // drawn again because the user moved (SCREEN-5).
+    // drawn again because the user moved (PR-SCREEN-5).
     val diskoPress = androidx.compose.runtime.rememberUpdatedState {
         val game = asking?.takeIf { mood == Mood.ALERT }?.let { one -> engine.library.entries(games.games, snapshot.statuses).firstOrNull { it.status?.key == one.key && it.status.source == one.source } }
         val page = game?.let { gamePage(it.key, engine.library.pageOwner(it)) }
@@ -219,7 +219,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             val shown = screen
             val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalCard provides card, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying))
             // The five sections stay ready once opened, as the first two always did: going from one to another shows a page
-            // that is already there, and builds nothing (SCREEN-5). Any other page is one page on top, as before.
+            // that is already there, and builds nothing (PR-SCREEN-5). Any other page is one page on top, as before.
             if (Sections.among(stack)) Sections.Kept(shown, pages, around, sectionPage) else {
             val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
@@ -256,7 +256,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
 }
 
 /**
- * The five sections of the app (SCREEN-5). The first two are tabs of one page; the others are a page each. A section that was
+ * The five sections of the app (PR-SCREEN-5). The first two are tabs of one page; the others are a page each. A section that was
  * opened is kept ready beside the others and only stops being shown, so moving between them with the shoulder buttons builds
  * nothing: before, each switch threw the page away and built the next from nothing, which took several frames.
  */

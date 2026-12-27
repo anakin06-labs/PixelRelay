@@ -3,7 +3,7 @@ package io.github.anakin06labs.pixelrelay.core
 import java.io.File
 
 /**
- * What is known of the folders each game's save is in (FIND-2): the one its emulator was last seen to write, and for
+ * What is known of the folders each game's save is in (PR-FIND-2): the one its emulator was last seen to write, and for
  * each folder, how old the file was when it was last known to hold the game's save. Kept in one small text file, or, with none, only for as long as this is.
  */
 class HomeBook(private val file: File?) {
@@ -54,7 +54,7 @@ class HomeBook(private val file: File?) {
 }
 
 /**
- * The saves of an emulator that keeps them in more than one folder, as one tree (FIND-2). Each game's files are the ones
+ * The saves of an emulator that keeps them in more than one folder, as one tree (PR-FIND-2). Each game's files are the ones
  * in the folder that game uses. Nothing here is about any emulator: what a file is a save of is said by [keyOf].
  *
  * @param homes the folders, each by its name: the emulator's own first, then every other it was seen to save in.
@@ -255,7 +255,7 @@ object OwnWrites {
     /**
      * What a watch on a folder is told of a file by its name alone: whether that is this app's own doing. The copy a save is first
      * written as is. A file under its own name is only while it still holds exactly what this app put there in the last seconds:
-     * anything else was written by somebody, and is news, however soon after (SYNC-2).
+     * anything else was written by somebody, and is news, however soon after (PR-SYNC-2).
      */
     @Synchronized fun named(name: String, now: Long = System.currentTimeMillis()): Boolean {
         if (name.endsWith(STAGED)) return true
@@ -271,7 +271,7 @@ object OwnWrites {
 
 /**
  * A folder that holds one game's save and nothing that says whose it is: one the user picked for that game inside the
- * emulator, under a name of their own (FIND-2). Its files are shown as the game's are everywhere else, under the name the
+ * emulator, under a name of their own (PR-FIND-2). Its files are shown as the game's are everywhere else, under the name the
  * game's save has on every device, so that it is one save wherever it lies.
  */
 class OneGameTree(private val name: String, private val inner: SaveTree) : SaveTree {

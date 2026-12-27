@@ -71,7 +71,7 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
 }
 
 /**
- * One line of settings, pressed anywhere on it (SCREEN-5): an icon, a name, a value when there is one, and what
+ * One line of settings, pressed anywhere on it (PR-SCREEN-5): an icon, a name, a value when there is one, and what
  * pressing it does. A tick is done and is not pressed; a switch is on or off; an orange word wants the user;
  * a chevron goes somewhere.
  */
@@ -80,7 +80,7 @@ internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: B
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val pressable = action != null && done != true
-    // The line a page was left from is the line it is come back to (SCREEN-7).
+    // The line a page was left from is the line it is come back to (PR-SCREEN-7).
     val requester = remember { androidx.compose.ui.focus.FocusRequester() }
     if (focus) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
     Row(
@@ -141,7 +141,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val serverGroup: @Composable () -> Unit = {
         SettingGroup("Server") {
         SettingLine(PxIcon.Server, "Address", store.serverUrl.orEmpty(), null, "Change") { open("server") }
-        // The server's own pages open in the device's browser, never inside the app (SETUP-3).
+        // The server's own pages open in the device's browser, never inside the app (PR-SETUP-3).
         if (store.paired) SettingLine(PxIcon.Web, "Website", "Opens in the browser", null, "Open") {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(store.serverUrl))) }
         }
@@ -164,11 +164,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 
         var statesOn by remember { mutableStateOf(engine.statesOn) }
         SettingLine(PxIcon.State, "Save states", "All supported emulators", null, if (statesOn) "On" else "Off") { statesOn = !statesOn; engine.statesOn = statesOn }
-        // Disko over an open emulator (DISKO-1): on unless switched off.
+        // Disko over an open emulator (PR-DISKO-1): on unless switched off.
         var atOpen by remember { mutableStateOf(!engine.store.flag("openOff")) }
         SettingLine(PxIcon.Pad, "Status overlay", "Disko, while an emulator is open", null, if (atOpen) "On" else "Off") { atOpen = !atOpen; engine.store.setFlag("openOff", !atOpen) }
 
-        // How far back a save can be restored. Fewer takes the oldest ones away for good: that is said first, and a second press does it (SCREEN-4).
+        // How far back a save can be restored. Fewer takes the oldest ones away for good: that is said first, and a second press does it (PR-SCREEN-4).
         var versions by remember { mutableIntStateOf(engine.versionsKept) }
         var fewer by remember { mutableStateOf(false) }
         LaunchedEffect(fewer) { if (fewer) { delay(5_000); fewer = false } }
@@ -228,7 +228,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         SettingLine(PxIcon.Question, "About", "PixelRelay ${Engine.appVersion(context)}", null, "Open") { open("about") }
         }
     }
-    // A short first page: one row for each part, with one line on how it stands, and each opens a page of its own (SCREEN-7).
+    // A short first page: one row for each part, with one line on how it stands, and each opens a page of its own (PR-SCREEN-7).
     var part by rememberSaveable { mutableStateOf<String?>(null) }
     // The part that was last open: its row has the highlight again when the first page is come back to.
     var left by rememberSaveable { mutableStateOf<String?>(null) }
@@ -256,23 +256,23 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     }
 }
 
-/** The accent colours to choose from, as one row: the one in use is marked, and the page takes a colour at once (SCREEN-6). */
+/** The accent colors to choose from, as one row: the one in use is marked, and the page takes a color at once (PR-SCREEN-6). */
 @Composable
 internal fun AccentRow(store: Store) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("COLOUR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("COLOR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
         val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
-        for ((place, colour) in Px.Accents.withIndex()) {
+        for ((place, color) in Px.Accents.withIndex()) {
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
-            val on = colour == Px.Accent
+            val on = color == Px.Accent
             Box(
-                Modifier.size(28.dp).pixelPanel(colour, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
-                    .semantics { contentDescription = named.getOrElse(place) { "Colour" } }
-                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, colour = colour) },
+                Modifier.size(28.dp).pixelPanel(color, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
+                    .semantics { contentDescription = named.getOrElse(place) { "Color" } }
+                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, color = color) },
                 contentAlignment = Alignment.Center,
             ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
         }
@@ -292,7 +292,7 @@ object SettingsRows {
 internal val KEPT_AMOUNTS = listOf(5, 10, 20, 50)
 internal fun fewerVersions(now: Int): Int = KEPT_AMOUNTS.last { it < now }
 
-/** What Activity can be narrowed to (SCREEN-5). */
+/** What Activity can be narrowed to (PR-SCREEN-5). */
 internal enum class Show(val word: String) {
     ALL("All"), PROBLEMS("Problems"), SAVES("Saves"), GAMES("Games");
     fun takes(line: ActivityLine): Boolean = when (this) { ALL -> true; PROBLEMS -> line.problem; SAVES -> line.about == About.SAVE; GAMES -> line.about == About.GAME }
@@ -301,7 +301,7 @@ internal enum class Show(val word: String) {
 /** One line of Activity, and how many times in a row it happened. */
 internal class Told(val line: ActivityLine, val times: Int)
 
-/** The lines of each day, newest first. The same thing said several times on end is one line, with how often (SCREEN-5). */
+/** The lines of each day, newest first. The same thing said several times on end is one line, with how often (PR-SCREEN-5). */
 internal fun byDay(lines: List<ActivityLine>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Pair<java.time.LocalDate, List<Told>>> =
     lines.groupBy { java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }.map { (day, said) ->
         val told = mutableListOf<Told>()
@@ -317,10 +317,10 @@ private fun dayWord(day: java.time.LocalDate): String {
     return when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM")) }
 }
 
-/** The game a line of Activity opens, by the name the line gives. Two games of one name are left out: the line does not say which it was (MATCH-2). */
+/** The game a line of Activity opens, by the name the line gives. Two games of one name are left out: the line does not say which it was (PR-MATCH-2). */
 internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy { it.title }.filterValues { all -> all.distinctBy { it.belongs }.size == 1 }.mapValues { it.value.last() }
 
-/** What the app has done, day by day, newest first (SCREEN-5). The whole sentences are in the logs that can be shared. */
+/** What the app has done, day by day, newest first (PR-SCREEN-5). The whole sentences are in the logs that can be shared. */
 @Composable
 fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val snapshot by engine.snapshot.collectAsState()
@@ -396,7 +396,7 @@ fun ServerScreen(engine: Engine, back: () -> Unit) {
                         if (confirm) { kotlin.concurrent.thread { engine.disconnect() }; confirm = false } else confirm = true
                     }, primary = false)
                 }
-                // Every device that has sent a save, by what the server says of the saves it holds (SCREEN-5).
+                // Every device that has sent a save, by what the server says of the saves it holds (PR-SCREEN-5).
                 val devices by produceState<Result<List<SendingDevice>>?>(null, paired) { value = withContext(Dispatchers.IO) { runCatching { engine.devicesSending() } } }
                 val known = devices
                 SettingGroup("Devices") {
@@ -432,7 +432,7 @@ private fun StepLine(number: String, title: String, done: Boolean, hint: String,
 /**
  * The one-time unlock for emulators that keep saves where other apps cannot reach. Five steps, each
  * ticked as Android reports it, and what the unlock allows said once, briefly. The last two are the two
- * presses in Android's settings, each a row of its own, so both are read before the app is left (SETUP-2).
+ * presses in Android's settings, each a row of its own, so both are read before the app is left (PR-SETUP-2).
  */
 @Composable
 fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) {
@@ -483,7 +483,7 @@ fun PairingScreen(engine: Engine, emulatorId: String? = null, back: () -> Unit) 
         mood, say, prop, "App storage", "For emulators that keep saves in app storage", icon = icon, back = back, footer = {},
     ) {
         if (paired) PixelCard(Modifier.fillMaxWidth()) {
-            StageRow("Unlocked", if (!usb) "Wi-Fi only, while USB debugging is off" else "", lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = if (!usb) Px.Need else Px.Dim)
+            StageRow("Unlocked", if (!usb) "Wi-Fi only, while USB debugging is off" else "", lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColor = if (!usb) Px.Need else Px.Dim)
             StageRule()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PixelButton(if (confirmForget) "Confirm" else "Lock", {

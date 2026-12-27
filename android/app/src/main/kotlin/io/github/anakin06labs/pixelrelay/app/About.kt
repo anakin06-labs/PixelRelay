@@ -87,7 +87,7 @@ object Diag {
         runCatching { log.add("ERROR $where: ${error.javaClass.simpleName}: ${error.message} [$trace]") }
     }
 
-    /** A line for the technical log that is always kept: rare, and worth having afterwards. */
+    /** A line for the technical log that is always kept: rare, and worth having afterward. */
     fun note(text: String) { if (::log.isInitialized) runCatching { log.add(text) } }
 
     /** Detailed logging lasts an hour and then stops by itself, so it is never left on by accident. */
@@ -303,7 +303,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading("PixelRelay")
             AboutLine(null, "Version", "${info?.versionName} (build ${info?.longVersionCode})" + if (debug) " · test build" else "")
-            AboutLine(null, "Licence", "GNU GPL version 3. Fonts: SIL Open Font License")
+            AboutLine(null, "License", "GNU GPL version 3. Fonts: SIL Open Font License")
             AboutLine(null, "Independent project", "Not affiliated with RomM or any emulator")
             AboutLine(null, "Source code", "github.com/anakin06-labs/PixelRelay", "Open") {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/anakin06-labs/PixelRelay"))) }
@@ -328,7 +328,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 developer = !developer; store.setFlag("developer", developer)
             }
             if (developer) {
-                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (DISKO-1), one answer for
+                // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (PR-DISKO-1), one answer for
                 // each press, over whatever is on the screen: press Home to see him over the home screen. Nothing is changed.
                 if (debug && Feedback.canShowPill(context)) {
                     var shown by remember { mutableStateOf("Not shown") }
@@ -339,7 +339,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 AboutLine(PxIcon.Clock, "Detailed logging", if (detailed) "${Diag.detailedMinutesLeft} min left" else "For an hour", if (detailed) "On" else "Off") {
                     Diag.setDetailed(!detailed); detailed = !detailed
                 }
-                // When an emulator without a new save is flagged (FIND-7). The usual numbers stand beside any other.
+                // When an emulator without a new save is flagged (PR-FIND-7). The usual numbers stand beside any other.
                 var after by remember { mutableIntStateOf(engine.flagAfter) }
                 var hours by remember { mutableIntStateOf(engine.flagHours) }
                 StepLine(PxIcon.Alert, "No new save: openings", "$after in a row" + if (after != LastSave.ENOUGH) " · usually ${LastSave.ENOUGH}" else "", after > 1, after < 20) { up ->

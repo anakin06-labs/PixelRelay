@@ -259,7 +259,7 @@ class RommClient(
      */
     private var slot: String = SLOT
 
-    /** Told each time a save or a save state is about to go up or come down: what "syncing" means to the user (SYNC-6). */
+    /** Told each time a save or a save state is about to go up or come down: what "syncing" means to the user (PR-SYNC-6). */
     var onMove: () -> Unit = {}
 
     /** The same server and account, on another emulator's line of saves. */
@@ -292,7 +292,7 @@ class RommClient(
             put("client_version", appVersion)
             put("requested_scopes", buildJsonArray { SCOPES.forEach { add(JsonPrimitive(it)) } })
         }
-        val reply = parse(postJson("/api/auth/device/init", body, authorised = false, expected = setOf(200, 201))).jsonObject
+        val reply = parse(postJson("/api/auth/device/init", body, authorized = false, expected = setOf(200, 201))).jsonObject
         return PairingStart(
             deviceCode = reply.string("device_code"),
             userCode = reply.string("user_code"),
@@ -304,7 +304,7 @@ class RommClient(
 
     /** Checks whether the user has approved the device yet. */
     fun pollPairing(deviceCode: String): PairingStatus {
-        val response = send("POST", "/api/auth/device/token", buildJsonObject { put("device_code", deviceCode) }, authorised = false)
+        val response = send("POST", "/api/auth/device/token", buildJsonObject { put("device_code", deviceCode) }, authorized = false)
         if (response.code == 200) {
             val reply = parse(response).jsonObject
             val scopes = (reply["scopes"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
@@ -342,7 +342,7 @@ class RommClient(
             ).jsonObject
             val items = listIn(page, "games")
             for (item in items.map { it.jsonObject }) {
-                // A game with a folder of its own goes by the folder's name, also when one file is all it holds (GAME-2). A
+                // A game with a folder of its own goes by the folder's name, also when one file is all it holds (PR-GAME-2). A
                 // folder has no ending: what the server takes for one, after a dot, is part of its name.
                 val single = (item["has_simple_single_file"]?.jsonPrimitive?.contentOrNull ?: (item["has_multiple_files"]?.jsonPrimitive?.contentOrNull != "true").toString()) == "true"
                 val fileName = item["fs_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -735,11 +735,11 @@ class RommClient(
 
     /** Records on the server that a device holds a save with these contents, without it having fetched the save. */
     fun confirmHolds(saveId: Long, deviceId: String, md5: String) {
-        postJson("/api/saves/$saveId/downloaded", buildJsonObject { put("device_id", JsonPrimitive(deviceId)); put("content_hash", JsonPrimitive(md5)) }, authorised = true, expected = setOf(200, 201))
+        postJson("/api/saves/$saveId/downloaded", buildJsonObject { put("device_id", JsonPrimitive(deviceId)); put("content_hash", JsonPrimitive(md5)) }, authorized = true, expected = setOf(200, 201))
     }
 
     fun pinSnapshot(snapshotId: Long, pinned: Boolean = true) {
-        val response = send("PATCH", "/api/snapshots/$snapshotId", buildJsonObject { put("is_pinned", JsonPrimitive(pinned)) }, authorised = true)
+        val response = send("PATCH", "/api/snapshots/$snapshotId", buildJsonObject { put("is_pinned", JsonPrimitive(pinned)) }, authorized = true)
         if (response.code !in setOf(200, 204)) throw failure(response)
     }
 
@@ -820,15 +820,15 @@ class RommClient(
         }.sortedWith(compareBy({ it.id != own }, { -it.lastSave })).distinctBy { it.name ?: it.id }.sortedByDescending { it.lastSave }
     }
 
-    // ---- the game library: fetching games, and pictures. No game is sent: the server is filled on the PC (GAME-3) ----
+    // ---- the game library: fetching games, and pictures. No game is sent: the server is filled on the PC (PR-GAME-3) ----
 
-    /** Asks the server to look at its games folder again, so games copied there on the PC are listed (SETUP-3). Returns the job to wait on. */
+    /** Asks the server to look at its games folder again, so games copied there on the PC are listed (PR-SETUP-3). Returns the job to wait on. */
     fun startScan(platformIds: List<Long>): String {
         val body = buildJsonObject {
             put("type", "quick")
             put("platforms", buildJsonArray { platformIds.forEach { add(JsonPrimitive(it)) } })
         }
-        val reply = parse(postJson("/api/tasks/scan", body, authorised = true, expected = setOf(200, 201, 202))).jsonObject
+        val reply = parse(postJson("/api/tasks/scan", body, authorized = true, expected = setOf(200, 201, 202))).jsonObject
         return reply.string("task_id")
     }
 
@@ -843,7 +843,7 @@ class RommClient(
         fetch("$base/api/roms/${rom.id}/content/${encode(rom.fileName.ifEmpty { rom.nameNoExtension })}", to, rom.sizeBytes, progress)
 
     /**
-     * Fetches a file into [to], going on from what is there of it already (GAME-4). [size] is what the server says it has;
+     * Fetches a file into [to], going on from what is there of it already (PR-GAME-4). [size] is what the server says it has;
      * zero when it does not say, and then it is fetched from the start.
      */
     private fun fetch(url: String, to: java.io.File, size: Long, progress: (Long) -> Unit) {
@@ -872,7 +872,7 @@ class RommClient(
             }
     }
 
-    /** The files of the server's games, piece by piece, for telling which game a file is (MATCH-1). */
+    /** The files of the server's games, piece by piece, for telling which game a file is (PR-MATCH-1). */
     fun pieces(): ServerFiles = object : ServerFiles {
         override fun files(romId: Long) = romFiles(romId)
         override fun piece(rom: RemoteRom, file: RemoteFile?, from: Long, length: Int): ByteArray {
@@ -924,14 +924,14 @@ class RommClient(
     private fun get(path: String): HttpResponse =
         transport.send("GET", base + path, authHeaders(), null).also { if (it.code != 200) throw failure(it) }
 
-    private fun postJson(path: String, body: JsonObject, authorised: Boolean, expected: Set<Int>): HttpResponse =
-        send("POST", path, body, authorised).also { if (it.code !in expected) throw failure(it) }
+    private fun postJson(path: String, body: JsonObject, authorized: Boolean, expected: Set<Int>): HttpResponse =
+        send("POST", path, body, authorized).also { if (it.code !in expected) throw failure(it) }
 
-    private fun send(method: String, path: String, body: JsonObject, authorised: Boolean): HttpResponse =
+    private fun send(method: String, path: String, body: JsonObject, authorized: Boolean): HttpResponse =
         transport.send(
             method,
             base + path,
-            (if (authorised) authHeaders() else emptyMap()) + ("Content-Type" to "application/json"),
+            (if (authorized) authHeaders() else emptyMap()) + ("Content-Type" to "application/json"),
             body.toString().toByteArray(),
         )
 
@@ -978,7 +978,7 @@ class RommClient(
 
         /**
          * All that is asked for when pairing: read the library, read and write saves, manage this device, and have the server
-         * look at its games folder again (SETUP-3). Never the right to add or change a game or a system's folder (GAME-3).
+         * look at its games folder again (PR-SETUP-3). Never the right to add or change a game or a system's folder (PR-GAME-3).
          */
         val SCOPES = listOf("platforms.read", "roms.read", "assets.read", "assets.write", "devices.read", "devices.write", "tasks.run")
 

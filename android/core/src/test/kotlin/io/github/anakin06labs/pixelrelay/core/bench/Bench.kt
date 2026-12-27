@@ -23,7 +23,7 @@ import java.nio.file.Files
  * are not the developer's own. It is made to be added to. When an emulator is added, or how one keeps
  * its saves changes:
  *
- *   1. Add its layouts to LayoutCatalogue.kt: each is a line or two saying which folder its user gave
+ *   1. Add its layouts to LayoutCatalog.kt: each is a line or two saying which folder its user gave
  *      it and where it keeps its saves there.
  *   2. If it has a new kind of fact that decides its line on the Saves page, add the fact to RowFacts
  *      and say in RowsExhaustiveTest what must always hold. Every combination is tried by itself.
@@ -31,7 +31,7 @@ import java.nio.file.Files
  *
  * The parts:
  *   RowsExhaustiveTest    every combination of facts about an emulator, against what must always hold.
- *   LayoutCatalogueTest   each layout in the catalogue: the folder given, and the saves found in it.
+ *   LayoutCatalogTest   each layout in the catalog: the folder given, and the saves found in it.
  *   SyncSimTest           two or three devices and a server through random plays and syncs, and each
  *                         layout set up and synced against a device that was there first.
  *

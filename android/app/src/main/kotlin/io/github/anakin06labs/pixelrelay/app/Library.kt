@@ -46,7 +46,7 @@ data class LibraryState(
     val games: List<LibraryGame> = emptyList(),
     val romsFolder: String? = null,
     val loading: Boolean = false,
-    /** The games on the device have been read since the app opened: until then an empty list says nothing (SCREEN-2). */
+    /** The games on the device have been read since the app opened: until then an empty list says nothing (PR-SCREEN-2). */
     val read: Boolean = false,
     val transfers: List<Transfer> = emptyList(),
     /** A few words when the last transfer batch could not start or finish. */
@@ -64,10 +64,10 @@ data class LibraryState(
     val place: Int get() = (transfers.count { it.done } + 1).coerceAtMost(batch.size)
 }
 
-/** What a game cut off on its way is called: it goes on by itself (GAME-4). */
+/** What a game cut off on its way is called: it goes on by itself (PR-GAME-4). */
 const val WAITING = "Waiting"
 
-/** Where a download in the queue stands (GAME-4). */
+/** Where a download in the queue stands (PR-GAME-4). */
 enum class Going { FAILED, MOVING, WAITING }
 
 /** One download in the queue: which game, and how it stands. */
@@ -80,13 +80,13 @@ class Entry(
     private val of: LibraryGame? = null,
 ) {
     val key: String get() = game?.key ?: ("save:" + status!!.key)
-    /** The game file is on this device and not on the server (GAME-3). */
+    /** The game file is on this device and not on the server (PR-GAME-3). */
     val onlyHere: Boolean get() = game?.onlyHere ?: false
 
-    /** The game this line belongs to: its playlist's, for a disc a playlist names (GAME-2), else its own. Never worked out from a name. */
+    /** The game this line belongs to: its playlist's, for a disc a playlist names (PR-GAME-2), else its own. Never worked out from a name. */
     val gameName: String get() = (game ?: of)?.local?.playlist ?: title
 
-    /** What all lines of one game share (GAME-2): the files a playlist names, and every save of them. Never worked out from a name. */
+    /** What all lines of one game share (PR-GAME-2): the files a playlist names, and every save of them. Never worked out from a name. */
     val belongs: String get() = (game ?: of)?.let { one -> system + "/" + (one.local?.takeIf { it.playlist != null }?.let { File(it.path).parent + "/" + it.playlist } ?: one.key) } ?: key
 
     /** A save whose game is nowhere to be found, on the device or the server. */
@@ -95,12 +95,12 @@ class Entry(
     val onlyServer: Boolean get() = game != null && !game.here && game.onServer
 }
 
-/** Whether a save state is this game's: by its game on the server, else by its file here (MATCH-2). */
+/** Whether a save state is this game's: by its game on the server, else by its file here (PR-MATCH-2). */
 fun io.github.anakin06labs.pixelrelay.core.StateStatus.of(one: LibraryGame): Boolean = if (romId != null) romId == one.rom?.id else game != null && one.local.let { local -> local != null && (game == local.path || local.discs.any { it.path == game }) }
 
 /**
  * The entry called [key], else the one that is the game [last] was: a file here may be called otherwise than the server's,
- * and a game goes by the one it has. The same game on the server, then the same file here, then the same save. A name says nothing (MATCH-2).
+ * and a game goes by the one it has. The same game on the server, then the same file here, then the same save. A name says nothing (PR-MATCH-2).
  */
 fun List<Entry>.sameAs(key: String, last: Entry?): Entry? = firstOrNull { it.key == key } ?: last?.let { was ->
     was.game?.rom?.id?.let { id -> firstOrNull { it.game?.rom?.id == id } }
@@ -110,14 +110,14 @@ fun List<Entry>.sameAs(key: String, last: Entry?): Entry? = firstOrNull { it.key
 
 /**
  * Finds the games on this device, compares them with the server's, and downloads or removes games
- * when the user asks. Saves are synced by themselves. No game is ever uploaded: the server is filled on the PC (GAME-3).
+ * when the user asks. Saves are synced by themselves. No game is ever uploaded: the server is filled on the PC (PR-GAME-3).
  */
 class Library(private val context: Context, private val engine: Engine) {
     private val store get() = engine.store
     private val state = MutableStateFlow(LibraryState(romsFolder = store.romsFolder, transfers = rememberedFailures(File(context.filesDir, FAILED_FILE))))
     val flow: StateFlow<LibraryState> get() = state
 
-    // An earlier version uploaded games and kept lists of them. They are cleared once: no game is uploaded (GAME-3).
+    // An earlier version uploaded games and kept lists of them. They are cleared once: no game is uploaded (PR-GAME-3).
     init { runCatching { OLD_UPLOAD_FILES.forEach { File(context.filesDir, it).deleteRecursively() } } }
 
     /** The games the user has ticked to download or remove, by key. Kept while they move between systems. */
@@ -125,7 +125,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     fun toggle(keys: Collection<String>, on: Boolean) { picked.value = if (on) picked.value + keys else picked.value - keys.toSet() }
 
-    /** Which of the server's games each file here is, told by its contents (MATCH-1), kept from one look to the next. */
+    /** Which of the server's games each file here is, told by its contents (PR-MATCH-1), kept from one look to the next. */
     private val links = io.github.anakin06labs.pixelrelay.core.LinkLedger(File(context.filesDir, "links.json"))
     val ties = io.github.anakin06labs.pixelrelay.core.Ties(links, io.github.anakin06labs.pixelrelay.core.SignatureBook(File(context.filesDir, "signatures.txt")), object : io.github.anakin06labs.pixelrelay.core.ServerFiles {
         private fun there() = engine.client().pieces()
@@ -148,14 +148,14 @@ class Library(private val context: Context, private val engine: Engine) {
         ties.list(onDevice, remote)
     }
 
-    /** After a look: what was learnt of the games is kept, and shown. */
+    /** After a look: what was learned of the games is kept, and shown. */
     fun lookedThrough() {
         ties.persist()
-        if (ties.learntSomething()) refresh()
+        if (ties.learnedSomething()) refresh()
         checker.execute { finishChecks() }
     }
 
-    /** Large games were told by pieces of them. The whole of each is read here, one at a time and out of everyone's way (MATCH-1). */
+    /** Large games were told by pieces of them. The whole of each is read here, one at a time and out of everyone's way (PR-MATCH-1). */
     private fun finishChecks() {
         val before = ties.unfinished()
         for (game in before) {
@@ -163,7 +163,7 @@ class Library(private val context: Context, private val engine: Engine) {
             ties.persist()
             if (!same) { Diag.detail("${game.fileName} is another game than its pieces said"); refresh() }
         }
-        // Their saves have waited for this (MATCH-1). One that could not be read is not a reason to look again.
+        // Their saves have waited for this (PR-MATCH-1). One that could not be read is not a reason to look again.
         if (before.isNotEmpty() && ties.unfinished().size < before.size) engine.sync()
     }
     private val checker = Executors.newSingleThreadExecutor { work -> Thread(work, "signatures").apply { priority = Thread.MIN_PRIORITY } }
@@ -186,7 +186,7 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The same, with one that cannot be reached now, such as on a card that is out. */
     val linkedRoots: List<File> get() = (listOfNotNull(store.romsFolder) + store.moreRoms.sorted()).distinct().map(::File)
 
-    /** Held while the linked folders are read and changed: the look for them and the user may both do so at one moment (GAME-1). */
+    /** Held while the linked folders are read and changed: the look for them and the user may both do so at one moment (PR-GAME-1). */
     private val folders = Any()
 
     fun addFolder(path: String) {
@@ -224,7 +224,7 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /**
-     * Reads the games again unless that was done a moment ago, for a page that is opened (SCREEN-2). When a game was added or
+     * Reads the games again unless that was done a moment ago, for a page that is opened (PR-SCREEN-2). When a game was added or
      * removed outside the app, a look follows, so its saves are told as they are too. Not for the main thread.
      */
     fun upToDate() {
@@ -234,7 +234,7 @@ class Library(private val context: Context, private val engine: Engine) {
         if (here() != before) SyncService.look(context)
     }
 
-    /** A game that has just arrived is here from that moment, without waiting for the rest of the batch (SCREEN-2). */
+    /** A game that has just arrived is here from that moment, without waiting for the rest of the batch (PR-SCREEN-2). */
     private fun nowHere(key: String, folder: File, at: File, rom: RemoteRom) {
         val found = runCatching { RomFolders.scan(folder.parentFile ?: folder, only = folder) }.getOrDefault(emptyList()).firstOrNull { it.path == at.path || File(it.path).parentFile == at } ?: return
         // It came from there byte for byte: nothing is left to compare.
@@ -243,13 +243,13 @@ class Library(private val context: Context, private val engine: Engine) {
         state.update { now -> now.copy(games = now.games.map { if (it.key == key && it.local == null) it.copy(local = found, how = Linked.MOVED) else it }) }
     }
 
-    /** Where a games folder can be made (GAME-1): on each storage, a card before the device's own. */
+    /** Where a games folder can be made (PR-GAME-1): on each storage, a card before the device's own. */
     fun newFolders(): List<File> = roots().let { it.drop(1) + it.take(1) }.map { File(it, "ROMs") }
 
     /** Makes a games folder and links it. False when the storage would not take one. */
     fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) addFolder(folder.path) }
 
-    /** Scan (GAME-1): adds every games folder not known yet, and reads the ones there are again. True when anything changed. Not for the main thread. */
+    /** Scan (PR-GAME-1): adds every games folder not known yet, and reads the ones there are again. True when anything changed. Not for the main thread. */
     fun scanFolders(): Boolean {
         val before = state.value.games.mapNotNull { it.local?.path }.toSet()
         val known = romsRoots.map { it.path }.toSet()
@@ -258,7 +258,7 @@ class Library(private val context: Context, private val engine: Engine) {
         return state.value.games.mapNotNull { it.local?.path }.toSet() != before
     }
 
-    /** How many games the server holds (SETUP-3), or null when it cannot be asked. Not for the main thread. */
+    /** How many games the server holds (PR-SETUP-3), or null when it cannot be asked. Not for the main thread. */
     fun serverGames(): Long? = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()
 
     /** Reads the library again and waits until that is done. Not for the main thread. */
@@ -269,7 +269,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /**
      * Another server, or none: its games are not shown any more, and nothing goes on that was on its way to it or from it
-     * (SETUP-5). What the new one lacks is found out anew.
+     * (PR-SETUP-5). What the new one lacks is found out anew.
      */
     fun anotherServer() {
         synchronized(this) {
@@ -282,7 +282,7 @@ class Library(private val context: Context, private val engine: Engine) {
         if (state.value.read) refresh()
     }
 
-    /** What could not be moved stays said after a restart too, until it is tried again, cancelled or no longer so (GAME-4). */
+    /** What could not be moved stays said after a restart too, until it is tried again, canceled or no longer so (PR-GAME-4). */
     private fun keepFailed() {
         runCatching { File(context.filesDir, FAILED_FILE).writeText(state.value.failed.joinToString("\n") { one -> listOf(one.key, "down", one.title, one.totalBytes, one.error, one.why.orEmpty()).joinToString("\t") { it.toString().replace(Regex("[\t\n\r]"), " ") } }) }
     }
@@ -316,10 +316,10 @@ class Library(private val context: Context, private val engine: Engine) {
             // Without this the home page stood empty until the server answered, or was found to be away.
             if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { val games = made(known); state.update { it.copy(games = games, read = true) } } }
             // Away from the server, its list is the copy kept from last time: the server did not answer, and is not
-            // asked about each game's files one by one, each waiting out its time (SYNC-4, GAME-2).
+            // asked about each game's files one by one, each waiting out its time (PR-SYNC-4, PR-GAME-2).
             val (remote, reached) = if (store.paired) runCatching { engine.roms() }.getOrElse { engine.rememberedRoms().orEmpty() to false } else emptyList<RemoteRom>() to false
             // The same games as before are handed on as the same list: a page that is told of a new list goes through all of it
-            // to see what changed, on the screen's own thread, and thousands of games take several frames (SCREEN-5).
+            // to see what changed, on the screen's own thread, and thousands of games take several frames (PR-SCREEN-5).
             val games = made(remote).let { made -> state.value.games.takeIf { it == made } ?: made }
             // What was found is dropped only while the server can be asked what it has and every folder here can be read.
             if (reached && remote.isNotEmpty() && readWhole) ties.prune()
@@ -407,7 +407,7 @@ class Library(private val context: Context, private val engine: Engine) {
         val added = games.filter { it.key !in waiting }.distinctBy { it.key }
         if (added.isEmpty()) return emptyMap()
         state.update { now ->
-            // What ended well in an earlier batch is cleared when a new one starts. What failed stays until it is tried again or cancelled (GAME-4).
+            // What ended well in an earlier batch is cleared when a new one starts. What failed stays until it is tried again or canceled (PR-GAME-4).
             val kept = if (now.active.isEmpty()) now.transfers.filter { it.error != null } else now.transfers
             now.copy(transfers = kept.filter { old -> added.none { it.key == old.key } } + added.map { Transfer(it.key, it.title, 0, it.sizeBytes) }, message = null)
         }
@@ -415,7 +415,7 @@ class Library(private val context: Context, private val engine: Engine) {
         return added.associateWith { newTurn(it.key) }
     }
 
-    // ---- the queue as the user sees it (GAME-4) ----
+    // ---- the queue as the user sees it (PR-GAME-4) ----
 
     /** Every game on its way down, waiting or failed: what wants the user first, then in the order they go. */
     fun going(now: LibraryState = state.value): List<QueueItem> {
@@ -445,7 +445,7 @@ class Library(private val context: Context, private val engine: Engine) {
         if (game.canFetch) download(listOf(game))
     }
 
-    // ---- making room on this device (GAME-6) ----
+    // ---- making room on this device (PR-GAME-6) ----
 
     /** The room left where games are downloaded to. Null without a games folder. */
     fun freeBytes(): Long? = romsRoot?.usableSpace?.takeIf { it > 0 }
@@ -506,7 +506,7 @@ class Library(private val context: Context, private val engine: Engine) {
         }
     }
 
-    // ---- games on their way down (GAME-4) ----
+    // ---- games on their way down (PR-GAME-4) ----
 
     private val downFile get() = File(context.filesDir, "download-queue.txt")
 
@@ -531,12 +531,12 @@ class Library(private val context: Context, private val engine: Engine) {
         if (wanted.isNotEmpty()) download(wanted)
     }
 
-    /** Notes games that have arrived, each by its name, or as a number when there are many: nothing is said thirty times (SCREEN-4). */
+    /** Notes games that have arrived, each by its name, or as a number when there are many: nothing is said thirty times (PR-SCREEN-4). */
     private fun moved(titles: List<String>, how: String) {
         if (titles.size > 3) engine.activity.add("${titles.size} games $how.") else titles.forEach { engine.activity.add("$it: game $how.") }
     }
 
-    /** What a game on its way is stopped with when it may not go on for now: it is kept, with what has gone of it (GAME-4). */
+    /** What a game on its way is stopped with when it may not go on for now: it is kept, with what has gone of it (PR-GAME-4). */
     private class Held : java.io.IOException("held")
 
     /** A game that may not go on for now is off the way and still in its queue, which goes on with it. */
@@ -554,7 +554,7 @@ class Library(private val context: Context, private val engine: Engine) {
         val turn = queue(games.filter { it.canFetch })
         val wanted = turn.keys.toList()
         if (wanted.isEmpty()) return
-        // Remembered from here on: closing the app, a restart or a lost connection does not lose it (GAME-4).
+        // Remembered from here on: closing the app, a restart or a lost connection does not lose it (PR-GAME-4).
         synchronized(this) { val before = comingDown(); writeDown(before + wanted.associate { it.key to before[it.key].orEmpty() }) }
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
@@ -570,13 +570,13 @@ class Library(private val context: Context, private val engine: Engine) {
                 // What came down of it before is gone on with where it is.
                 val begun = comingDown()[game.key]?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
                 val roots = romsRoots
-                // The card with the games is out: none of them can go on now, and each keeps its place (GAME-4).
+                // The card with the games is out: none of them can go on now, and each keeps its place (PR-GAME-4).
                 if (begun == null && roots.isEmpty()) { wanted.filter { turns[it.key] == turn[it] }.forEach { setAside(it.key) }; break }
                 val folder = begun?.parentFile ?: RomFolders.folderFor(roots, game.system)
                 // A game of several files is put together out of sight, in a folder of its own.
                 val part = File(folder, (if (rom.singleFile) "" else ".") + rom.fileName + ".part")
                 try {
-                    // It may be here already, under another name (MATCH-1).
+                    // It may be here already, under another name (PR-MATCH-1).
                     if (ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here) {
                         part.deleteRecursively(); forgetDown(game.key)
                         update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
@@ -629,7 +629,7 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /**
-     * A game the server keeps as a folder (GAME-2): every file of it is fetched into a folder of the game's own
+     * A game the server keeps as a folder (PR-GAME-2): every file of it is fetched into a folder of the game's own
      * name. It is put together out of sight and becomes a game here only once every file has arrived.
      */
     private fun fetchWhole(client: RommClient, game: LibraryGame, folder: File, part: File, off: () -> Boolean): File {
@@ -650,7 +650,7 @@ class Library(private val context: Context, private val engine: Engine) {
             before += file.sizeBytes
         }
         // What starts a game of several discs: its playlist. A server that keeps the discs without one is given one here,
-        // naming each disc at the top of the folder and nothing else that is there (GAME-1).
+        // naming each disc at the top of the folder and nothing else that is there (PR-GAME-1).
         val top = part.listFiles().orEmpty().filter { it.isFile }
         if (Systems.of(game.system)?.disc == true && top.none { it.extension.equals("m3u", ignoreCase = true) }) {
             val tracks = top.filter { it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }.flatMap { io.github.anakin06labs.pixelrelay.core.GameFiles.named(it) }.map { it.path }.toSet()
@@ -665,7 +665,7 @@ class Library(private val context: Context, private val engine: Engine) {
         refresh()
     }
 
-    /** Lets go of a batch that has ended, so its "done" is not left standing on screen. What failed stays (GAME-4). */
+    /** Lets go of a batch that has ended, so its "done" is not left standing on screen. What failed stays (PR-GAME-4). */
     fun clearFinished() { state.update { now -> if (now.active.isEmpty()) now.copy(transfers = now.transfers.filter { !it.done }) else now } }
 
     // ---- pictures ----
@@ -675,7 +675,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /**
      * A game's cover, the server's. Null when it has none; nothing is shown in its place. No front end's
-     * pictures are looked for: none is treated apart from another (GAME-1).
+     * pictures are looked for: none is treated apart from another (PR-GAME-1).
      */
     fun cover(entry: Entry): ImageBitmap? {
         val key = entry.key
@@ -720,7 +720,7 @@ class Library(private val context: Context, private val engine: Engine) {
         private val OLD_UPLOAD_FILES = listOf("upload-queue.txt", "upload-picked.txt", "upload-later.txt", "upload-declined.txt", "uploads")
 
         private fun rememberedFailures(file: File): List<Transfer> = runCatching {
-            // A game that did not go up, left by an earlier version, is not said any more: games are not uploaded (GAME-3).
+            // A game that did not go up, left by an earlier version, is not said any more: games are not uploaded (PR-GAME-3).
             file.readLines().mapNotNull { row -> row.split('\t').takeIf { it.size == 6 && it[1] == "down" }?.let { (key, _, title, size, error) -> Transfer(key, title, totalBytes = size.toLong(), error = error, why = row.substringAfterLast('\t').ifEmpty { null }) } }
         }.getOrDefault(emptyList())
 

@@ -70,12 +70,12 @@ import java.io.File
 
 /**
  * The most steps setup has: welcome, the server, access, the games folder, the game library, the look, and the last one, where
- * the saves are found. The games folder is left out when one is known (SETUP-1).
+ * the saves are found. The games folder is left out when one is known (PR-SETUP-1).
  */
 const val SETUP_STEPS = 7
 
 /**
- * The order of setup's pages, and what its counter says (SETUP-1). The games folder is asked for only when none is known:
+ * The order of setup's pages, and what its counter says (PR-SETUP-1). The games folder is asked for only when none is known:
  * otherwise that page is passed over on the way forward and on the way back, and the counter has one step fewer, so that
  * what it says is always true.
  */
@@ -92,7 +92,7 @@ object SetupFlow {
 }
 
 /**
- * What setup's last page says (SETUP-1, SETUP-3), apart from how it is drawn. An emulator has one of four lines and no mark:
+ * What setup's last page says (PR-SETUP-1, PR-SETUP-3), apart from how it is drawn. An emulator has one of four lines and no mark:
  * a save that waits for a decision, or a game the server lacks, is not this page's to tell. It has no button here, and the
  * home page shows it right after, with its buttons.
  */
@@ -159,7 +159,7 @@ object Ready {
 fun backgroundAllowed(context: Context): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
 /**
- * First-run setup, led by the mascot, the same on a first device and an added one (SETUP-1): what the app is,
+ * First-run setup, led by the mascot, the same on a first device and an added one (PR-SETUP-1): what the app is,
  * the server the saves are kept on, what Android has to allow, where the games are when the app found no folder,
  * and then the app looks for every emulator's saves and says what is ready. Nothing is asked about an emulator, and
  * no saves folder is picked: an emulator whose saves are not found waits for its first save, and is picked up then.
@@ -190,7 +190,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     // A page opened from a step: the guide to a server, an emulator's links, its unlock, a folder to pick.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
-        // An emulator not found yet is left undecided: it is picked up at its first save (FIND-1).
+        // An emulator not found yet is left undecided: it is picked up at its first save (PR-FIND-1).
         store.setupDone = true
         store.setFlag("fromStart", false)
         engine.activity.add("Setup finished.")
@@ -233,7 +233,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
 }
 
 /**
- * Setup's last step (SETUP-1, SETUP-3): the app looks for every emulator's saves, in each one's own storage and where the
+ * Setup's last step (PR-SETUP-1, PR-SETUP-3): the app looks for every emulator's saves, in each one's own storage and where the
  * games are, and says what is ready: the server's games, this device's, and each emulator in one of four lines. Nothing is
  * asked, and nothing is shown that cannot be settled here. Unlock alone has a button, because it can be done at once.
  */
@@ -245,7 +245,7 @@ private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -
         withContext(Dispatchers.IO) {
             runCatching { engine.library.refreshNow() }
             // The page is done when what it shows will not change by itself any more: the look at everything, its save states,
-            // and one more look where the first one moved saves (SETUP-3). The home page then opens as it will stay.
+            // and one more look where the first one moved saves (PR-SETUP-3). The home page then opens as it will stay.
             repeat(3) { round ->
                 if (round > 0 && engine.tiles().none { it.mark == Engine.Mark.GOING || it.words == Engine.LAST_SAVE }) return@repeat
                 runCatching { engine.sync("setup") }
@@ -275,7 +275,7 @@ private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -
         mood, say, if (Ready.FOUND in rows.map { it.second }) Prop.SHELF else Prop.SHELF_EMPTY, if (looked) "Ready" else "Finding your saves", "", step = step, of = of,
         footer = {
             back()
-            // Not there until the work is over: a button that cannot be pressed yet says nothing of why (SETUP-3).
+            // Not there until the work is over: a button that cannot be pressed yet says nothing of why (PR-SETUP-3).
             if (looked) PixelButton("Done", finish, icon = PxIcon.Check, iconAfter = true, autoFocus = true)
         },
     ) {
@@ -318,7 +318,7 @@ private fun ReadyPage(engine: Engine, step: Int, of: Int, back: @Composable () -
             StageRow("Server", Ready.server(server.first, held))
             StageRule()
             StageRow("This device", if (library.read || here > 0) Ready.device(here) else "…")
-            // In the grey of the mark for it, never as a warning: nothing is wrong, and there is nothing to press (GAME-3).
+            // In the gray of the mark for it, never as a warning: nothing is wrong, and there is nothing to press (PR-GAME-3).
             if (off > 0) { StageRule(); StageRow(MarkLook.OFF.spoken, Ready.games(off), lead = { MarkIcon(Engine.Mark.OFF, 24.dp) }) }
         }
         if (note.isNotEmpty() && (library.read || here > 0)) Text(note.joinToString(" "), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
@@ -336,24 +336,24 @@ fun turnWhile(on: Boolean): Float {
     return turn
 }
 
-/** A small mark that turns while work is going on: on the thing that is being worked on, never apart from it (SCREEN-2). */
+/** A small mark that turns while work is going on: on the thing that is being worked on, never apart from it (PR-SCREEN-2). */
 @Composable
 fun Working(size: Dp, modifier: Modifier = Modifier) {
     val turn by androidx.compose.animation.core.rememberInfiniteTransition(label = "working").animateFloat(
         0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1_100, easing = androidx.compose.animation.core.LinearEasing)), label = "turn",
     )
-    val colour = Px.Accent; val rim = Px.Rim
+    val color = Px.Accent; val rim = Px.Rim
     Canvas(modifier.size(size)) {
         val stroke = this.size.minDimension * 0.18f
         drawCircle(Color.Black.copy(alpha = 0.55f))
         drawArc(rim, 0f, 360f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-        drawArc(colour, turn, 110f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawArc(color, turn, 110f, false, topLeft = Offset(stroke, stroke), size = Size(this.size.width - stroke * 2, this.size.height - stroke * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
     }
 }
 
 // --------------------------------------------------------------------------- the game library, and the look
 
-/** What the game library page says, apart from how it is drawn (SETUP-3): the one fact the app can see, and where games come from. */
+/** What the game library page says, apart from how it is drawn (PR-SETUP-3): the one fact the app can see, and where games come from. */
 object LibraryWords {
     /** How many of this device's games the server knows. Nothing while the server's games are not known. */
     fun known(both: Int, here: Int, server: Long?): String = when {
@@ -369,7 +369,7 @@ object LibraryWords {
 }
 
 /**
- * Setup's page on the game library (SETUP-3): it states how many of this device's games the server knows, which the app can
+ * Setup's page on the game library (PR-SETUP-3): it states how many of this device's games the server knows, which the app can
  * see by itself, and says where games are added and with what. Nothing is asked and nothing has to be done here: Next goes on.
  */
 @Composable
@@ -397,11 +397,11 @@ private fun LibraryStep(engine: Engine, step: Int, of: Int, back: @Composable ()
     }
 }
 
-/** Setup's page on the look (SCREEN-6): the theme and the accent colour. The page takes each at once; Next goes on, changed or not. */
+/** Setup's page on the look (PR-SCREEN-6): the theme and the accent color. The page takes each at once; Next goes on, changed or not. */
 @Composable
 private fun LookStep(engine: Engine, step: Int, of: Int, back: @Composable () -> Unit, next: () -> Unit) {
     StagePage(
-        Mood.PLAY, "Pick my colours.", Prop.SHELF, "Appearance", "", step = step, of = of,
+        Mood.PLAY, "Pick my colors.", Prop.SHELF, "Appearance", "", step = step, of = of,
         footer = { back(); PixelButton("Next", next, icon = PxIcon.Right, iconAfter = true, autoFocus = true) },
     ) {
         StageCard(Modifier.fillMaxWidth()) {
@@ -515,7 +515,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
     var chosen by mutableStateOf("")
     var busy by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
-    /** How the last code ended without being approved, or null. A new one is asked for only when the user presses for it (SETUP-4). */
+    /** How the last code ended without being approved, or null. A new one is asked for only when the user presses for it (PR-SETUP-4). */
     var lapsed by mutableStateOf<String?>(null)
 
     /** Looks until told to stop. With nothing found it searches the whole network; with something found it only asks those again. */
@@ -627,13 +627,13 @@ private fun ServerStep(engine: Engine, refresh: Int, of: Int, back: @Composable 
         footer = { back(); PixelButton("Next", next, enabled = paired, icon = PxIcon.Right, iconAfter = true, autoFocus = paired) },
     ) {
         if (paired) PixelCard(Modifier.fillMaxWidth()) {
-            StageRow("Connected", store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColour = Px.Ink)
+            StageRow("Connected", store.serverUrl.orEmpty(), lead = { Badge(PxIcon.Check, Tone.FINE, 26.dp) }, lineColor = Px.Ink)
         } else ConnectCards(link, guide)
     }
 }
 
 /**
- * Connecting a server, the same in setup and in Settings (SETUP-4): what is found on the network, an address typed, the guide
+ * Connecting a server, the same in setup and in Settings (PR-SETUP-4): what is found on the network, an address typed, the guide
  * for someone with none, and the code to approve, as a picture for a phone too. Without a [guide] it is for the one server
  * that is connected already, which is asked for more: only the code is shown.
  */
@@ -656,7 +656,7 @@ internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
                         }
                         QrCode(current.approvalUrl, 112.dp)
                     }
-                    // A phone on a VPN does not reach an address inside the home network. What to do is the part in colour.
+                    // A phone on a VPN does not reach an address inside the home network. What to do is the part in color.
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         NeedMark(18.dp)
                         Text(
@@ -678,17 +678,17 @@ internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
             }
             // The code was refused or ran out: said, with the one button that asks for a new one. None is asked for by itself.
             link.lapsed != null && !link.busy -> PixelCard(Modifier.fillMaxWidth()) {
-                StageRow(link.lapsed.orEmpty(), "A new code is needed", lead = { NeedMark() }, lineColour = Px.Ink) { PixelButton("Retry", { link.again() }, icon = PxIcon.Server, autoFocus = Unit) }
+                StageRow(link.lapsed.orEmpty(), "A new code is needed", lead = { NeedMark() }, lineColor = Px.Ink) { PixelButton("Retry", { link.again() }, icon = PxIcon.Server, autoFocus = Unit) }
             }
             guide == null -> if (link.busy) WorkingBar(Modifier.width(110.dp))
             else -> {
                 for (server in ready) PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Found on your network", server.url + " · RomM " + server.version, lineColour = Px.Ink) {
+                    StageRow("Found on your network", server.url + " · RomM " + server.version, lineColor = Px.Ink) {
                         PixelButton("Connect", { link.connect(server.url) }, enabled = !link.busy, icon = PxIcon.Server, autoFocus = server.url)
                     }
                 }
                 for (server in fresh) PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Found your new server", server.url + " · RomM " + server.version, lineColour = Px.Ink)
+                    StageRow("Found your new server", server.url + " · RomM " + server.version, lineColor = Px.Ink)
                     StageRule()
                     StageRow("Make your account on the PC", "Setup then continues") { WorkingBar(Modifier.width(90.dp)) }
                 }
@@ -721,7 +721,7 @@ internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
 
 /** One of the four parts of the server guide: its number and a small picture, what to do, one line on it, and a button when it has one. All four are the same size. */
 @Composable
-private fun GuideTile(number: String, prop: Prop, name: String, line: String, modifier: Modifier = Modifier, lineColour: Color = Px.Dim, extra: (@Composable () -> Unit)? = null) {
+private fun GuideTile(number: String, prop: Prop, name: String, line: String, modifier: Modifier = Modifier, lineColor: Color = Px.Dim, extra: (@Composable () -> Unit)? = null) {
     Row(
         modifier.height(166.dp).padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -732,7 +732,7 @@ private fun GuideTile(number: String, prop: Prop, name: String, line: String, mo
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp, maxLines = 1)
-            Text(line, color = lineColour, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            Text(line, color = lineColor, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
             extra?.invoke()
         }
     }
@@ -754,7 +754,7 @@ fun ServerGuide(step: Int? = 2, of: Int = SETUP_STEPS, back: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GuideTile("1", Prop.PC, "Windows PC", "One that stays on while you play", Modifier.weight(1f))
             // The installer is fetched on the PC, from the project's own page: the PC needs the internet for the rest anyway, and
-            // the newest installer is always the one there. Nothing is copied off the handheld (SETUP-4).
+            // the newest installer is always the one there. Nothing is copied off the handheld (PR-SETUP-4).
             GuideTile("2", Prop.FILE, "Installer", ServerGuideWords.GET, Modifier.weight(1f)) {
                 Text(ServerGuideWords.ADDRESS, color = Px.Ink, fontFamily = ArcadeFont, fontSize = 11.sp, maxLines = 1)
             }
@@ -791,8 +791,8 @@ private class Access(
 )
 
 /**
- * What setup asks Android for (SETUP-1): the name of each, whether setup waits for it, its line once given and its line before.
- * Unlock is not one of them: it is offered where an emulator's saves are locked, on setup's last page and in Settings (SETUP-2).
+ * What setup asks Android for (PR-SETUP-1): the name of each, whether setup waits for it, its line once given and its line before.
+ * Unlock is not one of them: it is offered where an emulator's saves are locked, on setup's last page and in Settings (PR-SETUP-2).
  */
 object AccessList {
     class Row(val name: String, val needed: Boolean, val line: String, val asked: String = line)
@@ -847,7 +847,7 @@ private fun AccessStep(engine: Engine, refresh: Int, of: Int, back: @Composable 
     }
     val given = remember(refresh, tick) { list.map { it.given() } }
     val ready = list.indices.all { !list[it].needed || given[it] }
-    // The games folder is looked for as soon as files can be read, so the step for it is asked only when none is found (SETUP-1).
+    // The games folder is looked for as soon as files can be read, so the step for it is asked only when none is found (PR-SETUP-1).
     LaunchedEffect(given[0]) { if (given[0]) engine.library.refresh() }
     val focus = AccessList.focus(given)
     // The scene is for the row the user is on; on arrival, the first one that still wants them.

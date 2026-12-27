@@ -108,8 +108,8 @@ class RowsExhaustiveTest {
     }
 
     @Test
-    fun `every button is one word`() {
-        for (kind in RowKind.entries) assertTrue(kind.button == null || kind.button.matches(Regex("[A-Z][a-z]+")), "$kind: ${kind.button}")
+    fun `every button is at most two words`() {
+        for (kind in RowKind.entries) assertTrue(kind.button == null || kind.button.matches(Regex("[A-Z][a-z]+( [a-z]+)?")), "$kind: ${kind.button}")
     }
 
     @Test

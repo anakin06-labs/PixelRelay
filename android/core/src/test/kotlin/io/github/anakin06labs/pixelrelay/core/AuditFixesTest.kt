@@ -9,7 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Behaviour added after an independent audit: each test is a way a save could have been lost or stuck. */
+/** Behavior added after an independent audit: each test is a way a save could have been lost or stuck. */
 class AuditFixesTest {
     @Test
     fun `what a screen reads of a save does not change while it is being read`() {

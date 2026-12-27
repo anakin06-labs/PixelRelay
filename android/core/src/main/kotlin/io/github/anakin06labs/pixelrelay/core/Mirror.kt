@@ -69,7 +69,7 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
     /**
      * Puts back what changed in the copy since it was brought up to date: files written or replaced in it
      * are written to the folder, files removed from it are removed there. Returns the paths put back.
-     * One the emulator has written since it was read is left as the emulator left it, see [left] (SAFE-1).
+     * One the emulator has written since it was read is left as the emulator left it, see [left] (PR-SAFE-1).
      */
     fun push(): List<String> {
         val after = now()

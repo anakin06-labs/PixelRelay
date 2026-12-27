@@ -45,7 +45,7 @@ private class Handset(var server: ServerWithGames, var now: () -> Long) {
 
 /**
  * Games and saves that change places: files replaced, renamed, put back or cut short, another server, a server set up anew.
- * Whatever happens, no game's save becomes another game's (MATCH-1, MATCH-2, SAFE-1). Written by a separate tester.
+ * Whatever happens, no game's save becomes another game's (PR-MATCH-1, PR-MATCH-2, PR-SAFE-1). Written by a separate tester.
  */
 class GameIdentityTest {
     private var now = 2_000_000_000L
@@ -364,7 +364,7 @@ class GameIdentityTest {
         File(a.saves, "Zelda.srm").delete(); a.save("Other.srm", sv(8)); later(); a.sync(); a.game("gba/New name.gba", zelda); later(); a.sync(); assertContentEquals(more(sv(1)), a.saved("New name.srm"))
     }
 
-    // ---- MATCH-4: the games here, and no others ----
+    // ---- PR-MATCH-4: the games here, and no others ----
 
     @Test fun `a save whose game is not on this device is not shown, kept or sent, and its file is left alone`() {
         server.put("gba", "Metroid.gba", bytesOf(4, 5_000)); a.game("gba/Zelda.gba", zelda); a.save("Metroid.srm", sv(2)); a.save("Nobody.srm", sv(3))

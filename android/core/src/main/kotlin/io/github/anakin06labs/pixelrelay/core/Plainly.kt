@@ -4,7 +4,7 @@ package io.github.anakin06labs.pixelrelay.core
 @Volatile var onUnknownError: (Throwable) -> Unit = {}
 
 /**
- * What went wrong, in the app's own words and never the system's: those are for the logs (SCREEN-4). What this app
+ * What went wrong, in the app's own words and never the system's: those are for the logs (PR-SCREEN-4). What this app
  * found wrong itself is said as it wrote it. The sentence stands on its own or after a colon, with no full stop.
  */
 fun plainly(error: Throwable): String {

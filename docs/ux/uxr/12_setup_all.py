@@ -1,0 +1,68 @@
+# UXR chapter. Same form as 01_all.py.
+CHAPTERS = [
+('uxr-setup', 'Setup: every step', [('Setup', 'setup'), ('the controller', 'controller')], [
+ ('The steps', [
+  ('UX-SUP-01', 'Setup has six steps, in this order: Welcome, Access, Server, Set up game library, Appearance, Your saves.', 'PR-SETUP-1', ''),
+  ('UX-SUP-02', 'The counter stands bottom left on every step. It says the step as "N of 6", from "1 of 6" to "6 of 6", beside six dots: the steps passed, the step in hand, the steps to come.', 'PR-SETUP-1', ''),
+  ('UX-SUP-03', 'Setup does not finish without a server: the Server step\'s main button stays dim until a server is connected (UX-SSRV-27).', 'PR-SETUP-1.7', ''),
+  ('UX-SUP-04', 'Setup asks nothing about emulators and picks no folder for saves.', 'PR-SETUP-1.6', ''),
+  ('UX-SUP-05', 'Setup waits only for what the app cannot work without: the two required permissions and the server. Every other thing on a step can be left as it is.', 'PR-SETUP-1', ''),
+ ]),
+ ('The layout', [
+  ('UX-SUP-06', 'Every step after Welcome has two columns. Welcome has a layout of its own (UX-SWEL-01).', '', ''),
+  ('UX-SUP-07', 'The left column holds the app\'s name, "PIXELRELAY", then Disko with his one line, then his scene.', 'PR-DISKO-3', ''),
+  ('UX-SUP-08', 'The right column holds the step\'s heading in capitals, one line under it, then the step\'s cards or rows.', 'PR-SCREEN-1', ''),
+  ('UX-SUP-09', 'Bottom left stands the step counter. Bottom right stand Back and the main button.', '', ''),
+  ('UX-SUP-10', 'Every page of a step carries the step\'s heading. Only the line under it changes from page to page.', '', ''),
+  ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Your saves the line is empty, as drawn.', '', ''),
+  ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Your saves.', 'PR-SCREEN-2.5', ''),
+  ('UX-SUP-13', 'Inside a step the layout stays as it is. What changes is Disko\'s line, the line under the heading, the strip, the marks and the main button.', 'PR-SCREEN-2', ''),
+  ('UX-SUP-14', 'The three floating pieces of the frame (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),
+  ('UX-SUP-15', 'On the nearly square screen (UX-ALL-49) a setup page has the same two columns, as in drawing 2.2. The left column is narrower, and the words in a row wrap onto a second line. Nothing is left out and nothing changes place.', 'PR-SCREEN-6.1', ''),
+  ('UX-SUP-16', 'Setup keeps the movements the app has: a bar fills while work goes on, and a row ticks when it is done. Setup adds no movement of its own.', '', ''),
+ ], [('setup', '2.1', 'The two columns, on the Access step'), ('setup', '2.2', 'The same step on the nearly square screen')]),
+ ('The buttons at the foot', [
+  ('UX-SUP-17', 'Back carries the letter B on every page that has it.', 'PR-SCREEN-7.2', ''),
+  ('UX-SUP-18', 'The main button is named for what it does on that page: "Start", "Next", "Connect", "Continue", "Done", "Move games", "Retry" or "Sync". While the first sync runs it reads "Syncing". It is never more than two words (UX-ALL-42).', 'PR-SCREEN-4.2', ''),
+  ('UX-SUP-19', 'A dim main button cannot be pressed and shows no letter.', '', ''),
+  ('UX-SUP-20', 'A lit main button shows the letter A while the highlight is on it.', 'PR-SCREEN-7.2', ''),
+  ('UX-SUP-21', 'The main button can be lit while the highlight is on a row that is still open, as in drawing 4.5. The player moves the highlight down to it, or taps it.', '', ''),
+ ]),
+ ('A page never moves by itself', [
+  ('UX-SUP-22', 'No setup page moves on, swaps or jumps by itself (UX-ALL-28). When what the player waited for has happened, one line changes and a button lights up, and the player presses it.', 'PR-SCREEN-2.6', ''),
+  ('UX-SUP-23', 'A page that is doing work shows it in its strip: what it is doing, a count where there is one, and the bar (UX-ALL-29).', 'PR-SCREEN-2.5', ''),
+  ('UX-SUP-24', 'No time is shown anywhere in setup: not how long something takes and not how long is left (UX-ALL-45). Counts and sizes are shown.', 'PR-SCREEN-2.7', ''),
+  ('UX-SUP-25', 'Setup shows nothing that the player cannot settle on that page. A save that needs a decision is asked about on Home, right after setup.', 'PR-SETUP-1.12', ''),
+ ]),
+ ('The controller in setup', [
+  ('UX-SUP-26', 'When a page opens, the highlight is on the first thing still to do.', 'PR-SCREEN-7', ''),
+  ('UX-SUP-27', 'D-pad or left stick moves the highlight between the rows, the cards and the buttons at the foot (UX-ALL-14).', 'PR-SCREEN-7', ''),
+  ('UX-SUP-28', 'A presses what is highlighted.', 'PR-SCREEN-7', ''),
+  ('UX-SUP-29', 'B is Back on every step but Welcome, which has no Back (UX-SWEL-11). It goes back one page (UX-ALL-16).', 'PR-SCREEN-7', ''),
+  ('UX-SUP-30', 'When a page has nothing left to do, the highlight moves to the main button by itself, so A carries on.', 'PR-SCREEN-7', ''),
+  ('UX-SUP-31', 'Everything that A can press in setup can also be tapped (UX-ALL-24).', '', ''),
+  ('UX-SUP-32', 'LB, RB, X, Y, Select and Start do nothing in setup.', 'PR-SCREEN-7', ''),
+  ('UX-SUP-33', 'While the helper copies games, and while the first sync runs, B does nothing until the work is done, and Back is dim. On every other page B goes back at once, also while the page searches, reads, compares or waits.', '', ''),
+ ]),
+ ('Memory', [
+  ('UX-SUP-34', 'A step that is already settled opens in its finished state, with the highlight on the main button.', 'PR-SETUP-1.15', ''),
+  ('UX-SUP-35', 'Going back and forward between steps repeats no work. What a step found or settled stays found and settled.', 'PR-SETUP-1.15', ''),
+  ('UX-SUP-36', 'Opened again from Settings, setup shows at once what is known: the server, the permissions, the games folder, the emulators and their saves. It looks again only at what has changed since.', 'PR-SETUP-1.15', ''),
+  ('UX-SUP-37', 'Opened again from Settings, setup begins at Welcome and goes through the six steps, each in its finished state (UX-SUP-34). "Done" on Your saves leads to Home.', '', ''),
+ ]),
+ ('Disko in setup', [
+  ('UX-SUP-38', 'Disko says one line at a time. The line belongs to the state of the page, and on Access to the row that is highlighted (UX-SACC-12).', 'PR-DISKO-3', ''),
+  ('UX-SUP-39', 'Whatever Disko says is also said on the right, by a row, a card or the strip. The page can be read without him.', 'PR-DISKO-3.2', ''),
+  ('UX-SUP-40', 'Disko speaks informally. Every other word on the page is formal (UX-ALL-46).', 'PR-SCREEN-4.1', ''),
+  ('UX-SUP-41', 'Disko says "You can unplug me." at the two moments the cable is no longer needed: when the new server is found (UX-SSRV-41) and when the games have moved (UX-SLIB-52).', 'PR-SETUP-3, PR-SETUP-4', ''),
+  ('UX-SUP-42', 'Disko\'s scene shows one object beside him. It is the step\'s own picture and does not change within a step: a battery on Access, a server on Server, a row of books on Set up game library, a palette on Appearance, a floppy disk on Your saves, a padlock on the Unlock page.', '', ''),
+  ('UX-SUP-43', 'Pressing Disko does nothing in setup. The highlight never stands on him.', 'PR-DISKO-3', ''),
+ ]),
+ ('What is not in setup', [
+  ('UX-SUP-44', 'No pop-up covers a setup page (UX-ALL-40).', '', ''),
+  ('UX-SUP-45', 'The server\'s own pages open in the browser, never inside the app.', 'PR-SETUP-3.13', ''),
+  ('UX-SUP-46', 'Setup uses no SD card reader and no download of games over Wi-Fi.', 'PR-SETUP-3.11', ''),
+  ('UX-SUP-47', 'Setup is separate from the app\'s everyday use: what a player needs in order to start, setup does itself.', 'PR-SETUP-3.1', ''),
+ ]),
+]),
+]

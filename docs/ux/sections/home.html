@@ -1,0 +1,206 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"><style>:root{--surface-2:#fff;--border:#0000001a;--border-strong:#00000033;--text-primary:#1a1a1a;--text-secondary:#5e5e5e;--text-muted:#878787;--bg-neutral:#efefef;--text-accent:#185FA5;--bg-accent:#E6F1FB;--border-accent:#85B7EB;--bg-success:#EAF3DE;--text-success:#3B6D11;--border-success:#97C459;--bg-danger:#FCEBEB;--text-danger:#A32D2D;--border-danger:#F09595;--radius:8px}body{margin:0;padding:4px 2px 12px;width:680px;font-family:system-ui,sans-serif;font-size:16px;line-height:1.7;background:#faf9f5}</style><style>
+.cap{font-size:13px;line-height:1.4;color:var(--text-secondary);margin:0 0 6px}
+.scr{position:relative;height:382px;background:var(--bg-neutral);border-radius:12px;overflow:hidden;margin:0 0 16px}
+.pl{position:absolute;height:30px;border-radius:15px;background:var(--surface-2);border:0.5px solid var(--border-strong);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:18px;color:var(--text-primary);box-sizing:border-box;white-space:nowrap}
+.dk{left:12px;top:10px;width:30px;padding:0;justify-content:center;font-size:16px}
+.tabs{left:50%;transform:translateX(-50%);top:10px;padding:0 4px;gap:2px}
+.tab{width:84px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.tab b{font-weight:500}
+.tab i{font-size:15px}
+.tab.on{background:var(--bg-accent);color:var(--text-accent)}
+.rt{right:12px;top:10px;padding:0 6px;gap:2px}
+.ib{width:26px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-secondary)}
+.grid{position:absolute;left:12px;right:12px;top:52px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.g{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:6px;box-sizing:border-box}
+.g.f{border:2px solid var(--border-accent);padding:5px}
+.art{height:124px;border-radius:7px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px}
+.gn{font-size:12px;line-height:16px;min-height:32px;font-weight:500;color:var(--text-primary);margin:5px 0 2px;overflow-wrap:anywhere}
+.gl{display:flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.gl i{font-size:12px}
+.m{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--bg-success);color:var(--text-success);border:0.5px solid var(--border-success);flex:none}
+.lv{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px}
+.ls{display:flex;flex-direction:column;gap:5px}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:center;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:6px 9px;font-size:12px;line-height:16px;color:var(--text-primary);box-sizing:border-box}
+.li.f{border:2px solid var(--border-accent);padding:5px 8px}
+.li b{font-weight:500}
+.li small{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary)}
+.li small i{font-size:12px}
+.dp{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:12px;box-sizing:border-box;display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:14px;align-content:start}
+.cov{height:150px;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:30px}
+.dn{font-size:15px;line-height:20px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12px;line-height:17px;color:var(--text-secondary);margin-top:6px}
+.dl b{font-weight:400;color:var(--text-primary);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:8px}
+.ab{font-size:12px;line-height:18px;color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:2px 10px}
+.sh{grid-column:1 / span 2;margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;align-items:center;border:0.5px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.sr i{font-size:15px}
+.sr b{font-weight:500;color:var(--text-primary)}
+.sr span span{display:block;overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--text-success)}
+</style><style>
+.fc{height:84px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1.15fr) 20px minmax(0,1fr) 228px;column-gap:10px;align-items:center;padding:8px 10px;margin:0 0 8px}
+.fc.float{position:absolute;left:12px;right:12px;bottom:10px;margin:0}
+.cv{border-radius:6px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:18px;align-self:stretch}
+.tx{min-width:0}
+.nm{font-size:13px;line-height:17px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere}
+.fl{font-size:12px;line-height:16px;color:var(--text-secondary);overflow-wrap:anywhere}
+.mk{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:0.5px solid var(--border-strong);color:var(--text-secondary)}
+.ok{background:var(--bg-success);color:var(--text-success);border-color:var(--border-success)}
+.go{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.no{background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)}
+.say{min-width:0;font-size:13px;line-height:18px;color:var(--text-primary);border-left:0.5px solid var(--border);padding-left:10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.say small{display:block;font-size:12px;line-height:16px;color:var(--text-muted)}
+.bar{height:4px;border-radius:2px;background:var(--bg-neutral);margin-top:8px}
+.bar i{display:block;height:4px;border-radius:2px;background:var(--text-accent)}
+.slots{display:grid;grid-template-columns:110px 110px;column-gap:8px;align-self:stretch;align-items:center}
+.sv{height:44px;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:0 8px;font-size:12px;line-height:17px;color:var(--text-secondary);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.sv b{font-weight:500;color:var(--text-primary)}
+.sv.f{border:2px solid var(--border-accent)}
+.bt{height:44px;border-radius:var(--radius);background:var(--text-primary);color:var(--surface-2);font-size:13px;display:flex;align-items:center;justify-content:center}
+.gp{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:10px}
+.ab2{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:10px;box-sizing:border-box;align-self:start;display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px}
+.ab2 .cov{grid-row:1 / span 2}
+.ab2 .acts,.ab2 .also{grid-column:1 / span 2}
+.ab2 .cov{height:124px}
+.ab2 .dn{margin-top:0;align-items:flex-start;justify-content:space-between;font-size:14px;line-height:19px}
+.ab2 .dl{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:11.5px;line-height:16px}
+.ab2 .dl i{font-size:12px;vertical-align:-1px;margin-right:3px;color:var(--text-secondary)}
+.also{display:flex;align-items:center;justify-content:space-between;margin-top:8px;border-top:0.5px solid var(--border);padding-top:7px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.also b{font-weight:500;color:var(--text-primary)}
+.hs{display:flex;flex-direction:column;gap:5px}
+.hs .sr{background:var(--surface-2)}
+.sr.f{border:2px solid var(--border-accent);padding:4px 7px}
+.pbar{width:64px;height:4px;border-radius:2px;background:var(--bg-neutral)}
+.pbar i{display:block;height:4px;width:55%;border-radius:2px;background:var(--text-accent)}
+.strip{display:flex;flex-direction:column;gap:5px;margin:0 0 16px}
+.strip .sr{background:var(--surface-2)}
+.none{font-size:12px;color:var(--text-muted);text-align:center;padding:40px 0}
+</style><style>
+.rows{position:absolute;left:12px;right:12px;top:52px;display:flex;flex-direction:column;gap:6px}
+.r{display:grid;grid-template-columns:20px 132px minmax(0,1fr) 20px 78px;column-gap:10px;align-items:center;min-height:44px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:5px 10px;box-sizing:border-box;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.r.f{border:2px solid var(--border-accent);padding:4px 9px}
+.r>i{font-size:16px}
+.r .n{font-size:13px;font-weight:500;color:var(--text-primary)}
+.r .v{overflow-wrap:anywhere}
+.r .v b{font-weight:400;color:var(--text-primary)}
+.r .v i{font-size:12px;vertical-align:-1px;margin-right:3px}
+.r .ab{text-align:center;padding:4px 0}
+.r.sub{margin-left:30px}
+.sw{justify-self:end;width:34px;height:18px;border-radius:9px;background:var(--text-accent);position:relative}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.mk2{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+.strip .r{margin:0}
+.sw.off{background:var(--border-strong)}
+.sw.off::after{right:auto;left:2px}
+</style><style>
+.tab{width:84px}
+.hg{position:absolute;left:12px;right:12px;top:52px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pc{height:150px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:14px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column}
+.pc.f{border:2px solid var(--border-accent);padding:7px}
+.pc .mid{flex:1;display:flex;align-items:center;justify-content:center}
+.pc .lg{width:60px;height:60px;border-radius:15px;background:var(--bg-accent);color:var(--text-accent);display:flex;align-items:center;justify-content:center;font-size:32px}
+.pc .ft{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--text-primary)}
+.pc .mk,.lpw .mk{width:18px;height:18px;font-size:12px;flex:none}
+.lpw{grid-column:span 2;height:150px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:14px;box-sizing:border-box;padding:8px;display:flex;gap:10px}
+.lpw.f{border:2px solid var(--border-accent);padding:7px}
+.lpw .a{width:96px;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px;flex:none}
+.lpw .t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.lpw .k{font-size:11px;color:var(--text-muted);line-height:15px}
+.lpw .n{font-size:14px;line-height:19px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere}
+.lpw .d{font-size:12px;line-height:16px;color:var(--text-secondary);display:flex;align-items:center;gap:5px}
+.fc.float{z-index:5}
+.car{position:absolute;left:0;right:0;top:56px;height:240px;display:flex;align-items:center;justify-content:center;gap:16px}
+.cc{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:16px;box-sizing:border-box;width:123px;height:150px;padding:8px;opacity:0.55;display:flex;flex-direction:column;flex:none}
+.cc .mid{flex:1;display:flex;align-items:center;justify-content:center}
+.cc .lg{width:60px;height:60px;border-radius:15px;background:var(--bg-accent);color:var(--text-accent);display:flex;align-items:center;justify-content:center;font-size:32px}
+.cc .artc{flex:1;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px;margin-bottom:6px}
+.cc .ft{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--text-primary)}
+.cc .mk{width:18px;height:18px;font-size:12px;flex:none}
+.cc .sub{font-size:12px;line-height:17px;color:var(--text-secondary)}
+.cc.big{width:190px;height:232px;opacity:1;border:2px solid var(--border-accent);padding:12px}
+.cc.big .lg{width:100px;height:100px;border-radius:24px;font-size:54px}
+.cc.big .ft{font-size:16px;line-height:22px}
+.dots{position:absolute;left:0;right:0;top:304px;display:flex;justify-content:center;gap:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--border-strong);display:block}
+.dots i.on{background:var(--text-accent)}
+table.pt{border-collapse:collapse;font-size:12.5px;line-height:17px;color:var(--text-secondary);width:680px;margin:0 0 14px}
+table.pt th,table.pt td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #0000001a;vertical-align:top}
+table.pt th{font-weight:600;color:var(--text-primary)}
+</style><p class="cap">Home, grid view, at rest. Folders only: the wide "Last played" card first, then one portrait card per emulator: its logo, its name, its mark. No box art on an emulator's card, so every card is the same. No bottom card, because nothing needs saying. The cards scroll under the floating pieces; the last two emulators are in the next row, below the screen.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="hg"><div class="lpw f"><div class="a"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="t"><div><div class="k">Last played</div><div class="n">The Legend of Zelda: The Minish Cap</div></div><div><div class="d"><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div><div class="d">Today, 10:40 PM from Nova<span style="flex:1"></span><span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">RetroArch<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">ARMSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PPSSPP<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Dolphin<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Azahar<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">melonDS<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Gopher64<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PokeDaisy<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Peanuts<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">NetherSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div>
+<p class="cap">Home when emulators are locked. Android locks all of them together, so each of their cards carries the lock where it stands (cards do not change places), and the bottom card comes up once, with one Unlock for all. A gray mark means "waiting for a first save": nothing is asked.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="hg"><div class="lpw "><div class="a"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="t"><div><div class="k">Last played</div><div class="n">The Legend of Zelda: The Minish Cap</div></div><div><div class="d"><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div><div class="d">Today, 10:40 PM from Nova<span style="flex:1"></span><span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">RetroArch<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">ARMSX2<span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span></div></div><div class="pc f"><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PPSSPP<span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Dolphin<span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Azahar<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">melonDS<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Gopher64<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PokeDaisy<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Peanuts<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">NetherSX2<span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span></div></div></div><div class="fc float"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">4 emulators</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock once, for all of them</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div></div>
+<p class="cap">Home, carousel view. The same cards, one at a time: "Last played" is the first stop, then the emulators. The one in the middle is large and adds how many games were played in it and its last save. Left and right move one card; the dots show the place.</p>
+<div class="scr" style="height:330px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-layout-grid" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="car"><div class="cc"><div class="artc"><i class="ti ti-photo" aria-hidden="true"></i></div><div><div class="ft">The Minish Cap<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div><div class="sub">Last played</div></div></div><div class="cc big"><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div><div class="ft">RetroArch<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div><div class="sub">91 games played<br>Last save Today, 10:40 PM</div></div></div><div class="cc"><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div><div class="ft">ARMSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div><div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<p class="cap">What a press does.</p>
+<table class="pt"><tr><th>On</th><th>A press</th></tr>
+<tr><td>Last played</td><td>Opens that game's page</td></tr>
+<tr><td>An emulator's card</td><td>Opens the emulator: its games under Played, On device, On server</td></tr>
+<tr><td>Search</td><td>Searches games across every emulator</td></tr>
+<tr><td>View</td><td>Switches between grid and carousel; the choice is remembered</td></tr>
+<tr><td>Disko</td><td>Top left, as on every page</td></tr></table>
+<p class="cap">What can come up in the bottom card on Home, most pressing first, one at a time. Everything else stays off the page.</p>
+<table class="pt"><tr><th>What</th><th>The card says</th><th>Button</th></tr>
+<tr><td>Two different saves of a game, or a save held back</td><td>The game, "Two different saves" or the reason the save is held</td><td>The two saves</td></tr>
+<tr><td>No server connected</td><td>"Not synced", "Connect your server"</td><td>Connect</td></tr>
+<tr><td>An emulator locked by Android</td><td>The emulator, "Not synced"</td><td>Unlock</td></tr>
+<tr><td>An emulator's save folder to choose</td><td>The emulator, "Not synced"</td><td>Choose</td></tr>
+<tr><td>No games folder set</td><td>"Games not found"</td><td>Choose</td></tr>
+<tr><td>The app may not run in the background</td><td>"Sync stops in games"</td><td>Allow</td></tr>
+<tr><td>The server cannot be reached</td><td>"Server not reached", "Saves sync when it is back"</td><td>None</td></tr>
+<tr><td>A save moving</td><td>The game, "Uploading" with its bar</td><td>None</td></tr></table>
+<style>
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;background:var(--text-primary);color:var(--surface-2);font-size:10px;line-height:16px;font-weight:600;letter-spacing:0.2px;box-sizing:border-box;flex:none;align-self:center;font-family:system-ui,sans-serif}
+.kb.rd{border-radius:8px}
+.pl.tabs{gap:6px;padding:0 6px}
+.bt .kb,.red .kb{background:var(--surface-2);color:var(--text-primary);margin-right:6px}
+.ib{width:auto !important;padding:0 3px;gap:3px}
+</style><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>
+<style>
+.srch{left:50%;transform:translateX(-50%);top:10px;width:330px;justify-content:flex-start;color:var(--text-muted)}
+.grp{font-size:12px;line-height:16px;font-weight:600;color:var(--text-secondary);margin:8px 2px 4px}
+</style>
+<p class="cap"><b>No emulator found.</b> Home has no cards. The bottom card says so, and has nothing to press.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="fc float"><div class="cv"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div><div class="tx"><div class="nm">This device</div></div><span class="mk"><i class="ti ti-search" aria-hidden="true"></i></span><div class="say">No emulators found</div><div class="slots"></div></div></div>
+<p class="cap"><b>Before any game was played.</b> There is no "Last played" card, so the emulator cards start first. Each carries the gray mark until its first save.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="hg"><div class="pc f"><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">RetroArch<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">ARMSX2<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PPSSPP<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Dolphin<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Azahar<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">melonDS<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Gopher64<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PokeDaisy<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Peanuts<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">NetherSX2<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div></div></div>
+<p class="cap"><b>The nearly square screen.</b> The same pieces on a narrower frame: four emulator cards in a row, and "Last played" as wide as two of them. The next row is cut off at the edge and scrolls up.</p>
+<div class="scr" style="height:382px;width:509px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="hg" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="lpw f"><div class="a"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="t"><div><div class="k">Last played</div><div class="n">The Legend of Zelda: The Minish Cap</div></div><div><div class="d"><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div><div class="d">Today, 10:40 PM from Nova<span style="flex:1"></span><span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">RetroArch<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">ARMSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PPSSPP<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Dolphin<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Azahar<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">melonDS<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Gopher64<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PokeDaisy<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Peanuts<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">NetherSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div>
+<p class="cap"><b>Search open.</b> It takes the place of the tabs. The results are game cards under each emulator's name, played games first. A press on a card opens that game's page; B closes the search.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl srch"><i class="ti ti-search" aria-hidden="true"></i>zelda<span style="flex:1"></span><span class="kb rd">B</span><i class="ti ti-x" aria-hidden="true"></i></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div style="position:absolute;left:12px;right:12px;top:44px"><div class="grp">RetroArch</div><div class="grid" style="position:static"><div class="g f"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">The Legend of Zelda: The Minish Cap</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>GBA · 25 Dec</div></div><div class="g"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">The Legend of Zelda: A Link to the Past</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>SNES · 21 Dec</div></div></div><div class="grp">Dolphin</div><div class="grid" style="position:static"><div class="g"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">The Legend of Zelda: The Wind Waker</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>GameCube · 19 Dec</div></div></div></div></div>
+<p class="cap"><b>An emulator whose sync is switched off.</b> Its card carries the gray pause mark where it stands. The other cards carry their usual marks, and no bottom card comes up.</p>
+<div class="scr" style="height:382px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Home</div><div class="tab">Activity</div><div class="tab">Settings</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i><span class="kb">SEL</span></span></div>
+<div class="hg"><div class="lpw f"><div class="a"><i class="ti ti-photo" aria-hidden="true"></i></div><div class="t"><div><div class="k">Last played</div><div class="n">The Legend of Zelda: The Minish Cap</div></div><div><div class="d"><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div><div class="d">Today, 10:40 PM from Nova<span style="flex:1"></span><span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">RetroArch<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">ARMSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PPSSPP<span class="mk"><i class="ti ti-player-pause" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Dolphin<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Azahar<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">melonDS<span class="mk"><i class="ti ti-hourglass" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Gopher64<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">PokeDaisy<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">Peanuts<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div><div class="pc "><div class="mid"><div class="lg"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div></div><div class="ft">NetherSX2<span class="mk ok"><i class="ti ti-check" aria-hidden="true"></i></span></div></div></div></div>
+<script src="flow.js"></script>

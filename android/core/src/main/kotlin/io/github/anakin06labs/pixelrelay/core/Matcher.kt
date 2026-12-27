@@ -17,7 +17,7 @@ data class RemoteRom(
     /** True when the game is one plain file, which is all this version fetches. */
     val singleFile: Boolean = true,
 ) {
-    /** What the server says this game's file is. Its number says nothing by itself: the server can come to have another file under it (MATCH-1). */
+    /** What the server says this game's file is. Its number says nothing by itself: the server can come to have another file under it (PR-MATCH-1). */
     val content: String get() = if (singleFile) "$sizeBytes|${md5.orEmpty().lowercase()}" else "$SET$sizeBytes|$fileName"
 
     /** False when [before] was another file than the server has under this number now. What was not known then says nothing. */

@@ -1,4 +1,4 @@
-"""Opens the built app and looks for anything private in it (PROJECT-1). Usage: apk-private.py APK [APK...]
+"""Opens the built app and looks for anything private in it (PR-PROJECT-1). Usage: apk-private.py APK [APK...]
 
 What the app carries as files is named here one by one, so that a file nobody meant to publish is found. Everything
 in it is searched for this computer's own user name, the paths of its user folders, and the values listed in

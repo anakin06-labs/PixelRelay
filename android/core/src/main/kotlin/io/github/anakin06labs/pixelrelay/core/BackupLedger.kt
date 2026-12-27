@@ -64,7 +64,7 @@ data class SaveRecord(
     var syncedAtMillis: Long? = null,
     /** Both this device and the server changed the save; waiting for the user to pick one. */
     var conflict: Conflict? = null,
-    /** The save went together with its game: nothing is asked, and with the game it comes back (SCREEN-2). */
+    /** The save went together with its game: nothing is asked, and with the game it comes back (PR-SCREEN-2). */
     var leftWithGame: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */
     var title: String? = null,
@@ -72,16 +72,16 @@ data class SaveRecord(
     var onCard: Boolean = false,
     /**
      * The hash of the device's version that a fetch last replaced, until this device next sends. A change
-     * that turns up afterwards and is closer to this than to the fetched save came from a game that was
+     * that turns up afterward and is closer to this than to the fetched save came from a game that was
      * still open, when its emulator was running as the save was put in place.
      */
     var replacedHash: String? = null,
-    /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (SYNC-2). */
+    /** That run of the emulator, and when the save was put in place: started again since, it opened the new save (PR-SYNC-2). */
     var replacedRun: String? = null,
     var replacedAtMillis: Long? = null,
     /** What the two had agreed on before the last fetch, for when what was fetched turns out not to be in its place. */
     var beforeFetch: Agreed? = null,
-    /** A version older than the last one, which the save went back to and has not left since (SAFE-3). */
+    /** A version older than the last one, which the save went back to and has not left since (PR-SAFE-3). */
     var backTo: String? = null,
     /** The signature of the game this save was made for, as it was on this device then. Null for one recorded before that was kept. */
     var game: String? = null,
@@ -122,7 +122,7 @@ private data class LedgerState(
 )
 
 /**
- * What a save file was at the last look, and the game it was then the save of (MATCH-2). An emulator goes by a name or a code,
+ * What a save file was at the last look, and the game it was then the save of (PR-MATCH-2). An emulator goes by a name or a code,
  * and another game can come to have either: a file that has not been written since is still the save of the game before.
  */
 @Serializable
@@ -198,14 +198,14 @@ class BackupLedger(
             if (state.saves[key]?.held != null) { state.saves[key]?.held = null; persist() }
             return Decision.Nothing
         }
-        // The save as it was agreed, in the place it was in: nothing is new, and the records are not written out again for it (SYNC-6).
+        // The save as it was agreed, in the place it was in: nothing is new, and the records are not written out again for it (PR-SYNC-6).
         state.saves[key]?.let { known ->
             if ((sourcePath == null || known.sourcePath == sourcePath) && known.versions.any { it.hash == hash } && (hash == known.uploadedHash || hash in known.declined)) return Decision.Nothing
         }
         val record = state.saves.getOrPut(key) { SaveRecord() }
         if (sourcePath != null) record.sourcePath = sourcePath
 
-        // A save found here was made when its file was last written, not when this app first read it (SCREEN-2).
+        // A save found here was made when its file was last written, not when this app first read it (PR-SCREEN-2).
         if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) }
 
         val decision = when {
@@ -305,7 +305,7 @@ class BackupLedger(
 
     /**
      * What was fetched for this save is not in its place: the emulator wrote a save of its own there first. What was agreed
-     * before the fetch holds again, so that the two are held against each other as they are (SAFE-2).
+     * before the fetch holds again, so that the two are held against each other as they are (PR-SAFE-2).
      */
     @Synchronized
     fun notPlaced(key: String) {
@@ -318,7 +318,7 @@ class BackupLedger(
 
     /**
      * The version made here that the server never had, when that is the last one there is: what a save that is missing comes back
-     * as (SYNC-4). Not one the user decided about, one that is held, or one that holds nothing.
+     * as (PR-SYNC-4). Not one the user decided about, one that is held, or one that holds nothing.
      */
     @Synchronized
     fun unsent(key: String): String? {
@@ -353,7 +353,7 @@ class BackupLedger(
 
     /**
      * The server's number of a game no longer stands for the game this save is of: its record is kept under the game's own
-     * signature, with every version, and nothing of what the server held is believed any more (MATCH-1, SETUP-5).
+     * signature, with every version, and nothing of what the server held is believed any more (PR-MATCH-1, PR-SETUP-5).
      */
     @Synchronized
     fun setAside(key: String) {
@@ -530,7 +530,7 @@ class BackupLedger(
     private val readSoon = HashMap<String, Long>()
 
     /**
-     * How long a save must have been left alone before it is read (SYNC-2). A player who saves should not wait a
+     * How long a save must have been left alone before it is read (PR-SYNC-2). A player who saves should not wait a
      * minute, so the first change after a rest is read in seconds. A game that writes its save all the time would
      * then fill the history and the server with it, so after such a read the long wait stands for [RESTED_MILLIS].
      * A save that was fetched, or read again and found the same, does not count: only a change does.

@@ -1,0 +1,246 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"><style>:root{--surface-2:#fff;--border:#0000001a;--border-strong:#00000033;--text-primary:#1a1a1a;--text-secondary:#5e5e5e;--text-muted:#878787;--bg-neutral:#efefef;--text-accent:#185FA5;--bg-accent:#E6F1FB;--border-accent:#85B7EB;--bg-success:#EAF3DE;--text-success:#3B6D11;--border-success:#97C459;--bg-danger:#FCEBEB;--text-danger:#A32D2D;--border-danger:#F09595;--radius:8px}body{margin:0;padding:4px 2px 12px;width:680px;font-family:system-ui,sans-serif;font-size:16px;line-height:1.7;background:#faf9f5}</style><style>
+.cap{font-size:13px;line-height:1.4;color:var(--text-secondary);margin:0 0 6px}
+.scr{position:relative;height:382px;background:var(--bg-neutral);border-radius:12px;overflow:hidden;margin:0 0 16px}
+.pl{position:absolute;height:30px;border-radius:15px;background:var(--surface-2);border:0.5px solid var(--border-strong);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:18px;color:var(--text-primary);box-sizing:border-box;white-space:nowrap}
+.dk{left:12px;top:10px;width:30px;padding:0;justify-content:center;font-size:16px}
+.tabs{left:50%;transform:translateX(-50%);top:10px;padding:0 4px;gap:2px}
+.tab{width:84px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.tab b{font-weight:500}
+.tab i{font-size:15px}
+.tab.on{background:var(--bg-accent);color:var(--text-accent)}
+.rt{right:12px;top:10px;padding:0 6px;gap:2px}
+.ib{width:26px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-secondary)}
+.grid{position:absolute;left:12px;right:12px;top:52px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.g{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:6px;box-sizing:border-box}
+.g.f{border:2px solid var(--border-accent);padding:5px}
+.art{height:124px;border-radius:7px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px}
+.gn{font-size:12px;line-height:16px;min-height:32px;font-weight:500;color:var(--text-primary);margin:5px 0 2px;overflow-wrap:anywhere}
+.gl{display:flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--text-secondary);white-space:nowrap}
+.gl i{font-size:12px}
+.m{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--bg-success);color:var(--text-success);border:0.5px solid var(--border-success);flex:none}
+.lv{position:absolute;left:12px;right:12px;top:52px;bottom:12px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:10px}
+.ls{display:flex;flex-direction:column;gap:5px}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:center;background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:6px 9px;font-size:12px;line-height:16px;color:var(--text-primary);box-sizing:border-box}
+.li.f{border:2px solid var(--border-accent);padding:5px 8px}
+.li b{font-weight:500}
+.li small{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary)}
+.li small i{font-size:12px}
+.dp{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:12px;box-sizing:border-box;display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:14px;align-content:start}
+.cov{height:150px;border-radius:9px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:30px}
+.dn{font-size:15px;line-height:20px;font-weight:500;color:var(--text-primary);overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12px;line-height:17px;color:var(--text-secondary);margin-top:6px}
+.dl b{font-weight:400;color:var(--text-primary);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:8px}
+.ab{font-size:12px;line-height:18px;color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:2px 10px}
+.sh{grid-column:1 / span 2;margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;align-items:center;border:0.5px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;line-height:16px;color:var(--text-secondary)}
+.sr i{font-size:15px}
+.sr b{font-weight:500;color:var(--text-primary)}
+.sr span span{display:block;overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--text-success)}
+</style>
+<p class="cap">ARMSX2, grid view</p>
+<div class="scr">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="grid" style="right:30px">
+    <div class="g f"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Armored Core 3</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</div></div>
+    <div class="g"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Burnout Revenge</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</div></div>
+  </div>
+  <div class="az2" style="bottom:12px"><b>A</b><span>C</span><span>F</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span></div>
+</div>
+<p class="cap">ARMSX2, list view</p>
+<div class="scr" style="height:412px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-grid" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="lv">
+    <div class="ls">
+      <div class="li f"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><span><b>Armored Core 3</b><small><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</small></span></div>
+      <div class="li"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><span><b>Burnout Revenge</b><small><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</small></span></div>
+    </div>
+    <div class="dp">
+      <div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div>
+      <div>
+        <div class="dn">Armored Core 3<span class="m"><i class="ti ti-check" aria-hidden="true"></i></span></div>
+        <div class="dl"><span>Console</span><b>PlayStation 2</b><span>Last played</span><b>25 Dec, 10:40 PM</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>1.9 GB · ROMs/ps2</b><span>Saves</span><b><i class="ti ti-device-mobile" aria-hidden="true"></i>ARMSX2/memcards</b></div>
+        <div class="acts"><span class="ab">Delete</span></div>
+      </div>
+      <div class="sh">
+        <div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 10:40 PM</b> from Nova<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="tag">In use</span></div>
+        <div class="sr"><i class="ti ti-device-floppy" aria-hidden="true"></i><span><b>25 Dec, 9:12 PM</b> from this device<span>Mcd001.ps2 · ARMSX2 · 8 MB</span></span><span class="ab">Restore</span></div>
+        <div class="sr"><i class="ti ti-bookmark" aria-hidden="true"></i><span><b>25 Dec, 11:01 PM</b> from this device<span>SLUS-20435 (FDB4D261).01.p2s · ARMSX2 · 12 MB</span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+.g.gray .art,.li.gray{opacity:0.5}
+.g .dl,.li .dl{color:var(--text-accent)}
+.bdg{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--text-secondary);border:0.5px solid var(--border-strong);border-radius:8px;padding:0 6px;white-space:nowrap}
+.pb{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.dp .dl i{font-size:12px;vertical-align:-1px;margin-right:3px;color:var(--text-secondary)}
+.dim{position:absolute;inset:0;background:#00000059;display:flex;align-items:center;justify-content:center}
+.dlg{width:340px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:14px;padding:14px 16px;box-sizing:border-box}
+.dlg h4{margin:0 0 4px;font-size:14px;line-height:20px;font-weight:500;color:var(--text-primary)}
+.dlg p{margin:0 0 12px;font-size:12px;line-height:17px;color:var(--text-secondary)}
+.dlg .row{display:flex;justify-content:flex-end;gap:8px}
+.red{background:var(--text-danger);color:#fff;border-color:var(--text-danger)}
+</style><p class="cap">On server: games the server has for this emulator that are not on this device. They are grayed until downloaded.</p>
+<div class="scr" style="height:330px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab">Played</div><div class="tab">On device</div><div class="tab on">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-grid" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="lv">
+    <div class="ls">
+      <div class="li f"><span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><span><b>God of War</b><small>PS2 · 7.8 GB</small></span></div>
+    </div>
+    <div class="dp">
+      <div class="cov" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div>
+      <div>
+        <div class="dn">God of War</div>
+        <div class="dl"><span>Console</span><b>PlayStation 2</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>7.8 GB · goes to SD card/ROMs/ps2</b><span>Saves</span><b>25 Dec, 10:40 PM from Nova</b><span>Storage</span><b>203.2 GB free</b></div>
+        <div class="acts"><span class="ab pb">Download</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="cap">Missing on server: the game is grayed, with the badge. It is not supported: no sync, no saves listed, no Delete, nothing to press.</p>
+<div class="scr" style="height:250px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab">Played</div><div class="tab on">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="grid" style="right:30px">
+    <div class="g f"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Armored Core 3</p><div class="gl"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</div></div>
+    <div class="g" style="opacity:0.55"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Okami</p><div class="gl"><span class="bdg"><i class="ti ti-cloud-off" aria-hidden="true"></i>Missing on server</span></div></div>
+  </div>
+  <div class="az2" style="bottom:12px"><b>A</b><span>C</span><span>F</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span></div>
+</div>
+<p class="cap">Delete: one button on a game's details, and a warning before it happens. Afterward the game is under On server again.</p>
+<div class="scr" style="height:330px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-grid" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="lv">
+    <div class="ls">
+      <div class="li f"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><span><b>Armored Core 3</b><small><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</small></span></div>
+      <div class="li"><span class="m"><i class="ti ti-check" aria-hidden="true"></i></span><span><b>Burnout Revenge</b><small><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</small></span></div>
+    </div>
+    <div class="dp">
+      <div class="cov"><i class="ti ti-photo" aria-hidden="true"></i></div>
+      <div>
+        <div class="dn">Armored Core 3<span class="m"><i class="ti ti-check" aria-hidden="true"></i></span></div>
+        <div class="dl"><span>Console</span><b>PlayStation 2</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>1.9 GB · ROMs/ps2</b></div>
+        <div class="acts"><span class="ab">Delete</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="dim"><div class="dlg"><h4>Delete Armored Core 3?</h4><p>Are you sure you want to delete this from your storage? 1.9 GB. Its save stays, and the game can be downloaded again.</p><div class="row"><span class="ab">Cancel</span><span class="ab red">Delete</span></div></div></div>
+</div>
+<style>
+.tk{position:absolute;right:6px;top:6px;width:16px;height:16px;border-radius:4px;border:1px solid var(--border-stronger,#0006);background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--surface-2)}
+.tk.on{background:var(--text-accent);border-color:var(--text-accent)}
+.g{position:relative}
+.az2{position:absolute;right:8px;top:54px;bottom:96px;width:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:11px;line-height:11px;color:var(--text-muted)}
+.az2 b{font-weight:500;color:var(--text-accent)}
+.ov{position:absolute;left:12px;right:12px;bottom:10px;height:74px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1.15fr) 20px minmax(0,1fr) 228px;column-gap:10px;align-items:center;padding:8px 10px}
+.ov .cv{border-radius:6px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:18px;align-self:stretch}
+.ov .nm{font-size:13px;line-height:17px;font-weight:500;color:var(--text-primary)}
+.ov .fl{font-size:12px;line-height:16px;color:var(--text-secondary)}
+.ov .mk{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:0.5px solid var(--border-strong);color:var(--text-secondary)}
+.ov .say{font-size:13px;line-height:18px;color:var(--text-primary);border-left:0.5px solid var(--border);padding-left:10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.ov .say small{display:block;font-size:12px;line-height:16px;color:var(--text-muted)}
+.ov .slots{display:grid;grid-template-columns:110px 110px;column-gap:8px;align-items:center}
+.ov .bt{grid-column:2;height:44px;border-radius:var(--radius);background:var(--text-primary);color:var(--surface-2);font-size:13px;display:flex;align-items:center;justify-content:center}
+.srch{left:50%;transform:translateX(-50%);top:10px;width:330px;justify-content:flex-start;color:var(--text-muted)}
+.emp{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:13px;color:var(--text-muted)}
+</style><p class="cap">On server, several at once. Tick the games you want; the bottom card comes up with the count, the size and Download. Sort (by name or size) and Search are at the top right; the letter index is at the right edge; the list scrolls.</p>
+<div class="scr" style="height:340px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab">Played</div><div class="tab">On device</div><div class="tab on">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib" style="position:relative"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="grid" style="right:30px"><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk on"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Advance Wars 2</p><div class="gl">GBA · 8 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Aladdin</p><div class="gl">SNES · 2 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk on"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Astro Boy</p><div class="gl">GBA · 8 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Axelay</p><div class="gl">SNES · 1 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk on"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Banjo Pilot</p><div class="gl">GBA · 8 MB</div></div></div>
+  <div class="az2"><b>A</b><span>C</span><span>F</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span></div>
+  <div class="ov"><div class="cv"><i class="ti ti-cloud-download" aria-hidden="true"></i></div><div><div class="nm">3 games chosen</div><div class="fl">24 MB · 203.2 GB free</div></div><span class="mk"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><div class="say">Ready to download<small>They go to SD card/ROMs</small></div><div class="slots"><span class="bt"><span class="kb rd">X</span>Download</span></div></div>
+</div>
+<p class="cap">Search open: it takes the place of the tabs.</p>
+<div class="scr" style="height:120px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+  <div class="pl srch"><i class="ti ti-search" aria-hidden="true"></i>zelda</div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib" style="position:relative"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="emp" style="top:70px">Results appear here, played games first</div>
+</div>
+<p class="cap">Not ready: nothing to list, and the bottom card comes up with the one thing to do. The gear carries a dot.</p>
+<div class="scr" style="height:230px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>PPSSPP</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib" style="position:relative"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span><span style="position:absolute;right:2px;top:1px;width:7px;height:7px;border-radius:50%;background:var(--text-danger)"></span></span></div>
+  <div class="emp" style="top:86px">No games played</div>
+  <div class="ov"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div><div class="nm">PPSSPP</div><div class="fl">Saves locked by Android</div></div><span class="mk" style="background:var(--bg-danger);color:var(--text-danger);border-color:var(--border-danger)"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock to sync its saves</small></div><div class="slots"><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div>
+</div>
+<div style="font-size:13px;line-height:1.6;color:#5e5e5e;background:#fff;border:1px solid #0000001a;border-radius:10px;padding:10px 14px;margin-top:6px"><b style="font-weight:600;color:#1a1a1a">Not in this section (drawn with their own pages)</b><ol style="margin:6px 0 0;padding-left:20px"><li>What the gear opens: sync on or off, the saves folder, the save states folder, RetroArch's cores, Unlock. This is the emulator's settings page.</li><li>In a game's details: a decision between saves, Download with its progress, several discs, "Also saved in". This is the game's page.</li><li>The other empty lines: "No games found", "No results".</li></ol></div><style>
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;background:var(--text-primary);color:var(--surface-2);font-size:10px;line-height:16px;font-weight:600;letter-spacing:0.2px;box-sizing:border-box;flex:none;align-self:center;font-family:system-ui,sans-serif}
+.kb.rd{border-radius:8px}
+.pl.tabs{gap:6px;padding:0 6px}
+.bt .kb,.red .kb{background:var(--surface-2);color:var(--text-primary);margin-right:6px}
+.ib{width:auto !important;padding:0 3px;gap:3px}
+</style><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>
+<style>
+.bar{height:4px;border-radius:2px;background:var(--bg-neutral);margin-top:8px}
+.bar i{display:block;height:4px;border-radius:2px;background:var(--text-accent)}
+.pbar{width:64px;height:4px;border-radius:2px;background:var(--bg-neutral)}
+.pbar i{display:block;height:4px;width:55%;border-radius:2px;background:var(--text-accent)}
+</style>
+<p class="cap"><b>On server, while downloads run.</b> The game that is downloading shows a bar in place of its size, and a game in the queue says "Waiting". Neither has a box to tick. The bottom card carries the count, the bar and Cancel.</p>
+<div class="scr" style="height:340px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab">Played</div><div class="tab">On device</div><div class="tab on">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="grid" style="right:30px"><div class="g f"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Aladdin</p><div class="gl">SNES · 2 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Astro Boy</p><div class="gl">GBA · <span class="pbar"><i></i></span></div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Axelay</p><div class="gl">SNES · 1 MB</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Banjo Pilot</p><div class="gl">GBA · Waiting</div></div><div class="g"><div class="art" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div><span class="tk"><i class="ti ti-check" aria-hidden="true"></i></span><p class="gn">Breath of Fire</p><div class="gl">GBA · 8 MB</div></div></div>
+  <div class="az2"><b>A</b><span>C</span><span>F</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span></div>
+  <div class="ov"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div><div class="nm">Astro Boy</div><div class="fl">GBA · 8 MB</div></div><span class="mk" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><div class="say">Downloading 2 of 3<div class="bar"><i style="width:55%"></i></div></div><div class="slots"><span class="bt"><span class="kb rd">X</span>Cancel</span></div></div>
+</div>
+<p class="cap"><b>Sync switched off.</b> The games are listed as usual, without marks. The bottom card says "Sync off" for the emulator and has one button, Turn on.</p>
+<div class="scr">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>ARMSX2</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="grid" style="right:30px"><div class="g f"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Armored Core 3</p><div class="gl"><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</div></div><div class="g"><div class="art"><i class="ti ti-photo" aria-hidden="true"></i></div><p class="gn">Burnout Revenge</p><div class="gl"><i class="ti ti-device-sd-card" aria-hidden="true"></i>PS2 · 25 Dec</div></div></div>
+  <div class="az2"><b>A</b><span>C</span><span>F</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span></div>
+  <div class="ov"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div><div class="nm">ARMSX2</div><div class="fl">Saves stay on this device</div></div><span class="mk"><i class="ti ti-player-pause" aria-hidden="true"></i></span><div class="say">Sync off<small>Turn on to sync its saves</small></div><div class="slots"><span class="bt"><span class="kb rd">X</span>Turn on</span></div></div>
+</div>
+<p class="cap"><b>On server in the list view, while downloads run.</b> The row of the game that is downloading shows a bar in place of its size, and a row in the queue says "Waiting". The details of the downloading game have no Download. The bottom card carries the count, the bar and Cancel.</p>
+<div class="scr" style="height:350px">
+  <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
+  <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i>RetroArch</div>
+  <div class="pl tabs"><span class="kb">LB</span><div class="tab">Played</div><div class="tab">On device</div><div class="tab on">On server</div><span class="kb">RB</span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i></span><span class="ib"><i class="ti ti-layout-grid" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="lv" style="bottom:94px">
+    <div class="ls">
+      <div class="li"><span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><span><b>Aladdin</b><small>SNES · 2 MB</small></span></div>
+      <div class="li f"><span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><span><b>Astro Boy</b><small>GBA · <span class="pbar"><i></i></span></small></span></div>
+      <div class="li"><span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><span><b>Axelay</b><small>SNES · 1 MB</small></span></div>
+      <div class="li"><span class="m" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><span><b>Banjo Pilot</b><small>GBA · Waiting</small></span></div>
+    </div>
+    <div class="dp">
+      <div class="cov" style="opacity:0.5"><i class="ti ti-photo" aria-hidden="true"></i></div>
+      <div>
+        <div class="dn">Astro Boy</div>
+        <div class="dl"><span>Console</span><b>Game Boy Advance</b><span>Game</span><b><i class="ti ti-device-sd-card" aria-hidden="true"></i>8 MB · goes to SD card/ROMs/gba</b><span>Storage</span><b>203.2 GB free</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="ov"><div class="cv"><i class="ti ti-photo" aria-hidden="true"></i></div><div><div class="nm">Astro Boy</div><div class="fl">GBA · 8 MB</div></div><span class="mk" style="background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)"><i class="ti ti-arrow-down" aria-hidden="true"></i></span><div class="say">Downloading 2 of 3<div class="bar"><i style="width:55%"></i></div></div><div class="slots"><span class="bt"><span class="kb rd">X</span>Cancel</span></div></div>
+</div>
+<script src="flow.js"></script>

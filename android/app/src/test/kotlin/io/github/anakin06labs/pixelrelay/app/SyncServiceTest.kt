@@ -1,0 +1,198 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.Looper
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The service that keeps saves in step while the app is not on the screen (PR-SYNC-2, PR-SYNC-7), run whole on a stand-in
+ * for Android with a stand-in for the server: when it starts a look by itself, when it only asks the server its one short
+ * question, and what Sync, Pause and Resume do when they reach it. A look is told by what it does: a save that waited is sent.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SyncServiceTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val server = FakeServer().apply { games += FakeServer.Game(5, "gba", "Game"); games += FakeServer.Game(6, "gba", "Other") }
+    private lateinit var engine: Engine
+    private val saves: File = Files.createTempDirectory("saves").toFile()
+    private val shelf: File = Files.createTempDirectory("shelf").toFile()
+    private var running: ServiceController<SyncService>? = null
+
+    private fun contents(name: String) = ByteArray(64) { (name.hashCode() shr (it % 4 * 8)).toByte() }
+
+    /** The game's save as RetroArch left it some minutes ago. */
+    private fun played(seed: Int) = File(saves, "mGBA/Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { (it * seed % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+
+    private fun until(what: String, seconds: Int = 30, done: () -> Boolean) {
+        val end = System.currentTimeMillis() + seconds * 1000
+        while (!done()) { check(System.currentTimeMillis() < end) { "never happened: $what. Asked: ${server.asked.takeLast(8)}, said: ${engine.activity.entries().take(5).map { it.second }}" }; Thread.sleep(40) }
+    }
+
+    /** Waits long enough for a look that was asked for to have been made, and for what it would have sent to be there. */
+    private fun quiet() { Thread.sleep(900); until("the look is over") { !engine.snapshot.value.running }; Thread.sleep(300) }
+
+    private fun start(): SyncService = Robolectric.buildService(SyncService::class.java).also { running = it }.create().get()
+    private fun tell(service: SyncService, action: String) = service.onStartCommand(Intent(app, SyncService::class.java).setAction(action), 0, 1)
+    private fun screen(action: String) { app.sendBroadcast(Intent(action)); shadowOf(Looper.getMainLooper()).idle() }
+
+    /** A service that has made its first look: the game's save is on the server, and the device and the server agree. */
+    private fun settled(): SyncService {
+        played(3); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        val service = start()
+        until("the save that waited is sent") { server.uploads == 1 && !engine.snapshot.value.running && engine.store.firstSyncDone }
+        return service
+    }
+
+    @Before
+    fun setUp() {
+        Engine.filesAllowed = true
+        Engine.transport = server
+        io.github.anakin06labs.pixelrelay.core.Ties.settledMillis = 0
+        engine = Engine.forTest(app)
+        Emulators.listForTest = { null }
+        Emulators.forgetForTest(app)
+        engine.connect("http://server.test", "token", "this-device")
+        engine.store.setupDone = true
+        engine.unlockedForTest = true
+        server.sameHere = { system, name -> File(shelf, "$system/$name.gba").takeIf { it.isFile }?.readBytes() }
+        for (game in server.games) File(shelf, "${game.system}/${game.name}.gba").apply { parentFile.mkdirs(); writeBytes(contents(game.name)) }
+        engine.library.useFolder(shelf.path); engine.library.refreshNow()
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { running?.destroy() }
+        Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+    }
+
+    // ---- PR-SYNC-7: it runs, and looks as it starts ----
+
+    @Test
+    fun `the service looks as it starts, with nothing pressed, and a save that waited is sent`() {
+        played(3); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        assertEquals(0, server.uploads)
+        start()
+        until("the save that waited is sent") { server.uploads == 1 }
+        assertTrue(server.saves.any { it.romId == 5L })
+    }
+
+    @Test
+    fun `until setup is finished the service is not started, and from then on every start of the device starts it`() {
+        engine.store.setupDone = false
+        runCatching { SyncService.ensureRunning(app) }; runCatching { StartupReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED)) }
+        assertNull(shadowOf(app).nextStartedService)
+        engine.store.setupDone = true
+        runCatching { StartupReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED)) }
+        val started = shadowOf(app).nextStartedService
+        assertEquals(SyncService::class.java.name, started.component!!.className); assertNull(started.action)
+    }
+
+    @Test
+    fun `a look or a pause asked for from anywhere in the app reaches the service as its own word`() {
+        SyncService.look(app)
+        assertEquals(SyncService.ACTION_SYNC, shadowOf(app).nextStartedService.let { assertEquals(SyncService::class.java.name, it.component!!.className); it.action })
+        SyncService.send(app, SyncService.ACTION_PAUSE); assertEquals(SyncService.ACTION_PAUSE, shadowOf(app).nextStartedService.action)
+        SyncService.send(app, SyncService.ACTION_RESUME); assertEquals(SyncService.ACTION_RESUME, shadowOf(app).nextStartedService.action)
+        // The three words are the app's own: no other app's message is taken for one.
+        assertTrue(listOf(SyncService.ACTION_SYNC, SyncService.ACTION_PAUSE, SyncService.ACTION_RESUME).all { it.startsWith("io.github.anakin06labs.pixelrelay.") })
+    }
+
+    // ---- PR-SYNC-2: when it looks ----
+
+    @Test
+    fun `Sync asked of the service is a look at once, and the service stays to be started again`() {
+        val service = settled()
+        played(4)
+        assertEquals(android.app.Service.START_STICKY, tell(service, SyncService.ACTION_SYNC))
+        until("the new save is sent") { server.uploads == 2 }
+        // A start with no word of its own, as Android makes when it brings the service back, changes nothing that was set.
+        assertEquals(android.app.Service.START_STICKY, service.onStartCommand(null, 0, 2))
+        assertFalse(engine.store.pausedAll)
+    }
+
+    @Test
+    fun `Pause from the notification holds every save and says so, and Resume sends what waited`() {
+        val service = settled()
+        tell(service, SyncService.ACTION_PAUSE)
+        assertTrue(engine.store.pausedAll)
+        assertEquals("Sync paused on this device.", engine.activity.entries().first().second)
+        assertEquals("Resume", SyncService.notification(app, engine.snapshot.value).actions.single().title.toString())
+        // A save made while paused stays here, whatever asks for a look.
+        played(4); tell(service, SyncService.ACTION_SYNC); quiet()
+        assertEquals(1, server.uploads)
+        tell(service, SyncService.ACTION_RESUME)
+        assertFalse(engine.store.pausedAll)
+        until("the save that waited is sent") { server.uploads == 2 }
+        assertTrue(engine.activity.entries().any { it.second == "Sync resumed on this device." })
+        assertEquals("Pause", SyncService.notification(app, engine.snapshot.value).actions.single().title.toString())
+    }
+
+    @Test
+    fun `the screen coming on asks the server whether a save changed, and a look follows only when one did`() {
+        settled()
+        // The first time, the server's list is taken down as it is.
+        screen(Intent.ACTION_SCREEN_ON); quiet()
+        // A save changed here that nothing has told the app of: only a look through the emulator would find it.
+        played(4)
+        val before = server.asked.size
+        screen(Intent.ACTION_SCREEN_ON)
+        until("the server is asked") { server.asked.size > before }
+        quiet()
+        assertEquals(1, server.uploads, "the screen came on, nothing had changed on the server, and a look was made")
+        // Another device sends a save of another game: now there is news, and the look that follows finds the save here as well.
+        server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { 9 })
+        screen(Intent.ACTION_SCREEN_ON)
+        until("the look that follows sends the save") { server.uploads == 2 }
+    }
+
+    @Test
+    fun `the network coming back asks the same question, and the network that was there at the start is not one coming back`() {
+        settled()
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        val callback = shadowOf(manager).networkCallbacks.single()
+        val there = manager.activeNetwork!!
+        screen(Intent.ACTION_SCREEN_ON); quiet()
+        played(4)
+        // Android names the network that is there as soon as it is asked: nothing is asked of the server for that.
+        val before = server.asked.size
+        callback.onAvailable(there); quiet()
+        assertEquals(before, server.asked.size)
+        // Named again, it has come back: the server is asked, and with nothing changed there no look is made.
+        callback.onAvailable(there)
+        until("the server is asked") { server.asked.size > before }
+        quiet()
+        assertEquals(1, server.uploads)
+        server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { 9 })
+        callback.onAvailable(there)
+        until("the look that follows sends the save") { server.uploads == 2 }
+    }
+
+    @Test
+    fun `a service that was stopped asks nothing more when the screen comes on`() {
+        settled()
+        screen(Intent.ACTION_SCREEN_ON); quiet()
+        running!!.destroy(); running = null
+        server.hold(6, "pixelrelay@mGBA", "Other.srm", ByteArray(400) { 9 }); played(4)
+        val before = server.asked.size
+        screen(Intent.ACTION_SCREEN_ON); quiet()
+        assertEquals(before, server.asked.size); assertEquals(1, server.uploads)
+        assertTrue(shadowOf(app.getSystemService(ConnectivityManager::class.java)).networkCallbacks.isEmpty())
+    }
+}

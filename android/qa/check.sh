@@ -8,6 +8,8 @@
 #                                       the light theme and the dark one, on a wide screen and a square one. All of them, or it does not count.
 #                                       "emulator" is an emulator's page with its three tabs, "folders" the folder browser, "library" Set up game library
 #   bash android/qa/check.sh --report   only the report, from the results there are
+#   bash android/qa/check.sh --coverage how much of the code the automated tests run, as one table (android/qa/coverage.sh):
+#                                       both suites are run again for it, so it is asked for by itself and is no part of the report
 #
 # The report lists every requirement in docs/REQUIREMENTS.md. It ends with READY only when every one has a check, and every check has
 # passed on the app exactly as it is now: a result from an earlier build is not counted.
@@ -18,6 +20,8 @@ root=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd))
 [ -f "${QA_CONFIG:-$root/private/qa/config.sh}" ] && . "${QA_CONFIG:-$root/private/qa/config.sh}"
 python=$(command -v python3 >/dev/null && python3 -c 1 2>/dev/null && echo python3 || echo python)
 mode=${1:-}
+
+if [ "$mode" = "--coverage" ]; then shift; exec bash "$here/coverage.sh" "$@"; fi
 
 if [ "$mode" = "--walked" ]; then
     shift; missing=""

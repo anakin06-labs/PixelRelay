@@ -1,0 +1,21 @@
+// Attaches JaCoCo to both test suites, for qa/coverage.sh only: an ordinary build or test run does not load this file.
+allprojects {
+    apply plugin: 'jacoco'
+    tasks.withType(Test).configureEach {
+        // The app's tests run on a stand-in for Android, whose classes have no place on disk.
+        jacoco { includeNoLocationClasses = true; excludes = ['jdk.internal.*'] }
+    }
+    tasks.register('coverageReport', JacocoReport) {
+        // After the tests, also when one of them failed.
+        mustRunAfter(tasks.withType(Test))
+        executionData.from(fileTree(layout.buildDirectory).include('jacoco/*.exec', 'outputs/unit_test_code_coverage/**/*.exec'))
+        classDirectories.from(
+            fileTree(layout.buildDirectory.dir('classes/kotlin/main')),
+            fileTree(layout.buildDirectory.dir('intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes')))
+        sourceDirectories.from(files('src/main/kotlin'))
+        reports {
+            html.required = false; csv.required = false; xml.required = true
+            xml.outputLocation = layout.buildDirectory.file('coverage/coverage.xml')
+        }
+    }
+}

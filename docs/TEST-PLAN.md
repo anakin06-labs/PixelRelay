@@ -90,6 +90,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1031 | app | PR-SETUP-1.9 | the game library step moves games only when the player chose some, and with nothing chosen it never offers to |
 | TC-SETUP-1032 | app | PR-SETUP-1.12 | the last step shows nothing to settle there but Unlock, and a save that needs a decision is left for the home page |
 | TC-SETUP-1033 | app | PR-SETUP-1.16 | setup is finished whether or not Unlock was done |
+| TC-SETUP-1100 | app | PR-SETUP-1.8 | Permissions lists the five that can be to allow, each with what it is for, the red mark and Allow |
+| TC-SETUP-1101 | app | PR-SETUP-1 | with no server connected the bottom card shows Server and Not connected with the red mark, then Not synced and Connect your server, and Connect |
+| TC-SETUP-1102 | app | PR-SETUP-1 | with no server connected, X or a tap on the card's Connect and A on the row's Connect all open the server step |
+| TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed is no longer listed |
+| TC-SETUP-1104 | app | PR-SETUP-1.15 | Open on Setup runs setup again, and nothing is erased |
 
 #### TS-SETUP-1.2 By hand
 
@@ -330,6 +335,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has five numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
 | TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the second row of Unlock has no button, and the highlight is on the next row that has one |
 | TC-SETUP-613 | app | PR-SETUP-2.3 | the Unlock page says everything Unlock is used for, and lists no emulator |
+| TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card counts the emulators that wait |
+| TC-SETUP-1106 | app | PR-SETUP-2 | Manage on App storage opens the Unlock page, and B leads back to Emulators with the highlight on App storage |
 
 #### TS-SETUP-2.2 On a handheld
 
@@ -441,6 +448,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1036 | app | PR-SETUP-3.10 | the game library step is passed with nothing moved, whatever it found |
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
 | TC-SETUP-1038 | app | PR-SETUP-3.16 | the cards of the last step are Home's own cards, each with the mark Home gives it |
+| TC-SETUP-1107 | app | PR-SETUP-3.12 | with no games folder, Games folder says so and has Choose, and Set up game library stands under it |
+| TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server step showing the connected server and leads back to Server, and Open on Website opens the browser |
 
 #### TS-SETUP-3.2 By hand
 
@@ -837,6 +846,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-077 | app | PR-SETUP-5.2 | connected to another server, nothing goes on that was on its way to the one before |
 | TC-SETUP-078 | pc | PR-SETUP-5.2 | what one server agreed to says nothing on another server, also after the folder was changed |
 | TC-SETUP-900 | app | PR-SETUP-5.3 | signed out, the app stays where it is and says that no server is connected |
+| TC-SETUP-1109 | app | PR-SETUP-5 | with no server connected, Server holds Address alone, saying Not connected with the red mark and Connect |
+| TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, leaving More as it was with Connect on the card |
 
 #### TS-SETUP-5.2 By hand
 
@@ -1184,6 +1195,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-130 | app | PR-FIND-4 | an older list does not bring back an emulator that was taken out |
 | TC-FIND-131 | app | PR-FIND-4.3 | a newer list of emulators is taken once a day, also on a device where that was once switched off |
 | TC-FIND-132 | app | PR-FIND-4.2 | a system whose saves are Soon is never called safe, and its saves are left alone |
+| TC-FIND-1100 | app | PR-FIND-4.1 | Emulators holds App storage, Save states, Disko, Earlier saves and the list of supported emulators with their game files |
 
 #### TS-FIND-4.2 On a handheld
 
@@ -2271,6 +2283,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-026 | pc | PR-SAFE-1 | a save that is put back never goes over a file that was not seen before |
 | TC-SAFE-027 | pc | PR-SAFE-1.3 | an older save found where the emulator went back to never goes over the newer one |
 | TC-SAFE-028 | pc | PR-SAFE-1.3 | whichever folders an emulator is moved between, with older saves lying in them, the server never goes back unasked |
+| TC-SAFE-1100 | app | PR-SAFE-1.2 | on Earlier saves right is plus and left is minus through 5, 10, 20 and 50, with minus dimmed at 5 and plus at 50 |
 
 #### TS-SAFE-1.2 On a handheld
 
@@ -2465,6 +2478,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-097 | pc | PR-SAFE-4.1 | no screen offers to delete a save |
 | TC-SAFE-098 | app | PR-SAFE-4.5 | fewer earlier saves are taken one step at a time |
 | TC-SAFE-099 | pc | PR-SAFE-4.4 | only a handful of versions of a save are kept on the device |
+| TC-SAFE-1101 | app | PR-SAFE-4.5 | a smaller number of earlier saves asks Keep fewer once, with the number as it was, and not again until the part was left |
 
 ### PR-SAFE-5 An earlier save can be put back
 
@@ -2980,6 +2994,9 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-022 | pc | PR-GAME-1 | one system's own folder can be linked by itself |
 | TC-GAME-023 | pc | PR-GAME-1 | roms are listed page by page with the token |
 | TC-GAME-1018 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and a folder the app does not know is a system of its own |
+| TC-GAME-1100 | app | PR-GAME-1 | Games holds the games folder with where it is, its name and its games, then Add folder and Set up game library, and no button removes |
+| TC-GAME-1101 | app | PR-GAME-1 | with several games folders Games holds a row for each, and its row among the six counts the folders and all their games |
+| TC-GAME-1102 | app | PR-GAME-1.1 | Change and Choose on Games open the folder browser with Back to Settings and Games folder at the right, and Set up game library opens by itself and leads back to Games |
 
 #### TS-GAME-1.2 On a handheld
 
@@ -3466,6 +3483,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-716 | app | PR-DISKO-1 | one bubble width and one card for every bubble, with the file name once and the mark in the same place |
 | TC-DISKO-717 | app | PR-DISKO-1.2 | Disko rests, shows an arrow, a tick, or red, and red stays while a save moves |
 | TC-DISKO-718 | app | PR-DISKO-1.1 | how the engine says a save stands is one of the bubble's states |
+| TC-DISKO-1100 | app | PR-DISKO-1.8 | A, Enter or a tap flips Save states and Disko, and the row says On or Off |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -3666,6 +3684,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-001 | app | PR-SCREEN-1 | every emulator's page holds exactly the games played in it, and home every one of them, for libraries of every shape |
 | TC-SCREEN-1004 | app | PR-SCREEN-1.2 | a number beside a word is the number of games behind it, in any library |
 | TC-SCREEN-1005 | app | PR-SCREEN-1.3 | a button that would do nothing is not on the page |
+| TC-SCREEN-1128 | app | PR-SCREEN-1 | with nothing left to allow Permissions holds the one row All allowed, and only what is still to allow is listed |
 
 #### TS-SCREEN-1.2 By hand
 
@@ -3895,6 +3914,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-907 | app | PR-SCREEN-3 | only what is still to allow is listed under Permissions, in the words of setup |
 | TC-SCREEN-954 | app | PR-SCREEN-3 | a game with no save yet carries the gray mark on its card and its row, as on its page |
 | TC-SCREEN-955 | app | PR-SCREEN-3 | the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves |
+| TC-SCREEN-1100 | app | PR-SCREEN-3 | with nothing set up, Server and Permissions say what is missing and carry the red mark, and no other row does |
+| TC-SCREEN-1101 | app | PR-SCREEN-3 | while app storage is locked Emulators says so and carries the red lock, and one permission to allow is counted |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -3947,6 +3968,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-050 | app | PR-SCREEN-4.4 | an error is said in the app's words, whatever the system calls it |
 | TC-SCREEN-051 | app | PR-SCREEN-4.3 | what a press will forget or let go is said before the press that does it, and what stays is said first |
 | TC-SCREEN-1003 | pc | PR-SCREEN-4.4 | every kind of error is said in the app's own words, and one it has no words for goes to the logs |
+| TC-SCREEN-1102 | app | PR-SCREEN-4 | More holds Setup, Sign out, Erase everything and About, each with what it does and its button |
+| TC-SCREEN-1103 | app | PR-SCREEN-4.3 | Erase everything asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A erase nothing |
 
 ### PR-SCREEN-5 Every page has the same frame
 
@@ -4008,6 +4031,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-902 | app | PR-SCREEN-5 | a day's heading is Today, Yesterday or its weekday and date, and the record goes back thirty days |
 | TC-SCREEN-903 | app | PR-SCREEN-5 | the four choices narrow the rows, and a row about an emulator or the server stands under All |
 | TC-SCREEN-909 | app | PR-SCREEN-5 | Developer tools is a page of six rows, and one more in a test build |
+| TC-SCREEN-1104 | app | PR-SCREEN-5 | Settings shows six rows in their order with how each stands, under Disko and the three tabs and nothing else |
+| TC-SCREEN-1105 | app | PR-SCREEN-5 | inside every part the bar holds Disko, Back with Settings and B, and the part's name, and no tabs |
+| TC-SCREEN-1106 | app | PR-SCREEN-5 | Server holds Address with Change, Website with Open, and Devices with each device by name and nothing to press |
+| TC-SCREEN-1107 | app | PR-SCREEN-5 | rows that do not fit scroll up and down, and the row the highlight goes to is brought clear of the bar and of the bottom card |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -4081,6 +4108,16 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-095 | pc | PR-SCREEN-6.1 | every page stands on the same background, setup too, with no light of its own |
 | TC-SCREEN-906 | app | PR-SCREEN-6 | each part of Settings is its rows, each with its one control |
 | TC-SCREEN-951 | app | PR-SCREEN-6.1 | on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole |
+| TC-SCREEN-1108 | app | PR-SCREEN-6 | every row is drawn with its picture at the left and its one control at the right, a switch in the accent while it is on, and nothing at the right of a row with nothing to press |
+| TC-SCREEN-1109 | app | PR-SCREEN-6 | Appearance holds Theme with Dark and Light and Color with eight colors, each with the chosen one marked |
+| TC-SCREEN-1110 | app | PR-SCREEN-6.1 | on the nearly square screen in the dark look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1111 | app | PR-SCREEN-6.1 | on the nearly square screen in the light look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1112 | app | PR-SCREEN-6.1 | on the wide screen in the dark look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1113 | app | PR-SCREEN-6.1 | on the wide screen in the light look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1114 | app | PR-SCREEN-6.1 | with nothing set up, on the nearly square screen in the dark look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1115 | app | PR-SCREEN-6.1 | with nothing set up, on the nearly square screen in the light look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1116 | app | PR-SCREEN-6.1 | with nothing set up, on the wide screen in the dark look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
+| TC-SCREEN-1117 | app | PR-SCREEN-6.1 | with nothing set up, on the wide screen in the light look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
 
 #### TS-SCREEN-6.2 By hand
 
@@ -4155,6 +4192,21 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
 | TC-SCREEN-952 | app | PR-SCREEN-7.1 | a letter of the index is never taller than its own room, and View switches the view while Search is open |
 | TC-SCREEN-953 | app | PR-SCREEN-7.1 | where only Back can be pressed on a setup page, the highlight stands on Back |
+| TC-SCREEN-1118 | app | PR-SCREEN-7 | A on each of the six rows opens its part, and B comes back to the six rows with the highlight on the row that was opened |
+| TC-SCREEN-1119 | app | PR-SCREEN-7.1 | a tap on a row opens its part and a tap on Back leaves it, and the next button of the controller shows the highlight again |
+| TC-SCREEN-1120 | app | PR-SCREEN-7.1 | the D-pad moves the highlight row by row and stops at the last row, and left and right leave it where it is |
+| TC-SCREEN-1121 | app | PR-SCREEN-7.2 | up from the first row leads to the bar and down from the bar back to the rows, the same before and after a part was opened |
+| TC-SCREEN-1122 | app | PR-SCREEN-7.2 | after the parts were opened one after another, up from the first row still leads to the bar and down still moves the highlight |
+| TC-SCREEN-1123 | app | PR-SCREEN-7.3 | LB leads from Settings to Activity and to Home, RB back, and Settings is come back to with the highlight where it stood |
+| TC-SCREEN-1124 | app | PR-SCREEN-7.2 | inside a part LB, RB, X, Y, Select and Start do nothing |
+| TC-SCREEN-1125 | app | PR-SCREEN-7 | on Theme and on Color left and right move the choice, the look changes at once, and a tap chooses as well |
+| TC-SCREEN-1126 | app | PR-SCREEN-7.3 | when a warning closes, by Cancel or by its act, the highlight is on the row it came from |
+| TC-SCREEN-1127 | app | PR-SCREEN-7 | Open on About opens it as a part with its four rows, and B leads back to More with the highlight on About |
+| TC-SCREEN-1129 | app | PR-SCREEN-7.1 | in an app opened by a finger, a section come to by RB has the highlight on its own things, and the first Down never leads to another section's tab |
+| TC-SCREEN-1130 | app | PR-SCREEN-7.1 | in an app opened by a finger, Activity come to by RB has the highlight on its own things, and the first Down never leads to another section's tab |
+| TC-SCREEN-1131 | app | PR-SCREEN-7.1 | opened by a finger straight on Settings, the first Down leads to its first row and never to another section's tab |
+| TC-SCREEN-1132 | app | PR-SCREEN-7.1 | in an app held by its controller, Settings and Activity come to by RB and LB have the highlight on their own things, at once and after the tabs were made ready |
+| TC-SCREEN-1133 | app | PR-SCREEN-5 | every move on Settings ends in the page as it settles, and is kept frame by frame |
 
 #### TS-SCREEN-7.2 On a handheld
 
@@ -4401,6 +4453,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-PROJECT-025 | manual | PR-PROJECT-3.1 | The README and the app promise only what was seen to work, by emulator and kind of game file |
 | TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the helper before users meet it |
+| TC-PROJECT-029 | person | PR-PROJECT-3.4 | the three gates passed in their order on the build that is released: the automated tests, the look at every page and every move between pages on a handheld, the final test |
 
 **TC-PROJECT-025.** The README and the app promise only what was seen to work, by emulator and kind of game file.
 

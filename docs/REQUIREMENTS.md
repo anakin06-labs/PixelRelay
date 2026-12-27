@@ -1008,8 +1008,15 @@ every test and named check passed on that exact build.
 - **PR-PROJECT-3.1** The README and the app promise only what was seen to work, by emulator
   and kind of game file.
 - **PR-PROJECT-3.2** New versions of RomM are tried with the helper before users meet them.
-- **PR-PROJECT-3.3** Every requirement here has a test or a named check by a person, and a
-  version is released only when all of them passed on that exact build.
+- **PR-PROJECT-3.3** Every requirement here has a test. Whatever has one definite expected
+  result is tested by automation: what a page shows, where a press or a controller button
+  leads, the layout at each supported screen size, and how smoothly the pages move. A check by
+  a person is kept for what needs a person's judgment or a hand on the device.
+- **PR-PROJECT-3.4** A version passes three gates, in this order, on that exact build before
+  it is released. First, every automated test passes. Second, every page and every move
+  between pages is looked at on a handheld by a reviewer who did not build it: against the
+  guide, as a newcomer meets it, and for missing steps and poor design. Third, a person's
+  final test.
 ## 3. The emulators
 
 Every requirement above holds for each of these, except where this table says

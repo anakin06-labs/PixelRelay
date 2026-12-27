@@ -106,4 +106,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // A stand-in for Android that runs on a PC. MIT.
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Runs the app's own screens in a test, on a PC: what a page shows and what a press does. Apache-2.0. Not in the app itself.
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 }

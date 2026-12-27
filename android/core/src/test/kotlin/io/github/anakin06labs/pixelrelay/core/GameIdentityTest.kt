@@ -70,7 +70,8 @@ class GameIdentityTest {
         val b = Handset(server) { now }; b.game("gba/Zelda.gba", new)
         later(); a.save("Zelda.srm", more(sv(1))); a.sync(); b.sync()
         assertContentEquals(sv(1), server.save(rom), "progress in version 1.0 went to 1.1")
-        assertTrue(a.ledger.records().values.any { r -> r.versions.any { it.hash == BackupLedger.sha256(more(sv(1))) } }, "it was not kept")
+        // The server lacks the version here now: its save stays on the device as it is, and is not looked after (PR-GAME-3).
+        assertContentEquals(more(sv(1)), a.saved("Zelda.srm"))
     }
 
     @Test fun `a game the server had a wrong file of is found once that is put right`() {
@@ -164,7 +165,7 @@ class GameIdentityTest {
 
     // ---- removal ----
 
-    @Test fun `a game is not removed from here when the server's file was cut short since its last scan`() {
+    @Test fun `a game is not deleted from here when the server's file was cut short since its last scan`() {
         val data = bytesOf(9, 900_000); server.put("gba", "Big.gba", data); a.game("gba/Big.gba", data)
         val held = server.held.single(); held.files = listOf(held.files[0].first to data.copyOf(1000))
         val holds = runCatching { a.ties.holds(a.one("Big.gba")) }.getOrDefault(false)
@@ -403,7 +404,7 @@ class GameIdentityTest {
         a.game("gba/Big.gba", data.copyOf().also { it[300_000] = (it[300_000] + 1).toByte() }); assertEquals(Tie.NotThere, a.ties.of(a.one("Big.gba")))
     }
 
-    @Test fun `before a game is removed from here the server's file is read anew, not from memory`() {
+    @Test fun `before a game is deleted from here the server's file is read anew, not from memory`() {
         val data = bytesOf(3, 1_000_000); val rom = server.put("psx", "Disc.chd", data, hashed = false); a.game("psx/Disc.chd", data)
         assertTrue(a.ties.holds(a.one("Disc.chd")))
         // Damaged on the server since, with its size and its number as they were.
@@ -457,11 +458,11 @@ class GameIdentityTest {
         out.renameTo(gba); a.readable = true; assertEquals(Where.NotHere, a.here().here(server.roms.last())); later(); a.sync(); assertContentEquals(sv(1), a.saved("Zelda.srm"))
     }
 
-    @Test fun `the history kept for a game the server lacks does not become the next game's`() {
+    @Test fun `nothing is kept for a game the server lacks, and its save does not become the next game's`() {
         a.game("gba/Game.gba", zelda); a.save("Game.srm", sv(1)); a.sync()
         val second = server.put("gba", "Metroid.gba", metroid); later(); a.game("gba/Game.gba", metroid); later(); a.save("Game.srm", more(sv(1), 3)); a.sync()
         assertContentEquals(more(sv(1), 3), server.save(second)); assertEquals(listOf(hash(more(sv(1), 3))), hashes(a, "rom:${second.id}"))
-        assertTrue(a.ledger.records().values.any { r -> r.versions.any { it.hash == hash(sv(1)) } })
+        assertTrue(a.ledger.records().values.none { r -> r.versions.any { it.hash == hash(sv(1)) } }, "a save of a game the server lacks was kept in versions")
     }
 
     @Test fun `a game whose save made way has none here until it is back`() {
@@ -533,10 +534,29 @@ class GameIdentityTest {
         assertTrue(one.sync().none { it.romId == z.id }, "a state of a game that is not here was shown")
     }
 
-    @Test fun `saves of two games the server lacks that take turns under one name are kept apart`() {
-        a.game("gba/Game.gba", zelda); a.save("Game.srm", sv(1)); a.sync()
-        later(); a.game("gba/Game.gba", metroid); later(); a.save("Game.srm", sv(2)); a.sync()
-        assertEquals(listOf(hash(sv(2))), hashes(a, "Game.srm"), "the first game's saves are in the history of the second")
-        assertTrue(a.ledger.records().any { (key, r) -> key != "Game.srm" && r.versions.any { it.hash == hash(sv(1)) } }, "the first game's save was not kept")
+    @Test fun `a save of a game the server lacks syncs from the moment the server has the game, and its history begins then`() {
+        a.game("gba/Game.gba", zelda); a.save("Game.srm", sv(1)); assertEquals(emptyList(), a.sync())
+        later(); a.save("Game.srm", more(sv(1))); assertEquals(emptyList(), a.sync())
+        assertTrue(a.ledger.records().values.all { it.versions.isEmpty() }, "a save of a game the server lacks was kept in versions")
+        // The server is found to have the same file: nothing is asked and nothing is downloaded.
+        val rom = server.put("gba", "Zelda (USA).gba", zelda); later()
+        assertEquals(listOf(GameState.SENT), a.sync().map { it.state }); assertContentEquals(more(sv(1)), server.save(rom))
+        assertEquals(listOf(hash(more(sv(1)))), hashes(a, "rom:${rom.id}"), "its history did not begin when the server had the game")
+    }
+
+    @Test fun `a save state of a game the server lacks is not listed and not sent, and is looked after once the server has the game`() {
+        val there = States(); val one = StateUnit(a, there)
+        a.game("gba/Game.gba", zelda); one.put("Game.state", sv(1)); there.time = now - 200_000
+        assertEquals(emptyList(), one.sync()); assertTrue(there.held.isEmpty(), "a state of a game the server lacks was sent")
+        assertContentEquals(sv(1), one.read("Game.state"))
+        val rom = server.put("gba", "Zelda (USA).gba", zelda); later()
+        assertEquals(listOf(rom.id), one.sync().map { it.romId }); assertTrue(there.held.values.any { it.first.romId == rom.id }, "the state was not sent once the server had its game")
+    }
+
+    @Test fun `nothing is kept or said of two games the server lacks that take turns under one name`() {
+        a.game("gba/Game.gba", zelda); a.save("Game.srm", sv(1)); assertEquals(emptyList(), a.sync())
+        later(); a.game("gba/Game.gba", metroid); later(); a.save("Game.srm", sv(2)); assertEquals(emptyList(), a.sync())
+        assertTrue(a.ledger.records().values.all { it.versions.isEmpty() }, "a save of a game the server lacks was kept in versions")
+        assertContentEquals(sv(2), a.saved("Game.srm"))
     }
 }

@@ -42,7 +42,7 @@ class ActivityLineTest {
         assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Upload queued"), of("Mine: game queued for upload."))
         assertEquals(ActivityLine(1, About.GAME, false, "Mine: Two", "Game uploaded"), of("Mine: Two: game uploaded."))
         assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game downloaded"), of("Mine: game downloaded."))
-        assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game removed"), of("Mine: game removed from this device."))
+        assertEquals(ActivityLine(1, About.GAME, false, "Mine", "Game deleted"), of("Mine: game removed from this device."))
         assertEquals(ActivityLine(1, About.GAME, true, "Mine", "Not uploaded", "Timeout"), of("Could not upload Mine: timeout"))
     }
 

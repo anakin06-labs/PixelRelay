@@ -316,6 +316,8 @@ class StateSyncRunner(
                 StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[state])
             // A state whose game is not here is left where it is, and nothing is said of it (PR-MATCH-4).
             if (rom == null && owners.getValue(state) == Owner.Nobody) continue
+            // A state of a game that is here and that the server lacks is not looked after, and nothing is said of it (PR-GAME-3).
+            if (rom == null && owners.getValue(state) is Owner.Local) continue
             if (rom == null) { statuses += if (owners.getValue(state) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
             val key = key(rom.id, state.slot)
             seen += key

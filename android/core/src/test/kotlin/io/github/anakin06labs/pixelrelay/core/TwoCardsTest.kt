@@ -246,7 +246,7 @@ class TwoEmulatorsTest {
     }
 
     @Test
-    fun `two emulators' saves of one name, for a game not on the server, keep apart`() {
+    fun `two emulators' saves of one name, for a game the server lacks, are left as they are, and keep apart once the server has the game`() {
         val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), quietMillis = 0)
         val server = object : SaveServer {
             override fun currentSaves() = emptyMap<Long, RemoteSave>()
@@ -258,10 +258,9 @@ class TwoEmulatorsTest {
         val here = gamesByName { listOf(gameFile("psp", "Some Game.rom") to null) }
         fun passes() = SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "one:").run(one) +
             SyncRunner(ledger, emptyList(), server, here, emptyLayout = SaveLayout.FLAT, keyPrefix = "two:").run(two)
-        assertEquals(listOf("one:Some Game.psp", "two:Some Game.psp"), passes().map { it.key })
-        passes()
-        assertEquals(1, ledger.record("one:Some Game.psp")!!.versions.size)
-        assertEquals(1, ledger.record("two:Some Game.psp")!!.versions.size)
+        assertEquals(emptyList(), passes().map { it.key })
+        assertEquals(emptyList(), passes().map { it.key })
+        assertNull(ledger.record("one:Some Game.psp")); assertNull(ledger.record("two:Some Game.psp"))
         // The game turns up on the server: each save's history goes to its own emulator's record of the game.
         val rom = RemoteRom(9, "psp", "Some Game")
         val held = mutableMapOf<String, MutableMap<Long, RemoteSave>>()

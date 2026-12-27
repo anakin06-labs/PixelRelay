@@ -179,7 +179,7 @@ class GameByContentsTest {
         assertNotEquals(discs.id, (b.tie("Long Game.m3u") as? Tie.Same)?.takeIf { it.whole }?.rom?.id)
     }
 
-    @Test fun `a game is removed from here only when the server holds the same one to the last byte`() {
+    @Test fun `a game is deleted from here only when the server holds the same one to the last byte`() {
         val zip = zipOf("Zelda.gba" to contents(1, 900_000)); val disc = contents(2, 900_000); val noSum = contents(3, 900_000)
         server.put("gba", "Zelda.zip", zip); server.put("psx", "Disc.chd", disc); server.put("psx", "Plain.bin", noSum, hashed = false)
         server.putFolder("psx", "Two", mapOf("a.chd" to contents(4, 900_000), "b.chd" to contents(5, 900_000)))
@@ -252,7 +252,8 @@ class SaveByContentsTest {
         val rom = server.put("gba", "Zelda.gba", zelda)
         a.game("gba/Zelda.gba", zelda); b.game("gba/Zelda.gba", metroid)
         a.save("Zelda.srm", v(1)); b.save("Zelda.srm", v(2)); a.sync()
-        assertEquals(listOf(GameState.NO_GAME), b.sync().map { it.state })
+        // The server lacks the game on the second device: its save is not looked after, and nothing is said of it (PR-GAME-3).
+        assertEquals(emptyList(), b.sync().map { it.state })
         assertContentEquals(v(2), b.saved("Zelda.srm")); assertContentEquals(v(1), server.save(rom))
         // Once its own game is on the server, it goes there, and still to nobody else.
         val other = server.put("gba", "Zelda (2).gba", metroid)

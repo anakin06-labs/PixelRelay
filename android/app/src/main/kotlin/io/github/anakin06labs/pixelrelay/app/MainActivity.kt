@@ -115,10 +115,18 @@ class MainActivity : ComponentActivity() {
     // Lint takes this for a call inside the library, whose own copy is marked so; it is Android's, open to every app.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // A card that goes with the next press goes with any button.
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) PageCards.pressed()
         if (super.dispatchKeyEvent(event)) return true
         val key = Pad.of(event.keyCode)?.takeIf { Pad.framed } ?: return false
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) Pad.press(key)
         return true
+    }
+
+    // And with any tap.
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) PageCards.pressed()
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onStart() {
@@ -179,8 +187,11 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // here, once, for every page, so all pages say the same (PR-SCREEN-2).
     val games by engine.library.flow.collectAsState()
     val carrying = games.current != null
-    val facts = cardFacts(engine, refresh)
-    val up = BottomCards.first(facts)
+    val known = cardFacts(engine, refresh)
+    // On an emulator's page the cards are that emulator's and its games', and the page adds its own: the games ticked there.
+    val onEmulator = BottomCards.emulatorOf(screen)
+    val facts = known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted)
+    val up = BottomCards.first(facts, onEmulator)
     // At the end of a move the card says "Synced" for a moment, and goes.
     var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
     var justMoved by remember { mutableStateOf<BottomCards.Card?>(null) }
@@ -194,14 +205,19 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val saveTiles = remember { androidx.compose.ui.focus.FocusRequester() }
     // The card's button: one press leads to the page where it is settled.
     val pressCard = androidx.compose.runtime.rememberUpdatedState {
-        val now = card
-        if (now?.button != null) {
-            val route = BottomCards.route(now)
-            if (route != null) { if (screen != route) go(route) }
-            else if (now.kind == BottomCards.Kind.BACKGROUND) runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}"))) }
+        when (val act = card?.let(BottomCards::act)) {
+            is BottomCards.Act.Go -> if (screen != act.route) go(act.route)
+            BottomCards.Act.Allow -> runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}"))) }
+            // With two saves to pick from, X moves the highlight onto them.
+            BottomCards.Act.Saves -> runCatching { saveTiles.requestFocus() }
+            BottomCards.Act.Download -> PageCards.download?.invoke()
+            // The game that is downloading is canceled, and the next one waiting begins by itself (PR-GAME-4).
+            is BottomCards.Act.Cancel -> scope.background { engine.library.cancel(act.game) }
+            is BottomCards.Act.Retry -> scope.background { engine.library.goNow(act.game) }
+            is BottomCards.Act.Restart -> scope.background { engine.installedHere().firstOrNull { it.emulator.id == act.emulator }?.let { runCatching { engine.restartToLoad(it) } } }
+            is BottomCards.Act.TurnOn -> { engine.turnOn(act.emulator, act.name); refresh++ }
+            null -> Unit
         }
-        // With two saves to pick from, X moves the highlight onto them.
-        else if (now != null && now.saves.isNotEmpty()) runCatching { saveTiles.requestFocus() }
         Unit
     }
     OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }
@@ -245,8 +261,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             if (Sections.among(stack)) Sections.Kept(shown, pages, around, foot, sectionPage) else {
             val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
-            Box(Modifier.fillMaxSize().padding(bottom = foot).graphicsLayer { alpha = fade.value }) {
-                val parts = shown.split('|', limit = 3)
+            val parts = shown.split('|', limit = 3)
+            // An emulator's page keeps room for the bottom card itself, and lets its games pass under it.
+            Box(Modifier.fillMaxSize().padding(bottom = if (parts[0] in Sections.UNDER_CARD) 0.dp else foot).graphicsLayer { alpha = fade.value }) {
                 pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
@@ -256,9 +273,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "browse" -> BrowsePage(engine, parts[1]) { up() }
                     "game" -> gameRoute(shown).let { (emulator, key) -> GameScreen(engine, key, emulator, { go(it) }) { up() } }
-                    "romm" -> RommScreen(engine, { go(it) }) { up() }
                     "folders" -> FoldersScreen(engine, { up() })
-                    "queue" -> QueueScreen(engine) { up() }
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
                     "history" -> HistoryScreen(engine) { go(it) }
                     "pairing" -> PairingScreen(engine, parts.getOrNull(1)) { up() }
@@ -278,6 +293,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 card?.status?.let { status -> scope.background { engine.choose(status, choice) } }
             }
         }
+        // The one pop-up there is (PR-SCREEN-4): a warning before something that cannot be undone, over the whole page.
+        WarningHost()
     }
 }
 
@@ -289,7 +306,7 @@ object Sections {
     val PAGES = listOf("home", "history", "settings")
 
     /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
-    val UNDER_CARD = setOf("home")
+    val UNDER_CARD = setOf("home", "emu")
 
     /** Whether the user is on one of the sections, and not on a page opened from one. */
     fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }

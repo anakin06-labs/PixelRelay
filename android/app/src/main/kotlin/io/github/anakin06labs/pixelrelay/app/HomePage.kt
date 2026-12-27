@@ -116,8 +116,8 @@ object HomePage {
     fun played(games: Int): String = if (games == 1) "1 game played" else "$games games played"
     fun lastSave(at: Long, time: (Long) -> String): String = if (at <= 0) "" else "Last save " + time(at)
 
-    /** The page an emulator's card opens: the emulator. One whose sync is off opens where it is turned on again. */
-    fun route(id: String, off: Boolean): String = if (off) "link|$id" else "emu|$id"
+    /** The page an emulator's card opens: the emulator, on its Played tab. One whose sync is off opens the same, where the bottom card has "Turn on". */
+    fun route(id: String): String = "emu|$id"
 
     /** The stop the carousel goes to from [at], one card to the left (-1) or the right (1). It stops at both ends. */
     fun step(at: Int, by: Int, count: Int): Int = if (count <= 0) 0 else (at + by).coerceIn(0, count - 1)
@@ -206,7 +206,9 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // The highlight is always on something: the first card as the page opens, or the Home tab when there is none.
     val place = LocalPlace.current
     val first = if (cards == null) null else if (last != null) "last" else cards.firstOrNull()?.let { "tile:" + it.id } ?: "section:HOME"
-    fun stand() { place?.ask = if (carousel && first != "section:HOME") "carousel" else first }
+    val firstBelow = if (carousel && first != "section:HOME") "carousel" else first
+    androidx.compose.runtime.SideEffect { place?.first = firstBelow?.takeIf { !inBar(it) } }
+    fun stand() { place?.ask = firstBelow }
     fun closeSearch() { searchOpen = false; query = ""; stand() }
     // One control switches between the grid and the carousel, and the choice is remembered.
     fun switchView() { carousel = !carousel; store.setFlag("home:carousel", carousel); stand() }
@@ -217,7 +219,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val openCard: (HomePage.Card) -> Unit = { card ->
         // An emulator opens on its Played tab.
         sticky("emu:${card.id}:games", "played").value = "played"
-        open(HomePage.route(card.id, card.sign == Sign.PAUSED && engine.skipped(card.id)))
+        open(HomePage.route(card.id))
     }
 
     LaunchedEffect(first, shownNow) { if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand() }
@@ -454,7 +456,7 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
                     for (group in found) {
                         item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Text(group.name, color = Px.Dim, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
                         items(group.games.take(120), key = { group.id + ":" + it.key }) { game ->
-                            if (game.rom?.onServer == false) MissingTile(engine, game)
+                            if (game.missing) MissingTile(engine, game)
                             else GameTile(engine, game, mixed = false) { open(gamePage(game.key, group.id)) }
                         }
                     }

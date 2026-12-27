@@ -371,10 +371,10 @@ class CardSyncTest {
     }
 
     @Test
-    fun `a file on a card that holds nothing is no save, for a game the server lacks`() {
+    fun `nothing is said of a save on a card whose game the server lacks, whether it holds anything or not`() {
         val here = RemoteRom(0, "ps2", "Burnout"); a.save(mapOf(burnout.saveTarget + "-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(4000))))
-        fun pass() = CardSyncRunner(a.ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).single { it.title == "Burnout" }.state
-        assertEquals(GameState.EMPTY, pass()); a.save(saveOf(burnout, 1)); assertEquals(GameState.NO_GAME, pass())
+        fun pass() = CardSyncRunner(a.ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).filter { it.title == "Burnout" }
+        assertEquals(emptyList(), pass()); a.save(saveOf(burnout, 1)); assertEquals(emptyList(), pass())
     }
 
     @Test
@@ -386,12 +386,13 @@ class CardSyncTest {
     }
 
     @Test
-    fun `a save on a card whose game the server lacks is kept with its versions, and nothing is sent`() {
+    fun `a save on a card whose game the server lacks is not kept in versions, not listed and not sent, and stays on the card`() {
         val here = RemoteRom(0, "ps2", "Burnout"); val ledger = BackupLedger(Files.createTempDirectory("ledger").toFile(), clock = { now })
-        fun pass() = CardSyncRunner(ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).single { it.title == "Burnout" }.state
-        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); assertEquals(GameState.NO_GAME, pass())
-        a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); assertEquals(GameState.NO_GAME, pass())
-        assertEquals(2, ledger.record("card:SLUS-21242")!!.versions.size); assertEquals(setOf(2L), server.current.keys)
+        fun pass() = CardSyncRunner(ledger, listOf(gta), server, clock = { now }, onlyHere = mapOf("SLUS-21242" to here)).run(a).filter { it.title == "Burnout" }
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); assertEquals(emptyList(), pass())
+        val after = played(saveOf(burnout, 1)); a.save(after + saveOf(gta, 2)); assertEquals(emptyList(), pass())
+        assertEquals(null, ledger.record("card:SLUS-21242")); assertEquals(setOf(2L), server.current.keys)
+        assertContentEquals(data(after), a.on(burnout)!!.getValue("data"))
     }
 
     private fun blob(saves: Saves, game: CardGame) = Ps2Card.blobOf(Ps2Card(CardBuilder.card(saves)).foldersOf(game.saveTarget))

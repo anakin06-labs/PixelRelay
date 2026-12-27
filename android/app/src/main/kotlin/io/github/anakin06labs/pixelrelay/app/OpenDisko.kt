@@ -427,7 +427,6 @@ object OpenDisko {
         "Newer save" to Light(Light.Kind.NEEDS, "The Minish Cap", "Newer save on the server", System.currentTimeMillis(), Light.Press.LOAD),
         "Conflict" to Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", System.currentTimeMillis(), Light.Press.REVIEW),
         "Server out of reach" to Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", System.currentTimeMillis()),
-        "Not on server" to Light(Light.Kind.WAITING, "The Minish Cap", Engine.NOT_ON_SERVER, null, Light.Press.OPEN),
     )
     private var rehearsed = -1
 

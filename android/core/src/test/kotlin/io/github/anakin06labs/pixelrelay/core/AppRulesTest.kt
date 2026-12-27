@@ -56,15 +56,22 @@ class AppRulesTest {
 
     @Test
     fun `no screen offers to delete a save`() {
-        // The app has no option to delete saves (PR-SAFE-4): a device that was off would send the save again. Games may be removed.
+        // The app has no option to delete saves (PR-SAFE-4): a device that was off would send the save again. A game may be deleted from this
+        // device (PR-GAME-6): the one button "Delete" there is stands with a game's details, and only there.
         val word = Regex("(?i)^(delete|erase|wipe|discard|forget)$")
+        val ofGame = setOf("EmulatorPage.kt", "Games.kt")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
                 Regex("(?:PixelButton|Notification\\.Action\\.Builder|SettingLine)\\(.*?\"([A-Za-z ]+)\"").findAll(line)
                     .flatMap { found -> Regex("\"([A-Za-z ]+)\"").findAll(found.value).map { it.groupValues[1] } }
-                    .filter { it.matches(word) || Regex("(?i)delete (the |this |its )?saves?").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
+                    .filter { it.matches(word) && !(it == "Delete" && file.name in ofGame) || Regex("(?i)delete (the |this |its )?saves?").containsMatchIn(it) }.map { "${file.name}:${at + 1} \"$it\"" }.toList()
             }
         }, "buttons that delete a save")
+        // That "Delete" asks first, and then takes the game's own files from this device and nothing else: no save, and nothing of what is kept of one.
+        for (name in ofGame) app.first { it.name == name }.readText().let { text -> assertTrue("Warnings.ask(Warning.delete(" in text && "engine.library.removeHere(" in text, "$name deletes a game without the warning") }
+        val removes = body("Library.kt", "fun removeHere(")
+        assertTrue("val files = filesOf(game.local!!)" in removes && "keepsBecause(game)" in removes, "a game is deleted without the server being asked")
+        wrong(listOf("ledger", "savesRoot", "saveFolder", "states").filter { it in removes }, "deleting a game touches")
         // No way to it in the engine either: nothing asks the server to delete a save.
         val calls = (app + File(root, "android/core/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }).flatMap { file ->
             file.readLines().mapIndexedNotNull { at, line -> "${file.name}:${at + 1}".takeIf { Regex("\"DELETE\"[^\n]*saves|deleteSave\\(|saves/delete").containsMatchIn(line) } }
@@ -187,7 +194,7 @@ class AppRulesTest {
         // Every page the app can go to draws one of the two bars, itself or through the page it is built on.
         val routes = body("MainActivity.kt", "private fun App(").substringAfter("when (parts[0])")
         val pages = Regex("-> (\\w+(?:Screen|Page))\\(").findAll(routes).map { it.groupValues[1] }.toSet() - "MascotsScreen"
-        assertTrue(pages.size >= 12, "the pages were not found: $pages")
+        assertTrue(pages.size >= 11, "the pages were not found: $pages")
         val barred = listOf("TopBar(", "PageBar(", "StagePage(", " Page(")
         fun drawn(name: String): String = app.firstNotNullOf { file -> file.readText().takeIf { "fun $name(" in it }?.let { body(file.name, "fun $name(") } }
         wrong(pages.filter { page -> drawn(page).let { text -> barred.none { it in text } && app.none { file -> Regex("(\\w+Page)\\(").findAll(text).any { "fun ${it.groupValues[1]}(" in file.readText() && "StagePage(" in drawn(it.groupValues[1]) } } } }, "a page without the bar")
@@ -198,7 +205,11 @@ class AppRulesTest {
 
     @Test
     fun `a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art`() {
-        for (name in listOf("fun GameTile(", "fun MissingTile(", "fun SystemCard(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
+        for (name in listOf("fun GameTile(", "fun MissingTile(")) assertTrue("ArtCard(" in body("LibraryScreens.kt", name), "$name draws a card of its own")
+        // In an emulator's grid a game is one card too: its cover, its name, and the one line with its mark.
+        val game = body("EmulatorPage.kt", "private fun GameCard(")
+        wrong(listOf("GameCover(", "Text(item.name", "MarkLine(item, line, mark = true)", ".pixelPanel(Px.Card)", ".highlight(focused)").filter { it !in game }, "a game's card in an emulator's grid lacks")
+        assertTrue("SignMark(item.sign" in body("EmulatorPage.kt", "private fun MarkLine("), "a game's card has another mark than the one")
         assertTrue("aspectRatio(1f)" in body("Frame.kt", "fun ArtCard("), "a card's picture is not a square")
         // An emulator's card is its logo, its name and its mark: what cannot be on every card is on none.
         val card = body("HomePage.kt", "private fun EmulatorCard(")
@@ -237,18 +248,17 @@ class AppRulesTest {
         // Back is in the bar. Only setup, which has no bar, has a button for it.
         wrong(app.filter { it.name !in setOf("Setup.kt", "Onboarding.kt", "Stage.kt") }.flatMap { file ->
             file.readLines().mapIndexedNotNull { at, line -> if ("PixelButton(\"Back\"" in line) "${file.name}:${at + 1}" else null } }, "a way back of its own")
-        for ((file, page) in listOf("LibraryScreens.kt" to "fun EmulatorScreen(", "Games.kt" to "fun GameScreen(", "Settings.kt" to "fun Page(", "Stage.kt" to "fun StagePage(")) assertTrue("PageBar(" in body(file, page), "$page has no bar")
-        // What is under the bar is pages of the one card.
-        for (page in listOf("fun EmulatorScreen(", "fun RommScreen(")) body("LibraryScreens.kt", page).let { text ->
-            assertTrue("CardPages(" in text, "$page is not pages of cards")
-            assertTrue("LazyColumn(" !in text && "Heading(" !in text, "$page has a list or a heading beside its cards")
-        }
+        for ((file, page) in listOf("EmulatorPage.kt" to "fun EmulatorScreen(", "Games.kt" to "fun GameScreen(", "Settings.kt" to "fun Page(", "Stage.kt" to "fun StagePage(")) assertTrue("PageBar(" in body(file, page), "$page has no bar")
+        // What is under an emulator's bar is its games, as a grid or as a list, and they scroll up and down: no pages with dots, and no heading.
+        val emulator = app.first { it.name == "EmulatorPage.kt" }.readText()
+        assertTrue("LazyVerticalGrid(GridCells.Fixed(across)" in body("EmulatorPage.kt", "private fun GamesGrid(") && "LazyColumn(" in body("EmulatorPage.kt", "private fun GamesList("), "an emulator's games do not scroll up and down")
+        wrong(listOf("HorizontalPager(", "CardPages(", "Heading(").filter { it in emulator } + listOf("fun CardPages(").filter { old -> app.any { old in it.readText() } }, "an emulator's page has pages or a heading")
         wrong(listOf("SideLine(", "SideHead(", "RailLine(", "BigTab(", "PlaceToggle(").filter { old -> app.any { old in it.readText() } }, "the old side lists and tabs are still there")
     }
 
     @Test
     fun `LB and RB move between the tabs of an emulator's page, and are shown beside them`() {
-        assertTrue("keys = true" in body("LibraryScreens.kt", "fun EmulatorScreen("), "an emulator's tabs do not answer LB and RB")
+        assertTrue("keys = true" in body("EmulatorPage.kt", "fun EmulatorScreen("), "an emulator's tabs do not answer LB and RB")
         val tabs = body("Frame.kt", "fun Tabs(")
         wrong(listOf("OnPad(PadKey.LB)", "OnPad(PadKey.RB)", "KeyCap(PadKey.LB)", "KeyCap(PadKey.RB)").filter { it !in tabs }, "the tabs lack")
         assertTrue("Pad.press(key)" in app.first { it.name == "MainActivity.kt" }.readText(), "LB and RB never reach the tabs")

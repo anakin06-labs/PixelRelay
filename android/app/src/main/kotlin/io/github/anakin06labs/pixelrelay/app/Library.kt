@@ -727,9 +727,6 @@ class Library(private val context: Context, private val engine: Engine) {
         /** Shown as an emulator on the home screen: games no chosen emulator plays. */
         const val OTHER = "other"
 
-        /** Shown as an emulator on the home screen: games on the server that are not on this device. */
-        const val ROMM = "romm"
-
         /** The "system" of a save whose game could not be placed. */
         const val OTHER_SAVES = "saves"
 

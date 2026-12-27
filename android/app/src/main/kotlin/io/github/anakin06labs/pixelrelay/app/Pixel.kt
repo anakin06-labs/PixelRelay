@@ -236,7 +236,15 @@ class Place(val last: androidx.compose.runtime.MutableState<String?>) {
     var owed: String? = last.value
     /** The thing the page asks the controller to stand on now: its first card as it opens, so the highlight is always on something (PR-SCREEN-7). */
     var ask by mutableStateOf<String?>(null)
+    /** The thing below the bar the controller stood on last, and the page's first one: where down from the bar goes. */
+    var body: String? = null
+    var first: String? = null
+    /** Where down from the bar leads: back to where the controller stood on the page, or to the page's first thing. */
+    fun below(): String? = body ?: first
 }
+
+/** True for a thing of the bar: a control, a tab, Back. */
+fun inBar(id: String): Boolean = id.startsWith("icon:") || id.startsWith("choice:") || id.startsWith("section:")
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 
@@ -265,7 +273,7 @@ fun Modifier.place(id: String): Modifier {
     LaunchedEffect(asked) {
         if (asked) { androidx.compose.runtime.withFrameNanos { }; place.ask = null; runCatching { requester.requestFocus() } }
     }
-    return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null } }
+    return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null; if (!inBar(id)) place.body = id } }
 }
 
 /**

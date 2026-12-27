@@ -137,9 +137,11 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
             mood = if (asking.isEmpty()) LocalDisko.current.mood else Mood.ALERT,
         )
         if (entry == null) { Empty(if (library.loading || !looked) "LOADING" else "GAME NOT FOUND"); return@Column }
+        // A game that is missing on the server has no page (PR-GAME-3): nothing of it is listed, and nothing of it can be pressed.
+        if (discs.isNotEmpty() && discs.none { it.onServer }) { LaunchedEffect(key) { back() }; return@Column }
         val about: @Composable (Modifier, androidx.compose.ui.unit.Dp) -> Unit = { modifier, picture ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(picture).graphicsLayer { alpha = if (mark == Engine.Mark.OFF) 0.4f else 1f }) { Cover(engine, entry, picture, fit = true, top = true) }
+                Box(Modifier.size(picture)) { Cover(engine, entry, picture, fit = true, top = true) }
                 // Each mark stands by what it is about (PR-SCREEN-5): synced or on its way by the save in use, "Not on server" by the game's
                 // file, and what needs a decision by the decision itself. The system's name has none.
                 run {
@@ -152,11 +154,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
                 val known = rows.orEmpty()
                 CountLine(PxIcon.Save, Px.Ink, known.count { !it.state }, "save")
                 CountLine(PxIcon.State, MarkLook.GOING.color(), known.count { it.state }, "save state")
-                GameFile(engine, discs, library, open)
-                if (mark == Engine.Mark.OFF) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MarkIcon(mark, 20.dp)
-                    Text(MarkLook.OFF.spoken, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-                }
+                GameFile(engine, shortTitle((if (discs.size > 1) entry.gameName else entry.title)), discs, library, open)
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -213,12 +211,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
         if (rows != null && rows.isEmpty()) item(key = "none") { Text("No saves", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp) }
         items(rows.orEmpty(), key = { it.id }) { row ->
             val status = row.status
-            val onCard = Engine.onCard(status?.platform)
-            val able = !row.current && status != null && !status.needsUser && when {
-                // A card is put together again on the server, and only once what is on it now is safely there.
-                onCard -> status.state in SYNCED && reached
-                else -> row.localHash != null || row.server != null
-            }
+            val able = restorable(row, reached)
             HistoryLine(row, Modifier.animateItem()) {
                 when {
                     // How the save in use stands is said by the mark beside it. One in a conflict has none: the decision has it.
@@ -233,13 +226,7 @@ private fun HistoryList(engine: Engine, asking: List<GameStatus>, rows: List<His
                         refused = null
                         scope.background {
                             val began = System.currentTimeMillis()
-                            // A game still open would write its own save back over the restored one.
-                            var why: String? = engine.restoreBlocked(status!!)
-                            if (why == null) why = when {
-                                // A copy on this device is used when there is one: it needs no server.
-                                row.localHash != null && (!onCard || row.server == null) -> engine.restoreKeptVersion(status, row.localHash)
-                                else -> engine.restoreServerVersion(status, row.server!!)
-                            }
+                            val why: String? = engine.restore(row)
                             // Long enough to be seen: the work itself often takes under a second.
                             Thread.sleep((1_200L - (System.currentTimeMillis() - began)).coerceIn(0, 1_200))
                             refused = why
@@ -307,28 +294,23 @@ private fun HistoryLine(row: HistoryRow, modifier: Modifier, trailing: @Composab
 }
 
 /**
- * What can be done with the game's file, or its files for a game on several discs: Download when this device lacks it,
- * Remove when both have it. One the server lacks has nothing to press (PR-GAME-3). While it moves, how far it is.
+ * What can be done with the game's file, or its files for a game on several discs: Download when this device lacks one,
+ * Delete when the server holds every one of them. "Delete" brings up the warning first; a "Delete" that is refused is said in
+ * the bottom card (PR-GAME-6). While a disc moves, how far it is.
  */
 @Composable
-private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
+private fun GameFile(engine: Engine, name: String, discs: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, library: LibraryState, open: (String) -> Unit) {
     if (discs.isEmpty()) return
-    // What is said of removing it: what will happen while it is asked, or why it did not.
-    var said by remember(discs.map { it.key }) { mutableStateOf("") }
-    val toSend = discs.filter { it.onlyHere }
     val toGet = discs.filter { it.canFetch }
     val moves = discs.mapNotNull { library.transfer(it.key) }
     val moving = moves.firstOrNull { !it.done && it.error == null }
-    // The last try did not work: said here, on the game's own page, until it is tried again.
-    val failed = moves.firstOrNull { it.error != null && it.why != null }
     @Composable fun note(text: String, color: Color = Px.Dim) = Text(text, color = color, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 17.sp)
     // What the button under it is about: the game's own file, and not its saves.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PixelIcon(if (Systems.of(discs.first().system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 20.dp, Px.Dim)
         Text((if (discs.size == 1) "Game file" else "Game files") + " · " + size(discs.sumOf { it.sizeBytes }), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
     }
-    if (discs.size > 1) note(if (toSend.isEmpty() && toGet.isEmpty()) "${discs.size} discs" else if (toSend.isNotEmpty()) "${discs.count { it.onServer }} of ${discs.size} discs on server" else "${discs.count { it.here }} of ${discs.size} discs on this device")
-    if (failed != null) note("Download failed: " + failed.why + ".", Px.Need)
+    if (discs.size > 1) note(if (toGet.isEmpty()) "${discs.size} discs" else "${discs.count { it.here }} of ${discs.size} discs on this device")
     when {
         moving != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PixelIcon(PxIcon.Download, 18.dp, MarkLook.GOING.color())
@@ -339,25 +321,13 @@ private fun GameFile(engine: Engine, discs: List<io.github.anakin06labs.pixelrel
         toGet.isNotEmpty() -> {
             PixelButton("Download", { engine.library.download(toGet) }, icon = PxIcon.Download, compact = true)
         }
-        discs.all { it.canRemove } -> RemoveButton(engine, discs) { said = it }
+        discs.all { it.canRemove } -> PixelButton("Delete", {
+            val bytes = discs.sumOf { it.sizeBytes }
+            Warnings.ask(Warning.delete(name, bytes)) {
+                engine.library.removeHere(discs) { _, stayed -> stayed.firstOrNull()?.let { (_, why) -> PageCards.refused(BottomCards.GameFile(discs.first().key, name, discs.first().system, bytes, why)) } }
+            }
+        }, primary = false, compact = true)
     }
-    // Below the button, which so stays where it was pressed.
-    if (said.isNotEmpty()) note(said, Px.Need)
-}
-
-/** Removes games from this device, pressed twice (PR-GAME-6). [say] is told what will happen in between, and why any stayed. */
-@Composable
-fun RemoveButton(engine: Engine, games: List<io.github.anakin06labs.pixelrelay.core.LibraryGame>, compact: Boolean = true, removed: () -> Unit = {}, say: (String) -> Unit) {
-    var sure by remember(games.map { it.key }) { mutableStateOf(false) }
-    LaunchedEffect(sure) { if (sure) { delay(5_000); sure = false; say("") } }
-    PixelButton(if (sure) "Confirm" else "Remove", {
-        if (!sure) { sure = true; say("Removes the game from this device only. Saves remain.") }
-        else {
-            sure = false; say("")
-            engine.library.removeHere(games) { _, stayed -> stayed.firstOrNull()?.let { (_, why) -> say("Not removed. $why.") } }
-            removed()
-        }
-    }, primary = sure, enabled = games.isNotEmpty(), icon = PxIcon.Trash, compact = compact)
 }
 
 /** Work going on somewhere else, with no known end: a block that keeps crossing a track, one cell at a time. */

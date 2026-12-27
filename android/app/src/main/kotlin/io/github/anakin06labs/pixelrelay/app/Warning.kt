@@ -1,0 +1,113 @@
+package io.github.anakin06labs.pixelrelay.app
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/*
+ * The warning (PR-SCREEN-4, PR-SCREEN-7): the one pop-up the app has. It comes up only before something that cannot be
+ * undone, names what will go, and offers Cancel and the act. Cancel is highlighted first, and B is Cancel. Nothing else
+ * ever covers a page.
+ */
+
+/** What a warning says: its heading, what will go, and the one or two words of the act. */
+data class Warning(val heading: String, val text: String, val act: String) {
+    companion object {
+        const val CANCEL = "Cancel"
+
+        /** Before a game is deleted from this device (PR-GAME-6): the game's name, its size, and what stays. */
+        fun delete(title: String, bytes: Long): Warning = Warning(
+            "Delete $title?",
+            listOf("Are you sure you want to delete this from your storage?", size(bytes).let { if (it.isEmpty()) "" else "$it." }, "Its save stays, and the game can be downloaded again.").filter { it.isNotEmpty() }.joinToString(" "),
+            "Delete",
+        )
+    }
+}
+
+/** The warning that is up, with what its act does. One at a time; none for most of the app's life. */
+object Warnings {
+    class Asked(val warning: Warning, val act: () -> Unit)
+
+    var up by mutableStateOf<Asked?>(null)
+        private set
+
+    /** Brings [warning] up. Nothing happens before the player presses its act. */
+    fun ask(warning: Warning, act: () -> Unit) { up = Asked(warning, act) }
+
+    /** Cancel, or B: the warning closes, and nothing is done. */
+    fun cancel() { up = null }
+
+    /** The act: the warning closes, and what it warned of is done. */
+    fun confirm() { val asked = up ?: return; up = null; asked.act() }
+}
+
+/**
+ * The warning, drawn over the page by the frame: the page is dimmed, and the highlight cannot leave the warning.
+ * A tap beside it does nothing: it is closed by Cancel, or by B.
+ */
+@Composable
+fun WarningHost() {
+    val asked = Warnings.up ?: return
+    androidx.activity.compose.BackHandler { Warnings.cancel() }
+    // While it is up, no button of the controller does what it does on the page under it.
+    for (key in listOf(PadKey.LB, PadKey.RB, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
+    Box(
+        Modifier.fillMaxSize().drawBehind { drawRect(Color(0x8C000000)) }.pointerInput(Unit) { detectTapGestures { } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth(0.62f).pixelPanel(Px.Card, corner = 16.dp)
+                .focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
+                .semantics { contentDescription = asked.warning.heading }.padding(horizontal = 22.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(asked.warning.heading, color = Px.Ink, fontFamily = BodyFont, fontSize = 24.sp, lineHeight = 26.sp)
+            Text(asked.warning.text, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 21.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                // Cancel is what the highlight stands on as the warning comes up.
+                PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked, key = PadKey.B)
+                DangerButton(asked.warning.act) { Warnings.confirm() }
+            }
+        }
+    }
+}
+
+/** The act of a warning: the one red button of the app, for what cannot be undone. */
+@Composable
+private fun DangerButton(word: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Box(
+        Modifier.padding(end = 4.dp, bottom = 4.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
+            .semantics { contentDescription = word }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(word, color = Color.White, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1) }
+}

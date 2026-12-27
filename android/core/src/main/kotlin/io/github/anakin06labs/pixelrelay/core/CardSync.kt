@@ -276,7 +276,8 @@ class CardSyncRunner(
 
     /** A save on the cards that is no game's on the server: each version of it is kept here, and nothing is sent. Null for one that is a game's there. */
     private fun kept(code: String, whose: Whose, cards: List<Loaded>): GameStatus? {
-        val here = when (whose) { is Whose.Game -> return null; is Whose.Local -> whose.here; is Whose.Later -> whose.here; Whose.Nobody -> null }
+        // A game that is here and that the server lacks is not looked after at all: nothing of its save is kept, and nothing is said of it (PR-GAME-3).
+        val here = when (whose) { is Whose.Game -> return null; is Whose.Local -> return null; is Whose.Later -> whose.here; Whose.Nobody -> null }
         val (one, folders) = cards.firstNotNullOfOrNull { one -> runCatching { foldersBy(one.parsed, code) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { one to it } } ?: return null
         val key = looseKey(code)
         val blob = Ps2Card.blobOf(folders)

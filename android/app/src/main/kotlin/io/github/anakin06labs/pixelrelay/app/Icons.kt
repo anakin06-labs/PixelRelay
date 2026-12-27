@@ -167,7 +167,12 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     LOCKED(PxIcon.Lock, SignTone.NEEDS, "Locked by Android"),
     NEEDS(PxIcon.Bang, SignTone.NEEDS, "Not synced"),
     /** A newer save waits to be loaded. */
-    NEWER(PxIcon.ArrowDown, SignTone.NEEDS, "Newer save found");
+    NEWER(PxIcon.ArrowDown, SignTone.NEEDS, "Newer save found"),
+    /** A game on the server that is not on this device: it can be downloaded. */
+    SERVER(PxIcon.ArrowDown, SignTone.QUIET, "On server"),
+    /** What failed, in red: a download, a "Delete". */
+    NOT_DOWNLOADED(PxIcon.Download, SignTone.NEEDS, "Not downloaded"),
+    NOT_DELETED(PxIcon.Trash, SignTone.NEEDS, "Not deleted");
 
     companion object {
         /** The sign of a game's or an emulator's mark, as the engine works it out. */

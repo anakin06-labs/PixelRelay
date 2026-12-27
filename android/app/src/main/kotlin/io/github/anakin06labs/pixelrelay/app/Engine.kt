@@ -1044,7 +1044,6 @@ class Engine private constructor(private val context: Context) {
         // While the server cannot be asked, nothing is known to agree with it (PR-SYNC-5).
         if (away || outOfReach(emulatorId) || trouble.containsKey(emulatorId)) return false
         if (state.value.statuses.any { ownedBy(it) == emulatorId && it.state !in fine }) return false
-        if (statesWithoutServer(emulatorId).isNotEmpty()) return false
         val bad = setOf(io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED, io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING)
         return states.value.none { stateOwner(it) == emulatorId && it.outcome in bad }
     }
@@ -1204,7 +1203,8 @@ class Engine private constructor(private val context: Context) {
             return waits("Save once to start syncing", null)
         }
         val mine = state.value.statuses.filter { ownedBy(it) == id }
-        val entry = playing(id)?.let { entryOf(it, mine) }
+        // A game that is missing on the server is not looked after: Disko says nothing of it, as if no game were running (PR-DISKO-1, PR-GAME-3).
+        val entry = playing(id)?.let { entryOf(it, mine) }?.takeIf { it.game?.onServer == true }
         val load = Light.Press.LOAD.takeIf { canRestart() }
         fun newer(title: String, many: Boolean, game: String?) = Light(
             Light.Kind.NEEDS, title, (if (many) "Newer saves on the server" else "Newer save on the server") + if (load == null) ". Close $name to load" else "",
@@ -1238,9 +1238,6 @@ class Engine private constructor(private val context: Context) {
             // A newer save state is on the server and waits for the emulator to be closed: the game is not called synced (PR-STATE-1, PR-DISKO-1).
             coming -> Light(Light.Kind.NEEDS, title, "Newer save state on the server" + if (load == null) ". Close $name to load" else "", at, load, gamePage(game.key, id), game.key)
             status?.state == GameState.FAILED -> of(Light.Kind.NEEDS, "Sync failed", Light.Press.REVIEW)
-            // Its save has nowhere to go. That is said and not asked: only a conflict and a save that looks wrong are (PR-SYNC-1).
-            !game.onServer && (saved || states.isNotEmpty()) ->
-                of(Light.Kind.WAITING, NOT_ON_SERVER, Light.Press.OPEN)
             // The game is writing its save: it goes up once it is whole. Until then nothing is going up.
             status?.state == GameState.WRITING -> of(Light.Kind.WAITING, CHECKING)
             status?.state == GameState.WAITING_FOR_SERVER || away -> of(Light.Kind.WAITING, awayWords())
@@ -1264,8 +1261,6 @@ class Engine private constructor(private val context: Context) {
 
     private val CHECKING = "Checking"
     val CHECKING_WORD: String get() = CHECKING
-
-    private fun gamesOff(count: Int) = if (count == 1) "1 game not on server" else "$count games not on server"
 
     /** When a save was last written, in the words Disko has for it. */
     private fun lastSave(at: Long): String = savedLong(at).let { if (it.isEmpty()) "No save seen yet" else "Last save: $it" }
@@ -1793,8 +1788,8 @@ class Engine private constructor(private val context: Context) {
     // ---- the status page and an emulator's page (PR-SCREEN-3, PR-SCREEN-5) ----
 
     /**
-     * The four marks (PR-SCREEN-3): all synced, something needs the user, a save on its way, and off: its game is not on
-     * the server, and the app uploads no game (PR-GAME-3). That last is a fact, not a question.
+     * The marks (PR-SCREEN-3): all synced, something needs the user, a save on its way. A game that is missing on the server
+     * has no mark at all: it is not looked after (PR-GAME-3). OFF is the gray sign setup counts such games under.
      */
     enum class Mark { SYNCED, NEEDS, GOING, OFF }
 
@@ -1802,31 +1797,13 @@ class Engine private constructor(private val context: Context) {
     data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean, /** When it was last saved in, as far as the app saw. */ val at: Long = 0)
 
     /** A save's own mark: what an emulator's tile takes the worst of (PR-SCREEN-3). Null for one that says nothing yet. */
-    fun markOf(status: GameStatus, onlyHere: Set<String> = onlyHereKeys()): Mark? = when {
+    fun markOf(status: GameStatus): Mark? = when {
         status.needsUser || status.state == GameState.FAILED -> Mark.NEEDS
-        // A save whose game is here and not on the server stays on this device until the game is added on the PC.
-        // Nothing went wrong and nothing is asked: it is said, not raised, and never called on its way (PR-GAME-3).
-        status.state == GameState.NO_GAME -> if (status.key in onlyHere) Mark.OFF else null
+        // A save that is no game's on the server says nothing: it is not on its way, and nothing is asked (PR-GAME-3, PR-MATCH-4).
+        status.state == GameState.NO_GAME -> null
         status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.WAITING_FOR_EMULATOR -> Mark.GOING
         calledSynced(status) -> Mark.SYNCED
         else -> null
-    }
-
-    /** The saves whose game the server lacks and whose game file is on this device, by key (PR-GAME-3). */
-    fun onlyHereKeys(): Set<String> {
-        val statuses = state.value.statuses.filter { it.state == GameState.NO_GAME }
-        if (statuses.isEmpty()) return emptySet()
-        return library.entries(library.flow.value.games, statuses).filter { it.status?.state == GameState.NO_GAME && it.game?.onlyHere == true }.mapNotNull { it.status?.key }.toSet()
-    }
-
-    /**
-     * The games here that an emulator has only save states of, and the server does not have (PR-STATE-2). They are not on
-     * the server, like a game with a save (PR-GAME-3).
-     */
-    fun statesWithoutServer(emulatorId: String): List<io.github.anakin06labs.pixelrelay.core.LibraryGame> {
-        val loose = states.value.filter { it.romId == null && it.path != null && stateOwner(it) == emulatorId }.ifEmpty { return emptyList() }
-        val byFile = library.flow.value.games.filter { it.onlyHere && !it.onServer }.associateBy { it.local!!.path }
-        return loose.mapNotNull { state -> byFile[state.game] }.distinctBy { it.key }
     }
 
     /** The saves of one emulator, as the last look left them. */
@@ -1839,17 +1816,13 @@ class Engine private constructor(private val context: Context) {
     fun tiles(installed: List<InstalledEmulator> = installedHere()): List<Tile> {
         val ids = (installed.map { it.emulator.id } + store.chosenIds()).distinct().filter { Emulators.synced(it) }
         fun name(id: String) = installed.firstOrNull { it.emulator.id == id }?.label ?: Emulators.nameOf(id)
-        fun games(n: Int) = if (n == 1) "1 game" else "$n games"
         // The games here have not been read yet: which emulators there are is known, and how they stand is not (PR-SCREEN-2).
         if (!library.flow.value.read && library.romsRoots.isNotEmpty()) return ids.map { Tile(it, name(it), null, "", false) }
-        val onlyHere = onlyHereKeys()
         val tiles = ids.map { id ->
             val saves = savesOf(id)
-            val marks = saves.map { markOf(it, onlyHere) }
-            val needs = saves.filter { markOf(it, onlyHere) == Mark.NEEDS }.map(::gameOf).distinct().size
+            val needs = saves.filter { markOf(it) == Mark.NEEDS }.map(::gameOf).distinct().size
             // Counted in games, as everything else is: a game with two saves is one game.
-            val going = saves.filter { markOf(it, onlyHere) == Mark.GOING }
-            val off = offServer(id, onlyHere)
+            val going = saves.filter { markOf(it) == Mark.GOING }
             when {
                 skipped(id) -> Tile(id, name(id), null, "Off", true)
                 store.pausedAll -> Tile(id, name(id), null, "Paused", true)
@@ -1862,10 +1835,9 @@ class Engine private constructor(private val context: Context) {
                 away -> Tile(id, name(id), null, awayWords(), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, NEEDS_USAGE, true)
                 going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, "Syncing", false)
-                off > 0 -> Tile(id, name(id), Mark.OFF, games(off) + " not on server", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
-                busy && saves.any { markOf(it, onlyHere) == null } -> Tile(id, name(id), Mark.GOING, CHECKING, false)
+                busy && saves.any { markOf(it) == null } -> Tile(id, name(id), Mark.GOING, CHECKING, false)
                 // Every save agrees with the server, but the folder has not been seen written to (PR-SYNC-5).
                 else -> Tile(id, name(id), null, LAST_SAVE, true)
             }
@@ -1873,10 +1845,6 @@ class Engine private constructor(private val context: Context) {
         val stated = states.value.filter { it.path != null }.groupBy(::stateOwner)
         return tiles.map { tile -> tile.copy(at = maxOf(savesOf(tile.id).maxOfOrNull { savedAt(Entry(it.platform.orEmpty(), it.title, null, it)) } ?: 0, stated[tile.id]?.maxOfOrNull { it.atMillis } ?: 0)) }
     }
-
-    /** How many games an emulator has a save or a state of that are not on the server (PR-GAME-3). */
-    private fun offServer(id: String, onlyHere: Set<String> = onlyHereKeys()): Int =
-        (savesOf(id).filter { markOf(it, onlyHere) == Mark.OFF }.map(::gameOf) + statesWithoutServer(id).map { it.local!!.path }).distinct().size
 
     /** Which game a save counts for: the one on the server, else its file here. Two games of one name are two (PR-MATCH-2). Only a save whose game is nowhere goes by its own name. */
     private fun gameOf(status: GameStatus): String = romIdOf(status)?.toString() ?: status.game ?: (status.platform.orEmpty() + "/" + status.title.lowercase())
@@ -1886,8 +1854,7 @@ class Engine private constructor(private val context: Context) {
 
     fun partsOf(emulatorId: String): Parts {
         val saves = savesOf(emulatorId)
-        val onlyHere = onlyHereKeys()
-        val marks = saves.associateWith { markOf(it, onlyHere) }
+        val marks = saves.associateWith { markOf(it) }
         return Parts(saves.filter { marks[it] == Mark.NEEDS }, saves.filter { marks[it] != Mark.NEEDS })
     }
 
@@ -3274,7 +3241,6 @@ class Engine private constructor(private val context: Context) {
         const val NOT_SYNCED = "Could not be synced"
         /** A PS2 emulator has a newer save waiting, and nothing tells the app when that emulator is closed (PR-CARD-3). */
         const val NEEDS_USAGE = "Needs Usage access"
-        const val NOT_ON_SERVER = "Game not on server"
 /** An emulator whose saves are on the server, and that was not seen to write them yet: when it last saved is what is known. */
         internal const val LAST_SAVE = "Last save"
         const val AWAY = "Server cannot be reached"

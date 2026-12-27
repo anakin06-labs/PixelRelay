@@ -218,11 +218,13 @@ class ReviewFixesTest {
     }
 
     @Test
-    fun `a file that holds nothing is no save, for a game the server lacks`() {
+    fun `a save whose game the server lacks is not kept in versions and nothing is said of it, whether it holds anything or not`() {
         val runner = SyncRunner(ledger, roms, server, gamesByName { onDevice(roms) + (gameFile("gba", "Homebrew.rom") to null) })
-        put("Homebrew.srm", ByteArray(8192) { 0xFF.toByte() })
-        val said = runner.run(saves).single { it.title == "Homebrew" }
-        assertEquals(GameState.EMPTY, said.state)
-        assertTrue(ledger.records().keys.none { "Homebrew" in it }, "a file with nothing in it was kept as a save")
+        for (data in listOf(ByteArray(8192) { 0xFF.toByte() }, ByteArray(8192) { (it % 200 + 1).toByte() })) {
+            put("Homebrew.srm", data)
+            assertTrue(runner.run(saves).none { it.title == "Homebrew" }, "a save of a game the server lacks was listed")
+            assertTrue(ledger.records().keys.none { "Homebrew" in it }, "a save of a game the server lacks was kept")
+            assertTrue(java.io.File(saves, "Homebrew.srm").readBytes().contentEquals(data), "the save did not stay as it was")
+        }
     }
 }

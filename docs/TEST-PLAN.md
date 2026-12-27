@@ -1438,10 +1438,9 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-064 | pc | PR-MATCH-2 | nor does the original's save come for it |
 | TC-MATCH-065 | pc | PR-MATCH-2.2 | a game removed from here, its save changed, comes back under another name with that save |
 | TC-MATCH-066 | pc | PR-MATCH-2.4 | the save of a replaced game is not taken for that of the next one, which the server does not have |
-| TC-MATCH-067 | pc | PR-MATCH-2.2 | the history kept for a game the server lacks does not become the next game's |
+| TC-MATCH-067 | pc | PR-MATCH-2.2 | nothing is kept for a game the server lacks, and its save does not become the next game's |
 | TC-MATCH-068 | pc | PR-MATCH-2 | a game whose save made way has none here until it is back |
 | TC-MATCH-069 | pc | PR-MATCH-2.2 | a state recorded before its game's signature was known stays that game's when another takes the name |
-| TC-MATCH-070 | pc | PR-MATCH-2.2 | saves of two games the server lacks that take turns under one name are kept apart |
 
 #### TS-MATCH-2.2 On a handheld
 
@@ -1563,7 +1562,7 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-095 | pc | PR-MATCH-3 | a mapped tree keeps saves under shared names |
 | TC-MATCH-096 | pc | PR-MATCH-3 | two saves for one game are not both uploaded |
 | TC-MATCH-097 | pc | PR-MATCH-3.2 | progress in one emulator is sent on its line and leaves the other's save alone |
-| TC-MATCH-098 | pc | PR-MATCH-3.2 | two emulators' saves of one name, for a game not on the server, keep apart |
+| TC-MATCH-098 | pc | PR-MATCH-3.2 | two emulators' saves of one name, for a game the server lacks, are left as they are, and keep apart once the server has the game |
 | TC-MATCH-099 | pc | PR-MATCH-3.4 | two clocks cut off in one look are both sent at the next |
 | TC-MATCH-100 | pc | PR-MATCH-3.4 | a clock that could not be fetched or put in place yet comes at a later look, over the old one and after a restart |
 | TC-MATCH-101 | pc | PR-MATCH-3.4 | a clock still owed is given up when another device's save arrives, and that one's clock comes |
@@ -2502,7 +2501,6 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-020 | pc | PR-CARD-1 | a server's card of another size is not put in place of a new card |
 | TC-CARD-021 | pc | PR-CARD-1.3 | a card the server returns in another size is refused |
 | TC-CARD-022 | pc | PR-CARD-1 | every PS2 game is read, however many the server has |
-| TC-CARD-023 | pc | PR-CARD-1 | a file on a card that holds nothing is no save, for a game the server lacks |
 | TC-CARD-024 | pc | PR-CARD-1 | a good card of another size from the server is not put in place of the card here |
 
 #### TS-CARD-1.2 On a handheld
@@ -2549,7 +2547,6 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-028 | pc | PR-CARD-2.1 | a save missing from the card waits for the server and for the emulator to be closed |
 | TC-CARD-029 | pc | PR-CARD-2.1 | a save on a card that lost a part of itself is held |
 | TC-CARD-030 | pc | PR-CARD-2.1 | a new game started over a save is held, and the server's save can be put back |
-| TC-CARD-031 | pc | PR-CARD-2.1 | a save on a card whose game the server lacks is kept with its versions, and nothing is sent |
 | TC-CARD-032 | pc | PR-CARD-2.1 | two kinds of file of one disc are two games, and their saves on two devices never meet |
 | TC-CARD-033 | pc | PR-CARD-2.1 | a save on a card is kept here at once, also with the server away and while paused |
 | TC-CARD-034 | pc | PR-CARD-2.1 | a server save with nothing in it does not replace a real one, and a real one replaces it |
@@ -2730,7 +2727,6 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-029 | app | PR-STATE-2.1 | a state goes only to the emulator it is filed under, whatever its name looks like |
 | TC-STATE-030 | app | PR-STATE-2.1 | a state in a folder of its own for each game goes back to that folder |
 | TC-STATE-031 | app | PR-STATE-2.1 | states of two emulators for one game are told apart on its page |
-| TC-STATE-032 | app | PR-STATE-2.1 | PS2 states go by the disc's code, and those of a game the server lacks are said to be not on the server |
 | TC-STATE-033 | pc | PR-STATE-2.1 | each emulator's state names give the game and the slot |
 | TC-STATE-034 | pc | PR-STATE-2.1 | a state of another emulator goes to a second device under the name the emulator there reads |
 | TC-STATE-035 | app | PR-STATE-2.1 | a states folder given by the user is the one used, and saves never wait for it |
@@ -2958,15 +2954,20 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-GAME-034 | pc | PR-GAME-3 | a save on a memory card whose game is here and not on the server is listed as that game's, and becomes the game's own save once it is there |
-| TC-GAME-035 | app | PR-GAME-3.3 | a save on a memory card whose game the server lacks is said to be not on the server, on the emulator's page and by Disko |
-| TC-GAME-036 | app | PR-GAME-3.3 | a save whose game is not on the server is said to be so, and never asks |
-| TC-GAME-037 | app | PR-GAME-3 | a save whose game the server lacks is never sent and never called synced, and no game is ever uploaded |
+| TC-GAME-034 | pc | PR-GAME-3.4 | a save on a memory card whose game the server lacks is not looked after, and is the game's own save from the moment the server has the game |
+| TC-GAME-035 | app | PR-GAME-3.3 | a save on a memory card whose game is missing on the server is not listed and has no state, and Disko says nothing of it |
+| TC-GAME-036 | app | PR-GAME-3.3 | a game that is missing on the server has no state, on its emulator's card or anywhere, and never asks |
+| TC-GAME-037 | app | PR-GAME-3.3 | a game the server lacks is not looked after - its save is not listed, kept or sent, it has no state, and no game is ever uploaded |
 | TC-GAME-038 | app | PR-GAME-3.2 | a game already on this device is tied to the server's once the server has the same file, with nothing downloaded |
 | TC-GAME-039 | app | PR-GAME-3.7 | the upload lists an earlier version left are cleared |
-| TC-GAME-040 | app | PR-GAME-3 | Not on server stands apart from Download and Remove, and the shoulder keys reach all three |
 | TC-GAME-041 | pc | PR-GAME-3 | a game is fetched into a file |
-| TC-GAME-042 | pc | PR-GAME-3.3 | a file that holds nothing is no save, for a game the server lacks |
+| TC-GAME-042 | pc | PR-GAME-3.3 | a save whose game the server lacks is not kept in versions and nothing is said of it, whether it holds anything or not |
+| TC-GAME-076 | pc | PR-GAME-3.3 | nothing is kept or said of two games the server lacks that take turns under one name |
+| TC-GAME-077 | pc | PR-GAME-3.3 | nothing is said of a save on a card whose game the server lacks, whether it holds anything or not |
+| TC-GAME-078 | pc | PR-GAME-3.3 | a save on a card whose game the server lacks is not kept in versions, not listed and not sent, and stays on the card |
+| TC-GAME-079 | pc | PR-GAME-3.4 | a save of a game the server lacks syncs from the moment the server has the game, and its history begins then |
+| TC-GAME-080 | pc | PR-GAME-3.3 | a save state of a game the server lacks is not listed and not sent, and is looked after once the server has the game |
+| TC-GAME-084 | app | PR-GAME-3.3 | the save states of a PS2 game that is missing on the server are not listed, not counted and not sent |
 
 #### TS-GAME-3.2 On a handheld
 
@@ -3093,6 +3094,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-056 | app | PR-GAME-4.5 | a file that arrives other than the server lists it is not put in place, and comes when it is tried again |
 | TC-GAME-057 | app | PR-GAME-4.4 | the games card taken out during a download leaves the others waiting, not moving |
 | TC-GAME-058 | app | PR-GAME-4.3 | what could not be moved is still said after a restart, until it is tried again and goes |
+| TC-GAME-081 | app | PR-GAME-4 | a download that runs is shown by its game, its place in the queue and how far it is, and a game that waits says Waiting and has no box to tick |
 
 ### PR-GAME-5 Games are moved on purpose in one place
 
@@ -3111,10 +3113,11 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-GAME-059 | app | PR-GAME-5.1 | a search on Games finds what its tab lists, a game only the server has too |
-| TC-GAME-060 | app | PR-GAME-5 | Games sorts by name, size and last played |
+| TC-GAME-059 | app | PR-GAME-5.1 | Search in an emulator looks through its games on all three tabs and shows played games first |
+| TC-GAME-060 | app | PR-GAME-5 | each tab of an emulator sorts two ways and opens in the first - Played by last played, the others by name |
 | TC-GAME-061 | app | PR-GAME-5 | no game moves by itself, and one that is picked moves alone |
 | TC-GAME-062 | pc | PR-GAME-5.2 | a game's cover is asked for at the address the server gives, whichever way it writes it |
+| TC-GAME-083 | app | PR-GAME-5.1 | a game on the server is under On server until its download ends, then under On device, and after Delete it is under On server again |
 
 #### TS-GAME-5.2 By hand
 
@@ -3163,14 +3166,15 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-GAME-064 | app | PR-GAME-6 | a game is removed only when the server holds the same file, and its save stays |
-| TC-GAME-065 | pc | PR-GAME-6.2 | a game is removed from here only when the server holds the same one to the last byte |
-| TC-GAME-066 | app | PR-GAME-6 | a game of several files is removed whole, and a file another game needs is left |
-| TC-GAME-067 | app | PR-GAME-6.2 | a game is never removed while the server cannot be asked |
-| TC-GAME-068 | pc | PR-GAME-6.2 | a game is not removed from here when the server's file was cut short since its last scan |
+| TC-GAME-064 | app | PR-GAME-6 | a game is deleted only when the server holds the same file, and its save stays |
+| TC-GAME-065 | pc | PR-GAME-6.2 | a game is deleted from here only when the server holds the same one to the last byte |
+| TC-GAME-066 | app | PR-GAME-6 | a game of several files is deleted whole, and a file another game needs is left |
+| TC-GAME-067 | app | PR-GAME-6.2 | a game is never deleted while the server cannot be asked |
+| TC-GAME-068 | pc | PR-GAME-6.2 | a game is not deleted from here when the server's file was cut short since its last scan |
 | TC-GAME-069 | pc | PR-GAME-6.2 | nor for a zip, nor for one disc of two |
-| TC-GAME-070 | app | PR-GAME-6 | while one system's game is being removed, the games of the others are still known |
-| TC-GAME-071 | pc | PR-GAME-6.2 | before a game is removed from here the server's file is read anew, not from memory |
+| TC-GAME-070 | app | PR-GAME-6 | while one system's game is being deleted, the games of the others are still known |
+| TC-GAME-071 | pc | PR-GAME-6.2 | before a game is deleted from here the server's file is read anew, not from memory |
+| TC-GAME-082 | app | PR-GAME-6 | Delete brings up the warning with the game's name, Cancel first, and deletes nothing before Delete is pressed - a Delete that is refused is said until the next press |
 
 #### TS-GAME-6.2 By hand
 
@@ -3264,7 +3268,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-005 | app | PR-DISKO-1.1 | with the server out of reach that is said, never that the save is synced |
 | TC-DISKO-006 | app | PR-DISKO-1.8 | switched off, nothing is shown, and nothing else is ever met with silence |
 | TC-DISKO-007 | app | PR-DISKO-1.1 | what is wrong with another game is not said over the game being played |
-| TC-DISKO-008 | app | PR-DISKO-1 | a game that is not on the server is said to be so by Disko, and never asked about |
+| TC-DISKO-008 | app | PR-DISKO-1.4 | Disko says nothing of a game that is missing on the server, as if no game were running |
 | TC-DISKO-009 | app | PR-DISKO-1.5 | two bars mean that sync is off, and the button for a newer save is called Restart and pressed once |
 | TC-DISKO-010 | app | PR-DISKO-1.1 | a game of a file type its emulator's saves cannot be told by is never called safe |
 | TC-DISKO-011 | app | PR-DISKO-1 | the game being played is still the one after going away and coming back, until its emulator was closed |
@@ -3596,6 +3600,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-022 | pc | PR-SCREEN-2 | every combination is covered |
 | TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |
+| TC-SCREEN-108 | app | PR-SCREEN-2 | on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3769,7 +3774,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-059 | app | PR-SCREEN-5 | a save in a game's history is said to be from the device that sent it |
 | TC-SCREEN-060 | app | PR-SCREEN-5 | a save keeps its device's name when the server drops its first copy |
 | TC-SCREEN-061 | pc | PR-SCREEN-5.1 | every inner page has the one bar, with no list down the side and no second row of controls |
-| TC-SCREEN-062 | app | PR-SCREEN-5 | the letters along the foot lead to the page that holds them |
+| TC-SCREEN-062 | app | PR-SCREEN-5 | a letter of the index at the edge of the grid leads to the first game of that letter |
 | TC-SCREEN-063 | app | PR-SCREEN-5 | LB and RB go one tab to the side and stop at the last |
 | TC-SCREEN-064 | app | PR-SCREEN-5 | the tabs are in the middle of the bar, and move aside before the page's name is cut |
 | TC-SCREEN-065 | pc | PR-SCREEN-5 | LB and RB move between the tabs of an emulator's page, and are shown beside them |
@@ -3778,8 +3783,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-069 | app | PR-SCREEN-5 | Home has one card for each emulator the app can look after, and one that needs the player keeps its place |
 | TC-SCREEN-070 | app | PR-SCREEN-5 | a card never changes its place on Home |
 | TC-SCREEN-071 | app | PR-SCREEN-5 | a tile says all synced only when everything of that emulator is in sync and its folder is trusted |
-| TC-SCREEN-072 | app | PR-SCREEN-5 | an emulator's page is what needs the user, then its saves, a save whose game is not on the server among them |
-| TC-SCREEN-073 | app | PR-SCREEN-5 | Played is what needs the user, then the last played first, a game with only a save state among them |
+| TC-SCREEN-072 | app | PR-SCREEN-5 | an emulator's saves are what needs the user, then the others, and none of a game that is missing on the server |
+| TC-SCREEN-073 | app | PR-SCREEN-5 | Played is the games played in the emulator, the one played last first, a game with only a save state among them and none that is missing on the server |
 | TC-SCREEN-074 | app | PR-SCREEN-5 | under a game's name stand its system and when it was last saved |
 | TC-SCREEN-075 | pc | PR-SCREEN-5 | a line about a save is its game and one or two words |
 | TC-SCREEN-076 | pc | PR-SCREEN-5 | what went wrong with a save is a problem, and says why without sizes or times |
@@ -3793,6 +3798,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-084 | app | PR-SCREEN-5 | the three tabs stay ready side by side, and only the one shown answers Back |
 | TC-SCREEN-104 | app | PR-SCREEN-5 | Home is the emulators only, each card with the one mark, and Search finds the games of every emulator |
 | TC-SCREEN-105 | app | PR-SCREEN-5 | a list scrolls until the row the highlight is on is clear of the floating pieces and the bottom card |
+| TC-SCREEN-109 | app | PR-SCREEN-5 | the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left |
+| TC-SCREEN-110 | app | PR-SCREEN-5 | an emulator's page has the three tabs Played, On device and On server, each its words and no count, and no page of games beside it |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -3925,7 +3932,7 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on a short page of its parts, each with one line on how it stands, and the Games page says what each tab is for |
+| TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on a short page of its parts, each with one line on how it stands |
 | TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
 | TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
 

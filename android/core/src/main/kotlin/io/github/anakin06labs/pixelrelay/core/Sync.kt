@@ -210,6 +210,9 @@ class SyncRunner(
             if (!planning && giveWay()) throw GaveWay()
             when (val whose = owners.getValue(save)) {
                 is Whose.Nobody -> {
+                    // Its game is here and the server lacks it: the save is not looked after at all. It is not kept in versions and
+                    // nothing is said of it, until the server is found to have the game (PR-GAME-3).
+                    if (whose.missing) continue
                     if (whose.leftOver && !writtenSince(save)) continue
                     // A game that was only opened may have a file all the same. It holds nothing, and is no save (PR-GAME-3).
                     if (ledger.record(looseKey(save)) == null && runCatching { Suspicion.hasNoData(save.file.readBytes()) }.getOrDefault(false)) {
@@ -624,7 +627,7 @@ class SyncRunner(
         /** A game of the server's. [game] is its file here; null when the save is kept for a game that has gone from here. */
         class Game(val rom: RemoteRom, val game: HereGame?) : Whose
         /** No game of the server's: nothing is sent, and nothing is put over it. */
-        class Nobody(val reason: String, val game: HereGame?, /** Whether it was made in this game or in the one before it cannot be told. */ val unsure: Boolean = false, /** No game here goes by it. */ val leftOver: Boolean = false) : Whose
+        class Nobody(val reason: String, val game: HereGame?, /** Whether it was made in this game or in the one before it cannot be told. */ val unsure: Boolean = false, /** No game here goes by it. */ val leftOver: Boolean = false, /** Its game is here, and the server lacks it (PR-GAME-3). */ val missing: Boolean = false) : Whose
         /** Not to be told now. */
         class Later(val rom: RemoteRom?, val game: HereGame?, val unsure: Boolean = false) : Whose
     }
@@ -689,7 +692,7 @@ class SyncRunner(
         }
         fun judge(owner: Owner): Whose = when (owner) {
             is Owner.Of -> other(owner.game) ?: Whose.Game(owner.rom, owner.game)
-            is Owner.Local -> other(owner.game) ?: Whose.Nobody("This game is not on the server.", owner.game)
+            is Owner.Local -> other(owner.game) ?: Whose.Nobody("This game is not on the server.", owner.game, missing = true)
             // Not compared yet, but known not to be the game this file was the save of: it is kept as this one's own.
             is Owner.Unsure -> if (owner.arriving) { stillWriting = true; Whose.Later(null, owner.game, unsure = true) } else if (owner.game?.signature != null && was != null && was.game != owner.game.signature) other(owner.game) ?: Whose.Later(null, owner.game)
             else Whose.Later(was?.let { romOf(it.key) } ?: before.maxByOrNull { it.second.syncedAtMillis ?: 0 }?.first, owner.game)

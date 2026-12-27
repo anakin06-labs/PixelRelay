@@ -48,6 +48,25 @@ class HistoryRow(
     val server: ServerVersion? = null,
 )
 
+/** Whether a save of a game's history can be put back now: not the one in use, not while a choice waits, and never a save state. */
+internal fun restorable(row: HistoryRow, reached: Boolean): Boolean {
+    val status = row.status
+    return !row.current && status != null && !status.needsUser && when {
+        // A card is put together again on the server, and only once what is on it now is safely there.
+        Engine.onCard(status.platform) -> status.state in SYNCED && reached
+        else -> row.localHash != null || row.server != null
+    }
+}
+
+/** Puts a save of a game's history back as the one in use; the save it replaces is kept first (PR-SAFE-5). Null when done, else why not. */
+internal fun Engine.restore(row: HistoryRow): String? {
+    val status = row.status ?: return "This save cannot be restored"
+    // A game still open would write its own save back over the restored one.
+    restoreBlocked(status)?.let { return it }
+    // A copy on this device is used when there is one: it needs no server.
+    return if (row.localHash != null && (!Engine.onCard(status.platform) || row.server == null)) restoreKeptVersion(status, row.localHash) else restoreServerVersion(status, row.server ?: return "This save cannot be restored")
+}
+
 /** A time as the server writes it, in milliseconds. Zero when it cannot be read. */
 internal fun serverTime(text: String): Long = runCatching { java.time.Instant.parse(text).toEpochMilli() }
     .recoverCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }

@@ -192,7 +192,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     val onEmulator = BottomCards.emulatorOf(screen)
     // On a game's page they are that game's and its emulator's.
     val onGame = PageCards.game.takeIf { screen.startsWith("game|") }
-    val facts = known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen)
+    val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen))
     val up = BottomCards.first(facts, onEmulator, onGame)
     // At the end of a move the card says "Synced" for a moment, and goes.
     var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
@@ -203,7 +203,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     }
     // While the keyboard is open the card stands aside: what is typed for stays in view.
     val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-    val card = BottomCards.up(BottomCards.shown(up, justMoved), screen, typing)
+    val card = FolderCards.over(screen, BottomCards.up(BottomCards.shown(up, justMoved), screen, typing))
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val saveTiles = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -215,6 +215,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             // With two saves to pick from, X moves the highlight onto them.
             BottomCards.Act.Saves -> runCatching { saveTiles.requestFocus() }
             BottomCards.Act.Download -> PageCards.download?.invoke()
+            BottomCards.Act.Select -> FolderCards.select?.invoke()
             // The game that is downloading is canceled, and the next one waiting begins by itself (PR-GAME-4).
             is BottomCards.Act.Cancel -> scope.background { engine.library.cancel(act.game) }
             is BottomCards.Act.Retry -> scope.background { engine.library.goNow(act.game) }
@@ -275,7 +276,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
-                    "browse" -> BrowsePage(engine, parts[1]) { up() }
+                    "browse" -> BrowsePage(engine, shown.substringAfter('|')) { up() }
                     "game" -> gameRoute(shown).let { (emulator, key) -> GameScreen(engine, key, emulator, { go(it) }) { up() } }
                     "folders" -> FoldersScreen(engine, { up() })
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
@@ -293,7 +294,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             }
             }
             // Nothing is fixed at the bottom but this, and only while it has something to show (PR-SCREEN-5).
-            BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { pressCard.value() }) { choice ->
+            BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { pressCard.value() }, other = { FolderCards.remove?.invoke() }) { choice ->
                 card?.status?.let { status -> scope.background { engine.choose(status, choice) } }
             }
         }
@@ -310,7 +311,7 @@ object Sections {
     val PAGES = listOf("home", "history", "settings")
 
     /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
-    val UNDER_CARD = setOf("home", "emu", "game")
+    val UNDER_CARD = setOf("home", "emu", "game", "link", "browse")
 
     /** Whether the user is on one of the sections, and not on a page opened from one. */
     fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }

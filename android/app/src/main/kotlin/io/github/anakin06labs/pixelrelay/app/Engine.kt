@@ -770,6 +770,9 @@ class Engine private constructor(private val context: Context) {
     /** Its page was looked at, where the two facts are shown. */
     fun useSeen(id: String) = setUse("seen", id, 1)
 
+    /** The player chose its save folder (PR-FIND-7): what was counted before that is not said of the folder chosen, the same one or another. */
+    fun useChosen(id: String) { setUse("given", id, System.currentTimeMillis()); setUse("missing", id, 0); setUse("count", id, 0); setUse("counted", id, 0) }
+
     /** When the newest save in an emulator's folder was changed. Zero when there is none; null when the folder cannot be read now. */
     private fun newestSave(id: String): Long? = runCatching {
         when (id) {

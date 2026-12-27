@@ -106,6 +106,12 @@ enum class PxIcon(vararg val pieces: Piece) {
     Warn(fill("M10.2 3.9a2.1 2.1 0 0 1 3.6 0l8 13.9a2.1 2.1 0 0 1-1.8 3.2H4a2.1 2.1 0 0 1-1.8-3.2z"), cutLine(2.5, "M12 9v4.4"), cut(round(12.0, 17.2, 1.5))),
     // ---- what stands inside a mark's circle (PR-SCREEN-3) ----
     Lock(fill(box(4.6, 10.2, 14.8, 10.6, 2.6)), line(2.7, "M8 10.2V7.6a4 4 0 0 1 8 0v2.6")),
+    /** An open lock: the handheld was unlocked. */
+    LockOpen(fill(box(4.6, 10.2, 14.8, 10.6, 2.6)), line(2.7, "M8 10.2V7.6a4 4 0 0 1 7.7-1.5")),
+    /** A core of RetroArch's: a chip. */
+    Core(fill(box(6.0, 6.0, 12.0, 12.0, 2.4)), line(2.2, "M9.4 2.8v3.2M14.6 2.8v3.2M9.4 18v3.2M14.6 18v3.2M2.8 9.4h3.2M2.8 14.6h3.2M18 9.4h3.2M18 14.6h3.2"), cut(box(9.6, 9.6, 4.8, 4.8, 1.0))),
+    /** No Wi-Fi: the waves, struck through. */
+    WifiOff(line(2.9, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), fill(round(12.0, 18.0, 2.1)), line(2.5, "M4.2 3.8l15.8 16.6")),
     Hourglass(line(2.4, "M6.6 3.6h10.8M6.6 20.4h10.8M7.8 3.6c0 4.4 4.2 5.4 4.2 8.4s-4.2 4-4.2 8.4M16.2 3.6c0 4.4-4.2 5.4-4.2 8.4s4.2 4 4.2 8.4")),
     ArrowUp(line(3.1, "M12 19.6V5M5.6 11.4L12 5l6.4 6.4")),
     ArrowDown(line(3.1, "M12 4.4V19M5.6 12.6L12 19l6.4-6.4")),
@@ -176,7 +182,13 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     NOT_DELETED(PxIcon.Trash, SignTone.NEEDS, "Not deleted"),
     NOT_RESTORED(PxIcon.Restore, SignTone.NEEDS, "Not restored"),
     /** A restore that cannot start: the game is running. */
-    GAME_OPEN(PxIcon.Play, SignTone.NEEDS, "Game still open");
+    GAME_OPEN(PxIcon.Play, SignTone.NEEDS, "Game still open"),
+    /** A folder in the folder browser: nothing is said of it. */
+    FOLDER(PxIcon.Folder, SignTone.QUIET, "Folder"),
+    /** The folder stood in holds what is looked for. */
+    FOUND(PxIcon.Check, SignTone.FINE, "Found"),
+    /** A place that cannot be opened until the handheld was on Wi-Fi once. */
+    NO_WIFI(PxIcon.WifiOff, SignTone.NEEDS, "Cannot be opened");
 
     companion object {
         /** The sign of a game's or an emulator's mark, as the engine works it out. */

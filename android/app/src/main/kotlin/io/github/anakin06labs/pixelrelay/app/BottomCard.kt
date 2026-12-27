@@ -65,7 +65,7 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
     enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD }
@@ -91,6 +91,8 @@ object BottomCards {
         val game: String? = null,
         /** A save that is shown beside the button and is not pressed: the newer one that waits. */
         val shown: SaveTile? = null,
+        /** A second, plain button beside the card's own, reached with the highlight: "Remove" in the folder browser. */
+        val other: String? = null,
     ) {
         /** Something on it can be pressed. */
         val pressable: Boolean get() = button != null || saves.isNotEmpty()
@@ -271,7 +273,7 @@ object BottomCards {
     fun up(card: Card?, route: String, keyboard: Boolean): Card? = card.takeIf { onPage(route) && !keyboard }
 
     /** The emulator whose page a route is, or null on every other page. */
-    fun emulatorOf(route: String): String? = route.takeIf { it.startsWith("emu|") }?.substringAfter('|')?.ifEmpty { null }
+    fun emulatorOf(route: String): String? = route.takeIf { it.startsWith("emu|") || it.startsWith("link|") }?.substringAfter('|')?.ifEmpty { null }
 
     /** What a press of the card's button does. */
     sealed interface Act {
@@ -289,6 +291,8 @@ object BottomCards {
         object Allow : Act
         /** With two saves to pick from: moves the highlight onto them. */
         object Saves : Act
+        /** In the folder browser: takes the folder stood in. */
+        object Select : Act
     }
 
     fun act(card: Card): Act? = when {
@@ -300,6 +304,7 @@ object BottomCards {
         card.kind == Kind.NEWER -> card.emulator?.let { Act.Restart(it) }
         card.kind == Kind.SYNC_OFF -> card.emulator?.let { Act.TurnOn(it, card.name) }
         card.kind == Kind.BACKGROUND -> Act.Allow
+        card.kind == Kind.FOLDER -> Act.Select
         else -> route(card)?.let { Act.Go(it) }
     }
 
@@ -317,12 +322,12 @@ object BottomCards {
         Kind.NO_SERVER -> "server"
         Kind.LOCKED -> "pairing"
         Kind.SAVE_FOLDER -> "browse|" + card.emulator
-        Kind.GAMES_FOLDER -> "folders"
+        Kind.GAMES_FOLDER -> FolderBrowser.gamesRoute()
         else -> null
     }
 
     /** The pages that settle what a card asks for, or stand apart from the app's own: no card comes up over them. */
-    private val WITHOUT = setOf("pairing", "server", "browse", "link", "folders", "crash", "mascots")
+    private val WITHOUT = setOf("pairing", "server", "folders", "crash", "mascots")
     fun onPage(route: String): Boolean = route.substringBefore('|') !in WITHOUT
 
     /** What Disko asks the player for, when the card is something to settle: said by himself, in the bar (PR-DISKO-3). */
@@ -388,15 +393,9 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     val installed = installedHere()
     val snapshot = snapshot.value
     val locked = installed.filter { needsUnlock(it.emulator.id) }
-    val choose = installed.filter { found -> chosen(found.emulator.id) && !skipped(found.emulator.id) && locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
-        val id = found.emulator.id
-        when {
-            severalPlaces(id).isNotEmpty() -> BottomCards.Emulator(id, found.label, "Saves found in ${severalPlaces(id).size} folders")
-            runCatching { wantOf(linkOf(context, found), found)?.second }.getOrNull() == "Choose" -> BottomCards.Emulator(id, found.label, "Saves cannot be reached")
-            // Opened again and again with no new save: its saves are somewhere else (PR-FIND-7).
-            useOf(id).flagged -> BottomCards.Emulator(id, found.label, "No new saves here")
-            else -> null
-        }
+    // The one reason, the same as on the row of its settings (PR-FIND-7): found in several folders, out of reach, or no new save.
+    val choose = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
+        needOf(found.emulator.id)?.takeIf { it.need.button == "Choose" }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card) }
     }
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.problem?.startsWith("Offline") == true
@@ -503,7 +502,7 @@ private fun CardPicture(engine: Engine, card: BottomCards.Card) {
  * highlight; the two saves of a choice are what the highlight goes to.
  */
 @Composable
-fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, pick: (Choice) -> Unit) {
+fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, other: () -> Unit = {}, pick: (Choice) -> Unit) {
     Row(
         modifier.fillMaxWidth().height(BottomCardHeight).shadow(12.dp, RoundedCornerShape(16.dp)).pixelPanel(Px.Card, corner = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = listOf(card.name, card.file, card.first, card.second).filter { it.isNotEmpty() }.joinToString(". ") }
@@ -533,6 +532,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
                 if (tile != null) SaveSlot(tile, if (slot == 0) Modifier.focusRequester(saves) else Modifier) { pick(tile.choice) }
                 // A save that is only shown: the newer one that waits. Nothing is pressed on it.
                 else if (slot == 0 && card.shown != null) SaveSlot(card.shown, Modifier, null)
+                else if (slot == 0 && card.other != null) OtherButton(card.other, other)
                 else if (slot == 1 && card.button != null) CardButton(card.button, press)
             }
         }
@@ -572,16 +572,29 @@ private fun CardButton(word: String, press: () -> Unit) {
     }
 }
 
+/** The plain button beside the card's own: the highlight goes to it, and A presses it. */
+@Composable
+private fun OtherButton(word: String, press: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Box(
+        Modifier.fillMaxSize().focusRequester(FolderCards.other).highlight(focused, ChipCorner).pixelPanel(Px.Card, corner = ChipCorner)
+            .semantics { contentDescription = word }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press),
+        contentAlignment = Alignment.Center,
+    ) { Text(word, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1) }
+}
+
 /**
  * The card at the foot of the page (PR-SCREEN-5): it comes up when there is something to show and goes when there is
  * not. It floats over the content, takes no row, and moves nothing.
  */
 @Composable
-fun BottomCardHost(engine: Engine, card: BottomCards.Card?, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, pick: (Choice) -> Unit) {
+fun BottomCardHost(engine: Engine, card: BottomCards.Card?, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, other: () -> Unit = {}, pick: (Choice) -> Unit) {
     // While it goes, it still shows what it showed.
     var last by remember { mutableStateOf(card) }
     if (card != null) last = card
     AnimatedVisibility(card != null, modifier, enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
-        last?.let { BottomCardView(engine, it, saves, press = press, pick = pick) }
+        last?.let { BottomCardView(engine, it, saves, press = press, other = other, pick = pick) }
     }
 }

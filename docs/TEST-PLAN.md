@@ -856,6 +856,10 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-041 | app | PR-FIND-1 | while RetroArch keeps its saves beside the games, a save beside a game is not taken for another emulator's |
 | TC-FIND-042 | app | PR-FIND-1.6 | every emulator is found by its own evidence, on whichever storage and in whatever folder that is |
 | TC-FIND-043 | pc | PR-FIND-1 | a PlayStation 3 or Vita game folder is not taken for a PSP save |
+| TC-FIND-807 | app | PR-FIND-1 | the folder browser opens on the places to start from, the emulator's own first, and lists no SD card where there is none |
+| TC-FIND-808 | app | PR-FIND-1.3 | a folder says how many saves, save states, memory cards or games the app finds in it, else how many files, or empty |
+| TC-FIND-809 | app | PR-FIND-1.3 | saves are in the folder stood in or in the folders below it, by the emulator's own way of keeping them |
+| TC-FIND-810 | app | PR-FIND-1 | the card of the folder stood in says where the saves are, and has Select |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -960,6 +964,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-081 | app | PR-FIND-2.2 | a saves folder switched inside an emulator is followed as the emulator is left, by the look at that emulator alone |
 | TC-FIND-082 | app | PR-FIND-2.6 | a save folder picked for one game inside the emulator is that game's save, wherever it is and whatever it is called |
 | TC-FIND-083 | app | PR-FIND-2 | the copies an emulator makes of its saves under other names are not a place it saves in |
+| TC-FIND-801 | app | PR-FIND-2.4 | RetroArch's folder rows have no button, and its cores that keep their own folder stand under Save states |
 
 #### TS-FIND-2.2 By hand
 
@@ -1248,6 +1253,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-139 | app | PR-FIND-6.2 | an emulator turned off and on again goes on in the folder it had |
 | TC-FIND-140 | app | PR-FIND-6 | an emulator that was paused by an earlier version is off, and stays so |
 | TC-FIND-141 | app | PR-FIND-6.1 | removing an emulator takes its saves off every list at once and leaves its files alone |
+| TC-FIND-802 | app | PR-FIND-6 | with Sync off the rows keep their folders and their buttons, and no row carries a mark |
+| TC-FIND-803 | app | PR-FIND-6.2 | an emulator turned off in its settings keeps its folder and its saves, and goes on there when turned on again |
 
 #### TS-FIND-6.2 By hand
 
@@ -1294,10 +1301,14 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-147 | pc | PR-FIND-7 | the number of openings and the hours between them can be others |
 | TC-FIND-148 | app | PR-FIND-7 | both numbers can be changed, and what was counted is counted again by them |
 | TC-FIND-149 | app | PR-FIND-7 | an emulator opened without a new save no longer counts as all good, until a save or a folder comes |
-| TC-FIND-150 | app | PR-FIND-7.2 | it is flagged at the fifth opening in a row, said once on the home page, and a save ends it |
+| TC-FIND-150 | app | PR-FIND-7.2 | it is flagged at the fifth opening in a row, stays so at every opening after, and a save ends it |
 | TC-FIND-151 | app | PR-FIND-7 | without usage access nothing is claimed of an emulator |
 | TC-FIND-152 | app | PR-FIND-7 | RetroArch is not asked about while its folder is followed |
 | TC-FIND-153 | app | PR-FIND-7 | a wrong folder given here is put right, and the reason is that one |
+| TC-FIND-800 | app | PR-FIND-7.2 | a folder row is found, waiting or needs the player, and one that needs the player has Unlock or Choose |
+| TC-FIND-804 | app | PR-FIND-7.2 | what an emulator needs is one reason, and Unlock comes before Choose |
+| TC-FIND-805 | app | PR-FIND-7.2 | an emulator with no new save after five openings is Not synced with Choose at every level, until its folder is chosen |
+| TC-FIND-806 | app | PR-FIND-7.2 | a save folder that cannot be reached is Not synced with Choose on the card and on its row, and an emulator switched off asks for nothing |
 
 #### TS-FIND-7.2 By hand
 
@@ -2734,6 +2745,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-035 | app | PR-STATE-2.1 | a states folder given by the user is the one used, and saves never wait for it |
 | TC-STATE-036 | app | PR-STATE-2.1 | a states folder taken away again leaves the states on both sides as they are |
 | TC-STATE-037 | pc | PR-STATE-2.1 | states go between devices that name the game otherwise |
+| TC-STATE-800 | app | PR-STATE-2 | Remove stands beside Select only in a save states folder or a games folder that is in use, and never for saves |
 
 #### TS-STATE-2.2 On a handheld
 
@@ -3599,13 +3611,13 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-017 | pc | PR-SCREEN-2.3 | a save state that arrived is as old as when it was made |
 | TC-SCREEN-018 | pc | PR-SCREEN-2 | a save that is gone together with its game stays away, and comes back with it |
 | TC-SCREEN-019 | pc | PR-SCREEN-2 | a save gone from a memory card together with its game stays away, and comes back with it |
-| TC-SCREEN-020 | app | PR-SCREEN-2.1 | an emulator's settings page says of its saves what its card says |
 | TC-SCREEN-021 | app | PR-SCREEN-2.2 | the notification says what is known, and never that all is in sync |
 | TC-SCREEN-022 | pc | PR-SCREEN-2 | every combination is covered |
 | TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |
 | TC-SCREEN-108 | app | PR-SCREEN-2 | on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button |
 | TC-SCREEN-115 | app | PR-SCREEN-2 | on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name |
+| TC-SCREEN-802 | app | PR-SCREEN-2 | inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3742,7 +3754,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SCREEN-040 | pc | PR-SCREEN-4.2 | every button is at most two words |
 | TC-SCREEN-041 | pc | PR-SCREEN-4.2 | every button in the app is at most two words |
-| TC-SCREEN-042 | pc | PR-SCREEN-4 | the word core is never shown |
+| TC-SCREEN-042 | pc | PR-SCREEN-4 | the word core is shown only on the row of a core of RetroArch's in an emulator's settings |
 | TC-SCREEN-043 | pc | PR-SCREEN-4.1 | no label or button is slang |
 | TC-SCREEN-044 | pc | PR-SCREEN-4.1 | nothing outside Disko's speech is worded as talk |
 | TC-SCREEN-045 | pc | PR-SCREEN-4 | a page's name is never replaced by what Disko says |
@@ -3809,6 +3821,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-111 | app | PR-SCREEN-5 | a game's page shows the game by its lines, with Discs for a game in several and no Last played for one never played |
 | TC-SCREEN-112 | app | PR-SCREEN-5 | a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first |
 | TC-SCREEN-116 | app | PR-SCREEN-5 | the bottom card stands aside while the keyboard is open |
+| TC-SCREEN-800 | app | PR-SCREEN-5 | an emulator's settings have one row for each thing, in the order Sync, Saves, Save states, Access |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -3945,6 +3958,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
 | TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
 | TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use |
+| TC-SCREEN-801 | app | PR-SCREEN-7 | the way walked leads back step by step, and B from the top of a place leads to the places |
+| TC-SCREEN-803 | app | PR-SCREEN-7 | the settings and the browser put the highlight on their rows, and no row changes its chain of modifiers |
 
 #### TS-SCREEN-7.2 On a handheld
 

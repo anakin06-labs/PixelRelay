@@ -359,12 +359,15 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the word core is never shown`() {
-        // A name the app uses for itself (ppsspp-core) is not something shown.
+    fun `the word core is shown only on the row of a core of RetroArch's in an emulator's settings`() {
+        // A name the app uses for itself (ppsspp-core) is not something shown. A core of RetroArch's that keeps its own folder has
+        // a row in RetroArch's settings, named by the core with "core" after it, and nowhere else is the word shown.
         val ownName = Regex("[a-z0-9-]+")
+        val rowName = app.first { it.name == "EmulatorSettings.kt" }.readLines().count { "core.name + \" core\"" in it }
+        assertEquals(1, rowName, "the row of a core is not named in one place")
         wrong(app.flatMap { file ->
             file.readLines().flatMapIndexed { at, line ->
-                quoted(line).filter { Regex("\\b[Cc]ores?\\b").containsMatchIn(it.replace(inserted, "#")) && !it.matches(ownName) && "${'$'}{source.id}" !in it }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" }
+                quoted(line).filter { Regex("\\b[Cc]ores?\\b").containsMatchIn(it.replace(inserted, "#")) && !it.matches(ownName) && "${'$'}{source.id}" !in it && !(file.name == "EmulatorSettings.kt" && it == " core") }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" }
             }
         }, "the word \"core\" in text the app shows")
     }

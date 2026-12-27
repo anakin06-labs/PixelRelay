@@ -2780,10 +2780,10 @@ class EngineRulesTest {
         assertEquals(done, BottomCards.shown(null, done)); assertNull(BottomCards.shown(null, null))
         assertEquals(four, BottomCards.shown(four, done)); assertEquals(done, BottomCards.shown(card(BottomCards.Facts(away = true)), done))
         // One press leads to the page where it is settled; Allow opens Android's own screen, and a card with nothing to press leads nowhere.
-        assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "folders", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
+        assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "browse|@games", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
         // No card comes up over the pages that settle what it asks for.
-        for (page in listOf("home", "history", "settings", "emu|retroarch", "game|@retroarch|gba/a.gba", "about")) assertTrue(BottomCards.onPage(page), page)
-        for (page in listOf("pairing", "pairing|ppsspp", "server", "browse|retroarch", "link|retroarch", "folders")) assertFalse(BottomCards.onPage(page), page)
+        for (page in listOf("home", "history", "settings", "emu|retroarch", "game|@retroarch|gba/a.gba", "about", "link|retroarch", "browse|retroarch")) assertTrue(BottomCards.onPage(page), page)
+        for (page in listOf("pairing", "pairing|ppsspp", "server", "folders")) assertFalse(BottomCards.onPage(page), page)
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("val up = BottomCards.first(facts, onEmulator, onGame)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
@@ -2864,14 +2864,14 @@ class EngineRulesTest {
             assertEquals(listOf("PPSSPP", reason, "Not synced", "Choose its save folder", "Choose"), said(BottomCards.first(BottomCards.Facts(choose = listOf(BottomCards.Emulator("ppsspp", "PPSSPP", reason))), "ppsspp")!!))
         // What each button does: one press leads to where it is settled.
         assertEquals(BottomCards.Act.Go("pairing"), BottomCards.act(one(K.LOCKED))); assertEquals(BottomCards.Act.Go("browse|retroarch"), BottomCards.act(one(K.SAVE_FOLDER)))
-        assertEquals(BottomCards.Act.Go("server"), BottomCards.act(one(K.NO_SERVER))); assertEquals(BottomCards.Act.Go("folders"), BottomCards.act(one(K.GAMES_FOLDER)))
+        assertEquals(BottomCards.Act.Go("server"), BottomCards.act(one(K.NO_SERVER))); assertEquals(BottomCards.Act.Go("browse|@games"), BottomCards.act(one(K.GAMES_FOLDER)))
         assertEquals(BottomCards.Act.Saves, BottomCards.act(one(K.CHOICE))); assertEquals(BottomCards.Act.Allow, BottomCards.act(one(K.BACKGROUND))); assertNull(BottomCards.act(one(K.SERVER_AWAY)))
         for (card in here + home) {
             assertTrue(card.button == null || card.saves.isEmpty(), "one thing to press: ${card.kind}")
             assertTrue(card.button?.matches(Regex("[A-Z][a-z]+( [a-z]+)?")) != false, "a button of more than two words: ${card.button}")
         }
         // Which page is an emulator's.
-        assertEquals("retroarch", BottomCards.emulatorOf("emu|retroarch")); assertNull(BottomCards.emulatorOf("home")); assertNull(BottomCards.emulatorOf("game|@retroarch|gba/a.gba")); assertNull(BottomCards.emulatorOf("link|retroarch"))
+        assertEquals("retroarch", BottomCards.emulatorOf("emu|retroarch")); assertNull(BottomCards.emulatorOf("home")); assertNull(BottomCards.emulatorOf("game|@retroarch|gba/a.gba")); assertEquals("retroarch", BottomCards.emulatorOf("link|retroarch"))
         // The frame works the card out for the page shown and does what its button says; X presses it from anywhere.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("val onEmulator = BottomCards.emulatorOf(screen)" in main && "when (val act = card?.let(BottomCards::act))" in main && "engine.library.cancel(act.game)" in main && "engine.library.goNow(act.game)" in main && "engine.restartToLoad(it)" in main && "engine.turnOn(act.emulator, act.name)" in main)
@@ -3657,7 +3657,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `it is flagged at the fifth opening in a row, said once on the home page, and a save ends it`() {
+    fun `it is flagged at the fifth opening in a row, stays so at every opening after, and a save ends it`() {
         val now = System.currentTimeMillis(); fun ago(hours: Int) = now - hours * 3_600_000L
         val file = File(saves, "ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { 7 }); setLastModified(ago(200)) }
         engine.give("ppsspp", saves.path, "PPSSPP")
@@ -3669,12 +3669,11 @@ class EngineRulesTest {
         opened("org.ppsspp.ppsspp", ago(100), ago(99), ago(98), ago(76), ago(52), ago(28), ago(4))
         engine.sync()
         assertTrue(engine.useOf("ppsspp").flagged)
-        assertEquals(listOf("ppsspp"), engine.unsaidUses())
-        engine.useSeen("ppsspp")
+        assertEquals(EmulatorSettings.Need.NO_NEW_SAVES, engine.needOf("ppsspp")?.need)
         opened("org.ppsspp.ppsspp", ago(28), ago(4), ago(1))
         engine.sync()
-        assertEquals(emptyList(), engine.unsaidUses(), "said once")
-        assertTrue(engine.useOf("ppsspp").flagged, "its own page goes on saying it")
+        assertTrue(engine.useOf("ppsspp").flagged, "it is not said once and then dropped")
+        assertEquals(EmulatorSettings.Need.NO_NEW_SAVES, engine.needOf("ppsspp")?.need)
         file.setLastModified(now - 300_000)
         engine.sync()
         assertFalse(engine.useOf("ppsspp").flagged); assertFalse(engine.useOf("ppsspp").noNewSave)
@@ -4563,20 +4562,11 @@ class EngineRulesTest {
             val out = away(folder); engine.sync()
             engine.tiles().single().let { tile ->
                 assertNull(tile.mark, "$id keeps its mark"); assertTrue(tile.dimmed); assertEquals("Saves cannot be reached", tile.words)
-                assertEquals(Mood.ALERT, standing(tile, engine.useOf(id)).first)
+                assertEquals(EmulatorSettings.Need.UNREACHABLE, engine.needOf(id)?.need)
             }
             assertFalse(engine.allInSync(id)); assertEquals(Engine.Light.Kind.WAITING to "Saves cannot be reached", engine.atOpen(here)!!.let { it.kind to it.line })
             assertTrue(out.renameTo(folder)); engine.sync(); assertEquals(Engine.Mark.SYNCED, engine.tiles().single().mark, id)
         }
-    }
-
-    @Test
-    fun `an emulator's settings page says of its saves what its card says`() {
-        fun says(mark: Engine.Mark?, words: String) = standing(Engine.Tile("ppsspp", "PPSSPP", mark, words, mark == null), Use(0, 0, false, false, true)).second
-        assertEquals("All synced.", says(Engine.Mark.SYNCED, "All synced")); assertEquals("No saves yet.", says(Engine.Mark.SYNCED, "No saves yet"))
-        assertTrue("need you" in says(Engine.Mark.NEEDS, "1 game needs your decision")); assertTrue("on their way" in says(Engine.Mark.GOING, "Syncing"))
-        assertTrue("not on your server" in says(Engine.Mark.OFF, "1 game not on server")); assertEquals("No save yet.", says(null, "Last save"))
-        assertEquals("No save yet.", standing(null, Use(0, 0, false, false, true)).second, "nothing is claimed before it is known")
     }
 
     // ---- PR-SAFE-5 ----
@@ -5393,7 +5383,7 @@ class EngineRulesTest {
         assertEquals(card, BottomCards.up(card, "emu|retroarch", keyboard = false)); assertNull(BottomCards.up(card, "emu|retroarch", keyboard = true))
         assertNull(BottomCards.up(card, "pairing", keyboard = false)); assertNull(BottomCards.up(null, "home", keyboard = false))
         val main = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        assertTrue("val typing = WindowInsets.ime.getBottom(" in main && "val card = BottomCards.up(BottomCards.shown(up, justMoved), screen, typing)" in main)
+        assertTrue("val typing = WindowInsets.ime.getBottom(" in main && "BottomCards.up(BottomCards.shown(up, justMoved), screen, typing)" in main)
     }
 }
 

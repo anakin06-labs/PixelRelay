@@ -427,4 +427,13 @@ class GameLibraryTest {
         val rows = part("Setup.kt", "private fun LibraryPage(")
         assertTrue("onClick = { folders(null) }" in rows && "onClick = { folders(root) }" in rows)
     }
+
+    @Test
+    fun `the helper is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
+        val own = "http://127.0.0.1:8793/PixelRelay-Helper.cmd"
+        assertEquals(own, HelperFetcher.trial(own, debuggable = true))
+        assertNull(HelperFetcher.trial(own, debuggable = false), "a build that is published takes no other address")
+        for (other in listOf("http://192.0.2.10:8793/PixelRelay-Helper.cmd", "https://example.com/PixelRelay-Helper.cmd", "http://127.0.0.1.example.com:80/x", "http://127.0.0.1:8793/a/../b", "", null))
+            assertNull(HelperFetcher.trial(other, debuggable = true), "$other")
+    }
 }

@@ -259,7 +259,8 @@ is written in section 3.
 
 **Details.**
 - **PR-FIND-4.1** An emulator is called working only after a real save has gone through it
-  on a real device. Its page and the README name the kinds of game file it was checked with.
+  on a real device. Settings and the README list every such emulator with the kinds of game
+  file it was checked with.
 - **PR-FIND-4.2** Every other emulator is "Soon" and is left alone.
 - **PR-FIND-4.3** A new version or fork of a working emulator is recognized without a new
   version of the app.

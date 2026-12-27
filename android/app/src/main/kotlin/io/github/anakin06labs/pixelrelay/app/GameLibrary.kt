@@ -61,7 +61,9 @@ object CableLink {
     fun install(context: Context, engine: Engine) {
         val app = context.applicationContext
         if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(
-            HelperFetcher.address(ServerGuideWords.ADDRESS), folder(), File(app.cacheDir, GamePackage.HELPER),
+            HelperFetcher.trial(engine.store.text(TRIAL), app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+                ?: HelperFetcher.address(ServerGuideWords.ADDRESS),
+            folder(), File(app.cacheDir, GamePackage.HELPER),
             known = { engine.store.text(FETCHED) }, remember = { engine.store.setText(FETCHED, it) }, visible = { show(app, listOf(it)) },
         )
         if (LibraryStep.mover == null) LibraryStep.mover = CableMover(engine, ::folder, android.os.Build.MODEL.orEmpty()) { show(app, it) }
@@ -76,6 +78,8 @@ object CableLink {
     }
 
     private const val FETCHED = "helper:fetched"
+    /** A debug build's own address for the helper, for trying the fetch. */
+    const val TRIAL = "helper:trial"
 }
 
 /**

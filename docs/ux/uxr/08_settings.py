@@ -23,6 +23,7 @@ CHAPTERS = [
   ('UX-SET-14', '"Disko" is a switch: "On · while an emulator is open". Turned off, Disko does not come up over emulators, and syncing goes on.', 'PR-DISKO-1.8', ''),
   ('UX-SET-15', '"Earlier saves" says how many are kept for each game, as in "10 kept for each game", and is changed with minus and plus.', 'PR-SAFE-1.2', ''),
   ('UX-SET-16', '"Earlier saves" is one of four numbers: 5, 10, 20 or 50. Minus and plus go from one to the next. At 5 minus is dimmed, and at 50 plus is dimmed.', 'PR-SAFE-1.2', ''),
+  ('UX-SET-73', '"Supported" lists every emulator that is synced, one to a line, each with the game files it was checked with, as in "PPSSPP · .iso, .chd, .cso". The list is the same as the README\'s. It is only read: nothing on it is pressed.', 'PR-FIND-4.1', ''),
   ('UX-SET-17', 'One emulator\'s own settings (its switch, its folders) are not here. They are in that emulator\'s settings (UX-ALL-21).', 'PR-FIND-6', ''),
  ], [('settings', '2', 'The rows of Emulators'), ('settings', '10', 'Emulators while app storage is locked')]),
  ('Server', [

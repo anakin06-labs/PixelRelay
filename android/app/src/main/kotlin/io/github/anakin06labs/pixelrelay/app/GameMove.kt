@@ -295,6 +295,11 @@ class HelperFetcher(
          * internet" would not be true. The page has no such file: the helper is not found. Any other answer: the download failed.
          */
         fun refused(answer: Int): String = if (answer == 404 || answer == 410) NOT_FOUND else FAILED
+        /**
+         * For trying the fetch before a release carries the helper: an address given to a debug build, and only one on this
+         * handheld itself (a port passed on over the cable). Any other build, and any other address, gets the project's page.
+         */
+        fun trial(given: String?, debuggable: Boolean): String? = given?.takeIf { debuggable && Regex("http://127\\.0\\.0\\.1:\\d{2,5}/[A-Za-z0-9._-]+").matches(it) }
         /** Where the newest helper is: the latest release on the project's page. */
         fun address(project: String): String = "https://$project/releases/latest/download/${GamePackage.HELPER}"
     }

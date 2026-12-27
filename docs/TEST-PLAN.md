@@ -708,6 +708,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the helper, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the helper's page waits for the server to appear, and Continue lights up only when it is found |
 | TC-SETUP-913 | app | PR-SETUP-4.4 | the helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry |
+| TC-SETUP-1040 | app | PR-SETUP-4.4 | the helper is fetched from somewhere else only by a debug build, and only from this handheld itself |
 | TC-SETUP-1005 | app | PR-SETUP-4.7 | a server newly set up, with no account yet, is told from one that has one |
 | TC-SETUP-1009 | app | PR-SETUP-4.7 | every address on the network is asked on each of RomM's ports, the usual one twice when nothing was found |
 | TC-SETUP-1010 | app | PR-SETUP-4.7 | the two usual home ranges are asked as well, on the usual ports only, for a server on the router behind a mesh |
@@ -1174,6 +1175,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-123 | app | PR-FIND-4.1 | every emulator the app calls working is one the device checks prove with a real save |
 | TC-FIND-124 | app | PR-FIND-4.1 | the README names the same game files for each emulator as the app does |
 | TC-FIND-1002 | app | PR-FIND-4.1 | an emulator that was taken out is in neither the app's list nor the README |
+| TC-FIND-1003 | app | PR-FIND-4.1 | Settings lists every emulator that is synced with its game files, the same as the README |
 | TC-FIND-125 | pc | PR-FIND-4 | a Peanuts Native game's number is read from its own game file, whatever comes first in it |
 | TC-FIND-126 | pc | PR-FIND-4 | Peanuts Native's saves are told by their number, and what it keeps beside them is left alone |
 | TC-FIND-127 | app | PR-FIND-4.2 | a Switch emulator is Soon, and one added before is no longer looked after |
@@ -1269,7 +1271,7 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-FIND-136 | person | PR-FIND-4.1 | an emulator's page shows its game files |
+| TC-FIND-136 | person | PR-FIND-4.1 | Settings, under Emulators, lists every synced emulator with its game files |
 
 **TC-FIND-136.** An emulator's page names the kinds of game file that emulator works with.
 
@@ -4649,7 +4651,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-06 | What is on it |
 | TC-UX-SET-02 | manual | UX-SET-07 to UX-SET-10 | Inside a part |
-| TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
+| TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-16, UX-SET-73, UX-SET-17 | Emulators |
 | TC-UX-SET-04 | manual | UX-SET-18 to UX-SET-21 | Server |
 | TC-UX-SET-05 | manual | UX-SET-22 to UX-SET-23, UX-SET-57 to UX-SET-58, UX-SET-55 | Games |
 | TC-UX-SET-06 | manual | UX-SET-24 to UX-SET-25 | Appearance |

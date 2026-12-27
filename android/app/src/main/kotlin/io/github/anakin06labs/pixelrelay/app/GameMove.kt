@@ -193,7 +193,8 @@ object MovePage {
         end == End.STOPPED -> Mood.ALERT to "It stopped early."
         progress.begun -> Mood.CARRY to "Bringing them over."
         state == HelperFetch.State.Fetching -> Mood.WORKING to "One moment. Fetching my helper."
-        state == HelperFetch.State.NoInternet || state is HelperFetch.State.Failed -> Mood.ALERT to "I can't reach the internet."
+        state == HelperFetch.State.NoInternet -> Mood.ALERT to "I can't reach the internet."
+        state is HelperFetch.State.Failed -> Mood.ALERT to HelperPage.NOT_FETCHED
         else -> Mood.HAPPY to "One trip to your PC."
     }
 }
@@ -238,7 +239,8 @@ class UploadReport(private val run: GamePackage.Run, private val scan: () -> Str
 
 /**
  * Fetches the newest helper from the project's page into the handheld's storage (PR-SETUP-4.4). The app carries no
- * copy: with no internet, or with no such file on the page, it goes no further than "Retry" (PR-SETUP-4.5, PR-SETUP-4.6).
+ * copy: with no internet, or with no such file on the page, it goes no further than "Retry" (PR-SETUP-4.5, PR-SETUP-4.6),
+ * and says which of the two it is.
  * A file that is the newest already is kept. [known] and [remember] keep what the page said of the file last fetched;
  * [visible] hands the file to Android's index, so that a PC sees it.
  */
@@ -262,7 +264,7 @@ class HelperFetcher(
         val file = File(folder, GamePackage.HELPER)
         val link = try {
             (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true; setRequestProperty("Accept-Encoding", "identity") }
-                .also { connection -> connection.connect(); if (connection.responseCode != 200) { connection.disconnect(); return HelperFetch.State.NoInternet } }
+                .also { connection -> connection.connect(); val answer = connection.responseCode; if (answer != 200) { connection.disconnect(); return HelperFetch.State.Failed(refused(answer)) } }
         } catch (error: Exception) { return HelperFetch.State.NoInternet }
         try {
             val length = link.contentLengthLong
@@ -287,6 +289,12 @@ class HelperFetcher(
     companion object {
         const val NO_ROOM = "No room on this handheld"
         const val FAILED = "Download failed"
+        const val NOT_FOUND = "Helper not found"
+        /**
+         * The reason when the project's page answered, and not with the file (PR-SETUP-4.5): the internet is there, so "No
+         * internet" would not be true. The page has no such file: the helper is not found. Any other answer: the download failed.
+         */
+        fun refused(answer: Int): String = if (answer == 404 || answer == 410) NOT_FOUND else FAILED
         /** Where the newest helper is: the latest release on the project's page. */
         fun address(project: String): String = "https://$project/releases/latest/download/${GamePackage.HELPER}"
     }

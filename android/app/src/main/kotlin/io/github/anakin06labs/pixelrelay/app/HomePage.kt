@@ -94,7 +94,7 @@ object HomePage {
         tile.words == Engine.AWAY -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
         tile.mark == Engine.Mark.GOING -> Sign.CHECKING
-        tile.mark == Engine.Mark.SYNCED || tile.mark == Engine.Mark.OFF -> Sign.SYNCED
+        tile.mark == Engine.Mark.SYNCED -> Sign.SYNCED
         // Not read yet: it is being checked.
         tile.words.isEmpty() -> Sign.CHECKING
         // It could not be synced, and the app tries again by itself: nothing for the player to do.
@@ -270,6 +270,9 @@ private fun Logo(icon: ImageBitmap?, modifier: Modifier) {
     }
 }
 
+/** The smallest an emulator's name is drawn on a card that cannot be highlighted, so it is never cut. */
+const val STILL_NAME_LEAST = 10
+
 /** A name on one line: one that is too long scrolls sideways while its card is highlighted, and is never cut with dots. */
 @Composable
 private fun OneLine(text: String, focused: Boolean, modifier: Modifier = Modifier, size: Int = 22) {
@@ -303,7 +306,11 @@ fun EmulatorCardStill(name: String, sign: Sign?, icon: ImageBitmap?, dim: Boolea
     Column(modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.45f else 1f }.pixelPanel(Px.Card).semantics { contentDescription = name + (sign?.let { ": " + it.spoken } ?: "") }.padding(12.dp)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(icon, Modifier.fillMaxWidth(0.52f)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OneLine(name, false, Modifier.weight(1f))
+            // Nothing here is ever highlighted, so a long name cannot scroll: it is drawn as large as the card has room for, and is whole (PR-SCREEN-6).
+            Text(
+                name, color = Px.Ink, fontFamily = BodyFont, lineHeight = 22.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = STILL_NAME_LEAST.sp, maxFontSize = 22.sp, stepSize = 1.sp),
+            )
             if (sign != null) SignMark(sign, 26.dp) else androidx.compose.foundation.layout.Spacer(Modifier.size(26.dp))
         }
     }

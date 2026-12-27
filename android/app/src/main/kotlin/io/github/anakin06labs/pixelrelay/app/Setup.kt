@@ -70,8 +70,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.SaveRows
 import io.github.anakin06labs.pixelrelay.core.PairingStart
@@ -365,16 +363,29 @@ internal fun SetupPage(
     back: (() -> Unit)?, main: Main?, mainFocus: Any?, onMain: () -> Unit, backLit: Boolean = true,
     /** A strip kept in view at the foot of a list that scrolls. */
     under: (@Composable () -> Unit)? = null,
+    /** The page has a field the keyboard types into: the highlight is never taken from it. */
+    field: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    StagePage(
-        disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
-        footer = {
-            if (back != null) FootButton("Back", back, enabled = backLit, main = false) else Spacer(Modifier.width(1.dp))
-            if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else Spacer(Modifier.width(1.dp))
-        },
-        content = content,
-    )
+    // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
+    // reads or waits and only Back can be pressed, it stands on Back.
+    var held by remember { mutableStateOf(false) }
+    var toBack by remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(heading, main?.lit, mainFocus, backLit, held, field) {
+        // After the page's own rows and its main button have asked for it.
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
+    }
+    Box(Modifier.fillMaxSize().onFocusChanged { held = it.hasFocus }) {
+        StagePage(
+            disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
+            footer = {
+                if (back != null) FootButton("Back", back, enabled = backLit, main = false, focus = toBack) else Spacer(Modifier.width(1.dp))
+                if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else Spacer(Modifier.width(1.dp))
+            },
+            content = content,
+        )
+    }
 }
 
 /** How a button looks inside a row or a strip. It is pressed with its row: the highlight is on the row. */
@@ -591,18 +602,6 @@ private fun AccessPage(refresh: Int, back: () -> Unit, changed: () -> Unit, next
 
 // --------------------------------------------------------------------------------------- 3. server
 
-/** A QR code for [text], drawn by the app itself. Nothing is sent anywhere to make it. */
-@Composable
-fun QrCode(text: String, size: Dp, modifier: Modifier = Modifier) {
-    val matrix = remember(text) { runCatching { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1)) }.getOrNull() }
-    Canvas(modifier.size(size)) {
-        drawRect(Color.White)
-        val m = matrix ?: return@Canvas
-        val cell = this.size.width / m.width
-        for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
-    }
-}
-
 /**
  * Finding and connecting to the server, as state the page reads. It searches the network once and keeps what it found,
  * notices a server that has only just been set up and still waits for its first account, and shows the code to
@@ -648,23 +647,6 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
                 val now = withContext(Dispatchers.IO) { known.map { Discovery.look(it.url, 1_500) ?: it } }
                 if (found == known) found = now
             } else if (searchOn) search()
-        }
-    }
-
-    /** Looks until told to stop. With nothing found it searches the whole network; with something found it only asks those again. */
-    suspend fun keepLooking() {
-        while (true) {
-            if (pairing == null && !busy) {
-                val known = found
-                val now = withContext(Dispatchers.IO) {
-                    // A server is shown the moment it answers, not when the whole search is over.
-                    if (known.isEmpty()) Discovery.find { server -> if (found.none { it.url == server.url }) found = found + server }
-                    else known.mapNotNull { Discovery.look(it.url, 1_500) }.ifEmpty { Discovery.find() }
-                }
-                found = now
-                looked = true
-            }
-            delay(if (found.isEmpty()) 5_000 else 3_000)
         }
     }
 
@@ -724,140 +706,6 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
                     return true
                 }
             }
-        }
-    }
-}
-
-/**
- * Connecting a server, the same in setup and in Settings (PR-SETUP-4): what is found on the network, an address typed, the guide
- * for someone with none, and the code to approve, as a picture for a phone too. Without a [guide] it is for the one server
- * that is connected already, which is asked for more: only the code is shown.
- */
-@Composable
-internal fun ConnectCards(link: ServerLink, guide: (() -> Unit)?) {
-    val context = LocalContext.current
-    val current = link.pairing
-    val fresh = link.found.filter { it.fresh }
-    val ready = link.found.filter { !it.fresh }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            current != null -> {
-                PixelCard(Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("APPROVE THIS CODE", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
-                            Text(current.userCode, color = Px.Accent, fontFamily = ArcadeFont, fontSize = 28.sp, letterSpacing = 2.sp)
-                            Text("Scan with your phone, or open on your PC:", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
-                            Text(current.approvalUrl, style = TechText, color = Px.Ink)
-                        }
-                        QrCode(current.approvalUrl, 112.dp)
-                    }
-                    // A phone on a VPN does not reach an address inside the home network. What to do is the part in color.
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        NeedMark(18.dp)
-                        Text(
-                            androidx.compose.ui.text.buildAnnotatedString {
-                                append("Page not loading? ")
-                                pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Need)); append("Turn off VPN"); pop()
-                            },
-                            color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp,
-                        )
-                    }
-                    StageRule()
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Open", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) } }, primary = false, autoFocus = current.deviceCode)
-                        PixelButton("Cancel", { link.pairing = null }, primary = false)
-                        Text("Waiting…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-                        WorkingBar(Modifier.width(110.dp))
-                    }
-                }
-            }
-            // The code was refused or ran out: said, with the one button that asks for a new one. None is asked for by itself.
-            link.lapsed != null && !link.busy -> PixelCard(Modifier.fillMaxWidth()) {
-                StageRow(link.lapsed.orEmpty(), "A new code is needed", lead = { NeedMark() }, lineColor = Px.Ink) { PixelButton("Try again", { link.again() }, icon = PxIcon.Server, autoFocus = Unit) }
-            }
-            guide == null -> if (link.busy) WorkingBar(Modifier.width(110.dp))
-            else -> {
-                for (server in ready) PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Found on your network", server.url + " · RomM " + server.version, lineColor = Px.Ink) {
-                        PixelButton("Connect", { link.connect(server.url) }, enabled = !link.busy, icon = PxIcon.Server, autoFocus = server.url)
-                    }
-                }
-                for (server in fresh) PixelCard(Modifier.fillMaxWidth()) {
-                    StageRow("Found your new server", server.url + " · RomM " + server.version, lineColor = Px.Ink)
-                    StageRule()
-                    StageRow("Make your account on the PC", "Setup then continues") { WorkingBar(Modifier.width(90.dp)) }
-                }
-                // The two ways forward are on the page from the first moment. Looking goes on behind them, and a server that is found appears above.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PixelCard(Modifier.weight(1f)) {
-                        Text("I HAVE A SERVER", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
-                        Text("Enter the server address", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
-                        PixelButton("Type", { link.typing = true }, primary = link.found.isEmpty(), autoFocus = if (link.found.isEmpty() && !link.typing) Unit else null)
-                    }
-                    PixelCard(Modifier.weight(1f)) {
-                        Text("I NEED A SERVER", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp)
-                        Text(ServerStep.NEED_LINE, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.height(44.dp))
-                        PixelButton("Guide", guide, primary = link.found.isEmpty())
-                    }
-                }
-                if (link.typing) {
-                    PixelField(link.address, { link.address = it }, "http://192.168.1.20:8080", Modifier.fillMaxWidth(), address = true) { if (link.address.length > 8) link.connect(link.address) }
-                    PixelButton("Connect", { link.connect(link.address) }, enabled = !link.busy && link.address.length > 8, icon = PxIcon.Server)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WorkingBar(Modifier.width(110.dp))
-                    Text(if (link.busy) "Connecting to the server…" else if (link.found.isEmpty()) (if (link.looked) "Still searching the network…" else "Searching the network…") else "Searching for other servers…", color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp)
-                }
-            }
-        }
-        link.message?.let { Text(it, color = Px.Bad, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp) }
-    }
-}
-
-/** One of the four parts of the server guide: its number and a small picture, what to do, one line on it, and a button when it has one. All four are the same size. */
-@Composable
-private fun GuideTile(number: String, prop: Prop, name: String, line: String, modifier: Modifier = Modifier, lineColor: Color = Px.Dim, extra: (@Composable () -> Unit)? = null) {
-    Row(
-        modifier.height(166.dp).padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberMark(number)
-            StageProp(prop, Modifier.size(width = 58.dp, height = 62.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp, maxLines = 1)
-            Text(line, color = lineColor, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
-            extra?.invoke()
-        }
-    }
-}
-
-/**
- * For someone with no server: what one is, and the four things to do that end with it running on
- * their Windows PC. Each part is an instruction, with a picture and one line that says exactly what
- * happens, so nobody has to know already what a server or "the helper" is.
- */
-@Composable
-fun ServerGuide(step: Int? = 3, of: Int = SETUP_STEPS, back: () -> Unit) {
-    StagePage(
-        Mood.HAPPY, "I'll set one up with you.", Prop.SERVER_OFF,
-        "Set up a server", HelperPage.LINE,
-        step = step, of = of, back = back.takeIf { step == null },
-        footer = { if (step != null) PixelButton("Back", back, primary = false, icon = PxIcon.Left, autoFocus = Unit) },
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            GuideTile("1", Prop.PC, "Windows PC", "One that stays on while you play", Modifier.weight(1f))
-            // The installer is fetched on the PC, from the project's own page: the PC needs the internet for the rest anyway, and
-            // the newest installer is always the one there. Nothing is copied off the handheld (PR-SETUP-4).
-            GuideTile("2", Prop.FILE, "Installer", ServerGuideWords.GET, Modifier.weight(1f)) {
-                Text(ServerGuideWords.ADDRESS, color = Px.Ink, fontFamily = ArcadeFont, fontSize = 11.sp, maxLines = 1)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            GuideTile("3", Prop.SERVER_OFF, "Run it", "Double-click it on the PC. Expect one restart", Modifier.weight(1f))
-            GuideTile("4", Prop.SERVER_ON, "Account", "Make it on the PC, then come back here", Modifier.weight(1f))
         }
     }
 }
@@ -935,7 +783,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, found) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
         disko, Prop.SERVER_ON, ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
-        up, main, if (main?.lit == true && page != ServerStep.Page.TYPING) page.name + found else null,
+        up, main, if (main?.lit == true && page != ServerStep.Page.TYPING) page.name + found else null, field = page == ServerStep.Page.TYPING,
         onMain = {
             when (page) {
                 ServerStep.Page.HELPER -> session.helper = false
@@ -1224,16 +1072,6 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     }
 }
 
-/** The angle of something that turns while [on], and stands upright otherwise. */
-@Composable
-fun turnWhile(on: Boolean): Float {
-    if (!on) return 0f
-    val turn by androidx.compose.animation.core.rememberInfiniteTransition(label = "turning").animateFloat(
-        0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1_400, easing = androidx.compose.animation.core.LinearEasing)), label = "angle",
-    )
-    return turn
-}
-
 /** A small mark that turns while work is going on: on the thing that is being worked on, never apart from it (PR-SCREEN-2). */
 @Composable
 fun Working(size: Dp, modifier: Modifier = Modifier) {
@@ -1265,12 +1103,4 @@ fun savesFound(engine: Engine, snapshot: Snapshot, found: InstalledEmulator): In
         id in Engine.CARD_EMULATORS -> snapshot.statuses.count { Engine.onCard(it.platform) && it.key.endsWith("@$id") }
         else -> SaveSources.under(id).sumOf { source -> snapshot.statuses.count { it.source == source.id && it.path != null } }
     }
-}
-
-/** What a picked emulator still wants from the user before its saves can be looked after: the words, and the button. */
-fun wantOf(link: Link, found: InstalledEmulator): Pair<String, String>? = when (SaveRows.want(link.core)) {
-    "Unlock" -> "Saves are locked by Android" to "Unlock"
-    "Connect" -> "No server connected" to "Connect"
-    "Choose" -> "Its saves folder cannot be reached" to "Choose"
-    else -> null
 }

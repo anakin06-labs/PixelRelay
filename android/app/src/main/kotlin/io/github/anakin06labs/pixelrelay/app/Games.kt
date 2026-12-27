@@ -81,9 +81,6 @@ fun Library.pageOwner(entry: Entry): String = if (entry.status != null) saveOwne
 /** The same for a game with all its saves: the emulator it was last played in, else the one that plays its system. */
 fun Library.pageOwner(game: Game): String = game.lastIn(this) ?: owner(game.system)
 
-/** What is asked when a game was played on two devices (PR-SCREEN-4). */
-const val CONTINUE_FROM = "Which save do you want to continue from?"
-
 /** What is said of a game that another emulator on this device has saved as well: one line, which opens the game's page for that emulator. */
 fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(emulator)
 

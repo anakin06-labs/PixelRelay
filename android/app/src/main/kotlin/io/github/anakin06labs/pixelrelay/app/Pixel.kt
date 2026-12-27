@@ -173,12 +173,6 @@ const val ROUND_CARDS = 1.13f
 /** The scale cards are drawn at. Everything else is [ROUND_CARDS] times as large. */
 private val LocalCardDensity = androidx.compose.runtime.staticCompositionLocalOf<Density?> { null }
 
-/** Draws [content] at the cards' own scale. */
-@Composable
-fun AtCardScale(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDensity provides (LocalCardDensity.current ?: LocalDensity.current), content = content)
-}
-
 /**
  * The one scale (PR-SCREEN-6): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
  * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
@@ -405,42 +399,6 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     }
 }
 
-/** A small flat label, such as DONE or NEEDED, with an optional icon. */
-@Composable
-fun PixelTag(text: String, color: Color, icon: PxIcon? = null) {
-    Row(
-        Modifier.pixelPanel(Color.Transparent, border = color, shadow = false, borderWidth = 1.dp, corner = PillCorner).padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) PixelIcon(icon, 12.dp, color)
-        Text(text, color = color, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 13.sp)
-    }
-}
-
-/** Progress through the setup: one block per step, the current one wide and orange. */
-@Composable
-fun PixelSteps(count: Int, active: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count) { i ->
-            val color = when {
-                i == active -> Px.Accent
-                i < active -> Px.Ink
-                else -> Px.PanelHi
-            }
-            Box(Modifier.width(if (i == active) 30.dp else 12.dp).height(12.dp).pixelPanel(color, shadow = false, borderWidth = 2.dp))
-        }
-    }
-}
-
-/** A square orange tile holding one icon, used to head each setup page. */
-@Composable
-fun IconTile(icon: PxIcon, size: Dp) {
-    Box(Modifier.padding(end = 4.dp, bottom = 4.dp).size(size).pixelPanel(Px.Accent), contentAlignment = Alignment.Center) {
-        PixelIcon(icon, size * 0.56f, Px.OnAccent)
-    }
-}
-
 private val LOGO = listOf(
     "XXXXXXXXX.",
     "XOGGGGGOXX",
@@ -505,11 +463,6 @@ fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.f
  * pale one for a soft warning: nothing is wrong and nothing is urgent, but it is not as it should be.
  */
 enum class Tone { FINE, NEEDS, SOFT, QUIET }
-
-/** A small mark meant to be read at a glance, in the colors of [MarkLook]: a filled icon, with nothing behind it. */
-@Composable
-fun Badge(icon: PxIcon, tone: Tone, size: Dp = 20.dp) =
-    PixelIcon(icon, size, when (tone) { Tone.FINE -> MarkLook.SYNCED.color(); Tone.NEEDS -> Px.Need; Tone.SOFT -> Px.AccentSoft; Tone.QUIET -> Px.Dim })
 
 
 /** What the app's little disk is up to. */

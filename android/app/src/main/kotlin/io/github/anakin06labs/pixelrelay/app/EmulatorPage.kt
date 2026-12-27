@@ -209,6 +209,28 @@ object EmulatorPage {
     /** The letters the index at the right edge of the grid shows: one for each letter a game's name begins with, in the order of the list. */
     fun letters(items: List<Item>): List<Char> = items.map { letterOf(it.name) }.distinct()
 
+    /** How small the tabs may be drawn on a nearly square screen, so that the emulator's name beside Back stands whole. */
+    const val TABS_LEAST = 0.75f
+
+    /** A nearly square screen: Back's own things stand closer together as well. */
+    fun narrow(width: Float): Boolean = width < 700f
+
+    /** The most room one letter of the index has, and the largest its letter is drawn, in dp. */
+    const val LETTER_SLOT = 26f
+    const val LETTER_SIZE = 19f
+
+    /**
+     * The room one letter of the index has, of the [room] the index has from top to bottom (PR-SCREEN-5): the bottom card
+     * takes some of it while it is up. Every letter has the same.
+     */
+    fun letterSlot(room: Float, count: Int): Float = if (count <= 0) LETTER_SLOT else (room / count).coerceIn(0f, LETTER_SLOT)
+
+    /**
+     * How large a letter is drawn in its [slot]: never taller than the slot, so the letter that is seen is the letter that is
+     * pressed. Drawn larger, a letter lay over the room of the next one, and a tap on it chose the next letter.
+     */
+    fun letterSize(slot: Float): Float = slot.coerceAtMost(LETTER_SIZE)
+
     /** The first game of a letter: choosing the letter brings it to the top, with the highlight on it. */
     fun firstOf(items: List<Item>, letter: Char): Int = items.indexOfFirst { letterOf(it.name) == letter }
 
@@ -304,8 +326,9 @@ internal fun Engine.itemOf(game: Game, off: Boolean): EmulatorPage.Item {
     return EmulatorPage.Item(
         game.key, game.title, game.system, missing = game.missing, played = game.played && !game.missing, at = game.at,
         bytes = discs.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
-        // While the emulator's sync is off its games carry no mark (PR-FIND-6).
-        sign = if (off || game.missing || !game.played) null else markOf(game)?.let(Sign::of),
+        // The same mark as on the game's page (PR-SCREEN-3): gray for a game with no save yet; none while the emulator's sync is
+        // off (PR-FIND-6), and none for a game the server lacks.
+        sign = if (game.missing) null else GamePage.sign(off, game.played, markOf(game), downloading = false),
         place = game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath },
     )
 }
@@ -421,7 +444,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                         orderOf = EmulatorPage.Tab.entries.joinToString(",") { one -> if (one == tab) next.name else orderOf.split(',').getOrNull(one.ordinal) ?: EmulatorPage.orders(one).first().name }
                     }
                     // It shows the view it switches to.
-                    PieceControl("View", if (list) PxIcon.Grid else PxIcon.Queue, PadKey.SELECT, compact = tight) { if (!searchOpen) switchView() }
+                    // It switches the view while Search is open as well: what is shown as a control can be pressed (PR-SCREEN-7).
+                    PieceControl("View", if (list) PxIcon.Grid else PxIcon.Queue, PadKey.SELECT, compact = tight) { switchView() }
                     PieceControl("Settings", PxIcon.Gear, PadKey.START, dot = needs, compact = tight) { open("link|$id") }
                 }
             },
@@ -429,6 +453,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 if (searchOpen) SearchPiece(query, { query = it }) { closeSearch() }
                 else ShrinkToFit { Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true, ids = EmulatorPage.Tab.entries.map { it.id }, compact = tight) { tab = EmulatorPage.Tab.entries[it] } }
             },
+            // The tabs are drawn a little smaller before the emulator's name is cut. Search has its own width.
+            least = if (searchOpen) 1f else EmulatorPage.TABS_LEAST, compact = EmulatorPage.narrow(maxWidth.value),
         )
     }
 }
@@ -501,19 +527,22 @@ private fun GamesGrid(
         if (index) {
             val letters = remember(shown) { EmulatorPage.letters(shown) }
             val top = shown.getOrNull(state.firstVisibleItemIndex)?.let { letterOf(it.name) }
+            // Each letter is as tall as its room at most: with the bottom card up there is less of it.
+            val slot = EmulatorPage.letterSlot((maxHeight - BarHeight - CardGap - foot - 6.dp).value, letters.size)
+            val letterSp = with(androidx.compose.ui.platform.LocalDensity.current) { EmulatorPage.letterSize(slot).dp.toSp() }
             Column(Modifier.align(Alignment.TopEnd).width(30.dp).fillMaxHeight().padding(top = BarHeight + CardGap, bottom = foot + 6.dp).focusGroup(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
                 for (letter in letters) {
                     val source = remember { MutableInteractionSource() }
                     val focused by source.collectIsFocusedAsState()
                     Box(
-                        Modifier.weight(1f, fill = false).size(26.dp).highlight(focused, 7.dp).semantics { contentDescription = "Letter $letter" }
+                        Modifier.size(26.dp, slot.dp).highlight(focused, 7.dp).semantics { contentDescription = "Letter $letter" }
                             .clickable(interactionSource = source, indication = null, role = Role.Button) {
                                 val at = EmulatorPage.firstOf(shown, letter)
                                 // The first game of that letter comes to the top, and the highlight is put on it.
                                 if (at >= 0) scope.launch { state.scrollToItem(at); EmulatorPage.first(shown.drop(at))?.let { place?.ask = "game:" + it.key } }
                             },
                         contentAlignment = Alignment.Center,
-                    ) { Text(letter.toString(), color = if (letter == top) Px.Accent else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1) }
+                    ) { Text(letter.toString(), color = if (letter == top) Px.Accent else Px.Dim, fontFamily = BodyFont, fontSize = letterSp, lineHeight = letterSp, maxLines = 1) }
                 }
             }
         }

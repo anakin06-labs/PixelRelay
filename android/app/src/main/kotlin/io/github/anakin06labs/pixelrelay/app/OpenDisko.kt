@@ -701,13 +701,21 @@ object OpenDisko {
 
     /** The one mark (PR-SCREEN-3), as it is on the app's pages: its shape on a circle of its color. */
     private class SignView(context: Context, sign: Sign, private val size: Int) : FrameLayout(context) {
+        private val turn: android.animation.ObjectAnimator?
         init {
             val (circle, shape) = sign.tone.colors()
             background = GradientDrawable().apply { this.shape = GradientDrawable.OVAL; setColor(circle.toArgb()) }
             val inner = (size * 0.62f).toInt()
-            addView(IconView(context, sign.icon, shape.toArgb(), circle.toArgb()), LayoutParams(inner, inner, Gravity.CENTER))
+            val icon = IconView(context, sign.icon, shape.toArgb(), circle.toArgb())
+            addView(icon, LayoutParams(inner, inner, Gravity.CENTER))
             contentDescription = sign.spoken
+            // The mark of a save that is being checked turns, as it does on the app's pages (PR-SCREEN-3): for as long as it is shown.
+            turn = if (sign.turns) android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, -360f).apply {
+                duration = Sign.TURN_MILLIS.toLong(); repeatCount = android.animation.ValueAnimator.INFINITE; interpolator = android.view.animation.LinearInterpolator()
+            } else null
         }
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); turn?.start() }
+        override fun onDetachedFromWindow() { turn?.cancel(); super.onDetachedFromWindow() }
         override fun onMeasure(w: Int, h: Int) = super.onMeasure(MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY))
     }
 

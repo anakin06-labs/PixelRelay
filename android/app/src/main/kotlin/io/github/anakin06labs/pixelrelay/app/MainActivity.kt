@@ -241,7 +241,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // The ways from a tab to another page and back: handed to the tabs' pages once, and read when used, so that a page
     // that is shown is not drawn again because the user moved (PR-SCREEN-5).
     val goNow = androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> { go(it) }
-    val upNow = androidx.compose.runtime.rememberUpdatedState { up() }
     val setupNow = androidx.compose.runtime.rememberUpdatedState { stack = listOf("home"); refresh++ }
     val sectionNow = androidx.compose.runtime.rememberUpdatedState<(Section) -> Unit> { section(it) }
     val goSection = remember { { to: Section -> sectionNow.value(to) } }
@@ -283,7 +282,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
                     "browse" -> BrowsePage(engine, shown.substringAfter('|')) { up() }
                     "game" -> gameRoute(shown).let { (emulator, key) -> GameScreen(engine, key, emulator, { go(it) }) { up() } }
-                    "folders" -> FoldersScreen(engine, { up() })
                     "settings" -> SettingsScreen(engine, { go(it) }) { stack = listOf("home"); refresh++ }
                     "history" -> HistoryScreen(engine) { go(it) }
                     "pairing" -> UnlockPage(engine) { up() }

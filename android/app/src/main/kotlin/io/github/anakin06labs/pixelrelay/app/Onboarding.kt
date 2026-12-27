@@ -9,10 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** True when at least one emulator is picked. One that has not saved a game yet is found later, by looking again. */
-fun anyEmulatorReady(engine: Engine): Boolean =
-    Emulators.known.any { engine.chosen(it.id) }
-
 /** A box, filled and ticked when its emulator is picked. */
 @Composable
 fun Pick(on: Boolean, some: Boolean = false) {

@@ -24,7 +24,8 @@ class AppRulesTest {
     @Test
     fun `a page says it has no games only once the games have been read`() {
         val said = app.flatMap { file -> file.readText().lines().filter { Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).containsMatchIn(it) }.map { file.name + ": " + it.trim() } }
-        assertTrue(said.size >= 2, "the check no longer finds the pages: $said")
+        // The one page that lists games is an emulator's: the old Games folders page, which said it too, is gone.
+        assertTrue(said.isNotEmpty(), "the check no longer finds the page: $said")
         wrong(said.filter { !Regex("\\bread\\b").containsMatchIn(it) }, "a page that says there are none before it has looked")
     }
 
@@ -111,7 +112,7 @@ class AppRulesTest {
     }
 
     @Test
-    fun `no screen has a sentence longer than a glance, and a decision has none`() {
+    fun `no screen has a sentence longer than a glance`() {
         val screens = setOf("Home.kt", "LibraryScreens.kt", "Games.kt", "LinkPages.kt", "Setup.kt", "Settings.kt", "Server.kt", "Frame.kt")
         // What goes into the log, and what is said by a screen reader, is not read on a page.
         val unseen = Regex("activity\\.add|Diag\\.|contentDescription|Regex\\(|http|putExtra|shell\\(|Intent\\(")
@@ -122,8 +123,6 @@ class AppRulesTest {
                 else quoted(line).filter { it.count { c -> c == ' ' } >= 4 && length(it) > 60 }.map { "${file.name}:${at + 1} \"$it\"" }
             }
         }, "longer than a glance")
-        val card = app.first { it.name == "Home.kt" }.readText().substringAfter("fun AttentionCard(").substringBefore("\n}")
-        wrong(card.lines().flatMap { line -> quoted(line).filter { "Text(" in line && it.count { c -> c == ' ' } > 5 } }, "a sentence on a decision")
     }
 
     @Test

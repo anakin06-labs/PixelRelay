@@ -116,7 +116,7 @@ val LocalGo = staticCompositionLocalOf<(Section) -> Unit> { {} }
  * is centered, and moves aside before anything on the left is cut.
  */
 @Composable
-private fun BarPlaces(left: @Composable () -> Unit, middle: (@Composable () -> Unit)?, right: @Composable () -> Unit) {
+private fun BarPlaces(left: @Composable () -> Unit, middle: (@Composable () -> Unit)?, right: @Composable () -> Unit, /** How small the middle may be drawn so that the name on the left is whole: 1 for a middle that is never drawn smaller. */ least: Float = 1f) {
     val place = LocalPlace.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.ui.layout.Layout({
@@ -140,7 +140,10 @@ private fun BarPlaces(left: @Composable () -> Unit, middle: (@Composable () -> U
         val gap = 12.dp.roundToPx()
         val free = room.copy(minWidth = 0, minHeight = 0)
         val end = parts[2].measure(free)
-        val center = parts[1].measure(free.copy(maxWidth = (room.maxWidth - end.width - gap * 2 - 200.dp.roundToPx()).coerceAtLeast(0)))
+        val between = (room.maxWidth - end.width - gap * 2).coerceAtLeast(0)
+        // A middle that can be drawn smaller gives the name its room first (PR-SCREEN-6): on a nearly square screen the name was cut to a few letters.
+        val most = if (least < 1f) barMiddle(between, parts[0].maxIntrinsicWidth(room.maxHeight), parts[1].maxIntrinsicWidth(room.maxHeight), least) else (between - 200.dp.roundToPx()).coerceAtLeast(0)
+        val center = parts[1].measure(free.copy(maxWidth = most))
         val start = parts[0].measure(free.copy(maxWidth = (room.maxWidth - end.width - center.width - gap * 2).coerceAtLeast(0)))
         layout(room.maxWidth, room.maxHeight) {
             start.place(0, (room.maxHeight - start.height) / 2)
@@ -284,36 +287,84 @@ fun PageBar(
     title: String, back: () -> Unit, icon: androidx.compose.ui.graphics.ImageBitmap? = null, note: String = "", below: Boolean = false,
     say: String? = null, mood: Mood = LocalDisko.current.mood,
     right: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
+    /** How small the middle may be drawn to leave the name whole, see [barMiddle]. */ least: Float = 1f,
+    /** On a screen with little room across: Back's own things stand closer together, and the name has the room. */ compact: Boolean = false,
 ) {
     BarPlaces(
         left = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                var tapped by remember { androidx.compose.runtime.mutableStateOf(false) }
-                val words = diskoSays(say, LocalDisko.current, tapped)
-                DiskoInBar(mood, words) { tapped = !tapped }
-                BackPiece(back, Modifier.weight(1f, fill = false)) { focused ->
-                    icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) }
-                    Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = if (focused) Int.MAX_VALUE else 0))
-                    if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
-                }
-                if (words != null) SmallSpeech(words, Modifier.weight(1f, fill = false))
-            }
+            var tapped by remember { androidx.compose.runtime.mutableStateOf(false) }
+            val words = diskoSays(say, LocalDisko.current, tapped)
+            val gap = if (compact) 4.dp else 8.dp
+            NameThenSpeech(
+                gap,
+                name = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                        DiskoInBar(mood, words) { tapped = !tapped }
+                        BackPiece(back, Modifier.weight(1f, fill = false), compact) { focused ->
+                            icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) }
+                            Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = if (focused) Int.MAX_VALUE else 0))
+                            if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
+                        }
+                    }
+                },
+                speech = if (words != null) { { SmallSpeech(words, Modifier) } } else null,
+            )
         },
         middle = middle,
         right = { Row(horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = right) },
+        least = least,
     )
+}
+
+/** Disko's own width in a bar. */
+private val DiskoWidth = 46.dp
+
+/**
+ * How the left of a page's bar shares its [room] (PR-SCREEN-5): Disko and Back with the name have all of it, until Disko
+ * speaks; then the name and what he says each have half of what Disko leaves. The first is the most for Disko with the
+ * name, the second for what he says.
+ */
+fun barLeft(room: Int, disko: Int, gap: Int, speaks: Boolean): Pair<Int, Int> =
+    if (!speaks) room to 0 else ((room - disko - gap * 2).coerceAtLeast(0) / 2).let { half -> (disko + gap + half) to half }
+
+/**
+ * The left of a page's bar: Disko and Back with the name, then what Disko says. The room it asks for is the name's alone:
+ * what Disko says never makes the tabs smaller, so no tab changes its size as he speaks (PR-SCREEN-5).
+ */
+@Composable
+private fun NameThenSpeech(gap: Dp, name: @Composable () -> Unit, speech: (@Composable () -> Unit)?) {
+    val policy = remember(gap) {
+        object : androidx.compose.ui.layout.MeasurePolicy {
+            override fun androidx.compose.ui.layout.MeasureScope.measure(measurables: List<androidx.compose.ui.layout.Measurable>, constraints: androidx.compose.ui.unit.Constraints): androidx.compose.ui.layout.MeasureResult {
+                val free = constraints.copy(minWidth = 0, minHeight = 0)
+                val between = gap.roundToPx()
+                val (most, said) = if (constraints.hasBoundedWidth) barLeft(constraints.maxWidth, DiskoWidth.roundToPx(), between, measurables.size > 1) else constraints.maxWidth to constraints.maxWidth
+                val first = measurables[0].measure(free.copy(maxWidth = most))
+                val second = measurables.getOrNull(1)?.measure(free.copy(maxWidth = said))
+                val width = first.width + (second?.let { between + it.width } ?: 0)
+                val height = maxOf(first.height, second?.height ?: 0)
+                return layout(width, height) {
+                    first.place(0, (height - first.height) / 2)
+                    second?.place(first.width + between, (height - second.height) / 2)
+                }
+            }
+            override fun androidx.compose.ui.layout.IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int = measurables.first().maxIntrinsicWidth(height)
+            override fun androidx.compose.ui.layout.IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int = measurables.first().minIntrinsicWidth(height)
+        }
+    }
+    androidx.compose.ui.layout.Layout({ Box { name() }; if (speech != null) Box { speech() } }, measurePolicy = policy)
 }
 
 /** Back, as one piece with what it leads away from (PR-SCREEN-7): the letter B, the arrow, and the name. */
 @Composable
-private fun BackPiece(back: () -> Unit, modifier: Modifier = Modifier, /** The name, told whether the highlight is on the piece: one too long for its line scrolls sideways then, and is never cut with dots. */ name: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit) {
+private fun BackPiece(back: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, /** The name, told whether the highlight is on the piece: one too long for its line scrolls sideways then, and is never cut with dots. */ name: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
         modifier.place("icon:Back").height(ChipSize).highlight(focused, PillCorner).pixelPanel(Px.Card, corner = PillCorner)
             .semantics { contentDescription = "Back" }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = back).padding(start = 10.dp, end = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = back).padding(start = if (compact) 6.dp else 10.dp, end = if (compact) 9.dp else 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         KeyCap(PadKey.B)
         PixelIcon(PxIcon.Left, 18.dp, Px.Dim)
@@ -381,6 +432,13 @@ fun UnderPieces(top: Dp, bottom: Dp, content: @Composable (androidx.compose.foun
     }
     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) { content(androidx.compose.foundation.layout.PaddingValues(top = top, bottom = bottom + 4.dp)) }
 }
+
+/**
+ * How wide the middle of a page's bar may be, where it can be drawn smaller (PR-SCREEN-6): what the [name] on the left
+ * leaves of the [room] between the left edge and the right piece, never more than the [middle] needs, and never less
+ * than [least] of it. So the name stands whole wherever the middle can make the room for it.
+ */
+fun barMiddle(room: Int, name: Int, middle: Int, least: Float): Int = (room - name).coerceIn((middle * least).toInt().coerceAtMost(middle), middle).coerceAtMost(room.coerceAtLeast(0))
 
 /** Where the middle of a page's bar starts: centered on the screen, or as far aside as the name or the actions need (PR-SCREEN-5). */
 fun middleAt(whole: Int, name: Int, middle: Int, right: Int, gap: Int): Int =

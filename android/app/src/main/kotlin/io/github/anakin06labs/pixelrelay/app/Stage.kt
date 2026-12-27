@@ -418,9 +418,5 @@ fun StageLabel(text: String, color: Color = Px.Dim) {
     Text(text, color = color, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
-/** The mark that says a row wants the user, the same as on a card (PR-SCREEN-3). */
-@Composable
-fun NeedMark(size: Dp = 22.dp) = PixelIcon(PxIcon.Alert, size, Px.Need)
-
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */
 fun DrawScope.floor(color: Color, thickness: Float) = drawRect(color, Offset(0f, size.height - thickness), Size(size.width, thickness))

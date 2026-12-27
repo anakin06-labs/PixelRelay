@@ -27,14 +27,15 @@ object Notes {
 
     /**
      * The one line that is always there while the app runs: the last save that moved, by its game. Before any save has
-     * moved it says so, and while everything is paused it says that, with "Resume" in the place of "Pause".
+     * moved it says so, and while everything is paused it says that, with "Resume" in the place of "Pause". A press on it
+     * opens the page of the game it names; while it names none, the app as it was left.
      */
     fun last(paused: Boolean, moved: Moved?): Note = when {
         paused -> Note(APP, PAUSED, "Resume")
         moved == null -> Note(APP, NONE_YET, "Pause")
         // "Save uploaded" is said of a save the server has taken, and of no other (PR-SYNC-5).
-        moved.arrived -> Note(moved.title, DOWNLOADED + if (moved.device.isNullOrEmpty()) "" else ", from " + moved.device, "Pause")
-        else -> Note(moved.title, UPLOADED, "Pause")
+        moved.arrived -> Note(moved.title, DOWNLOADED + if (moved.device.isNullOrEmpty()) "" else ", from " + moved.device, "Pause", moved.route)
+        else -> Note(moved.title, UPLOADED, "Pause", moved.route)
     }
 
     /** A save that needs a decision: the game's name and what the matter is. A press opens the game's page; it has no button. */

@@ -128,25 +128,6 @@ fun Engine.linkOf(context: Context, found: InstalledEmulator): Link = when (Save
     SaveLink.NOT_YET -> Link.NOT_YET
 }
 
-/** A game's picture when one exists, else a small cartridge or disc. Never a "missing" mark. */
-@Composable
-fun Cover(engine: Engine, entry: Entry, size: Dp, fill: Boolean = false, fit: Boolean = false, top: Boolean = false) {
-    val picture by produceState<ImageBitmap?>(null, entry.key) { value = withContext(Dispatchers.IO) { engine.library.cover(entry) } }
-    Box(if (fill || fit) Modifier.fillMaxSize() else Modifier.size(size), contentAlignment = if (top) Alignment.TopCenter else Alignment.Center) {
-        val shown = picture
-        // Standing by itself, a picture is pinned to the top so it lines up with what is beside it, whatever its shape.
-        if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = if (fit) ContentScale.Fit else ContentScale.Crop, alignment = if (top) Alignment.TopCenter else Alignment.Center)
-        else Box(if (top) Modifier.fillMaxSize().background(Px.Panel) else Modifier, contentAlignment = Alignment.Center) { PixelIcon(if (Systems.of(entry.system)?.disc == true) PxIcon.Disc else PxIcon.Cart, size * if (top) 0.4f else 0.6f, Px.Dim) }
-    }
-}
-
-/** A game file's picture on its card: as [GameArt], for a game that is only a file so far. */
-@Composable
-internal fun FileArt(engine: Engine, entry: Entry) {
-    val picture by produceState<ImageBitmap?>(null, entry.key) { value = withContext(Dispatchers.IO) { engine.library.cover(entry) } }
-    CardArt(picture, entry.system)
-}
-
 /** A picture filling a card's square, kept from its top; without one, the system's kind of cartridge. */
 @Composable
 private fun CardArt(picture: ImageBitmap?, system: String) {

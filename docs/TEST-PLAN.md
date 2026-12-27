@@ -675,7 +675,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-062 | pc | PR-SETUP-4.1 | the server helper leaves the console folders and the games to RomM |
 | TC-SETUP-063 | pc | PR-SETUP-4.1 | the server helper ends with the same steps as the README |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
-| TC-SETUP-065 | app | PR-SETUP-4.6 | the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it |
+| TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the helper, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the helper's page waits for the server to appear, and Continue lights up only when it is found |
 | TC-SETUP-913 | app | PR-SETUP-4.4 | the helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry |
 
@@ -887,6 +887,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-808 | app | PR-FIND-1.3 | a folder says how many saves, save states, memory cards or games the app finds in it, else how many files, or empty |
 | TC-FIND-809 | app | PR-FIND-1.3 | saves are in the folder stood in or in the folders below it, by the emulator's own way of keeping them |
 | TC-FIND-810 | app | PR-FIND-1 | the card of the folder stood in says where the saves are, and has Select |
+| TC-FIND-950 | app | PR-FIND-1 | the saves of RetroArch's PSP core are no longer listed once their folder is PPSSPP's own |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -1327,7 +1328,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-146 | pc | PR-FIND-7.1 | a new save or another folder starts the count again |
 | TC-FIND-147 | pc | PR-FIND-7 | the number of openings and the hours between them can be others |
 | TC-FIND-148 | app | PR-FIND-7 | both numbers can be changed, and what was counted is counted again by them |
-| TC-FIND-149 | app | PR-FIND-7 | an emulator opened without a new save no longer counts as all good, until a save or a folder comes |
+| TC-FIND-149 | app | PR-FIND-7 | an opening without a new save is counted and nothing is shown for it, and a save or a folder chosen ends the count |
 | TC-FIND-150 | app | PR-FIND-7.2 | it is flagged at the fifth opening in a row, stays so at every opening after, and a save ends it |
 | TC-FIND-151 | app | PR-FIND-7 | without usage access nothing is claimed of an emulator |
 | TC-FIND-152 | app | PR-FIND-7 | RetroArch is not asked about while its folder is followed |
@@ -2024,6 +2025,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-068 | pc | PR-SYNC-5 | the same game here under two names, and the save of the second is kept and said |
 | TC-SYNC-069 | app | PR-SYNC-5.2 | an emulator that lost every save at once gets them back, and one whose look failed is not called synced until a look goes well |
 | TC-SYNC-070 | app | PR-SYNC-5.2 | while the server is away or refuses this device nothing is called synced, and its games are still known |
+| TC-SYNC-950 | app | PR-SYNC-5.2 | app storage that could not be opened since a restart is not within reach, and its emulator is not called synced until it opens again |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -3009,6 +3011,8 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-079 | pc | PR-GAME-3.4 | a save of a game the server lacks syncs from the moment the server has the game, and its history begins then |
 | TC-GAME-080 | pc | PR-GAME-3.3 | a save state of a game the server lacks is not listed and not sent, and is looked after once the server has the game |
 | TC-GAME-084 | app | PR-GAME-3.3 | the save states of a PS2 game that is missing on the server are not listed, not counted and not sent |
+| TC-GAME-950 | app | PR-GAME-3.4 | a game the server took in while the app was stopped is on the server as soon as the app runs again, with no scan asked for |
+| TC-GAME-951 | app | PR-GAME-3.4 | a game the server takes in while the app runs is on the server after the next look, with no scan asked for |
 
 #### TS-GAME-3.2 On a handheld
 
@@ -3457,6 +3461,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-720 | app | PR-DISKO-2.2 | a decision Disko shows over its emulator is not a notification as well |
 | TC-DISKO-721 | app | PR-DISKO-2.2 | turned off in Settings Disko is not shown, and an emulator that needs the player is a notification |
 | TC-DISKO-722 | app | PR-DISKO-2.1 | the one notification names the last save that moved, and says Paused with Resume while everything is paused |
+| TC-DISKO-950 | app | PR-DISKO-2.1 | a press on the notification that names the last save that moved opens that game's page |
 
 ### PR-DISKO-3 Inside the app he helps, and is not needed
 
@@ -3671,6 +3676,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by its file's name and Save or Save state |
 | TC-SCREEN-905 | app | PR-SCREEN-2 | a game that arrived or went is logged with its size and its folder, and a chosen folder with its place |
 | TC-SCREEN-600 | app | PR-SCREEN-2.6 | no setup page shows a time or a price, and none moves on by itself |
+| TC-SCREEN-950 | app | PR-SCREEN-2.1 | a save the player kept as this device's own is from this device on Last played, whichever device first sent the same contents |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -3767,6 +3773,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-038 | app | PR-SCREEN-3.6 | a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders |
 | TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
 | TC-SCREEN-907 | app | PR-SCREEN-3 | only what is still to allow is listed under Permissions, in the words of setup |
+| TC-SCREEN-954 | app | PR-SCREEN-3 | a game with no save yet carries the gray mark on its card and its row, as on its page |
+| TC-SCREEN-955 | app | PR-SCREEN-3 | the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -3814,7 +3822,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-045 | pc | PR-SCREEN-4 | a page's name is never replaced by what Disko says |
 | TC-SCREEN-046 | pc | PR-SCREEN-4.2 | one action has one word on every button |
 | TC-SCREEN-047 | app | PR-SCREEN-4 | a choice between two devices names the other one |
-| TC-SCREEN-048 | pc | PR-SCREEN-4.1 | no screen has a sentence longer than a glance, and a decision has none |
+| TC-SCREEN-048 | pc | PR-SCREEN-4.1 | no screen has a sentence longer than a glance |
 | TC-SCREEN-049 | pc | PR-SCREEN-4.2 | a game is uploaded or downloaded, never sent, and no label says your server |
 | TC-SCREEN-050 | app | PR-SCREEN-4.4 | an error is said in the app's words, whatever the system calls it |
 | TC-SCREEN-051 | app | PR-SCREEN-4.3 | what a press will forget or let go is said before the press that does it, and what stays is said first |
@@ -3951,6 +3959,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-094 | pc | PR-SCREEN-6 | the page behind everything is a plain color and its glow, with no lines across it |
 | TC-SCREEN-095 | pc | PR-SCREEN-6.1 | every page stands on the same background, setup too, with no light of its own |
 | TC-SCREEN-906 | app | PR-SCREEN-6 | each part of Settings is its rows, each with its one control |
+| TC-SCREEN-951 | app | PR-SCREEN-6.1 | on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole |
 
 #### TS-SCREEN-6.2 By hand
 
@@ -4023,6 +4032,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-910 | app | PR-SCREEN-7.1 | every row of Settings and of Activity keeps one chain of modifiers, and has its place for the controller |
 | TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |
 | TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
+| TC-SCREEN-952 | app | PR-SCREEN-7.1 | a letter of the index is never taller than its own room, and View switches the view while Search is open |
+| TC-SCREEN-953 | app | PR-SCREEN-7.1 | where only Back can be pressed on a setup page, the highlight stands on Back |
 
 #### TS-SCREEN-7.2 On a handheld
 

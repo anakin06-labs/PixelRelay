@@ -269,30 +269,3 @@ object Emulators {
         return if (rest.isEmpty()) root else "$root/$rest"
     }
 }
-
-/** An emulator's tile: its own icon, its name, a state tag, and whatever the caller puts underneath. */
-@Composable
-fun EmulatorTile(
-    installed: InstalledEmulator?,
-    name: String,
-    systems: String,
-    tag: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    PixelCard(modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val icon = installed?.icon
-            if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(40.dp))
-            else Box(Modifier.size(40.dp).pixelPanel(Px.PanelHi, shadow = false), contentAlignment = Alignment.Center) {
-                PixelIcon(PxIcon.Question, 20.dp, Px.Dim)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, color = Px.Ink)
-                Text(systems, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-            }
-            tag()
-        }
-        content()
-    }
-}

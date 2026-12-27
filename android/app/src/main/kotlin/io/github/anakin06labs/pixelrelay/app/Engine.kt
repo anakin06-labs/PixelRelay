@@ -73,8 +73,8 @@ class Store(context: Context) {
 
     /** The last time saves moved, for the notification: what, which way, from where, and when. Null until one has. */
     var lastMoved: Moved?
-        get() = prefs.getString("lastMoved", null)?.split('\t')?.takeIf { it.size == 4 || it.size == 5 }?.let { Moved(it[0], it[1].toIntOrNull() ?: 1, it[2] == "in", it[3].toLongOrNull() ?: 0, it.getOrNull(4)?.ifEmpty { null }) }
-        set(value) = prefs.edit().putString("lastMoved", value?.let { listOf(it.title.replace('\t', ' '), it.count, if (it.arrived) "in" else "out", it.atMillis, it.device.orEmpty().replace('\t', ' ')).joinToString("\t") }).apply()
+        get() = prefs.getString("lastMoved", null)?.split('\t')?.takeIf { it.size in 4..6 }?.let { Moved(it[0], it[1].toIntOrNull() ?: 1, it[2] == "in", it[3].toLongOrNull() ?: 0, it.getOrNull(4)?.ifEmpty { null }, it.getOrNull(5)?.ifEmpty { null }) }
+        set(value) = prefs.edit().putString("lastMoved", value?.let { listOf(it.title.replace('\t', ' '), it.count, if (it.arrived) "in" else "out", it.atMillis, it.device.orEmpty().replace('\t', ' '), it.route.orEmpty().replace('\t', ' ')).joinToString("\t") }).apply()
 
     /**
      * False from the moment a server is connected until the user has seen what the first sync will
@@ -203,7 +203,10 @@ object Storage {
 
 /** What the app knows after its latest pass, for every screen to show. */
 /** The last time saves moved: one game's name (the first, when there were several), how many, whether they arrived, from which device, and when. */
-data class Moved(val title: String, val count: Int, val arrived: Boolean, val atMillis: Long, /** The device a save that arrived came from, when the server says. */ val device: String? = null) {
+data class Moved(
+    val title: String, val count: Int, val arrived: Boolean, val atMillis: Long, /** The device a save that arrived came from, when the server says. */ val device: String? = null,
+    /** The page of the game named, in the emulator whose save it was: where a press on the notification leads (PR-DISKO-2). Null when the game is not listed. */ val route: String? = null,
+) {
     /** How the notification says it. Formal, and short enough for one line. */
     fun line(): String = when {
         count > 1 -> "$count saves synced"
@@ -764,13 +767,6 @@ class Engine private constructor(private val context: Context) {
 
     fun useOf(id: String): Use = Use(use("opened", id), use("saved", id), use("missing", id) == 1L, use("missing", id) == 1L && streakOf(id).flagged(flagAfter), store.text("use:known") != "0")
 
-    /** The emulators flagged and not looked at since: said once, until a save has come and it happens again. */
-    fun unsaidUses(): List<String> = (SaveSources.all.map { it.emulator } + CARD_EMULATORS + RETROARCH).distinct()
-        .filter { chosen(it) && useOf(it).flagged && use("seen", it) == 0L }
-
-    /** Its page was looked at, where the two facts are shown. */
-    fun useSeen(id: String) = setUse("seen", id, 1)
-
     /** The player chose its save folder (PR-FIND-7): what was counted before that is not said of the folder chosen, the same one or another. */
     fun useChosen(id: String) { setUse("given", id, System.currentTimeMillis()); setUse("missing", id, 0); setUse("count", id, 0); setUse("counted", id, 0) }
 
@@ -800,7 +796,6 @@ class Engine private constructor(private val context: Context) {
             if (seen == null) continue
             val streak = io.github.anakin06labs.pixelrelay.core.LastSave.streak(streakOf(id), times, use("saved", id), use("given", id), seen.front in apps, flagHours * 3_600_000L)
             setUse("count", id, streak.count.toLong()); setUse("counted", id, streak.lastAt)
-            if (!streak.flagged(flagAfter)) setUse("seen", id, 0)
         }
     }
 
@@ -838,8 +833,13 @@ class Engine private constructor(private val context: Context) {
         else -> keepsInAppStorage(emulatorId) || store.flag("behind:$emulatorId")
     }
 
-    /** Whether a folder can be reached right now, wherever it is. */
-    fun reachable(folder: String): Boolean = if (locked(folder)) ProtectedAccess.paired(context) else File(folder).isDirectory
+    @Volatile internal var pairedForTest: Boolean? = null
+
+    /**
+     * Whether a folder can be reached right now, wherever it is. App storage is within reach once Unlock was done, and only
+     * while a connection to this device opens: after a restart it does not until Wi-Fi has been on once (PR-SYNC-5).
+     */
+    fun reachable(folder: String): Boolean = if (locked(folder)) (pairedForTest ?: ProtectedAccess.paired(context)) && !ProtectedAccess.shut else File(folder).isDirectory
 
     /**
      * Whether an emulator's saves cannot be got at right now: its folder is gone, or the card it is on was taken out. How they
@@ -1797,7 +1797,7 @@ class Engine private constructor(private val context: Context) {
      * The marks (PR-SCREEN-3): all synced, something needs the user, a save on its way. A game that is missing on the server
      * has no mark at all: it is not looked after (PR-GAME-3). OFF is the gray sign setup counts such games under.
      */
-    enum class Mark { SYNCED, NEEDS, GOING, OFF }
+    enum class Mark { SYNCED, NEEDS, GOING }
 
     /** One emulator on the status page: its mark, or none when it is dimmed, and the few words beside it. */
     data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean, /** When it was last saved in, as far as the app saw. */ val at: Long = 0)
@@ -2503,9 +2503,16 @@ class Engine private constructor(private val context: Context) {
             // A save that arrived is said with the device it came from (PR-DISKO-2), as the server named it when it was fetched.
             val from = received.firstOrNull()?.let(::romIdOf)?.let(cameFrom::get)?.takeIf { it != store.deviceId }?.let { id -> deviceNames[id] ?: store.text("device:$id") }
             cameFrom.clear()
-            store.lastMoved = Moved(shortTitle(one.title), sent.size + received.size, received.isNotEmpty(), System.currentTimeMillis(), from)
+            store.lastMoved = Moved(shortTitle(one.title), sent.size + received.size, received.isNotEmpty(), System.currentTimeMillis(), from, runCatching { pageOf(one) }.getOrNull())
         }
         runCatching { savedInPlay(news) }.onFailure { Diag.error("the game being played", it) }
+    }
+
+    /** The page of the game a save is of, in the emulator whose save it is: the page that settles what is said of it (PR-DISKO-2). Null when its game is not listed. */
+    internal fun pageOf(status: GameStatus): String? {
+        val games = library.flow.value.games
+        val key = status.game?.let { path -> games.firstOrNull { it.local?.path == path } }?.key ?: romIdOf(status)?.let { rom -> games.firstOrNull { it.rom?.id == rom }?.key } ?: return null
+        return gamePage(key, library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)))
     }
 
     /** The saves that went up in the look under way, by emulator and game, with when: the server has them from that moment. */

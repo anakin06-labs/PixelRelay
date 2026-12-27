@@ -265,4 +265,16 @@ class DiskoBubblesTest {
         // Disko is over RetroArch: he has its decision, and the others stay notifications.
         assertEquals(listOf("Fourth" to "melonds", "Card" to "pcsx2"), Notes.decisions(waiting, "retroarch") { it.second })
     }
+    @Test
+    fun `the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves`() {
+        assertEquals(listOf(Sign.CHECKING), Sign.entries.filter { it.turns })
+        assertEquals(Sign.CHECKING, DiskoBubbles.sign(Stand.CHECKING)); assertTrue(Stand.entries.filter { it != Stand.CHECKING }.none { DiskoBubbles.sign(it).turns })
+        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText().replace("\r\n", "\n")
+        // Over an emulator the mark is drawn by Android's own views: it turns from the moment it is shown until it is taken away, one turn as long as on a page.
+        val view = text("OpenDisko").substringAfter("private class SignView(").substringBefore("\n    }\n")
+        assertTrue("turn = if (sign.turns) android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, -360f)" in view && "duration = Sign.TURN_MILLIS.toLong(); repeatCount = android.animation.ValueAnimator.INFINITE" in view)
+        assertTrue("override fun onAttachedToWindow() { super.onAttachedToWindow(); turn?.start() }" in view && "override fun onDetachedFromWindow() { turn?.cancel(); super.onDetachedFromWindow() }" in view)
+        assertTrue("if (sign.turns && LocalMoving.current)" in text("Icons") && "tween(Sign.TURN_MILLIS, easing = LinearEasing)" in text("Icons"))
+    }
+
 }

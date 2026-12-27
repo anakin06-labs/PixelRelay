@@ -8,8 +8,27 @@
 #   QA_SERVER  the server's address, for the stand-in second device
 #   QA_WORK    a folder for the stand-in device's files and its sign-in; keep it out of version control
 #   QA_OUT     where pictures and the report go (default: private/qa/out)
+#   QA_DISPLAY the display to take pictures of, as `dumpsys SurfaceFlinger --display-id` names it: only for a device with two
+#   QA_SCREEN  the screen's size as "across down", when `wm size` does not say it as the app is held
 #
 # A device needs a debug build of the app, so its own files can be read with run-as.
+#
+# WHAT A CHECK MAY DO. The device is somebody's own, with their saves and their games on it. These rules are kept by the
+# helpers below, and every scenario is written to them:
+#   1. Never pressed, by any scenario: "Sign out", "Erase" and "Erase everything", "Test crash", "Keep fewer", "Move games",
+#      "Lock", any "Disconnect", "Select" and "Remove" in the folder browser, "Create", "Add", "Scan", "Connect", "Type",
+#      "Set up", "Turn on", "Restart", "Allow", and the rows of the Unlock page. On the pages where a whole row is pressed
+#      and one of these is among the rows (Settings' "More", Developer tools, the Unlock page) nothing is pressed but Back.
+#   2. "Delete", "Download", "Retry" and "Cancel" are pressed only for a small test game whose name begins "PixelRelay test
+#      game": the scenario names it in QA_MINE for that one press, the page must name it too, and for anything but "Download"
+#      it must be a game the kit itself downloaded (they are listed in QA_OUT/.downloaded as they arrive).
+#      q_press refuses everything else, and says why.
+#   3. No save is changed but the test game's (QA_SAVE, and each emulator's own in QA_SOURCES, QA_CARDS and QA_STATE, which
+#      their owner named for this). A copy is put aside before the first change (a_keep, q_keep_file), and the save is put
+#      back as it was at the end (s_tidy; `s_one <scenario>` does both for a scenario run by itself).
+#   4. A scenario that opens a page of setup with q_open_setup leaves setup again with q_setup_leave: opening it that way
+#      marks the device as not set up, and saves are not synced until setup is done.
+#   5. Paths on the device begin with a slash: MSYS_NO_PATHCONV, set below, keeps Git Bash from rewriting them.
 
 export MSYS_NO_PATHCONV=1
 QA_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && (pwd -W 2>/dev/null || pwd))
@@ -36,79 +55,163 @@ q_own() { q_sh "run-as $QA_PKG $*"; }
 q_wake() { q_sh "svc power stayon usb; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard" >/dev/null 2>&1; }
 q_rest() { q_sh "input keyevent KEYCODE_HOME; svc power stayon false" >/dev/null 2>&1; }
 
-# Opens the app at one of its pages by route ("home", "queue", "settings", "link|<id>", "browse|<id>", "emu|<id>").
+# Opens the app at one of its pages by route: "home", "history" (Activity), "settings", "emu|<id>" (an emulator's page), "link|<id>"
+# (its settings), "browse|<id>" (the folder browser), "game|@<id>|<key>", "about", "developer", "server", "library", "pairing" (Unlock).
 q_open() { q_wake; q_sh "am start -S --activity-clear-task -n $QA_PKG/$QA_ACT --es screen '$1'" >/dev/null 2>&1; sleep "${2:-6}"; }
 # The same, as a device that was never unlocked shows it. Nothing about the real unlock is touched; it ends when the app restarts.
 q_open_locked() { q_wake; q_sh "am start -S -n $QA_PKG/$QA_ACT --es screen '$1' --ez locked true" >/dev/null 2>&1; sleep "${2:-6}"; }
 # Brings the app forward without restarting it.
 q_front() { q_wake; q_sh "am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1; sleep "${1:-3}"; }
-q_shot() { q_adb exec-out screencap -p > "$QA_OUT/$1.png"; }
+q_shot() { q_adb exec-out screencap ${QA_DISPLAY:+-d $QA_DISPLAY} -p > "$QA_OUT/$1.png"; }
 # What the screen shows below the status bar, as a fingerprint: the same twice means the same picture.
-q_look() { q_adb exec-out screencap | python -I -c "
+q_look() { q_adb exec-out screencap ${QA_DISPLAY:+-d $QA_DISPLAY} | python -I -c "
 import sys,hashlib,struct
 d=sys.stdin.buffer.read(); w,h=struct.unpack('<II',d[:8]); p=d[len(d)-w*h*4:]
 print(hashlib.md5(p[w*4*(h//12):w*4*(h-h//12)]).hexdigest())"; }
+
+# ---- Reading the page. Android describes what is on the screen (the text, and what each thing is called for a screen
+# reader); ui.py reads that. A reading is of the screen as it is now: each one asks the device again.
+q_dump() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml"; }
+# Reads a page that was fetched already (on standard input): l_read lines, l_read lit Next ... See ui.py for every reading.
+l_read() { python -I -X utf8 "$QA_ROOT/android/qa/ui.py" "$QA_PKG" "$@" | tr -d '\r'; }
+q_read() { q_dump | l_read "$@"; }
 # What the app's page says, one piece of text to a line: text | middle across | middle down. Only what is on screen.
-q_ui() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | python -I -X utf8 -c "
-import sys,re,html
-want=sys.argv[1]
-for n in re.findall(r'<node [^>]*>', sys.stdin.buffer.read().decode('utf-8','replace')):
-    at=dict(re.findall(r'([\w-]+)=\"([^\"]*)\"', n))
-    if at.get('package')!=want or not (at.get('text') or at.get('content-desc')): continue
-    a,b,c,d=map(int,re.findall(r'-?\d+', at['bounds']))
-    print(html.unescape(at.get('text') or at['content-desc']).replace('\n',' ').replace('\xa0',' ')+' | %d | %d' % ((a+c)//2,(b+d)//2))" "$QA_PKG"; }
+q_ui() { q_read lines; }
 # Every control on the app's page that can be pressed, one to a line: its words | middle across | middle down | the number
 # beside the words, if it shows one | every set of words inside it, parted by ';;'. A control's words are its own, or the
-# first words inside it.
-q_controls() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | python -I -X utf8 -c "
-import sys,re,xml.etree.ElementTree as ET
-want=sys.argv[1]
-root=ET.fromstring(sys.stdin.buffer.read().decode('utf-8','replace'))
-def said(node): return (node.get('text') or node.get('content-desc') or '').replace('\\n',' ').strip()
-for node in root.iter('node'):
-    if node.get('package')!=want or node.get('clickable')!='true': continue
-    words=[said(n) for n in node.iter('node') if said(n)]
-    name=next((w for w in words if not re.fullmatch(r'[0-9!]+',w)),'')
-    number=next((w for w in words if re.fullmatch(r'[0-9]+',w)),'')
-    if not name: continue
-    a,b,c,d=map(int,re.findall(r'-?\\d+',node.get('bounds')))
-    print('%s | %d | %d | %s | %s' % (name,(a+c)//2,(b+d)//2,number,' ;; '.join(w for w in words if not re.fullmatch(r'[0-9!]+',w))))" "$QA_PKG"; }
-# The section of the app on screen: the one in the bar along the top that cannot be pressed, being open. Nothing on a page without the bar.
-q_section() { q_sh "uiautomator dump --windows /sdcard/qa-ui.xml >/dev/null 2>&1; cat /sdcard/qa-ui.xml; rm -f /sdcard/qa-ui.xml" | grep -oE '<node [^>]*>' | grep "package=\"$QA_PKG\"" | grep -oiE ' text="(Emulators|Recent|Games|Activity|Settings)"' | head -1 | cut -d'"' -f2; }
-# The section in use is the one whose name is written out in the bar: the others are icons only.
-# The words at the top of a page: its section's name in the bar, or the first on its top row that are not the way back, the app's own name, or a note for a check.
-q_heading() { local at; at=$(q_section); [ -n "$at" ] && { echo "$at"; return; }
-    q_ui | awk -F' [|] ' '$3<135 && tolower($1)!="back" && tolower($1)!="pixelrelay" && $1 !~ /^Disko/ && $1 !~ /^Games listed/ {print $2 "|" $1}' | sort -t'|' -k1 -n | head -1 | cut -d'|' -f2-; }
-# Presses what says this, whole and in any case: q_press "Restore" [which one, from 1] [seconds to wait]. Fails when it is not on screen.
+# first words inside it. The letter of a controller's button on a control is no word of it.
+q_controls() { q_read controls; }
+# The tab of the app on screen: Home, Activity or Settings, the one marked as chosen in the bar. Nothing on a page without the tabs.
+q_section() { q_read section; }
+# The page's name: its tab; on a page opened from another, the name on its Back piece (an emulator's name, "Settings");
+# on a page of setup and a page built like one (Server, Set up game library, Unlock), its heading in capitals.
+q_heading() { q_read heading; }
+# The words of what is marked as chosen on the page, one to a line: its tab, a choice of Activity, a theme.
+q_selected() { q_read selected; }
+# Goes to a tab of the page by its word ("On server", "Activity", "Problems"), unless it is the one shown. Fails when it is not shown after.
+q_tab() { q_selected | grep -qxF -- "$1" || q_press "$1" 1 "${2:-3}"; q_selected | grep -qxF -- "$1"; }
+# The bottom card: what it says ("<name>. <file>. <what is so>. <what to do>"), then everything on it, one to a line:
+# its mark, the saves to pick from, its button. Nothing when no card is up.
+q_bottom() { q_read card; }
+# Whether the button with these words can be pressed (yes), is dim (no), or is not on the page (none).
+q_lit() { q_read lit "$1"; }
+
+# The words of a page from its top to its foot, one to a line, as they stand: what is on screen, and what one scroll brings
+# up that was not there before. q_words [how far across the page to scroll, in hundredths]
+l_down() { awk -F' [|] ' '{ print $3 "\t" $1 }' | sort -n -s | cut -f2- | sed 's/ *$//'; }
+q_words() { local one; one=$(q_ui | l_down); q_swipe_up "${1:-50}"; echo "$one"; q_ui | l_down | grep -vxFf <(echo "$one"); return 0; }
+# Whether these lines stand in this order among the words given on standard input: yes or no. q_words | l_in_order "Sync" "Saves"
+l_in_order() { awk -v want="$(printf '%s\034' "$@")" 'BEGIN { n = split(want, w, "\034") - 1; at = 1 } at <= n && $0 == w[at] { at++ } END { print (at > n) ? "yes" : "no" }'; }
+
+# ---- Pressing. Everything a scenario presses goes through q_press, which keeps rules 1 and 2 at the top of this file.
+QA_NEVER='sign out|erase|erase everything|test crash|crash|keep fewer|move games|lock|disconnect|disconnect .*|select|remove|create|add|scan|connect|type|set up|turn on|restart|allow|open wireless debugging|pair device with pairing code'
+QA_OWN='delete|download|retry|cancel'
+QA_WHOLE='Sign out|Erase everything|Test crash|UNLOCK'
+# q_may_press <the words> <the page's lines>: says why not, and fails, for what a check may not press.
+q_may_press() {
+    local word said; word=$(tr 'A-Z' 'a-z' <<< "$1"); said=$(cut -d'|' -f1 <<< "$2" | sed 's/ *$//')
+    if grep -qxE -- "$QA_NEVER" <<< "$word"; then echo "refused: \"$1\" is never pressed by a check" >&2; return 1; fi
+    if grep -qxE -- "$QA_OWN" <<< "$word"; then
+        case "${QA_MINE:-}" in "PixelRelay test game"*) ;; *) echo "refused: \"$1\" is pressed only for a test game named in QA_MINE" >&2; return 1;; esac
+        if [ "$word" != download ] && ! grep -qxF -- "$QA_MINE" "$QA_OUT/.downloaded" 2>/dev/null; then echo "refused: \"$1\": the kit did not download \"$QA_MINE\" itself" >&2; return 1; fi
+        if ! grep -qF -- "$QA_MINE" <<< "$said"; then echo "refused: \"$1\": the page does not name \"$QA_MINE\"" >&2; return 1; fi
+    fi
+    if grep -qxE -- "$QA_WHOLE" <<< "$said" && ! grep -qxE 'back|done' <<< "$word"; then echo "refused: \"$1\": nothing is pressed on this page but Back" >&2; return 1; fi
+    return 0
+}
+# Presses what says this, whole and in any case: q_press "Restore" [which one, from 1] [seconds to wait]. Fails when it is
+# not on screen, and when it is something a check may not press. For a test game of the kit's own: QA_MINE="<its name>" q_press Delete
 q_press() {
-    local at; at=$(q_ui | awk -F' [|] ' -v want="$1" -v which="${2:-1}" 'tolower($1)==tolower(want) && ++n==which {print $2, $3}')
+    local page at; page=$(q_dump)
+    q_may_press "$1" "$(l_read lines <<< "$page")" || return 1
+    at=$(l_read word "$1" "${2:-1}" <<< "$page")
     [ -n "$at" ] || { echo "not on screen: $1 (${2:-1})" >&2; return 1; }
     q_tap $at "${3:-3}"
 }
-# Keeps this device's save on a page that asks: "Continue" in the row headed "This device", for a game played on two
-# devices, or "Keep" in the column headed so, for a save and the one before it. It must be seen without scrolling (PR-SCREEN-5).
+# Presses something inside something else, each by its words as a pattern: q_press_in "Delete .*[?]" "Delete" presses the
+# warning's own button and not the one under it. The same rules as q_press.
+q_press_in() {
+    local page at; page=$(q_dump)
+    q_may_press "$2" "$(l_read lines <<< "$page")" || return 1
+    at=$(l_read inside "$1" "$2" <<< "$page")
+    [ -n "$at" ] || { echo "not on screen: $2 in $1" >&2; return 1; }
+    q_tap $at "${3:-3}"
+}
+# Keeps this device's save where the app asks which of two to keep (PR-SCREEN-4): the save "from this device" on the bottom
+# card, for two different saves and for a save that was held. The card is on Home, on the emulator's page and on the game's.
 q_keep_mine() {
-    local at; at=$(q_ui | awk -F' [|] ' 'function off(a,b) {return a<b ? b-a : a-b}
-        tolower($1)=="this device" && $3+0>y {y=$3+0; x=$2+0} tolower($1)=="continue" {row[$3+0]=$2+0} tolower($1)=="keep" {col[$2+0]=$3+0}
-        END {if (!y) exit; best=1e9; for (b in row) if (off(b+0,y)<best) {best=off(b+0,y); at=row[b] " " b} if (!at) for (b in col) if (off(b+0,x)<best) {best=off(b+0,x); at=b " " col[b]} print at}')
-    [ -n "$at" ] || { echo "no Continue or Keep on screen" >&2; return 1; }
+    local at; at=$(q_read oncard '.*from this device.*')
+    [ -n "$at" ] || { echo "no save of this device to keep on the bottom card" >&2; return 1; }
     q_tap $at "${1:-3}"
 }
-# Presses a button in the row that says something: q_press_row "Save · mGBA · 16 Dec, 1:53 AM · This device · 8 KB" Restore. Scrolls to it. Fails when there is none.
-q_press_row() {
-    local i at; for i in 1 2 3 4 5 6 7 8; do
-        at=$(q_ui | awk -F' [|] ' -v row="$1" -v want="$2" '$1==row && !y {y=$3} tolower($1)==tolower(want) {x[$3]=$2} END {if (y) for (b in x) if (b-y<60 && y-b<60) print x[b], b}' | head -1)
-        [ -n "$at" ] && { q_tap $at "${3:-2}"; return 0; }; q_swipe_up
-    done; echo "no $2 beside $1" >&2; return 1
+# The save in use on a game's page, as its row says it: "<when> from <device>. <file> · <made by> · <size>", without the
+# "In use" at its end. q_current [what made it, for a game whose page lists saves of several cores]
+q_current() {
+    local i row
+    for i in 1 2 3 4 5 6 7 8; do
+        row=$(q_read rows | sed 's/ | [0-9-]* | [0-9-]*$//' | awk -v by="$1" '/^Save\. .*\. (In use|Restored)$/ && (by=="" || index($0, " · " by " · ")) {print; exit}')
+        [ -n "$row" ] && { sed -E 's/^Save\. //; s/\. (In use|Restored)$//' <<< "$row"; return 0; }
+        q_swipe_up 75
+    done; return 1
 }
-# What the row of the save in use says under its name, on a game's page: q_current [the emulator, for a game played in several]
-q_current() { q_find '^Current' && q_ui | sed 's/ | [0-9]* | [0-9]*$//' | awk -v by="$1" '/^(Current|Restored)$/ && (by=="" || index(line, " · " by " · ")) {print line; exit} {line=$0}'; }
-# Scrolls down until the page says this. Fails when it never does.
-q_find() { local i; for i in 1 2 3 4 5 6 7 8; do q_ui | cut -d'|' -f1 | grep -qi -- "$1" && return 0; q_swipe_up; done; return 1; }
+# Presses a save's row on a game's page, by what q_current said of it and the word at its right end: q_press_row "$row" Restore.
+# The row is pressed as a whole. Scrolls to it. Fails when there is none. A save's row says the same of it for as long as
+# it is kept; where the day or the device is said otherwise since, it is known by its time of day and its file.
+q_press_row() {
+    local i at
+    for i in 1 2 3 4 5 6 7 8; do
+        at=$(q_read rows | awk -F' [|] ' -v row="$1" -v word="$2" '
+            BEGIN { if (match(row, /[0-9]+:[0-9][0-9]( [AP]M)?/)) { clock = substr(row, RSTART, RLENGTH); file = substr(row, RSTART + RLENGTH); sub(/^[^.]*\. /, "", file) } }
+            $1 == "Save. " row ". " word { print $2, $3; found = 1; exit }
+            !loose && clock != "" && index($1, clock) && index($1, file) && substr($1, length($1) - length(word) - 1) == ". " word { loose = $2 " " $3 }
+            END { if (!found && loose) print loose }')
+        [ -n "$at" ] && { q_tap $at "${3:-2}"; return 0; }; q_swipe_up 75
+    done; echo "no $2 on the row $1" >&2; return 1
+}
+# Presses the first save's row of a game's page that says this word at its right end, scrolling to it: q_press_first Restore.
+# The row is pressed as a whole; one that lies under the bottom card is not there to be pressed. Fails when there is none.
+q_press_first() {
+    local i at
+    for i in 1 2 3 4 5 6 7 8; do
+        at=$(q_read rows | awk -F' [|] ' -v word="$1" 'substr($1, length($1) - length(word) - 1) == ". " word { print $2, $3; exit }')
+        [ -n "$at" ] && { q_tap $at "${2:-2}"; return 0; }; q_swipe_up 75
+    done; echo "no row that says $1" >&2; return 1
+}
+# Scrolls down until the page says this. Fails when it never does. q_find <pattern> [how far across the page to scroll, in hundredths]
+q_find() { local i; for i in 1 2 3 4 5 6 7 8; do q_ui | cut -d'|' -f1 | grep -qi -- "$1" && return 0; q_swipe_up "${2:-50}"; done; return 1; }
 q_key() { local k; for k in "$@"; do q_sh "input keyevent KEYCODE_$k"; sleep 1; done; }
+# A press at a place on the screen. Scenarios press by words (q_press): this is for the helpers here, which have looked first.
 q_tap() { q_sh "input tap $1 $2"; sleep "${3:-2}"; }
 q_back() { q_sh "input keyevent KEYCODE_BACK"; sleep "${1:-2}"; }
-q_swipe_up() { q_sh "input swipe 640 760 640 300 300"; sleep 1; }
+# The screen's size as the app is held, wide: across down.
+q_size() { [ -n "${QA_SCREEN:-}" ] && { echo "$QA_SCREEN"; return; }; q_sh "wm size" | tr -d '\r' | tail -1 | grep -oE '[0-9]+x[0-9]+' | awk -Fx '{ if ($1 < $2) print $2, $1; else print $1, $2 }'; }
+# Scrolls a list up by a swipe: q_swipe_up [how far across the page, in hundredths: 75 for the saves of a game's page, which are on its right]
+q_swipe_up() { local w h; read -r w h <<< "$(q_size)"; w=${w:-1920}; h=${h:-1080}; q_sh "input swipe $((w * ${1:-50} / 100)) $((h * 70 / 100)) $((w * ${1:-50} / 100)) $((h * 30 / 100)) 300"; sleep 1; }
+
+# ---- Setup. Opening a page of it marks the device as not set up (the app's own debug extra does): q_setup_leave ends that.
+# Opens setup at one of its six pages, counted from 0: Welcome, Access, Server, Set up game library, Appearance, Your saves.
+q_open_setup() { q_wake; q_sh "am start -S --activity-clear-task -n $QA_PKG/$QA_ACT --ei setupPage $1" >/dev/null 2>&1; sleep "${2:-7}"; }
+q_setup_done() { q_pref 'name="setupDone"' | grep -q 'value="true"'; }
+# Leaves setup as a person does, and fails when that did not end it. First by B: on a device that was set up before, B on
+# Welcome leads back to Settings and nothing is done over. Else through the steps, by their own buttons: Start, Next, Sync,
+# Done, each when it is lit; nothing else is pressed. A device that is still not set up after that is marked as set up in
+# the app's own settings, so it is never left without sync, and that is said.
+q_setup_leave() {
+    local i word page
+    for i in 1 2 3 4 5 6 7 8; do q_setup_done && return 0; q_back 2; done
+    for i in $(seq 1 60); do
+        q_setup_done && return 0
+        page=$(q_dump)
+        for word in Done Sync Next Start; do
+            [ "$(l_read lit "$word" <<< "$page")" = yes ] && { q_press "$word" 1 3; continue 2; }
+        done
+        # A page that reads, compares or syncs: its button lights up when it is through.
+        sleep 4
+    done
+    q_setup_done && return 0
+    q_kill; q_own "sed -i 's#<boolean name=\"setupDone\" value=\"false\" />#<boolean name=\"setupDone\" value=\"true\" />#' shared_prefs/pixelrelay.xml"
+    echo "setup was not left by its own buttons: the device was marked as set up in the app's own settings" >&2; return 1
+}
 
 # When the app last finished a pass, as the time its record of every save was written.
 q_stamp() { q_own "stat -c %Y files/status.json" 2>/dev/null | tr -d '\r'; }
@@ -154,6 +257,12 @@ q_since() { q_own "tail -60 files/activity.log" | awk -F'\t' -v from="$1" '$1>=f
 q_log() { q_own "tail -${1:-5} files/activity.log" | cut -c1-220; }
 q_pref() { q_own "cat shared_prefs/pixelrelay.xml" | grep -v 'name="token"\|name="device"\|name="server"' | grep -E "$1"; }
 q_md5() { q_sh "md5sum '$1'" | cut -c1-32; }
+# Puts a copy of a file of the device aside before a check changes it, and says where: q_keep_file <its path there> <a name for the copy>.
+# Says nothing, and fails, when the copy is not the file byte for byte: then nothing is to be changed.
+q_keep_file() {
+    local kept="$QA_WORK/kept-$2-$(date +%Y%m%d-%H%M%S)"; q_adb exec-out "cat '$1'" > "$kept"
+    [ -s "$kept" ] && [ "$(md5sum < "$kept" | cut -c1-32)" = "$(q_md5 "$1")" ] && echo "$kept" || { rm -f "$kept"; return 1; }
+}
 # How many crashes the device's log has of the app. "unknown" when there is no log to look in: no device is not a device without crashes.
 q_crashes() { local log; log=$(q_adb logcat -d -t 3000 2>/dev/null) && [ -n "$log" ] || { echo unknown; return; }; echo "$log" | grep -c "FATAL EXCEPTION.*\|Process: $QA_PKG"; }
 

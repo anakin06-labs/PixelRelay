@@ -327,7 +327,7 @@ object BottomCards {
     }
 
     /** The pages that settle what a card asks for, or stand apart from the app's own: no card comes up over them. */
-    private val WITHOUT = setOf("pairing", "server", "library", "folders", "crash", "mascots")
+    private val WITHOUT = setOf("pairing", "server", "library", "mascots")
     fun onPage(route: String): Boolean = route.substringBefore('|') !in WITHOUT
 
     /** What Disko asks the player for, when the card is something to settle: said by himself, in the bar (PR-DISKO-3). */

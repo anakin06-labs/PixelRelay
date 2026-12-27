@@ -120,15 +120,6 @@ internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: B
     }
 }
 
-/** Settings that belong together: their name, and one panel holding their lines. */
-@Composable
-internal fun SettingGroup(title: String, lines: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (title.isNotEmpty()) Text(title, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-        Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Card).padding(vertical = 4.dp), content = lines)
-    }
-}
-
 /** How round a row of Settings and of Activity is, and how wide the place of a row's name is. */
 internal val RowCorner = 12.dp
 private val RowNameWidth = 236.dp
@@ -394,29 +385,6 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     }
 }
 
-/** The accent colors to choose from, as one row: the one in use is marked, and the page takes a color at once (PR-SCREEN-6). */
-@Composable
-internal fun AccentRow(store: Store) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("COLOR", color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        val named = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "Indigo", "Purple", "White")
-        for ((place, color) in Px.Accents.withIndex()) {
-            val source = remember { MutableInteractionSource() }
-            val focused by source.collectIsFocusedAsState()
-            val on = color == Px.Accent
-            Box(
-                Modifier.size(28.dp).pixelPanel(color, border = if (focused || on) Px.Ink else Px.Dim.copy(alpha = 0.5f), shadow = false, borderWidth = if (on || focused) 4.dp else 1.dp)
-                    .semantics { contentDescription = named.getOrElse(place) { "Color" } }
-                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { Px.choose(store, color = color) },
-                contentAlignment = Alignment.Center,
-            ) { if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent) }
-        }
-    }
-}
-
 /** How many earlier saves of a game can be kept. */
 internal val KEPT_AMOUNTS = SettingsParts.KEPT
 internal fun fewerVersions(now: Int): Int = SettingsParts.keptAfter(now, up = false)
@@ -570,19 +538,4 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
 fun settingsAt(action: String, line: String): Intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     .putExtra(":settings:fragment_args_key", line)
     .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", line) })
-
-@Composable
-private fun StepLine(number: String, title: String, done: Boolean, hint: String, action: String? = null, onClick: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, shadow = false, borderWidth = 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (done) PixelIcon(PxIcon.Check, 20.dp, Px.Ink) else Text(number, color = Px.Accent, style = TechText)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = if (done) Px.Dim else Px.Ink)
-            if (!done) Text(hint, style = MaterialTheme.typography.bodySmall, color = Px.Dim)
-        }
-        if (!done && action != null) PixelButton(action, onClick, primary = false)
-    }
-}
 

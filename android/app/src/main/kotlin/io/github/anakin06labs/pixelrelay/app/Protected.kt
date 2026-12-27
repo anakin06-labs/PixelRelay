@@ -90,6 +90,17 @@ object ProtectedAccess {
     @Volatile private var keptPort: Int? = null
 
     /**
+     * True from the moment a connection to this device could not be opened although Unlock was done, until one opens again
+     * (PR-SYNC-5): after a restart of the device there is none until Wi-Fi has been on once. While it is so, app storage
+     * cannot be reached, and nothing in it is called reachable.
+     */
+    @Volatile var shut = false
+
+    /** [work], which runs only once a connection is open: then app storage is within reach again. */
+    private fun <T> reached(work: (Kadb) -> T): (Kadb) -> T = { opened = true; shut = false; work(it) }
+    private var opened = false
+
+    /**
      * While an emulator is open its folder is asked about every few seconds (PR-SYNC-5). Where that needs Wireless debugging, it
      * stays on until the emulator is left, instead of going on and off each time.
      */
@@ -106,8 +117,10 @@ object ProtectedAccess {
     fun <T> withDevice(context: Context, work: (Kadb) -> T): T? = synchronized(lock) {
         if (!paired(context)) return null
         configure(context)
-        if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
-        keptPort?.let { port -> if (alive(port)) return Kadb.create(LOOPBACK, port, 3_000, 60_000).use(work) else keptPort = null }
+        if (alive(LOCAL_PORT)) return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(reached(work))
+        keptPort?.let { port -> if (alive(port)) return Kadb.create(LOOPBACK, port, 3_000, 60_000).use(reached(work)) else keptPort = null }
+        // Whether a connection opened in this try: only when none did is app storage out of reach.
+        opened = false
         val wasOn = wirelessDebuggingOn(context)
         try {
             if (!wasOn) {
@@ -116,20 +129,22 @@ object ProtectedAccess {
             }
             var port: Int? = null
             repeat(6) { if (port == null) { Thread.sleep(1_200); port = wirelessPort(context) } }
-            val found = port ?: return null
+            val found = port ?: run { shut = true; return null }
             // With USB debugging on, ask for a port that keeps working without Wi-Fi until the next restart.
             if (usbDebuggingOn(context)) {
                 runCatching { Kadb.create(LOOPBACK, found, 4_000, 5_000).use { it.open("tcpip:$LOCAL_PORT").close() } }
                 repeat(6) { if (!alive(LOCAL_PORT)) Thread.sleep(1_200) }
                 if (alive(LOCAL_PORT)) {
                     if (!wasOn) Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 0)
-                    return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(work)
+                    return Kadb.create(LOOPBACK, LOCAL_PORT, 3_000, 60_000).use(reached(work))
                 }
             }
             val again = wirelessPort(context) ?: found
             if (kept) keptPort = again
-            Kadb.create(LOOPBACK, again, 4_000, 60_000).use(work)
+            Kadb.create(LOOPBACK, again, 4_000, 60_000).use(reached(work))
         } catch (error: Exception) {
+            // No connection could be opened. Work that failed on an open one says nothing about the way there.
+            if (!opened) shut = true
             null
         } finally {
             if (!wasOn && !kept) {

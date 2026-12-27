@@ -29,6 +29,12 @@ object SetupSteps {
     const val COUNT = 6
     val NAMES = listOf("Welcome", "Access", "Server", "Set up game library", "Appearance", "Your saves")
 
+    /**
+     * Whether the highlight goes to Back (PR-SCREEN-7.1): when nothing on the page has it ([held]) and Back can be pressed, as
+     * while a page searches, reads or waits. Never on a page with a [field] the keyboard types into.
+     */
+    fun fallsToBack(held: Boolean, back: Boolean, lit: Boolean, field: Boolean): Boolean = !held && back && lit && !field
+
     /** The counter: the step as "N of 6". */
     fun counter(step: Int): String = "${step + 1} of $COUNT"
 
@@ -193,7 +199,7 @@ interface HelperFetch {
     sealed interface State {
         data object Fetching : State
         data object NoInternet : State
-        /** Any other reason, as the card says it: "No room on this handheld", "Download failed". */
+        /** Any other reason, as the card says it: "No room on this handheld", "Download failed", "Helper not found". */
         data class Failed(val reason: String) : State
         data object Fetched : State
     }
@@ -210,6 +216,8 @@ object HelperPage {
     const val NO_INTERNET = "No internet"
     const val PLACE = "Internal shared storage"
     const val RETRY = "Retry"
+    /** What Disko says when the helper could not be fetched and the internet is not the reason. */
+    const val NOT_FETCHED = "I couldn't fetch my helper."
     val STEPS = listOf(
         "Connect this handheld to your PC",
         "On the PC, open this handheld in File Explorer",
@@ -247,7 +255,9 @@ object HelperPage {
     fun disko(state: HelperFetch.State?, found: Boolean): Pair<Mood, String> = when {
         found -> Mood.DONE to "There it is. You can unplug me."
         state == HelperFetch.State.Fetching -> Mood.WORKING to "One moment. Fetching my helper."
-        state == HelperFetch.State.NoInternet || state is HelperFetch.State.Failed -> Mood.ALERT to "I can't reach the internet."
+        state == HelperFetch.State.NoInternet -> Mood.ALERT to "I can't reach the internet."
+        // Any other reason: the internet is not what is missing, so he does not say it is.
+        state is HelperFetch.State.Failed -> Mood.ALERT to NOT_FETCHED
         else -> Mood.HAPPY to "I'll set one up with you."
     }
 }

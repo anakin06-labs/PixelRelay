@@ -451,7 +451,7 @@ class SetupRulesTest {
         val unlock = part("Unlock.kt", "fun UnlockPage(")
         for (effect in effects(unlock)) assertFalse("back()" in effect, "the Unlock page leaves by itself: $effect")
         // Nothing floats over a setup page: no bottom card, none of the frame's pieces, no pop-up.
-        for (file in listOf("Setup.kt", "Unlock.kt")) for (floating in listOf("BottomCardHost(", "TopBar(", "PageBar(", "Warnings.ask(", "Dialog(", "Popup(")) assertFalse(floating in source(file).substringBefore("internal fun ConnectCards(") + source(file).substringAfter("object ServerGuideWords", ""), "$floating in $file")
+        for (file in listOf("Setup.kt", "Unlock.kt")) for (floating in listOf("BottomCardHost(", "TopBar(", "PageBar(", "Warnings.ask(", "Dialog(", "Popup(")) assertFalse(floating in source(file), "$floating in $file")
         assertTrue("setup = true" in part("Setup.kt", "internal fun SetupPage(") && "if (scroll.canScrollForward && !setup)" in source("Stage.kt"))
     }
 
@@ -471,7 +471,8 @@ class SetupRulesTest {
         // The page's own button takes the highlight when nothing is left to do: on the last page too, where it once started on Back.
         val foot = part("Setup.kt", "internal fun SetupPage(")
         assertTrue(foot.indexOf("FootButton(\"Back\"") in 0 until foot.indexOf("FootButton(main.text"), "Back is not before the main button")
-        assertFalse("focus" in foot.lines().single { "FootButton(\"Back\"" in it }, "Back takes the highlight as a page opens")
+        // Back takes it only where nothing else on the page has it (UX-ALL-12), never as a page with something to do opens.
+        assertTrue("focus = toBack" in foot.lines().single { "FootButton(\"Back\"" in it } && Regex("toBack = ").findAll(foot).count() == 1 && "if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in foot, "Back takes the highlight as a page opens")
         assertTrue("focus = mainFocus" in foot)
         // Back carries the letter B; the main button shows the letter A while the highlight is on it, and a dim one shows none.
         val button = part("Setup.kt", "private fun FootButton(")
@@ -570,4 +571,19 @@ class SetupRulesTest {
         assertFalse("clickable" in stage || "focusable" in stage)
         assertTrue("class SetupSession(" in setup)
     }
+    @Test
+    fun `where only Back can be pressed on a setup page, the highlight stands on Back`() {
+        // Nothing on the page has the highlight, and Back can be pressed: it goes to Back.
+        assertTrue(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = false))
+        // A row or the main button has it: it stays there. A page without Back, or with Back dim while the helper works, has nothing to give it to.
+        assertFalse(SetupSteps.fallsToBack(held = true, back = true, lit = true, field = false))
+        assertFalse(SetupSteps.fallsToBack(held = false, back = false, lit = true, field = false)); assertFalse(SetupSteps.fallsToBack(held = false, back = true, lit = false, field = false))
+        // While an address is typed the keyboard has the field: the highlight is not taken from it.
+        assertFalse(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = true))
+        val page = part("Setup.kt", "internal fun SetupPage(")
+        assertTrue("if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()" in page && "FootButton(\"Back\", back, enabled = backLit, main = false, focus = toBack)" in page)
+        assertTrue("onFocusChanged { held = it.hasFocus }" in page)
+        assertTrue("field = page == ServerStep.Page.TYPING" in part("Setup.kt", "private fun ServerPage("))
+    }
+
 }

@@ -147,7 +147,6 @@ fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifie
 enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark: Color, private val onLight: Color, val spoken: String) {
     SYNCED(Engine.Mark.SYNCED, PxIcon.Synced, Color(0xFF6FDC8C), Color(0xFF1E7A3C), "Synced"),
     GOING(Engine.Mark.GOING, PxIcon.Sync, Color(0xFFFFA047), Color(0xFFA85800), "Syncing"),
-    OFF(Engine.Mark.OFF, PxIcon.Off, Color(0xFFC9C1B8), Color(0xFF5F5A50), "Not on server"),
     NEEDS(Engine.Mark.NEEDS, PxIcon.Alert, Color(0xFFFF6B5E), Color(0xFFB3261E), "Decision needed");
 
     fun color(dark: Boolean = Px.dark): Color = if (dark) onDark else onLight
@@ -197,9 +196,15 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     /** A place that cannot be opened until the handheld was on Wi-Fi once. */
     NO_WIFI(PxIcon.WifiOff, SignTone.NEEDS, "Cannot be opened");
 
+    /** The one mark that turns: the save is being checked (PR-SCREEN-3). No other mark moves. */
+    val turns: Boolean get() = this == CHECKING
+
     companion object {
+        /** How long one turn of the checking mark takes, on a page and on Disko's bubble alike. */
+        const val TURN_MILLIS = 1_400
+
         /** The sign of a game's or an emulator's mark, as the engine works it out. */
-        fun of(mark: Engine.Mark): Sign = when (mark) { Engine.Mark.SYNCED -> SYNCED; Engine.Mark.GOING -> CHECKING; Engine.Mark.OFF -> AWAY; Engine.Mark.NEEDS -> NEEDS }
+        fun of(mark: Engine.Mark): Sign = when (mark) { Engine.Mark.SYNCED -> SYNCED; Engine.Mark.GOING -> CHECKING; Engine.Mark.NEEDS -> NEEDS }
     }
 }
 
@@ -215,7 +220,7 @@ fun SignTone.colors(dark: Boolean = Px.dark, accent: Color = Px.Accent, onAccent
 @Composable
 fun SignMark(sign: Sign, size: Dp, modifier: Modifier = Modifier, spoken: String = sign.spoken) {
     val (circle, shape) = sign.tone.colors()
-    val turned = if (sign == Sign.CHECKING && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(1_400, easing = LinearEasing)), label = "going") else null
+    val turned = if (sign.turns && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(Sign.TURN_MILLIS, easing = LinearEasing)), label = "going") else null
     androidx.compose.foundation.layout.Box(
         modifier.size(size).semantics { contentDescription = spoken }.drawBehind { drawCircle(circle) },
         contentAlignment = androidx.compose.ui.Alignment.Center,

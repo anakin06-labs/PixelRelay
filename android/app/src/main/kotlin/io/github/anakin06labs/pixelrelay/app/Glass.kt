@@ -70,16 +70,6 @@ fun Backdrop() {
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glow(color: Color, at: Offset, reach: Float) =
     drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), at, reach), reach, at)
 
-/** One color that stands for a picture: its average, a little stronger, so a pale cover still glows. */
-fun tintOf(picture: ImageBitmap): Color? = runCatching {
-    val one = android.graphics.Bitmap.createScaledBitmap(picture.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false), 1, 1, true)
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(one.getPixel(0, 0), hsv)
-    hsv[1] = (hsv[1] * 1.6f).coerceAtMost(1f)
-    hsv[2] = hsv[2].coerceIn(0.45f, 0.9f)
-    Color(android.graphics.Color.HSVToColor(hsv))
-}.getOrNull()
-
 /**
  * The mascot's own progress bar, carried over its head like a character's in a game. With a known end
  * it fills; with none, one lit block keeps traveling. It belongs to the mascot, not to the screen, so
@@ -157,22 +147,5 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
             Mascot(mood, 54.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
             if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 46.dp) }
         }
-    }
-}
-
-/** What the mascot says: one short sentence in a box with a tail that points at it. */
-@Composable
-fun Speech(text: String, modifier: Modifier = Modifier, left: Boolean = false) {
-    val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
-    val ink = if (Px.dark) Color(0xFF111111) else Color.White
-    // The tail points at the mascot: out of the right side, or the left when it stands on that side.
-    Box(modifier.padding(start = if (left) 10.dp else 0.dp, end = if (left) 0.dp else 10.dp).drawBehind {
-        // Rounded like a card (PR-SCREEN-6).
-        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(CardCorner.toPx(), CardCorner.toPx()))
-        val t = 10.dp.toPx()
-        if (left) drawRect(fill, Offset(-t / 2, size.height / 2 - t / 2), Size(t, t))
-        else drawRect(fill, Offset(size.width - t / 2, size.height - t * 2.6f), Size(t, t))
-    }.padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Text(text, color = ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
     }
 }

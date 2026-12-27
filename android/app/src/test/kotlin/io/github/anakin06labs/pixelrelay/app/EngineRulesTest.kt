@@ -669,6 +669,56 @@ class EngineRulesTest {
         } finally { Storage.rootsForTest = null }
     }
 
+    /** A PSP disc image just big enough to be read: a volume, a root folder, PSP_GAME, and in it PARAM.SFO with the game's code. */
+    private fun pspDisc(code: String, fill: Int = 0): ByteArray {
+        val order = java.nio.ByteOrder.LITTLE_ENDIAN
+        val key = "DISC_ID\u0000".toByteArray(); val value = (code + "\u0000").toByteArray()
+        val keyStart = 20 + 16; val valueStart = keyStart + key.size
+        val param = java.nio.ByteBuffer.allocate(valueStart + value.size).order(order).apply {
+            putInt(0x46535000); putInt(0x0101); putInt(keyStart); putInt(valueStart); putInt(1)
+            putShort(0); putShort(0x0204); putInt(value.size); putInt(value.size); putInt(0)
+            put(key); position(valueStart); put(value)
+        }.array()
+        val sector = 2048
+        fun record(name: String, at: Int, length: Int): ByteArray {
+            val size = 33 + name.length + (if (name.length % 2 == 0) 1 else 0)
+            return java.nio.ByteBuffer.allocate(size).order(order).apply { put(size.toByte()); put(0); putInt(at); putInt(0); putInt(length); putInt(0); position(32); put(name.length.toByte()); put(name.toByteArray()) }.array()
+        }
+        val image = ByteArray(sector * 22)
+        image[16 * sector] = 1; "CD001".toByteArray().copyInto(image, 16 * sector + 1)
+        record("\u0000", 18, sector).copyInto(image, 16 * sector + 156)
+        record("PSP_GAME", 19, sector).copyInto(image, 18 * sector)
+        record("PARAM.SFO;1", 20, param.size).copyInto(image, 19 * sector)
+        param.copyInto(image, 20 * sector)
+        // What tells two files of one code apart: the rest of the disc.
+        image[21 * sector] = fill.toByte()
+        return image
+    }
+
+    @Test
+    fun `the saves of RetroArch's PSP core are no longer listed once their folder is PPSSPP's own`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val games = File(root, "ROMs"); server.games += FakeServer.Game(24, "psp", "Disc"); server.gameData["Disc"] = pspDisc("ULUS10025")
+            File(games, "psp/Disc.iso").apply { parentFile.mkdirs(); writeBytes(pspDisc("ULUS10025")) }
+            addGames(games.path); engine.library.refreshNow()
+            val saves = File(root, "saves"); File(saves, "mGBA").mkdirs(); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+            // RetroArch's record shows that its PSP core played: the older place in its saves folder is the core's, and the game's save is listed as the core's.
+            File(saves, "PSP/SAVEDATA/ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { 3 }); setLastModified(System.currentTimeMillis() - 600_000) }
+            retroArchRan("mGBA", "PPSSPP"); engine.sync()
+            fun ofCore() = engine.snapshot.value.statuses.filter { it.source == "ppsspp-core" }
+            assertEquals(listOf("Disc"), ofCore().map { it.title }, "the core's save was not listed to begin with: " + engine.snapshot.value.statuses.map { it.source to it.title })
+            // The record shows the core no longer, and PPSSPP itself is found to save there: the folder is PPSSPP's.
+            retroArchRan("mGBA"); Engine.installedForTest = { listOf(app("ppsspp", "ppsspp")) }; anew("ppsspp"); File(saves, "PSP/SYSTEM").mkdirs()
+            assertEquals(File(saves, "PSP/SAVEDATA"), foundAt("ppsspp"))
+            engine.sync()
+            // Nothing of the core's stays on any page: what was said of it before does not stand. The save is PPSSPP's now.
+            assertTrue(ofCore().isEmpty(), "rows of RetroArch's PSP core stayed: " + ofCore().map { it.title + " " + it.state })
+            assertNull(SaveSources.of("ppsspp-core")!!.tree(engine))
+            assertEquals(listOf("Disc"), engine.snapshot.value.statuses.filter { it.source == "ppsspp" }.map { it.title })
+        } finally { Storage.rootsForTest = null }
+    }
+
     @Test
     fun `wherever a folder is put and wherever it is moved to, its emulator's saves are found and followed`() {
         // The emulator and the game are fixed; where the folder is, what it is called and where it goes next are drawn by lot (PR-FIND-1, PR-FIND-2).
@@ -801,6 +851,32 @@ class EngineRulesTest {
     }
 
     // ---- PR-SETUP-2 ----
+
+    @Test
+    fun `app storage that could not be opened since a restart is not within reach, and its emulator is not called synced until it opens again`() {
+        val folder = "/storage/emulated/0/Android/data/org.dolphinemu.dolphinemu/files"
+        val dolphin = app("dolphin", "Dolphin"); Engine.installedForTest = { listOf(dolphin) }
+        engine.give("dolphin", folder, "Dolphin", byHand = false); engine.pairedForTest = true
+        try {
+            // Unlock was done, and app storage opens: the folder is within reach.
+            ProtectedAccess.shut = false
+            assertTrue(engine.reachable(folder)); assertFalse(engine.outOfReach("dolphin"))
+            // The handheld was restarted and Wi-Fi has not been on since: no connection opens. Unlock is still done, and the folder is not within reach.
+            ProtectedAccess.shut = true
+            assertFalse(engine.reachable(folder)); assertTrue(engine.outOfReach("dolphin"))
+            assertFalse(engine.allInSync("dolphin")); assertEquals(Engine.OUT_OF_REACH, engine.tiles(listOf(dolphin)).single().words)
+            assertFalse(engine.needsUnlock("dolphin"), "it is not Unlock that is missing")
+            // A folder outside app storage is as it was.
+            assertTrue(engine.reachable(saves.path))
+            // A connection opens again: within reach, by itself.
+            ProtectedAccess.shut = false
+            assertTrue(engine.reachable(folder)); assertFalse(engine.outOfReach("dolphin"))
+        } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
+        // What says so is the one place a connection is opened in: when no port is found or none can be opened it is shut, and once the work runs on one it is not.
+        val access = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n").substringAfter("fun <T> withDevice(").substringBefore("\n    }\n")
+        assertEquals(4, Regex("\\.use\\(reached\\(work\\)\\)").findAll(access).count()); assertFalse(".use(work)" in access)
+        assertTrue("val found = port ?: run { shut = true; return null }" in access && "if (!opened) shut = true" in access)
+    }
 
     @Test
     fun `an emulator whose saves Android locks says that it needs Unlock, never that the user should save once`() {
@@ -1557,6 +1633,24 @@ class EngineRulesTest {
         // While the emulator's sync is off, its games are listed as usual and carry no mark.
         val off = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = true).items
         assertEquals(items.map { it.title }, off.map { it.title }); assertTrue(off.all { it.sign == null })
+    }
+
+    @Test
+    fun `a game with no save yet carries the gray mark on its card and its row, as on its page`() {
+        Engine.installedForTest = { listOf(raHere) }
+        retroArchOpen()
+        val entries = engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)
+        val items = engine.emulatorModel(entries, Engine.RETROARCH, off = false).items.filter { !it.onServer }
+        // "Game" was played and is synced: the tick. Every other game here is on the server too and was never played: the gray mark.
+        assertEquals(Sign.SYNCED, items.single { it.title == "Game" }.sign)
+        val never = items.filter { !it.played && !it.missing }
+        assertTrue(never.isNotEmpty(), "no game here was never played: " + items.map { it.title })
+        assertTrue(never.all { it.sign == Sign.WAITING }, never.map { it.title to it.sign }.toString()); assertEquals(SignTone.QUIET, Sign.WAITING.tone)
+        // The card, the row and the page say it by the one rule.
+        assertEquals(Sign.WAITING, GamePage.sign(off = false, played = false, mark = null, downloading = false))
+        assertTrue("sign = if (game.missing) null else GamePage.sign(off, game.played, markOf(game), downloading = false)," in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText())
+        // While the emulator's sync is off no game carries a mark, played or not.
+        assertTrue(engine.emulatorModel(entries, Engine.RETROARCH, off = true).items.all { it.sign == null })
     }
 
     @Test
@@ -2588,7 +2682,7 @@ class EngineRulesTest {
     fun `setup's last step gives each emulator the mark Home gives it - synced, waiting for its first save, or locked`() {
         fun sign(mark: Engine.Mark?, words: String) = SavesStep.cards(HomePage.cards(listOf(Engine.Tile("x", "X", mark, words, false)), listOf("x")), SavesStep.Phase.ENDED, null, emptySet()).single().sign
         // The same mark as on Home, so Home shows nothing that this step did not (PR-SETUP-3.16).
-        assertEquals(Sign.SYNCED, sign(Engine.Mark.SYNCED, "All synced")); assertEquals(Sign.SYNCED, sign(Engine.Mark.OFF, "1 game not on server"))
+        assertEquals(Sign.SYNCED, sign(Engine.Mark.SYNCED, "All synced"))
         // The gray mark where the emulator has no save yet, and the red lock where Android locks its saves: never "save once".
         for (words in listOf("Save once to start", "No saves yet", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, sign(null, words), words)
         assertEquals(Sign.LOCKED, sign(null, Engine.NEEDS_UNLOCK))
@@ -2653,12 +2747,16 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the installer for a server is fetched on the PC from the project's page, and the app carries no copy of it`() {
-        assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS); assertTrue("PC" in ServerGuideWords.GET)
-        // The page the address leads to offers the installer under that name.
-        assertTrue("releases/latest/download/PixelRelay-Server-Setup.cmd" in java.io.File("../../README.md").readText())
-        // Nothing of it is packed into the app, and no page offers to copy it off the handheld.
-        assertFalse("PixelRelay-Server-Setup" in java.io.File("build.gradle.kts").readText(), "the app still carries the installer")
+    fun `the app carries no copy of the helper, and no page hands one over from its own files`() {
+        // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
+        assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
+        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
+        // Nothing of it is packed into the app: the build takes none in, and none is among the app's own files.
+        val build = java.io.File("build.gradle.kts").readText()
+        for (name in listOf("PixelRelay-Helper", "PixelRelay-Server-Setup", "PixelRelay-Game-Organizer")) assertFalse(name in build, "the build takes in $name")
+        val packed = java.io.File("src/main").walkTopDown().filter { it.isFile && (it.extension.lowercase() in setOf("cmd", "bat", "ps1", "exe", "msi") || it.name.startsWith("PixelRelay-")) }.map { it.path }.toList()
+        assertTrue(packed.isEmpty(), "the app carries: $packed")
+        // No page offers to copy one off the handheld by hand: the file is the one the app has just fetched.
         val setup = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText()
         assertFalse("copyHelper" in setup || "by USB" in setup, "a page still hands the installer over from the handheld")
     }
@@ -2748,7 +2846,7 @@ class EngineRulesTest {
         assertEquals(listOf(null, null, "server", "pairing", "browse|retroarch", "browse|@games", null, null, null, null), BottomCards.all(all).map(BottomCards::route))
         // No card comes up over the pages that settle what it asks for.
         for (page in listOf("home", "history", "settings", "emu|retroarch", "game|@retroarch|gba/a.gba", "about", "link|retroarch", "browse|retroarch")) assertTrue(BottomCards.onPage(page), page)
-        for (page in listOf("pairing", "pairing|ppsspp", "server", "folders")) assertFalse(BottomCards.onPage(page), page)
+        for (page in listOf("pairing", "pairing|ppsspp", "server", "library")) assertFalse(BottomCards.onPage(page), page)
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("val up = BottomCards.first(facts, onEmulator, onGame)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
@@ -3011,10 +3109,68 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save the player kept as this device's own is from this device on Last played, whichever device first sent the same contents`() {
+        retroArchOpen()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); val file = save(saves, "mGBA/Game.srm", 6); engine.sync()
+        val status = engine.snapshot.value.needUser.single()
+        // The same contents were once another device's: so it was noted when that save was first seen.
+        val content = io.github.anakin06labs.pixelrelay.core.RommClient.md5(file.readBytes())
+        engine.store.setText("from:${status.key}:$content", "0"); engine.store.setText("by:${status.key}:$content", "Second handheld")
+        engine.choose(status, Choice.MINE)
+        assertEquals(1, server.saves.count { it.data.contentEquals(file.readBytes()) }, "the save picked was not sent")
+        val game = engine.homeGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)).single { it.title == "Game" }
+        assertEquals(engine.thisDeviceName(), engine.savedFrom(game))
+        // A save that was fetched keeps the device it came from: nothing is noted for a pick of the other save.
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 11 }); save(saves, "mGBA/Game.srm", 7); engine.sync()
+        val again = engine.snapshot.value.needUser.single(); val theirs = io.github.anakin06labs.pixelrelay.core.RommClient.md5(ByteArray(400) { 11 })
+        engine.choose(again, Choice.THEIRS)
+        assertNull(engine.store.text("from:${again.key}:$theirs"))
+    }
+
+    @Test
+    fun `on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole`() {
+        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText()
+        // Between the left edge and the right piece: Disko and Back with the name need 231, the tabs 272. The tabs give way, down to three quarters of themselves.
+        assertEquals(204, barMiddle(room = 426, name = 231, middle = 272, least = 0.75f)); assertEquals(240, barMiddle(471, 231, 272, 0.75f))
+        // With room for both, the tabs are as large as they are; with none at all, they have what there is.
+        assertEquals(272, barMiddle(700, 231, 272, 0.75f)); assertEquals(100, barMiddle(100, 231, 272, 0.75f)); assertEquals(0, barMiddle(-5, 231, 272, 0.75f))
+        assertTrue(EmulatorPage.narrow(600f) && EmulatorPage.narrow(640f) && !EmulatorPage.narrow(832f))
+        // What Disko says asks for no room of the tabs: the left of the bar asks for what Disko and the name need, whether or not he speaks, so no tab changes its size as he does.
+        assertEquals(400 to 0, barLeft(room = 400, disko = 46, gap = 8, speaks = false)); assertEquals((46 + 8 + 169) to 169, barLeft(400, 46, 8, speaks = true)); assertEquals(54 to 0, barLeft(40, 46, 8, speaks = true))
+        assertTrue("maxIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int = measurables.first().maxIntrinsicWidth(height)" in text("Frame"))
+        // An emulator's page says how small its tabs may be drawn; Search, which has its own width, is not drawn smaller.
+        assertTrue("least = if (searchOpen) 1f else EmulatorPage.TABS_LEAST, compact = EmulatorPage.narrow(maxWidth.value)" in text("EmulatorPage"))
+        assertTrue("if (least < 1f) barMiddle(between, parts[0].maxIntrinsicWidth(room.maxHeight), parts[1].maxIntrinsicWidth(room.maxHeight), least)" in text("Frame"))
+        // Setup's last page: its cards are never highlighted, so a name cannot scroll there. It is drawn to fit, on one line, and never cut.
+        val still = text("HomePage").substringAfter("fun EmulatorCardStill(").substringBefore("\n}\n")
+        assertTrue("autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = STILL_NAME_LEAST.sp, maxFontSize = 22.sp" in still && "softWrap = false" in still, "the name on a still card is not drawn to fit")
+        assertFalse("OneLine(" in still || "Ellipsis" in still)
+    }
+
+    @Test
+    fun `a letter of the index is never taller than its own room, and View switches the view while Search is open`() {
+        // Twenty-four letters in 462 dp of room: each has 19.25 dp, and its letter is drawn 19 dp tall.
+        assertEquals(19.25f, EmulatorPage.letterSlot(462f, 24)); assertEquals(19f, EmulatorPage.letterSize(19.25f))
+        // The bottom card is up and takes 114 dp of it: each letter has 14.5 dp, and is drawn no taller. Drawn taller, it lay over the next letter's room.
+        val slot = EmulatorPage.letterSlot(348f, 24)
+        assertEquals(14.5f, slot); assertEquals(14.5f, EmulatorPage.letterSize(slot))
+        for (room in listOf(120f, 250f, 348f, 462f)) for (count in 1..27) EmulatorPage.letterSlot(room, count).let { one ->
+            assertTrue(EmulatorPage.letterSize(one) <= one, "a letter is taller than its room"); assertTrue(one * count <= room + 0.01f || one == EmulatorPage.LETTER_SLOT, "the letters need more room than there is")
+            assertTrue(one <= EmulatorPage.LETTER_SLOT)
+        }
+        // A few letters have the most room a letter has, and no more.
+        assertEquals(26f, EmulatorPage.letterSlot(462f, 3)); assertEquals(26f, EmulatorPage.letterSlot(462f, 0))
+        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText()
+        assertTrue("Modifier.size(26.dp, slot.dp)" in page && "fontSize = letterSp, lineHeight = letterSp" in page)
+        // View is a control of the bar while Search is open, so it does what it shows there too.
+        assertTrue("PadKey.SELECT, compact = tight) { switchView() }" in page); assertFalse("{ if (!searchOpen) switchView() }" in page)
+    }
+
+    @Test
     fun `Home is the emulators only, each card with the one mark, and Search finds the games of every emulator`() {
         fun tile(mark: Engine.Mark?, words: String = "", id: String = "x") = Engine.Tile(id, id, mark, words, mark == null)
         // Green for synced, gray for waiting or off, red for what needs the player; that a game is missing on the server is not said here.
-        assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced"))); assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.OFF, "3 games not on server")))
+        assertEquals(Sign.SYNCED, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced")))
         for (words in listOf("Save once to start", Engine.LAST_SAVE)) assertEquals(Sign.WAITING, HomePage.sign(tile(null, words)), words)
         assertEquals(Sign.WAITING, HomePage.sign(tile(Engine.Mark.SYNCED, "No saves yet")))
         assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Off"))); assertEquals(Sign.PAUSED, HomePage.sign(tile(null, "Paused")))
@@ -3183,7 +3339,7 @@ class EngineRulesTest {
         val cardCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().substringAfter("private fun CardButton(").substringBefore("\n}")
         assertTrue("KeyCap(PadKey.X, onAccent = true)" in cardCode && "canFocus = false" in cardCode, "the card's button carries X, and the highlight stays where it is")
         val emulator = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().substringAfter("fun EmulatorScreen(").substringBefore("\n}")
-        assertTrue("PieceControl(\"Search\", PxIcon.Search, PadKey.Y" in emulator && "PadKey.SELECT, compact = tight) { if (!searchOpen) switchView() }" in emulator && "PieceControl(\"Settings\", PxIcon.Gear, PadKey.START" in emulator)
+        assertTrue("PieceControl(\"Search\", PxIcon.Search, PadKey.Y" in emulator && "PadKey.SELECT, compact = tight) { switchView() }" in emulator && "PieceControl(\"Settings\", PxIcon.Gear, PadKey.START" in emulator)
         assertTrue("OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }" in emulator && "OnPad(PadKey.SELECT, enabled = !searchOpen) { switchView() }" in emulator && "OnPad(PadKey.START) { open(\"link|\$id\") }" in emulator)
         // No strip of hints anywhere.
         assertFalse(java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.any { "Hints(" in it.readText() })
@@ -3539,7 +3695,7 @@ class EngineRulesTest {
     private fun opened(app: String, vararg at: Long, front: String = "home") { Foreground.openingsForTest = { io.github.anakin06labs.pixelrelay.core.Openings(mapOf(app to at.toList()), front) } }
 
     @Test
-    fun `an emulator opened without a new save no longer counts as all good, until a save or a folder comes`() {
+    fun `an opening without a new save is counted and nothing is shown for it, and a save or a folder chosen ends the count`() {
         val now = System.currentTimeMillis()
         val file = File(saves, "ULUS10025SAVE000/DATA.BIN").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { 7 }); setLastModified(now - 900_000) }
         engine.give("ppsspp", saves.path, "PPSSPP")
@@ -3551,7 +3707,8 @@ class EngineRulesTest {
         engine.sync()
         assertTrue(engine.useOf("ppsspp").noNewSave)
         assertFalse(engine.useOf("ppsspp").flagged, "once is not a flag")
-        assertEquals(emptyList(), engine.unsaidUses())
+        // Before the fifth opening nothing is shown (PR-FIND-7.3): the emulator needs nothing of the player, on any page.
+        assertNull(engine.needOf("ppsspp")); assertTrue(engine.cardFacts(RuntimeEnvironment.getApplication()).choose.none { it.id == "ppsspp" })
         file.setLastModified(now - 300_000)
         engine.sync()
         assertFalse(engine.useOf("ppsspp").noNewSave, "a save came")
@@ -3571,7 +3728,6 @@ class EngineRulesTest {
         opened("org.ppsspp.ppsspp", ago(100), ago(99), ago(98), ago(76), ago(52), ago(28))
         engine.sync()
         assertFalse(engine.useOf("ppsspp").flagged, "four days, however many openings")
-        assertEquals(emptyList(), engine.unsaidUses())
         opened("org.ppsspp.ppsspp", ago(100), ago(99), ago(98), ago(76), ago(52), ago(28), ago(4))
         engine.sync()
         assertTrue(engine.useOf("ppsspp").flagged)
@@ -4035,7 +4191,7 @@ class EngineRulesTest {
         val items = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), "armsx2", off = false).items
         assertEquals(listOf("Racer"), EmulatorPage.onDevice(items, Order.NAME).map { it.title }); assertEquals(emptyList(), EmulatorPage.played(items, Order.PLAYED))
         assertTrue(items.single().let { it.missing && it.sign == null && !it.played })
-        assertTrue(engine.tiles().single { it.id == "armsx2" }.let { it.mark != Engine.Mark.NEEDS && it.mark != Engine.Mark.OFF && "server" !in it.words })
+        assertTrue(engine.tiles().single { it.id == "armsx2" }.let { it.mark != Engine.Mark.NEEDS && "server" !in it.words })
         // Disko says nothing of that game, as if no game were running.
         engine.atOpen(ps2); engine.play.saved(engine.library.flow.value.games.single { it.title == "Racer" }.key, System.currentTimeMillis())
         engine.light(ps2)!!.let { assertNull(it.game); assertFalse("server" in it.line.lowercase(), it.line) }
@@ -4116,6 +4272,37 @@ class EngineRulesTest {
         old(File(folder, "ULUS10025DATA/A.BIN"), 3)
         engine.give("ppsspp", folder.invariantSeparatorsPath, "PPSSPP")
         until("the save is on the server") { engine.sync(); server.saves.any { it.romId == 9L } }
+    }
+
+    @Test
+    fun `a game the server took in while the app was stopped is on the server as soon as the app runs again, with no scan asked for`() {
+        val games = folder("games"); File(games, "gba/Late.gba").apply { parentFile.mkdirs(); writeBytes(contents("Late")) }
+        addGames(games.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch"); save(saves, "mGBA/Late.srm", 3); engine.sync()
+        fun late() = engine.library.flow.value.games.single { it.title == "Late" }
+        // The server lacks it: missing on the server, and nothing of it is sent.
+        assertTrue(late().here && !late().onServer); assertTrue(server.saves.isEmpty())
+        // The app is stopped. On the PC the game is put on the server, which takes it in.
+        server.gameData["Late"] = contents("Late"); server.games += FakeServer.Game(77, "gba", "Late")
+        // The app runs again: it reads its games and asks the server by itself. Nobody presses Scan.
+        engine = Engine.forTest(RuntimeEnvironment.getApplication()); engine.unlockedForTest = true
+        engine.library.refresh(); until("the games are read again") { engine.library.flow.value.let { it.read && !it.loading } }
+        assertTrue(late().here && late().onServer, "the game still counts as missing on the server")
+        // And from then on its save is looked after like any other (PR-GAME-3.4).
+        engine.sync(); until("its save is sent") { server.saves.any { it.romId == 77L } && !engine.snapshot.value.running }
+    }
+
+    @Test
+    fun `a game the server takes in while the app runs is on the server after the next look, with no scan asked for`() {
+        val games = folder("games"); File(games, "gba/Later.gba").apply { parentFile.mkdirs(); writeBytes(contents("Later")) }
+        addGames(games.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch"); save(saves, "mGBA/Later.srm", 3); engine.sync()
+        fun later() = engine.library.flow.value.games.single { it.title == "Later" }
+        assertTrue(later().here && !later().onServer)
+        server.gameData["Later"] = contents("Later"); server.games += FakeServer.Game(78, "gba", "Later")
+        // The app's own look asks the server what it has: no page is opened and nothing is pressed.
+        engine.sync(); until("the game is known to be on the server") { later().onServer }
+        engine.sync(); until("its save is sent") { server.saves.any { it.romId == 78L } && !engine.snapshot.value.running }
     }
 
     @Test
@@ -4468,6 +4655,24 @@ class EngineRulesTest {
     /** The notifications on show, each by its title and its text. */
     private fun notes(): List<Pair<String?, String?>> = app.getSystemService(android.app.NotificationManager::class.java).activeNotifications
         .map { it.notification.extras.getString(android.app.Notification.EXTRA_TITLE) to it.notification.extras.getString(android.app.Notification.EXTRA_TEXT) }
+
+    @Test
+    fun `a press on the notification that names the last save that moved opens that game's page`() {
+        retroArchOpen()
+        // The save of "Game" went up: the notification names it, and a press on it opens the game's page in the emulator whose save it was.
+        val page = gamePage(engine.library.flow.value.games.first { it.title == "Game" }.key, Engine.RETROARCH)
+        val moved = engine.store.lastMoved!!
+        assertEquals("Game" to page, moved.title to moved.route)
+        assertEquals(Notes.Note("Game", "Save uploaded", "Pause", page), Notes.last(false, moved))
+        val shown = Notes.ongoing(app, engine.store) { android.app.PendingIntent.getBroadcast(app, 0, android.content.Intent(it), android.app.PendingIntent.FLAG_IMMUTABLE) }
+        assertEquals(page, org.robolectric.Shadows.shadowOf(shown.contentIntent).savedIntent.getStringExtra("open"))
+        // One that arrived leads to its game the same way, and what was kept by an earlier version of the app, without a page, still reads.
+        assertEquals(page, Notes.last(false, Moved("Game", 1, true, 5, "Nova", page)).route)
+        engine.store.lastMoved = Moved("Game", 1, true, 5, "Nova"); assertEquals(Moved("Game", 1, true, 5, "Nova"), engine.store.lastMoved); assertNull(Notes.last(false, engine.store.lastMoved).route)
+        engine.store.lastMoved = moved; assertEquals(moved, engine.store.lastMoved)
+        // While everything is paused, and before any save has moved, it names no game: a press opens the app as it was left.
+        assertNull(Notes.last(true, moved).route); assertNull(Notes.last(false, null).route)
+    }
 
     @Test
     fun `a save that needs a decision is a notification by its game, unless Disko shows it over its emulator`() {
@@ -4949,7 +5154,7 @@ class EngineRulesTest {
         repeat(3) { engine.sync(); Thread.sleep(150) }
         assertTrue(engine.snapshot.value.statuses.none { it.title == "Only here" }, "its save is listed")
         assertNull(engine.ledger.look("mGBA/Only here.srm"), "its save was kept in versions")
-        engine.tiles(listOf(raHere)).single().let { assertTrue(it.mark != Engine.Mark.OFF && "server" !in it.words, it.words) }
+        engine.tiles(listOf(raHere)).single().let { assertTrue("server" !in it.words, it.words) }
         // On its emulator's page it is under "On device" only, grayed, with no mark; nothing of it can be pressed, in either view.
         val item = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items.single { it.title == "Only here" }
         assertTrue(item.missing && item.sign == null && !item.played && !item.onServer)
@@ -5189,13 +5394,10 @@ class EngineRulesTest {
         assertEquals(before, server.asked.size)
         val setup = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Setup.kt").readText().replace("\r\n", "\n")
         for (part in listOf("fun ended(", "suspend fun awaitApproval(")) assertFalse(Regex("startPairing|again\\(|[^.]connect\\(").containsMatchIn(setup.substringAfter(part).substringBefore("\n    }\n")), "$part starts a new code")
-        // The one way to a new code is the button beside what is said.
-        val cards = setup.substringAfter("fun ConnectCards(").substringBefore("\n}\n")
-        assertTrue("link.lapsed != null" in cards && "PixelButton(\"Try again\", { link.again() }" in cards)
-        // In setup it is the button of the code's own row, "Try again", and nothing else asks.
+        // The one way to a new code is the button of the code's own row, "Try again", and nothing else asks.
         val page = setup.substringAfter("private fun ServerPage(").substringBefore("\n}\n")
         assertTrue("button = ServerStep.AGAIN" in page && "({ link.again() })" in page); assertEquals("Try again", ServerStep.AGAIN)
-        assertEquals(2, Regex("link\\.again\\(\\)").findAll(setup).count())
+        assertEquals(1, Regex("link\\.again\\(\\)").findAll(setup).count())
     }
 
     // ---- PR-SCREEN-5, LB and RB ----

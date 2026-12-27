@@ -262,6 +262,7 @@ class GameLibraryTest {
         web.createContext("/latest/PixelRelay-Helper.cmd") { ask -> ask.responseHeaders.add("Location", "/files/helper"); ask.sendResponseHeaders(302, -1); ask.close() }
         web.createContext("/files/helper") { ask -> gets++; ask.responseHeaders.add("ETag", tag); ask.sendResponseHeaders(200, body.size.toLong()); ask.responseBody.use { it.write(body) } }
         web.createContext("/gone") { ask -> ask.sendResponseHeaders(404, -1); ask.close() }
+        web.createContext("/broken") { ask -> ask.sendResponseHeaders(500, -1); ask.close() }
         web.start()
         val at = "http://127.0.0.1:${web.address.port}"
         try {
@@ -269,8 +270,14 @@ class GameLibraryTest {
             var mark: String? = null; val shown = mutableListOf<File>()
             fun fetcher(address: String) = HelperFetcher(address, folder, scratch, { mark }, { mark = it }, { shown += it }, start = { it() })
             val file = File(folder, "PixelRelay-Helper.cmd")
-            // No such file on the page: said as no internet is, with "Retry", and nothing is put into the storage. The app carries no copy.
-            assertEquals(HelperFetch.State.NoInternet, fetcher("$at/gone").fetchNow()); assertFalse(file.exists())
+            // No such file on the page: the internet is there and the helper is not, and that is what is said, with "Retry". Nothing is put into the storage. The app carries no copy.
+            val gone = fetcher("$at/gone").fetchNow()
+            assertEquals(HelperFetch.State.Failed("Helper not found"), gone); assertFalse(file.exists())
+            assertEquals(HelperPage.Card("Helper not found", button = "Retry"), HelperPage.card(gone)); assertEquals(emptyList(), HelperPage.steps(gone))
+            assertEquals("I couldn't fetch my helper.", HelperPage.disko(gone, false).second); assertEquals("I couldn't fetch my helper.", MovePage.disko(gone, MovePage.Progress(0, 0, 0, 0), MovePage.End.NONE).second)
+            // The page answers with something else than the file or "not found": the download failed.
+            assertEquals(HelperFetch.State.Failed("Download failed"), fetcher("$at/broken").fetchNow())
+            assertEquals(listOf("Helper not found", "Helper not found", "Download failed", "Download failed"), listOf(404, 410, 500, 403).map(HelperFetcher::refused))
             assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet)); assertEquals(emptyList(), HelperPage.steps(HelperFetch.State.NoInternet))
             // Fetched: the file is in the folder a PC shows, whole, and handed to Android's index.
             val fetch = fetcher("$at/latest/PixelRelay-Helper.cmd")

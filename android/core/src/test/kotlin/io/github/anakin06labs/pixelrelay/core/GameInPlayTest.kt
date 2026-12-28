@@ -81,6 +81,11 @@ class GameInPlayTest {
         // Another is started without leaving the emulator: the one before is let go of in the same moment.
         play.opened("psp/Hunter", 70_000); play.closed("psp/Plus", 70_010); for (n in 0..3) { play.opened("psp/Hunter", 70_020 + n * 20L); play.closed("psp/Hunter", 70_030 + n * 20L) }
         assertEquals("psp/Hunter", play.current(73_000, 0))
+        // Peanuts: its list is drawn, then a game is started whose file is opened again and again for as long as it runs.
+        val nuts = GameInPlay(); for (n in 0..9) { nuts.opened("switch/Mina", 1_000 + n * 60L); nuts.closed("switch/Mina", 1_020 + n * 60L); nuts.opened("switch/Test", 1_030 + n * 60L); nuts.closed("switch/Test", 1_040 + n * 60L) }
+        nuts.opened("switch/Mina", 1_700); assertNull(nuts.current(9_000, 0))
+        for (n in 0..100) { nuts.closed("switch/Mina", 10_000 + n * 200L); nuts.opened("switch/Mina", 10_010 + n * 200L) }
+        assertNull(nuts.current(10_500, 0).takeIf { it != "switch/Mina" }); assertEquals("switch/Mina", nuts.current(30_050, 0), "never named while the file is in use")
         // The list alone, as the emulator is opened: no game is being played.
         val shown = GameInPlay(); for ((n, one) in list.withIndex()) shown.opened(one, 1_000 + n * 10L); assertNull(shown.current(9_000, 0))
         // A list whose files are looked into says nothing either.

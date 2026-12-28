@@ -196,7 +196,9 @@ object OpenDisko {
     private fun settle() {
         val e = engine; val app = shownIn
         if (e == null || app == null) { later = null; arrowIs = null; draw(); return }
-        if (e.snapshot.value.running) { later = Runnable { settle() }.also { main.postDelayed(it, 500) }; return }
+        // The server has it already: the rest of the look is nothing the player waits for.
+        val there = over?.let { runCatching { e.sentJustNow(it) }.getOrDefault(false) } == true
+        if (e.snapshot.value.running && !there) { later = Runnable { settle() }.also { main.postDelayed(it, 500) }; return }
         later = null
         refresh(app, e)
     }

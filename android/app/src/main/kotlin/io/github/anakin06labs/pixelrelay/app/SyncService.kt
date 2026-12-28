@@ -76,7 +76,7 @@ class SyncService : Service() {
         scope.launch(Dispatchers.IO) {
             if (getSystemService(ConnectivityManager::class.java).activeNetwork == null) return@launch Diag.detail("$why: no network yet, no look")
             engine.store.serverUrl?.let(Nudge::greet)
-            val news = runCatching { WakeLook.untilAnswered(engine::serverMoved, { engine.away }) { kotlinx.coroutines.delay(it) }.let { moved -> WakeLook.needed(engine.unsettled(), engine.wholeOwed()) { moved } } }.getOrDefault(true)
+            val news = runCatching { WakeLook.untilAnswered({ WakeLook.afresh(engine::serverMoved) }, { engine.away }) { kotlinx.coroutines.delay(it) }.let { moved -> WakeLook.needed(engine.unsettled(), engine.wholeOwed()) { moved } } }.getOrDefault(true)
             Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
             if (news) request(0)
         }
@@ -429,6 +429,9 @@ class KeepAliveWorker(context: Context, parameters: WorkerParameters) : Coroutin
 object WakeLook {
     /** The pauses between two questions while the server does not answer: Android names a network before anything can be reached through it. */
     val PAUSES = longArrayOf(700, 1_000, 1_500, 2_000, 3_000, 5_000)
+
+    /** Asks the server itself: that it was away a moment ago says nothing once a network is back, or the handheld awake. */
+    fun afresh(moved: () -> Boolean): Boolean { io.github.anakin06labs.pixelrelay.core.Reach.forget(); return moved() }
 
     /** Asks whether the server's saves changed, and again while it does not answer, so that a save that waited for it goes at once (PR-SYNC-4). */
     suspend fun untilAnswered(moved: () -> Boolean, away: () -> Boolean, wait: suspend (Long) -> Unit): Boolean {

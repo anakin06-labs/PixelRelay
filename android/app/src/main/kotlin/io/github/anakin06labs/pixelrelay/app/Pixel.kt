@@ -250,7 +250,9 @@ fun KeepHighlight(place: Place) {
         for (n in 1..20) for (to in listOf(place.last.value, place.first)) {
             if (view.findFocus() is android.widget.EditText) return@LaunchedEffect
             if (to != null) { place.ask = to; delay(100); if (place.ask == to) place.ask = null }
-            else if (n > 3) { runCatching { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) }; delay(100) }
+            // Asked anew: a page whose contents came in this moment has put the highlight on its first thing, and it would go one further.
+            else if (n > 3 && place.last.value == null && place.first == null && place.ask == null) { runCatching { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) }; delay(100) }
+            else if (n > 3) delay(100)
         }
     }
 }

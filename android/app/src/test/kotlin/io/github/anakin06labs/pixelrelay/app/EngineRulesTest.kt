@@ -3862,6 +3862,11 @@ class EngineRulesTest {
         // Not there for the first two questions.
         assertTrue(kotlinx.coroutines.runBlocking { WakeLook.untilAnswered(engine::serverMoved, { engine.away }) { waited += it; if (waited.size == 2) server.down = false } }, "nothing is looked at")
         assertEquals(2, waited.size); assertTrue(waited.sum() < 3_000); engine.sync(); assertEquals(sent + 1, server.uploads)
+        // Found away a moment ago it is left alone for a while. A network that is back ends that: it is asked at once.
+        val reach = io.github.anakin06labs.pixelrelay.core.Reach; runCatching { reach.noting("192.0.2.1:80") { throw java.io.IOException("no route") } }
+        assertTrue(runCatching { reach.check("192.0.2.1:80") }.isFailure); var tried = false
+        WakeLook.afresh { tried = runCatching { reach.check("192.0.2.1:80") }.isSuccess; false }; assertTrue(tried, "the server is not even asked")
+        assertTrue("WakeLook.afresh(engine::serverMoved)" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText())
         // A server that is there and has nothing new is asked once.
         waited.clear(); engine.serverMoved(); assertFalse(kotlinx.coroutines.runBlocking { WakeLook.untilAnswered(engine::serverMoved, { engine.away }) { waited += it } }); assertTrue(waited.isEmpty())
     }

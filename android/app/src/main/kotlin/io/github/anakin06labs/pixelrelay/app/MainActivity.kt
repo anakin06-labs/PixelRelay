@@ -191,7 +191,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         stack = if (to == "home") listOf(to) else stack + to
     }
     fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
-    BackHandler(enabled = screen != "home") { up() }
+    // On Home there is nothing to go back to: B does nothing there, and the app is not left by one press too many (PR-SCREEN-7).
+    BackHandler { if (screen != "home") up() }
     // A page asked for from outside the app, while it was open or as it opens: gone to once.
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }

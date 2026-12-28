@@ -2503,9 +2503,9 @@ class EngineRulesTest {
 
     @Test
     fun `a save written as its emulator closes is looked at again in seconds`() {
-        // While an emulator may still be writing, the long wait stands.
+        // While its emulator is open, a little longer: it may still be writing.
         engine.closedAt = 0
-        assertTrue(engine.lookAgainMillis() >= 60_000, "a save is read while its emulator may still be writing it")
+        assertTrue(engine.lookAgainMillis() in 2_000L..2_500L, "a save still being written is looked at again in ${engine.lookAgainMillis()} ms")
         engine.closedAt = System.currentTimeMillis()
         assertTrue(engine.lookAgainMillis() <= 1_500, "a save written on closing waits ${engine.lookAgainMillis()} ms")
         // The service asks the engine for the wait, and has no other for a fresh save. It looks again at the emulators it looked at.
@@ -2514,12 +2514,14 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `a save written while its emulator stays open is looked at in seconds, and one written without end once a minute`() {
+    fun `a save written while its emulator stays open is looked at in seconds, every time`() {
         engine.closedAt = 0; val start = 1_800_000_000_000L
         val waits = (0 until 180 step 10).map { engine.afterWriteMillis(start + it * 1_000L) }
-        assertTrue(waits.first() <= 2_500, "the first write waits ${waits.first()} ms")
-        // Three minutes of a write every ten seconds: a soon look at the start of each minute, and the long wait between.
-        for (minute in 0..2) { val part = waits.subList(minute * 6, minute * 6 + 6); assertTrue(part.first() <= 2_500 && part.drop(2).all { it >= 60_000 }, "minute $minute: $part") }
+        // Three minutes of a write every ten seconds: none of them waits.
+        assertTrue(waits.all { it <= 2_500 }, "$waits")
+        // Written every second without a pause: it cannot be read before it stops, and is asked about every ten seconds, never less.
+        val without = (0 until 60).map { engine.afterWriteMillis(start + 1_000_000 + it * 1_000L) }
+        assertTrue(without.take(20).all { it <= 2_500 } && without.drop(20).all { it in 2_501..10_000 }, "$without")
         val service = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText()
         assertTrue("request(engine.afterWriteMillis(emulatorId = id), setOf(id))" in service)
         // Another emulator's save, in the same minute, does not wait for it.
@@ -2675,12 +2677,24 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `an emulator counts as open while it has a screen, and an empty process of it holds nothing`() {
+        val home = "ProcessRecord{1a2b 812:com.android.launcher3/u0a40}"; val name = "com.armsx2"
+        fun open(vararg lines: String) = Running.hasScreen(name, lines.joinToString("\n"))
+        assertFalse(open("", "screens", home), "it is closed")
+        assertTrue(open("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"), "it is open, on the screen or behind it")
+        assertFalse(open("17972", "screens", home), "a process with no screen holds the card")
+        assertFalse(open("17972", "screens", home, "ProcessRecord{77af 17972:$name.other/u0a115}"), "another app's screen")
+        // Android's answer is not understood: a running process is taken for an open emulator.
+        assertTrue(open("17972", "screens")); assertTrue(open("17972"))
+    }
+
+    @Test
     fun `asleep, a second save soon after another is sent without the long wait`() {
         val file = synced(onTop = true); inPlay()
         val before = server.uploads
         wrote(file, 5_000); engine.sync(); assertEquals(before + 1, server.uploads)
-        // The next within ten minutes waits while the game may go on writing.
-        wrote(file, 5_000); engine.sync(); assertEquals(before + 1, server.uploads); assertTrue(engine.unsettled())
+        // The next is being written at this moment.
+        wrote(file, 0); engine.sync(); assertEquals(before + 1, server.uploads); assertTrue(engine.unsettled())
         val sleeping = Sleeping(); sleeping.asleep.off(); sleeping.untilLetGo()
         assertEquals(before + 2, server.uploads, "the second save was left for waking")
     }
@@ -2896,6 +2910,10 @@ class EngineRulesTest {
         assertEquals("Downloading" to Sign.DOWN, card(BottomCards.Facts(moving = Engine.MovingSave(false, "A", "a.srm", "retroarch", 5))).let { it.first to it.sign })
         // "No emulators found" comes after every card that has a button.
         assertEquals(BottomCards.Kind.BACKGROUND, card(BottomCards.Facts(background = false, emulators = 0)).kind)
+        // The launcher stops a closed app: said, and Unlock ends it. Where an emulator is locked, its own card asks for the same.
+        assertEquals(listOf("Sync stops when closed", "Unlock"), card(BottomCards.Facts(stops = true)).let { listOf(it.first, it.button) })
+        assertEquals("pairing", BottomCards.route(card(BottomCards.Facts(stops = true))))
+        assertEquals(BottomCards.Kind.LOCKED, BottomCards.all(BottomCards.Facts(stops = true, locked = listOf(BottomCards.Emulator("nethersx2", "NetherSX2")))).single().kind)
         // What needs the player is red, with one button or the two saves; what the app waits out by itself is gray and has nothing to press.
         for (one in BottomCards.all(all)) {
             assertEquals(one.sign.tone == SignTone.NEEDS, one.pressable, one.kind.name)
@@ -3970,6 +3988,26 @@ class EngineRulesTest {
     }
 
     // ---- PR-SYNC-2 ----
+
+    @Test
+    fun `a code being approved is still there after Android has closed the app, until it runs out or ends`() {
+        val code = io.github.anakin06labs.pixelrelay.core.PairingStart("d", "ABCD-1234", "http://pc/approve", 600, 5); val now = 1_800_000_000_000L
+        PendingCode.keep(engine.store, code, "http://pc", now)
+        val (url, back) = PendingCode.kept(engine.store, now + 60_000)!!
+        assertEquals("http://pc", url); assertEquals(listOf("d", "ABCD-1234", "http://pc/approve"), listOf(back.deviceCode, back.userCode, back.approvalUrl)); assertEquals(540, back.expiresInSeconds)
+        assertNull(PendingCode.kept(engine.store, now + 600_000), "a code that ran out")
+        PendingCode.keep(engine.store, null, "http://pc", now); assertNull(PendingCode.kept(engine.store, now))
+    }
+
+    @Test
+    fun `a save another device sends right after this one's own is noticed`() {
+        val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); engine.serverMoved(); engine.serverMoved()
+        file.writeBytes(ByteArray(400) { if (it == 3) 9 else 3 }); file.setLastModified(System.currentTimeMillis() - 120_000)
+        val sent = server.uploads; val asked = server.asked.size; engine.sync(); assertEquals(sent + 1, server.uploads)
+        Thread.sleep(1_500)
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 11 })
+        assertTrue(engine.serverMoved(), "it was taken for this device's own: " + server.asked.drop(asked))
+    }
 
     @Test
     fun `a save sent by another device is noticed without being told`() {

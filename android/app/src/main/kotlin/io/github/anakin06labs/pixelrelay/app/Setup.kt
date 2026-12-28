@@ -235,7 +235,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     // Opened again from Settings, B on Welcome leads back there. A device that has no server is not that.
     val again = remember { SetupSteps.again(store.flag(SetupSession.FINISHED_ONCE), store.setupDone, store.paired, Engine.hasAllFilesAccess()) }
     var index by rememberSaveable {
-        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.opensAt(store.setupDone, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
+        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.SERVER.takeIf { !store.paired && Engine.hasAllFilesAccess() && PendingCode.kept(store) != null } ?: SetupSteps.opensAt(store.setupDone, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
     }
     // A page opened from a step: the Unlock page, or the games folders.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
@@ -614,8 +614,13 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
     var found by mutableStateOf<List<FoundServer>>(emptyList())
     var typing by mutableStateOf(false)
     var address by mutableStateOf("")
-    var pairing by mutableStateOf<PairingStart?>(null)
+    /** The code being approved. Kept by the app until it ends: Android may close the app while the player is in the browser approving it (PR-SETUP-1.15). */
+    var pairing: PairingStart?
+        get() = code
+        set(value) { code = value; PendingCode.keep(engine.store, value, chosen) }
+    private var code by mutableStateOf<PairingStart?>(null)
     var chosen by mutableStateOf("")
+    init { PendingCode.kept(engine.store)?.let { (url, one) -> chosen = url; code = one } }
     var busy by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
     /** How the last code ended without being approved, or null. A new one is asked for only when the user presses for it (PR-SETUP-4). */
@@ -707,6 +712,21 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
                 }
             }
         }
+    }
+}
+
+/** The code being approved, as it is kept while it can still be approved, and the server it is for. */
+internal object PendingCode {
+    private const val KEY = "setup:code"
+
+    fun keep(store: Store, code: PairingStart?, url: String, now: Long = System.currentTimeMillis()) = store.setText(
+        KEY, if (code == null) "" else listOf(url, code.deviceCode, code.userCode, code.approvalUrl, now + code.expiresInSeconds * 1000, code.pollEverySeconds).joinToString("\n"),
+    )
+
+    /** Null when there is none, or when it has run out. */
+    fun kept(store: Store, now: Long = System.currentTimeMillis()): Pair<String, PairingStart>? = store.text(KEY)?.split('\n')?.takeIf { it.size == 6 }?.let { (url, device, user, page, until) ->
+        val left = ((until.toLongOrNull() ?: 0) - now) / 1000
+        if (left <= 0) null else url to PairingStart(device, user, page, left, 5)
     }
 }
 

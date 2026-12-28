@@ -467,8 +467,8 @@ others.
 - **PR-SYNC-2.6** A save that arrives waits while its emulator is on the screen.
 - **PR-SYNC-2.7** A PS2 save goes up while its emulator is open. A newer save is put on the
   memory card once the emulator is closed (PR-CARD-3).
-- **PR-SYNC-2.8** A second save within ten minutes waits for a quiet minute, unless the
-  player presses Sync.
+- **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
+  follows the one before.
 - **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
   screen is on.
 
@@ -602,7 +602,8 @@ gets its save.
 
 **Exceptions.**
 - **PR-SAFE-4.4** old versions beyond the number the user chose to keep are cleared from the
-  device.
+  device. Of saves made within minutes of each other the earlier ones go first, so that a
+  game that saves all the time does not push out the saves of other days.
 - **PR-SAFE-4.5** Before that number is made smaller, the app says so.
 
 #### PR-SAFE-5 An earlier save can be put back

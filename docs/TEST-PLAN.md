@@ -1949,13 +1949,14 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-024 | app | PR-SYNC-2.9 | a save sent by another device is noticed without being told |
 | TC-SYNC-025 | app | PR-SYNC-2.9 | a memory card save sent by another device is noticed without being told, and Disko does not call the earlier one synced |
 | TC-SYNC-026 | app | PR-SYNC-2.1 | a save written as its emulator closes is looked at again in seconds |
-| TC-SYNC-027 | app | PR-SYNC-2.3 | a save written while its emulator stays open is looked at in seconds, and one written without end once a minute |
+| TC-SYNC-027 | app | PR-SYNC-2.3 | a save written while its emulator stays open is looked at in seconds, every time |
 | TC-SYNC-028 | app | PR-SYNC-2.2 | a look asked for one emulator sees to that emulator alone, and asks the server for no games again |
 | TC-SYNC-029 | app | PR-SYNC-2 | a save is read a second after its emulator was left, and two seconds after it was written while open |
 | TC-SYNC-030 | app | PR-SYNC-2 | a save written while everything is being looked at is seen to before the rest, and the rest still is |
 | TC-SYNC-031 | app | PR-SYNC-2.2 | another device is told which emulator's save went, and looks at that one alone |
 | TC-SYNC-032 | pc | PR-SYNC-2.1 | an emulator that was left is noticed however late Android says so, and once |
-| TC-SYNC-033 | pc | PR-SYNC-2.8 | the first change after a rest is read in seconds, and a save written all the time is not read at every write |
+| TC-SYNC-033 | pc | PR-SYNC-2.8 | the first change after a rest is read in seconds, and so is every change after it |
+| TC-SYNC-1205 | pc | PR-SAFE-4.4 | a game that saves all the time does not push the saves of other days out of the history |
 | TC-SYNC-034 | pc | PR-SYNC-2.5 | a file time ahead of the clock is confirmed by a second look, not waited on forever |
 | TC-SYNC-035 | pc | PR-SYNC-2.5 | a file time ahead of the clock that keeps changing keeps waiting |
 | TC-SYNC-036 | pc | PR-SYNC-2 | the old save being taken away as this app puts the new one in its place is not news of the emulator |
@@ -1968,8 +1969,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1018 | app | PR-SYNC-2.4 | the network coming back asks the same question, and the network that was there at the start is not one coming back |
 | TC-SYNC-1200 | pc | PR-SYNC-2.7 | a save on a card goes up two seconds after it was written while its emulator is open, and a newer one still waits for it to close |
 | TC-SYNC-1201 | pc | PR-SYNC-2.5 | a save on a card that looks half written is neither sent nor asked about before a quiet minute |
-| TC-SYNC-1202 | pc | PR-SYNC-2.8 | a second save on a card within ten minutes waits for a quiet minute, and Sync sends it at once |
+| TC-SYNC-1202 | pc | PR-SYNC-2.8 | a second save on a card soon after the first goes in seconds too |
 | TC-SYNC-1203 | app | PR-SYNC-2.3 | a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it |
+| TC-SYNC-1206 | app | PR-SYNC-2.7 | an emulator counts as open while it has a screen, and an empty process of it holds nothing |
+| TC-SYNC-1207 | app | PR-SYNC-2.9 | a save another device sends right after this one's own is noticed |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld
@@ -3471,6 +3474,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-082 | app | PR-GAME-6 | Delete brings up the warning with the game's name, Cancel first, and deletes nothing before Delete is pressed - a Delete that is refused is said until the next press |
 | TC-GAME-1013 | app | PR-GAME-6.1 | a game is deleted from this device's storage, its file and nothing beside it |
 | TC-GAME-1014 | app | PR-GAME-6.3 | the save of a deleted game stays where it is, on the device and on the server |
+| TC-SETUP-1207 | app | PR-SETUP-1.15 | a code being approved is still there after Android has closed the app, until it runs out or ends |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 

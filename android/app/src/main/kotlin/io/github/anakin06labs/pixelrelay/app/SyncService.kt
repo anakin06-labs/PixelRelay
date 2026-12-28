@@ -150,7 +150,7 @@ class SyncService : Service() {
         watching.postDelayed(object : Runnable {
             private val fronts = io.github.anakin06labs.pixelrelay.core.Fronts(System.currentTimeMillis() - 1_000)
             private var inGame = false
-            private var wasFree = false
+            private var wasFree = emptySet<String>()
             private var opened: String? = null
             private var openedAt = 0L
             private var playing: String? = null
@@ -214,10 +214,14 @@ class SyncService : Service() {
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
-                val free = held.isNotEmpty() && runCatching { held.any { !engine.stillHeld(it) } }.getOrDefault(false)
-                if (free != wasFree) Diag.detail("waiting saves: " + if (free) "their emulator was left" else "their emulator is on screen")
-                if (free && !wasFree) request(500)
-                wasFree = free
+                val gone = runCatching { held.filter { !engine.stillHeld(it) }.flatten().toSet() }.getOrDefault(emptySet())
+                val left = gone - wasFree
+                if (left.isNotEmpty()) {
+                    Diag.detail("waiting saves: their emulator was left")
+                    // That emulator alone is looked at: its save is in place in a moment, and the others are not gone through (PR-SYNC-2.2).
+                    request(500, runCatching { Emulators.installed(this@SyncService).filter { it.packageName in left }.map { it.emulator.id }.toSet() }.getOrNull()?.ifEmpty { null })
+                }
+                wasFree = gone
                 watching.postDelayed(this, 1_000)
             }
         }, 1_000)

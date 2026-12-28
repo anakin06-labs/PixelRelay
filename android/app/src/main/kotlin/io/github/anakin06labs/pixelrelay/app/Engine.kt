@@ -599,7 +599,7 @@ class Engine private constructor(private val context: Context) {
      * the emulator may be running, and the card is left alone (PR-CARD-3): see [cannotTell].
      */
     private fun cardHeld(packageName: String): Boolean {
-        if (ProtectedAccess.paired(context)) runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.isNotBlank() } }.getOrNull()?.let { return it }
+        if (ProtectedAccess.paired(context)) runCatching { ProtectedAccess.withDevice(context) { adb -> Running.hasScreen(packageName, adb.shell(Running.command(packageName)).output) } }.getOrNull()?.let { return it }
         Foreground.frontForTest?.let { return it() == packageName }
         return !Foreground.allowed(context) || Foreground.mayBeRunning(context, setOf(packageName))
     }
@@ -1954,7 +1954,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
-        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, byHand = byHand.get() == true, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -2175,9 +2175,6 @@ class Engine private constructor(private val context: Context) {
         if (Emulators.familyOf(emulatorId) !in leftWriting && !away) lookedAtGame[Emulators.familyOf(emulatorId) + " " + gameKey] = began
     }
 
-    /** A look the player asked for by hand, known to the thread that asked: a second save within ten minutes does not wait for its quiet minute (PR-SYNC-2.8). */
-    private val byHand = ThreadLocal<Boolean?>()
-
     /**
      * Disko's Sync (PR-DISKO-1.3), for one game or, with null, for everything of its emulator. A save written in this moment is still
      * not read half (PR-SYNC-2.5): the press waits until it has been left alone for its seconds and then sends it. A game that
@@ -2186,16 +2183,13 @@ class Engine private constructor(private val context: Context) {
     fun syncPressed(emulatorId: String, gameKey: String?) {
         val until = System.currentTimeMillis() + PRESS_MILLIS
         val rom = gameKey?.let { key -> library.flow.value.games.firstOrNull { it.key == key }?.rom?.id ?: return }
-        byHand.set(true)
-        try {
-            while (true) {
-                while (stillWriting(emulatorId) && System.currentTimeMillis() < until) Thread.sleep(100)
-                if (gameKey != null) syncGame(emulatorId, gameKey) else { ask(emulatorId); syncAsked() }
-                val writing = Emulators.familyOf(emulatorId) in leftWriting || state.value.statuses.any { it.state == GameState.WRITING && ownedBy(it) == emulatorId && (rom == null || romIdOf(it) == rom) }
-                if (!writing || System.currentTimeMillis() >= until) return
-                Thread.sleep(500)
-            }
-        } finally { byHand.remove() }
+        while (true) {
+            while (stillWriting(emulatorId) && System.currentTimeMillis() < until) Thread.sleep(100)
+            if (gameKey != null) syncGame(emulatorId, gameKey) else { ask(emulatorId); syncAsked() }
+            val writing = Emulators.familyOf(emulatorId) in leftWriting || state.value.statuses.any { it.state == GameState.WRITING && ownedBy(it) == emulatorId && (rom == null || romIdOf(it) == rom) }
+            if (!writing || System.currentTimeMillis() >= until) return
+            Thread.sleep(500)
+        }
     }
 
     /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (PR-SYNC-2). */
@@ -2216,7 +2210,7 @@ class Engine private constructor(private val context: Context) {
         if (statesBegun) { statesAfterFew = true; syncStatesSoon(only, onlyGame) }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
-        ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else if (byHand.get() == true) OPEN_QUIET_MILLIS else null
+        ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
         if (only == null) Emulators.refresh(context, store)
         // Emulators are looked for before anything else: with none found yet, this is what finds the first (PR-FIND-1).
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (PR-FIND-1).
@@ -2364,7 +2358,7 @@ class Engine private constructor(private val context: Context) {
         if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             // A card still being written is owed another look soon, like any other save.
-            // Seconds later, once a minute for each emulator, also when nobody was seen to write it.
+            // Seconds later, also when nobody was seen to write it.
             cards.filter { it.state == GameState.WRITING }.also { if (it.isNotEmpty()) settling = true }.map { it.key.substringAfterLast('@') }.distinct().forEach { afterWriteMillis(emulatorId = it) }
             if (problem == null) problem = cardProblem
         }.onFailure { activity.add("Memory card sync failed: ${plainly(it)}"); Diag.error("memory card sync", it) }
@@ -2432,11 +2426,7 @@ class Engine private constructor(private val context: Context) {
 
     fun serverMoved(): Boolean {
         if (!store.paired || !store.firstSyncDone || store.pausedAll) return false
-        val mark = runCatching {
-            val romm = client()
-            // Save states are a list of their own there, asked for only where they are looked after.
-            savesThere(romm) + if (statesOn && (statesRoot() != null || StateLines.all.any { chosen(it.emulator) && statesFolderOf(it.emulator) != null })) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode() else ""
-        }.getOrNull()
+        val mark = runCatching { markNow() }.getOrNull()
         // No answer: nothing may be called synced until there is one, and it is looked at again as soon as there is.
         if (mark == null) { if (!away) { away = true; awayNews() }; return false }
         if (away) { serverMark = mark; return true }
@@ -2444,6 +2434,13 @@ class Engine private constructor(private val context: Context) {
         serverMark = mark
         if (before != null && before != mark) Diag.detail("the server's list has changed")
         return before != null && before != mark
+    }
+
+    /** A mark of everything the server holds that could be for this device: another mark means something changed there. */
+    private fun markNow(): String {
+        val romm = client()
+        // Save states are a list of their own there, asked for only where they are looked after.
+        return savesThere(romm) + if (statesOn && (statesRoot() != null || StateLines.all.any { chosen(it.emulator) && statesFolderOf(it.emulator) != null })) romm.states().map { "${it.id} ${it.md5}" }.sorted().hashCode() else ""
     }
 
     /**
@@ -2545,23 +2542,22 @@ class Engine private constructor(private val context: Context) {
     /** An emulator was left a moment ago and none is open, or the device sleeps: what it wrote is finished, and is read without the long wait. */
     private fun justClosed(): Boolean = asleep || System.currentTimeMillis() - closedAt < 90_000 && !Foreground.isOpen(context, EMULATOR_PACKAGES)
 
-    /** When a save too fresh to be read is looked at again (PR-SYNC-2): in seconds once its emulator has been left, else after the long wait. */
-    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed()) SOON_MILLIS else if (now - wroteAt in 0 until 20_000) OPEN_QUIET_MILLIS + 300 else 65_000
-
-    /** When a save was last seen being written and a look in seconds was granted for it. */
-    @Volatile private var wroteAt = 0L
-
     /**
-     * A file in a saves folder was written: how soon to look (PR-SYNC-2). In seconds, also while its emulator is open. A game
-     * that writes without end gets one such look a minute, not one for every write.
+     * When a save too fresh to be read is looked at again (PR-SYNC-2): in a few seconds. One that is written without a pause cannot
+     * be read before it stops, and is asked about less often after a while.
      */
+    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed()) SOON_MILLIS else if (writingSince.values.any { now - it in LONG_WRITING until LONG_WRITING * 30 }) SELDOM_MILLIS else OPEN_QUIET_MILLIS + 300
+
+    /** For each emulator: when it began to write, and when it last did. A pause of [PAUSE] ends that. */
+    private val writingSince = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val lastWrite = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** A file in a saves folder was written: how soon to look (PR-SYNC-2). In a few seconds, each time, also while its emulator is open. */
     fun afterWriteMillis(now: Long = System.currentTimeMillis(), emulatorId: String = ""): Long {
-        // Counted for each emulator: one that writes without end does not make another's save wait the minute.
         val family = Emulators.familyOf(emulatorId)
-        if (now - (soonFor[family] ?: 0L) !in 0 until 60_000) { soonFor[family] = now; wroteAt = now }
-        return if (justClosed()) SOON_MILLIS else if (now - (soonFor[family] ?: 0L) in 0 until 20_000) OPEN_QUIET_MILLIS + 300 else 65_000
+        if (now - (lastWrite.put(family, now) ?: 0L) !in 0 until PAUSE) writingSince[family] = now
+        return if (justClosed()) SOON_MILLIS else if (now - (writingSince[family] ?: now) < LONG_WRITING) OPEN_QUIET_MILLIS + 300 else SELDOM_MILLIS
     }
-    private val soonFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Tells other devices what this pass did, and keeps what moved for the notification. */
     private fun announce(statuses: List<GameStatus>, before: List<GameStatus>) {
@@ -2574,8 +2570,12 @@ class Engine private constructor(private val context: Context) {
         val said = toldOf.toSet().also(toldOf::removeAll)
         (sent.mapNotNull { one -> runCatching { ownedBy(one) }.getOrNull() }.map(Emulators::familyOf).toSet() - said).takeIf { it.isNotEmpty() }?.let { rest -> store.serverUrl?.let { Nudge.send(it, rest) } }
         // What moved last is kept for the notification: it is the proof on a device that was asleep when a save arrived.
-        // What this look itself moved is not news from the server: its list is read afresh, without a look for it.
-        if (sent.size + received.size > 0) serverMark = null
+        // What this look itself moved is not news from the server: its list is read afresh, without a look for it. At once, not
+        // when it is next asked: a save another device sends in between would be taken for this look's own (PR-SYNC-2.9).
+        if (sent.size + received.size > 0) {
+            serverMark = null
+            kotlin.concurrent.thread(name = "the server's list", isDaemon = true) { runCatching { markNow() }.getOrNull()?.let { if (serverMark == null) serverMark = it } }
+        }
         if (sent.size + received.size > 0) {
             val one = received.firstOrNull() ?: sent.first()
             // A save that arrived is said with the device it came from (PR-DISKO-2), as the server named it when it was fetched.
@@ -3384,6 +3384,10 @@ class Engine private constructor(private val context: Context) {
         internal const val LAST_SAVE = "Last save"
         const val AWAY = "Server cannot be reached"
         const val REFUSED = "Connect to the server again"
+        /** Written without a pause for this long, a save is asked about every [SELDOM_MILLIS]; a pause of [PAUSE] begins anew. */
+        const val LONG_WRITING = 20_000L
+        const val SELDOM_MILLIS = 10_000L
+        const val PAUSE = 5_000L
         /** A look this long after a save was written finds it quiet. */
         const val SOON_MILLIS = QUICK_QUIET_MILLIS + 300
 

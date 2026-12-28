@@ -64,6 +64,10 @@ namespace PixelRelayHelper
         /// <summary>The last run was stopped early, and this handheld is back: Start moves what is left.</summary>
         public bool Again;
         public int AgainArrived, AgainTotal;
+        /// <summary>The game that is on its way, and how much of it has come, from 0 to 1.</summary>
+        public string Now; public double Part;
+        /// <summary>For each console, how many games of the ticked directions there are and how many have arrived. Only when asked for.</summary>
+        public Dictionary<string, int[]> Consoles;
     }
 
     /// <summary>The talk went wrong: this handheld is let go.</summary>
@@ -98,6 +102,8 @@ namespace PixelRelayHelper
         long upBytes, downBytes;
         bool roomThere = true;
         Stand stand = Stand.Waiting;
+        // The game on its way. Only looked at, so it needs no gate.
+        volatile Game now; long nowBytes;
         /// <summary>Start was pressed, and the run has not ended.</summary>
         bool started;
         bool stop;
@@ -130,9 +136,12 @@ namespace PixelRelayHelper
         /// <summary>Stop: whole games stay, the one on its way is dropped.</summary>
         public void Stop() { TcpClient one; lock (gate) { if (!started) return; stop = true; one = on; } Close(one); }
 
-        public Picture Look()
+        public Picture Look() { return Look(false); }
+
+        public Picture Look(bool consoles)
         {
-            Picture p = new Picture(); GamesFolder at;
+            Picture p = new Picture(); GamesFolder at; Game going = now;
+            if (going != null) { p.Now = going.Name; p.Part = going.Bytes == 0 ? 0 : Math.Min(1, Interlocked.Read(ref nowBytes) / (double)going.Bytes); }
             lock (gate)
             {
                 at = folder;
@@ -142,6 +151,7 @@ namespace PixelRelayHelper
                 p.Total = (p.Up ? up.Count : 0) + (p.Down ? down.Count : 0);
                 foreach (Game one in up) if (one.Arrived) p.Arrived++;
                 foreach (Game one in down) if (one.Arrived) p.Arrived++;
+                if (consoles) { p.Consoles = new Dictionary<string, int[]>(); if (p.Up) Count(p.Consoles, up); if (p.Down) Count(p.Consoles, down); }
                 if (stand != Stand.Ready) return p;
                 p.Again = stoppedOf != null && stoppedOf == name; p.AgainArrived = stoppedArrived; p.AgainTotal = stoppedTotal;
                 if (p.Down && !roomThere) p.NoRoom = name;
@@ -149,6 +159,16 @@ namespace PixelRelayHelper
             if (at != null && p.Up && Free(at.Root) - Spare < p.UpBytes) p.NoRoom = "this PC";
             p.CanStart = at != null && p.Total > 0 && p.NoRoom == null;
             return p;
+        }
+
+        static void Count(Dictionary<string, int[]> of, List<Game> games)
+        {
+            foreach (Game one in games)
+            {
+                int[] n; string console = one.Console ?? "";
+                if (!of.TryGetValue(console, out n)) of[console] = n = new int[2];
+                n[0]++; if (one.Arrived) n[1]++;
+            }
         }
 
         // ---- the handheld's side ----
@@ -228,6 +248,7 @@ namespace PixelRelayHelper
                 Picture last = mine ? Look() : null;
                 if (mine)
                 {
+                    now = null;
                     if (last.Stand == Stand.Moving) Ended(false, last);
                     lock (gate)
                     {
@@ -304,6 +325,7 @@ namespace PixelRelayHelper
                     case "got":
                         Game got = Pick(down, said);
                         lock (gate) { if (Flag(said, "ok")) got.Arrived = true; else got.Left = true; }
+                        now = null;
                         Say(stream, "ok", true); break;
                     case "end":
                         Picture end = Look();
@@ -420,7 +442,7 @@ namespace PixelRelayHelper
                 if (to != null)
                 {
                     bool whole = false;
-                    try { Say(stream, "state", "go"); why = Receive(stream, to, game.Bytes); whole = why == null; }
+                    try { now = game; Interlocked.Exchange(ref nowBytes, 0); Say(stream, "state", "go"); why = Receive(stream, to, game.Bytes); whole = why == null; }
                     finally { try { to.Dispose(); } catch (IOException) { whole = false; why = why ?? "write"; } if (!whole) Files.DropPartial(part); }
                     if (whole)
                     {
@@ -430,12 +452,13 @@ namespace PixelRelayHelper
                 }
             }
             lock (gate) { if (why == null) game.Arrived = true; else game.Left = true; }
+            now = null;
             Dictionary<string, object> answer = new Dictionary<string, object>(); answer["ok"] = why == null; if (why != null) answer["why"] = why;
             Send(stream, answer);
         }
 
         /// <summary>Reads exactly the bytes that were announced, and their sum after them. Returns why they were not kept, or null.</summary>
-        static string Receive(Stream stream, FileStream to, long bytes)
+        string Receive(Stream stream, FileStream to, long bytes)
         {
             string why = null; byte[] block = new byte[1 << 17];
             using (SHA256 sha = new SHA256CryptoServiceProvider())
@@ -444,7 +467,7 @@ namespace PixelRelayHelper
                 {
                     int n = stream.Read(block, 0, (int)Math.Min(block.Length, left));
                     if (n <= 0) throw new TalkException("cut off");
-                    left -= n; sha.TransformBlock(block, 0, n, null, 0);
+                    left -= n; sha.TransformBlock(block, 0, n, null, 0); Interlocked.Add(ref nowBytes, n);
                     // After the disk refused, the rest is read and dropped, so that the answer is heard.
                     if (why == null) try { to.Write(block, 0, n); } catch (IOException error) { why = Refused(error); }
                 }
@@ -475,13 +498,14 @@ namespace PixelRelayHelper
             using (from)
             using (SHA256 sha = new SHA256CryptoServiceProvider())
             {
+                if (now != game) { Interlocked.Exchange(ref nowBytes, 0); now = game; }
                 Say(stream, "state", "go");
                 byte[] block = new byte[1 << 17];
                 for (long left = bytes; left > 0;)
                 {
                     int n = from.Read(block, 0, (int)Math.Min(block.Length, left));
                     if (n <= 0) throw new TalkException("the file became shorter");
-                    stream.Write(block, 0, n); sha.TransformBlock(block, 0, n, null, 0); left -= n;
+                    stream.Write(block, 0, n); sha.TransformBlock(block, 0, n, null, 0); left -= n; Interlocked.Add(ref nowBytes, n);
                 }
                 sha.TransformFinalBlock(block, 0, 0);
                 stream.Write(sha.Hash, 0, 32); stream.Flush();

@@ -13,11 +13,8 @@ namespace PixelRelayHelper
     public sealed class Copying
     {
         /// <summary>Whether so much fits, with some room left whatever is copied: the server runs on this disk, a handheld on that one.</summary>
-        public static bool Fits(Shelf to, long bytes)
-        {
-            long free = to.Place.Free(to.Root);
-            return free == long.MaxValue || free - (Places.IsHandheld(to.Root) ? 1L << 28 : 1L << 30) >= bytes;
-        }
+        public static bool Fits(Shelf to, long bytes) { return Fits(to, to.Place.Free(to.Root), bytes); }
+        public static bool Fits(Shelf to, long free, long bytes) { return free == long.MaxValue || free - (Places.IsHandheld(to.Root) ? 1L << 28 : 1L << 30) >= bytes; }
 
         readonly List<Move> moves; readonly Shelf to; volatile bool stop;
         volatile Move now; long part;

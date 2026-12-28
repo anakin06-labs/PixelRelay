@@ -1,15 +1,19 @@
-// PixelRelay Helper: moves games between a handheld and the server's games folder on this PC, over Wi-Fi (PR-PROJECT-2.7).
-// One window, nothing to install. It changes no setting of Windows, keeps no log and sends nothing to anybody but the handheld.
+// PixelRelay Helper: copies games between this PC, a handheld and the server's games folder, each into its console's folder
+// (PR-PROJECT-2). One window, nothing to install. It changes no setting of Windows, keeps nothing for the next time, and
+// sends nothing to anybody but the handheld.
 //
 // For trying it out (a double-click uses none of them):
 //   -Library <folder>   the server's games folder, in place of looking for it
 //   -Here               answers this PC alone, not the network
 //   -Port <number>      another port than the app's
+//   -Pages <folder>     saves a picture of every page there, and shows, looks for and listens to nothing
+//   -Scale <number>     the display scale, 1.5 for 150 percent, in place of the display's own
 using System;
+using System.Drawing;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("PixelRelay Helper")]
@@ -23,15 +27,19 @@ namespace PixelRelayHelper
         [STAThread]
         static void Main(string[] options)
         {
-            string library = null; bool here = false; int port = Helper.Port;
+            string library = null, pages = null; bool here = false; int port = Helper.Port; float scale = 0;
             for (int i = 0; i < options.Length; i++)
             {
-                if (options[i] == "-Here") here = true;
-                else if (options[i] == "-Library" && i + 1 < options.Length) library = options[++i];
-                else if (options[i] == "-Port" && i + 1 < options.Length) int.TryParse(options[++i], out port);
+                if (options[i] == "-Here") here = true; else if (i + 1 == options.Length) break;
+                else if (options[i] == "-Library") library = options[++i];
+                else if (options[i] == "-Port") int.TryParse(options[++i], out port);
+                else if (options[i] == "-Pages") pages = options[++i];
+                else if (options[i] == "-Scale") float.TryParse(options[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out scale);
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Style.Scale = scale > 0 ? scale : pages != null ? 1 : Fitting();
+            if (pages != null) { Samples.Save(pages); return; }
             Helper helper = new Helper();
             try { helper.Listen(here ? IPAddress.Loopback : IPAddress.Any, port); }
             catch (SocketException)
@@ -40,8 +48,17 @@ namespace PixelRelayHelper
                 MessageBox.Show("PixelRelay Helper is open already, or another program uses port " + port + ".", Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (library != null) helper.Folder = GamesFolder.Of(library);
-            Application.Run(new HelperWindow(helper, library == null));
+            Desk desk = new Desk(null);
+            if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
+            Application.AddMessageFilter(new Clicks());
+            Application.Run(new Window(desk, helper, library == null));
+        }
+
+        /// <summary>The display's own scale, or a smaller one where the window would not fit on the display.</summary>
+        static float Fitting()
+        {
+            Rectangle room = Screen.PrimaryScreen.WorkingArea; float own; using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) own = g.DpiX / 96;
+            return Math.Min(own, Math.Min(room.Width / (float)Window.Wide, room.Height / (float)Window.High));
         }
     }
 }

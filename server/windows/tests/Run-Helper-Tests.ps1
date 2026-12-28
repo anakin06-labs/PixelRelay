@@ -1,21 +1,24 @@
 # Tests for PixelRelay Helper. Run:  powershell -NoProfile -ExecutionPolicy Bypass -File Run-Helper-Tests.ps1
 # Builds the program's parts with their tests in a temporary folder and runs them there: SortingTests.cs on made-up
-# libraries, HelperTests.cs over this PC's own loopback. Nothing outside that folder is read or written.
+# libraries, HelperTests.cs over this PC's own loopback, and WindowTests.cs on the window itself, which is on no display while
+# it is tried. Nothing outside that folder is read or written, and no handheld is touched.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path; $helper = Join-Path (Split-Path -Parent $here) 'helper'
 $discs = Join-Path $here '..\..\..\android\core\src\test\resources\discs'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('PixelRelay-Helper-Tests-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work | Out-Null
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$parts = @('Library', 'Talk', 'Recognize', 'Consoles', 'Places', 'Sorting', 'Copying') | ForEach-Object { Join-Path $helper "$_.cs" }
-$uses = '/reference:System.Web.Extensions.dll', '/reference:System.IO.Compression.dll'
+$parts = @(Get-ChildItem -LiteralPath $helper -Filter *.cs | Where-Object { $_.Name -ne 'Program.cs' } | ForEach-Object { $_.FullName })
+$uses = @('/reference:System.Web.Extensions.dll', '/reference:System.IO.Compression.dll', "/win32icon:$helper\helper.ico") + @('Roboto-Regular.ttf', 'Roboto-Bold.ttf' | ForEach-Object { "/resource:$helper\fonts\$_,$_" })
 $code = 0
+function Test-Part([string]$name, $with, $options) {
+    & $csc /nologo /target:exe /warn:4 "/main:$name" "/out:$work\$name.exe" $uses $parts ($with | ForEach-Object { Join-Path $here $_ }) | Out-Host
+    if ($LASTEXITCODE) { $script:code++; return }
+    & "$work\$name.exe" $options | Out-Host; $script:code += $LASTEXITCODE
+}
 try {
-    & $csc /nologo /target:exe /warn:4 "/out:$work\SortingTests.exe" $uses $parts "$here\StandIn.cs" "$here\SortingTests.cs"
-    if ($LASTEXITCODE) { exit 1 }
-    & "$work\SortingTests.exe" (Join-Path $work 'sort') $discs; $code += $LASTEXITCODE
-    & $csc /nologo /target:exe "/out:$work\HelperTests.exe" "/win32icon:$helper\helper.ico" "/resource:$here\..\..\..\docs\ux\fonts\silkscreen_bold.ttf,silkscreen_bold.ttf" $uses "$helper\Library.cs" "$helper\Talk.cs" "$helper\Window.cs" "$here\HelperTests.cs"
-    if ($LASTEXITCODE) { exit 1 }
-    & "$work\HelperTests.exe" (Join-Path $work 'pc'); $code += $LASTEXITCODE
+    Test-Part 'SortingTests' @('SortingTests.cs', 'StandIn.cs') @((Join-Path $work 'sort'), $discs)
+    Test-Part 'HelperTests' @('HelperTests.cs') @(Join-Path $work 'pc')
+    Test-Part 'WindowTests' @('WindowTests.cs', 'HelperTests.cs', 'StandIn.cs') @(Join-Path $work 'window')
 } finally { cmd /c rd /s /q "\\?\$work" }
 exit $code

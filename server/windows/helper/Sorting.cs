@@ -32,6 +32,7 @@ namespace PixelRelayHelper
         /// <summary>Games that are there already, and games that stand twice in the pile. Nothing is to be done for them.</summary>
         public int Have, Twice;
         public long Size { get { return Go.Sum(m => m.Size); } }
+        /// <summary>How many files stay until the player has looked at them.</summary>
         public int NeedLook { get { return Stays.Sum(s => Math.Max(1, s.Files.Count)) + Asks.Where(a => a.Answer == null).Sum(a => a.Files.Count); } }
     }
 
@@ -41,14 +42,17 @@ namespace PixelRelayHelper
         sealed class Known { public string Name; public List<Entry> Files; public bool New, Whole = true; }
         public sealed class Match { public string Name; public bool New, Whole; }
 
-        public readonly string Root; public readonly IPlace Place; readonly bool inside, handheld;
+        public readonly string Root; readonly bool inside, handheld;
         readonly List<Entry> folders;
         readonly Dictionary<string, string> folderOf = new Dictionary<string, string>(), keys = new Dictionary<string, string>();
         readonly Dictionary<string, HashSet<string>> taken = new Dictionary<string, HashSet<string>>();
         readonly Dictionary<string, List<Known>> sizes = new Dictionary<string, List<Known>>();
         readonly HashSet<string> newKeys = new HashSet<string>();
 
-        Shelf(string root, bool inside, bool handheld) { Root = root; Place = Places.Of(root); this.inside = inside; this.handheld = handheld; folders = Place.List(root).Where(e => e.Folder).ToList(); }
+        /// <summary>Whoever answers for it now: a handheld that was away and is back is answered for anew.</summary>
+        public IPlace Place { get { return Places.Of(Root); } }
+
+        Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; folders = Place.List(root).Where(e => e.Folder).ToList(); }
         public static Shelf OfServer(GamesFolder at) { return new Shelf(at.Root, at.Inside, false); }
         /// <summary>A handheld's own games folder. Its console folders keep their names, and none is made.</summary>
         public static Shelf OfHandheld(string root) { return new Shelf(root, false, true); }
@@ -108,9 +112,21 @@ namespace PixelRelayHelper
             }
         }
 
-        static bool Same(Entry a, Entry b)
+        /// <summary>What was compared already, so that a new plan of the same files does not read them again.</summary>
+        public Dictionary<string, bool> Compared = new Dictionary<string, bool>();
+        /// <summary>Asked before files are compared; it throws when nobody waits for the answer any more.</summary>
+        public Action Go = delegate { };
+
+        bool Same(Entry a, Entry b)
         {
-            if (a.Size != b.Size) return false;
+            if (a.Size != b.Size) return false; string key = a.Path + "|" + b.Path; bool was;
+            Go();
+            if (!Compared.TryGetValue(key, out was)) Compared[key] = was = Compare(a, b);
+            return was;
+        }
+
+        static bool Compare(Entry a, Entry b)
+        {
             // Between a handheld and this PC the same name and size is enough: reading both whole would take as long as copying them.
             if (Places.IsHandheld(a.Path) != Places.IsHandheld(b.Path) && Path.GetFileName(a.Path).Equals(Path.GetFileName(b.Path), StringComparison.OrdinalIgnoreCase)) return true;
             try { return PixelRelay.Files.Same(a.Path, b.Path); }
@@ -204,7 +220,9 @@ namespace PixelRelayHelper
         /// <summary>The player's word for one folder, and for that folder alone; null takes it back.</summary>
         public void Answer(string folder, string console) { if (console == null) answers.Remove(folder); else answers[folder] = console; }
 
-        public Plan Plan(Shelf shelf)
+        public Plan Plan(Shelf shelf) { lock (told) return Make(shelf); }
+
+        Plan Make(Shelf shelf)
         {
             Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
             foreach (string at in closed) plan.Stays.Add(new Stay { Name = Path.GetFileName(at.TrimEnd('\\')), Reason = "Cannot be opened" });

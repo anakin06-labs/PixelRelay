@@ -1,10 +1,8 @@
 // Tests for PixelRelay Helper: the program's own parts, with a stand-in for the handheld that talks to it over this PC's own
 // loopback, against made-up libraries in a temporary folder. Nothing here listens on the network or looks for a real library.
 //   HelperTests.exe <work folder>              runs the tests; the exit code is the number that failed
-//   HelperTests.exe -Pictures <folder>         draws the window in each of its states
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -13,7 +11,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
-using System.Windows.Forms;
 using PixelRelayHelper;
 
 /// <summary>A handheld that says what it is told to say, right or wrong.</summary>
@@ -54,7 +51,7 @@ sealed class Handheld : IDisposable
 static class HelperTests
 {
     static string work; static int passed, failed, cases; static string at;
-    static void Check(string what, bool ok) { if (ok) passed++; else failed++; Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
+    static void Check(string what, bool ok) { if (ok) passed++; else failed++; System.Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
 
     static byte[] Data(int size, int seed) { byte[] all = new byte[size]; new Random(seed).NextBytes(all); return all; }
     static void Put(string path, byte[] bytes) { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, bytes); }
@@ -68,7 +65,7 @@ static class HelperTests
 
     static void Case(string name, Action<Helper, string> body)
     {
-        Console.WriteLine(); Console.WriteLine(name);
+        System.Console.WriteLine(); System.Console.WriteLine(name);
         at = Path.Combine(work, (++cases).ToString()); string roms = Path.Combine(at, "library", "roms");
         Put(Path.Combine(roms, "gba", "There.gba"), Data(1000, 1));
         Put(Path.Combine(at, "assets", "There.srm"), Data(64, 2));
@@ -84,7 +81,6 @@ static class HelperTests
     [STAThread]
     static int Main(string[] options)
     {
-        if (options[0] == "-Pictures") { Pictures(options[1]); return 0; }
         work = options[0];
 
         Case("Games move both ways in one run", (helper, roms) =>
@@ -193,7 +189,7 @@ static class HelperTests
             using (Handheld one = new Handheld(helper.ListensAt))
             {
                 one.Hello("Pocket", List(One("gba", "Whole.gba", game.Length), One("gba", "Half.gba", game.Length)), List());
-                Check("back again it can be started, and still says what was", Words.Status(helper.Look()) == "Stopped \u00B7 1 of 3 games" && helper.Look().CanStart);
+                Check("back again it can be started, and still says what was", helper.Look().Again && helper.Look().AgainArrived == 1 && helper.Look().AgainTotal == 3 && helper.Look().CanStart);
                 Dictionary<string, object> go = Begin(helper, one, "Pocket"); Check("only what is left is moved", ((object[])go["up"]).Length == 1);
                 Check("and it is done", one.Send(1, game) == "ok" && (string)one.Ask("say", "end", "key", one.Key)["state"] == "done");
             }
@@ -253,43 +249,20 @@ static class HelperTests
             Check("games go where that layout has them", File.Exists(Path.Combine(other, "library\\gba\\roms\\A.gba")) && File.Exists(Path.Combine(other, "library\\nds\\roms\\B.nds")));
         });
 
-        Console.WriteLine(); Console.WriteLine(passed + " passed, " + failed + " failed");
-        return failed;
-    }
-
-    static void Pictures(string folder)
-    {
-        Directory.CreateDirectory(folder); Application.EnableVisualStyles();
-        string root = Path.Combine(Path.GetTempPath(), "pixelrelay-pictures-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(Path.Combine(root, "RomM", "library", "roms", "gba"));
-        try
+        Case("Each console's games are counted as they arrive, and the game on its way is named", (helper, roms) =>
         {
-            using (Helper helper = new Helper())
+            byte[] game = Data(400000, 14);
+            using (Handheld one = new Handheld(helper.ListensAt))
             {
-                helper.Listen(IPAddress.Loopback, 0);
-                using (HelperWindow window = new HelperWindow(helper, false))
-                {
-                    window.StartPosition = FormStartPosition.Manual; window.Location = new Point(-3000, 0); window.ShowInTaskbar = false; window.Show();
-                    Take(window, folder, "1-not-found"); helper.Folder = GamesFolder.Of(Path.Combine(root, "RomM")); Take(window, folder, "2-waiting");
-                    using (Handheld one = new Handheld(helper.ListensAt))
-                    {
-                        one.Hello("Pocket Duo", List(One("gba", "A.gba", 5), One("gba", "B.gba", 6L << 30), One("gba", "C.gba", 5)), List(One("gba", "D.gba", 700L << 20)), false); Take(window, folder, "3-no-room");
-                        one.Ask("say", "ask", "room", true); helper.Free = f => long.MaxValue; Take(window, folder, "4-ready"); helper.Tick(false, false); Take(window, folder, "5-one-way");
-                        helper.Start("Pocket Duo"); one.Go(); one.Send(0, new byte[5]); Take(window, folder, "6-moving");
-                    }
-                    Soon(() => helper.Look().Stand == Stand.Stopped); Take(window, folder, "7-stopped");
-                    using (Handheld one = new Handheld(helper.ListensAt))
-                    {
-                        one.Hello("Pocket Duo", List(One("gba", "C.gba", 5)), List()); helper.Start("Pocket Duo"); one.Go(); one.Send(0, new byte[5]); one.Ask("say", "end", "key", one.Key); Take(window, folder, "8-done");
-                    }
-                }
+                one.Hello("Pocket", List(One("gba", "A.gba", 10), One("gba", "B.gba", game.Length), One("snes", "C.sfc", 5)), List(One("gba", "There.gba", 1000))); Begin(helper, one, "Pocket"); one.Send(0, Data(10, 1));
+                one.Ask("say", "send", "key", one.Key, "game", 1); one.Raw(game.Take(200000).ToArray());
+                Check("half of the second is there", Soon(() => { Picture p = helper.Look(); return p.Now == "B.gba" && Math.Abs(p.Part - 0.5) < 0.01; })); Picture now = helper.Look(true);
+                Check("by console", now.Consoles["gba"].SequenceEqual(new[] { 3, 1 }) && now.Consoles["snes"].SequenceEqual(new[] { 1, 0 }));
+                one.Raw(game.Skip(200000).ToArray()); one.Raw(SHA256.Create().ComputeHash(game)); one.Hear(); Check("then none is on its way", helper.Look().Now == null && helper.Look(true).Consoles["gba"][1] == 2);
             }
-        }
-        finally { Directory.Delete(root, true); }
-    }
+        });
 
-    static void Take(HelperWindow window, string folder, string name)
-    {
-        for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(20); }
-        using (Bitmap picture = new Bitmap(window.Width, window.Height)) { window.DrawToBitmap(picture, new Rectangle(0, 0, window.Width, window.Height)); picture.Save(Path.Combine(folder, name + ".png")); }
+        System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed");
+        return failed;
     }
 }

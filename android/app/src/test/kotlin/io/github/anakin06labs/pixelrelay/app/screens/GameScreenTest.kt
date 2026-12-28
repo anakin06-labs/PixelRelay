@@ -1,0 +1,199 @@
+package io.github.anakin06labs.pixelrelay.app.screens
+
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import io.github.anakin06labs.pixelrelay.app.*
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * A game's page, as a player uses it: to see which save is in use, to go back to an earlier one, to settle two different
+ * saves, and to delete the game to make room. What is pressed is looked for in the files, not only on the page.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class GameScreenTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val stage = Stage(rule)
+
+    @After fun close() = stage.close()
+
+    private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
+    private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    private fun rows(): List<Thing> = stage.things().filter { it.name.startsWith("Save. ") || it.name.startsWith("Save state. ") }
+    /** What stands on the right of each save, the newest first. */
+    private fun sides(): List<String> = rows().map { it.name.substringAfterLast(". ") }
+    private fun inUse(): Byte = stage.saveFile("Game").readBytes().distinct().single()
+    private fun game() = File(stage.games, "gba/Game.gba")
+    private val EARLIER = listOf("In use", "Restore", "Restore", "Restore")
+    /** The warning that is up, or null. */
+    private fun warning(): Thing? = stage.things().firstOrNull { it.says("Delete Game?") }
+    private fun fromPlayed() { stage.open("emu|retroarch"); assertTrue(on().startsWith("Game: "), on()); stage.press(Key.A) }
+
+    /** Another handheld and this one both went on from the same save: two different saves. */
+    private fun conflict() {
+        val slot = stage.server.saves.last { it.romId == 5L && it.fileName.endsWith(".srm") }.slot
+        stage.server.hold(5, slot, "Game.srm", ByteArray(400) { 9 })
+        stage.saveFile("Game").apply { writeBytes(ByteArray(400) { 8 }); setLastModified(System.currentTimeMillis() - 90_000) }
+        stage.until("the two saves are found to differ") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.CONFLICT } && !stage.engine.snapshot.value.running }
+    }
+
+    @Test
+    fun `an earlier save is restored with one press, the save it replaced can be restored in turn, and the page opened again says which is in use`() {
+        stage.library(); fromPlayed()
+        assertEquals(EARLIER, sides(), stage.describe())
+        assertTrue(on().endsWith("In use"), "the page opens with the highlight on '${on()}'")
+        // A on the save in use does nothing.
+        stage.press(Key.A); assertEquals(43, inUse()); assertEquals(EARLIER, sides())
+        stage.press(Key.DOWN, 2); assertTrue(on().endsWith("Restore"), on())
+        stage.press(Key.A)
+        assertNull(stage.engine.let { Warnings.up }, "Restore asked first")
+        stage.until("the first save is back") { stage.settle(300); inUse() == 41.toByte() && sides().contains("Restored") }
+        stage.picture("restored")
+        assertNull(stage.lost())
+        // Left and opened again, with nothing else done.
+        stage.press(Key.B); assertNotNull(stage.begins("Game: "), "B did not lead to the emulator's page"); fromPlayed()
+        stage.until("the page has read the saves again") { stage.settle(500); sides().count { it == "In use" } == 1 && sides().size >= 3 }
+        assertEquals(1, sides().count { it == "In use" }); assertTrue("Restored" !in sides(), sides().toString())
+        // Undone: the save that was replaced is put back.
+        val replaced = rows().first { it.name.endsWith("Restore") }
+        stage.tap(replaced)
+        stage.until("the save that was replaced is back") { stage.settle(300); inUse() == 43.toByte() }
+    }
+
+    @Test
+    fun `Delete asks first, and A pressed at once, B and a tap beside the warning all delete nothing`() {
+        stage.library()
+        for (way in listOf("A", "B", "a tap beside it")) {
+            fromPlayed(); stage.press(Key.LEFT); assertEquals("Delete", on()); stage.press(Key.A)
+            assertTrue((warning() != null), "$way: no warning:\n" + stage.describe())
+            assertEquals("B Cancel", on(), "what is highlighted as the warning comes up")
+            when (way) {
+                "A" -> stage.press(Key.A)
+                "B" -> stage.press(Key.B)
+                else -> stage.tap(Thing(-1, "", "beside", stage.screen, androidx.compose.ui.geometry.Rect(4f, stage.screen.height - 12f, 12f, stage.screen.height - 4f), false, false, false, null, null, emptyList(), null, 1f))
+            }
+            if (way == "a tap beside it") { if ((warning() != null)) stage.press(Key.B) }
+            assertFalse((warning() != null), "$way did not close the warning")
+            assertTrue(stage.begins("Save. ") != null, "$way left the game's page")
+            stage.until("nothing is being done") { !stage.engine.library.flow.value.loading }
+            assertTrue(game().isFile, "$way deleted the game")
+        }
+    }
+
+    @Test
+    fun `Delete takes the game and nothing else, its save stays, and the player is led to the game under On server`() {
+        stage.library(); fromPlayed()
+        val others = stage.games.walkTopDown().filter { it.isFile && it != game() }.map { it.path }.toSet()
+        stage.press(Key.LEFT); stage.press(Key.A); stage.press(Key.RIGHT)
+        assertEquals("Delete", on(), "right of Cancel")
+        stage.press(Key.A)
+        stage.until("the game is gone from the handheld") { !game().exists() }
+        stage.until("the games are read again") { !stage.engine.library.flow.value.loading }
+        stage.settle(2_500); stage.picture("deleted")
+        assertEquals(others, stage.games.walkTopDown().filter { it.isFile }.map { it.path }.toSet(), "another file went with it")
+        assertEquals(43, inUse(), "the save changed"); assertTrue(stage.server.games.any { it.id == 5L })
+        assertNull(stage.lost(), "after Delete: " + stage.lost())
+        assertFalse(stage.has("Delete"), "the page of the deleted game is still shown")
+        stage.press(Key.RB, 2)
+        assertNotNull(stage.begins("Game: "), "the deleted game is not under On server:\n" + stage.describe())
+    }
+
+    @Test
+    fun `a Delete the server cannot be asked about leaves the game where it is and says so`() {
+        stage.library(); fromPlayed()
+        stage.server.down = true
+        stage.press(Key.LEFT); stage.press(Key.A); stage.press(Key.RIGHT); stage.press(Key.A)
+        stage.until("the answer is on the card") { stage.settle(300); "Not deleted" in stage.card()?.name.orEmpty() }
+        stage.picture("not-deleted")
+        assertTrue(game().isFile, "the only copy that can be reached was deleted")
+        assertTrue(stage.has("Delete"), "the game's page was left")
+        assertNull(stage.lost(), stage.lost())
+    }
+
+    @Test
+    fun `two different saves are said the same on Home, on the emulator's page and on the game's page, and X brings the highlight to the two`() {
+        stage.library(); conflict()
+        val said = linkedMapOf<String, String>()
+        for (page in listOf("home", "emu|retroarch", gamePage("gba/Game.gba", "retroarch"))) {
+            stage.open(page); stage.settle(1_500)
+            val card = assertNotNull(stage.card(), "$page has no bottom card:\n" + stage.describe())
+            stage.picture("two-saves-on-" + page.substringBefore('|'))
+            said[page] = card.name + " / " + stage.inside(card).filter { it.pressable }.joinToString(" / ") { it.name }
+            stage.press(Key.X)
+            val at = stage.highlighted()
+            assertTrue(at != null && card.name.isNotEmpty() && at.bounds.top >= card.bounds.top - 2, "$page: X leads to '${on()}', not onto the saves")
+            assertEquals(8, inUse(), "$page: X chose a save by itself")
+        }
+        assertEquals(1, said.values.toSet().size, said.entries.joinToString("\n"))
+        assertTrue("Two different saves" in said.values.first() && "Second handheld" in said.values.first(), said.values.first())
+    }
+
+    @Test
+    fun `of two different saves the one that is pressed is the one in use, the other stays in the list, and the card goes`() {
+        stage.library(); conflict()
+        stage.open(gamePage("gba/Game.gba", "retroarch")); stage.settle(1_500)
+        val theirs = stage.inside(stage.card()!!).single { "Second handheld" in it.name }
+        stage.tap(theirs)
+        stage.until("the other handheld's save is in use") { stage.settle(300); inUse() == 9.toByte() }
+        stage.until("the choice is settled") { stage.settle(500); "Two different saves" !in stage.card()?.name.orEmpty() && sides().count { it == "In use" } == 1 }
+        stage.picture("after-the-choice")
+        assertTrue(rows().first { it.name.endsWith("In use") }.name.contains("Second handheld"), rows().joinToString("\n") { it.name })
+        assertTrue(rows().count { it.name.endsWith("Restore") } >= 3, "the save that was not chosen is not in the list:\n" + rows().joinToString("\n") { it.name })
+        stage.press(Key.DOWN); assertNull(stage.lost(), stage.lost())
+    }
+
+    @Test
+    fun `a game saved in two emulators shows each one's saves apart, and Also saved in leads to the other and B back`() {
+        stage.library(); fromPlayed()
+        assertEquals(4, rows().size)
+        val line = "Also saved in PokeDaisy"
+        assertTrue(stage.has(line), stage.describe())
+        stage.press(Key.LEFT); stage.press(Key.DOWN); assertEquals(line, on())
+        stage.press(Key.A)
+        stage.until("the other emulator's page is read") { stage.settle(300); stage.has("Also saved in RetroArch") }
+        assertEquals(listOf("In use"), sides()); assertTrue("PokeDaisy" in rows().single().name, rows().single().name)
+        assertNull(stage.lost(), stage.lost())
+        stage.press(Key.B)
+        assertEquals(line, on(), "B did not lead back to where the player was"); assertEquals(4, rows().size)
+    }
+
+    @Test
+    fun `everything on a game's page is reached with the d-pad and left again, also after a finger opened it`() {
+        stage.library(); fromPlayed()
+        val walked = stage.walk()
+        val wanted = rows().map { it.name } + listOf("Delete", "Also saved in PokeDaisy")
+        val wrong = (walked.faults + wanted.filter { it !in walked.stood }.map { "'$it' is never reached: " + walked.stood }).toMutableList()
+        stage.press(Key.B); stage.tap(stage.begins("Game: ")!!); stage.press(Key.DOWN)
+        stage.lost()?.let { wrong += "the first press after a finger opened the page: $it" }
+        none(wrong)
+    }
+
+    @Test
+    fun `on both screens a game's page has no word cut and nothing out of reach, with many saves, a choice and the warning`() {
+        val wrong = mutableListOf<String>()
+        stage.library(); for (byte in 44..49) stage.play("Game", 5, byte, ago = 190_000L - (byte - 44) * 15_000)
+        fun look(size: Size, what: String, within: Thing? = null) { stage.picture(what); wrong += LayoutChecks.laidOut(stage, within).map { "$size, $what: $it" } }
+        for (size in Size.entries) {
+            stage.open(gamePage("gba/Game.gba", "retroarch"), size)
+            look(size, "many-saves"); stage.press(Key.DOWN, 9); look(size, "many-saves-foot")
+            stage.press(Key.LEFT); stage.press(Key.A); look(size, "delete-warning", warning()); stage.press(Key.B)
+        }
+        conflict()
+        for (size in Size.entries) { stage.open(gamePage("gba/Game.gba", "retroarch"), size); stage.settle(1_500); assertNotNull(stage.card()); look(size, "two-saves"); stage.press(Key.DOWN, 10); look(size, "two-saves-foot") }
+        for (size in Size.entries) { stage.open(gamePage("gba/The Extraordinary Adventures of Captain Bartholomew.gba", "retroarch"), size); look(size, "long-name-no-saves") }
+        none(wrong)
+    }
+}

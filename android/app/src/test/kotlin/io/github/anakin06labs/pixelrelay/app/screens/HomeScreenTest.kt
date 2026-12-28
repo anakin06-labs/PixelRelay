@@ -1,0 +1,195 @@
+package io.github.anakin06labs.pixelrelay.app.screens
+
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Home, as a player uses it: to see how things stand, to get to a game or an emulator, and to settle what the bottom card
+ * asks. Every step is a press of a controller's button or a tap of a finger on the real page.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HomeScreenTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val stage = Stage(rule)
+
+    @After fun close() = stage.close()
+
+    private val emulators = listOf("RetroArch", "PPSSPP", "NetherSX2", "PokeDaisy")
+    private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
+    private fun onHome(): Boolean = stage.begins("Last played") != null || stage.begins("RetroArch: ") != null
+    /** Opens Home and stands on its first card, wherever the highlight was as it opened. */
+    private fun home() { stage.open("home"); if (on() == "Home") stage.press(Key.DOWN); assertTrue(on().startsWith("Last played: Game"), "down from the Home tab leads to '${on()}'") }
+    private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+
+    @Test
+    fun `Home is walked with the d-pad, in the grid, and every card and control is reached and left again`() {
+        stage.library(); home()
+        val walked = stage.walk()
+        val wanted = listOf("Last played: Game") + emulators.map { "$it: " } + listOf("Search", "View")
+        none(walked.faults + wanted.filter { one -> walked.stood.none { it.startsWith(one) } }.map { "'$it' is never reached: " + walked.stood })
+    }
+
+    @Test
+    fun `opened by a player who holds the controller, Home has its highlight on its first card, in the grid and in the carousel`() {
+        stage.library(); stage.open("home")
+        val grid = on(); stage.picture("opened")
+        stage.engine.store.setFlag("home:carousel", true); stage.open("home")
+        assertEquals("Last played: Game and Card 1 of 5", grid.substringBefore(": Synced") + " and " + on())
+    }
+
+    @Test
+    fun `everything that is pressed on Home, on an emulator's page, a game's page and Activity is large enough for a finger, on both screens`() {
+        val wrong = linkedSetOf<String>()
+        stage.library()
+        for (size in Size.entries) for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "link|ppsspp", "history")) {
+            stage.open(page, size)
+            // The letters beside a long list are an index, small on purpose.
+            wrong += LayoutChecks.tooSmall(stage).filter { "'Letter " !in it }.map { "$size, ${page.substringBefore('|')}: $it" }
+            if (page == "home" || page.startsWith("emu")) { stage.press(Key.Y); wrong += LayoutChecks.tooSmall(stage).map { "$size, ${page.substringBefore('|')}, Search: $it" } }
+        }
+        none(wrong.toList())
+    }
+
+    @Test
+    fun `each card of Home opens what it shows, by A and by a tap, and B comes back to that card`() {
+        stage.library(); home()
+        val wrong = mutableListOf<String>()
+        // By the controller: across the cards in their order.
+        stage.press(Key.A)
+        assertTrue(stage.has("Delete") && stage.begins("Save. ") != null, "'Last played' did not open the game's page:\n" + stage.describe())
+        stage.press(Key.B)
+        if (!on().startsWith("Last played")) wrong += "back from the game's page the highlight is on '${on()}'"
+        for (way in listOf(Key.RIGHT, Key.RIGHT, Key.DOWN)) {
+            stage.press(way)
+            val card = on(); val name = card.substringBefore(":")
+            assertTrue(name in emulators, "the highlight is on '$card'")
+            stage.press(Key.A)
+            if (stage.begins("Played")?.selected != true || name !in stage.thing("Back").words) wrong += "'$name' did not open that emulator on Played"
+            stage.lost()?.let { wrong += "on the page of $name: $it" }
+            stage.press(Key.B)
+            if (on() != card) wrong += "back from $name the highlight is on '${on()}'"
+        }
+        // By a finger.
+        stage.tap(stage.begins("PokeDaisy: ")!!)
+        if ("PokeDaisy" !in stage.thing("Back").words || !stage.has("On server")) wrong += "a tap on PokeDaisy's card did not open it"
+        stage.tap("Back")
+        if (!onHome()) wrong += "a tap on Back did not lead to Home"
+        stage.press(Key.DOWN)
+        stage.lost()?.let { wrong += "the first press after a finger's Back: $it" }
+        none(wrong)
+    }
+
+    @Test
+    fun `the carousel shows each card in turn, A opens the one in the middle, B comes back to it, and the view is still chosen when the app is opened again`() {
+        stage.library(); home()
+        stage.press(Key.SELECT)
+        stage.picture("carousel")
+        val wrong = mutableListOf<String>()
+        assertTrue(stage.begins("Card 1 of 5") != null, "Select did not bring up the carousel:\n" + stage.describe())
+        if (on() != "Card 1 of 5") { wrong += "as the carousel comes up the highlight is on '${on()}'"; stage.press(Key.DOWN) }
+        stage.press(Key.LEFT); if (on() != "Card 1 of 5") wrong += "left of the first card is '${on()}'"
+        for (at in 2..5) { stage.press(Key.RIGHT); if (on() != "Card $at of 5") wrong += "right led to '${on()}', not to card $at"; stage.lost()?.let { wrong += it } }
+        stage.press(Key.RIGHT); if (on() != "Card 5 of 5") wrong += "right of the last card is '${on()}'"
+        stage.press(Key.LEFT, 2); stage.press(Key.A)
+        if (!stage.has("On server")) wrong += "A on the third card opened no emulator:\n" + stage.describe()
+        stage.press(Key.B)
+        if (on() != "Card 3 of 5") wrong += "back from the emulator the highlight is on '${on()}'"
+        // The controls of the bar are reached from here too, and lead back down.
+        stage.press(Key.UP); if (stage.highlighted()?.bounds?.bottom ?: 999f > stage.screen.height / 3) wrong += "up from the carousel does not lead to the bar: '${on()}'"
+        stage.press(Key.DOWN); if (on() != "Card 3 of 5") wrong += "down from the bar leads to '${on()}'"
+        // Closed and opened again, as on the next day.
+        stage.open("home")
+        if (stage.begins("Card ") == null) wrong += "opened again, Home shows the grid"
+        none(wrong)
+    }
+
+    @Test
+    fun `Search on Home finds a game in each emulator that has it, a result opens its page, and B leads back to the results and then to Home`() {
+        stage.library(); stage.open("home")
+        val wrong = mutableListOf<String>()
+        stage.press(Key.Y); stage.type("game")
+        stage.picture("search")
+        val results = stage.things().filter { it.name.startsWith("Game: ") && it.pressable }
+        assertEquals(2, results.size, "'Game' is played in RetroArch and in PokeDaisy:\n" + stage.describe())
+        // From the text box the controller gets to the results.
+        stage.toResults { it.startsWith("Game: ") }?.let { wrong += it }
+        val byKeys = on().startsWith("Game: ")
+        if (byKeys) stage.press(Key.A) else stage.tap(results.first())
+        if (!stage.has("Delete")) wrong += "A on a result did not open the game's page:\n" + stage.describe()
+        stage.press(Key.B)
+        if (stage.things().count { it.name.startsWith("Game: ") && it.pressable } != 2) wrong += "B from the game's page did not lead back to the results:\n" + stage.describe()
+        else if (byKeys && !on().startsWith("Game: ")) wrong += "back at the results the highlight is on '${on()}'"
+        stage.press(Key.B)
+        if (!onHome()) wrong += "B did not close Search"
+        // A game that is only on the server, and nonsense, are both answered in words.
+        stage.press(Key.Y); stage.type("zzzz")
+        if (!stage.has("No results")) wrong += "nothing is said when nothing is found"
+        stage.press(Key.B); stage.press(Key.DOWN); stage.lost()?.let { wrong += "with Search closed, after down: $it" }
+        none(wrong)
+    }
+
+    @Test
+    fun `an emulator locked by Android is said on Home, and X leads to the page that unlocks it and B back`() {
+        stage.library(unlocked = false); stage.open("home")
+        val card = assertNotNull(stage.card(), "no bottom card for a locked emulator:\n" + stage.describe())
+        assertTrue("Not synced" in card.name && "Unlock" in stage.inside(card).map { it.name }, card.name)
+        val stood = on()
+        stage.press(Key.X)
+        assertTrue(!onHome() && stage.things().any { it.name.contains("Unlock") }, "X did not lead to Unlock:\n" + stage.describe())
+        stage.press(Key.B)
+        assertTrue(onHome()); assertEquals(stood, on(), "back on Home the highlight moved")
+    }
+
+    @Test
+    fun `with the server away Home says so at once with nothing to press, its games can still be opened, and the card goes when the server is back`() {
+        stage.library(); home()
+        assertNull(stage.card(), "a card is up while all is synced: " + stage.card()?.name)
+        stage.server.down = true; stage.engine.sync()
+        stage.until("the server is known to be away") { !stage.engine.snapshot.value.running }
+        stage.settle(2_000); stage.picture("server-away")
+        val card = assertNotNull(stage.card(), "nothing is said of the server being away")
+        assertTrue("Server not reached" in card.name && "Saves sync when it is back" in card.name, card.name)
+        assertEquals(emptyList(), stage.inside(card).filter { it.pressable }.map { it.name })
+        stage.press(Key.A)
+        assertTrue(stage.has("Delete"), "the last game cannot be opened while the server is away")
+        stage.press(Key.B)
+        stage.server.down = false; stage.engine.sync()
+        stage.until("the server is known to be back") { !stage.engine.snapshot.value.running }
+        stage.settle(4_000)
+        assertNull(stage.card(), "the card stays after the server is back: " + stage.card()?.name)
+    }
+
+    @Test
+    fun `on both screens Home, its carousel and its search results have no word cut and nothing out of reach, with the bottom card up`() {
+        val wrong = mutableListOf<String>()
+        stage.library(unlocked = false)
+        for (size in Size.entries) {
+            stage.engine.store.setFlag("home:carousel", false)
+            stage.open("home", size)
+            assertNotNull(stage.card(), "the bottom card is not up")
+            fun look(what: String) { stage.picture(what); wrong += LayoutChecks.laidOut(stage).map { "$size, $what: $it" } }
+            look("grid-with-card")
+            stage.press(Key.DOWN, 3); look("grid-foot-with-card")
+            // In the carousel the cards beside the middle one are cut at the sides, which shows that there is more.
+            stage.press(Key.SELECT); stage.picture("carousel-with-card")
+            wrong += LayoutChecks.laidOut(stage, mayBeCut = { it.bounds.center.x !in stage.screen.width / 3..stage.screen.width * 2 / 3 }).map { "$size, carousel-with-card: $it" }
+            stage.press(Key.SELECT)
+            stage.press(Key.Y); stage.type("a"); stage.picture("search-with-card")
+            // Where the highlight is while words are typed is looked at by the test of Search.
+            wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search-with-card: $it" }
+        }
+        none(wrong)
+    }
+}

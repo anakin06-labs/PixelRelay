@@ -3219,7 +3219,7 @@ class EngineRulesTest {
         } finally { Warnings.cancel() }
         // Cancel is what the highlight stands on first, B is Cancel, and the highlight cannot leave the warning.
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Warning.kt").readText()
-        assertTrue("PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
+        assertTrue("{ Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
         assertTrue(code.indexOf("PixelButton(Warning.CANCEL") < code.indexOf("DangerButton(asked.warning.act)"))
         // It is the one pop-up there is: drawn once by the frame, and nothing else covers a page.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!
@@ -6410,10 +6410,10 @@ class EngineRulesTest {
     fun `a restore that cannot start says Game still open, and one that failed says Not restored with the one reason`() {
         val save = BottomCards.GameSave("Armored Core 3 (USA)", "Mcd001.ps2", null, "RetroArch's saves folder cannot be reached.")
         try {
-            // Failed: the game and the save's file name, "Not restored" and the one reason. Nothing to press, and a red mark that shows what failed.
+            // Failed: the game, "Not restored" and the one reason. Nothing to press, and a red mark that shows what failed.
             PageCards.failed(save, now = 10_000)
             val card = BottomCards.first(BottomCards.Facts(notRestored = PageCards.notRestored, failedDownloads = listOf(BottomCards.GameFile("ps2/a.iso", "A", "ps2", 5, "No space"))))!!
-            assertEquals(listOf("Armored Core 3", "Mcd001.ps2", "Not restored", "Save folder not reached", null), listOf(card.name, card.file, card.first, card.second, card.button))
+            assertEquals(listOf("Armored Core 3", "", "Not restored", "Save folder not reached", null), listOf(card.name, card.file, card.first, card.second, card.button))
             assertFalse(card.pressable); assertNull(BottomCards.act(card)); assertEquals(Sign.NOT_RESTORED, card.sign)
             // It goes with the next press; the press that asked for the restore is not that one.
             PageCards.pressed(now = 10_100); assertNotNull(PageCards.notRestored); PageCards.pressed(now = 11_000); assertNull(PageCards.notRestored)

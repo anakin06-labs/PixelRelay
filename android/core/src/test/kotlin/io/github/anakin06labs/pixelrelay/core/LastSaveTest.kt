@@ -2,6 +2,7 @@ package io.github.anakin06labs.pixelrelay.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -119,5 +120,14 @@ class LastSaveTest {
         val screen = OnScreen()
         listOf(came("emulator", 1), came("launcher", 2)).forEach(screen::take)
         assertEquals("emulator", screen.front(held)); screen.take(went("emulator", 3)); assertEquals("launcher", screen.front(held))
+    }
+
+    @Test
+    fun `an app that was closed by this one is off the screen at once, until it comes up again`() {
+        val screen = OnScreen(); val up = Shown("retro", "Game", 1_000, true); screen.take(Shown("home", "Main", 500, true)); screen.take(up)
+        assertEquals("retro", screen.front(setOf("retro"))); screen.gone("retro", 2_000); assertNull(screen.shown(setOf("retro"))); assertEquals(null, screen.front(setOf("retro")))
+        // What Android said before is told again, and is still over.
+        screen.take(up); screen.gone("retro", 2_000); assertNull(screen.shown(setOf("retro")))
+        screen.take(Shown("retro", "Game", 3_000, true)); screen.gone("retro", 2_000); assertEquals("retro", screen.front(setOf("retro")))
     }
 }

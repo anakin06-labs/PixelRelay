@@ -92,6 +92,12 @@ class OnScreen {
         if (event.resumed) { open[key] = event.at; last = event.app } else open.remove(key)
     }
 
+    /** An app that this one closed itself at a moment: Android says so only some seconds later. One that came up since is shown. */
+    fun gone(app: String, at: Long) {
+        open.entries.removeAll { it.key.substringBefore('/') == app && it.value <= at }
+        if (last == app && open.keys.none { it.substringBefore('/') == app }) last = null
+    }
+
     /** The one of [apps] that is still shown, the latest to come up; null when none is. */
     fun shown(apps: Set<String>): String? = open.entries.filter { it.key.substringBefore('/') in apps }.maxByOrNull { it.value }?.key?.substringBefore('/')
 

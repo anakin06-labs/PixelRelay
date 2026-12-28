@@ -11,7 +11,7 @@ import java.io.File
  */
 class GameInPlay(private val apartMillis: Long = 1_500) {
     /** One file in use without a pause: from its first event to its last. */
-    private class Use(val key: String, val from: Long, var to: Long, /** When it was last opened in it. Zero for one that was only let go of. */ var openedAt: Long, /** It began by being let go of: it was opened before. */ val beganClosing: Boolean, var closed: Boolean, val saved: Boolean = false)
+    private class Use(val key: String, val from: Long, var to: Long, /** When it was last opened in it. Zero for one that was only let go of. */ var openedAt: Long, /** It began by being let go of: it was opened before. */ val beganClosing: Boolean, var closed: Boolean, val saved: Boolean = false, /** It was opened last, and not let go of since. */ var open: Boolean = false)
 
     private val uses = ArrayDeque<Use>()
 
@@ -33,10 +33,13 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
 
     private fun add(key: String, at: Long, open: Boolean) {
         val last = uses.lastOrNull()
+        // Opened again and again and never let go of: Peanuts does so with a game of its list for as long as the list is up. That is
+        // no going on with it, or the start of that very game would not be told from the list.
+        if (last != null && last.key == key && !last.saved && open && last.open) return
         if (last != null && last.key == key && !last.saved && at - last.to < apartMillis) {
-            last.to = at
+            last.to = at; last.open = open
             if (open) last.openedAt = at else last.closed = true
-        } else keep(Use(key, at, at, if (open) at else 0, beganClosing = !open, closed = !open))
+        } else keep(Use(key, at, at, if (open) at else 0, beganClosing = !open, closed = !open, open = open))
     }
 
     private fun keep(one: Use) { uses.addLast(one); while (uses.size > MOST) uses.removeFirst() }

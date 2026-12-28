@@ -1962,6 +1962,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1212 | pc | PR-SYNC-6 | a card is read again only when it has changed, and always while its time is of the last seconds |
 | TC-SAFE-1213 | app | PR-SAFE-2 | the server's save picked while the emulator is open is put in place once it is closed, and not asked about again |
 | TC-DISKO-1610 | app | PR-SYNC-5 | over its own list an emulator with a save that waits for the player is not called synced |
+| TC-DISKO-1611 | pc | PR-SAFE-2 | an app that was closed by this one is off the screen at once, until it comes up again |
+| TC-SCREEN-1214 | app | PR-SCREEN-5 | a save that waits for the server is the one in use on its game's page, and not one to restore |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

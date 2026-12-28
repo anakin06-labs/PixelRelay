@@ -1436,7 +1436,8 @@ class Engine private constructor(private val context: Context) {
         val id = found.emulator.id
         val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
         if (!closed) return false
-        // Android says a moment later that the emulator has left the screen.
+        Foreground.closed(found.packageName)
+        // Android says some seconds later that the emulator has left the screen.
         val until = System.currentTimeMillis() + 8_000
         while (mayHold(setOf(found.packageName)) && System.currentTimeMillis() < until) Thread.sleep(300)
         closedAt = System.currentTimeMillis()
@@ -3690,6 +3691,9 @@ object Foreground {
 
     private var knownAt = 0L
     private val screenNow = io.github.anakin06labs.pixelrelay.core.OnScreen()
+    private val closedByUs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** This app has closed another itself: it is off the screen from that moment. */
+    fun closed(packageName: String) { closedByUs[packageName] = System.currentTimeMillis() }
 
     /**
      * The app last brought to the front. The week is read once; after that only what has happened since
@@ -3703,6 +3707,7 @@ object Foreground {
         val from = if (knownAt == 0L || now < knownAt) now - 7L * 24 * 60 * 60 * 1000 else knownAt - 5 * 60_000
         // An emulator still shown on one screen is the app in front, whatever came up on another screen after it (PR-SYNC-5).
         screenSince(context, from, screenNow)
+        closedByUs.forEach(screenNow::gone)
         knownAt = now
         return screenNow.front(Engine.EMULATOR_PACKAGES)
     }

@@ -3884,6 +3884,15 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save that waits for the server is the one in use on its game's page, and not one to restore`() {
+        val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); assertEquals(1, server.uploads)
+        server.down = true; file.writeBytes(ByteArray(400) { if (it == 3) 9 else 3 }); file.setLastModified(System.currentTimeMillis() - 120_000); engine.sync()
+        val status = engine.savesOf(Engine.RETROARCH).single { it.title == "Game" }; assertEquals(GameState.WAITING_FOR_SERVER, status.state)
+        val rows = historyFor(engine, Engine.RETROARCH, listOf(status), emptyList(), null).rows
+        assertEquals(2, rows.size); assertEquals(io.github.anakin06labs.pixelrelay.core.BackupLedger.sha256(file.readBytes()), rows.single { it.current }.localHash)
+    }
+
+    @Test
     fun `a save sent by another device is noticed without being told`() {
         save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")

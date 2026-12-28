@@ -119,9 +119,10 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
     val packed = status.source != null && !onCard
     val owner = Emulators.nameOf(engine.library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)))
     // The save in use here: one waiting on a decision or waiting to be sent, else the last one synced.
-    val inUse = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending ?: record?.uploadedHash
-        // A save that is only kept here, never sent: the newest version seen is the one in use.
-        ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME }
+    val inUse = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending
+        // A save that is only kept here, or waits to be sent: the newest version seen is the one in use, not the last one the server had.
+        ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.PAUSED }
+        ?: record?.uploadedHash
     // Copied first: a sync pass may be changing the list at this moment.
     val kept = runCatching { record?.versions.orEmpty().toList() }.getOrDefault(emptyList())
     // A memory card's save has another form on the server: which of its versions one is was noted when the two agreed. One that was

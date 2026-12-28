@@ -86,6 +86,12 @@ class GameInPlayTest {
         nuts.opened("switch/Mina", 1_700); assertNull(nuts.current(9_000, 0))
         for (n in 0..100) { nuts.closed("switch/Mina", 10_000 + n * 200L); nuts.opened("switch/Mina", 10_010 + n * 200L) }
         assertNull(nuts.current(10_500, 0).takeIf { it != "switch/Mina" }); assertEquals("switch/Mina", nuts.current(30_050, 0), "never named while the file is in use")
+        // Its list is up, and a game of it is opened over and over without being let go of. That names nobody; the start that follows does.
+        val shelf = GameInPlay(); for (n in 0..60) { shelf.opened("switch/Mina", 370 + n * 2L); shelf.closed("switch/Mina", 371 + n * 2L) }; shelf.opened("switch/Test", 520); shelf.closed("switch/Test", 527)
+        for (n in 0..60) { shelf.opened("switch/Mina", 530 + n * 30L); shelf.closed("switch/Mina", 540 + n * 30L) }; for (n in 0..25) shelf.opened("switch/Mina", 2_396 + n * 300L)
+        for (at in listOf(3_000L, 4_500L, 9_900L)) assertNull(shelf.current(at, 0), "named over the list, after $at ms")
+        for (n in 0..100) { shelf.closed("switch/Mina", 10_215 + n * 5L); shelf.opened("switch/Mina", 10_217 + n * 5L) }
+        assertEquals("switch/Mina", shelf.current(12_500, 0))
         // The list is still being drawn as the game is started: there is no pause between the two.
         val busy = GameInPlay(); for (n in 0..9) { busy.opened("switch/Test", 1_000 + n * 100L); busy.closed("switch/Test", 1_020 + n * 100L); busy.opened("switch/Mina", 1_050 + n * 100L); busy.closed("switch/Mina", 1_070 + n * 100L) }
         assertNull(busy.current(3_600, 0)); for (n in 0..100) { busy.opened("switch/Mina", 2_100 + n * 100L); busy.closed("switch/Mina", 2_120 + n * 100L) }

@@ -4037,20 +4037,20 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-039 | manual | PR-SCREEN-3.5 | A mark is not repeated in words beside it |
+| TC-SCREEN-039 | manual | PR-SCREEN-3.5 | A mark stands with its words on an emulator's card and in a game's details, and alone everywhere else |
 
-**TC-SCREEN-039.** A mark is not repeated in words beside it.
+**TC-SCREEN-039.** A mark stands with its words on an emulator's card and in a game's details, and alone everywhere else.
 
 **Precondition.** The app is set up with a synced game, a game whose save is moving, and a game that needs the player.
 
 **Steps.**
 
-1. Open Home and read the line on each emulator's card.
-2. Open an emulator's page in the grid view and read the line on each game's card.
-3. Switch to the list view and read each row.
-4. Open a game's page and read the line beside its name.
+1. Open Home and read each emulator's card.
+2. Open an emulator's page in the list view and read each row, then the details on the right.
+3. Switch to the grid view and read each game's card.
+4. Open a game's page and read the line under its name.
 
-**Expected result.** Beside each mark stand only other facts (the storage icon, the console, the day it was last saved). No card, row or page writes the mark's meaning, such as "Synced", next to the mark.
+**Expected result.** On an emulator's card and in a game's details the mark stands with its words: "Synced", "Uploading", "Downloading", "Checking", "No save yet", "Sync off" or "Not synced", and the words agree with the mark. In the list and on a game's card the mark stands alone, beside other facts only (the storage icon, the console, the day it was last saved).
 
 ### PR-SCREEN-4 Plain words, few of them
 
@@ -4089,7 +4089,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SCREEN-5.1 Automated tests
 
-**Objective.** Prove by automated tests that: Every page has one frame that never moves: a slim bar on top and the content under it, with nothing fixed at the bottom.
+**Objective.** Prove by automated tests that: Every page has one frame that never moves: a slim bar on top, which is fixed, and the content below it, with nothing fixed at the bottom.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -4152,12 +4152,13 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SCREEN-5.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: Every page has one frame that never moves: a slim bar on top and the content under it, with nothing fixed at the bottom.
+**Objective.** Prove by hand, on a handheld, that: Every page has one frame that never moves: a slim bar on top, which is fixed, and the content below it, with nothing fixed at the bottom.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SCREEN-085 | person | PR-SCREEN-5 | walk |
 | TC-SCREEN-086 | manual | PR-SCREEN-5.2 | A game is in every emulator that opens it, and a game no installed emulator opens is not shown |
+| TC-SCREEN-1134 | manual | PR-SCREEN-5.4 | Home opens as the carousel and an emulator as the list, and a view the player chose is kept |
 
 **TC-SCREEN-085.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4193,6 +4194,19 @@ for the build at hand. Results are not kept in this document.
 4. Look through every emulator's "On device" tab for it.
 
 **Expected result.** The shared game is listed in both emulators. The game that no installed emulator opens is in no list and no search result.
+
+**TC-SCREEN-1134.** Home opens as the carousel and an emulator as the list, and a view the player chose is kept.
+
+**Precondition.** The app was set up afresh and no view was chosen in it yet. Two emulators have games.
+
+**Steps.**
+
+1. Open the app on Home.
+2. Open an emulator.
+3. Press Select, then B, and open the other emulator.
+4. On Home press Select, close the app and open it again.
+
+**Expected result.** Home opens as the carousel, and the emulator opens as the list with the game beside it. After Select the other emulator opens as the grid too, and after the restart Home opens as the grid.
 
 ### PR-SCREEN-6 One look
 
@@ -4360,14 +4374,14 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. With the D-pad, A, B, LB, RB, X and Y only, open Home, Activity and Settings.
+1. With the D-pad and the controller's buttons only, open Home, Activity and Settings.
 2. Open an emulator, each of its tabs, Search, Sort, View and the gear.
 3. Open a game's page, press "Delete" and then "Cancel" in the warning.
 4. Download a game under "On server" and cancel it.
 5. Open each part of Settings, the folder browser and "Set up game library", and change one setting.
-6. On every page, check where the highlight is after each move.
+6. On every page, check where the highlight is after each move, and press up from the first thing of the page.
 
-**Expected result.** Every page, button, switch, row and card is reached and pressed without touching the screen. At every moment exactly one thing carries the highlight, and it is visible.
+**Expected result.** Every page, button, switch, row and card is reached and pressed without touching the screen. At every moment exactly one thing of the page carries the highlight, and it is visible. It never goes into the bar: up from the first thing leaves it where it is.
 
 **TC-SCREEN-101.** A controller button does the same on every page, and its letter is on the control it presses.
 
@@ -4378,11 +4392,11 @@ for the build at hand. Results are not kept in this document.
 1. On Home, an emulator's page, a game's page, Activity, Settings and the folder browser, press B and note what happens.
 2. On the pages with tabs, press LB and RB.
 3. On the pages with a bottom card, press X.
-4. On Home and an emulator's page, press Y.
-5. Look at Back, the ends of the tabs, the bottom card's button and Search for their letters.
+4. On Home and an emulator's page, press Y, then B, then Select. On an emulator's page press L2 and Start as well.
+5. Look at Back, the ends of the tabs, the bottom card's button, Search, Sort, View and the gear for their letters.
 6. Look at the foot of every page.
 
-**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search. Each of these controls shows its letter on itself, and no page has a strip of button hints.
+**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search; Select switches the view; L2 switches the order; Start opens the emulator's settings. Each of these controls shows its letter on itself, and no page has a strip of button hints.
 
 **TC-SCREEN-102.** A page that is come back to is as it was left.
 
@@ -4666,11 +4680,11 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-ALL-01 | manual | UX-ALL-01 to UX-ALL-05, UX-ALL-53 to UX-ALL-54 | The frame |
+| TC-UX-ALL-01 | manual | UX-ALL-01 to UX-ALL-04, UX-ALL-55 to UX-ALL-57, UX-ALL-05 | The frame |
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
-| TC-UX-ALL-03 | manual | UX-ALL-12 to UX-ALL-25 | The highlight and the controller |
-| TC-UX-ALL-04 | manual | UX-ALL-26 to UX-ALL-29 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-13 to UX-ALL-19, UX-ALL-58, UX-ALL-20 to UX-ALL-25 | The highlight and the controller |
+| TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29 | Movement |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32 to UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -4694,7 +4708,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-HOME-01 | manual | UX-HOME-01 to UX-HOME-07 | What is on it, grid view |
+| TC-UX-HOME-01 | manual | UX-HOME-01 to UX-HOME-07 | What is on it |
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
@@ -4724,7 +4738,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-EMU-01 | manual | UX-EMU-01 to UX-EMU-08 | What is on it |
 | TC-UX-EMU-02 | manual | UX-EMU-09 to UX-EMU-13 | Grid view |
-| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-17 | List view |
+| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90 to UX-EMU-92, UX-EMU-17 | List view |
 | TC-UX-EMU-04 | manual | UX-EMU-18 to UX-EMU-28 | The On server tab |
 | TC-UX-EMU-05 | manual | UX-EMU-29 to UX-EMU-31 | Scrolling |
 | TC-UX-EMU-06 | manual | UX-EMU-32 to UX-EMU-48 | What a press does |
@@ -4759,7 +4773,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
-| TC-UX-GAME-08 | manual | UX-GAME-53 to UX-GAME-55 | Empty and first moments |
+| TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-55 | Empty and first moments |
 
 ### An emulator's settings
 
@@ -5855,14 +5869,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | --- | --- | --- | --- |
 | TC-FLOW-APP-001 | manual | home 1 | Home: grid view |
 | TC-FLOW-APP-002 | manual | home 2 | Home: emulators are locked |
-| TC-FLOW-APP-003 | manual | home 3 | Home: carousel view |
+| TC-FLOW-APP-003 | manual | home 3 | Home: carousel view, as Home opens |
 | TC-FLOW-APP-004 | manual | home 6 | Home: no emulator found |
 | TC-FLOW-APP-005 | manual | home 7 | Home: before any game was played |
 | TC-FLOW-APP-006 | manual | home 8 | Home: the nearly square screen |
 | TC-FLOW-APP-007 | manual | home 9 | Home: Search open |
 | TC-FLOW-APP-008 | manual | home 10 | Home: an emulator with sync off |
 | TC-FLOW-APP-009 | manual | emulator 1 | An emulator: grid view |
-| TC-FLOW-APP-010 | manual | emulator 2 | An emulator: list view |
+| TC-FLOW-APP-010 | manual | emulator 2 | An emulator: list view, as it opens |
 | TC-FLOW-APP-011 | manual | emulator 3 | An emulator: On server |
 | TC-FLOW-APP-012 | manual | emulator 4 | An emulator: a game missing on the server |
 | TC-FLOW-APP-013 | manual | emulator 5 | An emulator: Delete and its warning |
@@ -5929,12 +5943,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
-2. Presses A on an emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+2. Presses A on an emulator's card: The emulator opens, on its Played tab, as a list. The screen is then "An emulator: list view, as it opens".
 3. Presses RB: Activity. The screen is then "Activity".
 4. Presses RB twice: Settings. The screen is then "Settings".
 5. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
-6. Presses Select, View, top right: The same cards as a carousel. The choice is remembered. The screen is then "Home: carousel view".
-7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+6. Presses Select, View, top right: The same cards as a carousel. The view the player chose is kept. The screen is then "Home: carousel view, as Home opens".
+7. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
 8. When "What does the bottom card show?" is answered "nothing to say": No card. The card never comes up to say that all is synced.
 9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
 10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
@@ -5946,14 +5960,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 16. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
 17. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
 18. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-19. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. One with no save yet has a gray mark.
+19. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
 20. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
-21. When "Any game played yet?" is answered "yes": Last played shows the game, its emulator and its last save.
+21. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
 22. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-23. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark, where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+23. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
 24. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
 25. When "Is the screen nearly square?" is answered "yes": Four emulator cards stand in a row. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-26. When "Is the screen nearly square?" is answered "no": Five emulator cards stand in a row. With ten emulators or fewer everything fits, and nothing scrolls.
+26. When "Is the screen nearly square?" is answered "no": Five cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -5966,11 +5980,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
 4. Presses RB: Activity. The screen is then "Activity".
 5. Presses RB twice: Settings. The screen is then "Settings".
-6. Presses Select, View, top right: The same cards as a carousel. The screen is then "Home: carousel view".
+6. Presses Select, View, top right: The same cards as a carousel. The screen is then "Home: carousel view, as Home opens".
 7. When "Are the emulators unlocked?" is answered "yes": The locks and the card are gone. No card changes its place. The screen is then "Home: grid view".
 8. When "Are the emulators unlocked?" is answered "no": The page stays as it is.
 
-**TC-FLOW-APP-003.** Home: carousel view.
+**TC-FLOW-APP-003.** Home: carousel view, as Home opens.
 
 **Precondition.** The screen of drawing home 3 is shown.
 
@@ -5978,13 +5992,15 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses left or right: The cards move by one. The dots show the place. The first stop is Last played, then the emulators.
 2. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
-3. Presses A on the emulator in the middle: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+3. Presses A on the emulator in the middle: The emulator opens, on its Played tab, as a list. The screen is then "An emulator: list view, as it opens".
 4. Presses RB: Activity. The screen is then "Activity".
 5. Presses RB twice: Settings. The screen is then "Settings".
 6. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
-7. Presses Select, View, top right: The cards as a grid. The choice is remembered. The screen is then "Home: grid view".
-8. When "Anything for the bottom card?" is answered "yes": The same card as in the grid view. The screen is then "Home: grid view".
-9. When "Anything for the bottom card?" is answered "no": No card.
+7. Presses Select, View, top right: The cards as a grid. The view the player chose is kept. The screen is then "Home: grid view".
+8. When "Which view does Home open with?" is answered "none chosen yet": The carousel.
+9. When "Which view does Home open with?" is answered "the player chose the grid": The grid. The screen is then "Home: grid view".
+10. When "Anything for the bottom card?" is answered "yes": The same card as in the grid view. The screen is then "Home: grid view".
+11. When "Anything for the bottom card?" is answered "no": No card.
 
 **TC-FLOW-APP-004.** Home: no emulator found.
 
@@ -5995,10 +6011,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses RB: Activity. The screen is then "Activity".
 2. Presses RB twice: Settings. "Emulators" says "No emulators found". The screen is then "Settings".
 3. Presses Y, Search, top right: Search opens in the place of the tabs. With no game on this device it finds nothing. The screen is then "Home: Search open".
-4. Presses Select, View, top right: The view changes and the choice is remembered. With no cards the page looks the same.
-5. Presses A: Nothing. No card is there to press. The highlight stands on the "Home" tab.
+4. Presses Select, View, top right: The view changes, and the view the player chose is kept. With no cards the page looks the same.
+5. Presses A: Nothing. No card is there to press, and there is no highlight.
 6. Presses X: Nothing. The bottom card has nothing to press.
-7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+7. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
 8. When "Is an emulator found now?" is answered "yes": One card for it, in the order of the list of supported emulators. The card "No emulators found" goes. It carries the gray mark until its first save. The screen is then "Home: before any game was played".
 9. When "Is an emulator found now?" is answered "no": The page stays as it is: no cards, and the bottom card with "No emulators found".
 10. When "Does another matter need the card?" is answered "yes, with a button": That card comes first: Connect, Choose or Allow. "No emulators found" comes after it. The screen is then "Home: grid view".
@@ -6010,13 +6026,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on an emulator's card: The emulator opens, on its Played tab. With nothing played, "Played" shows the one line "No games played". The screen is then "An emulator: grid view".
+1. Presses A on an emulator's card: The emulator opens, on its Played tab. With nothing played, "Played" shows the one line "No games played". The screen is then "An emulator: list view, as it opens".
 2. Presses RB: Activity. The screen is then "Activity".
 3. Presses RB twice: Settings. The screen is then "Settings".
 4. Presses Y, Search, top right: Search opens in the place of the tabs. It looks through the games of every emulator. The screen is then "Home: Search open".
-5. Presses Select, View, top right: The same cards as a carousel. With no "Last played" card, the first stop is the first emulator. The screen is then "Home: carousel view".
-6. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
-7. When "Is a game played now?" is answered "yes": The "Last played" card stands first, with the game, its emulator and its last save. The screen is then "Home: grid view".
+5. Presses Select, View, top right: The same cards as a carousel. With no "Last played" card, the first stop is the first emulator. The screen is then "Home: carousel view, as Home opens".
+6. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
+7. When "Is a game played now?" is answered "yes": The "Last played" card stands first, with the game, its mark and when it was last played. The screen is then "Home: grid view".
 8. When "Is a game played now?" is answered "no": There is no "Last played" card. The emulator cards start first.
 9. When "Has an emulator saved yet?" is answered "yes": Its card carries the tick once the save is synced.
 10. When "Has an emulator saved yet?" is answered "no": Its card carries the gray mark. Nothing is asked.
@@ -6030,13 +6046,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
-2. Presses A on an emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+2. Presses A on an emulator's card: The emulator opens, on its Played tab, as a list. The screen is then "An emulator: list view, as it opens".
 3. Presses RB: Activity. The screen is then "Activity".
 4. Presses RB twice: Settings. The screen is then "Settings".
 5. Presses Y, Search, top right: Search opens in the place of the tabs. The screen is then "Home: Search open".
-6. Presses Select, View, top right: The same cards as a carousel. The choice is remembered. The screen is then "Home: carousel view".
-7. Moves the highlight down, onto the row cut off at the edge: The cards scroll up, under the floating pieces, and the highlight glides, as one movement.
-8. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+6. Presses Select, View, top right: The same cards as a carousel. The view the player chose is kept. The screen is then "Home: carousel view, as Home opens".
+7. Moves the highlight down, onto the row cut off at the edge: The cards scroll up, below the bar, and the highlight glides, as one movement.
+8. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
 9. When "Do the cards fit the screen?" is answered "yes": Nothing scrolls.
 10. When "Do the cards fit the screen?" is answered "no": Four emulator cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge, which shows that there is more.
 11. When "Anything for the bottom card?" is answered "yes": The same card as on the wide screen. The cards pass under it. The screen is then "Home: grid view".
@@ -6070,12 +6086,12 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on the card with the pause mark: The emulator opens, on its Played tab. Its games carry no mark. The bottom card says "Sync off" and has "Turn on". The screen is then "An emulator: sync switched off".
-2. Presses A on another emulator's card: The emulator opens, on its Played tab. The screen is then "An emulator: grid view".
+2. Presses A on another emulator's card: The emulator opens, on its Played tab, as a list. The screen is then "An emulator: list view, as it opens".
 3. Presses A on Last played: That game's page opens. The screen is then "A game: its page".
 4. Presses RB: Activity. It has a row "Sync off" for that emulator. The screen is then "Activity: older days and "Sync on"".
 5. Presses RB twice: Settings. The screen is then "Settings".
 6. Presses Y, Search, top right: Search opens in the place of the tabs. The screen is then "Home: Search open".
-7. Presses Select, View, top right: The same cards as a carousel. The card keeps its pause mark. The screen is then "Home: carousel view".
+7. Presses Select, View, top right: The same cards as a carousel. The card keeps its pause mark. The screen is then "Home: carousel view, as Home opens".
 8. Presses X: Nothing. No bottom card comes up on Home for an emulator whose sync is switched off.
 9. When "Is its sync turned on again?" is answered "yes": The pause mark goes. The card carries its usual mark, where it stands. The screen is then "Home: grid view".
 10. When "Is its sync turned on again?" is answered "no": The card keeps the gray pause mark. No card changes its place.
@@ -6095,8 +6111,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses RB: The games on this device that this emulator opens. The screen is then "An emulator: a game missing on the server".
 4. Presses RB twice: The games the server has for this emulator that are not on this device. The screen is then "An emulator: On server".
 5. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-6. Moves the highlight to Sort, top right, and presses A: The games are sorted by last played or by name. "Played" opens with the game played last first.
-7. Presses Select, View, top right: The same games as a list. The chosen view is remembered. It is one choice for all emulators. The screen is then "An emulator: list view".
+6. Presses L2, Sort, top right: The games are sorted by last played or by name. Sorted by name, the letters stand at the right edge.
+7. Presses Select, View, top right: The same games as a list. The view the player chose is kept. It is one choice for all emulators. The screen is then "An emulator: list view, as it opens".
 8. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
 9. When "Any game played here?" is answered "yes": One card for each game played, the game played last first.
 10. When "Any game played here?" is answered "no": The one line "No games played".
@@ -6107,23 +6123,27 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "A save moves, or the server is out?" is answered "yes": The bottom card comes up on this page, for this emulator and its games.
 16. When "A save moves, or the server is out?" is answered "no": No card. A synced game shows its tick on its own card.
 
-**TC-FLOW-APP-010.** An emulator: list view.
+**TC-FLOW-APP-010.** An emulator: list view, as it opens.
 
 **Precondition.** The screen of drawing emulator 2 is shown.
 
 **Steps and expected results.**
 
 1. Presses B, Back: Home. The screen is then "Home: grid view".
-2. Moves the highlight onto another game: The right side shows that game's cover, details and saves.
-3. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
-4. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
-5. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
-6. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
-7. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-8. Presses Select, View, top right: The same games as a grid. The screen is then "An emulator: grid view".
-9. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
-10. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
-11. When "Do the rows fit the screen?" is answered "no": The list of games and the details scroll apart. Each scrolls only while the highlight is in it.
+2. Moves the highlight onto another game: The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place.
+3. Holds the D-pad down: The highlight runs through the list. Only the game it stops on is loaded on the right.
+4. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
+5. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
+6. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
+7. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
+8. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+9. Presses L2, Sort, top right: The games are sorted by last played or by name. "Played" opens with the game played last first.
+10. Presses Select, View, top right: The same games as a grid. The view the player chose is kept. It is one choice for all emulators. The screen is then "An emulator: grid view".
+11. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+12. When "Which view does an emulator open with?" is answered "none chosen yet": The list.
+13. When "Which view does an emulator open with?" is answered "the player chose the grid": The grid, for every emulator. The screen is then "An emulator: grid view".
+14. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
+15. When "Do the rows fit the screen?" is answered "no": The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game's details stay.
 
 **TC-FLOW-APP-011.** An emulator: On server.
 
@@ -6138,14 +6158,15 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Presses LB twice: The games played. The screen is then "An emulator: grid view".
 6. Presses LB: The games on this device. The screen is then "An emulator: a game missing on the server".
 7. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-8. Presses Select, View, top right: The same games as a grid, each with a box to tick. The screen is then "An emulator: On server, several ticked".
-9. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
-10. When "Is the server reached?" is answered "yes": The games are listed, grayed. The room left on the device is the last line of the details.
-11. When "Is the server reached?" is answered "yes, and it has no other game": The one line "No games found".
-12. When "Is the server reached?" is answered "no": The tab lists the games it knew last and shows no empty line. The bottom card says "Server not reached".
-13. When "Download finished?" is answered "yes": The game leaves "On server" and stands under "On device". Activity has a row "Game downloaded".
-14. When "Download finished?" is answered "still running": The card says how far the queue is, with the bar and Cancel. The game stays under "On server". The line under its name shows a bar in the place of its size, and a game waiting shows "Waiting" there. Its details have no "Download". The screen is then "An emulator: On server, list view, downloads running".
-15. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
+8. Presses L2, Sort, top right: The games are sorted by name or by size. "On server" opens sorted by name. The letters stand while the games are sorted by name.
+9. Presses Select, View, top right: The same games as a grid, each with a box to tick. The screen is then "An emulator: On server, several ticked".
+10. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+11. When "Is the server reached?" is answered "yes": The games are listed, grayed. The room left on the device is the last line of the details.
+12. When "Is the server reached?" is answered "yes, and it has no other game": The one line "No games found".
+13. When "Is the server reached?" is answered "no": The tab lists the games it knew last and shows no empty line. The bottom card says "Server not reached".
+14. When "Download finished?" is answered "yes": The game leaves "On server" and stands under "On device". Activity has a row "Game downloaded".
+15. When "Download finished?" is answered "still running": The card says how far the queue is, with the bar and Cancel. The game stays under "On server". The line under its name shows a bar in the place of its size, and a game waiting shows "Waiting" there. Its details have no "Download". The screen is then "An emulator: On server, list view, downloads running".
+16. When "Download finished?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. Activity has a row "Not downloaded" with the same reason. The screen is then "A game: a download failed".
 
 **TC-FLOW-APP-012.** An emulator: a game missing on the server.
 
@@ -6158,8 +6179,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Presses A on another game's card: That game's page opens. The screen is then "A game: its page".
 4. Presses LB: The games played. The screen is then "An emulator: grid view".
 5. Presses RB: The games on the server only. The screen is then "An emulator: On server".
-6. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size. "On device" opens in the order of the names.
-7. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: list view".
+6. Presses L2, Sort, top right: The games are sorted by name or by size. "On device" opens in the order of the names.
+7. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: list view, as it opens".
 8. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
 9. When "Does the server have the game now?" is answered "yes": The badge goes. The game is like any other.
 10. When "Does the server have the game now?" is answered "no": The game stays grayed with its badge, in its place in the order. Nothing of it is synced.
@@ -6172,7 +6193,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Cancel, or B: The warning closes. Nothing is deleted. Cancel is highlighted first. The screen is then "An emulator: list view".
+1. Presses A on Cancel, or B: The warning closes. Nothing is deleted. Cancel is highlighted first. The screen is then "An emulator: list view, as it opens".
 2. Moves to Delete and presses A: The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again. The screen is then "An emulator: On server".
 3. When "Does the server hold the same game?" is answered "yes": The game is deleted. Activity has a row "Game deleted". The screen is then "An emulator: On server".
 4. When "Does the server hold the same game?" is answered "no, or it cannot be asked": The game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press. The screen is then "A game: a Delete was refused".
@@ -6187,11 +6208,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on a game: Its tick is set or taken away. The card adds up the count and the size.
 3. Presses X, Download: The ticked games are downloaded. The bottom card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar, with Cancel. The screen is then "An emulator: On server, downloads running".
 4. Presses X, Cancel, on the bottom card, while a download runs: The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page.
-5. Presses right, onto the letter index, and chooses a letter: The first game of that letter comes to the top, with the highlight on it.
+5. Presses right, onto the letters, and chooses one: The first game of that letter comes to the top, with the highlight on it. A letter without a game is dimmed and passed over.
 6. Presses LB twice: The games played. The screen is then "An emulator: grid view".
 7. Presses LB: The games on this device. The screen is then "An emulator: a game missing on the server".
 8. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-9. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size. "On server" opens sorted by name. The letter index stands while the games are sorted by name.
+9. Presses L2, Sort, top right: The games are sorted by name or by size. "On server" opens sorted by name. The letters stand while the games are sorted by name.
 10. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: On server".
 11. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
 12. When "Any game ticked?" is answered "yes": The bottom card shows the count, the size and the room left, then "Ready to download" and where they go, with Download.
@@ -6247,9 +6268,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Presses B, Back: Home. The download goes on, and the same card is up there. The screen is then "Home: grid view".
 6. Presses LB twice: The games played. The card stays. The screen is then "An emulator: grid view".
 7. Presses LB: The games on this device. The card stays. The screen is then "An emulator: a game missing on the server".
-8. Presses right, onto the letter index, and chooses a letter: The first game of that letter comes to the top, with the highlight on it.
+8. Presses right, onto the letters, and chooses one: The first game of that letter comes to the top, with the highlight on it. A letter without a game is dimmed and passed over.
 9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-10. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size.
+10. Presses L2, Sort, top right: The games are sorted by name or by size.
 11. Presses Select, View, top right: The same games as a list. The line under a game's name shows the bar or "Waiting", and its details have no "Download". The screen is then "An emulator: On server, list view, downloads running".
 12. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
 13. When "How does the download end?" is answered "finished, others wait": The game leaves "On server" and stands under "On device". The next one waiting begins by itself, and the card shows it. Activity has a row "Game downloaded".
@@ -6270,8 +6291,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses RB: The games on this device, without marks. The card stays.
 5. Presses RB twice: The games on the server only. They are downloaded as usual. The screen is then "An emulator: On server".
 6. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-7. Moves the highlight to Sort, top right, and presses A: The games are sorted by last played or by name.
-8. Presses Select, View, top right: The same games as a list, without marks. The screen is then "An emulator: list view".
+7. Presses L2, Sort, top right: The games are sorted by last played or by name.
+8. Presses Select, View, top right: The same games as a list, without marks. The screen is then "An emulator: list view, as it opens".
 9. Presses Start, or the gear, top right: The emulator's settings open. "Sync" is off there. The gear carries no dot. The screen is then "An emulator's settings".
 10. When "Is the sync on again?" is answered "yes": The card goes. The games carry their marks again. The screen is then "An emulator: grid view".
 11. When "Is the sync on again?" is answered "no": The card "Sync off" stays up for as long as the sync is off and no other card applies.
@@ -6287,22 +6308,23 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses X, Cancel: The game that is downloading is canceled. Its row has its size again, and its details have "Download" again. The next one waiting begins by itself. No other Cancel is on the page.
-2. Presses A or right on the game that is downloading: Nothing. Its details have no "Download" and hold nothing to press.
-3. Moves the highlight onto a game that waits: The right side shows that game's cover and details, without "Download". A and right do nothing.
-4. Moves the highlight onto another game: The right side shows that game's cover and details, with "Download". A or right moves the highlight to its details. The screen is then "An emulator: On server".
-5. Presses A on Download, in another game's details: That game waits in the queue. Its row says "Waiting" in the place of its size, "Download" goes from its details, and the card counts it in.
-6. Presses B, Back: Home. The download goes on, and the same card is up there. The screen is then "Home: grid view".
-7. Presses LB twice: The games played. The card stays. The screen is then "An emulator: grid view".
-8. Presses LB: The games on this device. The card stays. The screen is then "An emulator: a game missing on the server".
-9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
-10. Moves the highlight to Sort, top right, and presses A: The games are sorted by name or by size.
-11. Presses Select, View, top right: The same games as a grid. The game that is downloading and the games that wait have no box to tick. The screen is then "An emulator: On server, downloads running".
-12. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
-13. When "How does the download end?" is answered "finished, others wait": The game leaves "On server" and stands under "On device". The next one waiting begins by itself, and the card shows it. Activity has a row "Game downloaded".
-14. When "How does the download end?" is answered "finished, it was the last": The game leaves "On server" and stands under "On device". The card goes. Activity has a row "Game downloaded". The screen is then "An emulator: On server".
-15. When "How does the download end?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. The row has its size again, and the details have "Download" again. The next one waiting begins by itself. Activity has a row "Not downloaded". The screen is then "A game: a download failed".
-16. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
-17. When "Do the rows fit the screen?" is answered "no": The list of games and the details scroll apart. Each scrolls only while the highlight is in it.
+2. Presses A on the game that is downloading: Nothing. Its details have no "Download" and hold nothing to press.
+3. Moves the highlight onto a game that waits: The right side shows that game's cover and details, without "Download". A does nothing.
+4. Presses right, from a game without "Download" or from the details, onto the letters, and chooses one: The first game of that letter comes to the top, with the highlight on it.
+5. Moves the highlight onto another game: The right side shows that game's cover and details, with "Download". A or right moves the highlight to its details. The screen is then "An emulator: On server".
+6. Presses A on Download, in another game's details: That game waits in the queue. Its row says "Waiting" in the place of its size, "Download" goes from its details, and the card counts it in.
+7. Presses B, Back: Home. The download goes on, and the same card is up there. The screen is then "Home: grid view".
+8. Presses LB twice: The games played. The card stays. The screen is then "An emulator: grid view".
+9. Presses LB: The games on this device. The card stays. The screen is then "An emulator: a game missing on the server".
+10. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
+11. Presses L2, Sort, top right: The games are sorted by name or by size.
+12. Presses Select, View, top right: The same games as a grid. The game that is downloading and the games that wait have no box to tick. The screen is then "An emulator: On server, downloads running".
+13. Presses Start, or the gear, top right: The emulator's settings open. The screen is then "An emulator's settings".
+14. When "How does the download end?" is answered "finished, others wait": The game leaves "On server" and stands under "On device". The next one waiting begins by itself, and the card shows it. Activity has a row "Game downloaded".
+15. When "How does the download end?" is answered "finished, it was the last": The game leaves "On server" and stands under "On device". The card goes. Activity has a row "Game downloaded". The screen is then "An emulator: On server".
+16. When "How does the download end?" is answered "failed": The bottom card shows the game, "Not downloaded" and the one reason, with Retry. The row has its size again, and the details have "Download" again. The next one waiting begins by itself. Activity has a row "Not downloaded". The screen is then "A game: a download failed".
+17. When "Do the rows fit the screen?" is answered "yes": Nothing scrolls.
+18. When "Do the rows fit the screen?" is answered "no": The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game's details stay.
 
 **TC-FLOW-APP-020.** A game: its page.
 
@@ -6328,7 +6350,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 16. When "What stops the page?" is answered "sync failed": The card says "Sync failed". The screen is then "A game: a sync failed".
 17. When "What stops the page?" is answered "several at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator. "Game still open" comes before a download that failed.
 18. When "Any save or save state yet?" is answered "yes": One list, the newest first. Only the list scrolls.
-19. When "Any save or save state yet?" is answered "no": The right side shows the one line "No saves yet". The game carries the gray mark. The screen is then "A game: no save yet".
+19. When "Any save or save state yet?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet". The screen is then "A game: no save yet".
 
 **TC-FLOW-APP-021.** A game: two different saves.
 
@@ -6342,8 +6364,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses A on one of the two top rows: Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card.
 5. Presses A on Delete: The warning comes up. The screen is then "An emulator: Delete and its warning".
 6. Presses B, Back: Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home. The screen is then "An emulator: grid view".
-7. When "Is a save picked?" is answered "yes": The game's mark is the tick again. The screen is then "A game: its page".
-8. When "Is a save picked?" is answered "no": The card stays. The game's mark is red.
+7. When "Is a save picked?" is answered "yes": The game's mark is the tick again, with "Synced". The screen is then "A game: its page".
+8. When "Is a save picked?" is answered "no": The card stays. The game's mark is red, with "Not synced".
 
 **TC-FLOW-APP-022.** A game: a save held back.
 
@@ -6373,7 +6395,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses B, Back: Back one level. The screen is then "An emulator: grid view".
 3. Presses A on the save in use: Nothing.
 4. When "Are all discs here?" is answered "yes": The page is like any other game's. The screen is then "A game: its page".
-5. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". The left side offers "Download" beside "Delete". Before the download no bottom card is up. The screen is then "A game: several discs, before the download".
+5. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". The top part offers "Download" beside "Delete". Before the download no bottom card is up. The screen is then "A game: several discs, before the download".
 6. When "Is Download pressed?" is answered "yes": The bottom card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. "Download" is not shown while it runs. "Delete" keeps its place. The mark is the arrow down.
 7. When "Is Download pressed?" is answered "no": The page stays as it is.
 8. When "Download finished?" is answered "yes": The card is gone. With all discs here, the page is like any other game's. The screen is then "A game: its page".
@@ -6417,9 +6439,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
 3. Moves the highlight toward the line: Nothing. The line cannot be pressed. The highlight stays on "Delete".
 4. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
-5. When "Is a first save made?" is answered "yes": When the page is opened again, the save is in the list, "Last played" is shown, and the mark is no longer gray. The screen is then "A game: its page".
-6. When "Is a first save made?" is answered "no": The right side shows the one line "No saves yet". The game carries the gray mark, and "Last played" is left out.
-7. When "Saved in another emulator?" is answered "yes": A line "Also saved in" with that emulator's name stands under "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
+5. When "Is a first save made?" is answered "yes": When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time. The screen is then "A game: its page".
+6. When "Is a first save made?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet".
+7. When "Saved in another emulator?" is answered "yes": A line "Also saved in" with that emulator's name stands above "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
 8. When "Saved in another emulator?" is answered "no": No such line.
 9. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
 10. When "Anything for the bottom card?" is answered "no": No card.
@@ -6465,7 +6487,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Why was Delete refused?" is answered "the server lacks the game": The card shows the game with its console and size, then "Not deleted" and "The server does not have this game".
 4. When "Why was Delete refused?" is answered "the server cannot be asked": The card shows the game with its console and size, then "Not deleted" and "Server not reached".
 5. When "Where was Delete pressed?" is answered "on the game's page": The page stays as it was, with the game and its saves. The screen is then "A game: its page".
-6. When "Where was Delete pressed?" is answered "in the list view": The emulator's page stays as it was, with the game in its list. The screen is then "An emulator: list view".
+6. When "Where was Delete pressed?" is answered "in the list view": The emulator's page stays as it was, with the game in its list. The screen is then "An emulator: list view, as it opens".
 
 **TC-FLOW-APP-031.** A game: several discs, before the download.
 
@@ -6480,7 +6502,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Presses X: Nothing. No bottom card is up before the download.
 6. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
 7. When "Are all discs here?" is answered "yes": The page is like any other game's. "Download" is not shown. The screen is then "A game: its page".
-8. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". "Download" stands beside "Delete", to its right. The game carries the tick while its save is synced.
+8. When "Are all discs here?" is answered "no": "Discs" says how many are here, such as "1 of 2 here". "Download" stands beside "Delete", to its left. The game carries the tick while its save is synced.
 9. When "Does the download start?" is answered "yes": The card comes up with the bar and Cancel. The mark is the arrow down. The screen is then "A game: several discs".
 10. When "Does the download start?" is answered "no": The card shows the game, "Not downloaded" and the one reason, with Retry. The screen is then "A game: a download failed".
 11. When "More than one disc missing?" is answered "yes": "Download" downloads the missing discs one after another. The card shows the disc that is downloading. The screen is then "A game: several discs".
@@ -6748,7 +6770,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Presses LB: Home. The screen is then "Home: grid view".
 7. Presses RB: Settings. The screen is then "Settings".
 8. Presses Y or Select: Nothing. Activity has no Search and one view. The four choices are the one way to narrow the rows.
-9. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+9. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
 10. When "Has the app done anything yet?" is answered "yes": One row for each thing, by day, the newest first.
 11. When "Has the app done anything yet?" is answered "no": The four choices are there. The list shows the one line "No activity". The screen is then "Activity: nothing in it".
 12. When "Is a day older than yesterday?" is answered "yes": Its heading is its date, the weekday and the day, such as "Monday, December 21". The screen is then "Activity: older days and "Sync on"".
@@ -6786,7 +6808,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses LB: Home. The screen is then "Home: grid view".
 5. Presses RB: Settings. The screen is then "Settings".
 6. Presses Y or Select: Nothing. Activity has no Search and one view.
-7. Moves the highlight toward Disko, top left: The highlight does not stand on him. He is the same as on every page.
+7. Taps Disko, top left: Nothing. He cannot be pressed, and the highlight never stands on him.
 8. When "Has the app done anything now?" is answered "yes": One row for it, under "Today". The screen is then "Activity".
 9. When "Has the app done anything now?" is answered "no": The four choices are there, and the list is the one line "No activity".
 10. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.

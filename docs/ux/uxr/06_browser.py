@@ -30,7 +30,7 @@ CHAPTERS = [
   ('UX-BROW-19', 'Only folders are listed. Files are counted on the folder\'s row and are not listed.', '', ''),
  ], [('browser', '2', 'Inside a folder, with the way walked')]),
  ('Scrolling', [
-  ('UX-BROW-20', 'The rows scroll up and down, under the floating pieces and the bottom card (UX-ALL-06, UX-ALL-07, UX-ALL-09).', '', ''),
+  ('UX-BROW-20', 'The rows scroll up and down, below the bar and under the bottom card (UX-ALL-06, UX-ALL-07, UX-ALL-09).', '', ''),
   ('UX-BROW-21', 'The line of the way walked stays in place while the rows scroll under it. A way that is longer than the line wraps onto a second line.', '', ''),
  ]),
  ('What a press does', [

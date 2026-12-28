@@ -6,7 +6,7 @@ CHAPTERS = [
   ('UX-SET-02', 'Each row shows its icon, its name, how it stands now, and an arrow at the right. It is the same row as in an emulator\'s settings.', 'PR-SCREEN-6', ''),
   ('UX-SET-03', 'How each row stands is said in a few words: the server\'s address, "10 found · App storage unlocked", "1 folder · 4,017 games", "Dark", "1 to allow", "Setup, sign out, about".', 'PR-SCREEN-1', ''),
   ('UX-SET-04', 'A row carries a mark only when something in it needs the player. "Permissions" carries a red mark while a permission is still to allow.', 'PR-SCREEN-3', ''),
-  ('UX-SET-05', 'The bar holds Disko and the three tabs. Settings lists no games, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
+  ('UX-SET-05', 'The bar holds Disko, the name PixelRelay and the three tabs. Settings lists no games, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
   ('UX-SET-06', 'While app storage is not unlocked, "Emulators" says "App storage locked" after the number found and carries the red lock. With nothing left to allow, "Permissions" says "All allowed" and carries no mark.', '', ''),
  ], [('settings', '1', 'Settings, the six rows')]),
  ('Inside a part', [

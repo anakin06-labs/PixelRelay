@@ -17,7 +17,7 @@ CHAPTERS = [
   ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Your saves the line is empty, as drawn.', '', ''),
   ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Your saves.', 'PR-SCREEN-2.5', ''),
   ('UX-SUP-13', 'Inside a step the layout stays as it is. What changes is Disko\'s line, the line under the heading, the strip, the marks and the main button.', 'PR-SCREEN-2', ''),
-  ('UX-SUP-14', 'The three floating pieces of the frame (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),
+  ('UX-SUP-14', 'The bar (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),
   ('UX-SUP-15', 'On the nearly square screen (UX-ALL-49) a setup page has the same two columns, as in drawing 2.2. The left column is narrower, and the words in a row wrap onto a second line. Nothing is left out and nothing changes place.', 'PR-SCREEN-6.1', ''),
   ('UX-SUP-16', 'Setup keeps the movements the app has: a bar fills while work goes on, and a row ticks when it is done. Setup adds no movement of its own.', '', ''),
  ], [('setup', '2.1', 'The two columns, on the Access step'), ('setup', '2.2', 'The same step on the nearly square screen')]),

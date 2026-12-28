@@ -908,11 +908,16 @@ games of every emulator, under each emulator's name, and a result is drawn by th
 card as in the emulator's grid (`HomePage.found`).
 
 **Sort and the letters.** A tab has two orders (`EmulatorPage.orders`): Played by last
-played or by name, the other two by name or by size. Sorted by name, the grid has a
-letter index at its edge.
+played or by name, the other two by name or by size. Sort, or L2, switches to the other.
+Sorted by name, a page has the letter index at its right edge, in the grid and in the
+list alike: # and A to Z, always all of them, each in its fixed place and of one size. A
+letter without a game is dimmed and cannot be pressed; the letter of the game the
+highlight is on is marked. In any other order the letters are not shown, and their room
+stays free, so nothing moves. The bottom card stands beside them, never over them.
 
 **Covers.** A game's picture is the cover the server has for it. The app looks for
-artwork nowhere else.
+artwork nowhere else. On a card the cover is shown whole, on a plate in a soft tint of
+the cover's own color; under On server the plate is gray.
 
 ## PR-GAME-6 A game is deleted only when the server holds the same one
 
@@ -1030,11 +1035,10 @@ When the last save moved is shown by Android itself, so it is never a stale time
 
 **Disko helps; the screen does not need him.** Disko is at the top left of every page,
 the same size in the same place (`Frame.kt`). His mood is how things stand, as the
-bottom card has it (`BottomCards.mood`). By himself he says only what he asks the
-player for (`BottomCards.asks`). Tapped, he says his one line: the last save that
-moved (`diskoSays`). The highlight never stands on him. Every page is still understood
-without him: how things stand is on the cards' marks and on the bottom card. One mascot
-per screen.
+bottom card has it (`BottomCards.mood`). He has no words in the bar, and a tap on him does
+nothing and moves nothing: what the player is asked for stands on the bottom card. The
+highlight never stands on him. Every page is understood without him: how things stand is
+on the cards and on the bottom card. One mascot per screen.
 
 ## PR-SCREEN-1 A newcomer understands every page
 
@@ -1119,6 +1123,12 @@ Android; the red exclamation when something needs the player. An emulator carrie
 worst of its games. That a game is missing on the server is said on that game, never on
 its emulator.
 
+**The mark and its words** stand together in two places: on an emulator's card, and under
+the name in a game's details. The words are "Synced", "Checking", "Uploading",
+"Downloading", "No save yet", "Sync off" and "Not synced"; the mark's shape and color say
+which kind of "Not synced" it is. In a game's details the time of the last save follows
+them. Everywhere else the mark stands alone.
+
 **What the player can do nothing about is never red.**
 
 **Where a game is.** A game's card also has a small icon for the storage its file is on:
@@ -1153,20 +1163,23 @@ system's words go to the log.
 
 ## PR-SCREEN-5 Every page has the same frame
 
-**The frame** (`Frame.kt`). Every page of the app is drawn in one frame: floating pieces
-of one height along the top, and under them the user's own things. Nothing is fixed at
+**The frame** (`Frame.kt`). Every page of the app is drawn in one frame: the bar along the
+top, made of pieces of one height, and below it the user's own things. The bar is fixed on
+every page, and nothing is drawn under it: what scrolls ends below it. Nothing is fixed at
 the bottom; the bottom card floats there only while there is something to show. Android's
 own bars are hidden.
 
 **The bar has three places** (`BarPlaces`). Left: Disko and what stands beside him. Middle: the
-tabs, centered. Right: the page's own controls. The right takes what it needs, and the
-middle moves aside before anything on the left is cut.
+tabs. Right: the page's own controls. The three share the width so that nothing in the bar
+is cut or overlapped, on a wide screen and on a nearly square one.
 
-- On Home, Activity and Settings (`TopBar`) the middle is the app's three tabs
-  (`Section`), all the same size, moved between with LB and RB.
-- On a page opened from another (`PageBar`) the left is Disko and Back, as one piece
-  with the letter B, the arrow and the page's name. The name is always there; what
-  Disko says stands after it.
+- On Home, Activity and Settings (`TopBar`) the left is Disko and the name PixelRelay, and
+  the middle is the app's three tabs (`Section`), moved between with LB and RB.
+- Inside an emulator the left is Disko and Back with the emulator's icon, without its name;
+  the middle is its three tabs; the right is Search, Sort, View and Settings.
+- On every other page opened from another (`PageBar`) the left is Disko and Back, as one
+  piece with the letter B, the arrow and the page's name. A game's page has the emulator's
+  icon and its name there.
 - A control in a piece shows its picture and the letter of the controller's button that
   presses it (`PieceControl`, `KeyCap`). A red dot on it says that something behind it
   needs the player.
@@ -1175,34 +1188,47 @@ middle moves aside before anything on the left is cut.
 is gone to and then keeps it beside the others, so moving between them builds nothing.
 Activity and Settings are each one page on top of Home.
 
-**Content passes under the pieces and under the bottom card.** The pages that scroll
-keep room for the card themselves (`Sections.UNDER_CARD`); the others get room at
-their foot.
+**Content passes under the bottom card**, never under the bar. The pages that scroll keep
+room for the card themselves (`Sections.UNDER_CARD`); the others get room at their foot.
 
-**Home** (`HomePage`). The wide card "Last played" comes first: the one card with box
-art, with the game's cover, its name, its emulator, when it was last saved and from
-which device, and its mark. Then one upright card for each emulator: its logo, its
-name and its mark, and nothing else, so every card is the same. The cards are in the
-order of the list of supported emulators, and a card never changes its place. Five
-cards go across on a wide screen and four on a nearly square one. View switches
-between a grid that scrolls and a carousel, which shows one card at a time, large, with
-how many games were played in it and its last save. A card opens the emulator's page.
+**Every part has a fixed place and height**, whatever game is shown. A game's details keep
+their lines, their button and the start of the saves in one place for every game: a name
+or a folder that is too long never pushes what is under it. In the list view a long folder
+is shortened in its middle; the game's page shows it whole.
+
+**Three movements, and no others.** The highlight glides, contents fade over in place, and
+tabs slide. When the highlight goes to another game, the details shown stay until the next
+game's are ready, then they fade over in about 180 milliseconds, and its saves start at the top. While the D-pad is
+held, only the game it stops on is loaded.
+
+**Home** (`HomePage`). "Last played" comes first, then one card for each emulator. Every
+card has one form, everything in it centered: a plate with a picture in its middle, under
+it the name, then the mark with its words. An emulator's plate is a soft tint of its
+icon's own color, with the icon on it. "Last played" is the same card with the game's
+cover, the words "Last played" and the time; it is two cards wide in the grid. The cards
+are in the order of the list of supported emulators, and a card never changes its place.
+Home opens as the carousel: one card at a time in the middle, large, which adds how many
+games were played in it and its last save, with the next cards smaller at its sides. View
+switches to the grid, five cards across on a wide screen and four on a nearly square one,
+which scrolls. The view the player chose is kept. A card opens the emulator's page.
 
 **An emulator's page** (`EmulatorPage`) is that emulator's games under three tabs:
-Played, On device, On server (PR-GAME-5). It has a grid and a list; the list shows a
-game's details beside it, drawn by the same code as the game's page. Search, Sort, View
-and Settings are in the bar. A game that several emulators open is in each of them.
+Played, On device, On server (PR-GAME-5). It opens as the list: the games on the left, and
+on the right the game the highlight is on, in the form of the game's page, with its
+details on top and its saves under them. View switches to the grid, where a card has the
+cover, the name and one row (the mark, the place, the console and the date), centered. The
+view the player chose is kept. Search, Sort, View and Settings are in the bar. A game that several emulators open is in each of them.
 
 **A game's page** (`GamePage`, `Games.kt`) is one game in one emulator, the one it was
-opened from. On the left: its cover, its name with its mark, Console, Last played, Game
-(its size and folder), Discs for a game in several, and Saves (where they are), and
-under them Delete. On the right: one list of its saves and save states in this
-emulator, the newest first (`History.kt`). A row's first line is its time and the
+opened from, top down. On top, fixed: its cover, its name, its mark with its words and the
+time of its last save, Console, Game (its storage, folder and size), Discs for a game in
+several, and Saves (where they are), with Delete at the right. Below, and scrolling: one
+list of its saves and save states in this emulator, the newest first (`History.kt`). A row's first line is its time and the
 device it came from; its second is the file's real name, what made it, and its size.
 The right side of a save's row holds one of four things: "In use", "Restore", a bar
 while it is restored, or "Restored". A save state's row holds nothing there. A restore
 that fails or cannot start is said on the bottom card (PR-SAFE-5). Another emulator on
-this device that has saved the same game is one line, "Also saved in" and its name,
+this device that has saved the same game is one line in the top part, "Also saved in" and its name,
 which opens the game's page for it.
 
 **Activity** (`ActivityRows`). The record of what the app did, as rows by day, the
@@ -1223,22 +1249,25 @@ server. About has the version, the license, the logs with Share, and Developer t
 ## PR-SCREEN-6 One look
 
 **One look.** Every page is drawn from the same few pieces (`Pixel.kt`, `Glass.kt`,
-`Icons.kt`): a warm page with a glow at the top in the accent; cards, buttons and pills
-that are rounded, with a thin border and no hard shadow; and one round mark. A card is
-rounder than a button. There is a dark and a light theme, and the accent is the
-player's choice of eight colors.
+`Icons.kt`): rounded cards, buttons and pills, plates in soft tints, and one round mark. A
+card is rounder than a button. In the light theme the cards are white with a soft shadow on
+a warm light page; in the dark theme they are dark gray with a thin border and no shadow on
+a nearly black page, and the plates are dark tints. The accent is the player's choice of
+eight colors. It marks the chosen tab, the highlight and the main button, and it glows
+softly from the top edge of every page, in both themes.
 
 **One card, one scale.** A game is the same card everywhere it is listed: in an
 emulator's grid, and in Search on Home. The card's size is worked out from the screen
 alone (`cardSize` in `Frame.kt`), and everything round the cards (bars, buttons, text)
-is drawn to one scale, so it has the same proportion to a card on every device. No page
-has sizes of its own. What is too wide for its room is drawn smaller as a whole, never
-cut (`ShrinkToFit`): the tabs of an emulator's page on a nearly square screen. A name
+is drawn to one scale, so it has the same proportion to a card on every device. There
+is one set of sizes for text, key caps, corners and gaps, the same on every page, and
+nothing is scaled down to fit its room. A name
 that is too long scrolls sideways while its card is highlighted.
 
-**Text** is in the app's pixel faces: one for names and buttons, one for sentences, one
-for the app's name, in a few sizes. Icons are the app's own set. Pixel art is kept for
-Disko and the app's own pictures.
+**Text** is in the handheld's own typeface, in a few sizes and two weights. Icons are the
+app's own set, smooth. Pixel graphics are kept for Disko, the name PixelRelay in the bar,
+the corners of the highlight, and the app's own small pictures: the disc, the cartridge,
+the picture of the helper.
 
 **Sideways.** The app is laid out for a handheld held sideways. The keyboard covers part
 of a page; it never shrinks it.
@@ -1255,6 +1284,7 @@ page:
 | LB, RB | The tab to the left, the tab to the right |
 | X | The bottom card's button, from anywhere on the page |
 | Y | Search |
+| L2 | Inside an emulator: Sort, the other order |
 | Select | Switches the view |
 | Start | Inside an emulator: its settings |
 | B | Back one level; Cancel in the warning |
@@ -1264,18 +1294,31 @@ shows the button's letter on itself. There is no strip of hints. A button with n
 to do on a page does nothing: it never does another button's work. `MainActivity`
 hands these keys to `Pad.press`. In setup, which has no frame, they do nothing.
 
+**The bar is not for the highlight.** The D-pad and the stick move among the things of the
+page and stop below the bar. Each thing in the bar has its own button and can also be
+tapped; Disko and a page's name are not controls.
+
 **The one highlight** (`Highlight.kt`). What the controller is on is marked by one
 outline, drawn once over the whole app (`HighlightLayer`). It is on exactly one thing:
 only the thing it is on can take it away, so it is never on two things and never lost
-to a third. It glides from the thing it left to the thing it is on, in 110
-milliseconds. The outline lies on the thing's own edge, so nothing changes its size.
-With touch alone it is on nothing.
+to a third. With touch alone it is on nothing.
+
+It is flat: an outline in the accent color with stepped pixel corners, a little outside the
+thing's own edge, and a thin tint of the accent inside it. It has no glow and no shadow, and
+nothing under it rises or changes its size. It is the same on every page and in both themes.
+
+It glides to the next thing in about 200 milliseconds, fast at first and slowing as it
+arrives, without passing it. Each of its four edges is a spring that does not swing over, so
+a press on the way changes only where it is going: it goes on from where it is drawn, at the
+speed it has, never back to the thing it left and never from the start. While a list
+scrolls, the list and the outline are one movement. Every frame of the display draws it
+anew, at the rate the display runs.
 
 **Where the controller stands** (`Place` in `Pixel.kt`). Each page has a `Place`. As a
-page opens it asks the controller onto its first thing (`ask`), so the highlight is
-always on something. It notes the thing below the bar the controller stood on last
-(`body`) and the page's first thing (`first`): down from the bar goes back to where
-the controller stood on the page, or to its first thing (`below`). A thing that leads
+page opens it asks the controller onto its first thing (`ask`), so the highlight always
+stands on something of the page. A page with nothing to press has no highlight; the bar's
+buttons and X work there as everywhere. A game's page opens with the highlight on the save
+in use. A thing that leads
 to another page is marked with `Modifier.place`, and coming back the controller stands
 on it again. What a page was showing, its search and how far it was scrolled, is kept
 while a page opened from it is on top.

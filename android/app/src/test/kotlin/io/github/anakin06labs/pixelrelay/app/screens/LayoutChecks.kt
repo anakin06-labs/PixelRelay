@@ -53,6 +53,9 @@ object LayoutChecks {
             val layout = words.layout
             if (layout != null && layout.lineCount > 0) {
                 val last = layout.lineCount - 1
+                val said = layout.layoutInput.text.text
+                // A word goes on the next line whole. One that is taken apart has far too little room.
+                (0 until last).map { layout.getLineEnd(it) }.firstOrNull { it in 1 until said.length && said[it - 1].isLetterOrDigit() && said[it].isLetterOrDigit() }?.let { faults += "$name: a word is broken in two, in a place " + layout.size.width + " px wide" }
                 if (words.dots) faults += "$name: cut with dots"
                 val shown = layout.getLineEnd(last, visibleEnd = true)
                 val whole = layout.layoutInput.text.text.trimEnd().length

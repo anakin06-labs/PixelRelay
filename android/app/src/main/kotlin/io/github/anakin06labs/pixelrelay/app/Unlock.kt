@@ -72,14 +72,16 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
     val done = UnlockRows.done(rows)
     val next = UnlockRows.highlight(rows)
     SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
+        // The rows are low, so that what Unlock is used for stands under them in full. On a nearly square screen a step's words stand under its name.
+        val tight = LocalTight.current
         for (row in rows) SetupRow(
-            null, row.name, row.line, nameWidth = 188.dp,
+            null, row.name, row.line, nameWidth = 188.dp, low = true, under = tight,
             lead = { if (row.ticked) SignMark(Sign.SYNCED, 22.5.dp) else NumberMark(row.number.toString()) },
             button = row.button, focus = if (next == row.number) row.number else null,
             onClick = if (row.button != null) ({ press(row.number) }) else null,
         )
         // Everything the app uses Unlock for. Nothing in it can be pressed, and the highlight never stands on it.
-        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Text(UnlockRows.USES, color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             for (use in UnlockRows.USED_FOR) Text(use, color = Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }

@@ -422,6 +422,10 @@ internal fun SetupRow(
     lead: (@Composable () -> Unit)? = null, note: String? = null, code: String? = null, small: String? = null,
     sign: Sign? = null, bar: Boolean = false, button: String? = null,
     focus: Any? = null, reach: Boolean = false, onFocus: (() -> Unit)? = null,
+    /** A lower row, for a page with many of them. */
+    low: Boolean = false,
+    /** What it says stands under its name, not beside it: where the row is too narrow for both. */
+    under: Boolean = false,
     trail: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -433,14 +437,16 @@ internal fun SetupRow(
     }
     Row(
         modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { if (it.isFocused) onFocus?.invoke() }.rowCard(focused).then(press)
-            .heightIn(min = 39.dp).padding(horizontal = 9.dp, vertical = 5.5.dp),
+            .heightIn(min = if (low) 34.dp else 39.dp).padding(horizontal = 9.dp, vertical = if (!low) 5.5.dp else if (under) 1.dp else 2.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lead != null) lead() else if (icon != null) PixelIcon(icon, 16.5.dp, Px.Dim)
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.width(nameWidth))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val named: @Composable (Modifier) -> Unit = { Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = if (under) 16.sp else 17.sp, modifier = it) }
+        if (!under) named(Modifier.width(nameWidth))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (under) 0.dp else 2.dp)) {
+            if (under) named(Modifier)
             if (code != null) Text(code, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 2.sp, maxLines = 1)
-            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
+            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = if (under) 15.sp else 16.sp)
             if (small != null) Text(small, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, maxLines = 1)
             if (note != null) Text(note, color = Px.Need, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
@@ -830,7 +836,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
             ServerStep.Page.CONNECTED -> SetupRow(PxIcon.Server, ServerStep.CONNECTED, ServerStep.address(store.serverUrl.orEmpty()), sign = Sign.SYNCED)
             ServerStep.Page.CODE -> {
                 SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(link.chosen))
-                if (current != null) SetupRow(PxIcon.Key, ServerStep.APPROVE, "", code = current.userCode, button = ServerStep.OPEN, focus = current.deviceCode) {
+                if (current != null) SetupRow(PxIcon.Key, ServerStep.APPROVE, "", code = current.userCode, button = ServerStep.OPEN, focus = current.deviceCode, under = LocalTight.current) {
                     // The server's own page opens in the browser, never inside the app (PR-SETUP-3.13).
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) }
                 }

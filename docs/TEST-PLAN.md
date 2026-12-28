@@ -93,6 +93,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1102 | app | PR-SETUP-1 | with no server connected, X or a tap on the card's Connect and A on the row's Connect all open the server step |
 | TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed is no longer listed |
 | TC-SETUP-1104 | app | PR-SETUP-1.15 | Open on Setup runs setup again, and nothing is erased |
+| TC-SETUP-1712 | app | PR-SETUP-1 | the six steps of setup can be read and pressed in both shapes |
+| TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
+| TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
 
 #### TS-SETUP-1.2 By hand
 
@@ -335,6 +338,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-613 | app | PR-SETUP-2.3 | the Unlock page says everything Unlock is used for, and lists no emulator |
 | TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card counts the emulators that wait |
 | TC-SETUP-1106 | app | PR-SETUP-2 | Manage on App storage opens the Unlock page, and B leads back to Emulators with the highlight on App storage |
+| TC-SETUP-1710 | app | PR-SETUP-2 | before it is unlocked the Unlock page shows every step in full words and everything Unlock is used for |
+| TC-SETUP-1711 | app | PR-SETUP-2 | once unlocked the Unlock page shows every step ticked and everything Unlock is used for |
 
 #### TS-SETUP-2.2 On a handheld
 

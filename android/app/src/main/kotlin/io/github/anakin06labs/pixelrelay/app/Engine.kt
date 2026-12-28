@@ -2340,8 +2340,9 @@ class Engine private constructor(private val context: Context) {
         if (statesBegun) {
             val game = onlyGame
             statesWaiting = { statesAfterFew = true; syncStatesSoon(only, game) }
-            // One way leads to what is behind the unlock: a memory card is read first, and its save is on its way while the states are listed.
-            if (only.orEmpty().none { it in CARD_EMULATORS }) beginStates()
+            // One way leads to what is behind the unlock: the save goes first, on its way or into its place, and the states follow it. A memory card
+            // lets them go as soon as it is read.
+            if (only.orEmpty().none { it in CARD_EMULATORS || homesOf(it).any(::locked) }) beginStates()
         }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()

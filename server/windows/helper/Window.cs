@@ -292,8 +292,8 @@ namespace PixelRelayHelper
                 case Page.Connect: pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = s.Cable.Count > 1 ? "Pick one" : "Connect it", Asks = true }; Ends(s.Way, pocket, server, out from, out to); break;
                 case Page.Folder: pocket.Under = "Pick its folder"; pocket.Asks = true; Ends(s.Way, pocket, server, out from, out to); break;
                 case Page.Wifi:
-                    pocket.Name = pocket.Whole = w.Handheld; pocket.Under = w.Connected || w.Stand == Stand.Done ? "Wi-Fi" : "Not connected"; pocket.UnderAsks = pocket.Under == "Not connected";
-                    if (w.NoRoom != null) { if (w.NoRoom == w.Handheld) { pocket.Name = "Too full"; pocket.Under = w.Handheld; pocket.Asks = true; } else { server.Name = "Too full"; server.Asks = true; } }
+                    pocket.Name = pocket.Whole = w.Handheld; bool here = w.Connected || w.Stand == Stand.Done; pocket.Under = !here ? "Not connected" : w.Free >= 0 ? Words.Free(w.Free) : "Wi-Fi"; pocket.UnderAsks = !here;
+                    if (w.NoRoom != null) { if (w.NoRoom == w.Handheld) { pocket.Name = "Too full"; if (w.Free < 0) pocket.Under = w.Handheld; pocket.Asks = true; } else { server.Name = "Too full"; server.Asks = true; } }
                     from = pocket; to = server;
                     if (w.Stand == Stand.Moving) { far = w.Total == 0 ? 0 : Math.Min(1, (w.Arrived + w.Part) / w.Total); parcel = true; count = Words.Number(w.Arrived) + " of " + Words.Number(w.Total); }
                     else if (w.Stand == Stand.Done) { far = 1; count = Words.Copied(w.Arrived, w.Total); }

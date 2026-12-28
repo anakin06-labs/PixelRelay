@@ -249,6 +249,17 @@ static class HelperTests
             Check("games go where that layout has them", File.Exists(Path.Combine(other, "library\\gba\\roms\\A.gba")) && File.Exists(Path.Combine(other, "library\\nds\\roms\\B.nds")));
         });
 
+        Case("The free room is shown when the handheld says it", (helper, roms) =>
+        {
+            foreach (object[] one in new[] { new object[] { null, -1L }, new object[] { 5000000000L, 5000000000L }, new object[] { 0, 0L }, new object[] { -5, -1L }, new object[] { "much", -1L }, new object[] { long.MaxValue, -1L } })
+                using (Handheld hand = new Handheld(helper.ListensAt))
+                {
+                    List<object> hello = new List<object> { "say", "hello", "form", 1, "name", "Pocket", "room", true, "up", List(One("gba", "A.gba", 10)), "down", List() }; if (one[0] != null) hello.AddRange(new[] { "free", one[0] });
+                    Check("said as " + (one[0] ?? "nothing"), Soon(() => !helper.Look().Connected) && (string)hand.Ask(hello.ToArray())["state"] == "ready" && helper.Look().Free == (long)one[1]);
+                    if (one[0] is int && (int)one[0] == 0) { hand.Ask("say", "ask", "room", true, "free", 77); Check("and as it is by now", helper.Look().Free == 77); hand.Ask("say", "ask", "room", true); Check("kept when nothing is said of it", helper.Look().Free == 77); }
+                }
+        });
+
         Case("Each console's games are counted as they arrive, and the game on its way is named", (helper, roms) =>
         {
             byte[] game = Data(400000, 14);

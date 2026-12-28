@@ -4,10 +4,10 @@
 // handheld asks and this program answers. A message is its length (four bytes, the highest first) and that many bytes of
 // JSON. A file is its bytes, as many as was said, and after them the SHA-256 of what was read, 32 bytes.
 //
-//   hello  the handheld's name, whether it has room, and the two lists of games: for each its console, its name and its
+//   hello  the handheld's name, whether it has room, its free room in bytes ("free", which may be left out), and the two lists of games: for each its console, its name and its
 //          size, and for a game the server keeps as a folder each of its files.
 //          Answer: ready, busy (another handheld is on) or other (another form of this talk).
-//   ask    how it stands. Until Start is pressed: ready. After it: go, with the run's key and what is to move each way.
+//   ask    how it stands, with "room" and "free" as they are by now. Until Start is pressed: ready. After it: go, with the run's key and what is to move each way.
 //   send   one game for this PC: go, then the game, then whether it was kept.
 //   fetch  one file of a game for the handheld: go, then the file.
 //   got    a game for the handheld has arrived whole there, or was left.
@@ -53,6 +53,8 @@ namespace PixelRelayHelper
     {
         public Stand Stand;
         public string Handheld, Folder;
+        /// <summary>The free room on the handheld, or -1 when it did not say.</summary>
+        public long Free = -1;
         public bool Connected;
         public int UpGames, DownGames, Arrived, Total;
         public long UpBytes, DownBytes;
@@ -100,7 +102,7 @@ namespace PixelRelayHelper
         TcpClient on;
         List<Game> up = new List<Game>(), down = new List<Game>();
         long upBytes, downBytes;
-        bool roomThere = true;
+        bool roomThere = true; long freeThere = -1;
         Stand stand = Stand.Waiting;
         // The game on its way. Only looked at, so it needs no gate.
         volatile Game now; long nowBytes;
@@ -145,7 +147,7 @@ namespace PixelRelayHelper
             lock (gate)
             {
                 at = folder;
-                p.Stand = stand; p.Handheld = name; p.Connected = on != null; p.Folder = at == null ? null : at.Root;
+                p.Stand = stand; p.Handheld = name; p.Connected = on != null; p.Free = freeThere; p.Folder = at == null ? null : at.Root;
                 p.UpGames = up.Count; p.DownGames = down.Count; p.UpBytes = upBytes; p.DownBytes = downBytes;
                 p.Up = wantUp && up.Count > 0; p.Down = wantDown && down.Count > 0;
                 p.Total = (p.Up ? up.Count : 0) + (p.Down ? down.Count : 0);
@@ -229,7 +231,7 @@ namespace PixelRelayHelper
                     if (on == null && !closed)
                     {
                         mine = true; on = client; name = called; up = goesUp; down = goesDown; upBytes = Bytes(up); downBytes = Bytes(down);
-                        roomThere = Flag(hello, "room"); wantUp = wantDown = true; stand = Stand.Ready; stop = false; key = null;
+                        roomThere = Flag(hello, "room"); freeThere = Room(hello); wantUp = wantDown = true; stand = Stand.Ready; stop = false; key = null;
                     }
                 }
                 Say(stream, "state", mine ? "ready" : "busy");
@@ -312,6 +314,7 @@ namespace PixelRelayHelper
                 {
                     if (closed || stop) throw new TalkException("stopped");
                     if (what == "ask" && said.ContainsKey("room")) roomThere = Flag(said, "room");
+                    if (what == "ask" && Room(said) >= 0) freeThere = Room(said);
                     begins = started && !runs; now = stand == Stand.Done ? "done" : stand == Stand.Stopped ? "stopped" : "ready";
                 }
                 if (what == "ask" && !runs) { if (begins) { runs = true; Begin(stream); } else Say(stream, "state", now); continue; }
@@ -556,6 +559,8 @@ namespace PixelRelayHelper
             object one; if (!said.TryGetValue(name, out one)) return -1;
             return one is int ? (int)one : one is long ? (long)one : -1;
         }
+        /// <summary>The free room as the handheld says it. It is only shown, so what is no size is as if it was not said.</summary>
+        static long Room(Dictionary<string, object> said) { long n = Number(said, "free"); return n < 0 || n > 1L << 50 ? -1 : n; }
         static long Size(Dictionary<string, object> said)
         {
             long n = Number(said, "bytes");

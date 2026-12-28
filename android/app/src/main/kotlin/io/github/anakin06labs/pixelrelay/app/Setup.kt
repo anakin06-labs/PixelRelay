@@ -259,7 +259,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     }
     sub?.let { page ->
         BackHandler { leave() }
-        FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(bottom = 10.dp)) {
+        FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(top = 6.dp, bottom = 12.dp)) {
             when (page) {
                 "unlock" -> UnlockPage(engine, leave)
                 // The folder browser, for a games folder to choose or to change.
@@ -273,7 +273,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     // On the game library step B belongs to the page that is open in it: a list, the helper's page, or the rows.
     BackHandler(enabled = index > SetupSteps.WELCOME && index != SetupSteps.LIBRARY) { backward() }
 
-    FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(bottom = 10.dp)) {
+    FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(top = 6.dp, bottom = 12.dp)) {
         when (index) {
             SetupSteps.WELCOME -> Welcome(again, forward) { store.setupDone = true; MainActivity.wanted.value = "settings"; changed() }
             SetupSteps.ACCESS -> AccessPage(refresh, backward, changed, forward)
@@ -319,16 +319,6 @@ internal fun Modifier.takesHighlight(key: Any?): Modifier {
     return focusRequester(requester)
 }
 
-/** The letter of the controller's button that presses what it stands on. */
-@Composable
-private fun LetterCap(letter: String, onAccent: Boolean) {
-    val fill = if (onAccent) Color.Black else Px.Ink
-    Box(
-        Modifier.height(15.dp).widthIn(min = 15.dp).drawBehind { drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }.padding(horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(letter, color = if (onAccent) Color.White else Px.Bg, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1) }
-}
-
 /**
  * A button at the foot of a setup page (PR-SCREEN-7.2). Back carries the letter B. The main button shows the letter A
  * while the highlight is on it; a dim one cannot be pressed and shows no letter.
@@ -337,18 +327,18 @@ private fun LetterCap(letter: String, onAccent: Boolean) {
 private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, focus: Any? = null) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val fill = if (!enabled) Px.Panel else if (main) Px.Accent else Px.PanelHi
+    val fill = if (!enabled) Px.Panel else if (main) Px.Accent else Px.Card
     val ink = if (!enabled) Px.Dim.copy(alpha = 0.5f) else if (main) Px.OnAccent else Px.Ink
     Row(
         Modifier.padding(end = 3.dp, bottom = 3.dp).takesHighlight(focus.takeIf { enabled })
             .highlight(focused, ChipCorner, onAccent = fill == Px.Accent)
-            .pixelPanel(fill, border = if (fill == Px.Accent) Color.Transparent else Px.Rim, shadow = false, corner = ChipCorner)
+            .pixelPanel(fill, border = if (fill == Px.Accent) Color.Transparent else if (enabled) Px.Border else Px.Rim, shadow = false, corner = ChipCorner)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = ChipSize).padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(7.5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!main) { if (enabled) KeyCap(PadKey.B); PixelIcon(PxIcon.Left, 13.5.dp, ink) }
-        if (main && enabled && focused) LetterCap("A", onAccent = true)
+        if (main && enabled && focused) KeyCap("A", onAccent = true)
         Text(text, color = ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
@@ -377,7 +367,8 @@ internal fun SetupPage(
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
         if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
     }
-    Box(Modifier.fillMaxSize().onFocusChanged { held = it.hasFocus }) {
+    // Opened by itself from Settings it stands as far from the edges as in setup.
+    Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
         StagePage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
             footer = {
@@ -391,12 +382,7 @@ internal fun SetupPage(
 
 /** How a button looks inside a row or a strip. It is pressed with its row: the highlight is on the row. */
 @Composable
-internal fun ButtonLook(text: String) {
-    Box(
-        Modifier.pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).defaultMinSize(minWidth = 65.dp, minHeight = 27.dp).padding(horizontal = 9.dp, vertical = 5.5.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1) }
-}
+internal fun ButtonLook(text: String) = RowButton(text)
 
 /**
  * A row of a setup page (PR-SCREEN-1): its icon or number, its name, what it is for, and at its right end a mark or a
@@ -419,12 +405,12 @@ internal fun SetupRow(
         else -> Modifier
     }
     Row(
-        modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { if (it.isFocused) onFocus?.invoke() }.highlight(focused).pixelPanel(Px.Panel).then(press)
+        modifier.fillMaxWidth().takesHighlight(focus).onFocusChanged { if (it.isFocused) onFocus?.invoke() }.rowCard(focused).then(press)
             .heightIn(min = 39.dp).padding(horizontal = 9.dp, vertical = 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lead != null) lead() else if (icon != null) PixelIcon(icon, 16.5.dp, Px.Dim)
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.width(nameWidth))
+        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.width(nameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (code != null) Text(code, color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 2.sp, maxLines = 1)
             if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
@@ -448,11 +434,11 @@ internal fun SetupStrip(strip: Strip, fraction: Float? = null, focus: Any? = nul
     val focused by source.collectIsFocusedAsState()
     val press = if (strip.button != null && onClick != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick) else Modifier
     Row(
-        Modifier.fillMaxWidth().takesHighlight(focus).highlight(focused).pixelPanel(Px.PanelLow).then(press).heightIn(min = 39.dp).padding(horizontal = 9.dp, vertical = 5.5.dp),
+        Modifier.fillMaxWidth().takesHighlight(focus).rowCard(focused, quiet = true).then(press).heightIn(min = 39.dp).padding(horizontal = 9.dp, vertical = 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(strip.text, color = Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
-        if (strip.count.isNotEmpty()) Text(strip.count, color = Px.Dim, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
+        Text(strip.text, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+        if (strip.count.isNotEmpty()) Text(strip.count, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1)
         if (strip.bar) { if (fraction != null) PixelBar(fraction, Modifier.width(83.dp)) else WorkingBar(Modifier.width(83.dp)) }
         strip.sign?.let { SignMark(it, 19.5.dp) }
         strip.button?.let { ButtonLook(it) }
@@ -750,10 +736,10 @@ private fun WayCard(name: String, line: String, button: String, modifier: Modifi
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(
-        modifier.takesHighlight(focus).highlight(focused).pixelPanel(Px.Panel).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 10.5.dp, vertical = 7.5.dp),
+        modifier.takesHighlight(focus).highlight(focused).pixelPanel(Px.Panel, shadow = false, corner = Look.RowCorner).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 10.5.dp, vertical = 7.5.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         ButtonLook(button)
     }

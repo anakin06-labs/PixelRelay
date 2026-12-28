@@ -279,15 +279,15 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
     }
     Box(Modifier.fillMaxSize()) {
         UnderPieces(top = ContentTop, bottom = LocalFoot.current) { padding ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                 for (row in rows) androidx.compose.runtime.key(row.id) { SettingsRow(row) { press(row) } }
             }
         }
-        PageBar(shortTitle(name), back, found?.icon, right = {
+        PageBar(shortTitle(name), back, found?.icon, emulator = true, right = {
             // The name of the page: nothing is pressed on it.
             BarPiece {
                 PixelIcon(PxIcon.Gear, 15.dp, Px.Dim)
-                Text("Settings", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 3.dp))
+                Text("Settings", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })
     }
@@ -299,14 +299,14 @@ private fun SettingsRow(row: EmulatorSettings.Row, press: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.padding(start = if (row.sub) 27.dp else 0.dp).fillMaxWidth().place("row:" + row.id).highlight(focused).pixelPanel(Px.Card)
+        Modifier.padding(start = if (row.sub) 27.dp else 0.dp).fillMaxWidth().place("row:" + row.id).rowCard(focused)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
             .clickable(interactionSource = source, indication = null, role = if (row.switch != null) Role.Switch else Role.Button, onClick = press)
-            .defaultMinSize(minHeight = 43.5.dp).padding(horizontal = 10.5.dp, vertical = 6.dp),
+            .defaultMinSize(minHeight = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(row.icon, 16.5.dp, Px.Dim)
-        Text(row.name, color = Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.width(NameWidth))
+        PixelIcon(row.icon, 16.dp, Px.Dim)
+        RowName(row.name, Modifier.width(NameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp)) {
                 if (row.storage != null) PixelIcon(row.storage, 11.5.dp, Px.Dim, Modifier.padding(top = 2.5.dp))
@@ -317,22 +317,8 @@ private fun SettingsRow(row: EmulatorSettings.Row, press: () -> Unit) {
         }
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { if (row.sign != null) SignMark(row.sign, 18.dp) }
         Box(Modifier.width(ButtonWidth), contentAlignment = Alignment.CenterEnd) {
-            if (row.switch != null) SwitchMark(row.switch)
-            else if (row.button != null) Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
-                Text(row.button, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
-            }
+            if (row.switch != null) RowSwitch(row.switch)
+            else if (row.button != null) RowButton(row.button)
         }
     }
-}
-
-/** The switch of a row, as it stands. The row is what is pressed. */
-@Composable
-private fun SwitchMark(on: Boolean) {
-    val track = if (on) Px.Accent else Px.PanelHi
-    val knob = if (on) Px.OnAccent else Px.Dim
-    Box(Modifier.size(width = 34.5.dp, height = 19.5.dp).drawBehind {
-        drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
-        val r = size.height / 2 - 2.5.dp.toPx()
-        drawCircle(knob, r, Offset(if (on) size.width - size.height / 2 else size.height / 2, size.height / 2))
-    })
 }

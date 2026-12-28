@@ -72,7 +72,6 @@ object SettingsParts {
         val version: String = "",
         /** Whether the page that moves games over the cable can be opened by itself. */
         val library: Boolean = false,
-        /** Every emulator that is synced, with the game files it was checked with. */
     ) {
         val locked: Boolean get() = appStorage && !unlocked
     }
@@ -97,7 +96,7 @@ object SettingsParts {
         },
         if (facts.folders.isEmpty()) Row(GAMES, PxIcon.Folder, GAMES, Said("No games folder"), Control.Arrow)
         else Row(GAMES, PxIcon.Folder, GAMES, Said(count(facts.folders.size, "folder", "folders"), " · " + count(facts.folders.sumOf { it.games }, "game", "games")), Control.Arrow),
-        Row(APPEARANCE, PxIcon.Gear, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
+        Row(APPEARANCE, PxIcon.Palette, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
         if (facts.toAllow.isEmpty()) Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("All allowed"), Control.Arrow)
         else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS),
         Row(MORE, PxIcon.Queue, MORE, Said("", "Setup, sign out, about"), Control.Arrow),
@@ -112,8 +111,8 @@ object SettingsParts {
         EMULATORS -> emulators(facts)
         GAMES -> games(facts)
         APPEARANCE -> listOf(
-            Row("Theme", PxIcon.Gear, "Theme", null, Control.Choice(listOf("Dark", "Light"), if (facts.dark) 0 else 1)),
-            Row("Color", PxIcon.Grid, "Color", null, Control.Colors(facts.color)),
+            Row("Theme", PxIcon.Moon, "Theme", null, Control.Choice(listOf("Dark", "Light"), if (facts.dark) 0 else 1)),
+            Row("Color", PxIcon.Palette, "Color", null, Control.Colors(facts.color)),
         )
         PERMISSIONS ->
             // Only what is still to allow is listed (PR-SCREEN-3).
@@ -121,9 +120,9 @@ object SettingsParts {
             else Permission.entries.filter { it in facts.toAllow }.map { Row(it.word, it.icon, it.word, Said("", it.use), Control.Button("Allow"), Sign.NEEDS) }
         else -> listOf(
             Row("Setup", PxIcon.Gear, "Setup", Said("", "Run it again. Nothing is erased"), Control.Button("Open")),
-            Row("Sign out", PxIcon.Left, "Sign out", Said("", "Saves, games and earlier saves stay"), Control.Button("Sign out")),
+            Row("Sign out", PxIcon.SignOut, "Sign out", Said("", "Saves, games and earlier saves stay"), Control.Button("Sign out")),
             Row("Erase everything", PxIcon.Trash, "Erase everything", Said("", "Saves and games stay"), Control.Button("Erase")),
-            Row("About", PxIcon.Question, "About", Said("", "PixelRelay ${facts.version} · logs, developer tools"), Control.Button("Open")),
+            Row("About", PxIcon.Info, "About", Said("", "PixelRelay ${facts.version} · logs, developer tools"), Control.Button("Open")),
         )
     }
 
@@ -134,13 +133,13 @@ object SettingsParts {
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
             Row("Website", PxIcon.Web, "Website", Said("", "Opens in the browser"), Control.Button("Open")),
             // Each device by its name: another one with its last save, this one as itself. What is not known yet is not said.
-            Row("Devices", PxIcon.Handheld, "Devices", facts.devices.orEmpty().map { Said(it.name, if (it.own) " · this device" else if (it.lastSave.isEmpty()) "" else " · last save " + it.lastSave) }, Control.None),
+            Row("Devices", PxIcon.Handheld, "Devices", facts.devices.orEmpty().map { Said(it.name, if (it.own) " · this device" else if (it.lastSave.isEmpty()) "" else " · last save " + it.lastSave.replace(' ', '\u00A0')) }, Control.None),
         )
 
     private fun emulators(facts: Facts): List<Row> = listOfNotNull(
         when {
             !facts.appStorage -> null
-            facts.unlocked -> Row("App storage", PxIcon.Key, "App storage", Said("Unlocked"), Control.Button("Manage"))
+            facts.unlocked -> Row("App storage", PxIcon.LockOpen, "App storage", Said("Unlocked"), Control.Button("Manage"))
             else -> Row("App storage", PxIcon.Lock, "App storage", Said("Locked by Android"), Control.Button("Unlock"), Sign.LOCKED)
         },
         Row("Save states", PxIcon.State, "Save states", if (facts.statesOn) Said("On", " · all supported emulators") else Said("Off"), Control.Switch(facts.statesOn)),
@@ -167,10 +166,10 @@ object SettingsParts {
 
     /** About: the app's name with its version, its license, the logs, and the developer tools. */
     fun about(version: String): List<Row> = listOf(
-        Row("PixelRelay", PxIcon.Question, "PixelRelay", Said("Version $version"), Control.None),
-        Row("License", PxIcon.Key, "License", Said("GNU GPL version 3"), Control.None),
+        Row("PixelRelay", PxIcon.Info, "PixelRelay", Said("Version $version"), Control.None),
+        Row("License", PxIcon.State, "License", Said("GNU GPL version 3"), Control.None),
         Row("Logs", PxIcon.Upload, "Logs", null, Control.Button("Share")),
-        Row("Developer tools", PxIcon.Gear, "Developer tools", null, Control.Button("Open")),
+        Row("Developer tools", PxIcon.Terminal, "Developer tools", null, Control.Button("Open")),
     )
 
     /** The usual numbers of the check for no new save, and the hours that can lie between two openings. */

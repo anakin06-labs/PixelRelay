@@ -148,12 +148,15 @@ fun TopBar(on: () -> Section, middle: (@Composable () -> Unit)? = null, right: @
 
 /** The letter of a controller's button, on the control it presses (PR-SCREEN-7): one kind of cap, the same everywhere. */
 @Composable
-fun KeyCap(key: PadKey, onAccent: Boolean = false) {
+fun KeyCap(key: PadKey, onAccent: Boolean = false) = KeyCap(key.letter, onAccent)
+
+@Composable
+fun KeyCap(letter: String, onAccent: Boolean = false) {
     val fill = if (onAccent) Color(0xFF1A1A1A) else Px.Ink
     Box(
         Modifier.height(15.dp).widthIn(min = 15.dp).drawBehind { drawRoundRect(fill, cornerRadius = CornerRadius(4.dp.toPx())) }.padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(key.letter, color = if (onAccent) Color.White else Px.Edge, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Key, lineHeight = 11.sp, maxLines = 1, softWrap = false) }
+    ) { Text(letter, color = if (onAccent) Color.White else Px.Edge, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Key, lineHeight = 11.sp, maxLines = 1, softWrap = false) }
 }
 
 /** How Disko is on the app's pages (PR-DISKO-3): his mood shows how things stand, as the cards' marks and the bottom card do. He has no words there. */
@@ -209,6 +212,8 @@ fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false,
 @Composable
 fun PageBar(
     title: String?, back: () -> Unit, icon: androidx.compose.ui.graphics.ImageBitmap? = null, spoken: String? = title, mood: Mood = LocalDisko.current.mood,
+    /** The page belongs to an emulator: its icon has its place, also where the emulator gives none. */
+    emulator: Boolean = title == null,
     right: @Composable RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
 ) {
     val tight = LocalTight.current
@@ -225,11 +230,11 @@ fun PageBar(
                     KeyCap(PadKey.B)
                     // Beside the emulator's icon there is no room for the arrow on a nearly square screen: the letter says it.
                     if (!tight || title != null) PixelIcon(PxIcon.Left, 14.dp, Px.Ink)
-                    if (icon != null || title == null) Box(Modifier.semantics { if (title == null && spoken != null) contentDescription = spoken }) {
+                    if (icon != null || emulator) Box(Modifier.semantics { if (title == null && spoken != null) contentDescription = spoken }) {
                         if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(Look.Little)))
                         else PixelIcon(PxIcon.Pad, 20.dp, Px.Dim)
                     }
-                    if (title != null) OneLine(title, moving = true, modifier = Modifier.weight(1f, fill = false))
+                    if (title != null) OneLine(title, moving = false, modifier = Modifier.weight(1f, fill = false))
                 }
             }
         },

@@ -213,7 +213,7 @@ object BottomCards {
             add(Card(
                 Kind.TICKED, Picture.DOWNLOAD, if (it.count == 1) "1 game chosen" else "${it.count} games chosen",
                 listOfNotNull(size(it.bytes).ifEmpty { null }, it.free?.let { free -> size(free) + " free" }).joinToString(" · "), Sign.SERVER,
-                "Ready to download", if (it.goesTo.isEmpty()) "" else "They go to " + it.goesTo, button = "Download",
+                "Ready to download", if (it.goesTo.isEmpty()) "" else "To " + it.goesTo.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\'), button = "Download",
             ))
         }
         for (one in facts.decisions.filter { mine(it.emulator) && ofGame(it.status) }) {
@@ -228,7 +228,7 @@ object BottomCards {
             Kind.NEWER, Picture.GAME, shortTitle(one.status.title), fileOf(one.status), Sign.NEWER, "Newer save found", "Restart to load it",
             button = "Restart".takeIf { one.restart }, emulator = one.emulator, status = one.status, shown = one.tile,
         ))
-        if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))
+        if (!facts.server) add(Card(Kind.NO_SERVER, Picture.SERVER, "Server", "Not connected", Sign.NEEDS, NOT_SYNCED, "Connect your server", button = "Connect"))
         val locked = if (emulator == null) facts.locked else facts.locked.filter { it.id == emulator }
         if (locked.size == 1) locked.single().let { add(Card(Kind.LOCKED, Picture.EMULATOR, it.name, LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock to sync its saves", button = "Unlock", emulator = it.id)) }
         if (locked.size > 1) add(Card(Kind.LOCKED, Picture.EMULATORS, "${locked.size} emulators", LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock once, for all of them", button = "Unlock"))
@@ -524,22 +524,22 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         CardPicture(engine, card)
         // With two saves to pick from on a narrow screen, what is said stands under the name, and the saves keep their size.
         if (narrow && card.saves.isNotEmpty()) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            OneLine(card.name, true, size = Look.Name)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp); OneLine(card.first, true, size = 12.sp) }
-            if (card.second.isNotEmpty()) OneLine(card.second, true, size = Look.Small, color = Px.Dim, bold = false)
+            OneLine(card.name, false, size = Look.Name)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp); OneLine(card.first, false, size = 12.sp) }
+            if (card.second.isNotEmpty()) OneLine(card.second, false, size = Look.Small, color = Px.Dim, bold = false)
         } else {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                OneLine(card.name, true, size = Look.Name)
-                if (card.file.isNotEmpty()) OneLine(card.file, true, size = 12.sp, color = Px.Dim, bold = false)
+                OneLine(card.name, false, size = Look.Name)
+                if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
             }
             // Its mark, and what is said of it.
             Row(Modifier.weight(if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    OneLine(card.first, true)
+                    OneLine(card.first, false)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
                     else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
-                    else if (card.second.isNotEmpty()) OneLine(card.second, true, size = 12.sp, color = Px.Dim, bold = false)
+                    else if (card.second.isNotEmpty()) OneLine(card.second, false, size = 12.sp, color = Px.Dim, bold = false)
                 }
             }
         }

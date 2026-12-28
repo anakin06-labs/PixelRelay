@@ -79,7 +79,7 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
             onClick = if (row.button != null) ({ press(row.number) }) else null,
         )
         // Everything the app uses Unlock for. Nothing in it can be pressed, and the highlight never stands on it.
-        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow).padding(horizontal = 9.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(UnlockRows.USES, color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             for (use in UnlockRows.USED_FOR) Text(use, color = Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }

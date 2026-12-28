@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -385,21 +386,22 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
             else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
         // No tabs, no Search, no View and no gear: Disko and Back only. The game's name is not in the bar.
-        PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon)
+        PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon, emulator = true)
     }
 }
 
 /** The game at the top of its page: its cover, its name, its mark with the time of its last save, and its lines; at the right "Also saved in" and, below it, "Delete". */
 @Composable
 private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(156.dp).pixelPanel(Px.Card, corner = Look.Card).padding(13.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    var inside by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(156.dp).onFocusChanged { inside = it.hasFocus }.pixelPanel(Px.Card, corner = Look.Card).padding(13.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         GameFace(engine, view.entry, view.system, 96.dp, 128.dp)
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Column {
-                // The highlight never stands on the name, so one too long for its line scrolls by itself.
-                OneLine(view.name, true, Modifier.fillMaxWidth(), Look.Title)
+                // What is too long for its line goes by while the highlight is on this card, and is still otherwise.
+                OneLine(view.name, inside, Modifier.fillMaxWidth(), Look.Title)
                 SaidLine(view.sign, view.said())
-                Box(Modifier.padding(top = 8.dp, end = if (view.download || view.also.size > 1) 190.dp else 100.dp)) { DetailLines(view.lines, storage = true, Look.Body, 19.dp) }
+                Box(Modifier.padding(top = 8.dp, end = if (view.download || view.also.size > 1) 190.dp else 100.dp)) { DetailLines(view.lines, storage = true, Look.Body, 19.dp, inside) }
             }
             // Beside the line with the mark, where there is room for it.
             Column(Modifier.align(Alignment.TopEnd).padding(top = 20.dp), horizontalAlignment = Alignment.End) {

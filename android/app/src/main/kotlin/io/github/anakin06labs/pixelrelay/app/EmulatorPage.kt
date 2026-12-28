@@ -762,15 +762,14 @@ private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Bool
 
 /**
  * The lines of a game's details: each word, and what is so beside it, on one line each, so nothing under them ever moves.
- * With [storage] the storage a folder is on is said first. A line too long for its place is shortened in its middle.
+ * With [storage] the storage a folder is on is said first. A line too long for its place fades at its end.
  */
 @Composable
-internal fun DetailLines(lines: List<EmulatorPage.Detail>, storage: Boolean, size: androidx.compose.ui.unit.TextUnit, high: Dp) {
+internal fun DetailLines(lines: List<EmulatorPage.Detail>, storage: Boolean, size: androidx.compose.ui.unit.TextUnit, high: Dp, /** The highlight is in them: a line too long goes by. */ moving: Boolean = false) {
     Column {
         for (one in lines) Row(Modifier.height(high), verticalAlignment = Alignment.CenterVertically) {
             Words(one.label, size, Modifier.width(56.dp), Px.Quiet, lines = 1)
-            // One longer than its place goes by, so that a folder can be read to its end.
-            OneLine(listOfNotNull(one.storage.takeIf { storage }, one.value).filter { it.isNotEmpty() }.joinToString(" · "), true, Modifier.weight(1f), size, bold = false)
+            OneLine(listOfNotNull(one.storage.takeIf { storage }, one.value).filter { it.isNotEmpty() }.joinToString(" · "), moving, Modifier.weight(1f), size, bold = false)
         }
     }
 }
@@ -778,13 +777,14 @@ internal fun DetailLines(lines: List<EmulatorPage.Detail>, storage: Boolean, siz
 /** The game at the top of the right side: its cover, its name, its mark with its words, its lines, and under them its button. */
 @Composable
 private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, sign: Sign?, said: String, lines: List<EmulatorPage.Detail>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().height(DetailsHeight).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    var moving by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             GameFace(engine, entry, system, 84.dp, 112.dp, dimmed)
             Column(Modifier.weight(1f).height(112.dp)) {
-                OneLine(name, true, size = 17.sp)
+                OneLine(name, moving, size = 17.sp)
                 SaidLine(sign, said)
-                Box(Modifier.padding(top = 5.dp)) { DetailLines(lines, storage = false, 12.sp, 17.dp) }
+                Box(Modifier.padding(top = 5.dp)) { DetailLines(lines, storage = false, 12.sp, 17.dp, moving) }
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))

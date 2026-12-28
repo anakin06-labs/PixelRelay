@@ -352,7 +352,7 @@ fun StagePage(
                 pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
-                    Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.5.dp), content = content)
+                    Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward && !setup) Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 6.dp, vertical = 2.5.dp),
@@ -371,9 +371,9 @@ fun StagePage(
         }
         if (wide) Row(Modifier.fillMaxSize()) {
             Stage(mood, say, prop, Modifier.weight(left).fillMaxHeight(), step, of)
-            // The stage's boundary: a dark line with a thin light edge.
-            Box(Modifier.fillMaxHeight().width(3.dp).drawBehind { drawRect(Color.Black); drawRect(Color(0x1AFFFFFF), Offset(size.width, 0f), Size(1.5.dp.toPx(), size.height)) })
-            main(Modifier.weight(1f - left).fillMaxHeight().padding(start = 19.5.dp))
+            // The stage's boundary: the thin line of a card.
+            Box(Modifier.fillMaxHeight().width(Hairline).drawBehind { drawRect(Px.Rim) })
+            main(Modifier.weight(1f - left).fillMaxHeight().padding(start = 18.dp))
         } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.5.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Mascot(mood, 36.dp)

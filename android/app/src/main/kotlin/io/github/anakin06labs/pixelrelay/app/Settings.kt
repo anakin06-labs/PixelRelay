@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.content.Intent
@@ -122,9 +125,9 @@ internal fun SettingLine(icon: PxIcon, name: String, value: String = "", done: B
 }
 
 /** How round a row of Settings and of Activity is, and how wide the place of a row's name is. */
-internal val RowCorner = 9.dp
-private val RowNameWidth = 177.5.dp
-internal val RowGap = 6.dp
+internal val RowCorner = Look.RowCorner
+private val RowNameWidth: Dp @Composable get() = if (LocalTight.current) 124.dp else 178.dp
+internal val RowGap = Look.RowGap
 
 /** Left or right on a row with minus and plus, with choices or with colors (PR-SCREEN-7): left is minus, right is plus. Any other row lets the press pass. */
 private fun sideways(control: SettingsParts.Control, event: androidx.compose.ui.input.key.KeyEvent, step: (Boolean) -> Unit, pick: (Int) -> Unit): Boolean {
@@ -151,15 +154,20 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
     val control = row.control
     val spoken = listOf(row.name, row.says.joinToString(", ") { it.strong + it.rest }, row.mark?.spoken.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")
     Row(
-        Modifier.place("row:$id").fillMaxWidth().highlight(focused, RowCorner).pixelPanel(Px.Card, corner = RowCorner)
+        Modifier.place("row:$id").fillMaxWidth().rowCard(focused)
             .semantics { contentDescription = spoken }
             .onPreviewKeyEvent { sideways(control, it, step, pick) }
-            .clickable(interactionSource = source, indication = null) { if (row.pressable) press() }
-            .heightIn(min = 43.5.dp).padding(horizontal = 12.dp, vertical = 5.5.dp),
+            .then(
+                // The highlight stands on every row; only one that does something is told as pressable, and a switch as a switch.
+                if (control is SettingsParts.Control.Switch) Modifier.toggleable(control.on, source, null, role = Role.Switch) { press() }
+                else if (row.pressable) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { press() }
+                else Modifier.focusable(interactionSource = source),
+            )
+            .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors) 1.dp else 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(row.icon, 15.dp, Px.Dim)
-        Text(row.name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.width(RowNameWidth))
+        PixelIcon(row.icon, 16.dp, Px.Dim)
+        RowName(row.name, Modifier.width(RowNameWidth))
         Column(Modifier.weight(1f)) {
             for (said in row.says) Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (said.storage != null) PixelIcon(said.storage, 10.5.dp, Px.Dim)
@@ -169,23 +177,18 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Ink)); append(said.strong); pop()
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Dim)); append(said.rest); pop()
                     },
-                    fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp,
+                    fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp,
                 )
             }
         }
         // The mark has its place whether or not there is one, so no row is laid out otherwise than the next.
-        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { row.mark?.let { SignMark(it, 16.5.dp) } }
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { row.mark?.let { SignMark(it, 18.dp, spoken = "") } }
         Box(Modifier.widthIn(min = 78.5.dp), contentAlignment = Alignment.CenterEnd) {
             when (control) {
                 SettingsParts.Control.None -> Unit
                 SettingsParts.Control.Arrow -> PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
-                is SettingsParts.Control.Button -> Box(Modifier.widthIn(min = 78.5.dp).pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).padding(horizontal = 9.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                    Text(control.word, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-                }
-                // The knob stands on the side it is switched to.
-                is SettingsParts.Control.Switch -> Box(Modifier.size(31.5.dp, 16.5.dp).pixelPanel(if (control.on) Px.Accent else Px.PanelHi, shadow = false, borderWidth = 0.dp, corner = PillCorner).padding(2.5.dp), contentAlignment = if (control.on) Alignment.CenterEnd else Alignment.CenterStart) {
-                    Box(Modifier.size(12.dp).drawBehind { drawCircle(if (control.on) Px.OnAccent else Px.Dim) })
-                }
+                is SettingsParts.Control.Button -> RowButton(control.word)
+                is SettingsParts.Control.Switch -> RowSwitch(control.on)
                 is SettingsParts.Control.Steps -> Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp)) {
                     StepKey(plus = false, lit = control.less) { step(false) }
                     StepKey(plus = true, lit = control.more) { step(true) }
@@ -201,13 +204,15 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                         ) { Text(word, color = if (on) Px.OnAccent else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1) }
                     }
                 }
-                is SettingsParts.Control.Colors -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                is SettingsParts.Control.Colors -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Px.Accents.forEachIndexed { at, color ->
                         val on = at == control.on
                         Box(
-                            Modifier.size(21.dp).drawBehind {
-                                drawCircle(color, radius = size.minDimension / 2 - if (on) 3.dp.toPx() else 0f)
-                                if (on) drawCircle(Px.Ink, radius = size.minDimension / 2 - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                            // As large as a finger needs; the color is drawn in the middle of it, with a thin rim, so that white is seen too.
+                            Modifier.size(27.dp, 44.dp).drawBehind {
+                                val r = 10.5.dp.toPx()
+                                drawCircle(color, radius = r - if (on) 3.dp.toPx() else 0f)
+                                drawCircle(if (on) Px.Ink else Px.Border, radius = r - (if (on) 1.dp else Hairline / 2).toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke((if (on) 2.dp else Hairline).toPx()))
                             }.semantics { contentDescription = ACCENT_NAMES.getOrElse(at) { "Color" }; selected = on }.focusProperties { canFocus = false }
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) },
                         )
@@ -225,7 +230,7 @@ private val ACCENT_NAMES = listOf("Orange", "Pink", "Yellow", "Green", "Blue", "
 private fun StepKey(plus: Boolean, lit: Boolean, onClick: () -> Unit) {
     val ink = if (lit) Px.Ink else Px.Dim.copy(alpha = 0.35f)
     Box(
-        Modifier.size(34.5.dp, 25.5.dp).pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner)
+        Modifier.size(43.dp, 30.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = Look.Button)
             .semantics { contentDescription = if (plus) "Plus" else "Minus" }.focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = lit, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -241,7 +246,7 @@ private fun StepKey(plus: Boolean, lit: Boolean, onClick: () -> Unit) {
 /** The name of a page, at the right of its bar: a floating piece that is not pressed. */
 @Composable
 internal fun NamePiece(name: String) {
-    BarPiece { Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 6.dp)) }
+    BarPiece { Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 8.dp)) }
 }
 
 /**
@@ -396,7 +401,7 @@ internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy 
 /** The four choices under the bar of Activity (PR-SCREEN-2): always there, the chosen one marked. */
 @Composable
 private fun ShowChoices(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         for (one in ActivityRows.Show.entries) {
             val here = one == on
             val source = remember { MutableInteractionSource() }
@@ -406,12 +411,12 @@ private fun ShowChoices(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit
                     .semantics { contentDescription = one.word; selected = here }
                     .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(one) }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(one.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1) }
+            ) { Text(one.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1) }
         }
     }
 }
 
-private val ChoiceHeight = 24.dp
+private val ChoiceHeight = 26.dp
 
 /** The mark of a row of Activity, in its place; a row without one keeps the place empty. */
 @Composable
@@ -435,16 +440,16 @@ private fun RowMark(mark: ActivityRows.Mark?, spoken: String) {
  * every kind of row. No row has a button: one about a game or an emulator opens it, and any other does nothing.
  */
 @Composable
-private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, press: () -> Unit) {
+private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val told = row.told
     val name = if (told.kind.of == ActivityRows.Of.GAME) shortTitle(told.name) else told.name
     val time = remember(told.at) { ActivityRows.time(told.at) }
     Row(
-        Modifier.place(row.id).fillMaxWidth().highlight(focused, RowCorner).pixelPanel(Px.Card, corner = RowCorner)
+        Modifier.place(row.id).fillMaxWidth().rowCard(focused)
             .semantics { contentDescription = listOf(name, line, row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
-            .clickable(interactionSource = source, indication = null, onClick = press)
+            .then(if (press != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press) else Modifier.focusable(interactionSource = source))
             .heightIn(min = 46.5.dp).padding(horizontal = 9.dp, vertical = 4.5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -463,8 +468,8 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(name, color = Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp)
-            if (line.isNotEmpty()) Text(line, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp)
+            OneLine(name, focused, size = Look.Name)
+            if (line.isNotEmpty()) OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false)
         }
         Text(row.word, color = if (told.kind.problem) Px.Need else Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
         RowMark(told.kind.mark, row.word)
@@ -511,7 +516,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
             Text("No activity", color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp)
         }
         else UnderPieces(top = ContentTop + ChoiceHeight + CardGap, bottom = foot) { padding ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(RowGap - 2.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 for ((day, rows) in days) {
                     // A day's heading scrolls with its rows.
                     item(key = day.toString()) { Text(ActivityRows.heading(day), color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp, top = 4.5.dp)) }
@@ -522,7 +527,8 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                             engine, row, ActivityRows.line(row.told, saveFile, stateFile),
                             entry = named[row.told.name].takeIf { row.told.kind.of == ActivityRows.Of.GAME },
                             logo = found.firstOrNull { it.label == row.told.name }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
-                        ) { route?.let(open) }
+                        press = route?.let { to -> { open(to) } },
+                        )
                     }
                 }
             }

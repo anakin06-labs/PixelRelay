@@ -103,6 +103,10 @@ enum class PxIcon(vararg val pieces: Piece) {
     Key(fill(round(7.4, 12.0, 5.2)), line(2.9, "M11 12h10M20.2 12v4M16 12v3"), cut(round(7.4, 12.0, 2.0))),
     Wifi(line(2.9, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), fill(round(12.0, 18.0, 2.1))),
     Question(fill(round(12.0, 12.0, 10.0)), cutLine(2.4, "M9.2 9.6a2.9 2.9 0 1 1 4.4 2.5c-1 .6-1.6 1-1.6 2"), cut(round(12.0, 17.3, 1.5))),
+    /** What the app is: the page About. */
+    Info(fill(round(12.0, 12.0, 10.0)), cutLine(2.6, "M12 11.2v5.6"), cut(round(12.0, 7.3, 1.5))),
+    /** Out through a door. */
+    SignOut(line(2.4, "M13.6 7.6V5.8a2 2 0 0 0-2-2H5.8a2 2 0 0 0-2 2v12.4a2 2 0 0 0 2 2h5.8a2 2 0 0 0 2-2v-1.8M9.4 12h11.2M17 8.2l3.8 3.8-3.8 3.8")),
     Warn(fill("M10.2 3.9a2.1 2.1 0 0 1 3.6 0l8 13.9a2.1 2.1 0 0 1-1.8 3.2H4a2.1 2.1 0 0 1-1.8-3.2z"), cutLine(2.5, "M12 9v4.4"), cut(round(12.0, 17.2, 1.5))),
     // ---- what stands inside a mark's circle (PR-SCREEN-3) ----
     Lock(fill(box(4.6, 10.2, 14.8, 10.6, 2.6)), line(2.7, "M8 10.2V7.6a4 4 0 0 1 8 0v2.6")),

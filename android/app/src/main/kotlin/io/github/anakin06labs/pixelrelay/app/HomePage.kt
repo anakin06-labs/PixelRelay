@@ -440,8 +440,8 @@ private fun TurnCard(far: () -> Float, tap: Modifier, plate: Color, name: String
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.part(76f, 95f, 0.62f)) { picture() }
-        OneLine(name, middle, Modifier.widthIn(max = 178.dp).part(162f, 206f, 0.74f), Look.Large)
-        MarkWords(sign, words, 14.sp, 18.dp, Modifier.part(183f, 231f, 0.857f))
+        OneLine(name, middle, Modifier.widthIn(max = 178.dp).part(162f, if (more.isEmpty()) 215f else 206f, 0.74f), Look.Large)
+        MarkWords(sign, words, 14.sp, 18.dp, Modifier.part(183f, if (more.isEmpty()) 242f else 231f, 0.857f))
         // Only the one in the middle says more.
         if (more.isNotEmpty()) Words(more, 12.sp, Modifier.graphicsLayer { translationY = down(200f, 253f, near()) * density; alpha = ((near() - 0.5f) * 2).coerceIn(0f, 1f) }, color = Px.Quiet, lines = 1)
     }

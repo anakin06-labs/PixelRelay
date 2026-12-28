@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,13 +85,13 @@ fun WarningHost() {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = 421.5.dp).fillMaxWidth(0.62f).pixelPanel(Px.Card, corner = 12.dp)
+            Modifier.widthIn(max = 421.5.dp).fillMaxWidth(0.62f).pixelPanel(Px.Card, corner = Look.Card)
                 .focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
                 .semantics { contentDescription = asked.warning.heading }.padding(horizontal = 16.5.dp, vertical = 13.5.dp),
             verticalArrangement = Arrangement.spacedBy(7.5.dp),
         ) {
-            Text(asked.warning.heading, color = Px.Ink, fontFamily = AppFont, fontSize = 16.sp, lineHeight = 21.sp)
-            Text(asked.warning.text, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
+            Words(asked.warning.heading, Look.Title, bold = true)
+            Words(asked.warning.text, Look.Line, color = Px.Dim)
             Row(Modifier.fillMaxWidth().padding(top = 4.5.dp), horizontalArrangement = Arrangement.spacedBy(7.5.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // Cancel is what the highlight stands on as the warning comes up.
                 // And what it comes back to when the controller is used again after a finger.
@@ -108,9 +109,9 @@ private fun DangerButton(word: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
-        Modifier.padding(end = 3.dp, bottom = 3.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
+        Modifier.defaultMinSize(minWidth = 50.dp, minHeight = 34.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
             .semantics { contentDescription = word }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(word, color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1) }
+    ) { Text(word, color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1) }
 }

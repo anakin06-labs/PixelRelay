@@ -425,8 +425,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         if (event.key != Key.DirectionDown || !removable || seen == null || place?.last?.value != last) false
         else { if (event.type == KeyEventType.KeyDown) runCatching { FolderCards.other.requestFocus() }; true }
     }) {
-        UnderPieces(top = ContentTop + if (stood == null) 0.dp else wayHeight + 4.5.dp, bottom = LocalFoot.current) { padding ->
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(5.5.dp)) {
+        UnderPieces(top = ContentTop + if (stood == null) 0.dp else wayHeight + 8.dp, bottom = LocalFoot.current) { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                 // A place shows its icon, its name and the arrow, and nothing on its right.
                 if (stood == null) items(allPlaces, key = { "place:" + it.root }) { one -> BrowserRow("place:" + one.root, one.spot.icon, one.spot.title, "", holds = false, dimmed = false) { shut = false; FolderCards.card = null; left = null; at = one.root } }
                 else items(folders, key = { "folder:" + it.name }) { one -> BrowserRow("folder:" + one.name, PxIcon.Folder, one.name, FolderBrowser.said(one.count, one.files, word), holds = one.count > 0, dimmed = one.count == 0) { left = null; at = "$stood/${one.name}" } }
@@ -438,7 +438,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             // The folder that is being chosen: nothing is pressed on it.
             BarPiece {
                 PixelIcon(PxIcon.Folder, 15.dp, Px.Dim)
-                Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 3.dp))
+                Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })
     }
@@ -450,14 +450,14 @@ private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, hol
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.fillMaxWidth().place(id).highlight(focused).pixelPanel(Px.Card)
+        Modifier.fillMaxWidth().place(id).rowCard(focused)
             .semantics(mergeDescendants = true) { contentDescription = listOf(name, said).filter { it.isNotEmpty() }.joinToString(": ") }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = open)
-            .defaultMinSize(minHeight = 37.5.dp).padding(horizontal = 10.5.dp, vertical = 6.dp),
+            .defaultMinSize(minHeight = 42.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(icon, 16.5.dp, Px.Dim)
-        Text(name, color = if (dimmed) Px.Dim else Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+        RowName(name, Modifier.weight(1f), if (dimmed) Px.Dim else Px.Ink)
         // The count on a row that holds saves is set off from the dimmed counts of the others.
         if (said.isNotEmpty()) Text(said, color = if (holds) MarkLook.SYNCED.color() else Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
         PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
@@ -481,7 +481,7 @@ private fun Way(steps: List<FolderBrowser.Step>, modifier: Modifier, go: (Int) -
                             .pixelPanel(if (here) Px.Accent else Px.Card, border = if (here) Color.Transparent else Px.Rim, shadow = false, corner = PillCorner)
                             .semantics { contentDescription = step.word }
                             .clickable(interactionSource = source, indication = null, role = Role.Button) { go(index) }
-                            .padding(horizontal = 9.dp, vertical = 4.5.dp),
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
                     ) { Text(step.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 }
             }

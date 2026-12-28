@@ -40,7 +40,7 @@ keep a copy of your saves first. The kit puts a copy of each save aside before i
 back at the end.
 
 What a check may never do is written at the top of `lib.sh`, and `q_press` holds to it: it does not press "Sign out",
-"Erase everything", "Test crash", "Move games" or anything else that changes what is yours, and it presses "Download"
+"Reset app", "Test crash", "Move games" or anything else that changes what is yours, and it presses "Download"
 and "Delete" only for a small test game whose name begins "PixelRelay test game".
 
 More settings, each only for the scenario that names it:

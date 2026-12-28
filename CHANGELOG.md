@@ -41,6 +41,16 @@ All notable changes to this project are documented here. The format follows
 - **Installed again, it is back by itself** with its history, and the saves it is missing come
   from the server, also when it was given another folder.
 
+### Added: updates
+
+- **PixelRelay finds a newer version of itself.** Home and About say so, and "Update"
+  downloads and installs it. A file that is not the project's own is never installed.
+
+### Added: "Not supported"
+
+- **A game whose saves cannot be synced says "Not supported"** in its emulator's list, on its
+  page and at Disko, and that its saves stay on this device. The README lists them in a table.
+
 ### Added: the game library, by console
 
 - **"Set up game library" shows your games as consoles you can tick.** What your server
@@ -173,8 +183,10 @@ All notable changes to this project are documented here. The format follows
   and said in Activity, one you remove stays removed, and nothing in it is changed. The same
   file in two folders is one game.
 - **Settings has six parts:** Server, Emulators, Games, Appearance, Permissions and More.
+  Permissions always lists all five, and "Use another" beside the server's address moves to
+  another server.
 - **Sign out forgets the server and leaves the app where it is.** It no longer goes back
-  to setup. Sign out and Erase everything each say first what goes and what stays.
+  to setup. Sign out and Reset app each say first what goes and what stays.
 - **The notification that is always there** names the last save that moved, by its game,
   with Pause or Resume.
 
@@ -184,8 +196,9 @@ All notable changes to this project are documented here. The format follows
   emulator's page, and a download is followed on the bottom card.
 - **The section "Not on server".** A game the server lacks is marked on the game itself.
 - **The status line, the list of latest moves and the Sync button on Home.**
-- **"Lock" on the Unlock page.** Erase everything forgets Unlock.
+- **"Lock" on the Unlock page.** Reset app forgets Unlock.
 - **The QR code on the server step's code page.**
+- **Developer tools** are no longer in the app users get. The logs stay, under About.
 
 ### Fixed
 

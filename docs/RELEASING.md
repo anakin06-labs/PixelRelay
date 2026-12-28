@@ -43,6 +43,8 @@ later version.
 1. Set the version in `android/app/build.gradle.kts` and its date in
    `CHANGELOG.md`. This changes the build, so steps 1 to 4 are run once more.
 2. Look through what will be public for addresses, names, serial numbers and keys.
+   Compare the table of emulators in the README with the app: the same emulators,
+   each with the game file types that `Sources.kt` names for it.
 3. Commit, tag `vX.Y.Z`, push, and attach the signed app
    and four files for the PC to the release: the three `.cmd` files of
    `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`

@@ -78,4 +78,55 @@ class GameLibraryScreenTest {
         stage.picture("folder-made"); found += faults(1)
         assertEquals(emptyList(), found.distinct())
     }
+
+    /** A card with three folders of games on it, each with one game of its own. Returns their paths, as the app hands them on. */
+    private fun folders(): List<String> {
+        stage.setUp()
+        val own = android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }
+        Storage.rootsForTest = listOf(own, stage.sdCard)
+        stage.engine.library.removeFolder(stage.games.path)
+        return listOf("Alpha", "Beta", "Gamma").map { name ->
+            File(stage.sdCard, "$name/gba/$name Quest.gba").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (name.hashCode() shr (it % 4 * 8)).toByte() }) }
+            File(stage.sdCard, name).path
+        }
+    }
+    private fun roots() = stage.engine.library.romsRoots.map { it.path }.sorted()
+    private fun files() = stage.sdCard.walkTopDown().filter { it.isFile }.map { it.path }.toSet()
+    private fun on() = stage.highlighted()?.name ?: "(nothing)"
+    private fun downTo(name: String) { var most = 14; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "down never led to '$name', but to '${on()}':\n" + stage.describe()) }
+
+    // UX-SET-51
+    @Test
+    fun `Change on the second of two games folders puts another in its place and leaves the first`() {
+        val (alpha, beta, gamma) = folders()
+        stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
+        assertEquals(listOf(alpha, beta), roots()); val before = files()
+        stage.open("settings"); downTo("Games"); stage.press(Key.A)
+        fun row(name: String) = stage.things().single { it.pressable && it.name.startsWith("Games folder") && name in it.name }
+        fun toRow(name: String) { var most = 8; val to = row(name).name; while (on() != to && most-- > 0) stage.press(Key.DOWN); assertEquals(to, on(), stage.describe()) }
+        toRow("Beta"); stage.press(Key.A); stage.picture("second-folder")
+        downTo("SD card"); stage.press(Key.A); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
+        assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
+        row("Alpha"); row("Gamma")
+        assertEquals(before, files(), "a file was moved or deleted")
+    }
+
+    // PR-SETUP-1.4
+    @Test
+    fun `in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step`() {
+        LibraryStep.mover = Mover()
+        val (alpha, beta, _) = folders()
+        stage.engine.library.addFolder(alpha); stage.engine.library.refreshNow(); stage.engine.store.setupDone = false
+        val before = files()
+        stage.open("home") { putExtra("setupPage", 3) }; stage.settle(2_000)
+        fun step() = assertTrue(stage.has("SET UP GAME LIBRARY"), "this is not the step Set up game library:\n" + stage.describe())
+        step(); stage.tap("Change")
+        assertTrue(stage.has("SD card"), "Change did not open the folder browser:\n" + stage.describe())
+        downTo("SD card"); stage.press(Key.A); downTo("Beta"); stage.press(Key.A); stage.picture("setup-browser")
+        stage.press(Key.X); stage.settle(2_000)
+        step(); assertEquals(listOf(beta), roots(), "the folder selected is not the one in use")
+        // B on the places to start from changes nothing.
+        stage.tap("Change"); stage.press(Key.B); step(); assertEquals(listOf(beta), roots())
+        assertEquals(before, files(), "a file was moved or deleted")
+    }
 }

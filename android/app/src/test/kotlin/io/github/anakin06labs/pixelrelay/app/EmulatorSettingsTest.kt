@@ -368,30 +368,4 @@ class EmulatorSettingsTest {
         // "Games not found" leads to the folder browser for the games folder, in one press.
         assertEquals(BottomCards.Act.Go("browse|@games"), BottomCards.act(BottomCards.first(BottomCards.Facts(gamesFolder = false))!!))
     }
-
-    @Test
-    fun `the settings and the browser put the highlight on their rows, and no row changes its chain of modifiers`() {
-        val dir = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app")
-        for ((name, ids) in listOf("EmulatorSettings.kt" to listOf(".place(\"row:\" + row.id)"), "FolderBrowser.kt" to listOf("BrowserRow(\"place:\" + one.root", "BrowserRow(\"folder:\" + one.name", ".place(\"step:\$index\")", ".place(id)"))) {
-            val text = File(dir, name).readText()
-            // Down from the bar is led by the frame: the page says which thing is its first.
-            assertTrue("place?.first = " in text, "$name does not say what its first thing is")
-            for (id in ids) assertTrue(id in text, "$name: nothing has the place $id")
-            // No id of a thing on the page is one of the bar's.
-            assertTrue(Regex("\\.place\\(\"(icon|choice|section|tab):").findAll(text).none(), "$name: a row is named as a thing of the bar")
-            // A modifier that comes and goes in front of what is pressed loses the highlight: the chain keeps its shape.
-            assertFalse(".then(if" in text, "$name adds or removes a modifier by state")
-            // The page draws the one bar, and no button of its own for the way back.
-            assertTrue("PageBar(" in text && "PixelButton(" !in text, name)
-        }
-        // The highlight stops on every row of the settings: a row is pressed as a whole, and one with no button does nothing.
-        val row = File(dir, "EmulatorSettings.kt").readText().substringAfter("private fun SettingsRow(").substringBefore("\n}")
-        assertTrue(".place(\"row:\" + row.id).highlight(focused)" in row && ".clickable(" in row)
-        // They scroll under the floating pieces and under the bottom card, which the frame draws.
-        val main = File(dir, "MainActivity.kt").readText()
-        main.substringAfter("val UNDER_CARD = setOf(").substringBefore(")").let { assertTrue("\"link\"" in it && "\"browse\"" in it) }
-        for (name in listOf("EmulatorSettings.kt", "FolderBrowser.kt")) File(dir, name).readText().let { assertTrue("UnderPieces(" in it && "LocalFoot.current" in it && "BottomCardHost(" !in it, name) }
-        // X presses "Select", and "Remove" is the frame's second place on the card.
-        assertTrue("BottomCards.Act.Select -> FolderCards.select?.invoke()" in main && "other = { FolderCards.remove?.invoke() }" in main)
-    }
 }

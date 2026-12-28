@@ -136,31 +136,6 @@ class GameLibraryTest {
     // ---- PR-SETUP-3.12, PR-SCREEN-5: from Settings ----
 
     @Test
-    fun `Set up game library and the server step open from Settings by themselves, and a games folder is chosen in the folder browser`() {
-        // The row is there, and opens the page of setup, with no step counter and no "Next".
-        assertEquals("library", SettingsParts.libraryPage())
-        val main = source("MainActivity.kt")
-        assertTrue("\"library\" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }" in main)
-        assertTrue("LibraryPage(engine, session, null, back, null, folders)" in part("Setup.kt", "fun SetupLibraryPage("))
-        assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false)); assertEquals(Main("Download", true), LibraryStep.main(LibraryStep.Phase.TILES, ticked = true, fits = true, inSetup = false))
-        // "Change" and "Connect" on Address open the server step of setup, by itself.
-        assertTrue("\"server\" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }" in main)
-        assertFalse("fun ServerScreen(" in source("Settings.kt"))
-        // The bottom card does not come up over either.
-        assertFalse(BottomCards.onPage("library")); assertFalse(BottomCards.onPage("server"))
-        // A games folder's "Change" opens the folder browser at that folder's place in the list; "Choose" and "Add folder" open it to add one.
-        val folders = listOf("/storage/1A2B-3C4D/ROMs", "/storage/emulated/0/Games")
-        assertEquals("browse|@games|/storage/emulated/0/Games", SettingsParts.folderPage("folder:1", folders)); assertEquals("browse|@games|/storage/1A2B-3C4D/ROMs", SettingsParts.folderPage("folder:0", folders))
-        assertEquals("browse|@games", SettingsParts.folderPage("Add folder", folders)); assertEquals("browse|@games", SettingsParts.folderPage("folder:0", emptyList()))
-        assertTrue("open(SettingsParts.folderPage(row.id, engine.library.romsRoots.map { it.path }))" in source("Settings.kt"))
-        // In setup the same browser opens from the step's own rows, with the folder's card at its foot.
-        val setup = part("Setup.kt", "fun Onboarding(")
-        assertTrue("LibraryPage(engine, session, SetupSteps.LIBRARY, backward, forward) { sub = FolderBrowser.gamesRoute(it) }" in setup && "else -> SetupBrowser(engine, page.substringAfter('|'), leave)" in setup)
-        val browser = part("BottomCard.kt", "internal fun SetupBrowser(")
-        assertTrue("BrowsePage(engine, which, \"Setup\", back)" in browser && "BottomCardHost(" in browser)
-    }
-
-    @Test
     fun `the server setup is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
         val own = "http://127.0.0.1:8793/PixelRelay-Server-Setup.cmd"
         assertEquals(own, HelperFetcher.trial(own, debuggable = true))

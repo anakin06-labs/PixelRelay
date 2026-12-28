@@ -93,6 +93,13 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1712 | app | PR-SETUP-1 | the six steps of setup can be read and pressed in both shapes |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
 | TC-SETUP-1714 | app | PR-SETUP-1.2 | the code to approve is shown whole on the wide screen |
+| TC-SETUP-1716 | app | PR-SETUP-1.4 | in setup Change opens the folder browser, the folder selected there is the one in use, and Select and B both lead back to the step |
+| TC-SETUP-1717 | app | PR-SETUP-1.5 | Access stays on the screen once everything is allowed, and Next lights up |
+| TC-SETUP-1718 | app | PR-SETUP-1.5 | the server step stays on the screen once the code is approved, and Next lights up |
+| TC-SETUP-1719 | app | PR-SETUP-1.5 | the page of the server setup stays on the screen once the new server is found, and Continue lights up |
+| TC-SETUP-1720 | app | PR-SETUP-1.5 | Set up game library stays on the screen once the ticked console is downloaded, and Next is there to press |
+| TC-SETUP-1721 | app | PR-SETUP-1.5 | the last step stays on the screen once the first sync is over, and Done lights up |
+| TC-SETUP-1722 | app | PR-SETUP-1.5 | the Unlock page stays on the screen once Unlock is done, and Done lights up |
 
 #### TS-SETUP-1.2 By hand
 
@@ -423,7 +430,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
 | TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
 | TC-SETUP-902 | app | PR-SETUP-3.8 | every game the server lacks goes to the server, only the ticked consoles' games come here, and a game that is several files here stays |
-| TC-SETUP-910 | app | PR-SETUP-3.12 | Set up game library and the server step open from Settings by themselves, and a games folder is chosen in the folder browser |
 | TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed |
 | TC-SETUP-1003 | pc | PR-SETUP-3 | the server is asked to look at its games folder again for the systems named, and the job is over when it ended either way |
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
@@ -2967,6 +2973,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1305 | pc | PR-STATE-2.4 | beside the games only files named as RetroArch names a state are its states |
 | TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
 | TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
+| TC-STATE-1723 | app | PR-STATE-2 | Remove on the card of a save states folder is reached with the d-pad, and the app then looks there no more, with every file where it was |
 
 #### TS-STATE-2.2 On a handheld
 
@@ -3079,6 +3086,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1018 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and a folder the app does not know is a system of its own |
 | TC-GAME-1100 | app | PR-GAME-1 | Games holds the games folder with where it is, its name and its games, then Add folder and Set up game library, and no button removes |
 | TC-GAME-1101 | app | PR-GAME-1 | with several games folders Games holds a row for each, and its row among the six counts the folders and all their games |
+| TC-GAME-1715 | app | PR-GAME-1.1 | Change on the second of two games folders puts another in its place and leaves the first |
 | TC-GAME-1102 | app | PR-GAME-1.1 | Change and Choose on Games open the folder browser with Back to Settings and Games folder at the right, and Set up game library opens by itself and leads back to Games |
 
 #### TS-GAME-1.2 On a handheld
@@ -4307,7 +4315,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page |
 | TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right go along the row of buttons, and the page opens with the highlight on the save in use |
 | TC-SCREEN-801 | app | PR-SCREEN-7 | the way walked leads back step by step, and B from the top of a place leads to the places |
-| TC-SCREEN-803 | app | PR-SCREEN-7 | the settings and the browser put the highlight on their rows, and no row changes its chain of modifiers |
 | TC-SCREEN-904 | app | PR-SCREEN-7 | a row about a game or an emulator opens it, and no other row can be pressed |
 | TC-SCREEN-908 | app | PR-SCREEN-7 | left is minus and right is plus, and a number stops at its end |
 | TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |

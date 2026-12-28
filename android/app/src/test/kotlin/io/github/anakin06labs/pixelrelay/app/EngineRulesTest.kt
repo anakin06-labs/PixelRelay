@@ -4981,6 +4981,18 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of`() {
+        server.games += FakeServer.Game(31, "gba", "Leaf"); File(games, "gba").mkdirs(); File(games, "gba/Leaf.gba").writeBytes(contents("Leaf")); File(games, "3ds").mkdirs(); File(games, "3ds/Other.3ds").writeBytes(ByteArray(900) { 5 })
+        addGames(games.path); engine.library.refreshNow(); engine.sync()
+        val daisy = app("pokedaisy", "PokeDaisy"); Engine.installedForTest = { listOf(daisy) }; Foreground.frontForTest = { daisy.packageName }; val at = System.currentTimeMillis() - 5_000; engine.atOpen(daisy, at - 1_000)
+        assertTrue(engine.atItsMenu("pokedaisy"))
+        engine.play.opened("3ds/Other.3ds", at); engine.play.closed("3ds/Other.3ds", at + 100)
+        assertNull(engine.playing("pokedaisy")); assertFalse(engine.atItsMenu("pokedaisy"), "other games' saves are listed while one may be played")
+        engine.play.opened("gba/Leaf.gba", at + 2_000); engine.play.closed("gba/Leaf.gba", at + 2_100)
+        assertEquals("gba/Leaf.gba", engine.playing("pokedaisy"))
+    }
+
+    @Test
     fun `a game is not called missing while the server's games are not known`() {
         val app = retroArchOpen(); roms("Game", "Only here"); Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Only here")
         assertEquals("gba/Only here.gba", engine.light(app)!!.game)

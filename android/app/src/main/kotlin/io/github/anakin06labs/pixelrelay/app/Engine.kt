@@ -1141,7 +1141,7 @@ class Engine private constructor(private val context: Context) {
      * known, not over an emulator that was running before the app could see its games start, and not over one that plays from a
      * folder which is not linked.
      */
-    fun atItsMenu(emulatorId: String): Boolean = playing(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && emulatorId !in playsElsewhere
+    fun atItsMenu(emulatorId: String): Boolean = playing(emulatorId) == null && started(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && emulatorId !in playsElsewhere
 
     /** Keeps which game the emulator in front is playing, for when it is come back to. */
     private fun keepPlaying() { openIs?.let { one -> playing(one.emulator.id)?.let { game -> runOf(one.packageName)?.let { wasPlaying[one.emulator.id] = it to game } } } }
@@ -1185,9 +1185,12 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** The game being played in the open emulator, by the library's key. Null while it is not known. */
-    fun playing(emulatorId: String): String? {
+    fun playing(emulatorId: String): String? = started(emulatorId)?.takeIf { it.substringBefore('/') !in LOOKED_THROUGH[emulatorId].orEmpty() } ?: wasPlaying[emulatorId]?.second
+
+    /** The game whose file says that it was started, whatever its system. */
+    private fun started(emulatorId: String): String? {
         val plays = Emulators.known.firstOrNull { it.id == emulatorId }?.plays.orEmpty()
-        return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> emulatorId == RETROARCH || plays.isEmpty() || key.substringBefore('/') in plays } ?: wasPlaying[emulatorId]?.second
+        return play.current(System.currentTimeMillis(), openedAt - 3_000) { key -> emulatorId == RETROARCH || plays.isEmpty() || key.substringBefore('/') in plays }
     }
 
     // ---- saves behind the unlock, while their emulator is open (PR-SYNC-5) ----
@@ -3471,6 +3474,11 @@ class Engine private constructor(private val context: Context) {
         @Volatile var installedForTest: (() -> List<InstalledEmulator>)? = null
 
         const val RETROARCH = "retroarch"
+        /**
+         * Systems of which an emulator reads one file or another as its library opens, and whose saves are not synced for it: such
+         * a file is not called the game being played, nor are other games' saves spoken of then (PR-DISKO-1.7).
+         */
+        private val LOOKED_THROUGH = mapOf("pokedaisy" to setOf("3ds"))
         /** Settings opens at "More", once: the app has started afresh after "Erase everything". */
         const val OPEN_MORE = "openMore"
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."

@@ -515,15 +515,16 @@ private fun CardPicture(engine: Engine, card: BottomCards.Card) {
 @Composable
 fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, other: () -> Unit = {}, pick: (Choice) -> Unit) {
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
+    // With a save beside it on a narrow screen, one that is shown or two to pick from, what is said stands under the name.
+    val stacked = narrow && (card.saves.isNotEmpty() || card.shown != null)
     Row(
         modifier.fillMaxWidth().height(BottomCardHeight).shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
             .semantics(mergeDescendants = true) { contentDescription = listOf(card.name, card.file, card.first, card.second).filter { it.isNotEmpty() }.joinToString(". ") }
             .padding(start = 10.dp, end = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (narrow && card.saves.isNotEmpty()) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (stacked) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         CardPicture(engine, card)
-        // With two saves to pick from on a narrow screen, what is said stands under the name, and the saves keep their size.
-        if (narrow && card.saves.isNotEmpty()) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(card.name, false, size = Look.Name)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp); OneLine(card.first, false, size = 12.sp) }
             if (card.second.isNotEmpty()) OneLine(card.second, false, size = Look.Small, color = Px.Dim, bold = false)
@@ -547,7 +548,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         val left = card.saves.getOrNull(0); val right = card.saves.getOrNull(1)
         if (left != null) SaveSlot(left, Modifier.focusRequester(saves)) { pick(left.choice) }
         // A save that is only shown: the newer one that waits. Nothing is pressed on it.
-        else if (card.shown != null) SaveSlot(card.shown, Modifier, null)
+        else if (card.shown != null) SaveSlot(card.shown, Modifier, null, SlotWidth + 16.dp)
         else if (card.other != null) OtherButton(card.other, other)
         if (right != null) SaveSlot(right, Modifier) { pick(right.choice) }
         else if (card.button != null) CardButton(card.button, press)
@@ -556,11 +557,11 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
 
 /** One of the two saves to pick from: its time, "from" its device, its size. Pressing it keeps that save. */
 @Composable
-private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, pick: (() -> Unit)?) {
+private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, pick: (() -> Unit)?, width: androidx.compose.ui.unit.Dp = SlotWidth) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(
-        modifier.size(SlotWidth, SlotHeight).highlight(focused, ChipCorner).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner)
+        modifier.size(width, SlotHeight).highlight(focused, ChipCorner).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner)
             .semantics(mergeDescendants = true) { contentDescription = listOf(tile.time, tile.from, tile.size).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(if (pick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = pick)).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.Center,

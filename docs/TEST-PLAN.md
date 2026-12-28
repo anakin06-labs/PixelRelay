@@ -3595,6 +3595,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1603 | app | PR-DISKO-1.7 | in a game Disko never names another game's save, also while the game is not known |
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-DISKO-1605 | app | PR-DISKO-1.7 | a game file the app reads in a look is not taken for the game being played |
+| TC-DISKO-1606 | app | PR-DISKO-1.7 | a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of |
 | TC-DISKO-1402 | app | PR-DISKO-1.4 | a running game that is missing on the server is said on Disko, and is the usual one once the server has it |
 | TC-DISKO-1403 | app | PR-DISKO-1.4 | a game is not called missing while the server's games are not known |
 | TC-DISKO-1404 | app | PR-DISKO-1.4 | the bubble of a game that is missing on the server has that game alone, and nothing of a save |

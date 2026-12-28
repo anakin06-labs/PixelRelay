@@ -433,6 +433,8 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /** Why a game could not be moved, said so the user knows what to do about it. */
+    /** What trying again does not change: such a download ends, and says why (PR-GAME-4). */
+    private val NEVER_FITS = setOf("Not enough storage space", io.github.anakin06labs.pixelrelay.core.TOO_LARGE)
     private fun why(error: Throwable): String = if (error is java.io.FileNotFoundException) "The games folder could not be opened" else plainly(error)
 
     /** Puts games on their way, each with a turn of its own. One that is moving already is left to it. */
@@ -644,7 +646,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     if (off()) { part.deleteRecursively(); continue }
                     if (error is Held) { setAside(game.key); continue }
                     // Cut off on the way, it stays in the queue and what has come is kept; anything else leaves it.
-                    if (error is java.io.IOException && error !is java.io.FileNotFoundException) {
+                    if (error is java.io.IOException && error !is java.io.FileNotFoundException && why(error) !in NEVER_FITS) {
                         update(game.key) { it.copy(error = WAITING, why = why(error)) }
                         Diag.error("download of ${game.title} cut off", error)
                         continue

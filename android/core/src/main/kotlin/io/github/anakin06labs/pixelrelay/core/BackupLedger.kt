@@ -20,9 +20,9 @@ data class SaveVersion(
 @Serializable
 data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
 
-/** The versions of a save that are always kept. */
-/** How long after a change was read in seconds the next one is again. */
+/** Saves of one game made closer together than this are one stretch of play when old versions are cleared (PR-SAFE-4.4). */
 const val RESTED_MILLIS = 10 * 60_000L
+/** The versions of a save that are always kept. */
 const val FEWEST_VERSIONS = 5
 
 @Serializable
@@ -136,7 +136,7 @@ class BackupLedger(
     private val directory: File,
     private val quietMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** The wait for a save that has not been read for [RESTED_MILLIS]: seconds, in the app. See [waitFor]. */
+    /** The wait for a save while its emulator is open: seconds, in the app. See [waitFor]. */
     private val soonMillis: Long = quietMillis,
     /** How many versions of each save are kept. Never fewer than [FEWEST_VERSIONS], whatever is asked for. */
     private val maxVersions: () -> Int = { FEWEST_VERSIONS },
@@ -193,7 +193,7 @@ class BackupLedger(
         // Not the last one of them, and no newer: the save went back. That stands until another is made.
         if (!asItIs) record.backTo = if (twin != null || isNew) null else if (hash != record.versions.last().hash) hash else record.backTo
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
-        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); changeRead(key, modified) } else touch(record, hash)
+        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }) } else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }
@@ -325,12 +325,13 @@ class BackupLedger(
     private fun storeVersion(record: SaveRecord, key: String, hash: String, data: ByteArray, madeAt: Long? = null) {
         versionFile(key, hash).apply { parentFile.mkdirs() }.let { replaceFile(it, data) }
         record.versions += SaveVersion(hash, data.size.toLong(), madeAt?.let { minOf(it, clock()) } ?: clock())
-        // History is bounded: the oldest versions go first, but never one the server holds, one waiting
-        // for a decision, or the newest few.
+        // History is bounded, but never one the server holds, one waiting for a decision, or the newest goes. First goes one
+        // that was followed within minutes by the next: a game that saves all the time does not push out the saves of other days.
         val keep = setOfNotNull(record.uploadedHash, record.pending, record.held?.hash, record.conflict?.localHash, record.replacedHash)
         val most = maxVersions().coerceAtLeast(FEWEST_VERSIONS)
         while (record.versions.size > most) {
-            val drop = record.versions.firstOrNull { it.hash !in keep && it.hash != hash } ?: break
+            val may = record.versions.filter { it.hash !in keep && it.hash != hash }
+            val drop = may.firstOrNull { one -> record.versions.getOrNull(record.versions.indexOf(one) + 1)?.let { it.seenAtMillis - one.seenAtMillis in 0 until RESTED_MILLIS } == true } ?: may.firstOrNull() ?: break
             record.versions.remove(drop)
             versionFile(key, drop.hash).delete(); cardFile(key, drop.hash).delete()
         }
@@ -441,7 +442,7 @@ class BackupLedger(
         val now = clock()
         if (modified <= now) {
             state.looks.remove(key)
-            return now - modified >= waitFor(key)
+            return now - modified >= waitFor()
         }
         // Seen first at a time that has not come yet: this device's clock has been put right since.
         val earlier = state.looks[key]?.takeIf { it.firstSeenAtMillis <= now }
@@ -450,34 +451,18 @@ class BackupLedger(
             persist()
             return false
         }
-        return now - earlier.firstSeenAtMillis >= waitFor(key)
+        return now - earlier.firstSeenAtMillis >= waitFor()
     }
 
-    /** When each save was last read after the short wait. In memory only: after a restart the first change is quick again. */
-    private val readSoon = HashMap<String, Long>()
-
     /**
-     * How long a save must have been left alone before it is read (PR-SYNC-2). A player who saves should not wait a
-     * minute, so the first change after a rest is read in seconds. A game that writes its save all the time would
-     * then fill the history and the server with it, so after such a read the long wait stands for [RESTED_MILLIS].
-     * A save that was fetched, or read again and found the same, does not count: only a change does.
+     * How long a save must have been left alone before it is read (PR-SYNC-2): a few seconds, for the first change and for each
+     * one after it. It is there so that no save is read half written, and for nothing else.
      */
-    private fun waitFor(key: String): Long = quietOverride ?: if (clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) >= RESTED_MILLIS) soonMillis else quietMillis
-
-    /** The same for a save on a memory card, which is read by its card and not here: whether it was read after the short wait within [RESTED_MILLIS]. */
-    @Synchronized
-    fun wasReadSoon(key: String): Boolean = clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) < RESTED_MILLIS
-
-    /** A change of a save on a memory card was read after the short wait. */
-    @Synchronized
-    fun readSoon(key: String) { readSoon[key] = clock() }
-
-    /** A change was read. Within the long wait, it was the short one that let it through. */
-    private fun changeRead(key: String, modified: Long) { if (quietOverride == null && clock() - modified < quietMillis) readSoon[key] = clock() }
+    private fun waitFor(): Long = quietOverride ?: soonMillis
 
     /**
-     * A shorter quiet period, for as long as it is set. The usual minute guards against reading a save a game
-     * is still writing; when the emulator is known to have just left the screen, a few seconds are enough.
+     * A shorter quiet period, for as long as it is set. The usual wait guards against reading a save a game
+     * is still writing; when the emulator is known to have just left the screen, a moment is enough.
      */
     @Volatile var quietOverride: Long? = null
 

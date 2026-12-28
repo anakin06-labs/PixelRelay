@@ -73,6 +73,8 @@ object DiskoBubbles {
         val moving: Boolean = false,
         /** A save was found and has not left yet, or Sync was pressed and the look is not over. */
         val found: Boolean = false,
+        /** The emulator is not playing, as far as the app can tell. When it may be, and the game is not known, no other game is spoken of. */
+        val menu: Boolean = true,
     )
 
     /** What stands at the left of a card. A game that is missing on the server has no cover: its console's kind of game, in gray. */
@@ -238,7 +240,7 @@ object DiskoBubbles {
             header = emulator.name,
             cards = needs.map { card(it, clock, fileName = false, opens = true) } + synced.map { card(it, time) },
             rule = needs.isNotEmpty() && synced.isNotEmpty(),
-            note = NO_SAVES.takeIf { needs.isEmpty() && synced.isEmpty() },
+            note = NO_SAVES.takeIf { facts.menu && needs.isEmpty() && synced.isEmpty() },
             foot = Foot(null).takeIf { !facts.moving && !facts.found }, bar = facts.moving || facts.found,
         )
     }
@@ -366,5 +368,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         val game = games.firstOrNull { state.of(it) }?.takeIf { it.onServer } ?: return@mapNotNull null
         DiskoBubbles.Synced(game.key, shortTitle(state.title), state.atMillis, if (state.outcome == StateOutcome.SENT) thisDeviceName() else null, state.path!!.substringAfterLast('/'), state = true)
     }
-    return DiskoBubbles.Facts(emulator, inHand, needs, (saves + states).sortedByDescending { it.at }, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.missing != true, found = light?.line == Engine.Light.FOUND)
+    // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
+    val others = atItsMenu(id)
+    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.missing != true, found = light?.line == Engine.Light.FOUND)
 }

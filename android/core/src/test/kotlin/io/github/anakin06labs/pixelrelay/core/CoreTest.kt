@@ -146,20 +146,32 @@ class BackupLedgerTest {
     }
 
     @Test
-    fun `the first change after a rest is read in seconds, and a save written all the time is not read at every write`() {
+    fun `the first change after a rest is read in seconds, and so is every change after it`() {
         // Progress in a game changes part of its save, never all of it.
         fun later(turn: Int) = save(turn, changeFrom = save(1))
         ledger = BackupLedger(kept, quietMillis = 60_000, soonMillis = 4_000, clock = { now })
         // Still being written a second ago: left alone, rested or not.
         saved(save(1), ageMillis = 1_000); assertEquals(GameState.WRITING, look())
         saved(save(1), ageMillis = 5_000); assertEquals(GameState.SENT, look())
-        // Written again every ten seconds: the long wait stands.
-        repeat(6) { turn -> now += 10_000; saved(later(2 + turn), ageMillis = 5_000); assertEquals(GameState.WRITING, look(), "read at write $turn") }
-        // Left alone for a minute, it goes; and after a rest, in seconds again.
-        saved(later(7), ageMillis = 60_000); assertEquals(GameState.SENT, look())
-        now += RESTED_MILLIS
-        saved(later(8), ageMillis = 5_000); assertEquals(GameState.SENT, look())
-        assertEquals(3, sent.size)
+        // Written again every ten seconds: each goes, and one written a second ago is still left alone.
+        repeat(6) { turn -> now += 10_000; saved(later(2 + turn), ageMillis = 1_000); assertEquals(GameState.WRITING, look()); saved(later(2 + turn), ageMillis = 5_000); assertEquals(GameState.SENT, look(), "write $turn waits") }
+        assertEquals(7, sent.size)
+    }
+
+    @Test
+    fun `a game that saves all the time does not push the saves of other days out of the history`() {
+        fun later(turn: Int) = save(turn, changeFrom = save(1))
+        ledger = BackupLedger(kept, quietMillis = 60_000, soonMillis = 4_000, clock = { now })
+        val day = 24 * 60 * 60_000L
+        for (turn in 1..3) { now += day; saved(later(turn), ageMillis = 5_000); look() }
+        val days = ledger.record(key)!!.versions.map { it.hash }; assertEquals(3, days.size)
+        now += day
+        for (turn in 4..40) { now += 10_000; saved(later(turn), ageMillis = 5_000); look() }
+        val kept = ledger.record(key)!!.versions.map { it.hash }
+        assertTrue(kept.containsAll(days), "a save of another day is gone"); assertEquals(FEWEST_VERSIONS, kept.size); assertTrue(ledger.readVersion(key, kept.last()).contentEquals(later(40)))
+        // Saves of different days alone: the oldest goes, as ever.
+        for (turn in 41..46) { now += day; saved(later(turn), ageMillis = 5_000); look() }
+        assertTrue(days.none { it in ledger.record(key)!!.versions.map { one -> one.hash } })
     }
 
     @Test

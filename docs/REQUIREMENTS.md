@@ -467,8 +467,8 @@ others.
 - **PR-SYNC-2.6** A save that arrives waits while its emulator is on the screen.
 - **PR-SYNC-2.7** A PS2 save goes up while its emulator is open. A newer save is put on the
   memory card once the emulator is closed (PR-CARD-3).
-- **PR-SYNC-2.8** A second save within ten minutes waits for a quiet minute, unless the
-  player presses Sync.
+- **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
+  follows the one before.
 - **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
   screen is on.
 
@@ -602,7 +602,8 @@ gets its save.
 
 **Exceptions.**
 - **PR-SAFE-4.4** old versions beyond the number the user chose to keep are cleared from the
-  device.
+  device. Of saves made within minutes of each other the earlier ones go first, so that a
+  game that saves all the time does not push out the saves of other days.
 - **PR-SAFE-4.5** Before that number is made smaller, the app says so.
 
 #### PR-SAFE-5 An earlier save can be put back
@@ -722,7 +723,9 @@ files that an emulator of that system can open.
 the app. A downloaded game goes where that system's games already are.
 
 **Details.**
-- **PR-GAME-1.1** The app finds the games folders itself, and one can be added by hand.
+- **PR-GAME-1.1** The app finds the games folders itself, and one can be added by hand. A
+  folder with games that the user gave an emulator is one too; one the user removes stays
+  removed.
 - **PR-GAME-1.2** Only files that an emulator of that system can open are games.
 - **PR-GAME-1.3** The folder says which system a game is for; in a folder that does not, the
   file's ending does, when only one system has it.
@@ -851,7 +854,9 @@ pressed.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
   an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
   that there is something.
-- **PR-DISKO-1.7** As long as the game is not known he speaks of the emulator only.
+- **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. The
+  emulator's saves are listed only while no game is played in it. As long as it is not known
+  which game is played he speaks of the emulator only.
 - **PR-DISKO-1.8** He can be moved, pushed aside or turned off; syncing goes on.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is

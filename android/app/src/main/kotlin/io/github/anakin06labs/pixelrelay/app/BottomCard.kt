@@ -59,7 +59,7 @@ object BottomCards {
      * What a card can be about, most pressing first: the order they come up in, one at a time. A "Delete" that was refused and a
      * restore that failed are said first, for they go with the next press. "Game still open" comes before a download that failed.
      */
-    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER }
+    enum class Kind { NOT_DELETED, NOT_RESTORED, TICKED, CHOICE, HELD, NEWER, NO_SERVER, LOCKED, SAVE_FOLDER, GAMES_FOLDER, BACKGROUND, STOPPED, NO_EMULATORS, GAME_OPEN, DOWNLOAD_FAILED, SERVER_AWAY, SYNC_FAILED, DOWNLOADING, MOVING, SYNC_OFF, SYNCED, /** The folder stood in, in the folder browser: the page hands it over. */ FOLDER }
 
     /** The picture on the left: the game's cover, the emulator's logo, or a plain sign for what has no picture of its own. */
     enum class Picture { GAME, EMULATOR, EMULATORS, DEVICE, SERVER, GAMES, DOWNLOAD }
@@ -136,6 +136,8 @@ object BottomCards {
         val gamesFolder: Boolean = true,
         /** The app may run in the background. */
         val background: Boolean = true,
+        /** The launcher here stops an app that is closed, and nothing keeps this one off its list yet (PR-SYNC-7.2). */
+        val stops: Boolean = false,
         /** How many emulators were found on the handheld; null while that is not known. */
         val emulators: Int? = null,
         /** The server cannot be reached. */
@@ -233,6 +235,8 @@ object BottomCards {
         for (one in facts.choose.filter { mine(it.id) }) add(Card(Kind.SAVE_FOLDER, Picture.EMULATOR, one.name, one.reason, Sign.NEEDS, NOT_SYNCED, "Choose its save folder", button = "Choose", emulator = one.id, states = one.states))
         if (!facts.gamesFolder) add(Card(Kind.GAMES_FOLDER, Picture.GAMES, "Games", "", Sign.NEEDS, "Games not found", button = "Choose"))
         if (!facts.background) add(Card(Kind.BACKGROUND, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops in games", button = "Allow"))
+        // Where emulators are locked their card is up, and its Unlock settles this as well.
+        if (facts.stops && facts.locked.isEmpty()) add(Card(Kind.STOPPED, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops when closed", "Unlock to keep it on", button = "Unlock"))
         if (facts.emulators == 0) add(Card(Kind.NO_EMULATORS, Picture.DEVICE, "This device", "", Sign.NONE, "No emulators found"))
         // A restore that cannot start because the game is running: nothing to press, and it goes when the game is closed (PR-SAFE-5).
         facts.gameOpen?.let { add(Card(Kind.GAME_OPEN, Picture.GAME, shortTitle(it.title), it.file, Sign.GAME_OPEN, "Game still open", "Close it to restore", status = it.status)) }
@@ -316,7 +320,7 @@ object BottomCards {
     /** The page the card's button opens, where what it says is settled in one press. Null for a button that opens a screen of Android's. */
     fun route(card: Card): String? = when (card.kind) {
         Kind.NO_SERVER -> "server"
-        Kind.LOCKED -> "pairing"
+        Kind.LOCKED, Kind.STOPPED -> "pairing"
         Kind.SAVE_FOLDER -> "browse|" + card.emulator + if (card.states) "/states" else ""
         Kind.GAMES_FOLDER -> FolderBrowser.gamesRoute()
         else -> null
@@ -335,6 +339,7 @@ object BottomCards {
         Kind.SAVE_FOLDER -> "I can't find ${card.name}'s saves."
         Kind.GAMES_FOLDER -> "I can't find your games."
         Kind.BACKGROUND -> "I fall asleep when your game starts."
+        Kind.STOPPED -> "I stop when you close me."
         else -> null
     }
 
@@ -370,17 +375,19 @@ internal fun conflictTiles(detail: String, hereAt: Long?, hereBytes: Long?, send
 internal fun Engine.saveTiles(status: GameStatus): List<BottomCards.SaveTile> {
     val card = Engine.onCard(status.platform)
     val file = if (card) null else runCatching { fileOf(status) }.getOrNull()
-    val hereAt = file?.lastModified()?.takeIf { it > 0 }
+    // A save on a memory card has no file of its own: the copy kept of it says when it was made. Its size is the card's, the same for each, and is left out.
+    val onCard = if (!card) null else runCatching { ledger.look(status.key)?.let { record -> val hash = record.conflict?.localHash ?: record.held?.hash; record.versions.firstOrNull { it.hash == hash } } }.getOrNull()
+    val hereAt = file?.lastModified()?.takeIf { it > 0 } ?: onCard?.seenAtMillis
     val hereBytes = file?.length()?.takeIf { it > 0 }
     if (status.state == GameState.CONFLICT) {
         val sent = runCatching { senderOf(status) }.getOrNull()
         return conflictTiles(status.detail, hereAt, hereBytes, sent?.takeIf { !it.own }?.device, sent?.let { serverTime(it.storedAt) }?.takeIf { it > 0 })
     }
     // Held: the save here now, and the one last synced, by its day.
-    val good = if (card) null else runCatching { ledger.look(status.key)?.let { record -> record.versions.toList().firstOrNull { it.hash == record.uploadedHash } } }.getOrNull()
+    val good = runCatching { ledger.look(status.key)?.let { record -> record.versions.toList().firstOrNull { it.hash == record.uploadedHash } } }.getOrNull()
     return listOf(
         BottomCards.SaveTile(tileTime(hereAt), "from this device", hereBytes?.let(::size).orEmpty(), Choice.SEND),
-        BottomCards.SaveTile(good?.seenAtMillis?.let { savedDay(it) }.orEmpty(), "last synced", good?.sizeBytes?.let(::size).orEmpty(), Choice.PUT_BACK),
+        BottomCards.SaveTile(good?.seenAtMillis?.let { savedDay(it) }.orEmpty(), "last synced", good?.sizeBytes?.takeIf { !card }?.let(::size).orEmpty(), Choice.PUT_BACK),
     )
 }
 
@@ -406,6 +413,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         choose = choose,
         gamesFolder = library.romsRoots.isNotEmpty(),
         background = backgroundAllowed(context),
+        stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
         emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) },
         away = away,
     )

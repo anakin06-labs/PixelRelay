@@ -21,7 +21,7 @@ data class Signature(val sizeBytes: Long, val pieces: List<String>) {
 
         fun sha1(data: ByteArray): String = MessageDigest.getInstance("SHA-1").digest(data).joinToString("") { "%02x".format(it) }
 
-        fun of(file: File): Signature = RandomAccessFile(file, "r").use { open ->
+        fun of(file: File): Signature = RandomAccessFile(OwnReads.of(file), "r").use { open ->
             val size = open.length()
             Signature(size, starts(size).map { at -> ByteArray(lengthOf(size)).also { open.seek(at); open.readFully(it) }.let(::sha1) })
         }
@@ -29,7 +29,7 @@ data class Signature(val sizeBytes: Long, val pieces: List<String>) {
         /** The checksum of a whole file, read a little at a time: a disc image does not fit in memory. */
         fun md5(file: File): String {
             val digest = MessageDigest.getInstance("MD5")
-            file.inputStream().use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) } }
+            OwnReads.of(file).inputStream().use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) } }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
     }
@@ -302,7 +302,7 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
     private fun everyByte(mine: File, rom: RemoteRom, file: RemoteFile?, theirs: String?): Boolean {
         if (theirs != null) { if (Signature.md5(mine) == theirs.lowercase()) return true; if (plain(mine.name)) return false }
         val size = mine.length()
-        return RandomAccessFile(mine, "r").use { open ->
+        return RandomAccessFile(OwnReads.of(mine), "r").use { open ->
             generateSequence(0L) { it + STRETCH }.takeWhile { it < size }.all { at ->
                 val length = minOf(STRETCH, size - at).toInt()
                 val here = ByteArray(length).also { open.seek(at); open.readFully(it) }

@@ -64,7 +64,7 @@ object EmulatorSettings {
     }
 
     /** The one reason an emulator needs the player, with how many folders its saves were found in where that is the reason. */
-    data class Reason(val need: Need, val folders: Int = 0) {
+    data class Reason(val need: Need, val folders: Int = 0, /** It is the save states' folder that needs the player, and the saves sync. */ val states: Boolean = false) {
         /** As the folder row says it. */
         val row: String get() = need.row.format(folders)
         /** As the line under the emulator's name on the bottom card says it. */
@@ -75,10 +75,11 @@ object EmulatorSettings {
      * The one reason, the most pressing first (PR-FIND-7): "Unlock" comes before "Choose". None when nothing stands in the
      * way. That no new save came is said only once the check has flagged it; nothing is said before.
      */
-    fun reason(locked: Boolean, several: Int, unreachable: Boolean, noNewSaves: Boolean): Reason? = when {
+    fun reason(locked: Boolean, several: Int, unreachable: Boolean, noNewSaves: Boolean, statesLost: Boolean = false): Reason? = when {
         locked -> Reason(Need.LOCKED)
         several > 0 -> Reason(Need.SEVERAL, several)
         unreachable -> Reason(Need.UNREACHABLE)
+        statesLost -> Reason(Need.UNREACHABLE, states = true)
         noNewSaves -> Reason(Need.NO_NEW_SAVES)
         else -> null
     }
@@ -149,7 +150,8 @@ object EmulatorSettings {
      * "Access". While "Sync" is off the rows keep their folders and their buttons, and no row carries a mark.
      */
     fun rows(f: Facts): List<Row> = buildList {
-        val reason = f.reason.takeIf { f.on }
+        val reason = f.reason?.takeIf { f.on && !it.states }
+        val lost = f.reason?.takeIf { f.on && it.states }
         // RetroArch's folders are set in RetroArch: its folder rows have no button, and the one button is on the bottom card.
         fun button(word: String, press: Press): Pair<String?, Press> = if (f.retroArch) null to Press.NOTHING else word to press
         add(Row("sync", PxIcon.Sync, "Sync", syncs(f.states), switch = f.on, press = Press.SWITCH))
@@ -172,6 +174,7 @@ object EmulatorSettings {
             val states = f.statesFolder
             add(when {
                 reason != null && reason.need == Need.LOCKED -> button("Unlock", Press.UNLOCK).let { (its, does) -> Row("states", PxIcon.State, "Save states", reason.row, sign = reason.need.sign, button = its, press = does) }
+                lost != null -> button("Choose", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", states?.let(::shortPlace) ?: lost.row, states?.let(TilePlace::icon), under = if (states == null) "" else lost.row, sign = lost.need.sign, button = its, press = does) }
                 states == null -> button("Choose", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", WAITING, button = its, press = does) }
                 else -> button("Change", Press.STATES).let { (its, does) -> Row("states", PxIcon.State, "Save states", shortPlace(states), TilePlace.icon(states), under = if (f.retroArch && f.statesFollowed) SET_IN_RETROARCH else "", button = its, press = does) }
             })
@@ -206,6 +209,7 @@ internal fun Engine.needOf(id: String): EmulatorSettings.Reason? {
         unreachable = added && !waiting(id) && ((id == Engine.RETROARCH && retroArchHeld != null) || given(id)?.let { !reachable(it) } == true),
         // Opened again and again with no new save: its saves are somewhere else.
         noNewSaves = added && useOf(id).flagged,
+        statesLost = statesLost(id),
     )
 }
 
@@ -217,7 +221,7 @@ internal fun Engine.settingsFacts(context: android.content.Context, snapshot: Sn
     val reason = needOf(id)
     return EmulatorSettings.Facts(
         name = found.label, retroArch = retroArch, on = on, states = hasStates(id),
-        folder = given(id), saves = if (on && chosen(id) && reason == null) savesFound(this, snapshot, found) else 0,
+        folder = given(id), saves = if (on && chosen(id) && (reason == null || reason.states)) savesFound(this, snapshot, found) else 0,
         waiting = waiting(id) || !chosen(id), reason = reason,
         followed = retroArch && followed(states = false), wants = if (retroArch) retroArchWants else null,
         statesFolder = statesFolderOf(id), statesFollowed = retroArch && followed(states = true),

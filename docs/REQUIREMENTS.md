@@ -235,6 +235,11 @@ game's save.
   never by its name or its place.
 - **PR-FIND-2.7** What is saved there is the next version of the game's save, and a save
   from another device comes there.
+- **PR-FIND-2.8** On PS2 the memory cards that are followed are the ones the emulator's own
+  settings name for its two slots, and the standard ones where its settings do not say or
+  cannot be read. Any other card in the folder is left alone (section 4).
+- **PR-FIND-2.9** When another card comes into use, a save on it that differs from the
+  server's is asked about, as in another folder, and the card that was left stays as it is.
 
 #### PR-FIND-3 A save lands where the emulator will open it
 **Requirement.** The app puts a save that arrives in the folder, and under the name,
@@ -358,9 +363,13 @@ fault of the app, not a task for the user.
   asked. That is a fault to be solved in the app, not by the user.
 
 **Exceptions.**
-- **PR-MATCH-2.6** two different files that carry the same code, or the same name where the
-  emulator goes by that, share the one save the emulator itself keeps for both, on that
-  device only.
+- **PR-MATCH-2.6** two different files that carry the same code, such as a game and its
+  patched copy, have one save between them, the one the emulator itself keeps: it belongs to
+  both, stands on the page of each and is synced once. On the server it is filed under one of
+  them: the one it was recorded for stays, and else one the server has comes before one it
+  lacks. A file the server lacks has no page (PR-GAME-3).
+- **PR-MATCH-2.7** two files with the same name, where the emulator goes by that, share the one
+  save the emulator keeps for both, on that device only.
 
 #### PR-MATCH-3 A game has one save in each emulator
 **Requirement.** A game has one save in each emulator, and the saves of two emulators
@@ -678,6 +687,10 @@ has them, with nothing to set.
 **Details.**
 - **PR-STATE-2.1** Where a supported emulator has save states, they are found and synced
   without anything being set.
+
+- **PR-STATE-2.3** While RetroArch's settings do not say where its save states are, the app
+  does not guess: they are held, RetroArch is "Not synced" with "Choose", and its saves go on.
+  The folder the player chooses stands until the settings name one.
 
 **Exceptions.**
 - **PR-STATE-2.2** see section 3, and the size limit in section 4.
@@ -1048,6 +1061,9 @@ up.
 
 - **Memory shared by all games**: Dreamcast, Sega CD and Saturn in RetroArch,
   Dolphin's single memory card file, folder cards on PS2.
+- **PS2 memory cards of the player's own**: a card under a name of the player's own that the
+  emulator's settings do not name, or in an emulator whose settings cannot be read, and one
+  card for each game.
 - **PS2 and 3DS games in RetroArch**: not synced. Their cores are whole emulators. PS1
   games are synced.
 - **Save states** over 128 MB are not sent. A state made by another version of an

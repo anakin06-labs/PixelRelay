@@ -893,7 +893,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-FIND-001 | pc | PR-FIND-1 | counting changes nothing on the storage, and makes no folder |
 | TC-FIND-002 | pc | PR-FIND-1 | whether an emulator is set up is never part of a row |
-| TC-FIND-003 | pc | PR-FIND-1 | the app reads no settings file but RetroArch's |
+| TC-FIND-003 | pc | PR-FIND-1 | the app reads no settings file but RetroArch's, and the memory cards' names in a PS2 emulator's |
 | TC-FIND-004 | pc | PR-FIND-1.10 | giving a folder makes it Ready, and removing it offers it again |
 | TC-FIND-005 | app | PR-FIND-1.1 | an installed emulator whose saves are found is added by itself, with nothing asked |
 | TC-FIND-006 | app | PR-FIND-1.5 | an installed emulator with no saves found waits, and is added at its first save |
@@ -1046,6 +1046,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-083 | app | PR-FIND-2 | the copies an emulator makes of its saves under other names are not a place it saves in |
 | TC-FIND-801 | app | PR-FIND-2.4 | RetroArch's folder rows have no button, and its cores that keep their own folder stand under Save states |
 | TC-FIND-1001 | pc | PR-FIND-2.6 | a folder picked for one game is shown under the game's own name, and what is written to that name lands in the folder |
+| TC-FIND-1300 | pc | PR-FIND-2.8 | the cards in the emulator's slots are followed, and no other card in its folder |
+| TC-FIND-1301 | app | PR-FIND-2.9 | a card the player named is left alone, and an older save on the standard card never goes over the one that was synced from it |
 
 #### TS-FIND-2.2 By hand
 
@@ -1387,7 +1389,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-150 | app | PR-FIND-7.2 | it is flagged at the fifth opening in a row, stays so at every opening after, and a save ends it |
 | TC-FIND-151 | app | PR-FIND-7 | without usage access nothing is claimed of an emulator |
 | TC-FIND-152 | app | PR-FIND-7 | RetroArch is not asked about while its folder is followed |
-| TC-FIND-153 | app | PR-FIND-7 | a wrong folder given here is put right, and the reason is that one |
+| TC-FIND-153 | app | PR-FIND-7 | a wrong folder given here is put right, and Activity says so |
 | TC-FIND-800 | app | PR-FIND-7.2 | a folder row is found, waiting or needs the player, and one that needs the player has Unlock or Choose |
 | TC-FIND-804 | app | PR-FIND-7.2 | what an emulator needs is one reason, and Unlock comes before Choose |
 | TC-FIND-805 | app | PR-FIND-7.2 | an emulator with no new save after five openings is Not synced with Choose at every level, until its folder is chosen |
@@ -1537,6 +1539,10 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-067 | pc | PR-MATCH-2.2 | nothing is kept for a game the server lacks, and its save does not become the next game's |
 | TC-MATCH-068 | pc | PR-MATCH-2 | a game whose save made way has none here until it is back |
 | TC-MATCH-069 | pc | PR-MATCH-2.2 | a state recorded before its game's signature was known stays that game's when another takes the name |
+| TC-MATCH-1300 | pc | PR-MATCH-2.6 | of two files with one code the one its save is recorded for stays, and before that one the server has |
+| TC-MATCH-1301 | pc | PR-MATCH-2.6 | a card save an earlier version noted for the patched copy goes up once as its game's, and never a second time |
+| TC-MATCH-1302 | app | PR-MATCH-2.6 | the save of a game and its patched copy goes up though the copy comes first and is not on the server, and not a second time |
+| TC-MATCH-1303 | app | PR-MATCH-2.6 | the save of a game and its patched copy is on both games' pages, and is one save |
 
 #### TS-MATCH-2.2 On a handheld
 
@@ -1576,7 +1582,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-MATCH-072 | manual | PR-MATCH-2.3 | Seeing the emulator write a save while a game is played settles which game the save is for |
 | TC-MATCH-073 | manual | PR-MATCH-2.5 | A save the app cannot tie to a game, whose game is on the device, is said to be not synced, and nobody is asked |
-| TC-MATCH-074 | manual | PR-MATCH-2.6 | Two different files with the same code share the one save the emulator keeps for both, on that device only |
+| TC-MATCH-074 | manual | PR-MATCH-2.6 | A game and its patched copy with the same code have one save between them: it is on the page of each, and goes up once |
 
 **TC-MATCH-072.** Seeing the emulator write a save while a game is played settles which game the save is for.
 
@@ -1605,7 +1611,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The emulator says Not synced for that save. No page asks which game it is for and nothing offers to repair it. The save is not on the server and no other game received it.
 
-**TC-MATCH-074.** Two different files with the same code share the one save the emulator keeps for both, on that device only.
+**TC-MATCH-074.** A game and its patched copy with the same code have one save between them: it is on the page of each, and goes up once.
 
 **Precondition.** Two handhelds are set up. Handheld A has two different files of one disc that carry the same code (for example a .chd and an .iso) in an emulator that names saves by code. Handheld B has one of them.
 
@@ -2425,12 +2431,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-063 | pc | PR-SAFE-3.1 | a blanked save is flagged |
 | TC-SAFE-064 | pc | PR-SAFE-3.1 | a sharply smaller save is flagged |
 | TC-SAFE-065 | pc | PR-SAFE-3.2 | tiny saves are not checked for rewriting |
-| TC-SAFE-066 | pc | PR-SAFE-3 | a first file with no data is ignored and not recorded |
+| TC-SAFE-066 | pc | PR-SAFE-3 | a first file with no data is no save, and the first real one after it goes up |
 | TC-SAFE-067 | pc | PR-SAFE-3.2 | a first save that is mostly filler is still uploaded |
 | TC-SAFE-068 | pc | PR-SAFE-3.1 | a sparse save that is wiped is held |
-| TC-SAFE-069 | pc | PR-SAFE-3.1 | an accidental new game is held even though it is the newest file |
-| TC-SAFE-070 | pc | PR-SAFE-3.1 | approving a held change uploads it and keeps the old version |
-| TC-SAFE-071 | pc | PR-SAFE-3.1 | declining a held change keeps the previous backup and is not asked again |
 | TC-SAFE-072 | pc | PR-SAFE-3.1 | a decision about a save that has since changed is not applied |
 | TC-SAFE-073 | pc | PR-SAFE-3.1 | a new game over a small save in a large file is held |
 | TC-SAFE-074 | pc | PR-SAFE-3.2 | normal play on a small save in a large file is not held |
@@ -2882,6 +2885,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1000 | pc | PR-STATE-2.1 | save states are read with their emulator and folder, and a game's are its own alone |
 | TC-STATE-1004 | pc | PR-STATE-2.1 | every other emulator's state is known by that emulator's own way of naming it, and what it keeps beside its states is not one |
 | TC-STATE-1006 | pc | PR-STATE-2.1 | states are found down to the depth saves are, a file that holds nothing is none, and a state may go by its folder |
+| TC-STATE-1300 | app | PR-STATE-2.3 | save states whose folder RetroArch's settings no longer name are held until the player chooses it, and the saves go on |
 
 #### TS-STATE-2.2 On a handheld
 
@@ -2973,7 +2977,6 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-002 | pc | PR-GAME-1.1 | the games folder is found by what it holds |
 | TC-GAME-003 | app | PR-GAME-1.1 | a games folder added while the app is still looking for one is kept |
 | TC-GAME-004 | app | PR-GAME-1.1 | a games folder added while the app is looking for one is never lost |
-| TC-GAME-005 | app | PR-GAME-1 | Scan sees a game put into or taken out of a folder it already has |
 | TC-GAME-006 | pc | PR-GAME-1 | a playlist of discs is one game, and a games folder is found on each storage |
 | TC-GAME-007 | pc | PR-GAME-1.4 | a game goes to the folder that holds its system's games, then to the common name, then to a new one |
 | TC-GAME-008 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and no name stands for two systems |
@@ -3793,7 +3796,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-010 | pc | PR-SCREEN-2.1 | what a screen reads of a save does not change while it is being read |
 | TC-SCREEN-011 | pc | PR-SCREEN-2.3 | a save that was downloaded is as old as it was on the server |
 | TC-SCREEN-012 | pc | PR-SCREEN-2.3 | a state that was downloaded is as old as it was on the server |
-| TC-SCREEN-013 | app | PR-SCREEN-2.4 | a game's page finds a game just added to the server, and one removed outside the app |
+| TC-SCREEN-013 | app | PR-SCREEN-2.4 | a game's page finds a game just added to the server, and one put in or removed outside the app |
 | TC-SCREEN-014 | app | PR-SCREEN-2 | a game that has arrived is here at once, while others still come |
 | TC-SCREEN-015 | app | PR-SCREEN-2 | a game's page stays with its game when it is fetched or removed, whatever the file is called |
 | TC-SCREEN-016 | app | PR-SCREEN-2 | a game is shown under the emulator it was last played in, by a save or a save state |

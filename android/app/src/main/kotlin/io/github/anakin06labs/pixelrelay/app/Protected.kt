@@ -278,13 +278,14 @@ class ProtectedCard(
 
     companion object {
         /**
-         * The memory cards in the folder the user pointed at for an emulator: every card file directly in
-         * it, by name. Nothing else is read to find them, so it is the same for every emulator. Empty when
-         * the folder holds no card yet; null when it cannot be reached right now.
+         * The memory cards in the folder the user pointed at for an emulator: every card file directly in it, by name, and what
+         * the emulator's own settings beside that folder say of its slots, asked for in one go. No card when the folder holds
+         * none yet; null when it cannot be reached right now.
          */
-        fun inFolder(context: Context, packageName: String, folder: String): List<ProtectedCard>? = ProtectedAccess.withDevice(context) { adb ->
-            adb.shell("find ${ProtectedAccess.quoted(folder)} -maxdepth 1 -type f -iname '*.ps2' 2>/dev/null | sort").output
-                .lines().filter { it.isNotBlank() }.distinct().map { ProtectedCard(context, packageName, it) }
+        fun inFolder(context: Context, packageName: String, folder: String): Pair<List<ProtectedCard>, String?>? = ProtectedAccess.withDevice(context) { adb ->
+            val (slots, cards) = adb.shell("find ${ProtectedAccess.quoted(folder)} -maxdepth 1 -type f -iname '*.ps2' 2>/dev/null | sort; grep -h '^ *Slot[12]_' ${ProtectedAccess.quoted(folder.trimEnd('/').substringBeforeLast('/'))}/PCSX2*.ini 2>/dev/null").output
+                .lines().filter { it.isNotBlank() }.distinct().partition { !it.startsWith("/") }
+            cards.map { ProtectedCard(context, packageName, it) } to slots.joinToString("\n").ifEmpty { null }
         }
     }
 

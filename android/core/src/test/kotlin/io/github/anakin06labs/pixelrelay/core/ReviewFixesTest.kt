@@ -5,7 +5,6 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** One test for each way a review found ordinary use could go wrong. */
@@ -85,10 +84,12 @@ class ReviewFixesTest {
     @Test
     fun `a record kept under the file's path is carried over`() {
         val file = put("mGBA/Game (USA).srm", dense(1))
-        val hash = assertIs<Decision.Upload>(ledger.consider("mGBA/Game (USA).srm", file)).hash
+        val hash = ledger.capture("mGBA/Game (USA).srm", file)!!.hash
         ledger.markUploaded("mGBA/Game (USA).srm", hash)
+        val earlier = ledger.addVersion("mGBA/Game (USA).srm", dense(2))
         pass()
         assertTrue(ledger.readVersion("rom:1", hash).contentEquals(dense(1)))
+        assertTrue(ledger.readVersion("rom:1", earlier).contentEquals(dense(2)), "an earlier save is gone from its history")
     }
 
     @Test
@@ -169,22 +170,22 @@ class ReviewFixesTest {
 
     @Test
     fun `a file time ahead of the clock is confirmed by a second look, not waited on forever`() {
-        val file = put("mGBA/Game (USA).srm", dense(1), modified = now + 86_400_000)
-        assertEquals(Decision.Wait, ledger.consider("k", file))
+        put("mGBA/Game (USA).srm", dense(1), modified = now + 86_400_000)
+        assertEquals(GameState.WRITING, state())
         now += 30_000
-        assertEquals(Decision.Wait, ledger.consider("k", file))
+        assertEquals(GameState.WRITING, state())
         now += 60_000
-        assertIs<Decision.Upload>(ledger.consider("k", file))
+        assertEquals(GameState.SENT, state())
     }
 
     @Test
     fun `a file time ahead of the clock that keeps changing keeps waiting`() {
         val file = put("mGBA/Game (USA).srm", dense(1), modified = now + 86_400_000)
-        assertEquals(Decision.Wait, ledger.consider("k", file))
+        assertEquals(GameState.WRITING, state())
         now += 90_000
         file.writeBytes(dense(2))
         file.setLastModified(now + 86_400_000)
-        assertEquals(Decision.Wait, ledger.consider("k", file))
+        assertEquals(GameState.WRITING, state()); assertEquals(0, uploaded.size)
     }
 
     // --- a save that goes missing, and what comes back ---
@@ -193,7 +194,8 @@ class ReviewFixesTest {
     fun `a held save the user declined does not come back when the file goes missing`() {
         val file = put("mGBA/Game (USA).srm", dense(1)); assertEquals(GameState.SENT, state())
         now += 600_000; put("mGBA/Game (USA).srm", dense(99)); assertEquals(GameState.HELD, state())
-        assertTrue(ledger.declineHeld("rom:1", ledger.record("rom:1")!!.held!!.hash))
+        // As an earlier version of the app recorded it.
+        ledger.edit("rom:1") { it.declined += it.held!!.hash; it.held = null }
         file.delete(); now += 600_000; pass(); pass()
         assertTrue(dense(1).contentEquals(file.readBytes()), "the version that was declined was put back")
     }

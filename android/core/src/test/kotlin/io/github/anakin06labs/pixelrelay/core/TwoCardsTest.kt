@@ -127,6 +127,21 @@ class TwoCardsTest {
     }
 
     @Test
+    fun `the cards in the emulator's slots are followed, and no other card in its folder`() {
+        val folder = listOf("Backup.ps2", "MyCard.ps2", "SLUS-20312.ps2", "mcd001.ps2", "mcd002.ps2")
+        fun said(first: String, second: String = "mcd002.ps2", secondOn: Boolean = true) = "[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = $first\nSlot2_Enable = $secondOn\nSlot2_Filename = $second\nMultitap1_Slot2_Filename = Backup.ps2\n"
+        // Nothing says which: the standard ones, however they are capitalized.
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, null)); assertEquals(listOf("Mcd001.ps2"), CardsInUse.of(listOf("Mcd001.ps2", "MyCard.ps2"), null))
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, said("mcd001.ps2")))
+        // The settings say which.
+        assertEquals(listOf("MyCard.ps2"), CardsInUse.of(folder, said("MyCard.ps2", secondOn = false)))
+        // One card for each game: the card changes with the game started last, and is not followed.
+        assertEquals(listOf("mcd001.ps2", "mcd002.ps2"), CardsInUse.of(folder, said("SLUS-20312.ps2")))
+        // The one named is not there yet: no other is taken for it.
+        assertEquals(emptyList(), CardsInUse.of(folder, said("New.ps2", secondOn = false)))
+    }
+
+    @Test
     fun `a second card that is not there does not stop the first`() {
         one.save(saveOf(burnout, 1))
         two.bytes = null

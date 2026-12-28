@@ -79,6 +79,8 @@ class Highlight {
     fun release() { held = null }
     /** How much wider its outline is for a moment, 0 to 1: set by a page that shows where the player has just been led. Read as it is drawn. */
     var wider by mutableStateOf<(() -> Float)?>(null)
+    /** The thing it is on can be taken off the page: a round minus stands on its corner, over the outline. */
+    var minus by mutableStateOf(false)
     /** Counts each move from one thing to another. */
     var moves = 0
         private set
@@ -267,8 +269,20 @@ fun HighlightLayer(highlight: Highlight) {
         HighlightShape.steps(ring, l, t, r, b, round, unit); ring.addPath(inside)
         drawPath(inside, Px.Focus.copy(alpha = (if (Px.dark) 0.11f else 0.075f) * shade))
         drawPath(ring, Px.Focus, alpha = shade)
+        // Only once it lies on its card: it does not fly there. Half outside the card, and never off the screen.
+        if (highlight.minus && !highlight.going) {
+            val r = Minus.Round.toPx(); val rim = Minus.Rim.toPx()
+            val at = androidx.compose.ui.geometry.Offset((on.right - Minus.In.toPx()).coerceAtMost(size.width - r - rim), (on.top + Minus.In.toPx()).coerceAtLeast(r + rim))
+            drawCircle(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f), r + rim * 1.8f, at + androidx.compose.ui.geometry.Offset(0f, rim * 0.7f))
+            drawCircle(Px.Bg, r + rim, at); drawCircle(Px.Ink, r, at)
+            val w = r * 0.86f; val h = 2.6.dp.toPx()
+            drawRoundRect(Px.Bg, at - androidx.compose.ui.geometry.Offset(w / 2, h / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        }
     }
 }
+
+/** The round minus on the corner of a card: how large it is, its rim in the color of the page, and how far inside the card's corner its middle lies. */
+internal object Minus { val Round = 11.dp; val Rim = 2.dp; val In = 5.dp; /** What takes a finger there. */ val Touch = 48.dp }
 
 /** How long it stays where it was, once it is on nothing. */
 private const val HELD_MILLIS = 60L

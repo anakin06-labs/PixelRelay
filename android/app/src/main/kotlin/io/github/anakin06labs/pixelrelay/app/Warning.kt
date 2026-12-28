@@ -39,10 +39,19 @@ import androidx.compose.ui.unit.sp
  * ever covers a page.
  */
 
-/** What a warning says: its heading, what will go, and the one or two words of the act. */
-data class Warning(val heading: String, val text: String, val act: String) {
+/**
+ * What a warning says: its heading, what will go, and the one or two words of the act. One whose act takes nothing away for
+ * good ([mild]) has no red button. One with no act only says something, and is closed.
+ */
+data class Warning(val heading: String, val text: String, val act: String, val mild: Boolean = false) {
     companion object {
         const val CANCEL = "Cancel"
+        const val CLOSE = "Close"
+
+        /** Asked on the gray card of an emulator that is not installed, once everything of it is on the server. */
+        fun hide(name: String): Warning = Warning("Hide $name?", "Its saves stay on your server. Installed again, it is back by itself.", "Hide", mild = true)
+        /** Said where something of such an emulator is pressed: no way leads to a page of it. */
+        fun notInstalled(name: String, safe: Boolean): Warning = Warning("$name is not installed", if (safe) "Its saves are on your server. They come back when it is installed again." else "Its last saves are not on your server yet. They go up by themselves.", "", mild = true)
 
         /** Before a game is deleted from this device (PR-GAME-6): the game's name, its size, and what stays. */
         fun delete(title: String, bytes: Long): Warning = Warning(
@@ -96,8 +105,10 @@ fun WarningHost() {
                 // Cancel is what the highlight stands on as the warning comes up.
                 // And what it comes back to when the controller is used again after a finger.
                 val touched = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Touch
-                PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)
-                DangerButton(asked.warning.act) { Warnings.confirm() }
+                PixelButton(if (asked.warning.act.isEmpty()) Warning.CLOSE else Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)
+                if (asked.warning.act.isEmpty()) Unit
+                else if (asked.warning.mild) PixelButton(asked.warning.act, { Warnings.confirm() })
+                else DangerButton(asked.warning.act) { Warnings.confirm() }
             }
         }
     } }

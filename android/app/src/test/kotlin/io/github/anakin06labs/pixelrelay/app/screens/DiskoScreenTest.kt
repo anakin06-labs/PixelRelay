@@ -129,7 +129,7 @@ class DiskoScreenTest {
             val ground = FrameLayout(activity).apply { setBackgroundColor(0xFF343A4A.toInt()); addView(bubble, FrameLayout.LayoutParams(dp(OpenDisko.BUBBLE_WIDE), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)) }
             bubble.measure(View.MeasureSpec.makeMeasureSpec(dp(OpenDisko.BUBBLE_WIDE), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             assertTrue(bubble.measuredHeight <= screen.heightPixels, "$name, $needing: the list is ${bubble.measuredHeight} high on a screen of ${screen.heightPixels}")
-            save("list-$name-$needing", shown(ground))
+            shown(ground).let { picture -> save("list-$name-$needing", picture); File("../../private/qa/out/screens", "disko-list-$name-$needing-need-you.png").also { it.parentFile!!.mkdirs() }.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             assertTrue(texts(bubble).any { it.text == "Sync" }, "$name: no Sync")
             // No line wraps but a name, nothing is cut at the top or bottom of its card, and the cards are as high as each other.
             val cards = (0 until (bubble as ViewGroup).childCount).map(bubble::getChildAt).filter { view -> games.any { view.contentDescription?.startsWith(it) == true } }

@@ -186,8 +186,9 @@ class GameScreenTest {
     @Test
     fun `Also in in the list view keeps the view, and brings the same game of the other emulator into the middle of its list, lit up once`() {
         stage.library()
-        // One far down a long list, with a save in both.
+        // One far down a long list, with a save in both; and beside it another game that is shown by the very same name.
         val far = "Velvet Storm"; val rom = 20L + Stage.HERE.indexOf(far)
+        stage.server.games += io.github.anakin06labs.pixelrelay.app.FakeServer.Game(71, "gba", "$far (Europe)"); File(stage.games, "gba/$far (Europe).gba").writeBytes(ByteArray(64) { (it * 7).toByte() }); stage.engine.library.refreshNow()
         stage.play(far, rom, 61, ago = 900_000)
         File(stage.saves, "poke/saves/$far.sav").apply { writeBytes(ByteArray(400) { 62 }); setLastModified(System.currentTimeMillis() - 7_000_000) }
         stage.until("its save in the second emulator is on the server") { stage.engine.sync(); stage.server.saves.any { it.romId == rom && "pokedaisy" in it.slot } && !stage.engine.snapshot.value.running }
@@ -210,10 +211,11 @@ class GameScreenTest {
             for (at in 1 until shots.size - 1) { val (one, two, over) = Triple(apart(shots[at - 1], shots[at]), apart(shots[at], shots[at + 1]), apart(shots[at - 1], shots[at + 1])); assertTrue(minOf(one, two) < over + 9_000, "picture $at blinks: $one, $two, $over") }
             assertTrue(!before.sameAs(stage.drawn()))
             none(inList(far)); assertTrue(stage.has("Also in PokeDaisy"), stage.describe())
+            assertTrue("Synced" in on(), "it is the other game of that name, which has no save: " + on())
             val row = stage.highlighted()!!; val middle = row.bounds.center.y / stage.screen.height
             assertTrue(middle in 0.4f..0.7f, "the row stands at $middle of the screen"); stage.picture("also-in")
             // In the middle of it another press acts as always, and the page is quiet at once.
-            stage.press(Key.DOWN); assertTrue(!on().startsWith("$far: "), "down did nothing after the jump")
+            stage.press(Key.DOWN); assertTrue(on() != row.name, "down did nothing after the jump")
             // It was gone back to, not opened once more: one press leads home.
             stage.press(Key.B); assertTrue(stage.has("Home"), "a page was left on the way: " + stage.describe())
         }

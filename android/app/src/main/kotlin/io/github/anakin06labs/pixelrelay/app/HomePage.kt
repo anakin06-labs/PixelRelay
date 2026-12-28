@@ -1,5 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,7 +68,10 @@ import kotlinx.coroutines.withContext
  */
 object HomePage {
     /** One emulator's card: its icon, its name and its mark with its words, so every card is the same. */
-    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0)
+    data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0, /** Of one that is not installed: what the large card says under it. */ val note: String = "") {
+        /** Its emulator is not installed: it stands gray, and asks to be hidden when it is pressed. */
+        val gone: Boolean get() = sign == Sign.GONE
+    }
 
     /** The game played last, on the one card with box art. */
     data class Last(val key: String, val route: String, val title: String, val system: String, val line: String, /** None while its emulator's sync is off. */ val sign: Sign?)
@@ -84,6 +89,7 @@ object HomePage {
      * folder is to be chosen. That a game is missing on the server is said on that game, never here.
      */
     fun sign(tile: Engine.Tile, choose: Set<String> = emptySet()): Sign = when {
+        tile.words == Engine.NOT_INSTALLED -> Sign.GONE
         tile.words == "Off" || tile.words == "Paused" -> Sign.PAUSED
         tile.words == Engine.NEEDS_UNLOCK -> Sign.LOCKED
         tile.id in choose || tile.words == Engine.OUT_OF_REACH || tile.words == Engine.NEEDS_USAGE || tile.words == Engine.REFUSED -> Sign.NEEDS
@@ -105,7 +111,7 @@ object HomePage {
      */
     fun cards(tiles: List<Engine.Tile>, order: List<String>, choose: Set<String> = emptySet()): List<Card> =
         tiles.withIndex().sortedWith(compareBy({ (_, tile) -> order.indexOf(Emulators.familyOf(tile.id)).let { if (it < 0) Int.MAX_VALUE else it } }, { it.index }))
-            .map { (_, tile) -> Card(tile.id, tile.name, sign(tile, choose), tile.at) }
+            .map { (_, tile) -> Card(tile.id, tile.name, sign(tile, choose), tile.at, tile.note) }
 
     /** The line of "Last played": the time of day for today, else the day. */
     fun lastLine(at: Long, long: (Long) -> String, day: (Long) -> String): String = "Last played · " + if (day(at) == "Today") long(at).removePrefix("Today, ") else day(at)
@@ -181,6 +187,9 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val choose = LocalCardFacts.current.choose.map { it.id }.toSet()
     val cards = remember(tiles, choose) { tiles?.let { HomePage.cards(it, Emulators.known.map { one -> one.id }, choose) } }
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
+    // The icons of those that are not installed any more, as they were last seen.
+    val left = cards.orEmpty().filter { it.gone }.map { it.id }
+    val grayIcons by produceState(emptyMap<String, ImageBitmap?>(), left) { value = withContext(Dispatchers.IO) { left.associateWith(engine::lastIconOf) } }
     val cardFacts = LocalCardFacts.current
     val last by produceState(keptLast, games, snapshot, cardFacts.locked, cardFacts.choose) {
         // Read again only once the games are known: until then the card shown last stays.
@@ -220,9 +229,15 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }
     OnPad(PadKey.SELECT, enabled = !searchOpen) { switchView() }
     val openCard: (HomePage.Card) -> Unit = { card ->
+        // Not installed: no page of it opens. It can be taken off Home, once everything of it is on the server.
+        if (card.gone) {
+            if (engine.safeThere(card.id)) Warnings.ask(Warning.hide(card.name)) { engine.hide(card.id); place?.last?.value = null; tick++ }
+            else Warnings.ask(Warning.notInstalled(card.name, safe = false)) { }
+        } else {
         // An emulator opens on its Played tab.
         sticky("emu:${card.id}:games", "played").value = "played"
         open(HomePage.route(card.id))
+        }
     }
 
     LaunchedEffect(first, shownNow) {
@@ -234,8 +249,8 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
         if (searchOpen) HomeSearch(engine, entries, cards.orEmpty(), query, foot, { firstFound = it }, open)
-        else if (cards != null && carousel) HomeCarousel(engine, last, cards, icons, counts, foot, { last?.let { open(it.route) } }, openCard)
-        else if (cards != null) HomeGrid(engine, last, cards, icons, foot, { last?.let { open(it.route) } }, openCard)
+        else if (cards != null && carousel) HomeCarousel(engine, last, cards, icons + grayIcons, counts, foot, { last?.let { open(it.route) } }, openCard)
+        else if (cards != null) HomeGrid(engine, last, cards, icons + grayIcons, foot, { last?.let { open(it.route) } }, openCard)
         TopBar(
             { Section.HOME },
             middle = if (searchOpen) ({ SearchPiece(query, { query = it }, down = { firstFound?.let { place?.ask = it } }, width = if (LocalTight.current) 226.dp else 262.dp) { closeSearch() } }) else null,
@@ -292,12 +307,31 @@ private fun CardParts(plate: Color, name: String, moving: Boolean, modifier: Mod
 private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    OnMinus(focused && card.gone)
+    Box {
     CardParts(
-        Look.plate(rememberTint("icon:" + card.id, icon)), card.name, focused,
+        if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, focused,
         modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.sign.spoken }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
-        { EmulatorIcon(icon, 66.dp) },
+        { EmulatorIcon(icon, 66.dp, gray = card.gone) },
     ) { MarkWords(card.sign, card.sign.word) }
+    // There as long as the card is: a finger puts the highlight away as it comes down, and its press must not go with it.
+    if (card.gone) MinusTouch(card.name, Modifier.align(Alignment.TopEnd).offset(x = Minus.Touch / 2 - Minus.In, y = Minus.In - Minus.Touch / 2), onClick)
+    }
+}
+
+/** While the highlight is on a card that can be taken off Home, the minus stands on its corner. */
+@Composable
+private fun OnMinus(shown: Boolean) {
+    val highlight = LocalHighlight.current
+    if (shown && highlight != null) androidx.compose.runtime.DisposableEffect(highlight) { highlight.minus = true; onDispose { highlight.minus = false } }
+}
+
+/** What takes a finger where the minus stands: more than what is drawn, and it asks the same as the card. */
+@Composable
+private fun MinusTouch(name: String, modifier: Modifier, press: () -> Unit) {
+    Box(modifier.size(Minus.Touch).focusProperties { canFocus = false }.semantics { contentDescription = "Hide $name" }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press))
 }
 
 /**
@@ -393,12 +427,14 @@ private fun HomeCarousel(
                     TurnCard(far, { Turn.x(stop, slid.value, true) }, true, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
                 } else cards[stop - if (last != null) 1 else 0].let { card ->
                     val icon = icons[card.id]
-                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp) }
+                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, if (card.gone) Px.PanelHi else Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, if (card.gone) card.note else HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp, gray = card.gone) }
                 }
             }
             // What the controller is on: the card in the middle. Left and right move one card, A opens it.
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
+            val gray = cards.getOrNull(here - if (last != null) 1 else 0)?.gone == true
+            OnMinus(focused && gray)
             Box(
                 // As wide as the card in the middle is at the moment, so that the highlight lies round it all the way.
                 Modifier.layout { what, _ ->
@@ -414,6 +450,7 @@ private fun HomeCarousel(
                     .semantics { contentDescription = "Card ${here + 1} of $stops" }
                     .clickable(interactionSource = source, indication = null, role = Role.Button) { open() },
             )
+            if (gray) MinusTouch(cards[here - if (last != null) 1 else 0].name, Modifier.offset(x = Turn.Wide / 2 - Minus.In, y = Minus.In - Turn.High / 2)) { open() }
         }
         // The bottom card stands where the dots do, so they are not shown while it is up.
         if (foot == 0.dp) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).height(7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {

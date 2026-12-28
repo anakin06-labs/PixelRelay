@@ -1977,11 +1977,11 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
 | TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
 | TC-MATCH-1222 | pc | PR-MATCH-1 | a game renamed and named back again opens with its newest save, and nothing is asked |
-| TC-MATCH-1304 | app | PR-MATCH-5.4 | an emulator is gone only when Android has said so twice some time apart, or says that it was removed |
-| TC-MATCH-1305 | app | PR-MATCH-5.3 | for an emulator that is not installed nothing is written, and the other emulator of the same game goes on unchanged |
-| TC-MATCH-1306 | app | PR-MATCH-5.2 | what was last saved in an emulator still reaches the server after it was taken off, and before that it cannot be hidden |
-| TC-MATCH-1307 | app | PR-MATCH-5.6 | installed again an emulator is back by itself, hidden or not, with its missing save, and a new empty one never goes over the server's |
-| TC-MATCH-1308 | app | PR-MATCH-5.3 | RetroArch that is not installed is left alone in the same way |
+| TC-MATCH-1304 | app | PR-MATCH-4.4 | an emulator is gone only when Android has said so twice some time apart, or says that it was removed |
+| TC-MATCH-1305 | app | PR-MATCH-4.3 | for an emulator that is not installed nothing is written, and the other emulator of the same game goes on unchanged |
+| TC-MATCH-1306 | app | PR-MATCH-4.6 | what was last saved in an emulator still reaches the server after it was taken off, and before that it cannot be hidden |
+| TC-MATCH-1307 | app | PR-MATCH-4.7 | installed again an emulator is back by itself, hidden or not, with its missing save, and a new empty one never goes over the server's |
+| TC-MATCH-1308 | app | PR-MATCH-4.3 | RetroArch that is not installed is left alone in the same way |
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |
@@ -3678,6 +3678,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1731 | app | PR-DISKO-1.8 | Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged |
 | TC-SCREEN-1240 | app | PR-SCREEN-5 | Also in in the list view keeps the view, and brings the same game of the other emulator into the middle of its list, lit up once |
 | TC-SCREEN-1241 | app | PR-SCREEN-5 | Also in lights up the game it leads to for a moment, ends with any press, and never piles up pages |
+| TC-SCREEN-1242 | app | PR-MATCH-4.5 | an emulator that was taken off stands gray with a minus on its corner, is hidden after a question, and nothing in the app leads to a page of it |
+| TC-SCREEN-1243 | app | PR-MATCH-4.5 | a page of an emulator that is open as it is taken off the device leads home |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | The game being played is known again when this app was stopped in the middle of it and started anew |
 | TC-DISKO-1702 | app | PR-DISKO-1.7 | in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown |
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |

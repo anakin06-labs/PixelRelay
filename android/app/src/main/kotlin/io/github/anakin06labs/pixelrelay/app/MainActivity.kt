@@ -194,6 +194,8 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
     fun go(to: String) {
         if (to == ONE_UP) return up()
+        // No way leads to a page of an emulator that is not installed: it is said, and the player stays where they are.
+        routeEmulator(to)?.takeIf(engine::gone)?.let { id -> AlsoIn.taken(); return Warnings.ask(Warning.notInstalled(engine.nameHere(id), engine.safeThere(id))) { } }
         if (to == "home") stack.forEachIndexed { index, page -> if (index > 0) pages.removeState((index + 1).toString() + ":" + page) }
         // "Also in" goes back to an emulator's page that is open already: pages do not pile up.
         val next = if (to == "home") listOf(to) else if (AlsoIn.wanted != null) AlsoIn.stack(stack, to) else stack + to
@@ -205,6 +207,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // A page asked for from outside the app, while it was open or as it opens: gone to once.
     val wanted = MainActivity.wanted.value
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { MainActivity.wanted.value = null; if (screen != wanted) go(wanted) } }
+
+    // A page of an emulator that was open as it was taken off the device leads home.
+    val without = remember(snapshot, stack) { stack.any { page -> routeEmulator(page)?.let(engine::gone) == true } }
+    androidx.compose.runtime.LaunchedEffect(without) { if (without) go("home") }
 
     // The three tabs (PR-SCREEN-5): Home, and Activity or Settings as one page on top of it, one at a time.
     fun section(to: Section) {
@@ -316,6 +322,14 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
         // The one pop-up there is (PR-SCREEN-4): a warning before something that cannot be undone, over the whole page.
         WarningHost()
     }
+}
+
+/** The emulator a route's page is about: its own, its settings, its folder, its Unlock, or a game's page of it. Null for any other. */
+internal fun routeEmulator(route: String): String? = when (route.substringBefore('|')) {
+    "emu", "link", "pairing" -> route.substringAfter('|', "").ifEmpty { null }
+    "browse" -> route.substringAfter('|', "").substringBefore('|').substringBefore('/').ifEmpty { null }
+    "game" -> gameRoute(route).first
+    else -> null
 }
 
 /**

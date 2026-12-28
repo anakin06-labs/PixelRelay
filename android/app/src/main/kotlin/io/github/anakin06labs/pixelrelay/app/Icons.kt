@@ -127,6 +127,8 @@ enum class PxIcon(vararg val pieces: Piece) {
     Core(fill(box(6.0, 6.0, 12.0, 12.0, 2.4)), line(2.2, "M9.4 2.8v3.2M14.6 2.8v3.2M9.4 18v3.2M14.6 18v3.2M2.8 9.4h3.2M2.8 14.6h3.2M18 9.4h3.2M18 14.6h3.2"), cut(box(9.6, 9.6, 4.8, 4.8, 1.0))),
     /** No Wi-Fi: the waves, struck through. */
     WifiOff(line(2.9, "M2.8 9.4a13.4 13.4 0 0 1 18.4 0M6.6 13.6a7.8 7.8 0 0 1 10.8 0"), fill(round(12.0, 18.0, 2.1)), line(2.5, "M4.2 3.8l15.8 16.6")),
+    /** An app that is not there: its install arrow, struck through. */
+    NoApp(line(2.7, "M12 4v9.6M7.6 9.6l4.4 4.4 4.4-4.4M5.2 19.4h13.6"), cutLine(5.2, "M4.4 4l15.4 16"), line(2.4, "M4.4 4l15.4 16")),
     Hourglass(line(2.4, "M6.6 3.6h10.8M6.6 20.4h10.8M7.8 3.6c0 4.4 4.2 5.4 4.2 8.4s-4.2 4-4.2 8.4M16.2 3.6c0 4.4-4.2 5.4-4.2 8.4s4.2 4 4.2 8.4")),
     ArrowUp(line(3.1, "M12 19.6V5M5.6 11.4L12 5l6.4 6.4")),
     ArrowDown(line(3.1, "M12 4.4V19M5.6 12.6L12 19l6.4-6.4")),
@@ -190,6 +192,8 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     PAUSED(PxIcon.Pause, SignTone.QUIET, "Sync off"),
     /** Not on the server, or the server is not reached: nothing the player can do here. */
     AWAY(PxIcon.Off, SignTone.QUIET, "Not on server"),
+    /** An emulator that is not on this device any more. */
+    GONE(PxIcon.NoApp, SignTone.QUIET, "Not installed"),
     /** Nothing was found. */
     NONE(PxIcon.Search, SignTone.QUIET, "Not found"),
     LOCKED(PxIcon.Lock, SignTone.NEEDS, "Locked by Android"),

@@ -755,7 +755,7 @@ class Engine private constructor(private val context: Context) {
      * so a save follows the player to this device without the emulator having to be shut down. If a game
      * left open in the background is then gone back to and saves its old progress over the new save, that
      * is caught as a clash and both are kept. Nothing is known without usage access, and nothing waits.
-     * For an emulator that is not installed nothing is put in place at all (PR-MATCH-5.3).
+     * For an emulator that is not installed nothing is put in place at all (PR-MATCH-5.5).
      * The same for every emulator that keeps save files.
      */
     fun mayHold(packages: Set<String>): Boolean = Foreground.onScreen(context, packages) || goneApp(packages)
@@ -2260,7 +2260,7 @@ class Engine private constructor(private val context: Context) {
     enum class Mark { SYNCED, NEEDS, GOING }
 
     /** One emulator on the status page: its mark, or none when it is dimmed, and the few words beside it. */
-    data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean, /** When it was last saved in, as far as the app saw. */ val at: Long = 0)
+    data class Tile(val id: String, val name: String, val mark: Mark?, val words: String, val dimmed: Boolean, /** When it was last saved in, as far as the app saw. */ val at: Long = 0, /** What more the large card says of one that is not installed. */ val note: String = "")
 
     /** A save's own mark: what an emulator's tile takes the worst of (PR-SCREEN-3). Null for one that says nothing yet. */
     fun markOf(status: GameStatus): Mark? = when {
@@ -2271,6 +2271,13 @@ class Engine private constructor(private val context: Context) {
         calledSynced(status) -> Mark.SYNCED
         else -> null
     }
+
+    /** Of an emulator that is not installed: how many games it had saves of, and that they are on the server, or not yet. */
+    private fun leftNote(id: String): String = if (!safeThere(id)) "Last saves not on server yet"
+        else gamesLeft(id).let { if (it == 0) "" else (if (it == 1) "1 game" else "$it games") + " · saves on your server" }
+
+    /** The icon of an emulator that is not installed, as it was last seen. Reads a file. */
+    fun lastIconOf(id: String): androidx.compose.ui.graphics.ImageBitmap? = Emulators.known.firstOrNull { it.id == id }?.packages.orEmpty().let { apps -> listOfNotNull(store.text("app:$id")?.ifEmpty { null }) + apps }.firstNotNullOfOrNull { Emulators.lastIcon(context, it) }
 
     /** What an emulator is called, also after it was taken off this device. */
     fun nameHere(id: String): String = if (gone(id)) store.text("label:$id")?.ifEmpty { null } ?: Emulators.nameOf(id) else Emulators.nameOf(id)
@@ -2294,7 +2301,7 @@ class Engine private constructor(private val context: Context) {
             val going = saves.filter { markOf(it) == Mark.GOING }
             when {
                 // It keeps its place, gray, until the player hides it or it is installed again (PR-MATCH-5).
-                gone(id) -> Tile(id, name(id), null, NOT_INSTALLED, true)
+                gone(id) -> Tile(id, name(id), null, NOT_INSTALLED, true, note = leftNote(id))
                 skipped(id) -> Tile(id, name(id), null, "Off", true)
                 store.pausedAll -> Tile(id, name(id), null, "Paused", true)
                 needsUnlock(id) -> Tile(id, name(id), null, NEEDS_UNLOCK, true)
@@ -3782,7 +3789,7 @@ class Engine private constructor(private val context: Context) {
         store.lastRunMillis = System.currentTimeMillis()
         store.lastProblem = problem
         // One funnel: a save of an emulator that is not added is never shown, whoever handed it in.
-        // Nothing of an emulator that is not installed is shown, counted or asked about, whatever a look has found of it (PR-MATCH-5.1).
+        // Nothing of an emulator that is not installed is shown, counted or asked about, whatever a look has found of it (PR-MATCH-5.6).
         val statuses = known(all.filter { lookedAfter(it) && !gone(ownedBy(it)) })
         runCatching { StatusCache.write(statusFile, statuses) }
         // Saves that stand as they stood are handed on as the same list, for the same reason as the games (PR-SCREEN-5).

@@ -2,7 +2,6 @@ package io.github.anakin06labs.pixelrelay.app.screens
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import io.github.anakin06labs.pixelrelay.app.choose
 import io.github.anakin06labs.pixelrelay.app.Engine
 import io.github.anakin06labs.pixelrelay.app.Px
 import io.github.anakin06labs.pixelrelay.app.SaveSources
@@ -649,12 +648,13 @@ class SettingsScreenTest {
     @Test
     fun `Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged`() {
         for (shape in listOf("dark", "light")) {
-            if (shape == "light") { stage.press(Key.B, 4); Px.choose(stage.engine.store, light = true); stage.open("settings") } else arrive()
+            if (shape == "light") { stage.press(Key.B, 4); stage.open("settings", light = true) } else arrive()
             openPart("Emulators"); moveTo("Disko"); stage.press(Key.A)
             assertEquals(listOf("Disko", "Back", "Disko"), bar()); assertEquals("B Settings", stage.thing("Back").words)
             if (shape == "dark") assertEquals(listOf("Show Disko On", "Side", "Starts as Disko", "Size Medium", "Transparency Medium"), said())
             stage.picture("disko-page-$shape")
         }
+        stage.press(Key.B, 4); stage.open("settings"); openPart("Emulators"); moveTo("Disko"); stage.press(Key.A)
         val store = stage.engine.store
         fun chosen(name: String) = stage.inside(row(name)).single { it.selected == true }.described
         moveTo("Side"); assertEquals("Right", chosen("Side")); stage.press(Key.LEFT); assertEquals("Left", chosen("Side")); assertTrue(store.flag("diskoLeft"))

@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -197,5 +198,67 @@ class HomeScreenTest {
             wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search-with-card: $it" }
         }
         none(wrong)
+    }
+
+    // ---- PR-MATCH-5: an emulator that is not installed ----
+
+    private val apps = mutableMapOf<String, Boolean>()
+    /** Android says that PokeDaisy was taken off, or is installed again. "Game" has a save in it, and one in RetroArch. */
+    private fun poke(there: Boolean) {
+        val all = listOf(io.github.anakin06labs.pixelrelay.app.Engine.RETROARCH to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "pokedaisy" to "PokeDaisy").filter { there || it.first != "pokedaisy" }.map { stage.emulator(it.first, it.second) }
+        val packages = all.map { it.packageName }.toSet(); stage.engine.presentForTest = { it in packages }
+        io.github.anakin06labs.pixelrelay.app.Engine.installedForTest = { all }
+        io.github.anakin06labs.pixelrelay.app.Emulators.javaClass.getDeclaredField("lastLook").apply { isAccessible = true }.set(null, Long.MAX_VALUE / 2 to all)
+        if (there) stage.engine.whoIsHere() else assertTrue(stage.engine.removed(stage.emulator("pokedaisy", "PokeDaisy").packageName))
+        repeat(2) { stage.engine.sync(); stage.until("a look ends") { !stage.engine.busy } }
+        if (!there) stage.until("nothing of it is left to go") { stage.engine.sync(); Thread.sleep(100); stage.engine.safeThere("pokedaisy") }
+    }
+    private fun warned(): Boolean = stage.things().any { it.described == "Hide PokeDaisy?" || it.described == "PokeDaisy is not installed" }
+
+    @Test
+    fun `an emulator that was taken off stands gray with a minus on its corner, is hidden after a question, and nothing in the app leads to a page of it`() {
+        stage.library(); stage.engine.whoIsHere()
+        for ((size, light) in listOf(Size.NOVA to false, Size.DUO to true)) for (carousel in listOf(false, true)) {
+            poke(there = true); poke(there = false)
+            stage.engine.store.setFlag("home:carousel", carousel); stage.open("home", size, light); stage.settle(1_500)
+            fun onGray() = if (carousel) stage.things().any { it.described.startsWith("Hide PokeDaisy") } else stage.highlighted()?.described?.startsWith("PokeDaisy: Not installed") == true
+            var most = 14; while (!onGray() && most-- > 0) stage.press(if (carousel) Key.RIGHT else if (most % 4 == 0) Key.DOWN else Key.RIGHT)
+            if (!onGray()) { most = 8; while (!onGray() && most-- > 0) stage.press(Key.LEFT) }
+            assertTrue(onGray(), "the gray card is not reached: " + stage.describe()); val view = if (carousel) "carousel" else "grid"
+            stage.picture("gray-$view")
+            // The minus takes a finger's width, and is whole on the screen.
+            val minus = stage.things().single { it.described == "Hide PokeDaisy" }; assertTrue(minus.bounds.width / minus.scale >= 40, "the minus is ${minus.bounds.width / minus.scale} wide"); assertTrue(minus.bounds.center.x < stage.screen.width && minus.bounds.center.y > 0)
+            // A asks, with the highlight on Cancel. Cancel changes nothing.
+            stage.press(Key.A); assertTrue(warned(), stage.describe()); assertTrue(stage.words().any { "Its saves stay on your server" in it.text }); assertTrue(stage.highlighted()!!.words.contains("Cancel")); stage.picture("hide-question-$view")
+            stage.press(Key.A); assertFalse(warned()); assertEquals(io.github.anakin06labs.pixelrelay.app.Engine.Presence.GONE, stage.engine.presence("pokedaisy")); assertTrue(onGray())
+            // An installed one has no minus.
+            assertEquals(1, stage.things().count { it.described.startsWith("Hide ") }, "a minus on an emulator that is installed"); stage.press(Key.LEFT)
+            if (carousel) assertTrue(stage.things().none { it.described.startsWith("Hide ") }, "a minus on an emulator that is installed"); stage.press(Key.RIGHT)
+            if (!onGray()) { most = 14; while (!onGray() && most-- > 0) stage.press(if (carousel) Key.RIGHT else if (most % 4 == 0) Key.DOWN else Key.RIGHT) }
+            // The minus asks the same; Hide takes the card away, and the highlight is on something.
+            stage.tap(stage.things().single { it.described == "Hide PokeDaisy" }); assertTrue(warned()); stage.tap("Hide"); stage.settle(1_000)
+            assertEquals(io.github.anakin06labs.pixelrelay.app.Engine.Presence.HIDDEN, stage.engine.presence("pokedaisy")); assertTrue(stage.things().none { "PokeDaisy" in it.described }, "its card is still there"); stage.press(Key.LEFT); assertNull(stage.lost(), stage.lost())
+            stage.picture("hidden-$view")
+        }
+        // Whatever still names it: its rows of Activity, the other emulator's page of the same game, Search, Settings, a page of it asked for from outside.
+        stage.engine.activity.add("Game: uploaded", stage.engine.about(5, "pokedaisy")); stage.open("history"); stage.settle(1_000)
+        assertTrue(stage.highlighted()!!.described.startsWith("Game, Save"), stage.highlighted()!!.described); stage.press(Key.A)
+        assertTrue("Not installed" in stage.highlighted()!!.described, "the row does not say it: " + stage.highlighted()!!.described); assertTrue(stage.has("Activity") && !warned()); stage.picture("not-installed-row"); stage.settle(3_500); assertTrue("Uploaded" in stage.highlighted()!!.described, "it stays said")
+        for (route in listOf("emu|pokedaisy", "link|pokedaisy", "game|@pokedaisy|gba/Game.gba", "browse|pokedaisy", "pairing|pokedaisy")) {
+            stage.open("home"); io.github.anakin06labs.pixelrelay.app.MainActivity.wanted.value = route; stage.settle(1_200); assertTrue(warned(), "$route led to a page: " + stage.describe()); stage.press(Key.B); assertFalse(warned()); assertTrue(stage.has("Home"))
+        }
+        stage.open("game|@retroarch|gba/Game.gba"); assertTrue(stage.has("Delete")); assertFalse(stage.begins("Also in") != null, "Also in names an emulator that is not installed")
+        stage.open("settings"); assertTrue(stage.words().any { "3 found" in it.text }, stage.describe())
+        // Installed again it stands there in color, by itself, and Also in names it again.
+        poke(there = true); stage.open("home"); stage.settle(1_500); stage.engine.store.setFlag("home:carousel", false); stage.open("home"); stage.settle(1_500)
+        assertTrue(stage.engine.tiles().any { it.id == "pokedaisy" && it.words == "All synced" }, stage.engine.tiles().toString()); stage.open("game|@retroarch|gba/Game.gba"); assertTrue(stage.begins("Also in") != null)
+    }
+
+    @Test
+    fun `a page of an emulator that is open as it is taken off the device leads home`() {
+        stage.library(); poke(there = true)
+        for (route in listOf("emu|pokedaisy", "link|pokedaisy", "game|@pokedaisy|gba/Game.gba")) {
+            poke(there = true); stage.open(route); assertFalse(stage.has("Home"), route); poke(there = false); stage.settle(2_500); assertTrue(stage.has("Home"), "$route stayed open: " + stage.describe())
+        }
     }
 }

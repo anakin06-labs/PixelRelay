@@ -230,13 +230,15 @@ internal fun rememberTint(key: String?, picture: ImageBitmap?): Color? {
 
 /** An emulator's icon as it stands on its plate: its corners rounded, with a little shadow. */
 @Composable
-internal fun EmulatorIcon(icon: ImageBitmap?, size: Dp, modifier: Modifier = Modifier, shadow: Boolean = true) {
+internal fun EmulatorIcon(icon: ImageBitmap?, size: Dp, modifier: Modifier = Modifier, shadow: Boolean = true, /** Without its colors: the emulator is not installed. */ gray: Boolean = false) {
     val round = size * 0.22f
     Box(modifier.size(size).drawBehind { if (shadow && !Px.dark) for (ring in 1..3) { val out = ring * 1.2.dp.toPx(); drawRoundRect(Color.Black.copy(alpha = 0.035f), Offset(-out, 2.dp.toPx() - out), Size(this.size.width + out * 2, this.size.height + out * 2), CornerRadius(round.toPx() + out)) } }, contentAlignment = Alignment.Center) {
-        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(round)), filterQuality = FilterQuality.Medium)
+        if (icon != null) Image(icon, contentDescription = null, colorFilter = if (gray) NoColor else null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(round)), filterQuality = FilterQuality.Medium)
         else Box(Modifier.fillMaxSize().drawBehind { drawRoundRect(Px.Card, cornerRadius = CornerRadius(round.toPx())) }, contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Pad, size * 0.55f, Px.Dim) }
     }
 }
+
+private val NoColor = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
 
 // ---- the small pictures of consoles, for a game with no cover ----
 

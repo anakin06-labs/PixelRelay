@@ -530,7 +530,7 @@ private fun RowMark(mark: ActivityRows.Mark?, spoken: String) {
  * every kind of row. No row has a button: one about a game or an emulator opens it, and any other does nothing.
  */
 @Composable
-private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
+private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, entry: Entry?, logo: androidx.compose.ui.graphics.ImageBitmap?, /** What stands in the place of what happened for a moment: its emulator is not installed. */ instead: String?, /** Opens what the row is about; null for a row that leads nowhere. */ press: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val told = row.told
@@ -538,7 +538,7 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
     val time = remember(told.at) { ActivityRows.time(told.at) }
     Row(
         Modifier.place(row.id).fillMaxWidth().rowCard(focused)
-            .semantics(mergeDescendants = true) { contentDescription = listOf(name, line, row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
+            .semantics(mergeDescendants = true) { contentDescription = listOf(name, line, instead ?: row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
             .rowPress(source, press != null, { press?.invoke() })
             .heightIn(min = 46.5.dp).padding(horizontal = 9.dp, vertical = 4.5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
@@ -562,8 +562,8 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
             OneLine(name, focused, size = Look.Name)
             if (line.isNotEmpty()) OneLine(line, focused, size = Look.Small, color = Px.Dim, bold = false)
         }
-        Text(row.word, color = if (told.kind.problem) Px.Need else Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
-        RowMark(told.kind.mark, row.word)
+        Text(instead ?: row.word, color = if (instead != null) Px.Dim else if (told.kind.problem) Px.Need else Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
+        if (instead == null) RowMark(told.kind.mark, row.word)
         Text(time, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(65.dp))
     }
 }
@@ -591,8 +591,12 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     // The game's page in the emulator it was played in; a game that is not here is under that emulator's "On server".
     val gameRoute: (Long, String?) -> String? = { rom, emulator ->
         val entry = games[rom]; val owner = emulator ?: entry?.let { engine.library.pageOwner(it) }
-        if (entry?.game?.here == true) gamePage(entry.key, owner) else owner?.takeIf { id -> found.any { it.emulator.id == id } }?.let { HomePage.route(it) }
+        if (entry?.game?.here == true) gamePage(entry.key, owner) else owner?.takeIf { id -> found.any { it.emulator.id == id }  }?.let { HomePage.route(it) }
     }
+    // The row that was pressed and leads nowhere, for as long as it says why.
+    var notHere by remember { mutableStateOf<String?>(null) }
+    var saidAt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(saidAt) { if (notHere != null) { delay(3_000); notHere = null } }
     fun go(told: ActivityRows.Told, to: String) {
         if (told.kind.of == ActivityRows.Of.SERVER) openPart.value = SettingsParts.SERVER
         if (told.kind.of == ActivityRows.Of.FOLDER) openPart.value = SettingsParts.GAMES
@@ -634,7 +638,9 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                             engine, row, ActivityRows.line(row.told),
                             entry = row.told.about.rom?.let(games::get),
                             logo = found.firstOrNull { it.emulator.id == row.told.about.emulator }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
-                            press = route?.let { to -> { go(row.told, to) } },
+                            instead = Engine.NOT_INSTALLED.takeIf { notHere == row.id },
+                            // About an emulator that is not installed: nothing is opened, and that is said on the row for a moment.
+                            press = if (row.told.about.emulator?.let(engine::gone) == true) ({ notHere = row.id; saidAt++ }) else route?.let { to -> { go(row.told, to) } },
                         )
                     }
                 }

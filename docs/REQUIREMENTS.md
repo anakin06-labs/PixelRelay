@@ -426,30 +426,6 @@ device. A save whose game is not here is left where it is and is not deleted.
   the app has not found.
 - **PR-MATCH-4.9** It is said to be not synced (PR-MATCH-2).
 
-#### PR-MATCH-5 Only the emulators on the device count
-**Requirement.** The app looks after the saves of the emulators that are installed on the
-device, and of no others.
-
-**Description.** An emulator the user has taken off the device asks for nothing and is given
-nothing. It stands gray on Home until the user hides it or installs it again, and nothing of
-it is deleted.
-
-**Details.**
-- **PR-MATCH-5.1** The saves of an emulator that is not installed are not shown, counted or
-  asked about, and no way in the app leads to a page of it. Another emulator that has a save
-  of the same game goes on as before.
-- **PR-MATCH-5.2** What was last saved in it still reaches the server, as far as it can be
-  read.
-- **PR-MATCH-5.3** Nothing is written for it: no save is put back, no newer one put in place,
-  and no folder made.
-- **PR-MATCH-5.4** An emulator is taken for gone only when Android has said so. An update, an
-  answer that does not come and a card that is out are none of that, and one of several
-  versions that share their saves is not either while another is there.
-- **PR-MATCH-5.5** Its card stays on Home, gray and "Not installed", and the user can hide it
-  once its saves are on the server. That deletes nothing, here or on the server.
-- **PR-MATCH-5.6** Installed again it is back by itself, hidden or not, with its history, and
-  its missing saves come from the server.
-
 ### Syncing saves
 
 #### PR-SYNC-1 Saves sync by themselves

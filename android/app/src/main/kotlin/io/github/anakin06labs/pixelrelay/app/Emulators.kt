@@ -190,13 +190,21 @@ object Emulators {
 
     /** An app's icon, drawn once for each version of it that is installed: where an app lies changes with every install. */
     private val icons = java.util.concurrent.ConcurrentHashMap<String, Pair<String, androidx.compose.ui.graphics.ImageBitmap>>()
-    private fun iconOf(info: android.content.pm.ApplicationInfo, read: () -> android.graphics.drawable.Drawable): androidx.compose.ui.graphics.ImageBitmap? {
+    private fun iconOf(context: Context, info: android.content.pm.ApplicationInfo, read: () -> android.graphics.drawable.Drawable): androidx.compose.ui.graphics.ImageBitmap? {
         val at = info.sourceDir.orEmpty()
         icons[info.packageName]?.takeIf { it.first == at }?.let { return it.second }
-        return runCatching { squareIcon(read()).asImageBitmap() }.getOrNull()?.also { icons[info.packageName] = at to it }
+        return runCatching { squareIcon(read()) }.getOrNull()?.let { drawn ->
+            // Kept, for the day the app is not installed any more: its card on Home goes on showing it, in gray.
+            runCatching { kept(context, info.packageName).let { file -> file.parentFile?.mkdirs(); file.outputStream().use { drawn.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
+            drawn.asImageBitmap().also { icons[info.packageName] = at to it }
+        }
     }
 
     private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun kept(context: Context, packageName: String) = File(context.filesDir, "icons/$packageName.png")
+    /** The icon an app had when it was last seen installed. Reads a file. Null when none was kept. */
+    fun lastIcon(context: Context, packageName: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching { android.graphics.BitmapFactory.decodeFile(kept(context, packageName).path)?.asImageBitmap() }.getOrNull()
 
     /** An app came or went: what is installed is looked at anew. */
     fun changed() { lastLook = null }
@@ -242,7 +250,7 @@ object Emulators {
                     val info = packages.getApplicationInfo(name, 0)
                     InstalledEmulator(
                         emulator, name, packages.getApplicationLabel(info).toString().replace(Regex("\\s*\\((AArch64|ARM64|64-bit|32-bit)\\)", RegexOption.IGNORE_CASE), "").trim().ifEmpty { emulator.name }.also { labels[emulator.id] = it },
-                        iconOf(info) { packages.getApplicationIcon(info) },
+                        iconOf(context, info) { packages.getApplicationIcon(info) },
                     )
                 }.getOrNull()
             }

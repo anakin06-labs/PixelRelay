@@ -140,6 +140,13 @@ class Stage(private val rule: ComposeTestRule) {
     /** A handheld on which nothing was set up: no server, no games folder, no emulator, nothing allowed. */
     fun fresh() { begin(filesAllowed = false); allow(false, false, false, false, false) }
 
+    /** Unlock is done: what the app looks at to know it is its key, and Android's leave to manage the connection. */
+    fun unlockNow() {
+        engine.unlockedForTest = true
+        File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }
+        shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    }
+
     /** What Android has allowed the app: reading files, running in the background, notifications, drawing over other apps, usage access. */
     fun allow(files: Boolean = true, background: Boolean = true, notifications: Boolean = true, overApps: Boolean = true, usage: Boolean = true) {
         Engine.filesAllowed = files
@@ -163,11 +170,7 @@ class Stage(private val rule: ComposeTestRule) {
         engine.connect("http://server.test", "token", "this-device")
         engine.store.setupDone = true
         engine.unlockedForTest = unlocked
-        if (unlocked) {
-            // What the app looks at to know that Unlock was done: its key, and Android's leave to manage the connection.
-            File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }
-            shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
-        }
+        if (unlocked) unlockNow()
         allow()
         val endings = mapOf("gba" to "gba", "snes" to "sfc")
         for ((at, game) in listOf("gba" to "Game", "gba" to "Other", "snes" to "Third").withIndex()) {

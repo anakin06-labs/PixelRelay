@@ -182,4 +182,30 @@ class EmulatorSettingsScreenTest {
         }
         none(wrong)
     }
+
+    // UX-BROW-30, UX-BROW-36
+    @Test
+    fun `Remove on the card of a save states folder is reached with the d-pad, and the app then looks there no more, with every file where it was`() {
+        stage.twoFolders()
+        File(stage.sdCard, "States/ULUS10025_1.00_0.ppst").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(300) { 3 }) }
+        val folder = stage.sdCard.path + "/States"
+        stage.engine.giveStatesOf("ppsspp", folder)
+        val before = stage.sdCard.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }
+        val wrong = mutableListOf<String>()
+        stage.open("link|ppsspp"); stage.settle(2_000)
+        fun toFolder() { downTo("Save states. "); stage.press(Key.A); if (!stage.has("Select")) { downTo("SD card"); stage.press(Key.A); downTo("States"); stage.press(Key.A) } }
+        toFolder(); stage.picture("states-folder")
+        val card = card().orEmpty()
+        assertTrue("States" in card && "Remove" in card && "Select" in card, "the folder's card is '$card'")
+        // Down from the last row leads onto it.
+        var most = 6; while (on() != "Remove" && most-- > 0) stage.press(Key.DOWN)
+        assertEquals("Remove", on(), "down never led to Remove:\n" + stage.describe())
+        stage.lost()?.let { if ("under the bottom card" !in it) wrong += it }
+        stage.press(Key.A); stage.settle(2_000)
+        assertNull(stage.engine.statesFolderOf("ppsspp"), "the app still looks in that folder")
+        if (!on().startsWith("Save states. ")) wrong += "after Remove the highlight is on '${on()}'"
+        if ("States" in row("Save states").name.removePrefix("Save states")) wrong += "after Remove the row says '${row("Save states").name}'"
+        assertEquals(before, stage.sdCard.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }, "a file was moved, changed or deleted")
+        none(wrong)
+    }
 }

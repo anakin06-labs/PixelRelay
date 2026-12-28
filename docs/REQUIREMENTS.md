@@ -462,6 +462,8 @@ none of its saves is lost. Installed again, it goes on where it was.
   lock of Android's or an update of the emulator does not make it uninstalled.
 - **PR-MATCH-5.10** Where Android deletes an emulator's own storage with it, a save that had
   not reached the server yet goes with it.
+- **PR-MATCH-5.11** Where the emulator's sync was off, nothing goes up: its saves stay on
+  the device, the app says so, and the card can be hidden like any other.
 
 ### Syncing saves
 

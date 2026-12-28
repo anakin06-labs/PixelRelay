@@ -65,10 +65,10 @@ CHAPTERS = [
  ], [('home', '10', 'One emulator switched off: the gray pause mark')]),
  ('An emulator that is not installed', [
   ('UX-HOME-43', 'When an emulator is uninstalled, its card stays in its place in both views. The icon and the plate are gray, and in the place of the mark stand a gray mark, an install arrow struck through, and "Not installed". It has no tick.', 'PR-MATCH-5.3', ''),
-  ('UX-HOME-44', 'In the middle of the carousel the card adds how many games were played in it and "saves on your server", as in "2 games · saves on your server", in the place of the last save.', 'PR-MATCH-5.4', ''),
+  ('UX-HOME-44', 'In the middle of the carousel the card adds how many games were played in it and "saves on your server", as in "2 games · saves on your server", in the place of the last save. Where its sync was off it says "saves on this device".', 'PR-MATCH-5.4, PR-MATCH-5.11', ''),
   ('UX-HOME-45', 'A round minus stands on the card\'s top right corner, half outside it. It is there only while the highlight is on the card.', 'PR-MATCH-5.3', ''),
   ('UX-HOME-46', 'A on the card, or a tap on the minus, asks whether to hide it. The card opens no page.', 'PR-MATCH-5.3, PR-MATCH-5.6', ''),
-  ('UX-HOME-47', 'The question is in the form of a warning: it names the emulator, says that its saves stay, and offers "Cancel" and "Hide", with "Cancel" highlighted first. "Hide" takes the card away and deletes nothing. B is "Cancel".', 'PR-MATCH-5.3, PR-MATCH-5.4', ''),
+  ('UX-HOME-47', 'The question is in the form of a warning: it names the emulator, says that its saves stay on the server, or on this device where its sync was off, and offers "Cancel" and "Hide", with "Cancel" highlighted first. "Hide" takes the card away and deletes nothing. B is "Cancel".', 'PR-MATCH-5.3, PR-MATCH-5.4', ''),
   ('UX-HOME-50', 'While a save of that emulator has not reached the server, the card cannot be hidden. In the place of the question a notice says that its last saves are not on the server and go up by themselves. Its one button is "Close".', 'PR-MATCH-5.2, PR-MATCH-5.3', ''),
   ('UX-HOME-48', 'Installed again, the emulator has its card in its place as before, whether it was hidden or not.', 'PR-MATCH-5.7', ''),
   ('UX-HOME-49', 'No bottom card and no notification speaks of an emulator that is not installed, and Search does not look through its games.', 'PR-MATCH-5.6', ''),

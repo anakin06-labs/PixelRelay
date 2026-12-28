@@ -56,7 +56,7 @@ class AppRulesTest {
     fun `the server's own pages open in the browser, never inside the app`() {
         wrong(app.filter { "WebView" in it.readText() }.map { it.name }, "the server's pages shown inside the app")
         val settings = app.first { it.name == "Settings.kt" }.readLines()
-        assertTrue(settings.any { "\"Website\"" in it } && settings.dropWhile { "\"Website\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no Website row that opens the browser")
+        assertTrue(settings.any { "\"Server website\"" in it } && settings.dropWhile { "\"Server website\"" !in it }.take(3).any { "ACTION_VIEW" in it && "serverUrl" in it }, "Settings has no row Server website that opens the browser")
     }
 
     /** The body of one composable function in [file]: from its signature to the first line that closes it. */

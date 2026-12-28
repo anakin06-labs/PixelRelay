@@ -3316,7 +3316,7 @@ class EngineRulesTest {
         for (page in listOf("pairing", "pairing|ppsspp", "server", "library")) assertFalse(BottomCards.onPage(page), page)
         // The app draws it once, for every page: no page makes a card of its own.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        assertTrue("val up = BottomCards.first(facts, onEmulator, onGame)" in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
+        assertTrue("val up = BottomCards.first(facts, onEmulator, onGame, " in main && "BottomCardHost(engine, card, saveTiles" in main && "LocalCardFacts provides facts" in main)
         // Setup has no frame: there the folder browser, and nothing else, is given the folder's card by the card's own file.
         val hosts = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.associate { it.name to Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() }.filterValues { it > 0 }
         assertEquals(mapOf("MainActivity.kt" to 1, "BottomCard.kt" to 1), hosts)
@@ -3563,7 +3563,7 @@ class EngineRulesTest {
         assertEquals("Yesterday, 11:10 AM", tileTime(here - 86_400_000, now, zone, locale)); assertEquals("", tileTime(null)); assertEquals("", tileTime(0))
         // Pressing a tile keeps that save: read in the frame's own code.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        assertTrue("card?.status?.let { status -> scope.background { engine.choose(status, choice) } }" in main)
+        assertTrue("card?.status?.let { status -> PageCards.picks++; scope.background { engine.choose(status, choice) } }" in main)
     }
 
     @Test

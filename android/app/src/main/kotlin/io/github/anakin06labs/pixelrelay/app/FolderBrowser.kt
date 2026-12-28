@@ -511,7 +511,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         PageBar(shortTitle(name), up, found?.icon, right = {
             // The folder that is being chosen: nothing is pressed on it.
             BarPiece {
-                PixelIcon(PxIcon.Folder, 15.dp, Px.Dim)
+                PixelIcon(PxIcon.Folder, 15.dp, Px.Dim, Modifier.padding(start = 6.dp))
                 Text(if (target.what != FolderBrowser.What.GAMES) target.what.piece else target.change?.let { File(it).name } ?: FolderBrowser.ADD, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })

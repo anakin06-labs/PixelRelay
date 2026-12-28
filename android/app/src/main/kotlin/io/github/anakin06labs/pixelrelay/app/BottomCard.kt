@@ -536,7 +536,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
                 if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (bare) 0.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OneLine(card.first, false)

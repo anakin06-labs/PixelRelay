@@ -364,7 +364,7 @@ class SyncService : Service() {
         /** How soon after an emulator leaves the screen its saves are looked at. */
         private const val AGAIN_MILLIS = 30_000L
         /** How often an open emulator behind the unlock is asked whether it has saved. */
-        private const val PEEK_MILLIS = 3_000L
+        private const val PEEK_MILLIS = 2_000L
         private const val CLOSED_MILLIS = 6_000L
         /** How soon the emulator that was left is looked at: Android says a moment late that it has gone. */
         private const val LEFT_MILLIS = 300L

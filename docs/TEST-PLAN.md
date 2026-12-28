@@ -1958,6 +1958,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1208 | app | PR-SYNC-2.8 | the few seconds a save waits count from its writing, not from its being noticed |
 | TC-SYNC-1209 | app | PR-SYNC-2.3 | a save an emulator writes in an ordinary folder is asked about while it is open, and one that a look has seen is no news |
 | TC-SYNC-1210 | app | PR-SYNC-4 | a network that is back before the server can be reached is asked through again, and the save that waited goes |
+| TC-SYNC-1211 | app | PR-SYNC-2.1 | a look for one PS2 emulator leaves the other's memory cards alone |
+| TC-SYNC-1212 | pc | PR-SYNC-6 | a card is read again only when it has changed, and always while its time is of the last seconds |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

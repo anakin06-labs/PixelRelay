@@ -2027,8 +2027,9 @@ class Engine private constructor(private val context: Context) {
         // compared with the server afresh, as in another folder (PR-FIND-2.5). An older save on it is asked about, never sent as progress.
         val left = (all - used.toSet()).map { it.path }.toSet()
         if (left.isNotEmpty()) ledger.forgetServer(places = true) { key -> recordOf(id, key) && ledger.look(key)?.sourcePath in left }
-        return used
+        return used.map { if (it is ProtectedCard) io.github.anakin06labs.pixelrelay.core.CardOnce(it, cardsRead) else it }
     }
+    private val cardsRead = java.util.concurrent.ConcurrentHashMap<String, io.github.anakin06labs.pixelrelay.core.CardOnce.Kept>()
 
     /** The name of the card in each emulator's first slot, as last read: the one it makes when it has none. */
     private val cardNamed = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -2072,7 +2073,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
-    private fun syncCard(): Pair<List<GameStatus>, String?> {
+    private fun syncCard(wanted: (String) -> Boolean): Pair<List<GameStatus>, String?> {
         val emulators = cardEmulators()
         if (emulators.isEmpty()) return emptyList<GameStatus>() to null
         val began = System.currentTimeMillis()
@@ -2082,6 +2083,8 @@ class Engine private constructor(private val context: Context) {
         val statuses = emulators.flatMap { emulator ->
             val id = emulator.emulator.id
             val before = state.value.statuses.filter { onCard(it.platform) && it.key.endsWith("@$id") }
+            // Not asked about in this look: the other PS2 emulator's save does not wait for it (PR-SYNC-2).
+            if (!wanted(id)) return@flatMap before
             val cards = cardsOf(emulator)
                 ?: run { problem = problem ?: "${emulator.label} saves are waiting: its folder cannot be reached right now."; trouble[id] = OUT_OF_REACH; return@flatMap before }
             store.setText("cards:$id", cards.joinToString("\n") { it.path })
@@ -2487,7 +2490,7 @@ class Engine private constructor(private val context: Context) {
         if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) cutShort = true
         // The emulators not reached keep what was last known of them, cards as well.
         if (!cutShort && only == null) cardEmulators().firstOrNull()?.let { inHand(it.emulator.id) }
-        if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
+        if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard(::wanted) }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             // A card still being written is owed another look soon, like any other save.
             // Seconds later, also when nobody was seen to write it.

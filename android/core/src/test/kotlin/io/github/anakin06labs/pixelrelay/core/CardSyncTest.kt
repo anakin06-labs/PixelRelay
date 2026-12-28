@@ -695,4 +695,26 @@ class CardSyncTest {
         // The look at everything that follows sees to the rest.
         assertEquals(GameState.RECEIVED, b.sync()["Burnout"])
     }
+
+    @Test
+    fun `a card is read again only when it has changed, and always while its time is of the last seconds`() {
+        var now = 1_000_000L; var bytes = ByteArray(4) { 1 }; var at = 900_000L; var reads = 0
+        val slow = object : CardFile {
+            override val path = "/cards/one.ps2"
+            override fun stat() = bytes.size.toLong() to at
+            override fun read(): ByteArray { reads++; return bytes.copyOf() }
+            override fun write(data: ByteArray) { bytes = data.copyOf(); at = now }
+            override fun keepUndo(data: ByteArray) = Unit
+            override fun emulatorRunning() = false
+        }
+        val kept = java.util.concurrent.ConcurrentHashMap<String, CardOnce.Kept>(); fun card() = CardOnce(slow, kept) { now }
+        assertEquals(1, card().read()[0].toInt()); assertEquals(1, card().read()[0].toInt()); assertEquals(1, reads)
+        // What a caller does with it changes nothing for the next.
+        card().read()[0] = 9; assertEquals(1, card().read()[0].toInt())
+        // Written in this very second, twice, with the one time a card tells: read each time.
+        now = 2_000_500; at = 2_000_000; bytes = ByteArray(4) { 2 }; assertEquals(2, card().read()[0].toInt()); bytes = ByteArray(4) { 3 }; assertEquals(3, card().read()[0].toInt())
+        now += 10_000; assertEquals(3, card().read()[0].toInt()); val before = reads; card().read(); assertEquals(before, reads)
+        // Written by the app: what was kept says nothing any more.
+        val mine = card(); mine.read(); mine.write(ByteArray(4) { 5 }); assertEquals(5, mine.read()[0].toInt()); assertEquals(5, card().read()[0].toInt())
+    }
 }

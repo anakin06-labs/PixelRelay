@@ -1197,6 +1197,18 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a look for one PS2 emulator leaves the other's memory cards alone`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(ByteArray(64) { 1 })
+        val folders = listOf("nethersx2", "armsx2").associateWith { File(games, "cards-$it").apply { mkdirs(); File(this, "Mcd001.ps2").writeBytes(ByteArray(8_650_752) { -1 }) } }
+        Engine.installedForTest = { listOf(app("nethersx2", "NetherSX2"), app("armsx2", "ARMSX2")) }
+        addGames(games.path); engine.library.refreshNow(); for ((id, folder) in folders) engine.give(id, folder.invariantSeparatorsPath, id)
+        engine.sync(); until("the look is over") { !engine.snapshot.value.running }
+        val away = File(games, "away"); assertTrue(folders.getValue("armsx2").renameTo(away))
+        engine.sync(only = setOf("nethersx2")); assertFalse("ARMSX2" in engine.snapshot.value.problem.orEmpty(), engine.snapshot.value.problem)
+        engine.sync(only = setOf("armsx2")); assertTrue("ARMSX2" in engine.snapshot.value.problem.orEmpty(), "it was not looked at either: ${engine.snapshot.value.problem}")
+    }
+
+    @Test
     fun `the few seconds a save waits count from its writing, not from its being noticed`() {
         engine.closedAt = 0; val now = 1_800_000_000_000L
         assertEquals(2_300, engine.afterWriteMillis(now, "nethersx2"))

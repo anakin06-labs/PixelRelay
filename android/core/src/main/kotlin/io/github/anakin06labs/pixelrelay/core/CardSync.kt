@@ -47,6 +47,27 @@ interface CardFile {
 }
 
 /**
+ * A card that takes long to read: it is read again only when it has changed since (PR-SYNC-6). An emulator has two, and a game
+ * writes on one. [kept] outlives the card's own object. A card whose time is of the last seconds is never taken from there: its
+ * time is told in whole seconds, and it may have been written twice in one.
+ */
+class CardOnce(private val card: CardFile, private val kept: MutableMap<String, Kept>, private val clock: () -> Long = System::currentTimeMillis) : CardFile by card {
+    class Kept(val stat: Pair<Long, Long>, bytes: ByteArray) { private val held = java.lang.ref.SoftReference(bytes); fun bytes(): ByteArray? = held.get() }
+
+    private var last: Pair<Long, Pair<Long, Long>?>? = null
+    override fun stat(): Pair<Long, Long>? = card.stat().also { last = clock() to it }
+
+    override fun read(): ByteArray {
+        val now = last?.takeIf { clock() - it.first in 0 until 1_000 }?.second ?: stat()
+        kept[path]?.takeIf { it.stat == now }?.bytes()?.let { return it.copyOf() }
+        return card.read().also { if (now != null && clock() - now.second > SETTLED) kept[path] = Kept(now, it.copyOf()) else kept.remove(path) }
+    }
+    override fun write(data: ByteArray) { kept.remove(path); last = null; try { card.write(data) } finally { kept.remove(path) } }
+
+    private companion object { const val SETTLED = 3_000L }
+}
+
+/**
  * The card of an emulator that has not made one yet: it reads as a new, empty card does, and is there once a save has been
  * put on it (PR-FIND-1). An emulator makes its card as the first game starts, which is too late for that game.
  */

@@ -47,6 +47,11 @@ data class SaveRecord(
     var pending: String? = null,
     /** Where the save was last found below the saves folder. A game's save can move when settings change. */
     var sourcePath: String? = null,
+    /**
+     * Of a game in an archive: true when its save is named after the archive, false when the emulator was seen to write the
+     * one named after what is in it. An archive that is renamed takes the first along, and not the second (PR-MATCH-1).
+     */
+    var byFile: Boolean? = null,
     /** The server's hash (MD5) of the save when this device and the server last agreed. */
     var syncedMd5: String? = null,
     /** When this device and the server came to hold the same save, sent or fetched. Null for one last synced by an earlier version. */

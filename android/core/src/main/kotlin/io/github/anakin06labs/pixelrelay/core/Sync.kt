@@ -249,6 +249,7 @@ class SyncRunner(
                         "Several saves on this device are for this game. Open the game once so the one in use can be told apart.")
                     else safely(rom, followed.relativePath) {
                         val game = (owners.getValue(followed) as? Whose.Game)?.game
+                        noteName(rom, followed)
                         takeUp(rom, followed, savesRoot) ?: bringAlong(rom, followed, present(rom, followed, remote, paused || pausedNow(), game?.signature), savesRoot, paused || pausedNow())
                     }
                     // Its game is not here: what was played before it went is seen to, and nothing is said of it (PR-MATCH-4).
@@ -378,7 +379,7 @@ class SyncRunner(
         val record = ledger.record(key) ?: return null
         val before = record.sourcePath?.takeIf { !it.equals(save.relativePath, ignoreCase = true) }?.let { File(savesRoot, it) } ?: return null
         // With one folder there is one place, but for a game whose file was renamed: its save is opened under the new name.
-        if (playsFrom == null && games.opens(rom, localAt(before, savesRoot))) return null
+        if (playsFrom == null && localAt(before, savesRoot).let { games.opens(rom, it) && !(record.byFile == true && games.byInside(it)) }) return null
         if (record.uploadedHash == null || !before.isFile) return null
         val there = save.file.readBytes()
         val current = before.readBytes()
@@ -405,7 +406,7 @@ class SyncRunner(
         val own = save.folders.joinToString("/")
         val folder = opensFrom(rom) ?: own
         // Its game's file was renamed here: the emulator looks for a save of the new name (PR-MATCH-1).
-        val name = stemHere(rom)?.takeIf { !it.equals(save.stem, ignoreCase = true) && !games.opens(rom, save) }?.let { it + "." + save.file.name.substringAfterLast('.') } ?: save.file.name
+        val name = stemHere(rom)?.takeIf { !it.equals(save.stem, ignoreCase = true) && (!games.opens(rom, save) || games.byInside(save) && ledger.record(keyOf(rom))?.byFile == true) }?.let { it + "." + save.file.name.substringAfterLast('.') } ?: save.file.name
         if (folder.equals(own, ignoreCase = true) && name == save.file.name) return status
         val target = File(if (folder.isEmpty()) savesRoot else File(savesRoot, folder), name)
         if (!safeFileName(name) || (name != save.file.name && !games.opens(rom, localAt(target, savesRoot)))) return status
@@ -1041,7 +1042,10 @@ class SyncRunner(
         // The emulator opens the one named as the game's file is now. One left from before that file was renamed is not played on.
         val stem = stemHere(rom)
         val all = copies
-        @Suppress("NAME_SHADOWING") val copies = all.filter { it.stem.equals(stem, ignoreCase = true) }.ifEmpty { all }
+        writtenBeside(rom, all)?.let { return it }
+        val record = ledger.record(keyOf(rom))
+        val own = if (record?.byFile == false) all.filter { it.relativePath.equals(record.sourcePath, ignoreCase = true) } else emptyList()
+        @Suppress("NAME_SHADOWING") val copies = own.ifEmpty { all.filter { it.stem.equals(stem, ignoreCase = true) } }.ifEmpty { all }
         fun at(folder: String?) = folder?.let { copies.firstOrNull { copy -> copy.folders.joinToString("/").equals(it, ignoreCase = true) } }
         at(playedIn(rom))?.let { return it }
         if (copies.size == 1) return copies.single()
@@ -1051,6 +1055,32 @@ class SyncRunner(
         // Files that are the same save, or one that is the server's, leave nothing to tell apart.
         val sums = copies.associateWith { runCatching { RommClient.md5(it.file.readBytes()) }.getOrNull() }
         return copies.firstOrNull { sums[it] != null && sums[it] == remote?.get(rom.id)?.md5 } ?: copies.first().takeIf { sums.values.distinct().size == 1 }
+    }
+
+    /**
+     * A game in an archive is saved under the archive's name or under the name of what is in it, as it was opened. The one that
+     * was followed is as the app left it, and the other was written since and holds something new: that one is played on.
+     */
+    private fun writtenBeside(rom: RemoteRom, copies: List<LocalSave>): LocalSave? {
+        if (copies.size < 2 || copies.none(games::byInside)) return null
+        val key = keyOf(rom)
+        val before = ledger.sourcePath(key)?.let { path -> copies.firstOrNull { it.relativePath.equals(path, ignoreCase = true) } } ?: return null
+        if (!ledger.knows(key, before.file.readBytes())) return null
+        return copies.filter { !it.stem.equals(before.stem, ignoreCase = true) && games.byInside(it) != games.byInside(before) && it.file.lastModified() > before.file.lastModified() }
+            .filter { val data = it.file.readBytes(); !Suspicion.hasNoData(data) && !ledger.knows(key, data) }.singleOrNull()
+    }
+
+    /** Notes which of the two names a game in an archive is saved under: see [SaveRecord.byFile]. */
+    private fun noteName(rom: RemoteRom, save: LocalSave) {
+        if (planning) return
+        val key = keyOf(rom); val record = ledger.record(key)
+        val byFile = when {
+            save.stem.equals(stemHere(rom), ignoreCase = true) -> true
+            // Written beside the one that was followed until now.
+            games.byInside(save) && record?.sourcePath?.let { !it.equals(save.relativePath, ignoreCase = true) && it.substringAfterLast('/').substringBeforeLast('.').equals(stemHere(rom), ignoreCase = true) } == true -> false
+            else -> return
+        }
+        if (record != null && record.byFile != byFile) ledger.edit(key) { it.byFile = byFile }
     }
 
     /**

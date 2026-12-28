@@ -53,6 +53,8 @@ object OpenDisko {
 
     /** An arrow is shown long enough to be seen, however quick the transfer was. */
     private var arrowIs: Light? = null
+    /** When a save last began to move. */
+    private var arrowAt = 0L
     private var later: Runnable? = null
     /** The save arrived: the tick is shown for three seconds. */
     private var done = false
@@ -193,6 +195,7 @@ object OpenDisko {
             done = false
             if (arrowIs != was) draw()
             later?.let(main::removeCallbacks)
+            arrowAt = System.currentTimeMillis()
             later = Runnable { settle() }.also { main.postDelayed(it, ARROW_MILLIS) }
         }
     }
@@ -203,7 +206,9 @@ object OpenDisko {
         if (e == null || app == null) { later = null; arrowIs = null; draw(); return }
         // The server has it already: the rest of the look is nothing the player waits for.
         val there = over?.let { runCatching { e.sentJustNow(it) }.getOrDefault(false) } == true
-        if (e.snapshot.value.running && !there) { later = Runnable { settle() }.also { main.postDelayed(it, 500) }; return }
+        // So is another look that began after the one that moved it.
+        val ended = e.snapshot.value.lastRunMillis >= arrowAt
+        if (e.snapshot.value.running && !there && !ended) { later = Runnable { settle() }.also { main.postDelayed(it, 500) }; return }
         later = null
         refresh(app, e)
     }

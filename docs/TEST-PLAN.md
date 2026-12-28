@@ -1968,6 +1968,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1216 | app | PR-SYNC-2 | a look at one emulator goes before a look at everything, whether both are due or one waits for the other |
 | TC-SYNC-1217 | app | PR-SYNC-2 | a memory card comes whole through its packed form, and one that is cut short, damaged or of another size does not |
 | TC-SAFE-1218 | pc | PR-SAFE-3 | a save cut short that still holds data is smaller, and one that holds nothing is blank |
+| TC-MATCH-1219 | pc | PR-MATCH-1 | an archive renamed on the device takes its save along, though what is in it still has the old name |
+| TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
+| TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

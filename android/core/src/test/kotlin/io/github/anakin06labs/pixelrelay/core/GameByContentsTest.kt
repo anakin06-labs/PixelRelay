@@ -289,6 +289,32 @@ class SaveByContentsTest {
         b.game("gba/b.zip", packed); assertEquals(GameState.RECEIVED, b.state(rom)); assertContentEquals(v(1), b.saved("b.srm"))
     }
 
+    @Test fun `an archive renamed on the device takes its save along, though what is in it still has the old name`() {
+        val packed = zipOf("Zelda.gba" to zelda); val rom = server.put("gba", "Zelda.zip", packed)
+        val file = a.game("gba/Zelda.zip", packed); a.save("Zelda.srm", v(1)); assertEquals(GameState.SENT, a.state(rom)); now += 600_000; a.sync()
+        file.renameTo(File(a.games, "gba/My copy.zip")); now += 600_000
+        assertEquals(GameState.IN_SYNC, a.state(rom)); assertContentEquals(v(1), a.saved("My copy.srm"))
+        now += 600_000; a.save("My copy.srm", further(v(1))); assertEquals(GameState.SENT, a.state(rom)); assertContentEquals(further(v(1)), server.save(rom))
+        now += 600_000; assertEquals(GameState.IN_SYNC, a.state(rom)); assertContentEquals(further(v(1)), a.saved("My copy.srm"))
+    }
+
+    @Test fun `an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place`() {
+        val packed = zipOf("Zelda.gba" to zelda); val rom = server.put("gba", "Zelda.zip", packed)
+        val file = a.game("gba/Zelda.zip", packed); a.save("Zelda.srm", v(1)); a.sync(); now += 600_000; a.sync()
+        file.renameTo(File(a.games, "gba/My copy.zip")); now += 600_000; a.save("My copy.srm", ByteArray(v(1).size)); now += 600_000
+        a.sync(); assertContentEquals(v(1), a.saved("My copy.srm")); assertContentEquals(v(1), server.save(rom))
+    }
+
+    @Test fun `a game in an archive that is opened the other way is followed where it is written, and gets its saves there`() {
+        val packed = zipOf("Zelda (inside).gba" to zelda); val rom = server.put("gba", "Zelda.zip", packed)
+        a.game("gba/Zelda.zip", packed); a.save("Zelda.srm", v(1)); a.sync(); now += 600_000; a.sync()
+        // Opened from inside the archive: the emulator writes a save of another name.
+        now += 600_000; a.save("Zelda (inside).srm", further(v(1))); a.sync(); assertContentEquals(further(v(1)), server.save(rom))
+        // A newer one from another handheld lands where it is played now.
+        b.game("gba/b.zip", packed); assertEquals(GameState.RECEIVED, b.state(rom)); now += 600_000; b.save("b.srm", further(further(v(1)))); assertEquals(GameState.SENT, b.state(rom))
+        now += 600_000; assertEquals(GameState.RECEIVED, a.state(rom)); assertContentEquals(further(further(v(1))), a.saved("Zelda (inside).srm"))
+    }
+
     @Test fun `no save arrives, and none is taken for gone, while the games cannot all be read`() {
         val rom = server.put("gba", "Zelda.gba", zelda); val other = server.put("gba", "Metroid.gba", metroid)
         a.game("gba/Zelda.gba", zelda); a.game("gba/Metroid.gba", metroid); a.save("Zelda.srm", v(1)); a.save("Metroid.srm", v(2)); a.sync()

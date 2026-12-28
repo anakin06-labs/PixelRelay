@@ -299,6 +299,18 @@ namespace PixelRelayHelper
     /// <summary>The server's games for a handheld without PixelRelay: each console the handheld has a folder for.</summary>
     public static class FromServer
     {
+        static bool IsGame(Entry one)
+        {
+            if (one.Name.EndsWith(Names.Partial, StringComparison.OrdinalIgnoreCase) || one.Name.StartsWith(".") || one.Name.StartsWith("[BIOS]", StringComparison.OrdinalIgnoreCase)) return false;
+            return one.Folder ? !one.Name.Equals("bios", StringComparison.OrdinalIgnoreCase) : !PixelRelay.Look.IsNever(Path.GetExtension(one.Name).ToLowerInvariant()) && one.Size > 0;
+        }
+
+        /// <summary>How many games the server has.</summary>
+        public static int Count(GamesFolder server)
+        {
+            return ThisPc.Itself.List(server.Root).Where(e => e.Folder).Select(e => server.Inside ? Path.Combine(e.Path, "roms") : e.Path).Where(ThisPc.Itself.There).Sum(at => ThisPc.Itself.List(at).Count(IsGame));
+        }
+
         /// <summary>The consoles both have, with the games the handheld lacks of each.</summary>
         public static Plan Plan(GamesFolder server, Shelf handheld, Action<int> step)
         {
@@ -311,8 +323,7 @@ namespace PixelRelayHelper
                 foreach (Entry one in ThisPc.Itself.List(at))
                 {
                     step(seen++);
-                    if (one.Name.EndsWith(Names.Partial, StringComparison.OrdinalIgnoreCase) || one.Name.StartsWith(".") || one.Name.StartsWith("[BIOS]", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (one.Folder ? one.Name.Equals("bios", StringComparison.OrdinalIgnoreCase) : PixelRelay.Look.IsNever(Path.GetExtension(one.Name).ToLowerInvariant()) || one.Size == 0) continue;
+                    if (!IsGame(one)) continue;
                     List<Entry> files = one.Folder ? Places.Walk(one.Path, null, null).ToList() : new List<Entry> { one }; if (files.Count == 0) continue;
                     string name = one.Folder ? one.Name : Path.GetFileNameWithoutExtension(one.Name), why = null;
                     Shelf.Match same = handheld.Find(id, files.OrderBy(f => f.Path.Count(c => c == '\\')).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase));

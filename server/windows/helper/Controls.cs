@@ -128,7 +128,7 @@ namespace PixelRelayHelper
             Set(ref from, a); Set(ref to, b); Set(ref at, (float)Math.Round(far, 3)); Set(ref carries, parcel); Set(ref both, twoWays); Set(ref still, quiet); Set(ref count, said ?? "");
             string all = "From " + Told(a) + ". To " + Told(b) + ". " + count; if (AccessibleName != all) AccessibleName = all;
         }
-        static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
+        static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Asks && c.Whole != null && c.Whole != c.Name ? c.Name : null, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
         /// <summary>What is cut short in a cell, for the pointer, or null.</summary>
         public string Whole(int x) { Cell c = x < Style.S(CellWide) ? from : x > Width - Style.S(CellWide) ? to : new Cell(); return c.Whole != null && c.Whole != Style.Fit(c.Name, 20, true, 122) ? c.Whole : null; }
 
@@ -226,7 +226,7 @@ namespace PixelRelayHelper
         {
             Color fill = Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f); float t = none ? 0.4f : 1, x = 26;
             Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2);
-            if (ticks) { Style.Tick(g, x, (H - 28) / 2, 28, ticked, Up); x += 44; } else { Icons.Draw(g, icon, x, (H - 40) / 2, 40, Style.Accent, fill); x += 56; }
+            if (ticks) { Style.Tick(g, x, (H - 28) / 2, 28, ticked, Up); x += 44; } else { Icons.Draw(g, icon, x, (H - 40) / 2, 40, quiet ? Style.Accent : Style.Ink, fill); x += 56; }
             float end = Style.Wide(right, 16, false);
             Style.Say(g, Style.Fit(Text, 20, true, W - x - end - 50), 20, true, Style.Mix(fill, Style.Ink, t), x, 0, W, H, -1); Style.Say(g, right, 16, false, Style.Mix(fill, Style.Soft, t), 0, 0, W - 26, H, 1);
             if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);

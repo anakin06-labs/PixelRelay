@@ -214,9 +214,11 @@ object OpenDisko {
     }
 
     /** What the last check left of the open emulator, with the pictures its cards show. Read off the main thread. */
-    private fun factsOf(engine: Engine, found: InstalledEmulator, light: Light, ask: Boolean = true): DiskoBubbles.Facts? = runCatching {
+    internal fun factsOf(engine: Engine, found: InstalledEmulator, light: Light, ask: Boolean = true): DiskoBubbles.Facts? = runCatching {
         val kept = facts?.takeIf { it.emulator.id == found.emulator.id }?.let { (listOfNotNull(it.game) + it.needs).filter { one -> one.status != null && one.tiles.isNotEmpty() }.associate { one -> tilesKey(one.status!!) to one.tiles } }.orEmpty()
-        engine.diskoFacts(found, light, kept, ask).also { if (ask) pictures(engine, found, it) }
+        // The emulator's logo is on this device: it is there from the first moment, whatever the server takes.
+        logo(found)
+        engine.diskoFacts(found, light, kept, ask).also { pictures(engine, found, it, hereOnly = !ask) }
     }.onFailure { Diag.error("Disko's bubble", it) }.getOrNull()
 
     /** The covers of the games a bubble shows, and the emulator's logo, by the game's key or the emulator's id. The server's cover; none is made up. */
@@ -224,14 +226,16 @@ object OpenDisko {
     /** How many pictures have come, and how many had when he was last drawn: one that comes later is drawn when it is there. */
     @Volatile private var pictured = 0
     private var drawnWith = 0
-    private fun pictures(engine: Engine, found: InstalledEmulator, facts: DiskoBubbles.Facts) {
-        if (covers.size > 40) covers.clear()
-        found.icon?.let { icon -> runCatching { covers.getOrPut("emulator:" + found.emulator.id) { icon.asAndroidBitmap() } } }
+    private fun logo(found: InstalledEmulator) { found.icon?.let { icon -> runCatching { covers.getOrPut("emulator:" + found.emulator.id) { icon.asAndroidBitmap() } } } }
+    /** For tests: whether a picture is there to be drawn. */
+    internal fun has(key: String): Boolean = covers.containsKey(key)
+    private fun pictures(engine: Engine, found: InstalledEmulator, facts: DiskoBubbles.Facts, hereOnly: Boolean = false) {
+        if (covers.size > 40) { covers.clear(); logo(found) }
         val games = engine.library.flow.value.games
         for (key in (listOfNotNull(facts.game?.key) + facts.needs.take(DiskoBubbles.CARDS).map { it.key } + facts.synced.take(DiskoBubbles.CARDS).map { it.key }).distinct()) {
             if (covers.containsKey(key)) continue
             val game = games.firstOrNull { it.key == key } ?: continue
-            runCatching { engine.library.cover(Entry(game.system, game.title, game, null))?.asAndroidBitmap() }.getOrNull()?.let { covers[key] = it; pictured++ }
+            runCatching { engine.library.cover(Entry(game.system, game.title, game, null), hereOnly)?.asAndroidBitmap() }.getOrNull()?.let { covers[key] = it; pictured++ }
         }
     }
 

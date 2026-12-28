@@ -1202,7 +1202,10 @@ class Engine private constructor(private val context: Context) {
      * known, not over an emulator that was running before the app could see its games start, and not over one that plays from a
      * folder which is not linked.
      */
-    fun atItsMenu(emulatorId: String): Boolean = !onGameScreen(emulatorId) && playing(emulatorId) == null && started(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && emulatorId !in playsElsewhere && !(emulatorId == RETROARCH && listElsewhere)
+    fun atItsMenu(emulatorId: String): Boolean = onMenuScreen(emulatorId) || !onGameScreen(emulatorId) && playing(emulatorId) == null && started(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && emulatorId !in playsElsewhere && !(emulatorId == RETROARCH && listElsewhere)
+
+    /** Whether it shows a screen that is its menu and nothing else: the files it looks through there, or a game seen before, say nothing against that. */
+    private fun onMenuScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) } == false
 
     /** Whether the open emulator shows the screen it plays games on: a game runs, also while it is not known which (PR-DISKO-1.7). */
     internal fun onGameScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) ?: (openedByAnother == emulatorId) } == true

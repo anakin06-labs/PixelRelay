@@ -765,12 +765,13 @@ class Library(private val context: Context, private val engine: Engine) {
      * A game's cover, the server's. Null when it has none; nothing is shown in its place. No front end's
      * pictures are looked for: none is treated apart from another (PR-GAME-1).
      */
-    fun cover(entry: Entry): ImageBitmap? {
+    fun cover(entry: Entry, /** Only what is on this device already: nothing is asked of the server. */ hereOnly: Boolean = false): ImageBitmap? {
         val key = entry.key
         covers[key]?.let { return it }
         if (key in noCover) return null
         // The server's list names no cover for it as yet: nothing was asked, and nothing is kept against one it gets later.
         if (gameOf(entry)?.rom?.cover == null) return null
+        if (hereOnly && gameOf(entry)?.rom?.let { File(context.cacheDir, "covers/${it.id}").isFile } != true) return null
         // A server out of reach is not a game without a picture: it is asked for again the next time it is shown.
         val bytes = runCatching { serverCover(entry) }.getOrElse { return null }
         val picture = bytes?.let {

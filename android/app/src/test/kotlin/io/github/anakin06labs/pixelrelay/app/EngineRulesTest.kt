@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.graphics.asImageBitmap
 import io.github.anakin06labs.pixelrelay.core.plainly
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.HttpResponse
@@ -5062,7 +5063,7 @@ class EngineRulesTest {
                 engine.atOpen(app, clock)
                 assertFalse(engine.onGameScreen(id), "$id: its menu is taken for a game")
                 // It looks through its games there: none of them is being played.
-                if (id !in oneForBoth) { engine.play.saved(engine.library.flow.value.games.first { it.title == "Game" }.key, clock + 1_000); assertNull(engine.playing(id), "$id: a game is named at its menu") }
+                if (id !in oneForBoth) { engine.play.saved(engine.library.flow.value.games.first { it.title == "Game" }.key, clock + 1_000); assertNull(engine.playing(id), "$id: a game is named at its menu"); assertTrue(engine.atItsMenu(id), "$id: its last saves are not listed at its menu while it looks through its games") }
                 screen = game
                 assertEquals(id !in oneForBoth, engine.onGameScreen(id), "$id: its game screen")
                 if (id !in oneForBoth) assertFalse(engine.atItsMenu(id), "$id: other games' saves may be listed while a game runs")
@@ -5137,6 +5138,17 @@ class EngineRulesTest {
             assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fourth" }); assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fifth" })
             assertTrue(File(root, "Launcher/gba/Apart.gba").isFile && File(root, "Launcher/gba/Known.gba").isFile, "something in the folder was changed")
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
+    }
+
+    @Test
+    fun `Disko's first answer has the emulator's logo, before the server is asked`() {
+        synced(onTop = true)
+        val icon = with(android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)) { asImageBitmap() }
+        val gopher = InstalledEmulator(Emulators.known.first { it.id == "gopher64" }, "app.gopher64", "Gopher64", icon)
+        assertFalse(OpenDisko.has("emulator:gopher64"))
+        val asked = server.asked.size
+        assertNotNull(OpenDisko.factsOf(engine, gopher, Engine.Light(Engine.Light.Kind.WAITING, "Gopher64", "Checking the server"), ask = false))
+        assertTrue(OpenDisko.has("emulator:gopher64"), "the logo waits for the server"); assertEquals(asked, server.asked.size, "the server was asked for it")
     }
 
     @Test

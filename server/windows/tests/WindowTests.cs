@@ -66,6 +66,16 @@ static class WindowTests
             Check("it goes on", Press("Copy games") && Soon(() => desk.View.Arrived > had)); window.Close(); Check("closed in the middle, only whole games are there", !Tree(roms).Any(p => p.Contains(Names.Partial)) && Tree(roms).All(p => new FileInfo(Path.Combine(roms, p.Replace('/', '\\'))).Length == 3000000));
         });
 
+        Case("A handheld's name is never cut", delegate
+        {
+            float[][] sizes = { new float[] { 20, 26, 1 }, new float[] { 20, 24, 2 }, new float[] { 16, 20, 2 }, new float[] { 16, 19, 3 }, new float[] { 13, 15, 4 } }; float size, line;
+            foreach (string name in new[] { "Nova", "Pocket Duo", "Retroid Pocket Duo", "Retroid Pocket Flip 2", "AYN Odin 2 Portal Pro", "Retroid Pocket Flip 2 of somebody in the house", "SM-G998B/DS", "WWWWWWWWWWWWWWWWWWWWWWWW", "\u643a\u5e2f\u30b2\u30fc\u30e0\u6a5f\u306e\u9577\u3044\u540d\u524d\u3067\u3059" })
+            {
+                string[] all = Style.Lines(name, 124, sizes, out size, out line); Check(string.Join(" / ", all) + " in " + size, string.Concat(all).Replace(" ", "") == name.Replace(" ", "") && all.All(l => Style.Wide(l, size, true) <= 124));
+            }
+            Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("a word is made smaller before it is broken", Style.Lines("SM-G998B/DS", 124, sizes, out size, out line).Length == 1 && size == 16); Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line); Check("two lines in full size for a common one", size == 20 && Style.Lines("Retroid Pocket Duo", 124, sizes, out size, out line).Length == 2);
+        });
+
         Case("The keyboard does all of it", delegate
         {
             Put(pile, "A.gba", Game(5000, 1)); Check("nothing is marked", !Drawn.Framed && window.ActiveControl == null); Check("Enter does nothing where there is no main button", window.Key(Keys.Enter) && window.Here == Page.Start);

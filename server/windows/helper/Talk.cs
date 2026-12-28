@@ -268,7 +268,7 @@ namespace PixelRelayHelper
         static string Called(string text)
         {
             StringBuilder said = new StringBuilder();
-            foreach (char c in text ?? "") if (!char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format && said.Length < 32) said.Append(c);
+            foreach (char c in text ?? "") if (!char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format && said.Length < 48) said.Append(c);
             string name = said.ToString().Trim();
             return name.Length == 0 ? "Handheld" : name;
         }

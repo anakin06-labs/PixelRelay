@@ -79,6 +79,34 @@ namespace PixelRelayHelper
             return text.Substring(0, at[low]).TrimEnd() + "\u2026";
         }
 
+        /// <summary>
+        /// A name on as many lines as it needs, and as large as it can be in this room: it is made smaller before a part of it would be
+        /// left out. Lines break between words, and inside one only where it is too wide in every size.
+        /// </summary>
+        public static string[] Lines(string text, float room, float[][] sizes, out float size, out float line)
+        {
+            foreach (bool whole in new[] { true, false }) foreach (float[] one in sizes) { if (whole && Array.Exists(text.Split(' '), w => Wide(w, one[0], true) > room)) continue; List<string> all = Broken(text, one[0], room); if (all.Count <= (int)one[2]) { size = one[0]; line = one[1]; return all.ToArray(); } }
+            float[] last = sizes[sizes.Length - 1]; size = last[0]; line = last[1]; List<string> some = Broken(text, size, room); int most = (int)last[2];
+            string rest = string.Join(" ", some.GetRange(most - 1, some.Count - most + 1).ToArray()); some.RemoveRange(most - 1, some.Count - most + 1); some.Add(Fit(rest, size, true, room)); return some.ToArray();
+        }
+
+        static List<string> Broken(string text, float size, float room)
+        {
+            List<string> all = new List<string>(); string now = "";
+            foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string with = now.Length == 0 ? word : now + " " + word;
+                if (Wide(with, size, true) <= room) { now = with; continue; }
+                if (now.Length > 0) all.Add(now); now = word;
+                while (Wide(now, size, true) > room)
+                {
+                    int[] at = StringInfo.ParseCombiningCharacters(now); int n = at.Length - 1; while (n > 1 && Wide(now.Substring(0, at[n]), size, true) > room) n--;
+                    if (n < 1) break; all.Add(now.Substring(0, at[n])); now = now.Substring(at[n]);
+                }
+            }
+            if (now.Length > 0 || all.Count == 0) all.Add(now); return all;
+        }
+
         /// <summary>A path that fits: folders in its middle give way, and where it begins and ends stays.</summary>
         public static string FitPath(string path, float size, bool bold, float room)
         {

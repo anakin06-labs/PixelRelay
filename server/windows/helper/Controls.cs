@@ -120,7 +120,7 @@ namespace PixelRelayHelper
     sealed class Bar : Drawn
     {
         Cell from, to; float at; string count = ""; bool carries, both, still;
-        const float CellWide = 226, Line0 = 248, LineWide = 216;
+        const float CellWide = 226, Line0 = 248, LineWide = 216, H0 = 112;
 
         /// <summary>Disko stands so far along the line, from 0 to 1, and the way behind him is orange unless it is told to be quiet.</summary>
         public void Show(Cell a, Cell b, double far, string said, bool parcel, bool twoWays, bool quiet)
@@ -130,7 +130,7 @@ namespace PixelRelayHelper
         }
         static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Asks && c.Whole != null && c.Whole != c.Name ? c.Name : null, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
         /// <summary>What is cut short in a cell, for the pointer, or null.</summary>
-        public string Whole(int x) { Cell c = x < Style.S(CellWide) ? from : x > Width - Style.S(CellWide) ? to : new Cell(); return c.Whole != null && c.Whole != Style.Fit(c.Name, 20, true, 122) ? c.Whole : null; }
+        public string Whole(int x) { Cell c = x < Style.S(CellWide) ? from : x > Width - Style.S(CellWide) ? to : new Cell(); return c.Whole != null && c.Whole != c.Name ? c.Whole : null; }
 
         public override void Draw(Graphics g)
         {
@@ -152,11 +152,13 @@ namespace PixelRelayHelper
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath path = Style.Round(Style.R(x + 1, 35, 42, 42), 11 * Style.Scale)) using (Pen pen = new Pen(Style.Faint, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) g.DrawPath(pen, path);
             }
-            bool under = !string.IsNullOrEmpty(c.Under); float left = x + 60, y = under ? 25 : 35; string kind = c.Kind.ToUpperInvariant();
+            // A long name goes on two lines, and gets smaller before a letter of it is left out.
+            float size, line; string[] name = Style.Lines(c.Name ?? "", 124, new[] { new float[] { 20, 26, 1 }, new float[] { 20, 24, 2 }, new float[] { 16, 20, 2 }, new float[] { 16, 19, 3 }, new float[] { 13, 15, 4 } }, out size, out line);
+            bool under = !string.IsNullOrEmpty(c.Under); float left = x + 60, y = (H0 - 16 - line * name.Length - (under ? 20 : 0)) / 2; string kind = c.Kind.ToUpperInvariant();
             // Its letters stand a little apart.
             for (int i = 0; i < kind.Length; i++) Style.Say(g, kind[i].ToString(), 13, true, Style.Label, left + Style.Wide(kind.Substring(0, i), 13, true) + 0.8f * i, y, 60, 16, -1);
-            Style.Say(g, Style.Fit(c.Name ?? "", 20, true, 124), 20, true, c.Asks ? Style.Ask : Style.Ink, left, y + 16, 124, 26, -1);
-            if (under) Style.Say(g, Style.Fit(c.Under, 16, false, 130), 16, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 42, 130, 20, -1);
+            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Asks ? Style.Ask : Style.Ink, left, y + 16 + i * line, 124, line, -1);
+            if (under) Style.Say(g, Style.Fit(c.Under, 16, false, 130), 16, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
         }
     }
 
@@ -228,7 +230,9 @@ namespace PixelRelayHelper
             Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2);
             if (ticks) { Style.Tick(g, x, (H - 28) / 2, 28, ticked, Up); x += 44; } else { Icons.Draw(g, icon, x, (H - 40) / 2, 40, quiet ? Style.Accent : Style.Ink, fill); x += 56; }
             float end = Style.Wide(right, 16, false);
-            Style.Say(g, Style.Fit(Text, 20, true, W - x - end - 50), 20, true, Style.Mix(fill, Style.Ink, t), x, 0, W, H, -1); Style.Say(g, right, 16, false, Style.Mix(fill, Style.Soft, t), 0, 0, W - 26, H, 1);
+            // A long name of a handheld is written smaller, not cut.
+            float room = W - x - end - 50, size = Style.Wide(Text, 20, true) <= room ? 20 : 16;
+            Style.Say(g, Style.Fit(Text, size, true, room), size, true, Style.Mix(fill, Style.Ink, t), x, 0, W, H, -1); Style.Say(g, right, 16, false, Style.Mix(fill, Style.Soft, t), 0, 0, W - 26, H, 1);
             if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
         }
     }

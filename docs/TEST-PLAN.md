@@ -2988,6 +2988,13 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1004 | pc | PR-STATE-2.1 | every other emulator's state is known by that emulator's own way of naming it, and what it keeps beside its states is not one |
 | TC-STATE-1006 | pc | PR-STATE-2.1 | states are found down to the depth saves are, a file that holds nothing is none, and a state may go by its folder |
 | TC-STATE-1300 | app | PR-STATE-2.3 | save states whose folder RetroArch's settings no longer name are held until the player chooses it, and the saves go on |
+| TC-STATE-1301 | pc | PR-STATE-2.4 | a save state goes between a device that keeps states with the games and one that has a folder for them, both ways, however each sorts them |
+| TC-STATE-1302 | pc | PR-STATE-2.4 | a state that came without its core goes to the core its game is played with here, and waits while nothing tells which |
+| TC-STATE-1303 | pc | PR-STATE-2.4 | in two games folders each state is with its own game, and two games of one name keep theirs apart |
+| TC-STATE-1304 | pc | PR-STATE-2.5 | while a games folder is out no state is sent, fetched, written over or taken for deleted |
+| TC-STATE-1305 | pc | PR-STATE-2.4 | beside the games only files named as RetroArch names a state are its states |
+| TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
+| TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
 
 #### TS-STATE-2.2 On a handheld
 

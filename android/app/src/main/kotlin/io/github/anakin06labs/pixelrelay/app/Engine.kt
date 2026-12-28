@@ -3186,10 +3186,17 @@ class Engine private constructor(private val context: Context) {
     /** Moves one save, which Disko shows while an emulator is open (PR-DISKO-1). */
     private fun <T> onItsWay(emulatorId: String, up: Boolean, rom: RemoteRom?, file: String = "", move: () -> T): T {
         if (rom != null) {
-            OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension)); movingNow.value = movingWords(up, shortTitle(rom.nameNoExtension))
+            OpenDisko.moving(emulatorId, up, shortTitle(rom.nameNoExtension), rom.id); movingNow.value = movingWords(up, shortTitle(rom.nameNoExtension))
             movingSaveNow.value = MovingSave(up, shortTitle(rom.nameNoExtension), file, Emulators.familyOf(emulatorId), rom.id)
         }
         return try { move() } finally { movingNow.value = null; movingSaveNow.value = null }
+    }
+
+    /** The numbers on the server of the game of this key: its own, and those of the other discs of one playlist. */
+    fun romsOf(gameKey: String?): Set<Long> {
+        val games = library.flow.value.games; val one = games.firstOrNull { it.key == gameKey } ?: return emptySet()
+        val list = one.local?.playlist
+        return (listOf(one) + if (list == null) emptyList() else games.filter { it.local?.playlist == list && it.system == one.system && File(it.local!!.path).parent == File(one.local!!.path).parent }).mapNotNull { it.rom?.id }.toSet()
     }
 
     /** The save that is moving at this moment, as the bottom card shows it (PR-SYNC-5): which way, its game, its file's name. */
@@ -3548,11 +3555,11 @@ class Engine private constructor(private val context: Context) {
             val owner = StateLines.all.firstOrNull { it.filedAs == filedAs }?.emulator ?: RETROARCH
             override fun states() = statesListed ?: romm.states().also { statesListed = it }
             override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?): io.github.anakin06labs.pixelrelay.core.RemoteState {
-                runCatching { OpenDisko.moving(owner, true, shortTitle(rom.nameNoExtension)) }
+                runCatching { OpenDisko.moving(owner, true, shortTitle(rom.nameNoExtension), rom.id) }
                 return romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs).also { statesListed = null }
             }
             override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState): ByteArray {
-                runCatching { library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.let { OpenDisko.moving(owner, false, shortTitle(it.title)) } }
+                runCatching { library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.let { OpenDisko.moving(owner, false, shortTitle(it.title), state.romId) } }
                 return romm.downloadState(state.id)
             }
         }

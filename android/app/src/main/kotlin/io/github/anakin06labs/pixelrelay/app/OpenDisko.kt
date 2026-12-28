@@ -186,12 +186,12 @@ object OpenDisko {
         }
     }
 
-    /** A save has started to move. Shown when it is the open emulator's, and the game being played or that is not known. */
-    fun moving(emulatorId: String, up: Boolean, title: String) {
+    /** A save has started to move. Shown when it is the open emulator's, and of the game being played, by its number on the server, or while that is not known. */
+    fun moving(emulatorId: String, up: Boolean, title: String, romId: Long) {
         main.post {
             val now = light ?: return@post
             if (Emulators.familyOf(emulatorId) != emulator?.let(Emulators::familyOf)) return@post
-            if (restarting || rehearsing || now.missing || (now.game != null && now.title != title)) return@post
+            if (restarting || rehearsing || now.missing || (now.game != null && engine?.romsOf(now.game)?.contains(romId) != true)) return@post
             val was = arrowIs
             arrowIs = Light(if (up) Light.Kind.UP else Light.Kind.DOWN, if (now.game != null || facts?.menu == false) now.title else title, if (up) "Uploading" else "Downloading", page = now.page, game = now.game)
             done = false

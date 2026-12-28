@@ -5143,7 +5143,7 @@ class EngineRulesTest {
         server.trouble = { slow.await(5, java.util.concurrent.TimeUnit.SECONDS); null }
         val pass = kotlin.concurrent.thread { engine.sync() }
         until("the look") { engine.snapshot.value.running }
-        OpenDisko.moving(Engine.RETROARCH, up = true, title = "Game")
+        OpenDisko.moving(Engine.RETROARCH, up = true, title = "Game", romId = 5)
         repeat(6) { pass(1_000); Thread.sleep(20) }
         assertEquals(Engine.Light.Kind.UP to "Uploading", shows())
         slow.countDown(); server.trouble = { null }; pass.join(10_000)
@@ -5154,14 +5154,25 @@ class EngineRulesTest {
     @Test
     fun `a save that comes is an arrow down`() {
         synced(onTop = true); inPlay()
-        OpenDisko.moving(Engine.RETROARCH, up = false, title = "Game"); pass(200)
+        OpenDisko.moving(Engine.RETROARCH, up = false, title = "Game", romId = 5); pass(200)
         assertEquals(Engine.Light.Kind.DOWN to "Downloading", shows())
         // One of another game is not said over this one.
-        pass(3_000); again(); OpenDisko.moving(Engine.RETROARCH, up = true, title = "Another"); pass(200)
+        pass(3_000); again(); OpenDisko.moving(Engine.RETROARCH, up = true, title = "Another", romId = 6); pass(200)
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
         // Nor one of another emulator, whatever it is called and whether or not the game is known.
-        OpenDisko.moving("gopher64", up = true, title = "Game"); pass(200)
+        OpenDisko.moving("gopher64", up = true, title = "Game", romId = 5); pass(200)
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
+    }
+
+    @Test
+    fun `the arrow is the played game's by its number on the server, whatever its file is called here, and never another game's of that name`() {
+        synced(onTop = true); inPlay()
+        // The server calls the game otherwise than the file here is called.
+        OpenDisko.moving(Engine.RETROARCH, up = true, title = "The Game, as the server has it", romId = 5); pass(200)
+        assertEquals(Engine.Light.Kind.UP to "Uploading", shows(), "no arrow for the game being played"); assertEquals("Game", OpenDisko.shows?.title)
+        // Another game that has the very same name.
+        pass(3_000); again(); OpenDisko.moving(Engine.RETROARCH, up = true, title = "Game", romId = 77); pass(200)
+        assertEquals(Engine.Light.Kind.SAFE to "Synced", shows(), "an arrow for another game's save")
     }
 
     @Test

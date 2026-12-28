@@ -3870,6 +3870,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-DISKO-042 | person | PR-DISKO-3 | walk |
 | TC-DISKO-043 | manual | PR-DISKO-3.2 | Every page says how things stand without Disko |
+| TC-DISKO-1732 | app | PR-DISKO-1.9 | the arrow is the played game's by its number on the server, whatever its file is called here, and never another game's of that name |
 
 **TC-DISKO-042.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 

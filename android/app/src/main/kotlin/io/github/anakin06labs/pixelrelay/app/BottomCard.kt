@@ -158,7 +158,10 @@ object BottomCards {
         val gameOpen: GameSave? = null,
         /** A restore that failed, until the next press. */
         val notRestored: GameSave? = null,
-    )
+    ) {
+        /** Whether an emulator's saves cannot be got at now, behind the lock or in a folder that is not there: how its games stood says nothing (PR-SYNC-5.2). */
+        fun unread(emulatorId: String): Boolean = locked.any { it.id == emulatorId } || choose.any { it.id == emulatorId && !it.states && it.reason == Engine.OUT_OF_REACH }
+    }
 
     /** "GBA · 8 MB": a game's console and its size, as the line under its name. */
     fun consoleAndSize(system: String, bytes: Long): String = listOf(io.github.anakin06labs.pixelrelay.core.Systems.name(system), size(bytes)).filter { it.isNotEmpty() }.joinToString(" · ")

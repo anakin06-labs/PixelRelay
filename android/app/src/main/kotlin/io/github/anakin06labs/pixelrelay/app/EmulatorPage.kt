@@ -295,22 +295,22 @@ internal class EmulatorModel(val items: List<EmulatorPage.Item>, val games: Map<
 }
 
 /** Reads what an emulator's page lists. It looks at folders, so never on the screen's own thread. */
-internal fun Engine.emulatorModel(entries: List<Entry>, id: String, off: Boolean): EmulatorModel {
+internal fun Engine.emulatorModel(entries: List<Entry>, id: String, off: Boolean, unread: Boolean = false): EmulatorModel {
     val here = pageGames(entries, id)
     val there = entries.mapNotNull { it.game }.filter { it.canFetch && id in library.owners(it.system) }.distinctBy { it.key }
-    val items = here.map { itemOf(it, off) } + there.map { EmulatorPage.Item(it.key, it.title, it.system, onServer = true, bytes = it.sizeBytes) }
+    val items = here.map { itemOf(it, off, unread) } + there.map { EmulatorPage.Item(it.key, it.title, it.system, onServer = true, bytes = it.sizeBytes) }
     return EmulatorModel(items, here.associateBy { it.key }, there.associateBy { it.key })
 }
 
 /** A game on this device as an emulator's page lists it, and as Search on Home shows it: the same card everywhere. */
-internal fun Engine.itemOf(game: Game, off: Boolean): EmulatorPage.Item {
+internal fun Engine.itemOf(game: Game, off: Boolean, unread: Boolean = false): EmulatorPage.Item {
     val discs = game.entries.mapNotNull { it.game }.distinctBy { it.key }
     return EmulatorPage.Item(
         game.key, game.title, game.system, missing = game.missing, played = game.played && !game.missing, at = game.at,
         bytes = discs.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
         // The same mark as on the game's page (PR-SCREEN-3): gray for a game with no save yet; none while the emulator's sync is
         // off (PR-FIND-6), and none for a game the server lacks.
-        sign = if (game.missing) null else GamePage.sign(off, game.played, signOf(game), downloading = false),
+        sign = if (game.missing) null else GamePage.sign(off, game.played, signOf(game), downloading = false, unread = unread),
         place = game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath },
     )
 }
@@ -336,8 +336,9 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val needs = !off && (facts.locked.any { it.id == id } || facts.choose.any { it.id == id })
     LaunchedEffect(LocalVisit.current) { engine.library.refreshSoon() }
     val read = library.read
-    val model by produceState(keptPage[id], entries, stateStatuses, read, off) {
-        if (read) value = withContext(Dispatchers.IO) { engine.emulatorModel(entries, id, off) }.also { keptPage[id] = it }
+    val unread = facts.unread(id)
+    val model by produceState(keptPage[id], entries, stateStatuses, read, off, unread) {
+        if (read) value = withContext(Dispatchers.IO) { engine.emulatorModel(entries, id, off, unread) }.also { keptPage[id] = it }
     }
     val items = model?.items.orEmpty()
     val moves = remember(library.transfers) { EmulatorPage.moves(library) }

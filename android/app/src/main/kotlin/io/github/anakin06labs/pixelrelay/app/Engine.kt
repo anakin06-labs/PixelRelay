@@ -3090,7 +3090,11 @@ class Engine private constructor(private val context: Context) {
                 .getOrElse { stateList.value.filter { it.source == line.emulator } }
         }
         val all = raStates + others
+        fun waits() = stateList.value.filter { it.waitsForEmulator }.map { it.romId to it.slot }.toSet()
+        val waited = waits()
         stateList.value = all
+        // The saves were looked at before this, and Disko was told of those: a state that waits, or waits no longer, is told now (PR-DISKO-1.5).
+        if (waits() != waited) OpenDisko.refresh(context, this)
         if (all.isEmpty()) stateFile.delete() else runCatching { io.github.anakin06labs.pixelrelay.core.StateCache.write(stateFile, all) }
         val sent = moved.count { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT }
         // The other devices are told whose states went, and look at those alone (PR-SYNC-2).

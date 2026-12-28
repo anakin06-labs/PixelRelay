@@ -173,7 +173,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val title = if (several) entry.gameName else entry.title
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
-        GamePage.sign(off, game?.played == true, mark, downloading), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner)), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
         GamePage.details(
             entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes },
             (here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, here.size, discs.size, savesFolder,

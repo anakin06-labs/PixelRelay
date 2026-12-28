@@ -180,14 +180,15 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val choose = LocalCardFacts.current.choose.map { it.id }.toSet()
     val cards = remember(tiles, choose) { tiles?.let { HomePage.cards(it, Emulators.known.map { one -> one.id }, choose) } }
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
-    val last by produceState(keptLast, games, snapshot) {
+    val cardFacts = LocalCardFacts.current
+    val last by produceState(keptLast, games, snapshot, cardFacts.locked, cardFacts.choose) {
         // Read again only once the games are known: until then the card shown last stays.
         if (games != null) value = withContext(Dispatchers.IO) {
             games.orEmpty().filter { it.at > 0 }.maxByOrNull { it.at }?.let { game ->
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
                     game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
-                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.signOf(game),
+                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.signOf(game)?.let { if (emulator != null && cardFacts.unread(emulator)) Sign.NEEDS else it },
                 ) to game
             }
         }?.also { lastGame = it.second }?.first.also { keptLast = it }
@@ -464,8 +465,9 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
     }
     val found = remember(query, all, cards) { all?.let { games -> HomePage.found(query, cards, { games[it].orEmpty() }, { it.title }, { it.played }) } }
     // While an emulator's sync is off its games carry no mark, here as on its page.
-    val off = LocalCardFacts.current.off.map { it.id }.toSet()
-    val groups = remember(found, off) { found?.map { group -> group to group.games.take(120).map { it to engine.itemOf(it, group.id in off) } } }
+    val facts = LocalCardFacts.current
+    val off = facts.off.map { it.id }.toSet()
+    val groups = remember(found, off, facts.locked, facts.choose) { found?.map { group -> group to group.games.take(120).map { it to engine.itemOf(it, group.id in off, facts.unread(group.id)) } } }
     // Where down from the field leads: the first result that can be pressed.
     val firstId = groups?.firstNotNullOfOrNull { (group, games) -> games.firstOrNull { !it.second.missing }?.let { foundId(group.id, it.first.key) } }
     androidx.compose.runtime.SideEffect { first(firstId) }

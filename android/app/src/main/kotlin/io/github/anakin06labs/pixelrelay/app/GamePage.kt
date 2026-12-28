@@ -31,10 +31,12 @@ object GamePage {
      * The game's one mark, under its name (PR-SCREEN-3): the arrow down while a disc of it downloads, else how its
      * saves stand; gray for a game with no save yet. None while the emulator's sync is switched off (PR-FIND-6).
      */
-    fun sign(off: Boolean, played: Boolean, mark: Sign?, downloading: Boolean): Sign? = when {
+    fun sign(off: Boolean, played: Boolean, mark: Sign?, downloading: Boolean, /** Its emulator's saves cannot be got at now. */ unread: Boolean = false): Sign? = when {
         off -> null
         downloading -> Sign.DOWN
         !played -> Sign.WAITING
+        // How it stood at the last look says nothing any more (PR-SYNC-5.2).
+        unread && mark != null -> Sign.NEEDS
         else -> mark
     }
 

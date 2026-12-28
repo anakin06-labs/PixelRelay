@@ -1727,6 +1727,12 @@ class EngineRulesTest {
         assertEquals(Sign.WAITING, GamePage.sign(off = false, played = false, mark = null, downloading = false))
         // While the emulator's sync is off no game carries a mark, played or not.
         assertTrue(engine.emulatorModel(entries, Engine.RETROARCH, off = true).items.all { it.sign == null })
+        // While its saves cannot be got at, how a game stood says nothing: none is called synced, and one with no save yet stays gray (PR-SYNC-5.2).
+        val unread = engine.emulatorModel(entries, Engine.RETROARCH, off = false, unread = true).items.filter { !it.onServer }
+        assertEquals(Sign.NEEDS, unread.single { it.title == "Game" }.sign); assertTrue(unread.filter { !it.played && !it.missing }.all { it.sign == Sign.WAITING })
+        fun facts(vararg choose: BottomCards.Emulator) = BottomCards.Facts(choose = choose.toList())
+        assertTrue(facts(BottomCards.Emulator("retroarch", "RetroArch", Engine.OUT_OF_REACH)).unread("retroarch")); assertTrue(BottomCards.Facts(locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP"))).unread("ppsspp"))
+        assertFalse(facts(BottomCards.Emulator("retroarch", "RetroArch", "No new saves here")).unread("retroarch")); assertFalse(facts(BottomCards.Emulator("retroarch", "RetroArch", Engine.OUT_OF_REACH)).unread("ppsspp"))
     }
 
     @Test
@@ -4514,7 +4520,7 @@ class EngineRulesTest {
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
         // Another device makes a newer state in that slot while the game is open here.
         server.holdState(5, "Game.state", ByteArray(900) { 6 }, core = "mGBA")
-        engine.sync(); Thread.sleep(300); until("the states are looked at") { !engine.busy }; again()
+        engine.sync(); Thread.sleep(300); until("the states are looked at") { !engine.busy }; Thread.sleep(600); pass(300) // He is told by the look itself.
         assertEquals(Engine.Light.Kind.NEEDS, shows()?.first, "called ${shows()} with a newer state waiting")
         assertTrue(shows()!!.second.startsWith("Newer save state on the server"), shows().toString())
         assertTrue(File(folder, "mGBA/Game.state").readBytes().all { it == 5.toByte() }, "it was written under the running emulator")

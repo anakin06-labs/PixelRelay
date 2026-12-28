@@ -453,21 +453,19 @@ class SettingsScreenTest {
 
     // UX-ALL-12, UX-ALL-14, UX-ALL-23, PR-SCREEN-7.2
     @Test
-    fun `up from the first row leads to the bar and down from the bar back to the rows, the same before and after a part was opened`() {
+    fun `up from the first row leaves the highlight where it is, and it never goes into the bar, the same before and after a part was opened`() {
         arrive()
         fun upAndDown(where: String) {
             assertTrue(onRow("Server"), "$where: the highlight is on '${on()}'")
+            stage.press(Key.UP, 2)
+            assertTrue(onRow("Server"), "$where: up from the first row led to '${on()}'")
+            stage.press(Key.DOWN); assertTrue(onRow("Emulators"), "$where: down led to '${on()}'")
             stage.press(Key.UP)
-            val at = stage.highlighted()
-            assertTrue(at != null && at.scroll == null && at.pressable, "$where: up from the first row led to '${on()}', not to the bar")
-            stage.press(Key.DOWN)
-            assertTrue(onRow("Server"), "$where: down from the bar led to '${on()}'")
         }
         upAndDown("as Settings opens")
-        // Inside a part, up from the first row leads to Back, and down from it to the row again.
+        // Inside a part it is the same.
         openPart("Emulators")
-        stage.press(Key.UP); assertEquals("B Settings", on(), "up from the first row of a part")
-        stage.press(Key.DOWN); assertTrue(onRow("App storage"), "down from Back led to '${on()}'")
+        stage.press(Key.UP, 2); assertTrue(onRow("App storage"), "up from the first row of a part led to '${on()}'")
         stage.press(Key.B); moveTo("Server")
         upAndDown("after Emulators was opened and left")
         for (part in parts) { openPart(part); stage.press(Key.B); moveTo("Server"); upAndDown("after $part was opened and left") }
@@ -475,16 +473,11 @@ class SettingsScreenTest {
 
     // UX-ALL-12, UX-ALL-14, UX-ALL-23, PR-SCREEN-7.2
     @Test
-    fun `after the parts were opened one after another, up from the first row still leads to the bar and down still moves the highlight`() {
+    fun `after the parts were opened one after another, up stops at the first row and down still moves the highlight`() {
         arrive()
         for (part in parts.dropLast(1)) { assertTrue(onRow(part), "the highlight is on '${on()}', not on $part"); stage.press(Key.A); stage.press(Key.B); stage.press(Key.DOWN) }
         stage.press(Key.UP, 5)
         assertTrue(onRow("Server"), "the highlight is on '${on()}'")
-        stage.press(Key.UP)
-        val at = stage.highlighted()
-        assertTrue(at != null && at.scroll == null && at.pressable, "up from the first row led to '${on()}', not to the bar")
-        stage.press(Key.DOWN)
-        assertTrue(onRow("Server"), "down from the bar led to '${on()}'")
         stage.press(Key.DOWN)
         assertTrue(onRow("Emulators"), "down from Server led to '${on()}'")
     }

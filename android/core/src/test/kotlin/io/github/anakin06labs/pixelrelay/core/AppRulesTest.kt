@@ -322,7 +322,9 @@ class AppRulesTest {
         assertTrue("border.alpha" in panel, "pixelPanel draws an outline it should skip")
         // What the controller is on is marked by the one highlight, not by an outline of the piece's own.
         for (name in listOf("fun PixelButton(", "fun PixelSwitch(", "fun PixelField(")) assertTrue(".highlight(focused" in body("Pixel.kt", name), "$name marks the controller's place by itself")
-        for (name in listOf("fun Chip(", "fun ArtCard(", "fun Tabs(", "fun Choices(", "private fun BackPiece(", "fun PieceControl(")) assertTrue(".highlight(focused" in body("Frame.kt", name), "$name marks the controller's place by itself")
+        for (name in listOf("fun Chip(", "fun ArtCard(", "fun Choices(")) assertTrue(".highlight(focused" in body("Frame.kt", name), "$name marks the controller's place by itself")
+        // What stands in the bar is pressed by its button or by touch: the highlight never goes there.
+        for (name in listOf("fun Tabs(", "private fun BackPiece(", "fun PieceControl(")) assertTrue(".byButton()" in body("Frame.kt", name), "$name can take the highlight into the bar")
     }
 
     @Test

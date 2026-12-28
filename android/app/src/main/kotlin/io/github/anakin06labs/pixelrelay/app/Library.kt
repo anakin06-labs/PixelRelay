@@ -694,6 +694,9 @@ class Library(private val context: Context, private val engine: Engine) {
     private val covers = ConcurrentHashMap<String, ImageBitmap>()
     private val noCover = ConcurrentHashMap.newKeySet<String>()
 
+    /** The cover when it is in memory already: a card that comes up again has it from its first moment. */
+    fun coverHere(entry: Entry): ImageBitmap? = covers[entry.key]
+
     /**
      * A game's cover, the server's. Null when it has none; nothing is shown in its place. No front end's
      * pictures are looked for: none is treated apart from another (PR-GAME-1).

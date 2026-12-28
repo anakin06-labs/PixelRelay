@@ -203,11 +203,11 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     var carousel by remember { mutableStateOf(store.flag("home:carousel")) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    // The highlight is always on something: the first card as the page opens, or the Home tab when there is none.
+    // The highlight is always on something: the first card as the page opens, and on nothing while there is none.
     val place = LocalPlace.current
-    val first = if (cards == null) null else if (last != null) "last" else cards.firstOrNull()?.let { "tile:" + it.id } ?: "section:HOME"
-    val firstBelow = if (carousel && first != "section:HOME") "carousel" else first
-    androidx.compose.runtime.SideEffect { place?.first = firstBelow?.takeIf { !inBar(it) } }
+    val first = if (cards == null) null else if (last != null) "last" else cards.firstOrNull()?.let { "tile:" + it.id }
+    val firstBelow = if (carousel && first != null) "carousel" else first
+    androidx.compose.runtime.SideEffect { place?.first = firstBelow }
     fun stand() { place?.ask = firstBelow }
     fun closeSearch() { searchOpen = false; query = ""; stand() }
     // One control switches between the grid and the carousel, and the choice is remembered.

@@ -4194,8 +4194,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1118 | app | PR-SCREEN-7 | A on each of the six rows opens its part, and B comes back to the six rows with the highlight on the row that was opened |
 | TC-SCREEN-1119 | app | PR-SCREEN-7.1 | a tap on a row opens its part and a tap on Back leaves it, and the next button of the controller shows the highlight again |
 | TC-SCREEN-1120 | app | PR-SCREEN-7.1 | the D-pad moves the highlight row by row and stops at the last row, and left and right leave it where it is |
-| TC-SCREEN-1121 | app | PR-SCREEN-7.2 | up from the first row leads to the bar and down from the bar back to the rows, the same before and after a part was opened |
-| TC-SCREEN-1122 | app | PR-SCREEN-7.2 | after the parts were opened one after another, up from the first row still leads to the bar and down still moves the highlight |
+| TC-SCREEN-1121 | app | PR-SCREEN-7.2 | up from the first row leaves the highlight where it is, and it never goes into the bar, the same before and after a part was opened |
+| TC-SCREEN-1122 | app | PR-SCREEN-7.2 | after the parts were opened one after another, up stops at the first row and down still moves the highlight |
 | TC-SCREEN-1123 | app | PR-SCREEN-7.3 | LB leads from Settings to Activity and to Home, RB back, and Settings is come back to with the highlight where it stood |
 | TC-SCREEN-1124 | app | PR-SCREEN-7.2 | inside a part LB, RB, X, Y, Select and Start do nothing |
 | TC-SCREEN-1125 | app | PR-SCREEN-7 | on Theme and on Color left and right move the choice, the look changes at once, and a tap chooses as well |
@@ -4206,6 +4206,16 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1131 | app | PR-SCREEN-7.1 | opened by a finger straight on Settings, the first Down leads to its first row and never to another section's tab |
 | TC-SCREEN-1132 | app | PR-SCREEN-7.1 | in an app held by its controller, Settings and Activity come to by RB and LB have the highlight on their own things, at once and after the tabs were made ready |
 | TC-SCREEN-1133 | app | PR-SCREEN-5 | every move on Settings ends in the page as it settles, and is kept frame by frame |
+| TC-SCREEN-1400 | app | PR-SCREEN-7.1 | the highlight goes from one game to the next without showing at its goal first, going back or going past it, and in the time of one glide |
+| TC-SCREEN-1401 | app | PR-SCREEN-7.1 | a press that comes while the highlight is on its way turns it from where it is drawn, and never sends it back to the thing left |
+| TC-SCREEN-1402 | app | PR-SCREEN-7.1 | with down held in a long list the highlight goes down and then stands still while the games pass under it |
+| TC-SCREEN-1403 | app | PR-SCREEN-7.1 | when a list scrolls to bring a game into view, the highlight and the list arrive together, and the highlight never leaves its game behind |
+| TC-SCREEN-1404 | app | PR-SCREEN-7.2 | opened again while its last screen is still being put away, the app answers to LB and RB |
+| TC-SCREEN-1405 | app | PR-SCREEN-5 | with thousands of games, a tab of an emulator's page is there at once |
+| TC-SCREEN-1406 | app | PR-SCREEN-7.2 | inside an emulator RB and LB go one tab at each press, also pressed faster than the page is drawn, and with the highlight on a letter |
+| TC-SCREEN-1407 | app | PR-SCREEN-7.1 | on every page the highlight has a place as the page opens, and the D-pad never takes it into the bar |
+| TC-SCREEN-1408 | app | PR-SCREEN-5.1 | nothing that scrolls is seen behind the bar, in the grid and in the list |
+| TC-SCREEN-1409 | app | PR-SCREEN-5 | in the list view the details are those of the game the highlight rests on, and right goes into no other game's |
 
 #### TS-SCREEN-7.2 On a handheld
 

@@ -609,7 +609,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val place = remember { Place(stood) }
     val saves = remember { FocusRequester() }
     val card = FolderCards.card
-    androidx.compose.runtime.DisposableEffect(Unit) { val was = Pad.framed; Pad.framed = true; onDispose { Pad.framed = was } }
+    androidx.compose.runtime.DisposableEffect(Unit) { val me = Any(); Pad.frame(me, true); onDispose { Pad.unframe(me) } }
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardHeight + CardGap else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {

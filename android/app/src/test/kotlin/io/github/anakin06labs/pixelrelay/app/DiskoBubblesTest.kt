@@ -29,7 +29,7 @@ class DiskoBubblesTest {
     private val time: (Long) -> String = { "Today, 10:40 PM" }
     private val clock: (Long) -> String = { "10:40 PM" }
     private fun game(stand: Stand, name: String = "The Minish Cap", file: String = "The Minish Cap (USA).srm", tiles: List<BottomCards.SaveTile> = emptyList(), matter: String = "", restart: Boolean = true, why: String = "") =
-        GameFacts("gba/$name.gba", name, file, stand, "Nova", 1L, matter, tiles, restart, why, GameStatus("rom:1", name, "gba", file, GameState.IN_SYNC, ""))
+        GameFacts("gba/$name.gba", name, file, stand, 1L, matter, tiles, restart, why, GameStatus("rom:1", name, "gba", file, GameState.IN_SYNC, ""))
     private fun synced(name: String, at: Long, device: String? = "Nova", state: Boolean = false) = Synced("gba/$name.gba", name, at, device, "$name (USA)." + if (state) "state1" else "srm", state)
     private val here = BottomCards.SaveTile("Today, 11:10 AM", "from this device", "8 KB", Choice.MINE)
     private val there = BottomCards.SaveTile("Today, 11:02 AM", "from Nova", "8 KB", Choice.THEIRS)
@@ -40,38 +40,42 @@ class DiskoBubblesTest {
     // ---- PR-DISKO-1 ----
 
     @Test
-    fun `the status form shows the game, its save's file name, one line and one mark, and Sync for this game only`() {
+    fun `the status form shows the game, one line and one mark, and Sync for that game`() {
         fun of(stand: Stand, why: String = "") = bubble(Facts(retroArch, game(stand, why = why)))
         val synced = of(Stand.SYNCED)
-        assertEquals(listOf("The Minish Cap (USA).srm", "Synced · Nova · 10:40 PM"), lines(synced.cards.single())); assertEquals("The Minish Cap", synced.cards.single().name)
-        assertEquals(Sign.SYNCED, synced.cards.single().sign); assertFalse(synced.action)
-        assertEquals(DiskoBubbles.Foot("This game only", "gba/The Minish Cap.gba", "Sync"), synced.foot)
-        // The line is the state, the device and the time, as far as they are known.
-        assertEquals("Synced · 10:40 PM", DiskoBubbles.syncedLine(null, 5, clock)); assertEquals("Synced", DiskoBubbles.syncedLine(null, null, clock))
-        // Checked, not reached, failed: one line each, the same foot, and nothing red, since nothing is asked of the player.
-        val words = mapOf(Stand.CHECKING to "Checking", Stand.AWAY to "Not synced · Server not reached", Stand.FAILED to "Not synced · Sync failed")
-        for ((stand, line) in words) of(stand).let {
-            assertEquals(listOf("The Minish Cap (USA).srm", line), lines(it.cards.single()), stand.name)
+        assertEquals(listOf("Synced · 10:40 PM"), lines(synced.cards.single())); assertEquals("The Minish Cap", synced.cards.single().name)
+        assertEquals(Sign.SYNCED, synced.cards.single().sign); assertFalse(synced.action); assertFalse(synced.bar)
+        assertEquals("gba/The Minish Cap.gba", synced.foot!!.game)
+        assertEquals("Synced", DiskoBubbles.syncedLine(null, clock))
+        // Not reached, failed, switched off, no save yet: one line each, the same foot, and nothing red, since nothing is asked of the player.
+        for (stand in listOf(Stand.AWAY, Stand.FAILED, Stand.NOT_SYNCED, Stand.NO_SAVE)) of(stand).let {
+            assertEquals(1, lines(it.cards.single()).size, stand.name); assertTrue(it.cards.single().sign != Sign.SYNCED, stand.name)
             assertEquals(synced.foot, it.foot, stand.name); assertTrue(it.cards.single().sign.tone != SignTone.NEEDS, stand.name); assertNull(it.say); assertTrue(it.tiles.isEmpty())
         }
-        assertEquals(Sign.CHECKING, of(Stand.CHECKING).cards.single().sign); assertEquals(Sign.AWAY, of(Stand.AWAY).cards.single().sign); assertEquals(Sign.AWAY, of(Stand.FAILED).cards.single().sign)
-        // The same bubble for a sync that failed as when the server is not reached: only the line differs.
-        assertEquals(of(Stand.AWAY).copy(cards = emptyList()), of(Stand.FAILED).copy(cards = emptyList()))
-        assertEquals("Not synced · Sync off", lines(of(Stand.NOT_SYNCED, "Sync off").cards.single()).last()); assertEquals("Not synced", lines(of(Stand.NOT_SYNCED).cards.single()).last())
-        // A game with no save yet: no file name, the gray mark, and Sync at the foot.
-        val none = bubble(Facts(retroArch, game(Stand.NO_SAVE, file = "")))
-        assertEquals(listOf("No save yet"), lines(none.cards.single())); assertEquals(Sign.WAITING, none.cards.single().sign); assertEquals(synced.foot, none.foot)
     }
 
     @Test
-    fun `while a save moves the bar stands in the place of the line, with no word, and Sync is not shown`() {
-        for ((stand, sign) in listOf(Stand.UP to Sign.UP, Stand.DOWN to Sign.DOWN)) bubble(Facts(retroArch, game(stand))).let {
-            val card = it.cards.single()
-            assertTrue(card.bar); assertEquals(listOf("The Minish Cap (USA).srm"), lines(card)); assertEquals(sign, card.sign)
-            assertNull(it.foot, "Sync is shown while a save is moving"); assertFalse(it.action)
+    fun `while he is at work the line says at what, and a moving bar stands in the place of Sync`() {
+        for ((stand, line) in listOf(Stand.CHECKING to "Checking", Stand.FOUND to "Save found", Stand.UP to "Uploading", Stand.DOWN to "Downloading")) bubble(Facts(retroArch, game(stand))).let {
+            assertEquals(listOf(line), lines(it.cards.single())); assertTrue(it.bar, line)
+            assertNull(it.foot, "Sync is shown while he is at work: $line"); assertFalse(it.action)
         }
-        // With no game known the list has no Sync either while a save of the emulator moves.
-        assertNull(bubble(Facts(retroArch, synced = listOf(synced("Game", 5)), moving = true)).foot)
+        // With no game known the list has the bar as well while a save of the emulator moves or was found.
+        for (facts in listOf(Facts(retroArch, synced = listOf(synced("Game", 5)), moving = true), Facts(retroArch, synced = listOf(synced("Game", 5)), found = true))) bubble(facts).let { assertNull(it.foot); assertTrue(it.bar); assertEquals(1, it.cards.size) }
+    }
+
+    @Test
+    fun `the bubble of a game that is missing on the server has that game alone, and nothing of a save`() {
+        val missing = game(Stand.MISSING, file = "").copy(console = "PlayStation 2", disc = true)
+        // Another game of the emulator needs the player, and others are synced: neither is said here.
+        val said = bubble(Facts(retroArch, missing, needs = listOf(game(Stand.TWO, "Other")), synced = listOf(synced("Third", 5))))
+        assertEquals("The Minish Cap" to listOf("PlayStation 2"), said.cards.single().let { it.name to lines(it) }); assertTrue(said.cards.single().sign.let { it != Sign.SYNCED && it.tone != SignTone.NEEDS })
+        assertEquals("Not on your server. Saves won't sync.", said.note)
+        assertNull(said.foot); assertFalse(said.bar); assertNull(said.header); assertNull(said.button); assertTrue(said.tiles.isEmpty()); assertFalse(said.action)
+        assertTrue(said.cards.single().picture != bubble(Facts(retroArch, missing.copy(disc = false))).cards.single().picture, "a disc and a cartridge look the same")
+        // Nothing covers it while the game runs: a save of another game that moves is not this game's. Only the emulator's own matter goes before it.
+        assertEquals(Look.MISSING, DiskoBubbles.look(Facts(retroArch, missing, moving = true, found = true), moving = true, arrived = true))
+        assertEquals(Look.NEEDS, DiskoBubbles.look(Facts(retroArch.copy(matter = Matter.LOCKED), missing)))
     }
 
     @Test
@@ -112,7 +116,7 @@ class DiskoBubblesTest {
         assertEquals(listOf("Today, 10:40 PM from Nova", "The Minish Cap (USA).srm · Save"), lines(all.cards[0])); assertEquals("Today, 10:40 PM", all.cards[0].lines[0].bold)
         assertEquals(listOf("Today, 10:40 PM from this device", "LeafGreen (USA).state1 · Save state"), lines(all.cards[1]))
         assertTrue(all.cards.all { it.sign == Sign.SYNCED && it.opens == null && !it.needs }); assertFalse(all.rule)
-        assertEquals(DiskoBubbles.Foot("All of RetroArch", null, "Sync"), all.foot)
+        assertEquals(DiskoBubbles.Foot(null, "Sync"), all.foot)
         // One that needs the player stands apart on top, highlighted, and is the only card that can be pressed. Two synced cards follow.
         val two = game(Stand.TWO, "Metroid Fusion", tiles = listOf(here, there)); val held = game(Stand.HELD, "LeafGreen", tiles = listOf(here, last), matter = "Blank save")
         val one = bubble(Facts(retroArch, needs = listOf(two), synced = saves))
@@ -175,7 +179,7 @@ class DiskoBubblesTest {
     @Test
     fun `one bubble width and one card for every bubble, with the file name once and the mark in the same place`() {
         assertEquals(320, OpenDisko.BUBBLE_WIDE)
-        // Every card is the one kind of card: a picture, a name, lines or the bar, and a mark.
+        // Every card is the one kind of card: a picture, a name, lines, and a mark.
         val cards = listOf(Facts(retroArch, game(Stand.SYNCED)), Facts(retroArch, game(Stand.TWO, tiles = listOf(here, there))), Facts(retroArch, needs = listOf(game(Stand.HELD, matter = "Older save")), synced = listOf(synced("Game", 3))), Facts(retroArch.copy(matter = Matter.LOCKED)))
             .flatMap { bubble(it).cards }
         assertTrue(cards.all { it.name.isNotEmpty() && it.lines.size in 1..2 }, cards.toString())
@@ -190,11 +194,11 @@ class DiskoBubblesTest {
     }
 
     @Test
-    fun `Disko rests, shows an arrow, a tick, or red, and red stays while a save moves`() {
+    fun `Disko rests, shows a save that is found, an arrow, a tick, or red, and red stays while a save moves`() {
         val resting = Facts(retroArch, game(Stand.SYNCED))
         assertEquals(Look.RESTING, DiskoBubbles.look(resting))
         assertEquals(Look.UP, DiskoBubbles.look(resting, moving = true)); assertEquals(Look.DOWN, DiskoBubbles.look(resting, moving = false))
-        assertEquals(Look.DONE, DiskoBubbles.look(resting, arrived = true))
+        assertEquals(Look.DONE, DiskoBubbles.look(resting, arrived = true)); assertEquals(Look.FOUND, DiskoBubbles.look(resting.copy(found = true))); assertEquals(Look.UP, DiskoBubbles.look(resting.copy(found = true), moving = true))
         // The server out of reach, a sync that failed, a look that runs: nothing the player can do. He rests.
         for (stand in listOf(Stand.AWAY, Stand.FAILED, Stand.CHECKING, Stand.NO_SAVE, Stand.NOT_SYNCED)) assertEquals(Look.RESTING, DiskoBubbles.look(Facts(retroArch, game(stand))), stand.name)
         // What needs the player is red: a choice, a newer save, the emulator itself. He carries one badge at most, so it stays red while a save moves.
@@ -223,7 +227,7 @@ class DiskoBubblesTest {
         assertEquals(Stand.NEWER, stand(light(Engine.Light.Kind.NEEDS, "Newer save state on the server. Close RetroArch to load"), GameState.IN_SYNC))
         // A sync that failed is not asked of the player: it is tried again by itself.
         assertEquals(Stand.FAILED, stand(light(Engine.Light.Kind.NEEDS, "Sync failed", Engine.Light.Press.REVIEW), GameState.FAILED))
-        assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking"), GameState.WRITING)); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking the server")))
+        assertEquals(Stand.FOUND, stand(light(Engine.Light.Kind.WAITING, Engine.Light.FOUND), GameState.WRITING)); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking"))); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking the server")))
         assertEquals(Stand.AWAY, stand(light(Engine.Light.Kind.WAITING, "Server cannot be reached"), GameState.WAITING_FOR_SERVER, away = true))
         assertEquals(Stand.NOT_SYNCED to "Paused", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "Sync is paused", Engine.Light.Press.RESUME), null, false, false))
         assertEquals(Stand.NOT_SYNCED to "Sync off", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, Engine.Light.OFF), GameState.PAUSED, false, false))
@@ -265,16 +269,4 @@ class DiskoBubblesTest {
         // Disko is over RetroArch: he has its decision, and the others stay notifications.
         assertEquals(listOf("Fourth" to "melonds", "Card" to "pcsx2"), Notes.decisions(waiting, "retroarch") { it.second })
     }
-    @Test
-    fun `the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves`() {
-        assertEquals(listOf(Sign.CHECKING), Sign.entries.filter { it.turns })
-        assertEquals(Sign.CHECKING, DiskoBubbles.sign(Stand.CHECKING)); assertTrue(Stand.entries.filter { it != Stand.CHECKING }.none { DiskoBubbles.sign(it).turns })
-        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText().replace("\r\n", "\n")
-        // Over an emulator the mark is drawn by Android's own views: it turns from the moment it is shown until it is taken away, one turn as long as on a page.
-        val view = text("OpenDisko").substringAfter("private class SignView(").substringBefore("\n    }\n")
-        assertTrue("turn = if (sign.turns) android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, -360f)" in view && "duration = Sign.TURN_MILLIS.toLong(); repeatCount = android.animation.ValueAnimator.INFINITE" in view)
-        assertTrue("override fun onAttachedToWindow() { super.onAttachedToWindow(); turn?.start() }" in view && "override fun onDetachedFromWindow() { turn?.cancel(); super.onDetachedFromWindow() }" in view)
-        assertTrue("if (sign.turns && LocalMoving.current)" in text("Icons") && "tween(Sign.TURN_MILLIS, easing = LinearEasing)" in text("Icons"))
-    }
-
 }

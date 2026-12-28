@@ -331,12 +331,15 @@ class SyncService : Service() {
         if (signature == observedRoot) return
         observers.forEach { it.stopWatching() }
         observedRoot = signature
-        observers = byEmulator.map { (id, folders) ->
-            object : FileObserver(folders, CLOSE_WRITE or MOVED_TO or CREATE or DELETE) {
+        // One watch for each folder: what is written is then known by its whole path, and a save is told from another file (PR-DISKO-1.9).
+        observers = byEmulator.flatMap { (id, folders) -> folders.map { id to it } }.map { (id, folder) ->
+            object : FileObserver(folder, CLOSE_WRITE or MOVED_TO or CREATE or DELETE) {
                 // A look in seconds, whether or not the emulator is still open (PR-SYNC-2).
                 override fun onEvent(event: Int, path: String?) {
                     // A save the app itself has just put in place is not news: looking at it again would only repeat the look.
                     if (path != null && io.github.anakin06labs.pixelrelay.core.OwnWrites.named(path)) return
+                    // Disko says that a save was found the moment it is written, and the look comes after.
+                    if (path != null && event and (CLOSE_WRITE or MOVED_TO) != 0 && engine.found(id, File(folder, path))) OpenDisko.found(this@SyncService, engine, id)
                     Diag.detail("written by $id: $path ($event)"); engine.wrote(id); sleep.wrote(); request(engine.afterWriteMillis(emulatorId = id), setOf(id))
                 }
             }.also { it.startWatching() }

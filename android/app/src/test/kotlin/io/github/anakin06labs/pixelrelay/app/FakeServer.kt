@@ -14,6 +14,8 @@ class FakeServer : HttpTransport {
     class Game(val id: Long, val system: String, val name: String, val fileName: String? = null) {
         /** The files of a game kept as a folder, by their path below it. Empty for a game that is one file. */
         val files = java.util.concurrent.CopyOnWriteArrayList<Triple<Long, String, ByteArray>>()
+        /** Its cover on the server, as a picture's file. Null for a game the server has no cover of. */
+        @Volatile var cover: ByteArray? = null
     }
     class Save(val id: Long, val romId: Long, val slot: String, val fileName: String, val data: ByteArray, val at: Long, val device: String?)
 
@@ -106,8 +108,9 @@ class FakeServer : HttpTransport {
             method == "GET" && plain == "/api/roms" -> {
                 val system = games.map { it.system }.distinct().getOrNull((query["platform_ids"]?.toIntOrNull() ?: 0) - 1)
                 val items = games.filter { it.system == system }
-                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},\"fs_name_no_ext\":${quoted(if (it.files.isEmpty()) it.name else it.name.replace(Regex("\\.(([a-z]+\\.)*\\w+)$"), ""))},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else dataOf(it).size},\"has_simple_single_file\":${it.files.isEmpty()}${if (it.files.isEmpty()) md5Of(it.fileName ?: (it.name + ".zip"), dataOf(it)) else ""},\"has_multiple_files\":${it.files.count { file -> '/' !in file.second } > 1}}" } + ",\"total\":${items.size}}")
+                json("{\"items\":" + items.joinToString(",", "[", "]") { "{\"id\":${it.id},${if (it.cover != null) "\"path_cover_small\":\"covers/${it.id}.png\"," else ""}\"fs_name_no_ext\":${quoted(if (it.files.isEmpty()) it.name else it.name.replace(Regex("\\.(([a-z]+\\.)*\\w+)$"), ""))},\"fs_name\":${quoted(if (it.files.isNotEmpty()) it.name else it.fileName ?: (it.name + ".zip"))},\"fs_size_bytes\":${if (it.files.isNotEmpty()) it.files.sumOf { file -> file.third.size } else dataOf(it).size},\"has_simple_single_file\":${it.files.isEmpty()}${if (it.files.isEmpty()) md5Of(it.fileName ?: (it.name + ".zip"), dataOf(it)) else ""},\"has_multiple_files\":${it.files.count { file -> '/' !in file.second } > 1}}" } + ",\"total\":${items.size}}")
             }
+            method == "GET" && plain.startsWith("/assets/romm/resources/covers/") -> games.firstOrNull { "${it.id}.png" == plain.substringAfterLast('/') }?.cover?.let { HttpResponse(200, it) } ?: HttpResponse(404, ByteArray(0))
             method == "GET" && plain == "/api/saves" -> json(saves.filter { query["rom_id"] == null || it.romId.toString() == query["rom_id"] }.joinToString(",", "[", "]") { saveJson(it, query["device_id"]) })
             method == "POST" && plain == "/api/saves" -> {
                 // The file is the part of the form between its own header and the closing line.

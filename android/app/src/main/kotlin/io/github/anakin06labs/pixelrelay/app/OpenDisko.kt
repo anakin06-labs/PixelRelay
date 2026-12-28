@@ -23,12 +23,13 @@ import io.github.anakin06labs.pixelrelay.app.Engine.Light
 
 /**
  * Disko over an open emulator: the save's status light (PR-DISKO-1). He is there while the emulator is, gray and
- * see-through, with one small badge at most: an arrow while a save moves, a tick once it arrived, red when something needs
- * the player. He never opens by himself. Tapped, he opens one bubble, which is his speech: how the save of the game in
+ * see-through, with one small badge at most: a turning mark once a save was found, an arrow while it moves, a tick once it
+ * arrived, red when something needs the player, and a gray mark over a game that is missing on the server. He never opens by himself. Tapped, he opens one bubble, which is his speech: how the save of the game in
  * hand stands, or the last saves synced in the emulator, with what needs the player on top. A tap anywhere else closes it
  * and is not passed to the emulator. He is moved along either side by dragging; pushed to the edge, a see-through strip
  * stays. He is opened, answered and closed by touch only, never takes the controller, and is never over anything but an
- * emulator (PR-DISKO-2). What he shows is worked out in [DiskoBubbles]; here it is only drawn.
+ * emulator (PR-DISKO-2). What he shows is worked out in [DiskoBubbles]; here it is only drawn. He stands over a running game,
+ * so nothing is drawn while nothing changes, and what moves while he works moves in steps, all of it in the same one ([Beat]).
  */
 object OpenDisko {
     private val main = Handler(Looper.getMainLooper())
@@ -56,8 +57,9 @@ object OpenDisko {
     /** The save arrived: the tick is shown for three seconds. */
     private var done = false
     private var doneOver: Runnable? = null
-    /** A look he was asked for with "Sync" is under way: another tap starts nothing more. */
-    @Volatile private var syncing = false
+    /** The emulator, by its package, a look was asked for with "Sync" and is not over: he is at work, and another tap starts nothing more. */
+    @Volatile private var asked: String? = null
+    private val syncing: Boolean get() = asked != null && asked == over?.packageName
 
     /** The app is closing an emulator and opening it again: he stays through it. */
     @Volatile private var restarting = false
@@ -71,7 +73,7 @@ object OpenDisko {
     /** The emulator he is shown over at this moment; null when he is not on the screen, and once that emulator was left. */
     @Volatile var shownOver: String? = null
         private set
-    internal val shows: Light? get() = arrowIs ?: light
+    internal val shows: Light? get() = arrowIs ?: light?.let { if (syncing && it.line != Light.FOUND) Light(Light.Kind.WAITING, it.title, "Checking", game = it.game) else it }
     internal val isOpen: Boolean get() = open
     /** For checks: his look at rest, and the bubble a tap opens. */
     internal val look: Look? get() = factsNow()?.let { DiskoBubbles.look(it, arrowIs?.let { arrow -> arrow.kind == Light.Kind.UP }, done) }
@@ -80,6 +82,11 @@ object OpenDisko {
     private const val ARROW_MILLIS = 1_500L
     private const val CHECKING_MILLIS = 1_000L
     private const val NEED = 0xFFE24B4A.toInt()
+    /** At rest he is there, and not in the way of the game. */
+    private const val SEE_THROUGH = 0.5f
+    private const val FAINT = 0x46FFFFFF
+    /** The gray of a game that is missing on the server, over any game and in both themes. */
+    private val MISSING_MARK = 0xFFC8C8C8.toInt() to 0xFF505050.toInt()
     /** The strip at the edge that takes a touch: a finger's width and more, though what is drawn in it is thin. */
     internal const val EDGE_WIDE = 40
     internal const val EDGE_HIGH = 96
@@ -91,7 +98,8 @@ object OpenDisko {
     private const val NAME = 19f
     private const val LINE = 16f
     private const val LABEL = 13f
-    private val GRAY = android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }
+    /** The foot of a status bubble is as high whatever stands in it: Sync, the moving bar or his line. */
+    private const val FOOT = 52
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator, at: Long = System.currentTimeMillis()) {
@@ -105,7 +113,11 @@ object OpenDisko {
         }
         // Mostly the answer is there before this. Behind a look that is under way it is not, and he is not missing meanwhile.
         // Nothing is asked of the server for it: what is known is shown.
-        main.postDelayed({ if (!restarting && !rehearsing && over === found && light == null) engine.checking(found).let { now -> put(app, now, now?.let { factsOf(engine, found, it, ask = false) }) } }, CHECKING_MILLIS)
+        main.postDelayed({ if (!restarting && !rehearsing && over === found && light == null) kotlin.concurrent.thread(name = "pixelrelay-light") {
+            val now = runCatching { engine.checking(found) }.getOrNull()
+            val known = now?.let { factsOf(engine, found, it, ask = false) }
+            main.post { if (!restarting && !rehearsing && over === found && light == null && known != null) put(app, now, known) }
+        } }, CHECKING_MILLIS)
         val now = engine.atOpen(found, at)
         val known = now?.let { factsOf(engine, found, it) }
         // Turned off in Settings he is not shown: an emulator that needs the player is a notification instead (PR-DISKO-2).
@@ -132,14 +144,25 @@ object OpenDisko {
     /** He goes in a moment: the emulator he stands for was left. */
     private var going: Runnable? = null
 
+    private var foundAt = 0L
+    /** The open emulator has just written a save: he shows it now, before any look (PR-DISKO-1.9). A game that writes without end does not have him ask without end. */
+    fun found(context: Context, engine: Engine, emulatorId: String) {
+        main.post {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (emulator?.let(Emulators::familyOf) != Emulators.familyOf(emulatorId) || light?.line == Light.FOUND || light?.missing == true || now - foundAt < 1_000) return@post
+            foundAt = now
+            refresh(context, engine, ask = false)
+        }
+    }
+
     /** A look has ended, or another game is being played: he shows how things stand now. */
-    fun refresh(context: Context, engine: Engine) {
+    fun refresh(context: Context, engine: Engine, ask: Boolean = true) {
         val app = context.applicationContext
         val found = over ?: return
         if (restarting || rehearsing) return
         kotlin.concurrent.thread(name = "pixelrelay-light") {
             val now = runCatching { engine.light(found) }.onFailure { Diag.error("Disko's light", it) }.getOrNull()
-            val known = now?.let { factsOf(engine, found, it) }
+            val known = now?.let { factsOf(engine, found, it, ask) }
             main.post { if (!restarting && !rehearsing && over === found) put(app, now, known) }
         }
     }
@@ -149,10 +172,11 @@ object OpenDisko {
         main.post {
             val now = light ?: return@post
             if (Emulators.familyOf(emulatorId) != emulator?.let(Emulators::familyOf)) return@post
-            if (restarting || rehearsing || (now.game != null && now.title != title)) return@post
+            if (restarting || rehearsing || now.missing || (now.game != null && now.title != title)) return@post
+            val was = arrowIs
             arrowIs = Light(if (up) Light.Kind.UP else Light.Kind.DOWN, if (now.game != null) now.title else title, if (up) "Uploading" else "Downloading", page = now.page, game = now.game)
             done = false
-            draw()
+            if (arrowIs != was) draw()
             later?.let(main::removeCallbacks)
             later = Runnable { settle() }.also { main.postDelayed(it, ARROW_MILLIS) }
         }
@@ -175,6 +199,9 @@ object OpenDisko {
 
     /** The covers of the games a bubble shows, and the emulator's logo, by the game's key or the emulator's id. The server's cover; none is made up. */
     private val covers = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
+    /** How many pictures have come, and how many had when he was last drawn: one that comes later is drawn when it is there. */
+    @Volatile private var pictured = 0
+    private var drawnWith = 0
     private fun pictures(engine: Engine, found: InstalledEmulator, facts: DiskoBubbles.Facts) {
         if (covers.size > 40) covers.clear()
         found.icon?.let { icon -> runCatching { covers.getOrPut("emulator:" + found.emulator.id) { icon.asAndroidBitmap() } } }
@@ -182,17 +209,22 @@ object OpenDisko {
         for (key in (listOfNotNull(facts.game?.key) + facts.needs.take(DiskoBubbles.CARDS).map { it.key } + facts.synced.take(DiskoBubbles.CARDS).map { it.key }).distinct()) {
             if (covers.containsKey(key)) continue
             val game = games.firstOrNull { it.key == key } ?: continue
-            runCatching { engine.library.cover(Entry(game.system, game.title, game, null))?.asAndroidBitmap() }.getOrNull()?.let { covers[key] = it }
+            runCatching { engine.library.cover(Entry(game.system, game.title, game, null))?.asAndroidBitmap() }.getOrNull()?.let { covers[key] = it; pictured++ }
         }
     }
 
-    private fun put(app: Context, now: Light?, known: DiskoBubbles.Facts?) {
+    /** [answered] is the end of the look that was asked for with "Sync". */
+    private fun put(app: Context, now: Light?, known: DiskoBubbles.Facts?, answered: Boolean = false) {
         if (now == null || known == null) return leave()
         val arrived = arrowIs != null && later == null
-        if (arrived) { arrowIs = null; if (now.kind == Light.Kind.SAFE) tick() }
-        // The tick is for a save that arrived, and for nothing else.
+        if (arrived) arrowIs = null
+        val wasFound = light?.let { it.line == Light.FOUND && it.game == now.game } == true
+        // The tick ends what he was seen to be at work on: a save that arrived, one that was found, a press on Sync. While an arrow is
+        // shown, or the look that was asked for goes on, he is not done.
+        val ticks = arrowIs == null && !syncing && now.kind == Light.Kind.SAFE && (arrived || now.line == "Synced" && (wasFound || answered))
+        if (ticks) tick()
         if (now.kind != Light.Kind.SAFE) done = false
-        val same = light == now && facts == known
+        val same = light == now && facts == known && drawnWith == pictured && !answered
         light = now; facts = known
         if (choiceOf != null && known.needs.none { it.key == choiceOf }) choiceOf = null
         if (!Feedback.canShowPill(app)) {
@@ -203,7 +235,7 @@ object OpenDisko {
             return
         }
         shownIn = app
-        if (!same || arrived || window == null) draw()
+        if (!same || arrived || ticks || window == null) draw()
     }
 
     /** The tick is shown once, for three seconds; then he is resting again. */
@@ -234,10 +266,11 @@ object OpenDisko {
         kotlin.concurrent.thread(name = "pixelrelay-notes") { runCatching { Notes.decisions(app, e, e.snapshot.value.needUser, shownOver) } }
     }
 
-    /** What he shows now: with a save moving, the game in hand has the bar, and a list has no Sync. */
+    /** What he shows now: with a save moving, or a look asked for with Sync, he is at work, and the bar stands in the place of Sync. */
     private fun factsNow(): DiskoBubbles.Facts? {
         val known = facts ?: return null
-        val arrow = arrowIs ?: return known
+        val arrow = arrowIs ?: return if (!syncing) known
+            else known.copy(game = known.game?.let { if (it.needs || it.stand == DiskoBubbles.Stand.FOUND) it else it.copy(stand = DiskoBubbles.Stand.CHECKING) }, found = true)
         val stand = if (arrow.kind == Light.Kind.UP) DiskoBubbles.Stand.UP else DiskoBubbles.Stand.DOWN
         return known.copy(game = known.game?.let { if (it.needs) it else it.copy(stand = stand) }, moving = true)
     }
@@ -268,10 +301,11 @@ object OpenDisko {
         if (touched) return
         if (!Feedback.canShowPill(app)) return
         val look = DiskoBubbles.look(known, arrowIs?.let { it.kind == Light.Kind.UP }, done)
+        drawnWith = pictured
         val frame = window ?: FrameLayout(app)
         val row = line ?: LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val away = tucked && !open
-        val figure = if (away) sliver(app, DiskoBubbles.atEdge(look)) else figure(app, look)
+        val figure = if (away) sliver(app, look) else figure(app, look)
         figure.setOnTouchListener(Drag(app))
         row.removeAllViews()
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
@@ -305,11 +339,6 @@ object OpenDisko {
             val windows = app.getSystemService(WindowManager::class.java)
             if (fresh) windows.addView(frame, at) else windows.updateViewLayout(frame, at)
             window = frame; line = row; params = at
-            // At rest he is gray and see-through: there, and not in the way of the game (PR-DISKO-1). His color comes back with a
-            // badge, and while his bubble is open. At the edge the strip is see-through by itself.
-            val resting = !open && !away && look == Look.RESTING
-            frame.animate().alpha(if (resting) 0.35f else 1f).setDuration(200).start()
-            frame.setLayerType(View.LAYER_TYPE_HARDWARE, if (resting) GRAY else null)
             val what = "${now.kind}|${now.title}|${now.line}" + (if (open) "|open" else "") + (if (away) "|edge" else "")
             if (what != said) Diag.detail("Disko shows $what")
             said = what
@@ -318,30 +347,30 @@ object OpenDisko {
         }.onFailure { Diag.error("Disko over an emulator", it) }
     }
 
-    /** Disko with the one badge of his [look] on his corner. Resting, he has none. */
+    /**
+     * Disko with the one badge of his [look] on his corner. Resting, he has none. He is gray and see-through whatever the badge says,
+     * and the badge is not; his color is there while his bubble is open (PR-DISKO-1).
+     */
     private fun figure(app: Context, look: Look): View = FrameLayout(app).apply {
         val room = dp(8)
         setPadding(if (onLeft) room else 0, room, if (onLeft) 0 else room, 0)
-        addView(Face(app, 3.5f))
-        val sign = when (look) { Look.UP -> Sign.UP; Look.DOWN -> Sign.DOWN; Look.DONE -> Sign.SYNCED; Look.NEEDS -> Sign.NEEDS; Look.RESTING -> return@apply }
-        addView(SignView(app, sign, dp(18)), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
+        addView(Face(app, 3.5f, gray = !open).apply { if (!open) { alpha = SEE_THROUGH; setLayerType(View.LAYER_TYPE_HARDWARE, null) } })
+        val sign = badge(look) ?: return@apply
+        addView(SignView(app, sign, dp(18), if (look == Look.MISSING) MISSING_MARK else null), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
+    }
+
+    private fun badge(look: Look): Sign? = when (look) {
+        Look.RESTING -> null; Look.FOUND -> Sign.CHECKING; Look.UP -> Sign.UP; Look.DOWN -> Sign.DOWN; Look.DONE -> Sign.SYNCED; Look.MISSING -> Sign.AWAY; Look.NEEDS -> Sign.NEEDS
     }
 
     /**
      * What stays of him at the edge: a see-through strip with no outline, which does not draw the eye, in a strip large enough to
-     * be touched at the first try and to be pulled (PR-DISKO-1). It is solid red, and slightly wider, only when something needs the player.
+     * be touched at the first try and to be pulled (PR-DISKO-1). A light runs along it while he works, and it is green for as long as
+     * the tick. It is broken into pieces over a game that is missing on the server, and solid red, and slightly wider, when something needs the player.
      */
     private fun sliver(app: Context, look: Look): View = FrameLayout(app).apply {
-        val needs = look == Look.NEEDS
-        val round = dp(4).toFloat()
-        val bar = View(app).apply {
-            background = GradientDrawable().apply {
-                setColor(if (needs) NEED else 0x38FFFFFF)
-                // Round on the side that faces the screen.
-                cornerRadii = if (onLeft) floatArrayOf(0f, 0f, round, round, round, round, 0f, 0f) else floatArrayOf(round, round, 0f, 0f, 0f, 0f, round, round)
-            }
-        }
-        addView(bar, FrameLayout.LayoutParams(dp(if (needs) 9 else 7), dp(44), Gravity.CENTER_VERTICAL or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
+        addView(Strip(app, look, onLeft), FrameLayout.LayoutParams(dp(if (look == Look.NEEDS) 9 else 7), dp(44), Gravity.CENTER_VERTICAL or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
+        contentDescription = if (look == Look.FOUND) Light.FOUND else badge(look)?.spoken
         layoutParams = LinearLayout.LayoutParams(dp(EDGE_WIDE), dp(EDGE_HIGH))
     }
 
@@ -370,21 +399,31 @@ object OpenDisko {
         layoutParams = LinearLayout.LayoutParams(dp(wide), dp(high))
     }
 
-    /** One card: the picture, the name and its lines or the bar, and the mark, each in the same place on every card. */
+    /** In the place of a cover, for a game that is missing on the server: a gray disc or cartridge in a dashed frame. */
+    private fun noPicture(app: Context, art: List<String>): View = FrameLayout(app).apply {
+        background = GradientDrawable().apply { setColor(0); cornerRadius = dp(5).toFloat(); setStroke(maxOf(1, dp(3) / 2), 0xFFA5A5A5.toInt(), dp(3).toFloat(), dp(2).toFloat()) }
+        addView(ArtView(app, art), FrameLayout.LayoutParams(dp(24), dp(24) * art.size / 10, Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dp(COVER_WIDE), dp(COVER_HIGH))
+    }
+
+    /** One card: the picture, the name and its lines, and the mark, each in the same place on every card. */
     private fun cardView(app: Context, card: DiskoBubbles.Card, emulator: String?): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(8), dp(7), dp(8), dp(7))
-        addView(picture(app, if (card.picture == DiskoBubbles.Picture.EMULATOR) emulator?.let { "emulator:$it" } else card.game, COVER_WIDE, COVER_HIGH, if (card.picture == DiskoBubbles.Picture.EMULATOR) PxIcon.Pad else PxIcon.Cart))
+        val missing = card.picture == DiskoBubbles.Picture.DISC || card.picture == DiskoBubbles.Picture.CARTRIDGE
+        addView(when (card.picture) {
+            DiskoBubbles.Picture.DISC -> noPicture(app, DISC); DiskoBubbles.Picture.CARTRIDGE -> noPicture(app, CARTRIDGE)
+            DiskoBubbles.Picture.EMULATOR -> picture(app, emulator?.let { "emulator:$it" }, COVER_WIDE, COVER_HIGH, PxIcon.Pad)
+            DiskoBubbles.Picture.GAME -> picture(app, card.game, COVER_WIDE, COVER_HIGH, PxIcon.Cart)
+        })
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
             addView(text(app, card.name, NAME, ink()))
             for (one in card.lines) addView(text(app, android.text.SpannableStringBuilder(one.bold + one.text).apply {
                 if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, one.bold.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }, LINE, dim()))
-            // The bar stands alone, with no word, in the place of the line.
-            if (card.bar) addView(Bar(app), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)).apply { topMargin = dp(7); bottomMargin = dp(7) })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10); marginEnd = dp(10) })
-        addView(SignView(app, card.sign, dp(20)), LinearLayout.LayoutParams(dp(20), dp(20)))
+        addView(SignView(app, card.sign, dp(20), if (missing) MISSING_MARK else null), LinearLayout.LayoutParams(dp(20), dp(20)))
         contentDescription = card.name + ", " + card.lines.joinToString(", ") { it.bold + it.text }
         if (card.needs) background = GradientDrawable().apply { setColor(if (Px.dark) 0xFF4A211B.toInt() else 0xFFFCEBEB.toInt()); cornerRadius = dp(10).toFloat(); setStroke(dp(2), Px.Accent.toArgb()) }
         // Only a card that needs the player can be pressed: it opens that game's choice in the same bubble.
@@ -413,7 +452,7 @@ object OpenDisko {
 
     /** A button of the bubble: one or two words, and no letter of the controller on it. */
     private fun button(app: Context, word: String, filled: Boolean, icon: PxIcon? = null, press: () -> Unit): View = LinearLayout(app).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         setPadding(dp(12), dp(6), dp(12), dp(6))
         background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); if (filled) setColor(ink()) else { setColor(0); setStroke(dp(1), rim()) } }
         val color = if (filled) Px.Edge.toArgb() else ink()
@@ -454,7 +493,9 @@ object OpenDisko {
             plain = !card.needs
         }
         // What is asked: his one line, and under it the saves, or beside it the one button.
-        if (bubble.say != null || bubble.note != null) {
+        val missing = bubble.note != null && bubble.cards.isNotEmpty()
+        if (missing) { ruled(); addView(foot(app, text(app, bubble.note!!, LINE, ink()), wrap)) }
+        else if (bubble.say != null || bubble.note != null) {
             if (bubble.cards.isNotEmpty()) ruled()
             val says = text(app, bubble.say ?: bubble.note!!, NAME, ink())
             if (bubble.button != null || bubble.note != null) addView(LinearLayout(app).apply {
@@ -469,16 +510,14 @@ object OpenDisko {
                 bubble.tiles.forEachIndexed { at, tile -> addView(tileView(app, tile, at == 0, bubble.status), LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(6) }) }
             })
         }
-        // One Sync button at the foot, with how far it reaches beside it. Not while a save is moving, and not where a choice is asked.
-        bubble.foot?.let { foot ->
-            ruled()
-            addView(LinearLayout(app).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                addView(text(app, foot.scope, LINE, dim()), LinearLayout.LayoutParams(0, wrap, 1f).apply { marginEnd = dp(8) })
-                addView(button(app, foot.button, filled = false, icon = PxIcon.Sync) { syncNow(app, foot.game) })
-            })
-        }
+        // At the foot Sync, as wide as the bubble, and the moving bar in its place while he is at work. Neither where a choice is asked.
+        if (bubble.bar) { ruled(); addView(foot(app, Bar(app), dp(6))) }
+        else bubble.foot?.let { one -> ruled(); addView(foot(app, button(app, one.button, filled = false, icon = PxIcon.Sync) { syncNow(app, one.game) }, dp(36))) }
+    }
+
+    private fun foot(app: Context, what: View, high: Int): View = FrameLayout(app).apply {
+        setPadding(dp(8), 0, dp(8), 0); minimumHeight = dp(FOOT)
+        addView(what, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, high, Gravity.CENTER_VERTICAL))
     }
 
     /** Opens or closes his bubble. It stays open until it is tapped away, and closes with the list, not in a choice. */
@@ -528,9 +567,7 @@ object OpenDisko {
         val found = over ?: return
         val e = engine ?: return
         if (syncing || restarting || rehearsing) return
-        syncing = true
-        light = Light(Light.Kind.WAITING, light?.title ?: found.label, e.CHECKING_WORD, game = light?.game)
-        facts = facts?.let { known -> known.copy(game = known.game?.let { if (it.needs) it else it.copy(stand = DiskoBubbles.Stand.CHECKING) }) }
+        asked = found.packageName; done = false
         draw()
         kotlin.concurrent.thread(name = "pixelrelay-sync-now") {
             runCatching { e.syncPressed(found.emulator.id, game) }.onFailure { Diag.error("Disko's Sync", it) }
@@ -539,7 +576,11 @@ object OpenDisko {
             Thread.sleep(100); while (e.statesGoing && System.currentTimeMillis() < until) Thread.sleep(100)
             val now = runCatching { e.light(found) }.getOrNull()
             val known = now?.let { factsOf(e, found, it) }
-            main.post { syncing = false; if (over === found) put(app, now, known) }
+            main.post {
+                val here = syncing
+                if (asked == found.packageName) asked = null
+                if (here) put(app, now, known, answered = true)
+            }
         }
     }
 
@@ -605,7 +646,6 @@ object OpenDisko {
                     if (!dragged && !open && kotlin.math.hypot(event.rawX - downX, event.rawY - downY) > dp(10)) dragged = true
                     if (dragged) {
                         at.x = (fromX + inward).toInt(); at.y = (fromY + event.rawY - downY).toInt()
-                        frame.alpha = 1f
                         runCatching { app.getSystemService(WindowManager::class.java).updateViewLayout(frame, at) }
                     }
                 }
@@ -632,17 +672,19 @@ object OpenDisko {
 
     private val REHEARSAL = DiskoBubbles.Emulator("retroarch", "RetroArch")
     private fun rehearsed(stand: DiskoBubbles.Stand, tiles: List<BottomCards.SaveTile> = emptyList(), matter: String = "") =
-        DiskoBubbles.GameFacts("gba/The Minish Cap.gba", "The Minish Cap", "The Minish Cap (USA).srm", stand, "Nova", System.currentTimeMillis(), matter, tiles)
+        DiskoBubbles.GameFacts("gba/The Minish Cap.gba", "The Minish Cap", "The Minish Cap (USA).srm", stand, System.currentTimeMillis(), matter, tiles)
     private val HERE = BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE)
     private val THERE = BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS)
 
     /** What a rehearsal shows, in turn: every way he can be. */
     private val REHEARSALS: List<Triple<String, Light, DiskoBubbles.Facts>> = listOf(
         Triple("Safe", Light(Light.Kind.SAFE, "The Minish Cap", "Synced", System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.SYNCED))),
+        Triple("Save found", Light(Light.Kind.WAITING, "The Minish Cap", Light.FOUND), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.FOUND), found = true)),
         Triple("Uploading", Light(Light.Kind.UP, "The Minish Cap", "Uploading"), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.UP), moving = true)),
         Triple("Newer save", Light(Light.Kind.NEEDS, "The Minish Cap", "Newer save on the server", System.currentTimeMillis(), Light.Press.LOAD), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.NEWER, listOf(THERE)))),
         Triple("Conflict", Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", System.currentTimeMillis(), Light.Press.REVIEW), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.TWO, listOf(HERE, THERE)))),
         Triple("Server out of reach", Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.AWAY))),
+        Triple("Not on the server", Light(Light.Kind.WAITING, "The Minish Cap", Light.MISSING, missing = true), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.MISSING).copy(console = "Game Boy Advance"))),
         Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced"), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "last synced")), "Blank save")),
             listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", "The Minish Cap (USA).srm", false), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", "Metroid Fusion (USA).state1", true)))),
         Triple("Locked", Light(Light.Kind.WAITING, "RetroArch", Engine.NEEDS_UNLOCK), DiskoBubbles.Facts(REHEARSAL.copy(matter = DiskoBubbles.Matter.LOCKED))),
@@ -660,21 +702,94 @@ object OpenDisko {
     /** For checks: as if no emulator had been open yet. */
     internal fun reset() {
         going = null; window = null; line = null; params = null; shownIn = null; over = null; engine = null; light = null; facts = null; arrowIs = null; later = null; doneOver = null; done = false
-        open = false; choiceOf = null; restarting = false; rehearsing = false; syncing = false; said = null; shownOver = null; touched = false; rehearsedAt = -1; covers.clear()
+        open = false; choiceOf = null; restarting = false; rehearsing = false; asked = null; foundAt = 0; pictured = 0; drawnWith = 0; Beat.clear(); said = null; shownOver = null; touched = false; rehearsedAt = -1; covers.clear()
     }
 
-    /** The disk with his face, as in the app, standing still. */
-    private class Face(context: Context, size: Float) : View(context) {
+    /** For checks: a look at rest and at the edge, and a bubble, as they are drawn over a game, with nothing put over the screen. */
+    internal fun drawn(context: Context, facts: DiskoBubbles.Facts, moving: Boolean?, arrived: Boolean): Triple<View, View, View> {
+        shownIn = context
+        val look = DiskoBubbles.look(facts, moving, arrived)
+        return Triple(figure(context, look), sliver(context, look), bubbleView(context, DiskoBubbles.bubble(facts, null)))
+    }
+
+    /** The disk with his face, as in the app, standing still. [gray] is how he stands at rest. */
+    private class Face(context: Context, size: Float, private val gray: Boolean) : View(context) {
         private val cell = size * context.resources.displayMetrics.density
         private val paint = android.graphics.Paint()
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((cell * 12).toInt(), (cell * 13).toInt())
         override fun onDraw(canvas: android.graphics.Canvas) {
             fun dot(x: Int, y: Int, color: Int) { paint.color = color; canvas.drawRect(x * cell, y * cell, (x + 1) * cell + 0.5f, (y + 1) * cell + 0.5f, paint) }
-            val edge = 0xFF000000.toInt(); val body = Px.Accent.toArgb(); val gray = 0xFF9A9A9A.toInt(); val white = 0xFFFFFFFF.toInt(); val dark = 0xFF2A2A2A.toInt()
-            DISK.forEachIndexed { y, line -> line.forEachIndexed { x, c -> when (c) { 'X' -> dot(x + 1, y + 1, edge); 'O' -> dot(x + 1, y + 1, body); 'G' -> dot(x + 1, y + 1, gray); 'W' -> dot(x + 1, y + 1, white) } } }
+            // His accent as bright a gray as it is a color.
+            val accent = Px.Accent.toArgb()
+            val body = if (!gray) accent else (android.graphics.Color.red(accent) * 213 + android.graphics.Color.green(accent) * 715 + android.graphics.Color.blue(accent) * 72).div(1000).let { android.graphics.Color.rgb(it, it, it) }
+            val edge = 0xFF000000.toInt(); val metal = 0xFF9A9A9A.toInt(); val white = 0xFFFFFFFF.toInt(); val dark = 0xFF2A2A2A.toInt()
+            DISK.forEachIndexed { y, line -> line.forEachIndexed { x, c -> when (c) { 'X' -> dot(x + 1, y + 1, edge); 'O' -> dot(x + 1, y + 1, body); 'G' -> dot(x + 1, y + 1, metal); 'W' -> dot(x + 1, y + 1, white) } } }
             dot(4, 6, dark); dot(4, 7, dark); dot(8, 6, dark); dot(8, 7, dark)
             dot(5, 9, dark); dot(6, 9, dark); dot(7, 9, dark)
-            for (x in listOf(3, 4, 7, 8)) dot(x, 11, gray)
+            for (x in listOf(3, 4, 7, 8)) dot(x, 11, metal)
+        }
+    }
+
+    private val DISC = listOf("   ####   ", " ##oooo## ", " #ooooow# ", "#ooo##owo#", "#oo#ww#oo#", "#oo#ww#oo#", "#owo##ooo#", " #wooooo# ", " ##oooo## ", "   ####   ")
+    private val CARTRIDGE = listOf(" ######## ", "#oooooooo#", "#o######o#", "#o#wwww#o#", "#o#wwww#o#", "#o#wwww#o#", "#o######o#", "#oooooooo#", "#oooooooo#", " #o#o#o## ", " ######## ")
+
+    /** A picture of a few gray pixels, ten across. */
+    private class ArtView(context: Context, private val art: List<String>) : View(context) {
+        private val paint = android.graphics.Paint()
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val cell = width / 10f
+            art.forEachIndexed { y, line -> line.forEachIndexed { x, c ->
+                if (c != ' ') { paint.color = when (c) { '#' -> 0xFF6F6F6F.toInt(); 'o' -> 0xFFC9C9C9.toInt(); else -> 0xFFFFFFFF.toInt() }; canvas.drawRect(x * cell, y * cell, (x + 1) * cell + 0.5f, (y + 1) * cell + 0.5f, paint) }
+            } }
+        }
+    }
+
+    /**
+     * The one beat everything that moves goes by: ten steps a second, all in the same drawing, and only while something that moves is
+     * on the screen. A turning mark, an arrow, the bar and the light at the edge each move one step; nothing else is drawn for it.
+     */
+    private object Beat : Runnable {
+        const val MILLIS = 100L
+        private val moving = mutableListOf<Pair<View, (Int) -> Unit>>()
+        private var count = 0
+        fun start(view: View, step: (Int) -> Unit) {
+            // Where the player has switched Android's animations off, nothing moves: the marks stand still.
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+            moving += view to step
+            if (moving.size == 1) { count = 0; main.postDelayed(this, MILLIS) }
+        }
+        fun stop(view: View) { moving.removeAll { it.first === view }; if (moving.isEmpty()) main.removeCallbacks(this) }
+        /** For checks: nothing of an earlier one is left to move. */
+        fun clear() { moving.clear(); main.removeCallbacks(this) }
+        override fun run() { count++; for ((_, step) in moving.toList()) step(count); if (moving.isNotEmpty()) main.postDelayed(this, MILLIS) }
+    }
+
+    /** The strip at the edge, in the look it has: see [sliver]. */
+    private class Strip(context: Context, private val look: Look, private val left: Boolean) : View(context) {
+        private val dp = context.resources.displayMetrics.density
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val shape = android.graphics.Path()
+        private var step = 5
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); if (look.works) Beat.start(this) { step = it + 5; invalidate() } }
+        override fun onDetachedFromWindow() { Beat.stop(this); super.onDetachedFromWindow() }
+        override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
+            // Round on the side that faces the screen.
+            val r = 4 * dp
+            shape.reset(); shape.addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r), android.graphics.Path.Direction.CW)
+        }
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            canvas.save(); canvas.clipPath(shape)
+            paint.color = when (look) { Look.NEEDS -> NEED; Look.DONE -> 0xFF4CA03C.toInt(); else -> FAINT }
+            if (look == Look.MISSING) { val part = height / 5.0f; for (at in 0 until 5) canvas.drawRect(0f, at * part + part * 0.18f, width.toFloat(), (at + 1) * part - part * 0.18f, paint) }
+            else canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            if (look.works) {
+                val long = 14 * dp; val way = height + long
+                val at = (step * 3 * dp) % way
+                paint.color = Px.Accent.toArgb()
+                val top = if (look == Look.UP) height - at else at - long
+                canvas.drawRect(0f, top, width.toFloat(), top + long, paint)
+            }
+            canvas.restore()
         }
     }
 
@@ -696,37 +811,44 @@ object OpenDisko {
         }
     }
 
-    /** The one mark (PR-SCREEN-3), as it is on the app's pages: its shape on a circle of its color. */
-    private class SignView(context: Context, sign: Sign, private val size: Int) : FrameLayout(context) {
-        private val turn: android.animation.ObjectAnimator?
+    /**
+     * The one mark (PR-SCREEN-3), as it is on the app's pages: its shape on a circle of its color, or in [own]. While he works it moves:
+     * the mark of a save that was found or is checked turns, and an arrow goes its way (PR-DISKO-1.9).
+     */
+    private class SignView(context: Context, private val sign: Sign, private val size: Int, own: Pair<Int, Int>? = null) : FrameLayout(context) {
+        private val icon: View
         init {
-            val (circle, shape) = sign.tone.colors()
-            background = GradientDrawable().apply { this.shape = GradientDrawable.OVAL; setColor(circle.toArgb()) }
+            val (circle, shape) = own ?: sign.tone.colors().let { it.first.toArgb() to it.second.toArgb() }
+            background = GradientDrawable().apply { this.shape = GradientDrawable.OVAL; setColor(circle) }
             val inner = (size * 0.62f).toInt()
-            val icon = IconView(context, sign.icon, shape.toArgb(), circle.toArgb())
+            icon = IconView(context, sign.icon, shape, circle)
             addView(icon, LayoutParams(inner, inner, Gravity.CENTER))
             contentDescription = sign.spoken
-            // The mark of a save that is being checked turns, as it does on the app's pages (PR-SCREEN-3): for as long as it is shown.
-            turn = if (sign.turns) android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, -360f).apply {
-                duration = Sign.TURN_MILLIS.toLong(); repeatCount = android.animation.ValueAnimator.INFINITE; interpolator = android.view.animation.LinearInterpolator()
-            } else null
         }
-        override fun onAttachedToWindow() { super.onAttachedToWindow(); turn?.start() }
-        override fun onDetachedFromWindow() { turn?.cancel(); super.onDetachedFromWindow() }
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            val way = size * 0.08f
+            when (sign) {
+                Sign.CHECKING -> Beat.start(this) { icon.rotation = -360f * (it * Beat.MILLIS % Sign.TURN_MILLIS) / Sign.TURN_MILLIS }
+                Sign.UP -> Beat.start(this) { icon.translationY = way * (1 - it / 2 % 3) }
+                Sign.DOWN -> Beat.start(this) { icon.translationY = way * (it / 2 % 3 - 1) }
+                else -> {}
+            }
+        }
+        override fun onDetachedFromWindow() { Beat.stop(this); super.onDetachedFromWindow() }
         override fun onMeasure(w: Int, h: Int) = super.onMeasure(MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY))
     }
 
-    /** The bar of a save that is moving: it shows work, and no time the app cannot know. A part of it travels from one end to the other. */
+    /** The bar of a save he is at work on: it shows work, and no time the app cannot know. A part of it travels from one end to the other. */
     private class Bar(context: Context) : View(context) {
         private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private var tick = 0
-        private val step = object : Runnable { override fun run() { tick++; invalidate(); postDelayed(this, 60) } }
-        override fun onAttachedToWindow() { super.onAttachedToWindow(); if (android.animation.ValueAnimator.areAnimatorsEnabled()) postDelayed(step, 60) }
-        override fun onDetachedFromWindow() { removeCallbacks(step); super.onDetachedFromWindow() }
+        private var step = 6
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); Beat.start(this) { step = it + 6; invalidate() } }
+        override fun onDetachedFromWindow() { Beat.stop(this); super.onDetachedFromWindow() }
         override fun onDraw(canvas: android.graphics.Canvas) {
             val round = height / 2f
             paint.color = Px.PanelHi.toArgb(); canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), round, round, paint)
-            val part = width * 0.4f; val from = (tick * 6f) % (width + part) - part
+            val part = width * 0.26f; val way = width + part; val from = way * (step % 20) / 20f - part
             paint.color = Px.Accent.toArgb(); canvas.drawRoundRect(maxOf(0f, from), 0f, minOf(width.toFloat(), from + part), height.toFloat(), round, round, paint)
         }
     }

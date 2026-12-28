@@ -3207,7 +3207,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-GAME-034 | pc | PR-GAME-3.4 | a save on a memory card whose game the server lacks is not looked after, and is the game's own save from the moment the server has the game |
-| TC-GAME-035 | app | PR-GAME-3.3 | a save on a memory card whose game is missing on the server is not listed and has no state, and Disko says nothing of it |
+| TC-GAME-035 | app | PR-GAME-3.3 | a save on a memory card whose game is missing on the server is not listed and has no state, and Disko says only that it is missing |
 | TC-GAME-036 | app | PR-GAME-3.3 | a game that is missing on the server has no state, on its emulator's card or anywhere, and never asks |
 | TC-GAME-037 | app | PR-GAME-3.3 | a game the server lacks is not looked after - its save is not listed, kept or sent, it has no state, and no game is ever uploaded |
 | TC-GAME-038 | app | PR-GAME-3.2 | a game already on this device is tied to the server's once the server has the same file, with nothing downloaded |
@@ -3381,6 +3381,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-061 | app | PR-GAME-5 | no game moves by itself, and one that is picked moves alone |
 | TC-GAME-062 | pc | PR-GAME-5.2 | a game's cover is asked for at the address the server gives, whichever way it writes it |
 | TC-GAME-083 | app | PR-GAME-5.1 | a game on the server is under On server until its download ends, then under On device, and after Delete it is under On server again |
+| TC-GAME-1400 | app | PR-GAME-5.2 | a cover the server has got since is shown, in Disko's bubble too, without the app starting again |
 | TC-GAME-1000 | pc | PR-GAME-5.1 | a system goes by the name the user gave it on the server, and by its own when that is empty |
 | TC-GAME-1002 | pc | PR-GAME-5.1 | the list of games ends at an empty page, and at a page that gives no total |
 
@@ -3552,7 +3553,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-006 | app | PR-DISKO-1.8 | switched off, nothing is shown, and nothing else is ever met with silence |
 | TC-DISKO-1200 | app | PR-DISKO-1.8 | with Disko switched off an emulator that opens is synced all the same |
 | TC-DISKO-007 | app | PR-DISKO-1.1 | what is wrong with another game is not said over the game being played |
-| TC-DISKO-008 | app | PR-DISKO-1.4 | Disko says nothing of a game that is missing on the server, as if no game were running |
+| TC-DISKO-008 | app | PR-DISKO-1.4 | Disko says of a running game that it is missing on the server, and nothing of its save |
 | TC-DISKO-009 | app | PR-DISKO-1.5 | the button for a newer save is called Restart, and a second tap on Disko closes his bubble |
 | TC-DISKO-010 | app | PR-DISKO-1.1 | a game of a file type its emulator's saves cannot be told by is never called safe |
 | TC-DISKO-011 | app | PR-DISKO-1 | the game being played is still the one after going away and coming back, until its emulator was closed |
@@ -3580,16 +3581,24 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-707 | app | PR-DISKO-1.7 | with no game known Disko lists the last saves synced, and a card that needs the player opens its choice in the same bubble |
 | TC-DISKO-708 | app | PR-DISKO-1 | a tap on a tile picks that save, the bubble closes, and nothing is overwritten before the pick |
 | TC-DISKO-709 | app | PR-DISKO-1.2 | the tick is shown for three seconds once a save arrived, and then he rests |
-| TC-DISKO-710 | app | PR-DISKO-1.1 | the status form shows the game, its save's file name, one line and one mark, and Sync for this game only |
-| TC-DISKO-711 | app | PR-DISKO-1.1 | while a save moves the bar stands in the place of the line, with no word, and Sync is not shown |
+| TC-DISKO-710 | app | PR-DISKO-1.1 | the status form shows the game, one line and one mark, and Sync for that game |
+| TC-DISKO-711 | app | PR-DISKO-1.1 | while he is at work the line says at what, and a moving bar stands in the place of Sync |
 | TC-DISKO-712 | app | PR-DISKO-1.5 | a newer save, two different saves and a save held back are the action form, where the choice is the only thing to press |
 | TC-DISKO-713 | app | PR-DISKO-1.7 | with no game the bubble holds three cards, what needs the player first and then the newest synced saves |
 | TC-DISKO-714 | app | PR-DISKO-1 | a tap on the card that needs the player opens that game's choice under it, and the header's icon is Back |
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |
 | TC-DISKO-716 | app | PR-DISKO-1 | one bubble width and one card for every bubble, with the file name once and the mark in the same place |
-| TC-DISKO-717 | app | PR-DISKO-1.2 | Disko rests, shows an arrow, a tick, or red, and red stays while a save moves |
+| TC-DISKO-717 | app | PR-DISKO-1.2 | Disko rests, shows a save that is found, an arrow, a tick, or red, and red stays while a save moves |
 | TC-DISKO-718 | app | PR-DISKO-1.1 | how the engine says a save stands is one of the bubble's states |
 | TC-DISKO-1100 | app | PR-DISKO-1.8 | A, Enter or a tap flips Save states and Disko, and the row says On or Off |
+| TC-DISKO-1400 | app | PR-DISKO-1.9 | from the moment a save is found until it is synced Disko shows it, at the edge as well |
+| TC-DISKO-1401 | app | PR-DISKO-1.3 | a press on Sync is answered at once, and he is at work until the look is over |
+| TC-DISKO-1402 | app | PR-DISKO-1.4 | a running game that is missing on the server is said on Disko, and is the usual one once the server has it |
+| TC-DISKO-1403 | app | PR-DISKO-1.4 | a game is not called missing while the server's games are not known |
+| TC-DISKO-1404 | app | PR-DISKO-1.4 | the bubble of a game that is missing on the server has that game alone, and nothing of a save |
+| TC-DISKO-1405 | app | PR-DISKO-1.9 | over a game Disko moves only while he is at work, at most ten times a second, and is not drawn again otherwise |
+| TC-DISKO-1407 | app | PR-DISKO-1.9 | a file an emulator writes is a save that is found only where that emulator keeps its saves |
+| TC-DISKO-1406 | app | PR-DISKO-1 | every word of Disko's bubbles is on the screen whole, in both themes |
 
 #### TS-DISKO-1.2 On a handheld
 
@@ -4034,7 +4043,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
 | TC-SCREEN-907 | app | PR-SCREEN-3 | only what is still to allow is listed under Permissions, in the words of setup |
 | TC-SCREEN-954 | app | PR-SCREEN-3 | a game with no save yet carries the gray mark on its card and its row, as on its page |
-| TC-SCREEN-955 | app | PR-SCREEN-3 | the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves |
 | TC-SCREEN-1100 | app | PR-SCREEN-3 | with nothing set up, Server and Permissions say what is missing and carry the red mark, and no other row does |
 | TC-SCREEN-1101 | app | PR-SCREEN-3 | while app storage is locked Emulators says so and carries the red lock, and one permission to allow is counted |
 

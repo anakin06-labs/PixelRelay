@@ -3,6 +3,7 @@ package io.github.anakin06labs.pixelrelay.app
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.StateOutcome
+import io.github.anakin06labs.pixelrelay.core.Systems
 import io.github.anakin06labs.pixelrelay.core.waitsForEmulator
 
 /*
@@ -11,11 +12,22 @@ import io.github.anakin06labs.pixelrelay.core.waitsForEmulator
  * OpenDisko only draws it. A bubble has one of two forms, status or action, one width, and one card size.
  */
 object DiskoBubbles {
-    /** His looks at rest: gray with no badge, an arrow while a save moves, a tick once it arrived, red when something needs the player. */
-    enum class Look { RESTING, UP, DOWN, DONE, NEEDS }
+    /**
+     * His looks at rest: gray with no badge, a turning mark once a save was found, an arrow while it moves, a tick once it
+     * arrived, a gray mark over a game that is missing on the server, red when something needs the player. The strip at the edge has the same.
+     */
+    enum class Look {
+        RESTING, FOUND, UP, DOWN, DONE, MISSING, NEEDS;
+        /** He is at work on a save. */
+        val works: Boolean get() = this == FOUND || this == UP || this == DOWN
+    }
 
     /** How the save of the game in hand stands. */
-    enum class Stand { SYNCED, CHECKING, AWAY, FAILED, NO_SAVE, UP, DOWN, NOT_SYNCED, NEWER, TWO, HELD }
+    enum class Stand {
+        SYNCED, CHECKING, FOUND, AWAY, FAILED, NO_SAVE, UP, DOWN, NOT_SYNCED, NEWER, TWO, HELD, MISSING;
+        /** He is at work on it: the moving bar stands in the place of Sync. */
+        val works: Boolean get() = this == CHECKING || this == FOUND || this == UP || this == DOWN
+    }
 
     /** What stands in the way of an emulator's saves, where the player can do something about it. */
     enum class Matter { LOCKED, NO_NEW_SAVES, SEVERAL, UNREACHABLE }
@@ -26,8 +38,8 @@ object DiskoBubbles {
         val key: String, val name: String,
         /** The save's file name; empty for a game with no save yet. */
         val file: String, val stand: Stand,
-        /** For a synced save: the device it came from and when it synced, as far as they are known. */
-        val device: String? = null, val at: Long? = null,
+        /** For a synced save: when it synced, as far as that is known. */
+        val at: Long? = null,
         /** For a save held back: the words that name what looks wrong. */
         val matter: String = "",
         /** The saves to pick from, or the newer save that waits. */
@@ -37,6 +49,8 @@ object DiskoBubbles {
         /** The one reason after "Not synced", where there is one to give. */
         val why: String = "",
         val status: GameStatus? = null,
+        /** For a game that is missing on the server: its console, and whether that plays discs. */
+        val console: String = "", val disc: Boolean = false,
     ) {
         val needs: Boolean get() = stand == Stand.NEWER || stand == Stand.TWO || stand == Stand.HELD
     }
@@ -49,7 +63,7 @@ object DiskoBubbles {
     /** What the last check left of the open emulator, as far as a bubble is made of it. */
     data class Facts(
         val emulator: Emulator,
-        /** The game being played, once it is known and the server has it. Null while the emulator alone is spoken of. */
+        /** The game being played, once it is known. Null while the emulator alone is spoken of. */
         val game: GameFacts? = null,
         /** The games of this emulator that need the player, the newest first. */
         val needs: List<GameFacts> = emptyList(),
@@ -57,17 +71,19 @@ object DiskoBubbles {
         val synced: List<Synced> = emptyList(),
         /** A save or a save state of this emulator is moving. */
         val moving: Boolean = false,
+        /** A save was found and has not left yet, or Sync was pressed and the look is not over. */
+        val found: Boolean = false,
     )
 
-    enum class Picture { GAME, EMULATOR }
+    /** What stands at the left of a card. A game that is missing on the server has no cover: its console's kind of game, in gray. */
+    enum class Picture { GAME, EMULATOR, DISC, CARTRIDGE }
 
     /** One line of a card. [bold] stands before the rest in the heavier ink: a save's time. */
     data class Line(val text: String, val bold: String = "")
 
-    /** A card of a bubble: the cover or logo, the name, one or two lines or the bar, and the mark. One size for all. */
+    /** A card of a bubble: the cover or logo, the name, one or two lines, and the mark. One size for all. */
     data class Card(
         val picture: Picture, val name: String, val lines: List<Line>, val sign: Sign,
-        val bar: Boolean = false,
         /** It needs the player: it stands apart, highlighted. */
         val needs: Boolean = false,
         /** The game whose choice a tap on it opens in the same bubble. Null for a card that cannot be pressed. */
@@ -82,8 +98,8 @@ object DiskoBubbles {
     /** The one button of the emulator's own bubble, and the page it opens. */
     data class Button(val word: String, val route: String)
 
-    /** The Sync button at the foot, with how far it reaches. [game] is the one game it is for; null for the whole emulator. */
-    data class Foot(val scope: String, val game: String?, val button: String = SYNC)
+    /** The Sync button at the foot, as wide as the bubble. [game] is the one game it is for; null for the whole emulator. */
+    data class Foot(val game: String?, val button: String = SYNC)
 
     data class Bubble(
         /** The emulator's name over a list, with its logo or Back. Null where the bubble is about one game or the emulator itself. */
@@ -98,6 +114,8 @@ object DiskoBubbles {
         /** What stands in the place of the cards when there are none. */
         val note: String? = null,
         val foot: Foot? = null,
+        /** He is at work: the moving bar stands in the place of Sync. */
+        val bar: Boolean = false,
         /** The save a choice is about. */
         val status: GameStatus? = null,
     ) {
@@ -106,7 +124,6 @@ object DiskoBubbles {
     }
 
     const val SYNC = "Sync"
-    const val THIS_GAME = "This game only"
     const val NO_SAVE = "No save yet"
     const val NO_SAVES = "No saves yet"
     const val NEWER = "Newer save found"
@@ -114,23 +131,25 @@ object DiskoBubbles {
     const val SAY_NEWER = "Found a newer save. Restart to load it."
     const val SAY_TWO = "Saved on two devices. Pick one to keep."
     const val SAY_HELD = "Pick one to keep."
+    const val SAY_MISSING = Engine.Light.MISSING + ". Saves won't sync."
     /** How many cards a list holds. */
     const val CARDS = 3
 
-    fun allOf(emulator: String) = "All of $emulator"
+    /** "Synced · 10:40 PM": the state, and the time where it is known. */
+    fun syncedLine(at: Long?, time: (Long) -> String): String = listOfNotNull("Synced", at?.takeIf { it > 0 }?.let(time)?.ifEmpty { null }).joinToString(" · ")
 
-    /** "Synced · Nova · 10:40 PM": the state, the device and the time, as far as they are known. */
-    fun syncedLine(device: String?, at: Long?, time: (Long) -> String): String = listOfNotNull("Synced", device?.ifEmpty { null }, at?.takeIf { it > 0 }?.let(time)?.ifEmpty { null }).joinToString(" · ")
-
-    /** How the save of the game in hand stands, as its one line. Null while the bar stands in its place. */
-    fun line(game: GameFacts, time: (Long) -> String): String? = when (game.stand) {
-        Stand.SYNCED -> syncedLine(game.device, game.at, time)
+    /** How the save of the game in hand stands, as its one line. */
+    fun line(game: GameFacts, time: (Long) -> String): String = when (game.stand) {
+        Stand.SYNCED -> syncedLine(game.at, time)
         Stand.CHECKING -> "Checking"
+        Stand.FOUND -> Engine.Light.FOUND
         Stand.AWAY -> BottomCards.NOT_SYNCED + " · Server not reached"
         Stand.FAILED -> BottomCards.NOT_SYNCED + " · Sync failed"
         Stand.NO_SAVE -> NO_SAVE
         Stand.NOT_SYNCED -> BottomCards.NOT_SYNCED + if (game.why.isEmpty()) "" else " · " + game.why
-        Stand.UP, Stand.DOWN -> null
+        Stand.UP -> "Uploading"
+        Stand.DOWN -> "Downloading"
+        Stand.MISSING -> game.console
         Stand.NEWER -> NEWER
         Stand.TWO -> TWO
         Stand.HELD -> game.matter
@@ -139,8 +158,8 @@ object DiskoBubbles {
     /** The mark of each stand (PR-SCREEN-3). Only what needs the player is red. */
     fun sign(stand: Stand): Sign = when (stand) {
         Stand.SYNCED -> Sign.SYNCED
-        Stand.CHECKING -> Sign.CHECKING
-        Stand.AWAY, Stand.FAILED, Stand.NOT_SYNCED -> Sign.AWAY
+        Stand.CHECKING, Stand.FOUND -> Sign.CHECKING
+        Stand.AWAY, Stand.FAILED, Stand.NOT_SYNCED, Stand.MISSING -> Sign.AWAY
         Stand.NO_SAVE -> Sign.WAITING
         Stand.UP -> Sign.UP
         Stand.DOWN -> Sign.DOWN
@@ -148,11 +167,11 @@ object DiskoBubbles {
         Stand.TWO, Stand.HELD -> Sign.NEEDS
     }
 
-    /** The card of a game: its cover, its name, the save's file name, how the save stands, and the mark. */
+    /** The card of a game: its cover, its name, how the save stands, and the mark. Where a choice is asked the save's file name stands too, unless the list was before it. */
     fun card(game: GameFacts, time: (Long) -> String, fileName: Boolean = true, opens: Boolean = false): Card = Card(
-        Picture.GAME, game.name,
-        listOfNotNull(game.file.takeIf { fileName && it.isNotEmpty() && game.stand != Stand.NO_SAVE }?.let(::Line), line(game, time)?.let(::Line)),
-        sign(game.stand), bar = game.stand == Stand.UP || game.stand == Stand.DOWN, needs = game.needs && opens, opens = game.key.takeIf { opens && game.needs }, game = game.key,
+        if (game.stand != Stand.MISSING) Picture.GAME else if (game.disc) Picture.DISC else Picture.CARTRIDGE, game.name,
+        listOfNotNull(game.file.takeIf { fileName && game.needs && it.isNotEmpty() }?.let(::Line), Line(line(game, time))),
+        sign(game.stand), needs = game.needs && opens, opens = game.key.takeIf { opens && game.needs }, game = game.key,
     )
 
     /** A save's time on a tile, with its day: "Today, 11:10 AM" for one of today, as "25 Dec, 9:30 PM" for one before. */
@@ -206,7 +225,9 @@ object DiskoBubbles {
         )
         facts.game?.let { game ->
             return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game), tiles = tiles(game), status = game.status)
-            else Bubble(cards = listOf(card(game, clock)), foot = Foot(THIS_GAME, game.key).takeIf { game.stand != Stand.UP && game.stand != Stand.DOWN })
+            // Nothing of its save, no other game, and nothing to press: his line stands in the place of Sync.
+            else if (game.stand == Stand.MISSING) Bubble(cards = listOf(card(game, clock)), note = SAY_MISSING)
+            else Bubble(cards = listOf(card(game, clock)), foot = Foot(game.key).takeIf { !game.stand.works }, bar = game.stand.works)
         }
         facts.needs.firstOrNull { it.key == opened }?.let { game ->
             return Bubble(header = emulator.name, back = true, cards = listOf(card(game, clock, fileName = false).copy(needs = true)), say = say(game), tiles = tiles(game), status = game.status)
@@ -218,26 +239,26 @@ object DiskoBubbles {
             cards = needs.map { card(it, clock, fileName = false, opens = true) } + synced.map { card(it, time) },
             rule = needs.isNotEmpty() && synced.isNotEmpty(),
             note = NO_SAVES.takeIf { needs.isEmpty() && synced.isEmpty() },
-            foot = Foot(allOf(emulator.name), null).takeIf { !facts.moving },
+            foot = Foot(null).takeIf { !facts.moving && !facts.found }, bar = facts.moving || facts.found,
         )
     }
 
     /**
-     * His look at rest. Red while the bubble he opens has something for the player to press, also while a save moves: he
-     * carries one badge at most. An arrow while a save of this emulator moves, the tick for a moment once it arrived. The
-     * server out of reach and a sync that failed are nothing the player can do something about: he rests.
+     * His look at rest, and that of his strip at the edge. Red while the bubble he opens has something for the player to press, also
+     * while a save moves: he carries one badge at most. The turning mark from the moment a save is found until it leaves, an arrow while a
+     * save of this emulator moves, the tick for a moment once it arrived. The server out of reach and a sync that failed are
+     * nothing the player can do something about: he rests. A check nobody asked for, with no save found, is nothing to show either.
      */
     fun look(facts: Facts, moving: Boolean? = null, arrived: Boolean = false): Look = when {
         facts.emulator.matter != null -> Look.NEEDS
         facts.game?.needs ?: facts.needs.isNotEmpty() -> Look.NEEDS
+        facts.game?.stand == Stand.MISSING -> Look.MISSING
         moving == true || facts.game?.stand == Stand.UP -> Look.UP
         moving == false || facts.game?.stand == Stand.DOWN -> Look.DOWN
+        facts.found || facts.game?.stand == Stand.FOUND -> Look.FOUND
         arrived -> Look.DONE
         else -> Look.RESTING
     }
-
-    /** At the edge he is a see-through strip, and a red one when something needs the player. Moving and done are not shown there. */
-    fun atEdge(look: Look): Look = if (look == Look.NEEDS) Look.NEEDS else Look.RESTING
 
     /** How long the tick is shown, and how long he stays once the emulator is left. */
     const val DONE_MILLIS = 3_000L
@@ -256,6 +277,7 @@ object DiskoBubbles {
             else -> Stand.NO_SAVE to ""
         }
         Engine.Light.Kind.WAITING -> when {
+            light.line == Engine.Light.FOUND -> Stand.FOUND to ""
             light.line.startsWith("Checking") -> Stand.CHECKING to ""
             away -> Stand.AWAY to ""
             light.press == Engine.Light.Press.RESUME -> Stand.NOT_SYNCED to "Paused"
@@ -313,8 +335,9 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         status.state == GameState.WAITING_FOR_EMULATOR -> DiskoBubbles.GameFacts(key, name, fileNameOf(status), DiskoBubbles.Stand.NEWER, tiles = tilesOf(status), restart = canRestart(), status = status)
         else -> null
     }
-    // The game in hand, once it is known: the engine says nothing of one the server lacks.
+    // The game in hand, once it is known. Of one the server lacks nothing is known but that.
     val inHand = light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
+        if (light.missing) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.MISSING, console = Systems.fullName(game.system), disc = Systems.of(game.system)?.disc == true)
         val status = statusInPlay(id, game.key)
         val name = light.title
         val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null }.getOrDefault(false) } == true
@@ -328,7 +351,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
             )
             else -> DiskoBubbles.GameFacts(
                 game.key, name, status?.takeIf { it.state != GameState.EMPTY }?.let(::fileNameOf).orEmpty(), stand,
-                device = status?.let(::deviceOf), at = light.syncedAt, why = why, status = status,
+                at = light.syncedAt, why = why, status = status,
             )
         }
     }
@@ -343,5 +366,5 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         val game = games.firstOrNull { state.of(it) }?.takeIf { it.onServer } ?: return@mapNotNull null
         DiskoBubbles.Synced(game.key, shortTitle(state.title), state.atMillis, if (state.outcome == StateOutcome.SENT) thisDeviceName() else null, state.path!!.substringAfterLast('/'), state = true)
     }
-    return DiskoBubbles.Facts(emulator, inHand, needs, (saves + states).sortedByDescending { it.at }, moving = movingSave.value?.emulator == Emulators.familyOf(id))
+    return DiskoBubbles.Facts(emulator, inHand, needs, (saves + states).sortedByDescending { it.at }, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.missing != true, found = light?.line == Engine.Light.FOUND)
 }

@@ -961,8 +961,21 @@ while he works.
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the
 player. A light runs along the strip while he works, and it is green for as long as the
-tick would be shown. The strip that takes a touch is wider than
-what is drawn.
+tick would be shown. It is broken into pieces while a game that is missing on the server
+is played. The strip that takes a touch is wider than what is drawn.
+
+**When a save counts as found.** A save or save state the emulator wrote since the last
+look that saw to it, told from other files by its place in the emulator's folders
+(`Engine.found`, and `Engine.peek` for a folder Android does not report on). Another file
+written there is a check in his bubble and nothing on him.
+
+**When a game counts as missing.** Its file was read by the open emulator, the server's
+games are known, and none of them has its contents (`Library.missing`). A game that could
+not be compared is not called missing: he speaks of the emulator.
+
+**He is drawn over a running game.** Nothing is drawn again while nothing changes. What
+moves while he works moves in steps, ten a second at most, all in the same drawing
+(`OpenDisko.Beat`), and stops with the work.
 
 **The game being played.** What he shows is about the game being played, and about no
 other. Which game that is comes from two things: the save the open emulator has
@@ -981,9 +994,9 @@ bubble has his one line and what is to be pressed.
 | The bubble | When | What is in it |
 | --- | --- | --- |
 | The emulator's own | The emulator needs the player (`Engine.needOf`) | The emulator's card with the reason, his line, and one button: Unlock or Choose |
-| The game's, status | A game is known and its save needs nothing | The game's card: cover, name, the save's file name, how it stands. Sync, or the moving bar |
-| The game's, missing | The game being played is missing on the server | The game's card with the gray mark, and his line that says so. Nothing to press |
-| The game's, action | The game's save needs the player | The card, his line, and the save tiles |
+| The game's, status | A game is known and its save needs nothing | The game's card: cover, name, how the save stands and when it synced. Sync, or the moving bar |
+| The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
+| The game's, action | The game's save needs the player | The card with the save's file name, his line, and the save tiles |
 | The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
 
 A card of the list that needs the player opens its choice in the same bubble. A synced

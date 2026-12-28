@@ -353,6 +353,21 @@ class Library(private val context: Context, private val engine: Engine) {
         }
     }
 
+    /**
+     * Whether a game here is known to be missing on the server (PR-DISKO-1.4): the server's games are known, and none of them is this
+     * one by its contents. A game that could not be compared, or a server that never told its games, is not one that is missing.
+     * It may read the game and ask the server, once for each game: not for the main thread.
+     */
+    fun missing(game: LibraryGame): Boolean {
+        val local = game.local ?: return false
+        if (game.onServer || !state.value.read || !store.paired) return false
+        if (state.value.comparedWith != store.serverUrl && !engine.knowsRoms()) return false
+        val none = runCatching { (listOf(local) + local.discs).all { ties.of(it) == Tie.NotThere } }.getOrDefault(false)
+        // Found to be there after all, under another name: the lists are told.
+        if (!none && ties.learnedSomething()) refresh()
+        return none
+    }
+
     // ---- what the screens list ----
 
     /** Every game and every save, joined where the save is that game's, by system. */
@@ -702,6 +717,8 @@ class Library(private val context: Context, private val engine: Engine) {
         val key = entry.key
         covers[key]?.let { return it }
         if (key in noCover) return null
+        // The server's list names no cover for it as yet: nothing was asked, and nothing is kept against one it gets later.
+        if (gameOf(entry)?.rom?.cover == null) return null
         // A server out of reach is not a game without a picture: it is asked for again the next time it is shown.
         val bytes = runCatching { serverCover(entry) }.getOrElse { return null }
         val picture = bytes?.let {

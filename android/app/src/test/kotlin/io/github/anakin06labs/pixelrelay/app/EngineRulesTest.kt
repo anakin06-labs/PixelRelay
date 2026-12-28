@@ -381,15 +381,15 @@ class EngineRulesTest {
         engine.sync()
         Foreground.frontForTest = { retroArchApp }; engine.atOpen(app)
         started("Game"); assertEquals(Engine.Light.Kind.SAFE to "Game", engine.light(app)!!.let { it.kind to it.title })
-        // A game that is missing on the server: Disko says nothing of it, as if no game were running (PR-GAME-3).
-        started("Only here"); assertNull(engine.light(app)!!.game)
+        // A game that is missing on the server: that is said, and nothing of the other game (PR-DISKO-1.4).
+        started("Only here"); engine.light(app)!!.let { assertTrue(it.missing); assertEquals("Only here", it.title); assertNull(it.press) }
         // A save that wants a decision is said over its own game, and over no other.
         Foreground.frontForTest = { "home" }
         server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 9 }); save(saves, "mGBA/Game.srm", 6); engine.sync()
         assertTrue(engine.snapshot.value.needUser.isNotEmpty())
         started("Game"); assertEquals(Engine.Light.Kind.NEEDS to Engine.Light.Press.REVIEW, engine.light(app)!!.let { it.kind to it.press })
-        // A game that is missing on the server: Disko says nothing of it, as if no game were running (PR-GAME-3).
-        started("Only here"); assertNull(engine.light(app)!!.game)
+        // A game that is missing on the server: that is said, and nothing of the other game (PR-DISKO-1.4).
+        started("Only here"); engine.light(app)!!.let { assertTrue(it.missing); assertEquals("Only here", it.title); assertNull(it.press) }
     }
 
     @Test
@@ -414,14 +414,13 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `Disko says nothing of a game that is missing on the server, as if no game were running`() {
+    fun `Disko says of a running game that it is missing on the server, and nothing of its save`() {
         val app = retroArchOpen(); save(saves, "mGBA/Only here.srm", 9); roms("Game", "Only here")
         engine.sync()
         Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Only here")
         val light = engine.light(app)!!
-        // What he shows is the emulator's own: no game is named, nothing is said of the server, and nothing is asked.
-        assertNull(light.game); assertEquals("RetroArch", light.title); assertFalse("server" in light.line.lowercase(), light.line)
-        assertTrue(light.press != Engine.Light.Press.REVIEW)
+        // The game is named, and nothing is asked of the player. It is not called synced, and no time of a save is given.
+        assertTrue(light.missing); assertEquals("Only here", light.title); assertEquals(Engine.Light.Kind.WAITING, light.kind); assertNull(light.press); assertNull(light.syncedAt)
         // Nothing of the game's save is listed.
         assertTrue(engine.snapshot.value.statuses.none { it.title == "Only here" })
     }
@@ -505,7 +504,7 @@ class EngineRulesTest {
         // What is not a save is not noticed.
         written(games, "nds/notes.txt", 3); assertFalse(engine.peek("melonds"))
         written(games, "nds/Fourth.sav", 21)
-        assertTrue(engine.peek("melonds")); assertEquals(Engine.Light.Kind.WAITING to "Checking", engine.light(app)!!.let { it.kind to it.line })
+        assertTrue(engine.peek("melonds")); assertEquals(Engine.Light.Kind.WAITING to "Save found", engine.light(app)!!.let { it.kind to it.line })
         assertFalse(engine.peek("melonds"), "said once")
         written(games, "nds/Fourth.ml1", 5); assertTrue(engine.peek("melonds"), "a save state")
         // The look it asks for settles it.
@@ -4235,7 +4234,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `a save on a memory card whose game is missing on the server is not listed and has no state, and Disko says nothing of it`() {
+    fun `a save on a memory card whose game is missing on the server is not listed and has no state, and Disko says only that it is missing`() {
         three()
         File(roms, "ps2/Racer.iso").apply { parentFile.mkdirs(); writeBytes(ps2Disc("SLUS_212.42")) }
         addGames(roms.path); engine.library.refreshNow()
@@ -4252,9 +4251,9 @@ class EngineRulesTest {
         assertEquals(listOf("Racer"), EmulatorPage.onDevice(items, Order.NAME).map { it.title }); assertEquals(emptyList(), EmulatorPage.played(items, Order.PLAYED))
         assertTrue(items.single().let { it.missing && it.sign == null && !it.played })
         assertTrue(engine.tiles().single { it.id == "armsx2" }.let { it.mark != Engine.Mark.NEEDS && "server" !in it.words })
-        // Disko says nothing of that game, as if no game were running.
+        // Disko says of that game that it is missing, and nothing of a save.
         engine.atOpen(ps2); engine.play.saved(engine.library.flow.value.games.single { it.title == "Racer" }.key, System.currentTimeMillis())
-        engine.light(ps2)!!.let { assertNull(it.game); assertFalse("server" in it.line.lowercase(), it.line) }
+        engine.light(ps2)!!.let { assertTrue(it.missing); assertEquals("Racer", it.title); assertNull(it.syncedAt) }
         assertEquals(3, server.saves.size, "nothing of it was sent")
         // The card stays exactly as it is.
         assertTrue(card.readBytes().contentEquals(before))
@@ -4467,7 +4466,7 @@ class EngineRulesTest {
         val go = java.util.concurrent.CountDownLatch(1)
         server.trouble = { if (go.count > 0) go.await(20, java.util.concurrent.TimeUnit.SECONDS); null }
         val opening = kotlin.concurrent.thread { OpenDisko.opened(app, engine, emulator) }
-        Thread.sleep(300); pass(2_000)
+        Thread.sleep(300); pass(2_000); until("he is there") { pass(20); shows() != null }
         assertEquals(Engine.Light.Kind.WAITING to "Checking the server", shows()); assertEquals(1, overScreen())
         go.countDown(); opening.join(20_000); pass(100)
         assertEquals(Engine.Light.Kind.SAFE, shows()?.first, shows().toString())
@@ -4613,10 +4612,9 @@ class EngineRulesTest {
         val file = synced(onTop = true); inPlay()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
         OpenDisko.press(); pass(300)
-        // The status form: the game, its save's file name, how it stands; and at the foot how far Sync reaches, and Sync.
+        // The status form: the game, how its save stands, and Sync.
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("Game", "Game.srm"), said.take(2)); assertTrue(said[2].startsWith("Synced · "), said.toString())
-        assertEquals(listOf("This game only", "Sync"), said.takeLast(2), "no button to sync now: $said")
+        assertEquals("Game", said[0]); assertTrue(said[1].startsWith("Synced · "), said.toString()); assertEquals("Sync", said[2]); assertEquals(3, said.size, said.toString())
         // The player has just saved, and says so: the save goes without waiting for the app to notice it. The bubble stays.
         val before = server.uploads
         play(file); assertTrue(OpenDisko.tap("Sync"))
@@ -4825,7 +4823,7 @@ class EngineRulesTest {
         assertTrue(engine.diskoFacts(app("pokedaisy", "PokeDaisy"), null).let { (it.synced.map { one -> one.name } + it.needs.map { one -> one.name }).none { name -> name == "Game" || name == "Third" } }, "another emulator's games are listed")
         // The bubble: the emulator's name, the cards, and Sync for everything of this emulator.
         val bubble = DiskoBubbles.bubble(facts)
-        assertEquals("RetroArch", bubble.header); assertEquals(listOf("Third", "Game"), bubble.cards.map { it.name }); assertEquals(DiskoBubbles.Foot("All of RetroArch", null), bubble.foot)
+        assertEquals("RetroArch", bubble.header); assertEquals(listOf("Third", "Game"), bubble.cards.map { it.name }); assertEquals(DiskoBubbles.Foot(null), bubble.foot)
         assertEquals("Third.srm · Save", bubble.cards.first().lines.last().text); assertTrue(bubble.cards.all { it.opens == null && it.sign == Sign.SYNCED })
         // A save that needs the player stands on top, and is the only card that can be pressed.
         clash(file)
@@ -4841,13 +4839,13 @@ class EngineRulesTest {
         assertNull(OpenDisko.shows!!.game); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
         OpenDisko.press(); pass(100)
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("RetroArch", "Game"), said.take(2)); assertEquals(listOf("Game.srm · Save", "All of RetroArch", "Sync"), said.takeLast(3), said.toString())
+        assertEquals(listOf("RetroArch", "Game"), said.take(2)); assertEquals(listOf("Game.srm · Save", "Sync"), said.takeLast(2), said.toString())
         // A synced card is complete in itself: a tap on it does nothing.
         assertFalse(OpenDisko.tap("Game")); assertTrue(OpenDisko.isOpen)
         // A save needs the player: red, and its card on top is the only one to press. One press, two views, in the same bubble.
         clash(file); again()
         assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look); assertTrue(OpenDisko.isOpen)
-        assertEquals(listOf("RetroArch", "Game", "Two different saves", "All of RetroArch", "Sync"), OpenDisko.lines().map { it.text.toString() })
+        assertEquals(listOf("RetroArch", "Game", "Two different saves", "Sync"), OpenDisko.lines().map { it.text.toString() })
         assertTrue(OpenDisko.tap("Game")); pass(100)
         val choice = OpenDisko.lines().map { it.text.toString() }
         assertEquals(listOf("RetroArch", "Game", "Two different saves", "Saved on two devices. Pick one to keep."), choice.take(4)); assertTrue(choice.none { it == "Sync" }, choice.toString())
@@ -4875,19 +4873,115 @@ class EngineRulesTest {
         assertTrue(OpenDisko.look != DiskoBubbles.Look.NEEDS, "red after the answer: " + OpenDisko.look)
     }
 
+    /** The strip Disko is at the edge, as it is said to a screen reader: the step it shows. */
+    private fun strip() = OpenDisko.row!!.getChildAt(0).contentDescription?.toString()
+    private fun words() = OpenDisko.lines().map { it.text.toString() }
+
+    @Test
+    fun `from the moment a save is found until it is synced Disko shows it, at the edge as well`() {
+        val file = synced(onTop = true); inPlay(); engine.alwaysPeek = true; engine.peek(Engine.RETROARCH)
+        // The emulator touched its folder and wrote no save: he has nothing to show.
+        engine.wrote(Engine.RETROARCH, System.currentTimeMillis()); again()
+        assertEquals("RESTING", OpenDisko.look?.name); Thread.sleep(engine.afterWriteMillis(emulatorId = Engine.RETROARCH) + 200); engine.sync(); pass(300); again()
+        // It wrote one: shown before anything has left the device, and until it is there.
+        OpenDisko.tuck(true)
+        play(file); assertTrue(engine.peek(Engine.RETROARCH)); again()
+        assertEquals("FOUND", OpenDisko.look?.name); assertEquals("Save found", strip()); assertEquals(Engine.Light.Kind.WAITING to "Save found", shows())
+        engine.sync(); pass(200)
+        assertEquals("UP", OpenDisko.look?.name); assertEquals("Uploading", strip())
+        pass(3_000); again()
+        assertEquals("DONE", OpenDisko.look?.name); assertEquals("Synced", strip())
+        pass(3_100); assertEquals("RESTING", OpenDisko.look?.name)
+        OpenDisko.tuck(false)
+    }
+
+    @Test
+    fun `a file an emulator writes is a save that is found only where that emulator keeps its saves`() {
+        val root = Files.createTempDirectory("all").toFile()
+        for ((id, save, other) in listOf(
+            Triple(Engine.RETROARCH, "mGBA/Game.srm", "mGBA/shader.cfg"), Triple("melonds", "Game.sav", "firmware.bin"), Triple("pokedaisy", "Game.srm", "settings.json"),
+            Triple("ppsspp", "ULUS10025SAVE000/DATA.BIN", "ppsspp.ini"), Triple("nethersx2", "Mcd001.ps2", "log.txt"),
+        )) {
+            val home = File(root, id); for (path in listOf(save, other)) File(home, path).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(300) { 3 }) }
+            engine.give(id, home.path, id)
+            assertTrue(engine.found(id, File(home, save)), "$id: $save is not seen to be a save")
+            assertFalse(engine.found(id, File(home, other)), "$id: $other is taken for a save")
+        }
+        // Written while the game runs, it is on Disko at once: no look has been made.
+        val file = synced(onTop = true); inPlay()
+        assertTrue(engine.found(Engine.RETROARCH, file)); OpenDisko.found(app, engine, Engine.RETROARCH); pass(50); Thread.sleep(400); pass(100)
+        assertEquals("FOUND", OpenDisko.look?.name)
+    }
+
+    @Test
+    fun `a press on Sync is answered at once, and he is at work until the look is over`() {
+        synced(onTop = true); inPlay(); OpenDisko.press(); pass(100)
+        val go = java.util.concurrent.CountDownLatch(1)
+        server.trouble = { go.await(20, java.util.concurrent.TimeUnit.SECONDS); null }
+        assertTrue(OpenDisko.tap("Sync"))
+        // Nothing has come back from the server, and nothing was waited for.
+        assertEquals("FOUND", OpenDisko.look?.name); assertTrue("Checking" in words(), words().toString()); assertTrue("Sync" !in words(), "Sync can be pressed again: ${words()}")
+        // What is known meanwhile does not take the answer back.
+        again(); assertEquals("FOUND", OpenDisko.look?.name); assertTrue("Checking" in words() && "Sync" !in words(), words().toString())
+        go.countDown(); server.trouble = { null }
+        until("the look is over") { pass(50); "Sync" in words() }
+        assertEquals("DONE", OpenDisko.look?.name); assertTrue(words().any { it.startsWith("Synced") }, words().toString())
+        OpenDisko.pressElsewhere(); pass(3_100); assertEquals("RESTING", OpenDisko.look?.name)
+    }
+
+    @Test
+    fun `a running game that is missing on the server is said on Disko, and is the usual one once the server has it`() {
+        synced(onTop = true); File(saves, "mGBA/Only here.srm").writeBytes(ByteArray(400) { 7 }); inPlay()
+        roms("Game", "Only here"); started("Only here"); again()
+        assertEquals("MISSING", OpenDisko.look?.name); assertFalse(OpenDisko.isOpen, "he opened by himself")
+        OpenDisko.tuck(true); assertEquals("Not on server", strip()); OpenDisko.tuck(false)
+        // Pressed: that game, its console, and that its saves do not sync. No other game, no Sync, nothing to press.
+        OpenDisko.press(); pass(100)
+        assertEquals(listOf("Only here", "Game Boy Advance", "Not on your server. Saves won't sync."), words())
+        // A save it writes is not shown as one that is found or synced.
+        engine.wrote(Engine.RETROARCH); engine.sync(); again(); assertEquals("MISSING", OpenDisko.look?.name)
+        OpenDisko.pressElsewhere()
+        server.games += FakeServer.Game(77, "gba", "Only here"); engine.library.refreshNow(); Thread.sleep(engine.afterWriteMillis(emulatorId = Engine.RETROARCH) + 200); engine.sync(); pass(3_000); again()
+        assertTrue(OpenDisko.look?.name != "MISSING", "still called missing"); OpenDisko.press(); pass(100)
+        assertTrue("Sync" in words(), words().toString())
+    }
+
+    @Test
+    fun `a game is not called missing while the server's games are not known`() {
+        val app = retroArchOpen(); roms("Game", "Only here"); Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Only here")
+        assertEquals("gba/Only here.gba", engine.light(app)!!.game)
+        // The server was never asked for its games, and is out of reach: he speaks of the emulator.
+        File(this.app.filesDir, "roms.json").delete(); server.down = true; engine.library.refreshNow()
+        assertNull(engine.light(app)!!.game)
+    }
+
+    private fun png() = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(30, 40, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    private fun covers(): Int {
+        fun count(view: android.view.View): Int = if (view is android.widget.ImageView) 1 else (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).sumOf { count(group.getChildAt(it)) } } ?: 0
+        return count(OpenDisko.row!!)
+    }
+
+    @Test
+    fun `a cover the server has got since is shown, in Disko's bubble too, without the app starting again`() {
+        synced(onTop = true); inPlay(); OpenDisko.press(); again()
+        assertEquals(0, covers())
+        server.games.first { it.id == 5L }.cover = png(); engine.library.refreshNow()
+        assertNotNull(engine.library.flow.value.games.first { it.title == "Game" }.rom!!.cover)
+        again()
+        assertEquals(1, covers(), "the cover is on the server and the bubble has none")
+    }
+
     @Test
     fun `the tick is shown for three seconds once a save arrived, and then he rests`() {
         val file = synced(onTop = true); inPlay()
         play(file); engine.sync(); pass(200)
         assertEquals(DiskoBubbles.Look.UP, OpenDisko.look)
-        // With the save moving the bar stands in the place of the line, and Sync is not shown.
-        assertTrue(OpenDisko.bubble!!.cards.single().bar); assertNull(OpenDisko.bubble!!.foot)
+        // With the save moving the bar stands in the place of Sync.
+        assertTrue(OpenDisko.bubble!!.bar); assertNull(OpenDisko.bubble!!.foot)
         pass(3_000); again()
         assertEquals(DiskoBubbles.Look.DONE, OpenDisko.look); assertEquals(Engine.Light.Kind.SAFE to "Synced", shows())
         pass(3_100)
         assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
-        // At the edge neither is shown: the strip is see-through, and red only when something needs the player.
-        assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.atEdge(DiskoBubbles.Look.UP)); assertEquals(DiskoBubbles.Look.RESTING, DiskoBubbles.atEdge(DiskoBubbles.Look.DONE)); assertEquals(DiskoBubbles.Look.NEEDS, DiskoBubbles.atEdge(DiskoBubbles.Look.NEEDS))
     }
 
     // ---- PR-SCREEN-3 ----

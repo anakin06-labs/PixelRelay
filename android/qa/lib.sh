@@ -104,9 +104,9 @@ q_words() { local one; one=$(q_ui | l_down); q_swipe_up "${1:-50}"; echo "$one";
 l_in_order() { awk -v want="$(printf '%s\034' "$@")" 'BEGIN { n = split(want, w, "\034") - 1; at = 1 } at <= n && $0 == w[at] { at++ } END { print (at > n) ? "yes" : "no" }'; }
 
 # ---- Pressing. Everything a scenario presses goes through q_press, which keeps rules 1 and 2 at the top of this file.
-QA_NEVER='sign out|erase|erase everything|test crash|crash|keep fewer|move games|lock|disconnect|disconnect .*|select|remove|create|add|scan|connect|type|set up|turn on|restart|allow|open wireless debugging|pair device with pairing code'
+QA_NEVER='sign out|erase|erase everything|reset|reset app|use another|test crash|crash|keep fewer|move games|lock|disconnect|disconnect .*|select|remove|create|add|scan|connect|type|set up|turn on|restart|allow|open wireless debugging|pair device with pairing code'
 QA_OWN='delete|download|retry|cancel'
-QA_WHOLE='Sign out|Erase everything|Test crash|UNLOCK'
+QA_WHOLE='Sign out|Erase everything|Reset app|Use another|Test crash|UNLOCK'
 # q_may_press <the words> <the page's lines>: says why not, and fails, for what a check may not press.
 q_may_press() {
     local word said; word=$(tr 'A-Z' 'a-z' <<< "$1"); said=$(cut -d'|' -f1 <<< "$2" | sed 's/ *$//')

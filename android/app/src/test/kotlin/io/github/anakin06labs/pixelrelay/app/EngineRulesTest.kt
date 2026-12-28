@@ -369,6 +369,20 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the game being played is known again when this app was stopped in the middle of it and started anew`() {
+        val open = retroArchOpen(); roms("Game"); engine.runOfForTest = { "100" }
+        Foreground.frontForTest = { retroArchApp }; engine.atOpen(open, System.currentTimeMillis() - 60_000); started("Game")
+        val game = engine.playing(Engine.RETROARCH); assertTrue(game != null); engine.noteRunning()
+        // Android stopped the app and started it again: nothing it held in memory is left, and the game's file is not opened again.
+        fun anew(run: String) { engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.runOfForTest = { run }; engine.atOpen(open, System.currentTimeMillis() + 60_000) }
+        anew("100"); assertEquals(game, engine.playing(Engine.RETROARCH))
+        // The emulator was closed and opened meanwhile: that game is over.
+        anew("200"); assertNull(engine.playing(Engine.RETROARCH))
+        // Back at its menu before the app was stopped: nothing is kept of a game.
+        engine.noteRunning(); anew("200"); assertNull(engine.playing(Engine.RETROARCH))
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))

@@ -1309,6 +1309,16 @@ class Engine private constructor(private val context: Context) {
     /** Keeps which game the emulator in front is playing, for when it is come back to. */
     private fun keepPlaying() { openIs?.let { one -> playing(one.emulator.id)?.let { game -> runOf(one.packageName)?.let { wasPlaying[one.emulator.id] = it to game } } } }
 
+    /**
+     * Notes which game the emulator in front is playing, with the run of that emulator, where it outlives this app: Android may stop it
+     * in the middle of a game and start it again (PR-DISKO-1.7). With no game played nothing is kept. Asks the device: not on the screen's thread.
+     */
+    fun noteRunning() {
+        val one = openIs ?: return; val id = one.emulator.id
+        val game = playing(id); val run = game?.let { runOf(one.packageName) }
+        store.setText("playing:$id", if (game == null || run == null) "" else "$run\n$game")
+    }
+
     /** Whether the server has a say in how an emulator's saves stand: not while it is off, paused, or has yet to save. */
     private fun asksAtOpen(id: String) = store.paired && store.firstSyncDone && Emulators.synced(id) && !store.pausedAll && !skipped(id) && !waiting(id)
 
@@ -1324,6 +1334,8 @@ class Engine private constructor(private val context: Context) {
         val id = found.emulator.id
         if (openIs?.emulator?.id != id) keepPlaying()
         openIs = found; openedAt = at; openedByAnother = null; frontGame = null; frontGamePlayed = false; supposed = false
+        // This app was started anew while it ran: what was noted of it before is read again, and holds for the same run alone.
+        if (id !in openedHere && wasPlaying[id] == null) store.text("playing:$id")?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { wasPlaying[id] = it[0] to it[1] }
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
         wasPlaying[id]?.let { (run, _) -> if (runOf(found.packageName) != run) wasPlaying.remove(id) }
         if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
@@ -3934,6 +3946,7 @@ object Foreground {
 
     /** The package of the app most recently brought to the front, or null when that cannot be told. */
     fun current(context: Context): String? {
+        frontForTest?.let { return it() }
         if (!allowed(context)) return null
         return screenSince(context, System.currentTimeMillis() - 6 * 60 * 60 * 1000).front(Engine.EMULATOR_PACKAGES)
     }

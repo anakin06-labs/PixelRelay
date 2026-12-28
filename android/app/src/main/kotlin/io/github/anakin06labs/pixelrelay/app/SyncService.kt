@@ -83,7 +83,8 @@ class SyncService : Service() {
     }
     /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (PR-DISKO-1). */
     @Volatile private var slept = false
-    @Volatile private var woke = false
+    /** Which app is in front has to be asked: Android tells only of what is opened from now on. So too as this service starts, in the middle of a game. */
+    @Volatile private var woke = true
     // A look it asks for is the one already owed: at the emulator that just saved, where one was named.
     private val sleep by lazy { Asleep(this, engine, watching, { dueAt != 0L }) { request(it, engine.lastOnly?.takeIf { dueAt == 0L } ?: emptySet()) } }
 
@@ -226,7 +227,7 @@ class SyncService : Service() {
                     if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
                 } else if (opened == null) gameScreen = false
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
-                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine) } }
+                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())

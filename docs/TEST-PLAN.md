@@ -3656,6 +3656,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1700 | app | PR-DISKO-1.7 | a game RetroArch started from a folder that is not linked is known by its contents, and no other game's save is named while it is not |
 | TC-DISKO-1701 | app | PR-DISKO-1.7 | a save state made in a game that was started unseen says which game it is, and one that came from the server does not |
 | TC-DISKO-1704 | app | PR-DISKO-1 | Disko's first answer has the emulator's logo, before the server is asked |
+| TC-DISKO-1721 | app | PR-DISKO-1.1 | Started in the middle of a game Disko is back by himself, though Android tells of no app being opened |
+| TC-DISKO-1722 | app | PR-DISKO-1.7 | The game being played is known again when this app was stopped in the middle of it and started anew |
 | TC-DISKO-1702 | app | PR-DISKO-1.7 | in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown |
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |

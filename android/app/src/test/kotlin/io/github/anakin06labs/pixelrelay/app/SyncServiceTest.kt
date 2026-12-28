@@ -104,6 +104,19 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `started in the middle of a game Disko is back by himself, though Android tells of no app being opened`() {
+        settled(); quiet(); running?.destroy(); running = null; OpenDisko.reset()
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); Feedback.appOnScreen = false
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            packageName = "com.retroarch.aarch64"; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "com.retroarch.aarch64"; name = "RetroArch"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED }
+        }); Emulators.forgetForTest(app)
+        Foreground.frontForTest = { "com.retroarch.aarch64" }
+        start()
+        until("Disko stands over the emulator") { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); OpenDisko.emulator == Engine.RETROARCH && OpenDisko.said != null }
+        OpenDisko.reset()
+    }
+
+    @Test
     fun `until setup is finished the service is not started, and from then on every start of the device starts it`() {
         engine.store.setupDone = false
         runCatching { SyncService.ensureRunning(app) }; runCatching { StartupReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED)) }

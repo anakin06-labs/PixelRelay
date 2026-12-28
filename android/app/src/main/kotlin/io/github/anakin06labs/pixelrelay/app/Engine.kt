@@ -1336,6 +1336,7 @@ class Engine private constructor(private val context: Context) {
     fun atOpen(found: InstalledEmulator, at: Long = System.currentTimeMillis()): Light? {
         val id = found.emulator.id
         if (openIs?.emulator?.id != id) keepPlaying()
+        noteInstall(id, found)
         openIs = found; openedAt = at; openedByAnother = null; frontGame = null; frontGamePlayed = false; supposed = false
         // This app was started anew while it ran: what was noted of it before is read again, and holds for the same run alone.
         if (id !in openedHere && wasPlaying[id] == null) store.text("playing:$id")?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { wasPlaying[id] = it[0] to it[1] }
@@ -1421,7 +1422,7 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Whether an open emulator is one whose saves have to be asked about, as Android cannot tell the app of them. */
-    fun peeks(id: String): Boolean = store.paired && !skipped(id) && (store.chosen(id) == null || chosen(id) && unwatched(id).isNotEmpty())
+    fun peeks(id: String): Boolean = store.paired && !skipped(id) && (store.chosen(id) == null || store.flag("again:$id") || chosen(id) && unwatched(id).isNotEmpty())
 
     /** Whether an open emulator has written a save or a save state since this was last asked. The app's own writing is not one. */
     fun peek(id: String): Boolean {
@@ -1862,11 +1863,40 @@ class Engine private constructor(private val context: Context) {
         return under.asSequence().flatMap { File(folder, it).walkTopDown().maxDepth(2) }.any { it.isFile && it.lastModified() >= since && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(it.path, it.lastModified()) }
     }
 
+    /** Tests only: when an app was installed, in place of asking Android. */
+    @Volatile internal var installedAtForTest: ((String) -> Long?)? = null
+    /** When an app was installed. An update keeps that time; an app that was taken off and installed again has a new one. Null when Android does not say. */
+    private fun installedAt(packageName: String): Long? = installedAtForTest?.let { return it(packageName) } ?: runCatching { context.packageManager.getPackageInfo(packageName, 0).firstInstallTime }.getOrNull()?.takeIf { it > 0 }
+
+    /**
+     * An emulator whose folder the user picks, and that was installed again since it was last seen, knows nothing of the folder it had
+     * before: which one it uses now is only known from Android, or from its next save (PR-FIND-2). Until then what lies in the
+     * old folder is not called synced (PR-SYNC-5).
+     */
+    private fun noteInstall(id: String, found: InstalledEmulator) {
+        if (id == RETROARCH || store.chosen(id) != true || FirstRun.of(id)?.anywhere != true) return
+        val now = installedAt(found.packageName)?.let { found.packageName + "\t" + it } ?: return
+        val before = store.text("installed:$id")?.ifEmpty { null }
+        if (before == now) return
+        store.setText("installed:$id", now)
+        if (before == null) return
+        Diag.detail("$id was installed again: its folder is asked for")
+        store.setFlag("again:$id", true); store.setFlag("live:$id", false); store.setFlag("alone:$id", false)
+    }
+
+    /** The saves folder Android says an emulator that was installed again was given. Null while it was given none, or that cannot be asked. */
+    private fun givenAfresh(id: String, found: InstalledEmulator?): String? {
+        val first = FirstRun.of(id)?.takeIf { store.flag("again:$id") } ?: return null
+        val packages = listOfNotNull(found?.packageName).ifEmpty { return null }
+        return grantedTo(packages).filter { base -> first.signs.all { File(base, it).isDirectory } }.singleOrNull()?.let(first::savesIn)
+    }
+
     /**
      * An emulator that has just been opened for the first time makes its folders then. Asked while it is open and its place is
      * not known: true when it is known now, and a look is owed (PR-FIND-1).
      */
     fun madeItsFolders(emulatorId: String): Boolean {
+        if (store.flag("again:$emulatorId") && !skipped(emulatorId)) return givenAfresh(emulatorId, installedHere().firstOrNull { it.emulator.id == emulatorId }) != null
         if (store.chosen(emulatorId) != null || skipped(emulatorId) || !Emulators.synced(emulatorId) || emulatorId == RETROARCH) return false
         firstRun(emulatorId, installedHere().firstOrNull { it.emulator.id == emulatorId }) ?: return false
         due(emulatorId, 0)
@@ -1923,6 +1953,19 @@ class Engine private constructor(private val context: Context) {
             if (id != RETROARCH && store.chosen(id) == true && !trusted(id) && !store.flag("pointed:$id") && !looking(id) && !store.flag("checked:$id")) {
                 store.setFlag("checked:$id", true); store.setFlag("confirm:$id", true); due(id, 0)
             }
+        }
+        // One that was installed again uses the folder it was given since. The one it had before is left as it is, and nothing recorded of
+        // it is held against the new one: what the server has goes there, and a different save there is asked about (PR-FIND-2.5).
+        for (found in installed) {
+            val id = found.emulator.id
+            noteInstall(id, found)
+            if (!store.flag("again:$id") || skipped(id) || store.chosen(id) != true) continue
+            // It has saved since, where the app looks: that settles it.
+            if (live(id)) { store.setFlag("again:$id", false); continue }
+            val now = givenAfresh(id, found) ?: continue
+            store.setFlag("again:$id", false)
+            if (given(id)?.let { sameFolder(it, now) } == true) { store.setFlag("alone:$id", true); continue }
+            takeFirstRun(id, found.label, now)
         }
         // A folder that is no longer where it was has been moved or renamed: its emulator's saves are looked for again, where they
         // are now (PR-FIND-2). Where they were says nothing of whose they are. Not while the storage it was on is out: that is no move.

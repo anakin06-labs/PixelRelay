@@ -749,6 +749,79 @@ class EngineRulesTest {
         assertTrue(failed.isEmpty(), "${failed.size} of 24 layouts:\n" + failed.joinToString("\n"))
     }
 
+    /** PPSSPP with one game, saving in "old" on the card, whose save [byte] is on the server. Then it is installed again: [install] is when Android says it was. */
+    private fun pspHere(root: File, byte: Int): InstalledEmulator {
+        val games = File(root, "ROMs"); server.games += FakeServer.Game(24, "psp", "Disc"); server.gameData["Disc"] = pspDisc("ULUS10025")
+        File(games, "psp/Disc.iso").apply { parentFile.mkdirs(); writeBytes(pspDisc("ULUS10025")) }; addGames(games.path); engine.library.refreshNow()
+        val psp = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(psp) }; anew("ppsspp"); engine.installedAtForTest = { 1_000 }
+        shapes.getValue("ppsspp").first.forEach { File(root, "old/$it").mkdirs() }; pspSave(root, "old", byte); engine.grantsForTest = { listOf(File(root, "old").path) }
+        assertEquals(File(root, "old/SAVEDATA"), foundAt("ppsspp")); engine.sync(); assertTrue(server.saves.any { it.romId == 24L }, soFar()); assertTrue(engine.calledSynced(engine.snapshot.value.statuses.single { it.source == "ppsspp" }))
+        return psp
+    }
+    private fun pspFile(root: File, where: String) = File(root, "$where/SAVEDATA/ULUS10025SAVE000/DATA.BIN")
+    private fun pspSave(root: File, where: String, byte: Int, ago: Long = 600_000) = pspFile(root, where).apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { byte.toByte() }); setLastModified(System.currentTimeMillis() - ago) }
+    private fun pspStatus() = engine.snapshot.value.statuses.single { it.source == "ppsspp" }
+
+    @Test
+    fun `an emulator installed again and pointed at another folder has the server's saves there before it is played, and the old folder is left as it is`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val psp = pspHere(root, 3); val history = engine.snapshot.value.statuses.size
+            engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { emptyList() }
+            // Installed, and no folder picked yet: the old one is not looked after as its own, and nothing is called synced.
+            engine.sync(); assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.calledSynced(pspStatus()), "called synced in a folder it may not use any more")
+            // Opened, the player picks another folder, and the emulator makes its own in it. Known while it is open, before a game was played.
+            engine.atOpen(psp); assertTrue(engine.peeks("ppsspp")); assertFalse(engine.madeItsFolders("ppsspp"))
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/$it").mkdirs() }; engine.grantsForTest = { listOf(File(root, "new").path) }
+            assertTrue(engine.madeItsFolders("ppsspp")); engine.sync()
+            assertEquals(File(root, "new/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.madeItsFolders("ppsspp"), "it is looked for without end")
+            repeat(2) { engine.sync() }; assertTrue(pspFile(root, "new").isFile, "the server's save is not in the new folder: " + soFar()); assertTrue(pspFile(root, "new").readBytes().all { it == 3.toByte() })
+            assertTrue(engine.calledSynced(pspStatus())); assertEquals(history, engine.snapshot.value.statuses.size)
+            // The old folder is as it was, and what changes in it is nobody's.
+            assertTrue(pspFile(root, "old").readBytes().all { it == 3.toByte() }); val sent = server.uploads; pspSave(root, "old", 9, ago = 30_000); engine.sync(); assertEquals(sent, server.uploads)
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    @Test
+    fun `an emulator installed again in a folder with another save asks, and sends no older one as progress`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            pspHere(root, 3); val sent = server.uploads
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/$it").mkdirs() }; pspSave(root, "new", 7, ago = 40L * 86_400_000)
+            engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { listOf(File(root, "new").path) }; repeat(2) { engine.sync() }
+            assertEquals(File(root, "new/SAVEDATA"), File(engine.given("ppsspp")!!)); assertEquals(sent, server.uploads, "an older save went up as progress")
+            assertTrue(pspFile(root, "new").readBytes().all { it == 7.toByte() }, "a save was written over without a word"); assertTrue(pspStatus().needsUser, soFar())
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    @Test
+    fun `installed again in the same folder an emulator goes on as before, an update changes nothing, and without the unlock its next save says where it is`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        try {
+            val psp = pspHere(root, 3); val sent = server.uploads
+            // An update keeps the time it was installed at.
+            engine.sync(); assertTrue(engine.calledSynced(pspStatus()))
+            engine.atOpen(psp); assertFalse(engine.madeItsFolders("ppsspp"))
+            // Installed again, and the same folder picked.
+            engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { listOf(File(root, "old").path) }; engine.sync()
+            assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!)); assertTrue(engine.calledSynced(pspStatus()), soFar()); assertEquals(sent, server.uploads)
+            // Once more, with Android's record out of reach: nothing is known, so nothing is called synced until it saves.
+            engine.installedAtForTest = { 3_000 }; engine.grantsForTest = null; engine.sync(); assertFalse(engine.calledSynced(pspStatus())); assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!))
+            pspSave(root, "old", 4, ago = 20_000); engine.sync(); assertTrue(server.uploads > sent); engine.sync(); assertTrue(engine.calledSynced(pspStatus()), "its own save did not settle it: " + soFar())
+            engine.grantsForTest = { error("asked again") }; engine.sync()
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    @Test
+    fun `RetroArch and an emulator that saves in its own app storage are not looked for afresh when they are installed again`() {
+        synced(onTop = false); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app("pokedaisy", "PokeDaisy")) }
+        val own = Files.createTempDirectory("poke").toFile(); engine.give("pokedaisy", own.path, "PokeDaisy", byHand = false); engine.store.setFlag("live:pokedaisy", true)
+        engine.installedAtForTest = { 1_000 }; engine.sync(); val folder = engine.given(Engine.RETROARCH)
+        engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { listOf("/somewhere/else") }
+        try { engine.sync(); assertEquals(folder, engine.given(Engine.RETROARCH)); assertEquals(own.path, engine.given("pokedaisy")); assertTrue(engine.trusted("pokedaisy")); assertFalse(engine.madeItsFolders("pokedaisy")) }
+        finally { engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
     @Test
     fun `every emulator is found by its own evidence, on whichever storage and in whatever folder that is`() {
         // The lot for the emulators whose folder the user does not pick: RetroArch says where in its settings and may be moved there;

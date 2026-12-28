@@ -1009,6 +1009,10 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-040 | app | PR-FIND-1.7 | whose a folder is comes from evidence, and another emulator's folder inside RetroArch's is not read as RetroArch's |
 | TC-FIND-041 | app | PR-FIND-1 | while RetroArch keeps its saves beside the games, a save beside a game is not taken for another emulator's |
 | TC-FIND-042 | app | PR-FIND-1.6 | every emulator is found by its own evidence, on whichever storage and in whatever folder that is |
+| TC-FIND-1504 | app | PR-FIND-2.5 | an emulator installed again and pointed at another folder has the server's saves there before it is played, and the old folder is left as it is |
+| TC-FIND-1505 | app | PR-FIND-2.5 | an emulator installed again in a folder with another save asks, and sends no older one as progress |
+| TC-FIND-1506 | app | PR-FIND-2.5 | installed again in the same folder an emulator goes on as before, an update changes nothing, and without the unlock its next save says where it is |
+| TC-FIND-1507 | app | PR-FIND-2.5 | RetroArch and an emulator that saves in its own app storage are not looked for afresh when they are installed again |
 | TC-FIND-043 | pc | PR-FIND-1 | a PlayStation 3 or Vita game folder is not taken for a PSP save |
 | TC-FIND-807 | app | PR-FIND-1 | the folder browser opens on the places to start from, the emulator's own first, and lists no SD card where there is none |
 | TC-FIND-808 | app | PR-FIND-1.3 | a folder says how many saves, save states, memory cards or games the app finds in it, else how many files, or empty |

@@ -102,6 +102,12 @@ object Notes {
             .build()
     }
 
+    /** While games are on their way (PR-SETUP-3.18, PR-SETUP-3.22), as Android asks of an app that goes on in the background. */
+    fun games(context: Context): Notification {
+        channels(context)
+        return built(context, STATUS_CHANNEL, Note("PixelRelay", "Moving games"), 0).setOngoing(true).build()
+    }
+
     /** The saves whose decision is shown now, by the name each notification goes under. */
     private val shown: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 

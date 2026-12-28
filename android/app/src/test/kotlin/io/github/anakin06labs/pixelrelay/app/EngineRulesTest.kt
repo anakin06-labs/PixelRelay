@@ -2765,61 +2765,13 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `Move games writes one package for what was chosen and sends no game, and the uploaded games are counted once the server has looked through its games`() {
-        // This handheld: one game the server has too, two it lacks. The server alone has "Other" and "Third".
-        val games = Files.createTempDirectory("games").toFile()
-        File(games, "gba/Game.gba").apply { parentFile.mkdirs(); writeBytes(contents("Game")) }
-        File(games, "gba/Mine (USA) [T+Fr] & Co.gba").writeBytes(contents("Mine"))
-        File(games, "nds/Über Spiel (Europe).nds").apply { parentFile.mkdirs(); writeBytes(contents("Uber")) }
-        addGames(games.path); engine.library.refreshNow()
-        val numbers = LibraryStep.numbers(engine.library.flow.value.games)
-        assertEquals(listOf(3, 1, 2, 2), listOf(numbers.here, numbers.both, numbers.upload, numbers.download))
-        val shared = Files.createTempDirectory("shared").toFile(); val folder = File(shared, "PixelRelay").apply { mkdirs() }
-        File(folder, GamePackage.RESULT).writeText("{ \"package\": 1, \"made\": 1 }")
-        val shown = mutableListOf<File>(); val before = server.asked.size
-        val run = CableMover(engine, { folder }, "Made-up Handheld") { shown += it }.move(setOf("gba"), setOf("snes"))!!
-        // Every game missing on the server, with what was ticked; every game the server alone has, with where it goes on this handheld.
-        val content = run.content
-        assertEquals(listOf(File(games, "gba/Mine (USA) [T+Fr] & Co.gba").path to true, File(games, "nds/Über Spiel (Europe).nds").path to false), content.upload.map { it.path to it.chosen })
-        assertEquals(listOf("gba", "nds"), content.upload.map { it.console }); assertEquals(64L, content.upload.first().bytes)
-        assertEquals(listOf("gba" to false, "snes" to true), content.download.map { it.console to it.chosen })
-        assertEquals(File(games, "snes").path, content.download.single { it.chosen }.to); assertEquals(1, content.onBoth); assertEquals("Made-up Handheld", content.handheld)
-        assertEquals(listOf(games.path), content.folders.map { it.path })
-        // It is written where a PC shows it, the old result file is gone, and both are handed to Android's index.
-        assertEquals(GamePackage.json(content), File(folder, GamePackage.FILE).readText(Charsets.UTF_8)); assertFalse(File(folder, GamePackage.RESULT).exists())
-        assertEquals(listOf(File(folder, GamePackage.FILE), File(folder, GamePackage.RESULT)), shown)
-        // The app sent nothing: it only asked the server what it holds.
-        assertTrue(server.asked.drop(before).all { it.startsWith("GET ") }, server.asked.drop(before).toString())
-        // Nothing has arrived, and the server reports nothing yet.
-        assertEquals(0, GamePackage.arrived(run)); assertEquals(0, GamePackage.reported(run, engine.roms().first))
-        // The helper copies a game into the server's games folder on the PC. The server lists it only once it has looked through its games, which the app asks for.
-        server.copiedOnPc("gba", "Mine (USA) [T+Fr] & Co.gba")
-        assertEquals(0, GamePackage.reported(run, engine.roms().first))
-        val report = UploadReport(run, scan = { CableLink.scan(engine, run) }, ended = { engine.client().taskEnded(it) }, roms = { engine.roms().first }, apart = 0)
-        assertEquals(0, report.step(1)); assertTrue("POST /api/tasks/scan" in server.asked)
-        assertEquals(1, report.step(2))
-        // The game arriving on this handheld is counted once it has its own name.
-        val to = content.download.single { it.chosen }
-        File(to.to, to.file + GamePackage.PARTIAL).apply { parentFile.mkdirs(); writeBytes(ByteArray(10) { 7 }) }
-        assertEquals(0, GamePackage.arrived(run))
-        File(to.to, to.file + GamePackage.PARTIAL).renameTo(File(to.to, to.file))
-        assertEquals(1, GamePackage.arrived(run))
-        val progress = MovePage.Progress(content.down, GamePackage.arrived(run), content.up, report.reported)
-        assertEquals(MovePage.End.DONE, MovePage.end(progress, content.made, null, cable = true))
-        // The server cannot be asked: the package is not written, and the page says so.
-        server.down = true
-        assertNull(CableMover(engine, { File(shared, "other") }, "Made-up Handheld") { }.move(setOf("gba"), emptySet())); assertFalse(File(shared, "other").exists())
-        server.down = false
-    }
-
-    @Test
-    fun `the app carries no copy of the helper, and no page hands one over from its own files`() {
+    fun `the app carries no copy of the server setup, and no page hands one over from its own files`() {
         // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
         assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
-        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
+        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
         // Nothing of it is packed into the app: the build takes none in, and none is among the app's own files.
         val build = java.io.File("build.gradle.kts").readText()
-        for (name in listOf("PixelRelay-Helper", "PixelRelay-Server-Setup", "PixelRelay-Game-Organizer")) assertFalse(name in build, "the build takes in $name")
+        for (name in listOf("PixelRelay-Server-Setup", "PixelRelay-Game-Organizer")) assertFalse(name in build, "the build takes in $name")
         val packed = java.io.File("src/main").walkTopDown().filter { it.isFile && (it.extension.lowercase() in setOf("cmd", "bat", "ps1", "exe", "msi") || it.name.startsWith("PixelRelay-")) }.map { it.path }.toList()
         assertTrue(packed.isEmpty(), "the app carries: $packed")
         // No page offers to copy one off the handheld by hand: the file is the one the app has just fetched.
@@ -2878,7 +2830,7 @@ class EngineRulesTest {
         assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
         assertEquals(setOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save"),
             listOf("is blank", "shrank", "no longer there", "changed in one step", "different format", "older").map(BottomCards::heldReason).toSet())
-        assertEquals(listOf("Server", "", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
+        assertEquals(listOf("Server", "Not connected", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
         assertEquals(listOf("PPSSPP", "Saves locked by Android", "Not synced", "Unlock to sync its saves", "Unlock"), said(card(BottomCards.Facts(locked = listOf(BottomCards.Emulator("ppsspp", "PPSSPP"))))))
         // Android locks all of them together: one card, with one Unlock for all.
         val four = card(BottomCards.Facts(locked = List(4) { BottomCards.Emulator("e$it", "E$it") }))
@@ -2967,7 +2919,7 @@ class EngineRulesTest {
         assertEquals(said(down), said(one(K.DOWNLOADING, home))); assertEquals(BottomCards.Act.Cancel(file.key), BottomCards.act(down))
         // Games ticked under "On server": the count, the size and the room left, then where they go. To press: Download.
         val ticked = one(K.TICKED)
-        assertEquals(listOf("3 games chosen", "24 MB · 203.2 GB free", "Ready to download", "They go to SD card/ROMs", "Download"), said(ticked)); assertEquals(BottomCards.Act.Download, BottomCards.act(ticked))
+        assertEquals(listOf("3 games chosen", "24 MB · 203.2 GB free", "Ready to download", "To ROMs", "Download"), said(ticked)); assertEquals(BottomCards.Act.Download, BottomCards.act(ticked))
         assertEquals("1 game chosen", BottomCards.first(BottomCards.Facts(ticked = BottomCards.Ticked(1, 8L shl 20, null, "ROMs")), "retroarch")!!.name)
         assertNull(BottomCards.first(BottomCards.Facts(ticked = BottomCards.Ticked(0, 0, free, "ROMs")), "retroarch"))
         // A download that failed: the game with its console and size, "Not downloaded" and the one reason. To press: Retry.

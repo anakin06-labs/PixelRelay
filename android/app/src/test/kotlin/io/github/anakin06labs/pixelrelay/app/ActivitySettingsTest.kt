@@ -174,7 +174,7 @@ class ActivitySettingsTest {
         val devices = listOf(SettingsParts.Device("Nova", "Today, 10:40 PM", false), SettingsParts.Device("Pocket Duo", "Today, 9:00 PM", true))
         val server = rows(SettingsParts.SERVER, facts.copy(devices = devices))
         assertEquals(listOf("Address" to "Change", "Website" to "Open", "Devices" to null), server.map { it.name to button(it) })
-        assertEquals(listOf("192.0.2.10:8080", "Opens in the browser", "Nova · last save Today, 10:40 PM\nPocket Duo · this device"), server.map(::said))
+        assertEquals(listOf("192.0.2.10:8080", "Opens in the browser", "Nova · last save Today,\u00A010:40\u00A0PM\nPocket Duo · this device"), server.map(::said))
         assertFalse(server[2].pressable); assertEquals("", said(rows(SettingsParts.SERVER)[2]), "devices are said before they are known")
         // With no server connected: one row, with the red mark and Connect.
         val none = rows(SettingsParts.SERVER, facts.copy(paired = false, address = null)).single()
@@ -196,7 +196,7 @@ class ActivitySettingsTest {
         assertEquals(listOf("Games folder", "No games folder", "Choose"), listOf(noFolder.name, said(noFolder), button(noFolder)))
         // "Set up game library" stands last, once the page it opens is there to be opened by itself: no row pretends.
         val library = rows(SettingsParts.GAMES, facts.copy(library = true)).last()
-        assertEquals(listOf("Set up game library", "Move games over the cable", "Open"), listOf(library.name, said(library), button(library)))
+        assertEquals(listOf("Set up game library", "Your games, by console", "Open"), listOf(library.name, said(library), button(library)))
         assertEquals(SettingsParts.libraryPage() != null, rows(SettingsParts.GAMES, facts.copy(library = SettingsParts.libraryPage() != null)).any { it.name == "Set up game library" })
         // Appearance: two choices side by side, and eight colors.
         val look = rows(SettingsParts.APPEARANCE, facts.copy(dark = false, color = 3))

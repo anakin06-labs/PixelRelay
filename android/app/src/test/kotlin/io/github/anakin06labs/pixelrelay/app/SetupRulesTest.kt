@@ -60,7 +60,7 @@ class SetupRulesTest {
         assertTrue("Text(\"\$step of \$of\"" in source("Stage.kt"))
         // The headings, in capitals, and the line under each.
         assertEquals(listOf("ACCESS", "ROMM SERVER", "SET UP GAME LIBRARY", "APPEARANCE", "YOUR SAVES"), listOf(AccessStep.HEADING, ServerStep.HEADING, LibraryStep.HEADING, LookStep.HEADING, SavesStep.HEADING))
-        assertEquals(listOf("Where your saves and games are kept", "This handheld's games, against your server", "Both can be changed later in Settings"), listOf(ServerStep.LINE, LibraryStep.LINE, LookStep.LINE))
+        assertEquals(listOf("Where your saves and games are kept", "Optional. You can also do this later.", "Both can be changed later in Settings"), listOf(ServerStep.LINE, LibraryStep.LINE, LookStep.LINE))
     }
 
     @Test
@@ -183,15 +183,15 @@ class SetupRulesTest {
     // ---- PR-SETUP-4, I need a server ----
 
     @Test
-    fun `the helper's page waits for the server to appear, and Continue lights up only when it is found`() {
-        assertEquals("Set up on your own Windows PC", HelperPage.LINE); assertEquals("PixelRelay Helper", HelperPage.CARD)
+    fun `the server setup's page waits for the server to appear, and Continue lights up only when it is found`() {
+        assertEquals("Set up on your own Windows PC", HelperPage.LINE); assertEquals("Server setup", HelperPage.CARD)
         // The card's three states, and any other reason with "Retry".
         assertEquals(HelperPage.Card("Downloading", bar = true), HelperPage.card(HelperFetch.State.Fetching))
         assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("Internal shared storage", sign = Sign.SYNCED), HelperPage.card(HelperFetch.State.Fetched))
         assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
-        // The four numbered steps appear when the helper is in the handheld's storage, and not before: until then they would not be true.
-        assertEquals(listOf("Connect this handheld to your PC", "On the PC, open this handheld in File Explorer", "Copy PixelRelay-Helper from Internal shared storage to the desktop", "Run PixelRelay-Helper"), HelperPage.steps(HelperFetch.State.Fetched))
+        // The four numbered steps appear when the file is in the handheld's storage, and not before: until then they would not be true.
+        assertEquals(listOf("Connect this handheld to your PC", "On the PC, open this handheld in File Explorer", "Copy PixelRelay-Server-Setup from Internal shared storage to the desktop", "Run PixelRelay-Server-Setup"), HelperPage.steps(HelperFetch.State.Fetched))
         for (state in listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet)) assertEquals(emptyList(), HelperPage.steps(state))
         // One strip waits for the server. When the app sees it, the strip changes and "Continue" lights up: two things, and no more.
         assertEquals(Strip("Waiting for your server", bar = true), HelperPage.strip(HelperFetch.State.Fetched, found = false))
@@ -199,9 +199,9 @@ class SetupRulesTest {
         assertNull(HelperPage.strip(HelperFetch.State.Fetching, false)); assertNull(HelperPage.strip(HelperFetch.State.NoInternet, false))
         assertEquals(Main("Continue", false), HelperPage.main(false)); assertEquals(Main("Continue", true), HelperPage.main(true))
         // What Disko says.
-        assertEquals("One moment. Fetching my helper.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
+        assertEquals("One moment. Fetching the setup.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
         assertEquals("I'll set one up with you.", HelperPage.disko(HelperFetch.State.Fetched, false).second); assertEquals("There it is. You can unplug me.", HelperPage.disko(HelperFetch.State.Fetched, true).second)
-        // The app carries no copy of the helper. What fetches it is given as the app starts; without it the card says where the
+        // The app carries no copy of the server setup. What fetches it is given as the app starts; without it the card says where the
         // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
         assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
         assertEquals(HelperPage.Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS), HelperPage.card(null))
@@ -215,82 +215,6 @@ class SetupRulesTest {
 
     // ---- PR-SETUP-3, set up game library ----
 
-    @Test
-    fun `the game library step reads, compares and states three numbers, and can be passed with nothing moved`() {
-        val games = listOf(both("gba", "A"), both("gba", "B"), here("gba", "C"), there("nds", "D"), there("nds", "E"), there("psx", "F"))
-        val numbers = LibraryStep.numbers(games)
-        assertEquals(listOf(3, 2, 1, 3), listOf(numbers.here, numbers.both, numbers.upload, numbers.download))
-        // The strip: reading, comparing, and then the number of games on this handheld.
-        assertEquals(Strip("Reading", bar = true), LibraryStep.strip(LibraryStep.Phase.READING, 0, null))
-        assertEquals(Strip("Reading", count = "1,218 games", bar = true), LibraryStep.strip(LibraryStep.Phase.READING, 0, 1218))
-        assertEquals(Strip("2,214 games on this handheld", bar = true), LibraryStep.strip(LibraryStep.Phase.COMPARING, 0, 2214))
-        assertEquals(Strip("2,214 games on this handheld"), LibraryStep.strip(LibraryStep.Phase.ROWS, 2214, null)); assertEquals(Strip("1 game on this handheld"), LibraryStep.strip(LibraryStep.Phase.ROWS, 1, null))
-        assertEquals(Strip("No games folder found"), LibraryStep.strip(LibraryStep.Phase.NO_FOLDER, 0, null))
-        assertEquals(Strip("Server not reached", button = "Retry"), LibraryStep.strip(LibraryStep.Phase.NOT_REACHED, 0, null))
-        // The rows, in three groups.
-        assertEquals(listOf("On this handheld", "In order", "To move"), listOf(LibraryStep.HERE, LibraryStep.IN_ORDER, LibraryStep.TO_MOVE))
-        assertEquals("ROMs", LibraryStep.folderName("/storage/1A2B-3C4D/ROMs")); assertEquals("SD card/ROMs", LibraryStep.place("/storage/1A2B-3C4D/ROMs")); assertEquals("Internal storage/ROMs", LibraryStep.place("/storage/emulated/0/ROMs"))
-        assertEquals("On both", LibraryStep.BOTH); assertEquals("1,939 games", LibraryStep.both(1939))
-        assertEquals("275 missing on server", LibraryStep.upload(275)); assertEquals("1,133 on server only", LibraryStep.download(1133))
-        // A row that has nothing to move stays in its place and says so.
-        assertEquals("Nothing to upload", LibraryStep.upload(0)); assertEquals("Nothing to download", LibraryStep.download(0))
-        // "Next" is dim while the page reads and compares, and lit on every other page: the step can be passed with nothing moved.
-        for (phase in listOf(LibraryStep.Phase.READING, LibraryStep.Phase.COMPARING)) assertEquals(Main("Next", false), LibraryStep.main(phase, chosen = false, mover = false, inSetup = true))
-        for (phase in listOf(LibraryStep.Phase.NO_FOLDER, LibraryStep.Phase.NOT_REACHED, LibraryStep.Phase.ROWS)) assertEquals(Main("Next", true), LibraryStep.main(phase, chosen = false, mover = false, inSetup = true))
-        // No games folder: the one row to settle is highlighted, with "Choose". Server not reached: the highlight is on "Next".
-        assertEquals(listOf("Games folder", "Not chosen", "Choose"), listOf(LibraryStep.FOLDER, LibraryStep.NOT_CHOSEN, LibraryStep.CHOOSE))
-        assertEquals(LibraryStep.At.FOLDER, LibraryStep.highlight(LibraryStep.Phase.NO_FOLDER, null, false, false, true)); assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.NOT_REACHED, null, false, false, true))
-        // What Disko says.
-        assertEquals(listOf("Reading your games.", "Where are your games?", "Comparing with your server.", "I can't reach your server.", "Here's where your games stand.", "Which console are these for?"), LibraryStep.Phase.entries.map { LibraryStep.disko(it).second })
-        // Opened from Settings the page has no "Next": with nothing chosen it has no main button, and Back is the one button at the foot.
-        assertNull(LibraryStep.main(LibraryStep.Phase.ROWS, chosen = false, mover = false, inSetup = false))
-        // No page before it asks for a games folder, and the page uploads and downloads nothing itself.
-        val page = part("Setup.kt", "private fun LibraryPage(")
-        for (never in listOf("library.download(", "upload(games", "moveGames")) assertFalse(never in page, "$never on the game library page")
-        assertFalse("FoldersScreen(" in part("Setup.kt", "fun Onboarding(").substringAfter("when (index)"), "a step asks for the games folder")
-    }
-
-    @Test
-    fun `the rows under To move have Choose, then Change and Move games, and nothing to press where nothing can move games`() {
-        // What writes the package is given as the app starts. Without it a row has nothing to press, and "Move games" is not offered.
-        assertTrue("if (LibraryStep.mover == null) LibraryStep.mover = CableMover(" in source("GameLibrary.kt"))
-        for (count in listOf(0, 275)) for (chosen in listOf(false, true)) assertNull(LibraryStep.button(count, chosen, mover = false))
-        assertEquals(Main("Next", true), LibraryStep.main(LibraryStep.Phase.ROWS, chosen = true, mover = false, inSetup = true))
-        val numbers = LibraryStep.Numbers(2214, 1939, 275, 1133)
-        // With nothing to press on the rows, the highlight is on "Next".
-        assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.ROWS, numbers, false, mover = false, inSetup = true))
-        // Once games were moved, what was not chosen is not offered again on that visit.
-        assertTrue("val mover = LibraryStep.mover != null && moved == null" in part("Setup.kt", "private fun LibraryPage("))
-        // With something that moves games: "Choose" on a row that has games, none on one that has not, "Change" once something is chosen, and then "Move games".
-        assertEquals("Choose", LibraryStep.button(275, false, mover = true)); assertNull(LibraryStep.button(0, false, mover = true)); assertEquals("Change", LibraryStep.button(275, true, mover = true))
-        assertEquals(Main("Move games", true), LibraryStep.main(LibraryStep.Phase.ROWS, chosen = true, mover = true, inSetup = true))
-        assertEquals(Main("Move games", true), LibraryStep.main(LibraryStep.Phase.ROWS, chosen = true, mover = true, inSetup = false))
-        assertEquals(LibraryStep.At.UPLOAD, LibraryStep.highlight(LibraryStep.Phase.ROWS, numbers, false, mover = true, inSetup = true))
-        assertEquals(LibraryStep.At.DOWNLOAD, LibraryStep.highlight(LibraryStep.Phase.ROWS, LibraryStep.Numbers(2214, 2214, 0, 858), false, mover = true, inSetup = true))
-        assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.ROWS, numbers, true, mover = true, inSetup = true)); assertEquals("Ready when you are.", LibraryStep.disko(LibraryStep.Phase.ROWS, chosen = true).second)
-        assertEquals("184 of 275 · 2 systems", LibraryStep.chosen(184, 275, 2)); assertEquals("212 of 1,133 · 1 system", LibraryStep.chosen(212, 1133, 1))
-    }
-
-    @Test
-    fun `games are chosen by whole systems, with their count and size, and Download against the free space`() {
-        val gb = 1L shl 30
-        val games = listOf(here("gba", "A", gb / 2), here("gba", "B", gb / 2), here("nds", "C", 5 * gb), both("gba", "D"), there("ps2", "E", 61 * gb), there("gba", "F", 3 * gb), there("gba", "G", gb / 10))
-        val up = MoveChoice.lines(games, upload = true); val down = MoveChoice.lines(games, upload = false)
-        // Each system is one line: its name, its number of games and their size. The list has no single games.
-        assertEquals(listOf(MoveChoice.Line("gba", "Game Boy Advance", 2, gb), MoveChoice.Line("nds", "Nintendo DS", 1, 5 * gb)), up)
-        assertEquals(listOf("Game Boy Advance" to 2, "PlayStation 2" to 1), down.map { it.name to it.games })
-        assertEquals("Upload · 275 games missing on server", MoveChoice.head(true, 275)); assertEquals("Download · 1,133 games on server only", MoveChoice.head(false, 1133))
-        // Nothing is ticked to start with; what is ticked is said by count and size, and for Download with the free space.
-        assertEquals("0 games · 0 MB", MoveChoice.foot(up, emptySet(), null))
-        assertEquals("3 games · 6.0 GB", MoveChoice.foot(up, setOf("gba", "nds"), null))
-        assertEquals("2 games · 3.1 GB · 203 GB free", MoveChoice.foot(down, setOf("gba"), 203 * gb))
-        // More ticked than the handheld has room for: said, and "Done" is dim until the rest fits.
-        assertFalse(MoveChoice.fits(down, setOf("gba", "ps2"), 60 * gb)); assertEquals(Main("Done", false), MoveChoice.main(down, setOf("gba", "ps2"), 60 * gb)); assertEquals("Not enough room", MoveChoice.NO_ROOM)
-        assertTrue(MoveChoice.fits(down, setOf("gba"), 60 * gb)); assertEquals(Main("Done", true), MoveChoice.main(down, setOf("gba"), 60 * gb)); assertEquals(Main("Done", true), MoveChoice.main(up, setOf("gba"), null))
-        // No time is promised for what is chosen.
-        for (ticked in listOf(emptySet(), setOf("gba"), setOf("gba", "ps2"))) assertFalse(Regex("(?i)minute|second|hour|left").containsMatchIn(MoveChoice.foot(down, ticked, gb)))
-    }
-
     // ---- PR-SETUP-1.15, memory ----
 
     @Test
@@ -300,13 +224,12 @@ class SetupRulesTest {
         assertFalse(LibraryStep.looksAgain(compared = true, folders = roms, comparedFolders = null)); assertFalse(LibraryStep.looksAgain(true, roms, roms))
         // Another folder was chosen, or what is known was not compared with this server: the page reads and compares, as from the start.
         assertTrue(LibraryStep.looksAgain(true, roms + "/storage/1A2B-3C4D/ROMs", roms)); assertTrue(LibraryStep.looksAgain(false, roms, roms))
-        // What is known is shown as the rows whatever else the app is doing; only what the page itself asked for is shown as reading and comparing.
-        assertEquals(LibraryStep.Phase.ROWS, LibraryStep.phase(asked = false, read = null, folders = 1, compared = true, tried = false))
-        assertEquals(LibraryStep.Phase.READING, LibraryStep.phase(asked = true, read = null, folders = 1, compared = true, tried = false))
-        assertEquals(LibraryStep.Phase.COMPARING, LibraryStep.phase(asked = true, read = 2214, folders = 1, compared = false, tried = false))
+        // What is known is shown as the tiles whatever else the app is doing; only what the page itself asked for is shown as reading and comparing.
+        assertEquals(LibraryStep.Phase.TILES, LibraryStep.phase(asked = false, read = null, compared = true, tried = false))
+        assertEquals(LibraryStep.Phase.READING, LibraryStep.phase(asked = true, read = null, compared = true, tried = false))
+        assertEquals(LibraryStep.Phase.COMPARING, LibraryStep.phase(asked = true, read = 2214, compared = false, tried = false))
         // It is over, and the server did not answer: said, and not taken for an empty server.
-        assertEquals(LibraryStep.Phase.NOT_REACHED, LibraryStep.phase(asked = false, read = 2214, folders = 1, compared = false, tried = true))
-        assertEquals(LibraryStep.Phase.NO_FOLDER, LibraryStep.phase(asked = false, read = 0, folders = 0, compared = true, tried = true))
+        assertEquals(LibraryStep.Phase.NOT_REACHED, LibraryStep.phase(asked = false, read = 2214, compared = false, tried = true))
         // The library says which server it was compared with only when that server answered.
         val library = source("Library.kt")
         assertTrue("comparedWith = store.serverUrl.takeIf { reached }" in library && "state.update { it.copy(hereRead = local.size, readSoFar = null, unknown = unknown) }" in library)
@@ -344,7 +267,7 @@ class SetupRulesTest {
         val page = part("Setup.kt", "private fun LookPage(")
         // The highlight starts on "Next", and the page takes the picked theme and color at once.
         assertTrue("LookStep.MAIN, Unit, next)" in page)
-        assertTrue("Px.choose(engine.store, light = false)" in page && "Px.choose(engine.store, light = true)" in page && "Px.choose(engine.store, color = color)" in page)
+        assertTrue("Px.choose(engine.store, light = at == 1)" in page && "Px.choose(engine.store, color = color)" in page)
         // It has no strip and no other setting on it.
         assertFalse("SetupStrip(" in page); assertEquals(2, Regex("SetupRow\\(").findAll(page).count())
     }
@@ -461,8 +384,8 @@ class SetupRulesTest {
     fun `on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words`() {
         // The words of every main button there is.
         val mains = listOf(WelcomeStep.MAIN, AccessStep.main(listOf(true, true, true, true, true)), ServerStep.main(ServerStep.Page.FIRST), ServerStep.main(ServerStep.Page.TYPING, "x"), HelperPage.main(true),
-            LibraryStep.main(LibraryStep.Phase.ROWS, false, false, true)!!, LibraryStep.main(LibraryStep.Phase.ROWS, true, true, true)!!, LookStep.MAIN, UnlockRows.MAIN) +
-            SavesStep.Phase.entries.map { SavesStep.main(it, 3) } + MoveChoice.main(emptyList(), emptySet(), null)
+            LibraryStep.main(LibraryStep.Phase.TILES, false, true, true)!!, LibraryStep.main(LibraryStep.Phase.TILES, true, true, true)!!, LookStep.MAIN, UnlockRows.MAIN) +
+            SavesStep.Phase.entries.map { SavesStep.main(it, 3) }
         assertEquals(SetupSteps.BUTTONS.toSet() - "Retry", mains.map { it.text }.toSet())
         val word = Regex("[A-Z][a-z]+( [a-z]+)?")
         val buttons = SetupSteps.BUTTONS + listOf(AccessStep.ALLOW, ServerStep.HAVE_BUTTON, ServerStep.NEED_BUTTON, ServerStep.CONNECT, ServerStep.OPEN, ServerStep.AGAIN, HelperPage.RETRY, LibraryStep.CHOOSE, LibraryStep.CHANGE, LibraryStep.RETRY, SavesStep.UNLOCK) +
@@ -476,7 +399,7 @@ class SetupRulesTest {
         assertTrue("focus = mainFocus" in foot)
         // Back carries the letter B; the main button shows the letter A while the highlight is on it, and a dim one shows none.
         val button = part("Setup.kt", "private fun FootButton(")
-        assertTrue("if (enabled) KeyCap(PadKey.B)" in button && "if (main && enabled && focused) LetterCap(\"A\"" in button)
+        assertTrue("if (enabled) KeyCap(PadKey.B)" in button)
         // The last page: on "Sync" as it opens, on "Unlock" when emulators are locked, on "Done" otherwise.
         val saves = part("Setup.kt", "private fun SavesPage(")
         assertTrue("if (main.lit && !onUnlock) main.text + phase else null" in saves && "focus = if (onUnlock) phase else null" in saves)

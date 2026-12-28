@@ -311,10 +311,10 @@ class Ties(private val links: LinkLedger, private val book: SignatureBook, priva
         }
     }
 
-    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (PR-MATCH-1). */
-    fun arrivedWhole(file: File, rom: RemoteRom, part: RemoteFile? = null, name: String = part?.name ?: rom.fileName): Boolean {
+    /** Whether a file that has just been fetched is the one the server has: by its checksum where that is of the file as it is, else by its pieces (PR-MATCH-1). [md5]: its checksum, when it was worked out as it came. */
+    fun arrivedWhole(file: File, rom: RemoteRom, part: RemoteFile? = null, name: String = part?.name ?: rom.fileName, md5: String? = null): Boolean {
         val theirs = (if (part == null) rom.md5 else part.md5)?.lowercase()
-        if (theirs != null && plain(name)) return Signature.md5(file) == theirs
+        if (theirs != null && plain(name)) return (md5 ?: Signature.md5(file)) == theirs
         val size = file.length()
         return Signature.of(file).pieces.withIndex().all { (at, mine) -> Signature.sha1(server.piece(rom, part, Signature.starts(size)[at], Signature.lengthOf(size))) == mine }
     }

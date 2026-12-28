@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import android.Manifest
@@ -152,17 +150,12 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val control = row.control
-    val spoken = listOf(row.name, row.says.joinToString(", ") { it.strong + it.rest }, row.mark?.spoken.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")
+    val spoken = listOf(row.name, row.says.joinToString(", ") { it.strong + it.rest }).filter { it.isNotEmpty() }.joinToString(", ")
     Row(
         Modifier.place("row:$id").fillMaxWidth().rowCard(focused)
-            .semantics { contentDescription = spoken }
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
             .onPreviewKeyEvent { sideways(control, it, step, pick) }
-            .then(
-                // The highlight stands on every row; only one that does something is told as pressable, and a switch as a switch.
-                if (control is SettingsParts.Control.Switch) Modifier.toggleable(control.on, source, null, role = Role.Switch) { press() }
-                else if (row.pressable) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button) { press() }
-                else Modifier.focusable(interactionSource = source),
-            )
+            .rowPress(source, row.pressable, press, on = (control as? SettingsParts.Control.Switch)?.on)
             .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors) 1.dp else 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -182,7 +175,7 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
             }
         }
         // The mark has its place whether or not there is one, so no row is laid out otherwise than the next.
-        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { row.mark?.let { SignMark(it, 18.dp, spoken = "") } }
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { row.mark?.let { SignMark(it, 18.dp) } }
         Box(Modifier.widthIn(min = 78.5.dp), contentAlignment = Alignment.CenterEnd) {
             when (control) {
                 SettingsParts.Control.None -> Unit
@@ -193,27 +186,16 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                     StepKey(plus = false, lit = control.less) { step(false) }
                     StepKey(plus = true, lit = control.more) { step(true) }
                 }
-                is SettingsParts.Control.Choice -> Row(Modifier.pixelPanel(Px.PanelHi, shadow = false, corner = PillCorner).padding(2.5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                is SettingsParts.Control.Choice -> Segments {
                     control.words.forEachIndexed { at, word ->
-                        val on = at == control.on
-                        Box(
-                            Modifier.widthIn(min = 57.dp).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
-                                .semantics { contentDescription = word; selected = on }.focusProperties { canFocus = false }
-                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) }.padding(horizontal = 9.dp, vertical = 4.5.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(word, color = if (on) Px.OnAccent else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1) }
+                        Segment(word, at == control.on, Modifier.focusProperties { canFocus = false }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) })
                     }
                 }
                 is SettingsParts.Control.Colors -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Px.Accents.forEachIndexed { at, color ->
                         val on = at == control.on
                         Box(
-                            // As large as a finger needs; the color is drawn in the middle of it, with a thin rim, so that white is seen too.
-                            Modifier.size(27.dp, 44.dp).drawBehind {
-                                val r = 10.5.dp.toPx()
-                                drawCircle(color, radius = r - if (on) 3.dp.toPx() else 0f)
-                                drawCircle(if (on) Px.Ink else Px.Border, radius = r - (if (on) 1.dp else Hairline / 2).toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke((if (on) 2.dp else Hairline).toPx()))
-                            }.semantics { contentDescription = ACCENT_NAMES.getOrElse(at) { "Color" }; selected = on }.focusProperties { canFocus = false }
+                            Modifier.swatch(color, on).semantics { contentDescription = ACCENT_NAMES.getOrElse(at) { "Color" }; selected = on }.focusProperties { canFocus = false }
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) },
                         )
                     }
@@ -448,8 +430,8 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
     val time = remember(told.at) { ActivityRows.time(told.at) }
     Row(
         Modifier.place(row.id).fillMaxWidth().rowCard(focused)
-            .semantics { contentDescription = listOf(name, line, row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
-            .then(if (press != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press) else Modifier.focusable(interactionSource = source))
+            .semantics(mergeDescendants = true) { contentDescription = listOf(name, line, row.word, time).filter { it.isNotEmpty() }.joinToString(", ") }
+            .rowPress(source, press != null, { press?.invoke() })
             .heightIn(min = 46.5.dp).padding(horizontal = 9.dp, vertical = 4.5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {

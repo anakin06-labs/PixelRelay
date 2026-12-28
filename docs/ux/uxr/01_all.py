@@ -70,7 +70,7 @@ CHAPTERS = [
  ('Words', [
   ('UX-ALL-41', 'A page shows the thing itself (a game by its cover and name, a save by its time and device), not a sentence about it.', 'PR-SCREEN-1', ''),
   ('UX-ALL-42', 'A button is at most two words.', 'PR-SCREEN-4', ''),
-  ('UX-ALL-43', 'Text wraps within its place; nothing is cut with dots at its end. Where only one line is possible, a name that is too long scrolls sideways while its card or row is highlighted. A long folder in the details scrolls by itself, for the highlight never stands on it (UX-EMU-16).', '', ''),
+  ('UX-ALL-43', 'Text wraps within its place; nothing is cut with dots at its end. Where only one line is possible, a name that is too long scrolls sideways while its card or row is highlighted. While the highlight is not on it, such a line stands still and fades at its end (UX-EMU-16).', '', ''),
   ('UX-ALL-44', 'A save is named by its time first, then "from" and the device, then its size. The file name stands once, on the card of the game, not on each tile.', '', ''),
   ('UX-ALL-45', 'No page shows a time the app cannot know, such as how long something will take.', 'PR-SCREEN-2.7', ''),
   ('UX-ALL-46', 'Wording is formal. Disko alone speaks informally.', 'PR-SCREEN-4.1', ''),

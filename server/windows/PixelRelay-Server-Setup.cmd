@@ -1,8 +1,8 @@
 @echo off
-rem PixelRelay: sets up a RomM server on this Windows PC. Double-click to run.
+rem PixelRelay Server Setup: sets up a RomM server on this Windows PC. Double-click to run.
 rem Everything below the marker line is PowerShell; this top part only starts it.
 setlocal
-title PixelRelay: set up RomM
+title PixelRelay Server Setup
 set "PR_SELF=%~f0"
 set "PR_ARGS=%*"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -Raw -LiteralPath $env:PR_SELF) -split '(?m)^#PSSTART.*$',2)[1]"
@@ -10,33 +10,37 @@ set "PR_CODE=%ERRORLEVEL%"
 rem Started at sign-in, and all went well: the window closes by itself.
 if /i "%~1"=="-Start" if "%PR_CODE%"=="0" exit 0
 echo.
-if not defined PR_NOPAUSE pause
+if not defined PR_NOPAUSE if not defined PIXELRELAY_NOPAUSE pause
 exit /b %PR_CODE%
 #PSSTART ---------------------------------------------------------------------------------------
 
-# What this does, in order:
-#   1. checks this PC can run it;
-#   2. installs Docker Desktop if it is missing (asks first);
-#   3. makes a folder for RomM and writes its settings, with passwords made up on the spot;
-#   4. starts RomM and waits until it answers;
-#   5. lets other devices on the home network reach it (asks first);
-#   6. sees to it that RomM starts again when you sign in to Windows (asks first);
-#   7. shows the address, opens the page where the account is made, and says what is left to do.
-# It never sends anything about this PC anywhere. It downloads Docker Desktop from Microsoft's
-# package service or Docker, RomM's own images from Docker Hub, and one small text file from the
-# PixelRelay repository that says which RomM version was last tested.
+# What this does:
+#   It sets up a RomM server on this PC. Moving games is the work of another program, PixelRelay Helper
+#   with its own window.
 #
-# Run again at any time: a RomM it has already set up is started, never set up afresh.
+# What it never does:
+#   It never deletes or replaces a file of yours, never touches a save, never changes the settings or
+#   the database of a RomM that is there, and never needs your password.
+#
+# What it downloads, and from where:
+#   Docker Desktop from Microsoft's package service or Docker, and only when this PC has none; RomM's
+#   own images from Docker Hub; and one small text file from the PixelRelay repository that names the
+#   RomM version that was last tested. It sends nothing about this PC anywhere.
+#
 # Run with -Start, as it is at sign-in, it only starts the server: it asks nothing, installs nothing
 # and needs no administrator rights.
+#
+# For tests (a double-click uses none of them):
+#   PIXELRELAY_NOPAUSE   no key is waited for at the end
+#   PIXELRELAY_DRYRUN    says what it is about to do, and does nothing
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-# ---- options (for testing; a double-click uses none of them) ----
-$opt = @{ Root = $null; Port = 0; Name = 'pixelrelay-romm'; Version = $null; Yes = $false; NoBrowser = $false; NoFirewall = $false; SkipDocker = $false; Resumed = $false; Start = $false; NoStartup = $false }
-$tokens = [regex]::Matches([string]$env:PR_ARGS, '"([^"]*)"|(\S+)') | ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } }
-for ($i = 0; $i -lt @($tokens).Count; $i++) {
+# ---- options (for testing, and for the runs this file starts itself; a double-click uses none) ----
+$opt = @{ Root = $null; Port = 0; Name = 'pixelrelay-romm'; Version = $null; Yes = $false; NoBrowser = $false; NoFirewall = $false; SkipDocker = $false; Resumed = $false; Start = $false; NoStartup = $false; Server = $false }
+$tokens = @([regex]::Matches([string]$env:PR_ARGS, '"([^"]*)"|(\S+)') | ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } })
+for ($i = 0; $i -lt $tokens.Count; $i++) {
     switch -Regex ($tokens[$i]) {
         '^-Root$'       { $i++; $opt.Root = $tokens[$i] }
         '^-Port$'       { $i++; $opt.Port = [int]$tokens[$i] }
@@ -49,14 +53,16 @@ for ($i = 0; $i -lt @($tokens).Count; $i++) {
         '^-Resumed$'    { $opt.Resumed = $true }
         '^-Start$'      { $opt.Start = $true }
         '^-NoStartup$'  { $opt.NoStartup = $true }
+        '^-Server$'     { $opt.Server = $true }
     }
 }
 
 # ---- the log: next to this file when that folder can be written, else in the temp folder ----
 $self = $env:PR_SELF
+$utf8 = New-Object System.Text.UTF8Encoding($false)
 $logFile = Join-Path (Split-Path -Parent $self) 'PixelRelay-Server-Setup.log'
-try { Add-Content -LiteralPath $logFile -Value '' -ErrorAction Stop } catch { $logFile = Join-Path $env:TEMP 'PixelRelay-Server-Setup.log' }
-function Log([string]$text) { Add-Content -LiteralPath $logFile -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text) }
+try { [IO.File]::AppendAllText($logFile, '', $utf8) } catch { $logFile = Join-Path $env:TEMP 'PixelRelay-Server-Setup.log' }
+function Log([string]$text) { [IO.File]::AppendAllText($logFile, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text + "`r`n", $utf8) }
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color; Log $text }
 function Step([string]$text) { Write-Host ''; Write-Host ('== ' + $text) -ForegroundColor Cyan; Log ('== ' + $text) }
 function Stop-Here([string]$text, [int]$code = 1) {
@@ -70,6 +76,30 @@ function Ask-Yes([string]$question) {
     Log ($question + ' -> ' + $answer)
     return $answer -match '^\s*y'
 }
+
+function Show-Name {
+    # The one look of this window: Disko, and the name.
+    $art = @(
+        '    __________',
+        '   |  |____|  \      ####  ### #   # ##### #     ####  ##### #      ###  #   #',
+        '   |           |     #   #  #   # #  #     #     #   # #     #     #   #  # #',
+        '   |   o   o   |     ####   #    #   ####  #     ####  ####  #     #####   #',
+        '   |    \_/    |     #      #   # #  #     #     #  #  #     #     #   #   #',
+        '   |___________|     #     ### #   # ##### ##### #   # ##### ##### #   #   #'
+    )
+    Write-Host ''
+    foreach ($line in $art) {
+        $disko = $line.Substring(0, [Math]::Min(19, $line.Length)); $name = if ($line.Length -gt 19) { $line.Substring(19) } else { '' }
+        Write-Host $disko -ForegroundColor Yellow -NoNewline; Write-Host $name -ForegroundColor White
+    }
+    Write-Host ''
+    Log '---- PixelRelay Server Setup'
+}
+
+# =====================================================================================================
+# The server: a RomM server on this PC
+# =====================================================================================================
+
 function New-Secret([int]$bytes = 32) {
     $buffer = New-Object byte[] $bytes
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
@@ -91,6 +121,16 @@ function Find-DockerDesktop([string]$docker) {
 }
 function Test-DockerOpen {
     return [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Docker Desktop*' -or $_.Name -like 'com.docker.*' })
+}
+function Test-DockerRuns([string]$docker) {
+    if (-not $docker) { return $false }
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        # The engine's own version has to come back. The program alone answering is not enough:
+        # it does that even when the engine behind it never started.
+        $version = (& $docker info --format '{{.ServerVersion}}' 2>$null | Out-String).Trim()
+        return ($LASTEXITCODE -eq 0 -and $version -match '^\d+\.\d+')
+    } catch { return $false } finally { $ErrorActionPreference = $old }
 }
 function Start-DockerDesktop([string]$docker, [int]$minutes, [bool]$quiet) {
     # Opens Docker Desktop and waits until its engine answers. True when it does.
@@ -134,15 +174,15 @@ function Read-Settings([string]$compose) {
     if ($match.Success) { $found.Name = $match.Groups[1].Value }
     return $found
 }
-function Keep-Helper([string]$root) {
-    # A copy of this file beside the server, so it is still there when the download has gone.
+function Keep-Copy([string]$root) {
+    # A copy of this file beside the server, so it is still there when the one on the desktop has gone.
     $kept = Join-Path $root 'PixelRelay-Server-Setup.cmd'
     if ([IO.Path]::GetFullPath($self) -ne [IO.Path]::GetFullPath($kept)) { Copy-Item -LiteralPath $self -Destination $kept -Force }
     return $kept
 }
 function Set-StartAtSignIn([string]$root, [string]$name) {
     # Windows runs this file, minimized, each time this person signs in. Docker Desktop's own setting is not relied on.
-    $command = 'cmd /c start "" /min "' + (Keep-Helper $root) + '" -Start -Root "' + $root + '" -Name ' + $name
+    $command = 'cmd /c start "" /min "' + (Keep-Copy $root) + '" -Start -Root "' + $root + '" -Name ' + $name
     New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PixelRelayServer' -Value $command -PropertyType String -Force | Out-Null
     Log ('Set to start at sign-in: ' + $command)
 }
@@ -172,34 +212,25 @@ function Start-Server {
     Log '---- started well'
     exit 0
 }
-function Test-DockerRuns([string]$docker) {
-    if (-not $docker) { return $false }
-    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    try {
-        # The engine's own version has to come back. The program alone answering is not enough:
-        # it does that even when the engine behind it never started.
-        $version = (& $docker info --format '{{.ServerVersion}}' 2>$null | Out-String).Trim()
-        return ($LASTEXITCODE -eq 0 -and $version -match '^\d+\.\d+')
-    } catch { return $false } finally { $ErrorActionPreference = $old }
-}
 function Resume-AfterRestart {
     # Runs this file once more after the next sign-in, so the user does not have to find it again.
-    $command = 'cmd /c ""' + $self + '" -Resumed"'
+    $command = 'cmd /c ""' + $self + '" -Server -Resumed"'
     New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'PixelRelayServerSetup' -Value $command -PropertyType String -Force | Out-Null
     Log 'Set to carry on after the next sign-in.'
 }
 
-try {
-    Log ('---- run started; options: ' + [string]$env:PR_ARGS)
-    if ($opt.Start) { Start-Server }
-    Write-Host ''
-    Write-Host 'PixelRelay: set up a RomM server on this PC' -ForegroundColor White
-    Write-Host 'Your saves and games are kept on this PC.' -ForegroundColor Gray
+function Invoke-ServerSetup {
+    # In order: checks this PC can run it; installs Docker Desktop if it is missing (asks first); makes
+    # a folder for RomM and writes its settings, with passwords made up on the spot; starts RomM and
+    # waits until it answers; lets other devices on the home network reach it; sees to it that RomM
+    # starts again at sign-in (asks first); shows the address and says what is left to do.
+    # Run again at any time: a RomM it has already set up is started, never set up afresh.
+    Say 'Your saves and games are kept on this PC.'
     Write-Host 'Not affiliated with the RomM project.' -ForegroundColor DarkGray
 
     if (-not $opt.SkipDocker -and -not (Test-Admin)) {
         Say 'Allow administrator rights when Windows asks. Setup continues in a new window.'
-        try { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c ""' + $self + '" ' + [string]$env:PR_ARGS + '"') -Verb RunAs }
+        try { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c ""' + $self + '" -Server ' + [string]$env:PR_ARGS + '"') -Verb RunAs }
         catch { Stop-Here 'Administrator rights were not given, so nothing was changed. Run this again and choose Yes when Windows asks.' 0 }
         Say 'You can close this window.'
         exit 0
@@ -220,9 +251,9 @@ try {
     $dockerRuns = Test-DockerRuns $docker
     if (-not $dockerRuns -and -not $computer.HypervisorPresent) {
         $firmware = (Get-CimInstance Win32_Processor | Select-Object -First 1).VirtualizationFirmwareEnabled
-        Log ("Virtualisation switched on in firmware: " + $firmware)
+        Log ("Virtualization switched on in firmware: " + $firmware)
         if ($firmware -eq $false) {
-            Stop-Here ("Virtualisation is switched off on this PC, and Docker cannot run without it.`n" +
+            Stop-Here ("Virtualization is switched off on this PC, and Docker cannot run without it.`n" +
                 "Restart the PC, open its BIOS or UEFI settings (often F2, F10 or Del as it starts), and switch on the setting`n" +
                 "called 'Intel Virtualization Technology', 'VT-x', 'AMD-V' or 'SVM Mode'. Then run this again.")
         }
@@ -334,7 +365,7 @@ try {
         Say 'RomM is already set up here. Its settings are kept.' 'Green'
         $settings = Read-Settings $compose
         $port = $settings.Port
-        # The name it was set up under, which is not always this helper's usual one.
+        # The name it was set up under, which is not always the usual one.
         if ($settings.Name) { $opt.Name = $settings.Name }
     } else {
         # Which RomM: the newest version PixelRelay has been tested against, read from PixelRelay's repository.
@@ -363,7 +394,7 @@ try {
         $mount = ($root -replace '\\', '/')
         $name = $opt.Name
         $yaml = @"
-# Written by PixelRelay's setup helper. This is your RomM server's own settings file.
+# Written by PixelRelay Server Setup. This is your RomM server's own settings file.
 # RomM's guide to every setting: https://docs.romm.app
 volumes:
   mysql_data:
@@ -469,14 +500,14 @@ services:
     }
 
     # ---------------------------------------------------------------- 6. back after a restart
-    $kept = Keep-Helper $root
+    $kept = Keep-Copy $root
     if (-not $opt.NoStartup) {
         Step 'After a restart'
         $already = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PixelRelayServer' -ErrorAction SilentlyContinue
         if ($already -or (Ask-Yes 'Start RomM when you sign in to Windows?')) {
             Set-StartAtSignIn $root $opt.Name
             Say 'RomM starts when you sign in to Windows.' 'Green'
-        } else { Say "Left off. After a restart, double-click $kept to start RomM." 'Yellow' }
+        } else { Say "Left off. After a restart, double-click $kept and RomM starts." 'Yellow' }
     }
 
     # ---------------------------------------------------------------- 7. what next
@@ -492,14 +523,15 @@ ITS ADDRESS
   On this PC:                                     http://localhost:$port
 
   If PixelRelay does not find the server by itself, type the first address into it.
-  The address can change if your router gives this PC a new number. Run the setup
-  file again at any time to see the current one; it changes nothing.
+  The address can change if your router gives this PC a new number. Run
+  PixelRelay-Server-Setup again at any time to see the current one; it changes nothing.
 
-WHERE YOUR GAMES GO
+WHERE YOUR GAMES ARE KEPT
   $games
   One folder per console inside it. RomM makes them for the consoles you pick when you make
-  your account. Put your games in, then open RomM in the browser and choose Scan.
-  How to lay them out: https://docs.romm.app/latest/getting-started/folder-structure/
+  your account. PixelRelay Helper moves games here from a handheld over Wi-Fi. Games you
+  put in yourself appear once you choose Scan in RomM.
+  How RomM lays them out: https://docs.romm.app/latest/getting-started/folder-structure/
 
 WHERE YOUR SAVES ARE KEPT
   $root\assets
@@ -524,8 +556,6 @@ GOOD TO KNOW
   RomM's own guide: https://docs.romm.app
 "@
     [IO.File]::WriteAllText($readme, ($notes -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($false)))
-    $oldNotes = Join-Path $root 'READ ME.txt'
-    if (Test-Path -LiteralPath $oldNotes) { Remove-Item -LiteralPath $oldNotes -Force }
 
     # On the Desktop: a shortcut that opens RomM, and the notes with the address.
     $desktopNote = $null
@@ -548,7 +578,7 @@ GOOD TO KNOW
     else { Say "The address is saved in $readme" }
 
     if (Test-NeedsAccount) {
-        Step 'Step 1 of 3: Make your RomM account (on this PC)'
+        Step 'Step 1 of 2: Make your RomM account (on this PC)'
         Say 'In the page that opens, pick your consoles, then choose a name and password.'
         Say "No page? Open  http://localhost:$port"
         if (-not $opt.NoBrowser) { Start-Process "http://localhost:$port" }
@@ -560,23 +590,31 @@ GOOD TO KNOW
             else { Say 'Account made.' 'Green' }
         }
     } else {
-        Step 'Step 1 of 3: Make your RomM account'
+        Step 'Step 1 of 2: Make your RomM account'
         Say 'Done already.' 'Green'
     }
-    Step 'Step 2 of 3: Add your games (on this PC)'
-    Say 'Put them here, each in its console''s folder. RomM made one for every console you picked:'
-    Say "   $games"
-    Say 'Then choose Scan in RomM.'
-    Say 'Games not sorted by console yet? The PixelRelay Game Organizer sorts them into these folders.'
-    Say '   Get it where you got this file: github.com/anakin06-labs/PixelRelay'
-    Say 'Box art comes from RomM: it adds a cover as it scans, for each game it recognizes.'
-    Step 'Step 3 of 3: Connect your handheld'
-    Say '1. Open PixelRelay on your handheld, on the same Wi-Fi as this PC.'
-    Say '2. Choose Connect.'
+    Step 'Step 2 of 2: Connect your handheld'
+    Say '1. PixelRelay on the handheld shows "Server found" by itself, on the same Wi-Fi as this PC.'
+    Say '2. Choose Continue, then Connect.'
     Say "   Not found? Choose Type and enter:  $shown"
     Say '3. Approve the code in RomM.'
+    Say 'Your games come in a later step on the handheld.'
     Log '---- run finished well'
     Write-Host ''; Write-Host ('A log of this run is at: ' + $logFile) -ForegroundColor DarkGray
+    exit 0
+}
+
+# =====================================================================================================
+# The run
+# =====================================================================================================
+try {
+    Log ('---- run started; options: ' + [string]$env:PR_ARGS)
+    if ($opt.Start) { Start-Server }
+    Show-Name
+
+    Say 'Setting up a RomM server on this PC.' 'White'
+    if ($env:PIXELRELAY_DRYRUN) { Say 'Dry run: nothing is done.'; exit 0 }
+    Invoke-ServerSetup
     exit 0
 } catch {
     Log ('FAILED: ' + $_.Exception.Message + "`n" + $_.ScriptStackTrace)

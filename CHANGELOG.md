@@ -20,24 +20,26 @@ All notable changes to this project are documented here. The format follows
 - **A game's page runs from the top down:** the game with its details, and its saves below.
 - **A game without a cover shows its console's picture** instead of an empty field.
 - **L2 sorts** an emulator's games.
+- **Settings, an emulator's settings, the folder browser, Activity, setup and Unlock**
+  are made of the same rows, buttons and switches. Minus, plus and the colors are large
+  enough for a finger.
 
-### Added: the game library over the cable
+### Added: the game library, by console
 
-- **Games move over a USB cable, in both directions, in one run.** Setup's step "Set up
-  game library" compares the games on the handheld with the server and says how many are
-  on both, missing on the server, and on the server only. Upload and Download are each
-  chosen by system, with the count, the size and, for Download, the free space.
-- **One PC helper, `PixelRelay-Helper.cmd`.** It sets up a RomM server on a Windows PC,
-  and it moves the chosen games over the cable. It reads one package the app writes,
-  copies what was chosen and nothing else, never deletes or replaces a file, and never
-  touches a save or RomM's settings.
-- **The app fetches the newest helper** into the handheld's internal shared storage, to
-  be copied to the PC. The app carries no copy of its own.
-- **The handheld counts the games as they arrive,** and says "Done" or "Stopped" when the
-  helper has ended.
+- **"Set up game library" shows your games as consoles you can tick.** What your server
+  has and this handheld lacks is one group, with the count and the size of each console
+  against the room there is. What is missing on the server is the other.
+- **"Download" brings the ticked consoles,** and they go on arriving while you finish
+  setup. Unticking a console stops its games and no others.
+- **PixelRelay Helper, a small Windows program,** moves games between the handheld and
+  the server's PC over Wi-Fi, both ways in one run. It moves nothing before you press
+  Start, never deletes or replaces a file, and never touches a save.
+- **`PixelRelay-Server-Setup.cmd` sets up a RomM server** on a Windows PC, as before.
+  The app fetches the newest one into the handheld's internal shared storage, to be
+  copied to the PC. The app carries no copy of its own.
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
-- **The same page opens from Settings,** under Games, to move more games later.
+- **The same page opens from Settings,** under Games, to get more games later.
 
 ### Added: the bottom card
 
@@ -127,7 +129,7 @@ All notable changes to this project are documented here. The format follows
   from Settings shows what is already known.
 - **The last step starts nothing by itself.** It lists the emulators found, and the first
   sync begins with Sync.
-- **"I need a server"** fetches the helper and waits until the new server is found on
+- **"I need a server"** fetches the server setup and waits until the new server is found on
   the network.
 - **The Unlock page has five numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.

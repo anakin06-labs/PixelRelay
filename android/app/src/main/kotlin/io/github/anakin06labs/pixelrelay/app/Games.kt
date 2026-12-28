@@ -212,7 +212,8 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
 internal fun SaidLine(sign: Sign?, said: String) {
     Row(Modifier.padding(top = 2.dp).height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         if (sign != null) SignMark(sign, 16.dp)
-        Words(said, 12.sp, color = Px.Dim, lines = 1)
+        // Where the line has no room for both, the mark says the state by itself and the time stands whole.
+        FitWords(said, if (sign == null) said else said.substringAfter(" · "), Look.Small, Modifier.weight(1f))
     }
 }
 
@@ -415,12 +416,15 @@ private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone
 /** Work going on somewhere else, with no known end: a block that keeps crossing a track, one cell at a time. */
 @Composable
 fun WorkingBar(modifier: Modifier = Modifier.fillMaxWidth()) {
-    val cells = 10
-    var at by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(90); at = (at + 1) % (cells + 4) } }
-    Row(modifier.height(10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (cell in 0 until cells) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(if (cell in (at - 4) until at) Px.Accent else Px.PanelHi))
-        }
+    var at by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { while (true) { delay(33); at = (at + 0.022f) % 1f } }
+    val track = Px.PanelHi; val lit = Px.Accent
+    androidx.compose.foundation.Canvas(modifier.height(4.5.dp)) {
+        val round = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = round)
+        // It comes in at the left and goes out at the right, as long as it is not known how much is left.
+        val long = size.width * 0.35f; val from = at * (size.width + long) - long
+        val left = from.coerceAtLeast(0f); val right = (from + long).coerceAtMost(size.width)
+        if (right > left) drawRoundRect(lit, androidx.compose.ui.geometry.Offset(left, 0f), androidx.compose.ui.geometry.Size(right - left, size.height), round)
     }
 }

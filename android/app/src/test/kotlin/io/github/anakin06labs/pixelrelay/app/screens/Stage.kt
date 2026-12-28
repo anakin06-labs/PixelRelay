@@ -5,6 +5,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -399,7 +400,11 @@ class Stage(private val rule: ComposeTestRule) {
                 val laid = mutableListOf<TextLayoutResult>()
                 config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
                 val layout = laid.firstOrNull()
-                out += Words(text, whole, node.boundsInRoot, layout?.lineCount ?: 1, layout != null && (0 until layout.lineCount).any { layout.isLineEllipsized(it) }, under, layout, within, node.layoutInfo.getModifierInfo().any { "Marquee" in it.modifier.javaClass.name })
+                val runs = node.layoutInfo.getModifierInfo().any { "Marquee" in it.modifier.javaClass.name }
+                // A line that goes by reports its whole length: what is seen of it is what lies in its place.
+                val place = if (runs) node.layoutInfo.parentInfo?.coordinates?.takeIf { it.isAttached }?.boundsInRoot() else null
+                val seen = if (place != null) node.boundsInRoot.intersect(place).let { if (it.width < 0f || it.height < 0f) Rect.Zero else it } else node.boundsInRoot
+                out += Words(text, whole, seen, layout?.lineCount ?: 1, layout != null && (0 until layout.lineCount).any { layout.isLineEllipsized(it) }, under, layout, within, runs)
             }
             for (child in node.children) walk(child, under, within + node.id)
         }

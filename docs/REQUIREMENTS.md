@@ -152,14 +152,14 @@ unless the player asked for it.
   game is left half written under its own name, and the next run moves what is left.
 
 #### PR-SETUP-4 A server can be set up without knowing how
-**Requirement.** A helper for Windows installs the server, and the app fetches it and
-hands it to the player.
+**Requirement.** The server setup, one file for Windows, installs the server, and the app
+fetches it and hands it to the player.
 
 **Description.** A player who has no server gets one without knowing how to set one
-up and without going to a website. The helper that is used is always the newest.
+up and without going to a website. The file that is used is always the newest.
 
 **Details.**
-- **PR-SETUP-4.1** A helper for Windows installs the server, starts it again when somebody
+- **PR-SETUP-4.1** The server setup installs the server, starts it again when somebody
   signs in to the PC, if the user agreed to that, and ends with what is left for the user to
   do, in order. It makes no game folders: RomM's own setup does that.
 - **PR-SETUP-4.2** It runs on the PC alone: nothing passes between it and the app while it
@@ -168,12 +168,12 @@ up and without going to a website. The helper that is used is always the newest.
 - **PR-SETUP-4.3** Setting up the server and moving games are two separate runs, so a restart
   of the PC between them loses nothing.
 - **PR-SETUP-4.4** The player does not go to a website for it: when it is needed the app
-  fetches the newest helper, puts it in the handheld's storage and says where it is; the
+  fetches the newest server setup, puts it in the handheld's storage and says where it is; the
   player plugs the handheld in, copies that one file to the PC and runs it.
 - **PR-SETUP-4.5** With no internet on the handheld the app says so and offers to try again.
-- **PR-SETUP-4.6** The app carries no copy of its own, so the newest helper is always the
+- **PR-SETUP-4.6** The app carries no copy of its own, so the newest file is always the
   one that is used.
-- **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
+- **PR-SETUP-4.7** The app does not follow the server setup's work: it waits for the server to
   appear on the network, says when it has, and the player goes on from there.
 - **PR-SETUP-4.8** What Windows itself asks during the server's installation is answered on
   the PC.
@@ -1033,7 +1033,7 @@ or a log that is shared. The README names what the app connects to.
 - **PR-PROJECT-1.1** No serial number, email address, Windows user name, token or key is
   ever published: not in the repository, not in the built app, not in a log that is shared.
 - **PR-PROJECT-1.2** The app connects to the user's server, to the public list of emulators,
-  and to the project's page for the server's helper; the README says so.
+  and to the project's page for the server setup; the README says so.
 - **PR-PROJECT-1.3** PixelRelay Helper talks only to the handheld, on the home network. It
   sends nothing to anybody else.
 
@@ -1085,7 +1085,7 @@ every test and named check passed on that exact build.
 **Details.**
 - **PR-PROJECT-3.1** The README and the app promise only what was seen to work, by emulator
   and kind of game file.
-- **PR-PROJECT-3.2** New versions of RomM are tried with the helper before users meet them.
+- **PR-PROJECT-3.2** New versions of RomM are tried with the server setup before users meet them.
 - **PR-PROJECT-3.3** Every requirement here has a test. Whatever has one definite expected
   result is tested by automation: what a page shows, where a press or a controller button
   leads, the layout at each supported screen size, and how smoothly the pages move. A check by

@@ -172,6 +172,17 @@ fun OneLine(text: String, moving: Boolean, modifier: Modifier = Modifier, size: 
     }
 }
 
+/** One line of words, whole where there is room for it, and in its [short] form where there is not. */
+@Composable
+fun FitWords(text: String, short: String, size: TextUnit, modifier: Modifier = Modifier, color: Color = Px.Dim, align: Alignment = Alignment.CenterStart) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = align) {
+        val room = constraints.maxWidth
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontSize = size)
+        Words(if (short == text || remember(text, room, size) { measure.measure(text, style, softWrap = false, maxLines = 1).size.width <= room }) text else short, size, color = color, lines = 1)
+    }
+}
+
 /** Fades over the last points of a line, which says that it goes on. */
 private fun Modifier.fadeAtEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()

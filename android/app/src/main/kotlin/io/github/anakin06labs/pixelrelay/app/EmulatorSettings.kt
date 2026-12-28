@@ -301,7 +301,7 @@ private fun SettingsRow(row: EmulatorSettings.Row, press: () -> Unit) {
     Row(
         Modifier.padding(start = if (row.sub) 27.dp else 0.dp).fillMaxWidth().place("row:" + row.id).rowCard(focused)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
-            .clickable(interactionSource = source, indication = null, role = if (row.switch != null) Role.Switch else Role.Button, onClick = press)
+            .rowPress(source, true, press, on = row.switch)
             .defaultMinSize(minHeight = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {

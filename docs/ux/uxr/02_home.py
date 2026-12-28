@@ -28,7 +28,7 @@ CHAPTERS = [
  ]),
  ('The bottom card on Home', [
   ('UX-HOME-18', 'Two different saves of a game. The card shows the game and "Two different saves". To press: the two saves. A save held back comes up in the same card, with its reason as the first line (UX-GAME-31).', 'PR-SAFE-2', ''),
-  ('UX-HOME-19', 'No server connected. "Not synced", "Connect your server". To press: Connect, which opens the server step of setup.', 'PR-SETUP-1', ''),
+  ('UX-HOME-19', 'No server connected. "Server" and "Not connected", then "Not synced" and "Connect your server". To press: Connect, which opens the server step of setup.', 'PR-SETUP-1', ''),
   ('UX-HOME-20', 'An emulator locked by Android. The emulator, "Not synced". To press: Unlock, once for all of them.', 'PR-SETUP-2, PR-SETUP-1', ''),
   ('UX-HOME-21', 'An emulator\'s save folder is to be chosen. The emulator, "Not synced". To press: Choose.', 'PR-FIND-7.2', ''),
   ('UX-HOME-22', 'No games folder is set. "Games not found". To press: Choose.', '', ''),

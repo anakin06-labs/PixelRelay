@@ -276,10 +276,10 @@ private fun MarkWords(sign: Sign?, words: String, size: androidx.compose.ui.unit
 
 /** What every card of the grid is made of: a picture on its plate, a name, and one line under it, all in the middle. */
 @Composable
-private fun CardParts(plate: Color, name: String, moving: Boolean, modifier: Modifier, picture: @Composable () -> Unit, line: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().height(HomePage.CARD).pixelPanel(Px.Card).padding(start = 7.dp, end = 7.dp, top = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(HomePage.PLATE).drawBehind { drawRoundRect(plate, cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.Plate.toPx())) }, contentAlignment = Alignment.Center) { picture() }
-        OneLine(name, moving, Modifier.padding(top = 8.dp, start = 3.dp, end = 3.dp), Look.Name)
+private fun CardParts(plate: Color, name: String, moving: Boolean, modifier: Modifier, picture: @Composable () -> Unit, low: Boolean = false, line: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth().height(if (low) 132.dp else HomePage.CARD).pixelPanel(Px.Card).padding(start = 7.dp, end = 7.dp, top = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(if (low) 74.dp else HomePage.PLATE).drawBehind { drawRoundRect(plate, cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.Plate.toPx())) }, contentAlignment = Alignment.Center) { picture() }
+        OneLine(name, moving, Modifier.padding(top = if (low) 5.dp else 8.dp, start = 3.dp, end = 3.dp), Look.Name)
         Box(Modifier.padding(top = 3.dp)) { line() }
     }
 }
@@ -299,14 +299,14 @@ private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modi
 
 /**
  * The same card where nothing on it is pressed: on setup's last step (PR-SETUP-3.14). It has no mark until its emulator
- * was checked, and is dimmed while it waits its turn. The highlight never stands on it.
+ * was checked, and is dimmed while it waits its turn. It is lower than there, so that two rows stand on the page. The highlight never stands on it.
  */
 @Composable
 fun EmulatorCardStill(name: String, sign: Sign?, icon: ImageBitmap?, dim: Boolean, modifier: Modifier = Modifier) {
     CardParts(
         Look.plate(rememberTint("icon:$name", icon)), name, false,
         modifier.graphicsLayer { alpha = if (dim) 0.45f else 1f }.semantics(mergeDescendants = true) { contentDescription = name + (sign?.let { ": " + it.spoken } ?: "") },
-        { EmulatorIcon(icon, 66.dp) },
+        { EmulatorIcon(icon, 48.dp) }, low = true,
     ) { if (sign != null) MarkWords(sign, sign.word) else androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp)) }
 }
 

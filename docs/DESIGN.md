@@ -66,7 +66,7 @@ tested without a screen, and two pages that show the same thing use the same cod
 | Notifications | `Notes` | `Notes.kt` |
 | Setup | `SetupSteps` and one object for each step | `Setup.kt`, `Stage.kt` |
 | Unlock | `UnlockRows` | `Unlock.kt` |
-| The game library and the helper's page | `LibraryStep`, `MovePage` | `GameLibrary.kt` |
+| The game library and the helper's page | `LibraryStep`, `LibraryTiles`, `MovePage` | `Setup.kt`, `GameLibrary.kt` |
 
 **Pages are routes.** `MainActivity` keeps the pages the player came through as a list of
 routes: `home`, `history`, `settings`, `emu|<id>`, `game|...`, `link|<id>` (an
@@ -82,7 +82,7 @@ that works without one: the Server step has "Next" lit only once a server is con
 `Setup.kt`). The steps and their order are in `SetupSteps`: Welcome, Access, Server, Set
 up game library, Appearance, Your saves. The counter says "N of 6". What each page says
 is in an object of its own in `SetupSteps.kt`: `WelcomeStep`, `AccessStep`, `ServerStep`,
-`HelperPage`, `LibraryStep`, `MoveChoice`, `LookStep`, `SavesStep`. Each gives the rows,
+`HelperPage`, `LibraryStep`, `LibraryTiles`, `LookStep`, `SavesStep`. Each gives the rows,
 the one strip under them (`Strip`: where things stand, a count, a bar while work goes
 on, a mark when it has ended, at most one button), Disko's line, the main button
 (`Main`: its word, and whether it is lit) and where the highlight stands. Setup has no
@@ -177,6 +177,15 @@ Start is pressed in the helper's window. That press is the permission for the on
 handheld the window names. The helper talks to that handheld and to nobody else
 (PR-PROJECT-1).
 
+**The talk itself** is `HelperMover` in the app and `Talk.cs` in the helper: one
+connection to one fixed port. A message is its length and that many bytes of JSON. The
+answer to Start carries a random key, and every later request has to bring it. A file is
+its bytes and then the SHA-256 the sender made while it read them, so no game is read
+twice. The receiver keeps a file only when the size and that sum are right, and the app
+holds a game that came against the server's list as it does a download (`Library.takeIn`).
+The helper lets a handheld go after thirty silent seconds. Without games on their way
+the app calls once a second, and only while the helper's page is open.
+
 **Counting.** The strip on the handheld and the status in the window show one count: the
 games that arrived whole, in both directions together. A game that is there already is
 passed over and counted.
@@ -192,7 +201,10 @@ went to the PC the app asks the server to look through its library, and the save
 those games are looked after from then on (PR-GAME-3).
 
 **Setup does not wait.** The move belongs to the app and not to the page: Back leaves the
-page and the games go on moving.
+page and the games go on moving. `GamesService` keeps the app running for that, and for
+downloads while setup is not over, when `SyncService` does not run yet. It syncs nothing:
+no save moves before Sync is pressed on the last step. A queue that was left when the app
+was closed goes on when setup is opened again.
 
 **The same page from Settings.** Settings, Games, "Set up game library" opens the page
 by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
@@ -201,24 +213,24 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**The server's helper.** `server/windows/PixelRelay-Helper.cmd` is one `.cmd` file that
+**The server setup.** `server/windows/PixelRelay-Server-Setup.cmd` is one `.cmd` file that
 carries its PowerShell. It sets up a RomM server. Moving games is the work of PixelRelay
 Helper, a program of its own with a window (PR-PROJECT-2), and
-`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server's
-helper reaches the PC by the cable, because at that moment there is no server and so no
+`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server
+setup reaches the PC by the cable, because at that moment there is no server and so no
 address the app could call.
 
-**The app fetches it.** `HelperFetcher` downloads the newest helper from the latest
+**The app fetches it.** `HelperFetcher` downloads the newest one from the latest
 release on the project's page into the handheld's internal shared storage and says
 where it is. The app carries no copy. A file that is the newest already is kept: the
 page's own mark of the file (its ETag or date, and its length) is remembered. The card
 says the one reason a fetch did not go through, and offers "Retry": "No internet" when
-the page did not answer, "Helper not found" when the page has no such file, "No room on
+the page did not answer, "File not found" when the page has no such file, "No room on
 this handheld", or "Download failed". The file is written under the temporary name
-and renamed once whole. The four numbered steps for the PC appear only once the helper
+and renamed once whole. The four numbered steps for the PC appear only once the file
 is in storage.
 
-**The app does not follow the helper's work.** On "I need a server" it waits for a
+**The app does not follow the server setup's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
 "Continue".
 
@@ -228,7 +240,7 @@ settings and passwords made up on the spot, starts RomM, and ends with what is l
 the user, in order: the account, then the handheld. It makes RomM's own three folders
 and no console folder: RomM's setup makes those. It asks once whether the server should
 start when the user signs in to Windows, and then sees to it itself, with an entry of
-its own that runs the helper with `-Start`. Run that way it only starts the server: it
+its own that runs the server setup with `-Start`. Run that way it only starts the server: it
 asks nothing, installs nothing and needs no administrator rights. Docker Desktop is
 found wherever it was installed. A RomM that is already set up is started as it is,
 with its settings kept. The server still needs someone to sign in to Windows.
@@ -236,8 +248,8 @@ with its settings kept. The server still needs someone to sign in to Windows.
 It never changes the settings or the database of a RomM that is there, and sends nothing
 about the PC anywhere.
 
-**Its tests.** `server/windows/tests/Run-Tests.ps1` runs the helper against made-up
-folders.
+**Its tests.** `server/windows/tests/Run-Tests.ps1` reads the file and runs it as
+a dry run from a made-up folder. It never starts the setup.
 
 ## PR-SETUP-5 Another server gets everything
 
@@ -1414,8 +1426,8 @@ test reads the README's table of emulators and fails when a row names other kind
 the app does.
 
 **New versions of RomM are tried first.** `server/romm-version.txt` names the RomM
-version that was last tried; it is the version the helper installs. `server/try-romm.py`
-starts a throwaway server of a given version, with the settings the helper writes, and
+version that was last tried; it is the version the server setup installs. `server/try-romm.py`
+starts a throwaway server of a given version, with the settings the server setup writes, and
 runs the app's own server code against it.
 
 **The release report.** `android/qa/check.sh` runs the checks and prints one report for

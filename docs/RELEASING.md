@@ -20,7 +20,7 @@ later version.
 
 1. `bash android/qa/check.sh` runs the checks that need no device. Minutes.
    Then `python server/try-romm.py <version>` with the version in
-   `server/romm-version.txt`, which is what the helper installs. A newer RomM goes
+   `server/romm-version.txt`, which is what the server setup installs. A newer RomM goes
    into that file once it has passed here; every week GitHub tries the newest one.
 2. Plug in the test device by USB, back up its saves, and run
    `bash android/qa/check.sh --device`. About an hour. It changes the saves
@@ -44,7 +44,8 @@ later version.
    `CHANGELOG.md`. This changes the build, so steps 1 to 4 are run once more.
 2. Look through what will be public for addresses, names, serial numbers and keys.
 3. Commit, tag `vX.Y.Z`, push, and attach the signed app
-   and both files of `server/windows` to the release. The README links to them
-   by name.
+   and four files for the PC to the release: the three `.cmd` files of
+   `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
+   makes. The README links to them by name.
 4. Install that very file on a device that has the version before it. Saves,
    folders and the sign-in must still be there.

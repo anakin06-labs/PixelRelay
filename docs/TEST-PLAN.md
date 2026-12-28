@@ -86,8 +86,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1024 | app | PR-SETUP-1.2 | one search of the network lists every server once, and a second is not started while the first goes on |
 | TC-SETUP-1025 | app | PR-SETUP-1.2 | a search that finds nothing ends, and the page knows it was looked |
 | TC-SETUP-1028 | app | PR-SETUP-1.2 | while a code is shown or an address is being asked, the search stands still |
-| TC-SETUP-1030 | app | PR-SETUP-1.4 | the games folder is asked for only when none was found, and a folder that was found is stated with its count |
-| TC-SETUP-1031 | app | PR-SETUP-1.9 | the game library step moves games only when the player chose some, and with nothing chosen it never offers to |
 | TC-SETUP-1032 | app | PR-SETUP-1.12 | the last step shows nothing to settle there but Unlock, and a save that needs a decision is left for the home page |
 | TC-SETUP-1033 | app | PR-SETUP-1.16 | setup is finished whether or not Unlock was done |
 | TC-SETUP-1100 | app | PR-SETUP-1.8 | Permissions lists the five that can be to allow, each with what it is for, the red mark and Allow |
@@ -162,12 +160,12 @@ for the build at hand. Results are not kept in this document.
 
 1. Go through setup to the Server step.
 2. Press Set up on the card I NEED A SERVER.
-3. Wait until the PixelRelay Helper card shows Internal shared storage with a green tick.
+3. Wait until the Server setup card shows Internal shared storage with a green tick.
 4. Read the four numbered steps.
-5. Connect the handheld to the PC, copy the helper to the PC and run it.
+5. Connect the handheld to the PC, copy the server setup to the PC and run it.
 6. Go back to the first page of the step and look for any other way to set up a server.
 
-**Expected result.** The page names one way: connect the handheld to the PC, copy PixelRelay Helper and run it. The server is installed that way. The Server step offers no second way to set up a server (no link to a website, no installer inside the app).
+**Expected result.** The page names one way: connect the handheld to the PC, copy the server setup and run it. The server is installed that way. The Server step offers no second way to set up a server (no link to a website, no installer inside the app).
 
 **TC-SETUP-016.** No setup page moves on by itself: a button lights up and the player presses it.
 
@@ -426,30 +424,26 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-042 | pc | PR-SETUP-3.13 | the server's own pages open in the browser, never inside the app |
 | TC-SETUP-043 | app | PR-SETUP-3 | two new devices with different games need no first sync between them |
 | TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
-| TC-SETUP-614 | app | PR-SETUP-3.2 | the game library step reads, compares and states three numbers, and can be passed with nothing moved |
-| TC-SETUP-615 | app | PR-SETUP-3.4 | the rows under To move have Choose, then Change and Move games, and nothing to press where nothing can move games |
-| TC-SETUP-616 | app | PR-SETUP-3.5 | games are chosen by whole systems, with their count and size, and Download against the free space |
 | TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
-| TC-SETUP-901 | app | PR-SETUP-3.8 | the package names every game missing on the server and every game the server alone has, each with whether it was chosen, field by field |
-| TC-SETUP-902 | app | PR-SETUP-3.8 | a game that is several files on the handheld is not offered for upload, and a chosen game the server keeps as a folder lists its files |
-| TC-SETUP-903 | app | PR-SETUP-3.8 | writing the package replaces the old one, takes the app's old result file away, and hands both to Android's index |
-| TC-SETUP-904 | app | PR-SETUP-3.9 | games arriving are counted in the handheld's own games folders, and a name ending in pixelrelay-partial is not a game |
-| TC-SETUP-905 | app | PR-SETUP-3.9 | the uploaded games are counted as the server reports them, after the app asks it to look through its games |
-| TC-SETUP-906 | app | PR-SETUP-3.9 | the helper's page for games says what moves, asks for USB debugging while it is off, and counts the games arriving |
-| TC-SETUP-907 | app | PR-SETUP-3.2 | while the games are read the strip says how many were found so far |
-| TC-SETUP-908 | app | PR-SETUP-3.6 | what was chosen stays on its row, a finished move shows Moved with its numbers, and after a stop what did not move is still chosen |
-| TC-SETUP-909 | app | PR-SETUP-3.11 | for the game library the app sends no game over the network, moves and deletes no game or save, and draws no PC, cable or server |
+| TC-SETUP-902 | app | PR-SETUP-3.8 | every game the server lacks goes to the server, only the ticked consoles' games come here, and a game that is several files here stays |
 | TC-SETUP-910 | app | PR-SETUP-3.12 | Set up game library and the server step open from Settings by themselves, and a games folder is chosen in the folder browser |
-| TC-SETUP-911 | app | PR-SETUP-3.8 | Move games writes one package for what was chosen and sends no game, and the uploaded games are counted once the server has looked through its games |
-| TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving over the cable is not a game - a name ending in pixelrelay-partial is never listed |
+| TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed |
 | TC-SETUP-1003 | pc | PR-SETUP-3 | the server is asked to look at its games folder again for the systems named, and the job is over when it ended either way |
-| TC-SETUP-1034 | app | PR-SETUP-3.3 | games that are on both sides are counted and have nothing to press |
 | TC-SETUP-1035 | app | PR-SETUP-3.7 | nothing the game library step or the helper's page says names a time |
-| TC-SETUP-1036 | app | PR-SETUP-3.10 | the game library step is passed with nothing moved, whatever it found |
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
 | TC-SETUP-1038 | app | PR-SETUP-3.16 | the cards of the last step are Home's own cards, each with the mark Home gives it |
 | TC-SETUP-1107 | app | PR-SETUP-3.12 | with no games folder, Games folder says so and has Choose, and Set up game library stands under it |
 | TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server step showing the connected server and leads back to Server, and Open on Website opens the browser |
+| TC-SETUP-1700 | app | PR-SETUP-3.8 | with Start pressed on the PC the games go both ways in one run, and before it nothing moves |
+| TC-SETUP-1701 | app | PR-SETUP-3.23 | stopped in the middle, the games that arrived stay, half ones go, and the next run moves only what is left |
+| TC-SETUP-1702 | app | PR-SETUP-3.8 | a game that arrives damaged or is cut off is not kept, and the others are |
+| TC-SETUP-1703 | app | PR-SETUP-3.8 | a file of the same name that is another game is never replaced by one that comes |
+| TC-SETUP-1704 | app | PR-SETUP-3.22 | leaving the page before Start ends the looking, and once games move they go on without it |
+| TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
+| TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
+| TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays cannot be ticked |
+| TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
+| TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 
 #### TS-SETUP-3.2 By hand
 
@@ -786,7 +780,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SETUP-4.1 Automated tests
 
-**Objective.** Prove by automated tests that: A helper for Windows installs the server, and the app fetches it and hands it to the player.
+**Objective.** Prove by automated tests that: The server setup, one file for Windows, installs the server, and the app fetches it and hands it to the player.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -799,14 +793,14 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-061 | pc | PR-SETUP-4.1 | the server helper brings the server back after a restart |
-| TC-SETUP-062 | pc | PR-SETUP-4.1 | the server helper leaves the console folders and the games to RomM |
-| TC-SETUP-063 | pc | PR-SETUP-4.1 | the server helper ends with the same steps as the README |
+| TC-SETUP-061 | pc | PR-SETUP-4.1 | the server setup brings the server back after a restart |
+| TC-SETUP-062 | pc | PR-SETUP-4.1 | the server setup leaves the console folders and the games to RomM |
+| TC-SETUP-063 | pc | PR-SETUP-4.1 | the server setup ends with the same steps as the README |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
-| TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the helper, and no page hands one over from its own files |
-| TC-SETUP-618 | app | PR-SETUP-4.7 | the helper's page waits for the server to appear, and Continue lights up only when it is found |
-| TC-SETUP-913 | app | PR-SETUP-4.4 | the helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry |
-| TC-SETUP-1040 | app | PR-SETUP-4.4 | the helper is fetched from somewhere else only by a debug build, and only from this handheld itself |
+| TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the server setup, and no page hands one over from its own files |
+| TC-SETUP-618 | app | PR-SETUP-4.7 | the server setup's page waits for the server to appear, and Continue lights up only when it is found |
+| TC-SETUP-913 | app | PR-SETUP-4.4 | the server setup is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry |
+| TC-SETUP-1040 | app | PR-SETUP-4.4 | the server setup is fetched from somewhere else only by a debug build, and only from this handheld itself |
 | TC-SETUP-1005 | app | PR-SETUP-4.7 | a server newly set up, with no account yet, is told from one that has one |
 | TC-SETUP-1009 | app | PR-SETUP-4.7 | every address on the network is asked on each of RomM's ports, the usual one twice when nothing was found |
 | TC-SETUP-1010 | app | PR-SETUP-4.7 | the two usual home ranges are asked as well, on the usual ports only, for a server on the router behind a mesh |
@@ -815,28 +809,28 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1017 | app | PR-SETUP-4.7 | a server that still waits for its first account is not asked for a code |
 | TC-SETUP-1026 | app | PR-SETUP-4.7 | while a page is open a known server is asked again, so the one whose account was made since gets its button |
 | TC-SETUP-1027 | app | PR-SETUP-4.7 | with no server known the network is searched again only where the page waits for one to appear |
-| TC-SETUP-1039 | app | PR-SETUP-4.5 | with no internet the helper's card says so and has Retry, and nothing is said that is not true yet |
+| TC-SETUP-1039 | app | PR-SETUP-4.5 | with no internet the server setup's card says so and has Retry, and nothing is said that is not true yet |
 
 #### TS-SETUP-4.2 By hand
 
-**Objective.** Prove by hand, on a handheld, that: A helper for Windows installs the server, and the app fetches it and hands it to the player.
+**Objective.** Prove by hand, on a handheld, that: The server setup, one file for Windows, installs the server, and the app fetches it and hands it to the player.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-066 | manual | PR-SETUP-4.2 | The server's helper runs on the PC alone, and nothing passes between it and the app while it runs |
+| TC-SETUP-066 | manual | PR-SETUP-4.2 | The server setup runs on the PC alone, and nothing passes between it and the app while it runs |
 | TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart of the PC between setting up the server and moving games loses nothing |
-| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest helper, puts it in the handheld's storage and says where it is |
+| TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest server setup, puts it in the handheld's storage and says where it is |
 | TC-SETUP-069 | manual | PR-SETUP-4.5 | With no internet on the handheld the app says so and offers to try again |
 | TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has |
 | TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows asks during the server's installation is answered on the PC |
 
-**TC-SETUP-066.** The server's helper runs on the PC alone, and nothing passes between it and the app while it runs.
+**TC-SETUP-066.** The server setup runs on the PC alone, and nothing passes between it and the app while it runs.
 
 **Precondition.** A Windows PC with no server. The handheld is in setup at the Server step.
 
 **Steps.**
 
-1. Fetch the helper with I NEED A SERVER and copy the one file to the PC.
+1. Fetch the server setup with I NEED A SERVER and copy the one file to the PC.
 2. Disconnect the cable and put the handheld in airplane mode.
 3. Run the file on the PC until it is done.
 4. Switch airplane mode off.
@@ -845,7 +839,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SETUP-067.** A restart of the PC between setting up the server and moving games loses nothing.
 
-**Precondition.** The server was set up on the PC with the helper. The handheld is connected to that server and has games missing on the server in Set up game library, with "Use helper" pressed.
+**Precondition.** The server was set up on the PC with the server setup. The handheld is connected to that server and has games missing on the server in Set up game library, with "Use helper" pressed.
 
 **Steps.**
 
@@ -855,9 +849,9 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The server is running again after the restart, and the games move as if the PC had not been restarted. Nothing has to be set up again.
 
-**TC-SETUP-068.** The app fetches the newest helper, puts it in the handheld's storage and says where it is.
+**TC-SETUP-068.** The app fetches the newest server setup, puts it in the handheld's storage and says where it is.
 
-**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the version of the newest helper on the project's page from another device.
+**Precondition.** PixelRelay is in setup at the Server step. The handheld has internet. Note the version of the newest server setup on the project's page from another device.
 
 **Steps.**
 
@@ -865,9 +859,9 @@ for the build at hand. Results are not kept in this document.
 2. Wait until the card shows a green tick.
 3. Read where the card says the file is.
 4. Connect the handheld to the PC and open it in File Explorer.
-5. Copy PixelRelay Helper to the PC and run it.
+5. Copy the server setup to the PC and run it.
 
-**Expected result.** The app downloads the helper without opening a website. The card says Internal shared storage, and the file is there when the PC opens the handheld. It is one file, it is the newest version, and it runs on the PC.
+**Expected result.** The app downloads the server setup without opening a website. The card says Internal shared storage, and the file is there when the PC opens the handheld. It is one file, it is the newest version, and it runs on the PC.
 
 **TC-SETUP-069.** With no internet on the handheld the app says so and offers to try again.
 
@@ -876,33 +870,33 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Press Set up on I NEED A SERVER.
-2. Read the helper's card.
+2. Read the server setup's card.
 3. Press Retry while there is still no internet.
 4. Give the handheld internet.
 5. Press Retry.
 
-**Expected result.** The card says No internet with the button Retry, and the page goes no further. After internet is back, Retry fetches the helper and the card shows where the file is.
+**Expected result.** The card says No internet with the button Retry, and the page goes no further. After internet is back, Retry fetches the server setup and the card shows where the file is.
 
 **TC-SETUP-070.** The app waits for the server to appear on the network and says when it has.
 
-**Precondition.** The helper is fetched and copied to a PC with no server. The handheld shows the helper's page of the Server step.
+**Precondition.** The server setup is fetched and copied to a PC with no server. The handheld shows the server setup's page of the Server step.
 
 **Steps.**
 
-1. Read the strip before the helper is run.
-2. Run the helper on the PC and watch the handheld while it installs.
+1. Read the strip before the server setup is run.
+2. Run the server setup on the PC and watch the handheld while it installs.
 3. Wait until the server runs.
 4. Press Continue.
 
-**Expected result.** The strip says Waiting for your server and shows nothing of the helper's progress. When the server is on the network the strip says Server found with a green tick and Continue lights up. Continue leads to the first page of the step with the new server found.
+**Expected result.** The strip says Waiting for your server and shows nothing of the setup's progress. When the server is on the network the strip says Server found with a green tick and Continue lights up. Continue leads to the first page of the step with the new server found.
 
 **TC-SETUP-071.** What Windows asks during the server's installation is answered on the PC.
 
-**Precondition.** The helper is on a PC with no server. The handheld shows the helper's page of the Server step.
+**Precondition.** The server setup is on a PC with no server. The handheld shows the server setup's page of the Server step.
 
 **Steps.**
 
-1. Run the helper on the PC.
+1. Run the server setup on the PC.
 2. Answer each question Windows asks on the PC.
 3. Watch the handheld's page meanwhile.
 
@@ -4539,7 +4533,7 @@ for the build at hand. Results are not kept in this document.
 3. Use PixelRelay for a day: sync saves, download a game, leave it running overnight.
 4. Read the addresses PixelRelay contacted.
 
-**Expected result.** The README names two connections: the user's server, and the project's page for the list of emulators and the server's helper. The monitor shows PixelRelay contacting those two and no other address.
+**Expected result.** The README names two connections: the user's server, and the project's page for the list of emulators and the server setup. The monitor shows PixelRelay contacting those two and no other address.
 
 **TC-PROJECT-1303.** PixelRelay Helper talks only to the handheld.
 
@@ -4699,7 +4693,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-PROJECT-025 | manual | PR-PROJECT-3.1 | The README and the app promise only what was seen to work, by emulator and kind of game file |
-| TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the helper before users meet it |
+| TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the server setup before users meet it |
 | TC-PROJECT-029 | person | PR-PROJECT-3.4 | the three gates passed in their order on the build that is released: the automated tests, the look at every page and every move between pages on a handheld, the final test |
 
 **TC-PROJECT-025.** The README and the app promise only what was seen to work, by emulator and kind of game file.
@@ -4715,19 +4709,19 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** Every emulator and kind of game file promised in the README or the app has a passed check on this build, and neither promises one that has none. The pair tried by hand syncs both ways.
 
-**TC-PROJECT-026.** A new version of RomM is tried with the helper before users meet it.
+**TC-PROJECT-026.** A new version of RomM is tried with the server setup before users meet it.
 
 **Precondition.** A new version of RomM is out. A Windows PC with no server, and a handheld with the current release of PixelRelay newly installed.
 
 **Steps.**
 
-1. Set up the server on the PC with the helper, so that it installs the new version of RomM.
+1. Set up the server on the PC with the server setup, so that it installs the new version of RomM.
 2. Connect the handheld in setup's Server step with the code.
 3. Move one game with Set up game library.
 4. Play, save and leave; check the save and a save state on the server.
 5. Change the save on a second device and check that it arrives.
 
-**Expected result.** With the new version of RomM the helper installs the server, the code is approved, the game moves, and saves and save states go both ways. Any failure is recorded before the version is named as supported.
+**Expected result.** With the new version of RomM the server setup installs the server, the code is approved, the game moves, and saves and save states go both ways. Any failure is recorded before the version is named as supported.
 
 ## The screens
 
@@ -5144,7 +5138,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SSRV-04 | manual | UX-SSRV-15 to UX-SSRV-17, UX-SSRV-55 | I have a server: typing the address |
 | TC-UX-SSRV-05 | manual | UX-SSRV-18 to UX-SSRV-26, UX-SSRV-57 | Connect, the code, connected (drawing 3.2) |
 | TC-UX-SSRV-06 | manual | UX-SSRV-27 to UX-SSRV-28 | The main button |
-| TC-UX-SSRV-07 | manual | UX-SSRV-29 to UX-SSRV-49 | I need a server: the helper's page (drawings 3.3 to 3.6) |
+| TC-UX-SSRV-07 | manual | UX-SSRV-29 to UX-SSRV-49 | I need a server: the server setup's page (drawings 3.3 to 3.6) |
 | TC-UX-SSRV-08 | manual | UX-SSRV-50 to UX-SSRV-54 | What it hands on, memory, and what is not on it |
 
 ### Setup: Set up game library
@@ -5301,7 +5295,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-005 | manual | setup 3.2a | Server: found |
 | TC-FLOW-SETUP-006 | manual | setup 3.2b | Server: approve this code |
 | TC-FLOW-SETUP-007 | manual | setup 3.2c | Server: connected |
-| TC-FLOW-SETUP-008 | manual | setup 3.3 | I need a server: the helper is fetched |
+| TC-FLOW-SETUP-008 | manual | setup 3.3 | I need a server: the server setup is fetched |
 | TC-FLOW-SETUP-009 | manual | setup 3.4 | I need a server: no internet |
 | TC-FLOW-SETUP-010 | manual | setup 3.5 | I need a server: the four steps |
 | TC-FLOW-SETUP-011 | manual | setup 3.6 | I need a server: server found |
@@ -5393,7 +5387,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Server found on the network?" is answered "not yet": The page stays as it is, still searching. The highlight is on "I HAVE A SERVER".
 5. When "Server found on the network?" is answered "search ended, none found": The strip says "No server found" and the two cards stay. The screen is then "Server: no server found".
 6. Presses Type: One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect. The screen is then "Server: typing the address".
-7. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+7. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
 8. Presses Back: Access. The screen is then "Access".
 
 **TC-FLOW-SETUP-005.** Server: found.
@@ -5422,14 +5416,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses Next: Set up game library opens. The screen is then "Set up game library: reading".
 
-**TC-FLOW-SETUP-008.** I need a server: the helper is fetched.
+**TC-FLOW-SETUP-008.** I need a server: the server setup is fetched.
 
 **Precondition.** The screen of drawing setup 3.3 is shown.
 
 **Steps and expected results.**
 
-1. When "Helper fetched?" is answered "yes": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
-2. When "Helper fetched?" is answered "no internet": The card says so, with Retry. The screen is then "I need a server: no internet".
+1. When "Server setup fetched?" is answered "yes": The card says where it is, and the four steps appear. The screen is then "I need a server: the four steps".
+2. When "Server setup fetched?" is answered "no internet": The card says so, with Retry. The screen is then "I need a server: no internet".
 3. Presses Back: The first server page. The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-009.** I need a server: no internet.
@@ -5438,7 +5432,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Retry: The app tries to fetch the helper again. The screen is then "I need a server: the helper is fetched".
+1. Presses Retry: The app tries to fetch the server setup again. The screen is then "I need a server: the server setup is fetched".
 2. Presses Back: The first server page. The screen is then "Server: searching".
 
 **TC-FLOW-SETUP-010.** I need a server: the four steps.
@@ -5498,7 +5492,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-2. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+2. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
 3. Presses Back: Access. The screen is then "Access".
 
 **TC-FLOW-SETUP-016.** Server: several servers found.
@@ -5510,7 +5504,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Connect, on the first row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
 2. Presses Connect, on the second row: The app asks that server for a code and shows it. The screen is then "Server: approve this code".
 3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-4. Presses Set up: The app fetches the helper. The screen is then "I need a server: the helper is fetched".
+4. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
 5. Presses Back: Access. The screen is then "Access".
 
 **TC-FLOW-SETUP-017.** Server: a new server with no account yet.
@@ -5522,7 +5516,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. When "Account made on the PC?" is answered "yes": The row has Connect and the highlight moves to it. The screen is then "Server: the new server is found".
 2. When "Account made on the PC?" is answered "not yet": The row says "Make your account on the PC" and has no button.
 3. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
-4. Presses Set up: The helper's page. The screen is then "I need a server: the helper is fetched".
+4. Presses Set up: The server setup's page. The screen is then "I need a server: the server setup is fetched".
 5. Presses Back: Access. The screen is then "Access".
 
 **TC-FLOW-SETUP-018.** Server: the code is refused.

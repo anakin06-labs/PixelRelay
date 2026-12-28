@@ -87,7 +87,7 @@ class SettingsScreenTest {
     private fun textsIn(thing: Thing): List<String> = stage.wordsIn(thing).map { it.text }
 
     /** The mark a row carries: what it is described as, or null when it carries none. */
-    private fun markOf(row: Thing): Thing? = stage.things(merged = false).firstOrNull { it.described in setOf("Not synced", "Locked by Android") && row.bounds.contains(it.bounds.center) && it.bounds.width < row.bounds.height }
+    private fun markOf(row: Thing): Thing? = stage.things(merged = false).firstOrNull { it.described in setOf("Not synced", "Locked by Android") && row.id in it.within && it.bounds.width < row.bounds.height }
 
     /** Whether the mark is drawn in the red of what needs the player. */
     private fun red(mark: Thing): Boolean = stage.colorIn(mark.bounds, across = 0.15f).let { (r, g, b) -> r > 160 && g < 130 && b < 130 }
@@ -831,7 +831,7 @@ class SettingsScreenTest {
             assertTrue(onRow(name), "back on Games the highlight is on '${on()}'")
         }
         moveTo("Set up game library"); stage.press(Key.A)
-        assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open the page that moves games over the cable:\n" + stage.describe())
+        assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open Set up game library:\n" + stage.describe())
         stage.press(Key.B)
         assertEquals(listOf("Disko", "Back", "Games"), bar(), "leaving that page did not lead back to Games")
         assertTrue(onRow("Set up game library"), "back on Games the highlight is on '${on()}'")

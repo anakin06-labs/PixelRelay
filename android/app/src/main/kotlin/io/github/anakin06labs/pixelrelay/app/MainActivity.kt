@@ -61,8 +61,8 @@ class MainActivity : ComponentActivity() {
         window.isNavigationBarContrastEnforced = false
         val engine = Engine.get(this)
         SyncService.ensureRunning(this)
-        // What fetches the PC helper and what writes the package for it (PR-SETUP-3.8, PR-SETUP-4.4).
-        // Debug builds only: `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Helper.cmd` fetches the helper from there, `--es helperFrom ""` from the project's page again.
+        // What fetches the server setup, and what moves games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-4.4).
+        // Debug builds only: `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Server-Setup.cmd` fetches it from there, `--es helperFrom ""` from the project's page again.
         intent.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
         CableLink.install(this, engine)
         // Debug builds only: `am start ... --ei setupPage N` opens the setup at page N, and
@@ -313,7 +313,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     // Left with no server connected, the app goes to the step that connects one at once, not at its next opening.
                     // The server step of setup, by itself: it shows the server that is connected, or connects one.
                     "server" -> SetupServerPage(engine, refresh, { up(); refresh++ }) { refresh++ }
-                    // Set up game library, by itself: the page of setup that moves games over the cable (PR-SETUP-3.12).
+                    // Set up game library, by itself (PR-SETUP-3.12).
                     "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     "developer" -> DeveloperScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }

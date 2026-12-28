@@ -256,27 +256,29 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
 /** What the mascot says on its stage: a box with a tail that points down at it. */
 @Composable
 fun StageSpeech(text: String, modifier: Modifier = Modifier, oneLine: Boolean = false) {
-    val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
+    val fill = if (Px.dark) Color(0xFFEDEBE7) else Px.Ink
     val ink = if (Px.dark) Color(0xFF111111) else Color.White
     Box(modifier.padding(bottom = 7.5.dp).drawBehind {
         // Rounded like a card (PR-SCREEN-6).
-        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(CardCorner.toPx(), CardCorner.toPx()))
+        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.RowCorner.toPx()), size = Size(size.width, size.height))
         val t = 7.5.dp.toPx()
         drawRect(fill, Offset(t * 4.2f, size.height - t / 2), Size(t, t))
     }.padding(horizontal = 9.dp, vertical = 7.dp)) {
-        Text(text, color = ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
+        Text(text, color = ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
     }
 }
 
 /** How far through a run of steps the user is: one block a step, the present one long and in the accent. */
 @Composable
 fun StageSteps(step: Int, of: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
+    // On the narrower stage the blocks are smaller, so that the count stands beside them on one line.
+    val tight = LocalTight.current
+    Row(horizontalArrangement = Arrangement.spacedBy(if (tight) 3.dp else 4.5.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 1..of) Box(
-            Modifier.size(width = if (i == step) 30.dp else 12.dp, height = 9.dp)
-                .pixelPanel(if (i == step) Px.Accent else if (i < step) Px.Ink else Px.Panel, shadow = false, borderWidth = 2.dp),
+            Modifier.size(width = if (i == step) (if (tight) 22.dp else 30.dp) else (if (tight) 9.dp else 12.dp), height = if (tight) 8.dp else 9.dp)
+                .pixelPanel(if (i == step) Px.Accent else if (i < step) Px.Ink else Px.PanelHi, shadow = false, borderWidth = 0.dp),
         )
-        Text("$step of $of", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 4.5.dp))
+        Text("$step of $of", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Small, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.5.dp))
     }
 }
 
@@ -290,7 +292,7 @@ fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, st
     Column(modifier.padding(end = 10.5.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             WordMark()
-            Box(Modifier.size(width = 5.5.dp, height = 10.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
+            Box(Modifier.size(width = 5.dp, height = 9.dp).drawBehind { drawRect(Px.Accent) })
         }
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             StageSpeech(say, Modifier.padding(start = 3.dp))
@@ -298,8 +300,10 @@ fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, st
                 // The floor.
                 drawRect(if (Px.dark) Color(0x8C000000) else Px.Rim, Offset(0f, size.height - 2.5.dp.toPx()), Size(size.width, 2.5.dp.toPx()))
             }) {
-                Box(Modifier.align(Alignment.BottomStart).padding(start = 16.5.dp, bottom = 1.dp)) { Mascot(mood, 63.5.dp) }
-                if (prop != Prop.NONE) StageProp(prop, Modifier.align(Alignment.BottomEnd).padding(end = 7.5.dp, bottom = 2.5.dp).size(width = 84.5.dp, height = 92.dp))
+                // On the narrower stage both are smaller, so that they stand beside each other and neither covers the other.
+                val tight = LocalTight.current
+                Box(Modifier.align(Alignment.BottomStart).padding(start = if (tight) 3.dp else 16.5.dp, bottom = 1.dp)) { Mascot(mood, if (tight) 54.dp else 63.5.dp) }
+                if (prop != Prop.NONE) StageProp(prop, Modifier.align(Alignment.BottomEnd).padding(end = if (tight) 2.dp else 7.5.dp, bottom = 2.5.dp).size(width = if (tight) 70.dp else 84.5.dp, height = if (tight) 76.dp else 92.dp))
             }
         }
         if (step != null) StageSteps(step, of)
@@ -346,7 +350,7 @@ fun StagePage(
             Column(modifier, verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
-                    Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 pinned?.invoke()

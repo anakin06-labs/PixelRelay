@@ -103,7 +103,7 @@ something that cannot work.
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld
 with the server and brings the consoles the player ticks to the handheld: downloaded
-in the app, or moved over Wi-Fi by PixelRelay Helper on the server's PC, which in the
+in the app, or copied over Wi-Fi by PixelRelay Helper on the server's PC, which in the
 same run copies the games the server lacks to the server.
 
 **Description.** A player can start with the games in place on both the handheld and the
@@ -118,7 +118,7 @@ unless the player asked for it.
   lacks, and the games on this handheld that are missing on the server.
 - **PR-SETUP-3.3** Games on both need nothing.
 - **PR-SETUP-3.4** The games the server alone has are offered two ways: downloaded in the
-  app, over the network, or moved to the handheld by PixelRelay Helper on the
+  app, over the network, or copied to the handheld by PixelRelay Helper on the
   server's PC, over Wi-Fi. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
@@ -126,7 +126,7 @@ unless the player asked for it.
 - **PR-SETUP-3.7** No time is promised.
 - **PR-SETUP-3.8** PixelRelay Helper carries, in one run and in both directions, the
   consoles that are ticked to the handheld and the games missing on the server, all of
-  them, to the server (PR-PROJECT-2.7). No cable and no developer setting is needed.
+  them, to the server (PR-PROJECT-2.9). No cable and no developer setting is needed.
 - **PR-SETUP-3.9** The handheld counts the games as they arrive.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
@@ -149,6 +149,9 @@ unless the player asked for it.
   and it does not matter which of the two is opened first: each waits for the other.
 - **PR-SETUP-3.22** Setup never waits for the helper. While games move the player can go back
   and go on with setup, and the page shows how the move stands when it is opened again.
+- **PR-SETUP-3.25** On a server with no games the step leads to the helper too: for a player
+  whose games are in folders on the PC. The app asks the server to look through its library
+  meanwhile and says when it has them, and the step then goes on with those games.
 - **PR-SETUP-3.23** When a move stops early, both sides keep the games that arrived whole, no
   game is left half written under its own name, and the next run moves what is left.
 
@@ -168,8 +171,8 @@ up and without going to a website. The file that is used is always the newest.
   signs in to the PC, if the user agreed to that, and ends with what is left for the user to
   do, in order. It makes no game folders: RomM's own setup does that.
 - **PR-SETUP-4.2** It runs on the PC alone: nothing passes between it and the app while it
-  runs. Moving games is not its work: that is done by PixelRelay Helper, a program of its
-  own with a window (PR-SETUP-3, PR-PROJECT-2.7).
+  runs. Copying games is not its work: that is done by PixelRelay Helper, a program of its
+  own with a window (PR-SETUP-3, PR-PROJECT-2).
 - **PR-SETUP-4.3** Setting up the server and moving games are two separate runs, so a restart
   of the PC between them loses nothing.
 - **PR-SETUP-4.4** The player does not go to a website for it: when it is needed the app
@@ -845,11 +848,11 @@ looked after, since the server keeps a save only under a game it has.
   any other: its save syncs, and its history begins then.
 - **PR-GAME-3.5** No game is downloaded or moved unless the player asked for it.
 - **PR-GAME-3.6** A game goes from a handheld to the server over Wi-Fi, copied by PixelRelay
-  Helper on the server's PC once the player has pressed Start there (PR-SETUP-3), or by the
+  Helper on the server's PC once the player has pressed Copy games there (PR-SETUP-3), or by the
   player's own copy to the server. Where the server does not run on a Windows PC, the
   player's own copy is the way.
 - **PR-GAME-3.7** The app uploads no game to the server: a game leaves the handheld only for
-  the helper, and only after Start was pressed.
+  the helper, and only after Copy games was pressed.
 
 #### PR-GAME-4 A download that was started is finished
 **Requirement.** Downloads wait in a queue that survives a lost connection, a closed
@@ -1153,50 +1156,58 @@ or a log that is shared. The README names what the app connects to.
 - **PR-PROJECT-1.2** The app connects to the user's server, to the public list of emulators,
   and to the project's page, for the server setup and for a newer version of itself
   (PR-PROJECT-4); the README says so.
-- **PR-PROJECT-1.3** PixelRelay Helper talks only to the handheld, on the home network. It
+- **PR-PROJECT-1.3** On the network PixelRelay Helper talks only to the handheld, at home. It
   sends nothing to anybody else.
 - **PR-PROJECT-1.4** The very files that are published are opened and searched before they
   are: for private data, for the name and the folders of the computer they were built on, and
   for anything that belongs to development. A debug or test build is never published, and the
   developer tools are in a development build only.
 
-#### PR-PROJECT-2 The game organizer never guesses
-**Requirement.** The game organizer sorts games into RomM's folders by what is in the
-files, never by the rest of the name.
+#### PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
+**Requirement.** PixelRelay Helper, a program for a Windows PC, copies games to the server and
+to a handheld, each into the folder of its console, told by what is in the file and never by
+the rest of its name.
 
-**Description.** Games reach the server in the right folders without a guess. The
-organizer moves nothing before a yes, and the last run can be undone.
+**Description.** Games reach the server and the handheld in the right folders without a
+guess. The player's own files stay where they are, and nothing is replaced or deleted
+anywhere.
 
 **Details.**
-- **PR-PROJECT-2.1** A program for Windows moves games into RomM's folders by what is in the
-  files; where that says nothing, by an ending that only one console has; never by the rest
-  of the name.
+- **PR-PROJECT-2.1** The console of a game is told by what is in the file; where that says
+  nothing, by an ending that only one console has; never by the rest of the name.
 - **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves.
-- **PR-PROJECT-2.3** It shows a short plan and waits for a yes.
+- **PR-PROJECT-2.3** It shows what it found, by console, before it copies anything, and which
+  files need a look, each with its one reason.
 - **PR-PROJECT-2.4** A game RomM has already is known by its files, whatever its name;
   another game whose name is taken there is left for the user to rename.
-- **PR-PROJECT-2.5** It renames, replaces and deletes nothing, and the last run can be
-  undone.
-- **PR-PROJECT-2.6** Before it moves them it says how many of the games it was pointed at the
-  server already has and how many it will add.
-- **PR-PROJECT-2.7** PixelRelay Helper is a small Windows program with one window. It moves
-  games between the handheld and the server's games folder over Wi-Fi, in both directions
-  in one run (PR-SETUP-3). The app tells it which games are to move each way, and it moves
-  those and nothing else.
-- **PR-PROJECT-2.8** The organizer asks for the folders it is to sort. It needs no handheld.
-- **PR-PROJECT-2.9** PixelRelay Helper's window says which handheld is connected, where the
-  server's games folder is, how many games and how much go each way, and how the move stands.
-  The player can leave either direction out, and can choose the games folder where it was not
-  found.
-- **PR-PROJECT-2.10** No game moves before the player has pressed Start. That press is also
-  the permission for the handheld the window names, and for no other.
-- **PR-PROJECT-2.11** PixelRelay Helper writes each game into its console's folder, in either
-  of RomM's two folder layouts. It passes over a game that is already there, deletes and
-  replaces no game, and never touches a save.
+- **PR-PROJECT-2.5** It always copies: what is in a folder of the player's own stays there. It
+  renames, replaces and deletes nothing, on the PC, on the server or on a handheld.
+- **PR-PROJECT-2.6** Before it copies it says how many games it will copy. A game that is there
+  already is passed over, and is not among the files that need a look.
+- **PR-PROJECT-2.7** PixelRelay Helper is a small program with one window and three jobs: games
+  in the player's folders on the PC to the server, games on a handheld to the server, and games
+  on the server to a handheld. It is opened, used and closed, and remembers nothing.
+- **PR-PROJECT-2.8** It works without PixelRelay: the player chooses the folders. For the games
+  on the PC it needs no handheld.
+- **PR-PROJECT-2.9** With PixelRelay on the handheld everything is filled in by itself: the app
+  tells it which games are to go each way, both directions go in one run, and it copies those
+  and nothing else. The player can leave either direction out.
+- **PR-PROJECT-2.10** No game is copied before the player has pressed Copy games. That press is
+  also the permission for the handheld the window names, and for no other.
+- **PR-PROJECT-2.11** On the server each game goes into its console's folder in either of RomM's
+  two folder layouts, and on a handheld into the folder it has for that console, whatever the
+  folder is called. A save is never touched.
 - **PR-PROJECT-2.12** When games were copied to the server, the app asks the server to look
   through its library, and the saves of those games start to sync (PR-GAME-3.4).
-- **PR-PROJECT-2.13** Before it copies, PixelRelay Helper checks the room on both sides, and
-  says which side has no room.
+- **PR-PROJECT-2.13** Before it copies, it checks the room where the games go, and says where
+  there is not enough.
+- **PR-PROJECT-2.14** Files that belong together stay together: the discs of a game with their
+  list, and a game with its updates and add-ons.
+- **PR-PROJECT-2.15** When it is stopped, the games that arrived whole stay, none is left half
+  written under its own name, and the next run copies what is left.
+- **PR-PROJECT-2.16** A handheld is also reached by cable, in Android's "File transfer" mode,
+  with no developer setting. Without PixelRelay on it that is the way, and the player chooses
+  its games folder.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

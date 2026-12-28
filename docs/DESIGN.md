@@ -164,6 +164,12 @@ app's own download queue. "Use helper" leaves the copying to PixelRelay Helper o
 server's PC, which takes the games missing on the server the other way in the same run.
 The app uploads no game (PR-GAME-3).
 
+**A server with no games.** "Use helper" is lit always. With nothing to copy
+between the two, because the server is empty and the handheld too, or because every game is in both
+places, it opens the helper's page for games on the PC. The app asks the server to look through its
+library as that page opens and then every two minutes, never while a look is going on, and
+"Continue" lights up once the server has more games than when the page was opened. The page before it then reads and compares again.
+
 **Who calls whom.** The helper runs on the PC that holds the server's games. The app has
 that PC's address from the server, so the handheld calls the helper and never the other
 way round: a PC cannot be sure to reach a handheld, and the player would have to find an
@@ -172,13 +178,13 @@ is open, and the helper goes on listening while its window is open.
 
 **What passes between them.** The app tells the helper the handheld's name and the games
 that go each way, with their consoles, names and sizes. No game's contents pass before
-Start is pressed in the helper's window. That press is the permission for the one
-handheld the window names. The helper talks to that handheld and to nobody else
+"Copy games" is pressed in the helper's window. That press is the permission for the one
+handheld the window names. On the network the helper talks to that handheld and to nobody else
 (PR-PROJECT-1).
 
 **The talk itself** is `HelperMover` in the app and `Talk.cs` in the helper: one
 connection to one fixed port. A message is its length and that many bytes of JSON. The
-answer to Start carries a random key, and every later request has to bring it. A file is
+answer to that press carries a random key, and every later request has to bring it. A file is
 its bytes and then the SHA-256 the sender made while it read them, so no game is read
 twice. The receiver keeps a file only when the size and that sum are right, and the app
 holds a game that came against the server's list as it does a download (`Library.takeIn`).
@@ -213,9 +219,8 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 ## PR-SETUP-4 A server can be set up without knowing how
 
 **The server setup.** `server/windows/PixelRelay-Server-Setup.cmd` is one `.cmd` file that
-carries its PowerShell. It sets up a RomM server. Moving games is the work of PixelRelay
-Helper, a program of its own with a window (PR-PROJECT-2), and
-`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server
+carries its PowerShell. It sets up a RomM server. Copying and sorting games is the work of
+PixelRelay Helper, a program of its own with a window (PR-PROJECT-2). The server
 setup reaches the PC by the cable, because at that moment there is no server and so no
 address the app could call.
 
@@ -951,7 +956,7 @@ that sends a game, and when it pairs it does not ask the server for the right to
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder. The one way a game goes from
 a handheld to the server is over Wi-Fi to PixelRelay Helper, which writes it into the
-server's games folder after Start was pressed on the PC (PR-SETUP-3).
+server's games folder after "Copy games" was pressed on the PC (PR-SETUP-3).
 
 **A game already on the device is not downloaded again.** A game is known by what is in
 its file (PR-MATCH-1). Once the server has the same file, under any name, the game here
@@ -1534,45 +1539,45 @@ on the server, a synced save's card, Disko.
 key is ever committed. Notes, device data and logs live in the git-ignored `private/`
 folder.
 
-## PR-PROJECT-2 The game organizer never guesses
+## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
-**The game organizer never guesses.** `PixelRelay-Game-Organizer.cmd` moves games the user
-already has into RomM's folders. The user names the folders to look in, sorted or not. What
-console a game is for is read from what is in the file. Where that says nothing, an
-ending that only one console's games have decides; the rest of the name never does. What
-cannot be told is asked, once for each folder, and the folder's name is only a
-suggestion there. Without an answer it stays where it is. Files that belong together
-stay together: discs with their list, a Switch game with its updates and DLC, which go
-in RomM's `update` and `dlc` folders. Before anything moves the user says yes to a few
-lines, however many games there are: how many go to each console, what becomes of every
-file it looked at, and only what is worth a look, which is a game the user's own folder
-says otherwise of, and what is left to them. No list has to be read. The same place says
-that the games are moved, and that only the last run can be undone. Nothing is renamed,
-replaced or deleted, a game the library has is left where it is, and the last run can be
-undone. Only a game that passes every check moves, for every console: its console is
-known, its kind of file is one the emulators of that console open, its discs, updates
-and DLC are with it, and RomM has no such game. The user is told that these are safe to
-move, and that a faulty copy is not found this way. What has to be put right is said
-after the scan, with what to do about each kind; then the folders are scanned again. The
-user may also go on without it, and what did not pass stays. When the games are in place
-the organizer finds the RomM of that library, says its address and opens it; when it is not
-running, it says how to start it. A RomM shortcut on the Desktop is the way back once
-the window is closed; one that is there already is not replaced. The organizer stands
-alone: it is only about RomM, says nothing of what PixelRelay syncs, and no change to
-the app or its list of emulators asks for a change to it.
+**One program with three jobs.** `server/windows/helper` is one window: games in folders on
+the PC to the server, games on a handheld to the server, games on the server to a handheld. It
+is opened, used and closed, and writes no settings. It is about games and RomM: nothing in it
+depends on the app, and the app fills it in when it is there.
 
-**PixelRelay Helper moves games and sorts none.** It is a small Windows program with one
-window, separate from the organizer. A game goes into the folder of the console the app
-names. It has these rules:
+**It never guesses a console.** What console a game is for is read from what is in the file.
+Where that says nothing, an ending that only one console's games have decides; the rest of
+the name never does. What cannot be told is asked, once for each folder, and the folder's name
+is only a suggestion there. Without an answer it stays where it is. Files that belong together
+stay together: discs with their list, a Switch game with its updates and DLC, which go in
+RomM's `update` and `dlc` folders. Only a game that passes every check is copied: its console is
+known, its kind of file is one the emulators of that console open, its discs, updates and DLC
+are with it, and RomM has no such game. What did not pass is behind "Show", each with one
+reason. A faulty copy of a game is not found this way.
 
-- It moves the games the app named, in the directions that are ticked, and nothing else.
-- It finds the server's games folder where it can, and lets the player choose it. It
-  writes in either of RomM's two layouts, `roms/<console>` and `<console>/roms`.
-- It never deletes or replaces a file. A game that is already there is passed over.
-- It never touches a save, and never changes RomM's settings or its database.
-- Room is checked on both sides before the first copy.
-- A name that came from the handheld is checked before it is used: a console is one plain
-  folder name, and no name leads out of the games folder.
+**It always copies.** Nothing in a folder of the player's own is moved, renamed or deleted, so
+there is nothing to undo. Nothing on the server or on a handheld is replaced or deleted. A game
+that is there already is known by its files, is passed over, and is not among the files that
+need a look. A file on its way has a name of its own until it is whole.
+
+**Where a game goes.** On the server into the folder of its console, in either of RomM's two
+layouts, `roms/<console>` and `<console>/roms`. The helper finds the games folder where it can,
+and the player can choose it. On a handheld into the folder that is there for the console,
+whatever it is called.
+
+**Two ways to a handheld.** Over Wi-Fi the app calls the helper (PR-SETUP-3). By cable the helper
+reads and writes the handheld through Windows' own way to a device in Android's "File transfer"
+mode, with no developer setting. The storage of the device and its SD card are both there. While
+the handheld's USB is set to charging only, Windows lists no storage, and the window says what to
+choose. With PixelRelay on the handheld the consoles and folders come from the app either way.
+Without it the player chooses the games folder.
+
+**What came from outside is checked before it is used.** A console is one plain folder name, and no
+name leads out of the games folder. Room is checked where the games go before the first copy.
+
+**The window** has the look of the app's dark theme, with one set of measures (the guide's page on
+the helper). It carries Roboto and its license.
 
 ## PR-PROJECT-3 What is promised was tested
 

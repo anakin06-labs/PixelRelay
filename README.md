@@ -33,8 +33,8 @@
 - **PS2 memory cards, game by game.** One game's save moves, and the rest of
   the card is untouched.
 - **Manages your games.** Download a game from your server, or delete one from
-  your handheld to make room. Games reach the server on the PC, or
-  [over Wi-Fi](#the-game-library) with PixelRelay Helper.
+  your handheld to make room. [PixelRelay Helper](#pixelrelay-helper), on the PC,
+  puts games into the right folders of your server, and of your handheld.
 
 ---
 
@@ -386,9 +386,9 @@ Windows 10 or 11 PC.
 
 1. **Make your RomM account** on the page that opens. RomM first asks which
    consoles you have games for, and makes a folder for each.
-2. **Add your games.** Put them in those folders, in `C:\RomM\library\roms`
-   unless you chose another place, then choose **Scan** in RomM. Games that
-   are only on your handheld can come [over Wi-Fi](#the-game-library) instead.
+2. **Add your games** with [PixelRelay Helper](#pixelrelay-helper), from folders on
+   your PC or from a handheld. Or put them in those folders yourself, in
+   `C:\RomM\library\roms` unless you chose another place, then choose **Scan** in RomM.
 3. **Connect your handheld.** Open PixelRelay: it finds the new server by itself.
 
 **To open RomM later,** use the **RomM** shortcut the setup puts on the PC's Desktop.
@@ -402,17 +402,8 @@ A game is one file, or one folder with all its files in it: its discs, for
 example. [RomM's folder guide](https://docs.romm.app/latest/getting-started/folder-structure/)
 has the details.
 
-**Have a large or unsorted collection on your PC?** The [game organizer](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Game-Organizer.cmd)
-puts it into RomM's folders for you. Download it, double-click it, and choose your
-main game folders. The folders inside them are searched too.
-
-- It tells the console from the file, so the games need not be sorted.
-- It keeps discs with their playlist, and Switch updates and DLC with their game.
-- It tells you what to fix first, such as an archive to extract or a missing disc.
-- It moves only the games that pass every check, after you approve a short summary.
-- It moves your games; it does not copy them, unless they are on another drive.
-  Only the last run can be undone.
-- What it cannot place, such as most arcade games, it asks about or lists for you.
+**Have a large or unsorted collection on your PC?** [PixelRelay Helper](#pixelrelay-helper)
+puts it into RomM's folders for you.
 
 Use the **same files** as on your handheld. A game is known by what is in its
 file, so its name does not matter.
@@ -420,7 +411,7 @@ file, so its name does not matter.
 ### Games the server lacks
 
 The app itself sends no game to the server. A game reaches the server on the
-PC, or over Wi-Fi with [PixelRelay Helper](#the-game-library).
+PC, by your own copy or with [PixelRelay Helper](#pixelrelay-helper).
 
 - A game already on a handheld is not downloaded again. Once the server has the
   same file, the app ties the two together and its save syncs.
@@ -429,6 +420,51 @@ PC, or over Wi-Fi with [PixelRelay Helper](#the-game-library).
   versions, and the app cannot delete it. It stays on the handheld exactly as
   it is.
 - From the moment the server has the game, it is looked after like any other.
+
+## PixelRelay Helper
+
+A small program for your Windows PC that copies games, each into the right folder
+for its console. You open it, use it and close it.
+
+| From | To | You need |
+| --- | --- | --- |
+| **This PC**: any folders of yours, sorted or not | Your server | Nothing else |
+| **Handheld**: the games your server lacks | Your server | PixelRelay on it, or a cable |
+| **Server** | Your handheld, into the console folders it has | PixelRelay on it, or a cable |
+
+1. On the PC that holds your server's games, download
+   [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
+   and open it. It is not signed, so Windows may show **Windows protected your
+   PC**: choose **More info**, then **Run anyway**.
+2. Choose where your games are. For games on the PC, choose their folder. The
+   folders inside it are searched too, and **Add folder** adds another.
+3. Look at what was found, by console. **Show** has the files it cannot place:
+   it asks for the console of a folder, and says why a file stays.
+4. Press **Copy games**.
+
+**With PixelRelay on your handheld** everything is filled in. Press **Use helper** in
+[Set up game library](#the-game-library), and the helper shows what goes each way.
+Over Wi-Fi, choose **Allow** when Windows asks about the network.
+
+**Without PixelRelay** the helper works too, by cable: choose **File transfer** on the
+handheld, then its games folder in the helper.
+
+What it does:
+
+- It tells the console from what is in the file, so your games need not be sorted.
+- It keeps discs with their playlist, and updates and DLC with their game.
+- It always copies. Your own files stay where they are, and nothing on your server
+  or your handheld is replaced or deleted. It never touches a save.
+- A game that is there already is passed over.
+- After **Stop**, or a cable pulled out, the games that arrived whole stay, and
+  the next run copies the rest.
+- It remembers nothing, and never changes RomM's settings or its database.
+
+RomM shows new games once it has looked through its library. PixelRelay asks it to
+while **Use helper** is open in the app; otherwise choose **Scan** in RomM.
+
+A game that is several files on a handheld is not taken to the server from there.
+Copy it from the PC.
 
 ## Install the app
 
@@ -511,32 +547,13 @@ behind one silent notification.
 **Download** brings the ticked consoles over your network. Go on with setup
 meanwhile. Untick a console to stop it.
 
-**PixelRelay Helper** moves games over Wi-Fi, both ways in one run: the ticked
-consoles to the handheld, and all the missing games to the server.
+**Use helper** has [PixelRelay Helper](#pixelrelay-helper) on the server's PC copy
+games over Wi-Fi, both ways in one run: the ticked consoles to the handheld,
+and all the missing games to the server. While your server has no games at all,
+the same button is the way to bring them from folders on your PC.
 
-1. On the PC that runs your server, download
-   [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
-   and open it. It is not signed, so Windows may show **Windows protected your
-   PC**: choose **More info**, then **Run anyway**.
-2. When Windows asks about the network, choose **Allow**, so that your handheld
-   can reach the PC.
-3. In the app, press **Use helper**. The handheld appears in the PC's window.
-4. Press **Start** on the PC. Both screens count the games as they arrive.
-
-What it does:
-
-- It moves nothing before you press **Start**, and only what its window names.
-- It never deletes or replaces a file, never touches a save, and never changes
-  RomM's settings or its database.
-- A game has a temporary name until it is whole. After a stop, what arrived
-  stays, and the next run moves the rest.
-- It talks to your handheld alone, on your home network.
-
-Limits:
-
-- A game that is several files on the handheld is not taken to the server.
-- A folder of games whose console the app cannot tell is asked about in this
-  step, and can be left as it is.
+A folder of games whose console the app cannot tell is asked about in this
+step, and can be left as it is.
 
 ## Protected saves
 
@@ -721,8 +738,8 @@ without him.
 
 Do:
 
-1. Fill the server on the PC first, or move your games there with
-   [PixelRelay Helper](#the-game-library).
+1. Fill the server on the PC first, or copy your games there with
+   [PixelRelay Helper](#pixelrelay-helper).
 2. Use the same game files on the server and on every handheld.
 3. Keep games in folders named after their system, such as `gba` or
    `Game Boy Advance`.
@@ -752,8 +769,8 @@ Do not:
 - PixelRelay has no account of its own, no analytics and no adverts.
 - **Your saves and games go to your RomM server and nowhere else.** The app never
   sees your RomM password; you approve the device in RomM itself.
-- PixelRelay Helper, the small Windows program that moves games, talks only to your
-  handheld, on your home network, and only once you have pressed Start in it.
+- PixelRelay Helper, the small Windows program that copies games, talks on the network
+  only to your handheld, at home. No game is copied before you press **Copy games** in it.
 - When you ask for the server setup, the app fetches it from this project's GitHub
   page.
 - Once a day the app downloads the list of emulators it knows from this project's

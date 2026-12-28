@@ -42,7 +42,7 @@ CHAPTERS = [
   ('UX-SUP-30', 'When a page has nothing left to do, the highlight moves to the main button by itself, so A carries on.', 'PR-SCREEN-7', ''),
   ('UX-SUP-31', 'Everything that A can press in setup can also be tapped (UX-ALL-24).', '', ''),
   ('UX-SUP-32', 'LB, RB, X, Y, Select and Start do nothing in setup.', 'PR-SCREEN-7', ''),
-  ('UX-SUP-33', 'While the first sync runs, B does nothing until it is done, and Back is dim. On every other page B goes back at once, also while the page searches, reads, compares or waits, and while the helper moves games (UX-SLIB-104).', '', ''),
+  ('UX-SUP-33', 'While the first sync runs, B does nothing until it is done, and Back is dim. On every other page B goes back at once, also while the page searches, reads, compares or waits, and while the helper copies games (UX-SLIB-104).', '', ''),
  ]),
  ('Memory', [
   ('UX-SUP-34', 'A step that is already settled opens in its finished state, with the highlight on the main button.', 'PR-SETUP-1.15', ''),

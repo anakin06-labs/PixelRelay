@@ -48,11 +48,11 @@ later version.
    each with the game file types that `Sources.kt` names for it.
 3. Build the signed app and `PixelRelay-Helper.exe`, and run
    `python android/qa/apk-private.py --final` with the names of the very files that will be
-   attached. It opens each one and refuses private data, names and folders of the computer it
+   attached, the server setup among them. It opens each one and refuses private data, names and folders of the computer it
    was built on, a debug or test build, and an app signed with the debug key. Anything but
    "nothing private" for every file stops the release. A file that is built again is searched again.
 4. Commit, tag `vX.Y.Z`, push, and attach the signed app
-   and four files for the PC to the release: the three `.cmd` files of
+   and two files for the PC to the release: `PixelRelay-Server-Setup.cmd` of
    `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
    makes. The README links to them by name. The release is the latest one and no prerelease:
    the app offers no other.

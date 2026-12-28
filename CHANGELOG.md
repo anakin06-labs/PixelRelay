@@ -58,15 +58,24 @@ All notable changes to this project are documented here. The format follows
   against the room there is. What is missing on the server is the other.
 - **"Download" brings the ticked consoles,** and they go on arriving while you finish
   setup. Unticking a console stops its games and no others.
-- **PixelRelay Helper, a small Windows program,** moves games between the handheld and
-  the server's PC over Wi-Fi, both ways in one run. It moves nothing before you press
-  Start, never deletes or replaces a file, and never touches a save.
 - **`PixelRelay-Server-Setup.cmd` sets up a RomM server** on a Windows PC, as before.
   The app fetches the newest one into the handheld's internal shared storage, to be
   copied to the PC. The app carries no copy of its own.
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
 - **The same page opens from Settings,** under Games, to get more games later.
+
+### Added: PixelRelay Helper, for the PC
+
+- **One small Windows program puts games into the right folders:** from any folders on your
+  PC to the server, from a handheld to the server, and from the server to a handheld. It
+  tells the console from what is in the file.
+- **With PixelRelay on the handheld everything is filled in,** over Wi-Fi or by cable, both
+  ways in one run. Without it the helper works by cable.
+- **It always copies.** Your files stay where they are, and nothing is replaced or deleted. It
+  copies nothing before you press "Copy games", and never touches a save.
+- **On a server with no games, "Use helper" shows the way** for games on your PC.
+- **It takes the place of the game organizer script,** which is no longer part of a release.
 
 ### Added: the bottom card
 

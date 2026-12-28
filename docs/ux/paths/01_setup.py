@@ -85,8 +85,8 @@ SET = ('Setup', [
   ('Sega Saturn', 0, 'Presses A on a console that says "No emulator"', 'Nothing happens. It cannot be ticked', None),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Game Boy Advance', 1, 'Presses A on a console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
-  ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper moves games over Wi-Fi." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('?', 'Highlight on Use helper?', [('yes', 'Disko says "My helper copies games over Wi-Fi." Nothing else on the page changes', 's4.13'), ('no', 'Disko says "Pick what you want here."', None)]),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is downloaded and nothing is moved', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.6', 'Set up game library: consoles ticked', 'setup', '4.6', [
@@ -94,7 +94,7 @@ SET = ('Setup', [
   ('PlayStation', 0, 'Presses A on another console', 'It is ticked too, and the bar grows by it', None),
   ('?', 'Room for what is ticked?', [('yes', 'Download is lit', None), ('no', 'The bar runs over in red, the room says "Not enough room", and Download and Use helper are dim', 's4.7')]),
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network. Each tile fills as its games arrive', 's4.8'),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.7', 'Set up game library: not enough room', 'setup', '4.7', [
   ('PlayStation 2', 0, 'Presses A on a ticked console', 'Its tick is taken away. When the rest fits, the room is stated again and Download is lit', 's4.6'),
@@ -103,37 +103,37 @@ SET = ('Setup', [
  ('s4.8', 'Set up game library: downloading', 'setup', '4.8', [
   ('Game Boy Advance', 0, 'Presses A on a console that is downloading', 'It is unticked and its downloads stop. The other consoles go on', None),
   ('?', 'Every game of a console arrived?', [('yes', 'Its tile turns green, with its tick, and cannot be pressed', 's4.9'), ('not yet', 'The tile says how many have arrived, as in "88 of 212", and fills', None)]),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'The server step. The downloads go on', 's3.2c')]),
  ('s4.9', 'Set up game library: a console has arrived', 'setup', '4.9', [
   ('Game Boy Advance', 0, 'Presses A on the green tile', 'Nothing happens. It cannot be pressed', None),
   ('Nintendo DS', 0, 'Presses A on the console that is still downloading', 'It is unticked and its downloads stop', None),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. The downloads go on', 's5'),
   ('Back', 0, 'Presses Back', 'The server step. The downloads go on', 's3.2c')]),
  ('s4.10', 'Set up game library: no games folder', 'setup', '4.10', [
   ('Create', 0, 'Presses Create', 'A folder named ROMs is made on the SD card, or on internal storage when there is no card. The page says where the games go and the room there, and the tiles can be ticked', 's4.5'),
-  ('?', 'Anything to move either way?', [('no', 'Use helper is dim', None), ('yes, games are missing on the server', 'Use helper is lit', None)]),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens', 's4.14'),
   ('Next', 0, 'Presses Next', 'Appearance. No folder is made and nothing is downloaded', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.11', 'Set up game library: a server with no games', 'setup', '4.11', [
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
-  ('Game Boy Advance', 0, 'Presses A on a console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
+  ('?', 'Has this handheld games to bring?', [('no', 'The group "Missing on server" is not shown. Use helper is for games on the PC', 's4.24'), ('yes', 'The group stands as always, and Use helper opens the page for both directions', 's4.14')]),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens, for games on the PC', 's4.24'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
-  ('Next', 0, 'Presses Next', 'Appearance. Nothing is moved', 's5'),
+  ('Next', 0, 'Presses Next', 'Appearance. Nothing is copied', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.12', 'Set up game library: the games of a console missing on the server', 'setup', '4.12', [
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Back', 0, 'Presses Back', 'Back at the page', 's4.5')]),
  ('s4.13', 'Set up game library: the highlight on Use helper', 'setup', '4.13', [
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Download', 0, 'Presses Download', 'The games of the ticked consoles are fetched in the app, over the network, and the helper is not needed for them', 's4.8'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
  ('s4.14', 'Set up game library: the helper\'s page', 'setup', '4.14', [
   ('?', 'Which way do games go?', [('both ways', 'Both arrows of the schematic carry the count and size of what goes that way', None), ('nothing is ticked', 'Only the arrow toward the server carries numbers', None), ('nothing is missing on the server', 'Only the arrow toward the handheld carries numbers', None)]),
-  ('?', 'Helper open on the server\'s PC?', [('yes', 'The two find each other. The helper\'s window names the handheld and says "Ready"', 's4.21'), ('not yet', 'The strip says "Waiting for the helper". Nothing has to be typed or pressed here', None), ('open on another PC, or Windows was told no', 'The strip goes on saying "Waiting for the helper", and the helper\'s window "Waiting for a handheld"', 's4.20')]),
-  ('?', 'Start pressed on the PC?', [('yes', 'Both steps get a tick, and the strip counts the games as they arrive, in both directions together', 's4.15'), ('not yet', 'The strip says "Waiting for the helper"', None)]),
+  ('?', 'Helper open on the server\'s PC?', [('yes', 'The two find each other. The helper\'s window names the handheld and has everything filled in', 'hw3'), ('not yet', 'The strip says "Waiting for the helper". Nothing has to be typed or pressed here', None), ('open on another PC, or Windows was told no', 'The strip goes on saying "Waiting for the helper"', None)]),
+  ('?', 'Copy games pressed on the PC?', [('yes', 'Both steps get a tick, and the strip counts the games as they arrive, in both directions together', 's4.15'), ('not yet', 'The strip says "Waiting for the helper"', None)]),
   ('?', 'Server on a Windows PC?', [('yes', 'The helper can be used', None), ('no', 'The helper cannot be used. The player copies the games to the server themselves', None)]),
   ('Back', 0, 'Presses Back', 'Back at the page. Its Next goes on with setup, without the helper', 's4.5')]),
  ('s4.15', 'Set up game library: games moving', 'setup', '4.15', [
@@ -145,6 +145,7 @@ SET = ('Setup', [
   ('Continue', 0, 'Presses Continue', 'Back at the page, with the new numbers. A console that has not arrived whole is still ticked, and the games the server still lacks stand under Missing on server', 's4.5'),
   ('Back', 0, 'Presses Back', 'Back at the page, with the new numbers', 's4.5')]),
  ('s4.18', 'Set up game library: everything in place', 'setup', '4.18', [
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens, for more games from the PC', 's4.24'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads it', 's4.1'),
   ('Next', 0, 'Presses Next', 'Appearance', 's5'),
   ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
@@ -152,26 +153,8 @@ SET = ('Setup', [
   ('Nintendo DS', 0, 'Presses A on a console under On your server', 'Its tile is ticked, and Download stands where Next is in setup', 's4.6'),
   ('Change', 0, 'Presses Change', 'The folder browser opens. With another folder chosen, the page reads and compares again', None),
   ('PlayStation', 1, 'Presses A on the console under Missing on server', 'That console\'s games that the server lacks, by name. Nothing is ticked there', 's4.12'),
-  ('Use helper', 0, 'Presses Use helper', 'Nothing moves yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
+  ('Use helper', 0, 'Presses Use helper', 'Nothing is copied yet. The helper\'s page opens. It says what goes each way: the ticked consoles to the handheld, and every game under Missing on server to the server', 's4.14'),
   ('Back', 0, 'Presses Back', 'Settings, at "Games"', None)]),
- ('s4.20', 'PixelRelay Helper on the PC: no handheld yet', 'setup', '4.20', [
-  ('?', 'A handheld called?', [('yes', 'The window names it and says "Connected". What goes each way stands in the two boxes', 's4.21'), ('not yet', 'The window waits. It says "Open Use helper on it"', None)]),
-  ('?', 'Games folder found?', [('yes', 'The field says where it is', None), ('no', 'The field says "Not found". Start stays dim until a folder is chosen', None)]),
-  ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens', None),
-  ('Close', 0, 'Clicks Close', 'The helper closes. Nothing was moved', None)]),
- ('s4.21', 'PixelRelay Helper on the PC: ready', 'setup', '4.21', [
-  ('Start', 0, 'Clicks Start', 'The games move, both ways in one run. The press is also the permission for the handheld the window names', 's4.22'),
-  ('To this PC', 0, 'Clicks a box', 'Its tick is taken off, and nothing goes that way. Another click ticks it again. With neither ticked Start is dim', None),
-  ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens', None),
-  ('?', 'Room for what is ticked?', [('yes', 'The status is "Ready"', None), ('no', 'The status says "Not enough room" and on which side. Start is dim', None)]),
-  ('Close', 0, 'Clicks Close', 'The helper closes. Nothing was moved, and the handheld\'s page waits again', 's4.14')]),
- ('s4.22', 'PixelRelay Helper on the PC: games moving', 'setup', '4.22', [
-  ('Stop', 0, 'Clicks Stop', 'The move ends. The games that arrived whole stay. The status says "Stopped · 88 of 543 games", and Start is lit for what is left', None),
-  ('?', 'A game that is there already?', [('yes', 'It is passed over and counted. No game is replaced or deleted', None), ('no', 'It is copied into its console\'s folder', None)]),
-  ('?', 'Every game moved?', [('yes', 'The status says "Done · 543 games"', 's4.23'), ('handheld out of reach', 'The status says "Stopped" with how many. Start is lit once the handheld is back, for what is left', None)])]),
- ('s4.23', 'PixelRelay Helper on the PC: done', 'setup', '4.23', [
-  ('?', 'Games copied to this PC?', [('yes', 'The app asks the server to look through its library. The saves of those games start to sync', None), ('no', 'Nothing more follows', None)]),
-  ('Close', 0, 'Clicks Close', 'The helper closes. The handheld\'s page says Done', 's4.16')]),
  ('s5', 'Appearance', 'setup', '5', [
   ('Next', 0, 'Presses Next', 'Your saves. What was picked is kept. With nothing picked the look stays as it is', 's6.1'),
   ('Back', 0, 'Presses Back', 'Set up game library, as it was left', 's4.5')]),
@@ -221,4 +204,46 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The part of Settings the page was opened from, which says "Not connected"', None),
   ('?', 'Server found on the network?', [('yes', 'A row for it comes up with Connect, as in setup', None), ('no', 'The strip says so. The two ways stay', None)]),
   ('?', 'Code approved?', [('yes', 'The page shows the "Connected" row, with "Use another"', 's3.14'), ('refused, or run out', 'The row says so, with "Try again"', None)])]),
+ ('s4.24', 'The helper\'s page: games on the PC', 'setup', '4.24', [
+  ('?', 'Has the server more games now?', [('yes', 'The strip says how many it has, with a tick, and Continue lights up', 's4.25'), ('not yet', 'The strip waits, and the app asks the server to look through its library every two minutes. Nothing has to be pressed here', None)]),
+  ('?', 'Is the helper opened on the PC?', [('yes', 'It asks where the games are', 'hw1'), ('not yet', 'The page stays as it is', None)]),
+  ('Back', 0, 'Presses Back', 'Back at the page. Its Next goes on with setup, without the helper', 's4.11')]),
+ ('s4.25', 'The helper\'s page: the server has the games', 'setup', '4.25', [
+  ('Continue', 0, 'Presses Continue', 'Back at the page, which now has its tiles', 's4.5'),
+  ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
+ ('hw1', 'PixelRelay Helper: start', 'helper', '1', [
+  ('This PC', 0, 'Clicks This PC', 'Windows\' own window for choosing a folder opens. The folder is then sorted', 'hw2'),
+  ('Handheld', 0, 'Clicks Handheld', 'The page of the handheld that is connected: with PixelRelay filled in, without it with its folder to choose', None),
+  ('Server', 0, 'Clicks Server', 'Games go from the server to the handheld, into the folders it has for their consoles', None),
+  ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing the server\'s folder opens', None),
+  ('?', 'Does a handheld with PixelRelay connect?', [('yes', 'Its page opens by itself', 'hw3'), ('no', 'The page stays', None)])]),
+ ('hw2', 'PixelRelay Helper: your folder, sorted', 'helper', '2', [
+  ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', None),
+  ('Show', 0, 'Clicks Show', 'The files that need a look', 'hw7'),
+  ('Copy games', 0, 'Clicks Copy games', 'The games are copied, each into its console\'s folder. The files in the player\'s folder stay', 'hw5'),
+  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1'),
+  ('?', 'Room for the games?', [('yes', 'Copy games is lit', None), ('no', 'It is said where the free room stands, and Copy games is dim', None)]),
+  ('?', 'Is a game on the server already?', [('yes', 'It is passed over, and is not among the files that need a look', None), ('no', 'It is copied', None)])]),
+ ('hw7', 'PixelRelay Helper: the files that need a look', 'helper', '7', [
+  ('Which console?', 0, 'Clicks the choice of a folder', 'A list of consoles opens. One answer is for the whole folder', None),
+  ('Damaged', 0, 'Reads the reason of a file', 'Nothing to press. The file stays where it is', None),
+  ('Back', 0, 'Clicks Back', 'The sorted folder', 'hw2')]),
+ ('hw3', 'PixelRelay Helper: a handheld with PixelRelay', 'helper', '3', [
+  ('To server', 0, 'Clicks a row', 'Its tick is taken off, and nothing goes that way. Another click ticks it again', None),
+  ('Copy games', 0, 'Clicks Copy games', 'Both ways are copied in one run. The press is also the permission for the handheld the window names', 'hw5'),
+  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1')]),
+ ('hw4', 'PixelRelay Helper: without PixelRelay', 'helper', '4a', [
+  ('Choose folder', 0, 'Clicks Choose folder', 'The folders of the handheld are shown, and the player picks the one with its games', None),
+  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1'),
+  ('?', 'Is a folder chosen?', [('yes', 'Copy games is lit once the games are read', None), ('no', 'Copy games is dim. The helper does not guess the folder', None)]),
+  ('?', 'Is its USB set to charging only?', [('yes', 'Windows shows none of its storage, and the page says what to choose', 'hw4b'), ('no', 'The page is as drawn', None)])]),
+ ('hw4b', 'PixelRelay Helper: USB is charging only', 'helper', '4b', [
+  ('Choose File transfer on it', 0, 'Chooses File transfer on the handheld', 'The page asks for the games folder', 'hw4'),
+  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1')]),
+ ('hw5', 'PixelRelay Helper: copying', 'helper', '5', [
+  ('Stop', 0, 'Clicks Stop', 'The window says how many were copied, as in "Stopped · 88 of 412". What arrived whole stays, and Copy games goes on with what is left', None),
+  ('?', 'Is every game copied?', [('yes', 'The window says so, and where the games are: on the server, on the handheld, or both', 'hw6'), ('not yet', 'The count and the bar grow, and each console gets its color with its first game', None)])]),
+ ('hw6', 'PixelRelay Helper: done', 'helper', '6', [
+  ('Copy more', 0, 'Clicks Copy more', 'The first page', 'hw1'),
+  ('Close', 0, 'Clicks Close', 'The window closes. Nothing is remembered', None)]),
 ])

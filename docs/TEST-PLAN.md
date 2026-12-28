@@ -1956,6 +1956,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1015 | app | PR-SYNC-2 | Sync asked of the service is a look at once, and the service stays to be started again |
 | TC-SYNC-1017 | app | PR-SYNC-2.4 | the screen coming on asks the server whether a save changed, and a look follows only when one did |
 | TC-SYNC-1018 | app | PR-SYNC-2.4 | the network coming back asks the same question, and the network that was there at the start is not one coming back |
+| TC-SYNC-1200 | pc | PR-SYNC-2.7 | a save on a card goes up two seconds after it was written while its emulator is open, and a newer one still waits for it to close |
+| TC-SYNC-1201 | pc | PR-SYNC-2.5 | a save on a card that looks half written is neither sent nor asked about before a quiet minute |
+| TC-SYNC-1202 | pc | PR-SYNC-2.8 | a second save on a card within ten minutes waits for a quiet minute, and Sync sends it at once |
+| TC-SYNC-1203 | app | PR-SYNC-2.3 | a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it |
+| TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld
 
@@ -2806,6 +2811,7 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-043 | app | PR-CARD-3.2 | a memory card is left alone where nothing tells whether its emulator is running, and the user is told what is missing |
 | TC-CARD-044 | pc | PR-CARD-3 | a card changed or opened while the server joins a save to it is not written over |
 | TC-CARD-045 | pc | PR-CARD-3 | a save that vanished from the card a moment ago is not put back while the card may still be in use |
+| TC-CARD-1200 | pc | PR-CARD-3 | a card this app has just written is not called still being written because of another save on it that waits for a choice |
 
 #### TS-CARD-3.2 On a handheld
 
@@ -3544,6 +3550,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-004 | app | PR-DISKO-1.5 | a newer save is shown for the game it belongs to, and lands once the emulator is left |
 | TC-DISKO-005 | app | PR-DISKO-1.1 | with the server out of reach that is said, never that the save is synced |
 | TC-DISKO-006 | app | PR-DISKO-1.8 | switched off, nothing is shown, and nothing else is ever met with silence |
+| TC-DISKO-1200 | app | PR-DISKO-1.8 | with Disko switched off an emulator that opens is synced all the same |
 | TC-DISKO-007 | app | PR-DISKO-1.1 | what is wrong with another game is not said over the game being played |
 | TC-DISKO-008 | app | PR-DISKO-1.4 | Disko says nothing of a game that is missing on the server, as if no game were running |
 | TC-DISKO-009 | app | PR-DISKO-1.5 | the button for a newer save is called Restart, and a second tap on Disko closes his bubble |

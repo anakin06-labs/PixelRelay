@@ -318,6 +318,19 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `with Disko switched off an emulator that opens is synced all the same`() {
+        val app = retroArchOpen(); roms("Game"); engine.store.setFlag("openOff", true)
+        val newer = ByteArray(400) { (it * 5 % 250 + 1).toByte() }
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", newer)
+        Foreground.frontForTest = { retroArchApp }
+        assertNull(engine.atOpen(app), "Disko is off, and shown")
+        assertEquals(GameState.WAITING_FOR_EMULATOR, statesOf()["Game"], "the newer save was not found as the emulator opened")
+        // Nothing is on the screen of the emulator: it lands as it is left.
+        Foreground.frontForTest = { "home" }; engine.sync("left", setOf(Engine.RETROARCH))
+        assertTrue(File(saves, "mGBA/Game.srm").readBytes().contentEquals(newer))
+    }
+
+    @Test
     fun `with the server out of reach that is said, never that the save is synced`() {
         val app = retroArchOpen(); roms("Game")
         Foreground.frontForTest = { retroArchApp }
@@ -1154,6 +1167,42 @@ class EngineRulesTest {
         val (status, history) = rows(); val only = history.single { it.localHash != null && it.server == null && !it.current }
         assertFalse(only.current); assertEquals(THIS_DEVICE, only.device)
         assertNotNull(engine.restoreKeptVersion(status, only.localHash!!), "the server took nothing"); assertTrue(card.readBytes().contentEquals(theirs))
+    }
+
+    @Test
+    fun `a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc)
+        val cards = File(games, "memcards").apply { mkdirs() }; val card = File(cards, "Mcd001.ps2")
+        fun write(step: Int, agoMillis: Long) { card.writeBytes(io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { if (it < 40) step.toByte() else 50 })))); card.setLastModified(System.currentTimeMillis() - agoMillis) }
+        write(1, 600_000)
+        val ps2 = app("nethersx2", "NetherSX2"); Engine.installedForTest = { listOf(ps2) }
+        val pushed = java.util.concurrent.atomic.AtomicInteger()
+        fun current(at: Int) = "{\"id\":$at,\"channel_id\":\"c1\",\"save\":{\"id\":${900 + at},\"content_hash\":\"$at\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        server.trouble = { asked ->
+            when {
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                asked.startsWith("POST /api/snapshots") -> HttpResponse(201, current(pushed.incrementAndGet()).toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, pushed.get().let { at -> if (at == 0) "[]" else "[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":$at,\"current\":${current(at)}}]" }.toByteArray())
+                else -> null
+            }
+        }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
+        until("the first save is sent") { engine.sync(); pushed.get() == 1 && !engine.snapshot.value.running }
+        Foreground.frontForTest = { ps2.packageName }; engine.closedAt = 0; engine.atOpen(ps2)
+        // The emulator keeps its card open, so Android never says that the card was closed: the card is asked about, in an ordinary folder too.
+        assertTrue(engine.peeks("nethersx2")); engine.peek("nethersx2")
+        write(2, 0); assertTrue(engine.peek("nethersx2"), "the save was not noticed")
+        engine.ask("nethersx2"); engine.syncAsked()
+        assertEquals(1, pushed.get(), "read while it may still be written"); assertTrue(engine.unsettled()); assertTrue(engine.lookAgainMillis() <= 2_500, "looked at again only after ${engine.lookAgainMillis()} ms")
+        Thread.sleep(2_100); engine.ask("nethersx2"); engine.syncAsked()
+        assertEquals(2, pushed.get(), "not sent two seconds after it was written")
+        // Saved again a moment later: Sync does not end in "still being written".
+        val key = engine.library.flow.value.games.first { it.title == "Racer" }.key
+        write(3, 0); engine.wrote("nethersx2"); engine.syncPressed("nethersx2", key)
+        assertEquals(3, pushed.get(), "Sync did not send the save: " + engine.snapshot.value.statuses)
+        write(4, 0); engine.syncPressed("nethersx2", null)
+        assertEquals(4, pushed.get(), "Sync for the whole emulator did not send the save")
     }
 
     @Test

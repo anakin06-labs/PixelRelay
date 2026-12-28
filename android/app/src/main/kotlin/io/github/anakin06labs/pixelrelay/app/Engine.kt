@@ -1092,7 +1092,7 @@ class Engine private constructor(private val context: Context) {
         store.setText("open:$id", "${(if (still) session(id)?.first else null) ?: (at - 5_000)}\t0")
         changedIn.remove(id)
         if (!still && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
-        if (store.flag("openOff")) return null
+        // Disko's switch is about Disko alone: the emulator is looked at all the same, and the light is null (PR-SYNC-1).
         if (waiting(id) && store.paired && store.firstSyncDone && !store.pausedAll) askThereFor(id)
         if (!asksAtOpen(id)) return light(found)
         val mark = runCatching { savesThere(client()) }.getOrNull()
@@ -1124,13 +1124,16 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var unseen = false
 
     /** The folders of an emulator Android cannot watch for the app, for its saves and its save states. */
-    private fun unwatched(id: String): List<String> = (homesOf(id) + listOfNotNull(statesFolderOf(id))).distinct().filter { locked(it) || alwaysPeek }
+    private fun unwatched(id: String): List<String> = (homesOf(id).filter { asked(id, it) } + listOfNotNull(statesFolderOf(id)?.takeIf { locked(it) || alwaysPeek })).distinct()
+
+    /** A saves folder that is asked about: one behind the unlock, and one of memory cards. Their emulator keeps a card open, and Android tells of a file only once it is closed. */
+    private fun asked(id: String, home: String) = locked(home) || alwaysPeek || Emulators.familyOf(id) in CARD_EMULATORS
 
     /** The saves and save states an emulator has behind the unlock, each with when it was written: other files say nothing. */
     private fun behindUnlock(id: String): Map<String, Long> {
         check(!peekFails) { "out of reach" }
         val card = Emulators.familyOf(id) in CARD_EMULATORS
-        val saves = homesOf(id).filter { locked(it) || alwaysPeek }.flatMap { home ->
+        val saves = homesOf(id).filter { asked(id, it) }.flatMap { home ->
             if (card || id == RETROARCH) checkNotNull(treeAt(home)).files().filterKeys { path -> if (card) '/' !in path && path.endsWith(".ps2", ignoreCase = true) else io.github.anakin06labs.pixelrelay.core.SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) } }.map { "$home/${it.key}" to it.value }
             else SaveSources.under(id).flatMap { source -> checkNotNull(source.treeIn(this, home)).files().filterKeys { source.keyOf(it) != null }.map { "$home/${it.key}" to it.value } }
         }
@@ -1927,7 +1930,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
-        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, byHand = byHand.get() == true, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -2122,6 +2125,29 @@ class Engine private constructor(private val context: Context) {
         try { sync("this game", setOf(emulatorId)) } finally { gameAsked.remove() }
     }
 
+    /** A look the player asked for by hand, known to the thread that asked: a second save within ten minutes does not wait for its quiet minute (PR-SYNC-2.8). */
+    private val byHand = ThreadLocal<Boolean?>()
+
+    /**
+     * Disko's Sync (PR-DISKO-1.3), for one game or, with null, for everything of its emulator. A save written in this moment is still
+     * not read half (PR-SYNC-2.5): the press waits until it has been left alone for its seconds and then sends it. A game that
+     * writes without end is given up on after [PRESS_MILLIS], and stays owed a look.
+     */
+    fun syncPressed(emulatorId: String, gameKey: String?) {
+        val until = System.currentTimeMillis() + PRESS_MILLIS
+        val rom = gameKey?.let { key -> library.flow.value.games.firstOrNull { it.key == key }?.rom?.id ?: return }
+        byHand.set(true)
+        try {
+            while (true) {
+                while (stillWriting(emulatorId) && System.currentTimeMillis() < until) Thread.sleep(100)
+                if (gameKey != null) syncGame(emulatorId, gameKey) else { ask(emulatorId); syncAsked() }
+                val writing = Emulators.familyOf(emulatorId) in leftWriting || state.value.statuses.any { it.state == GameState.WRITING && ownedBy(it) == emulatorId && (rom == null || romIdOf(it) == rom) }
+                if (!writing || System.currentTimeMillis() >= until) return
+                Thread.sleep(500)
+            }
+        } finally { byHand.remove() }
+    }
+
     /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (PR-SYNC-2). */
     private fun lookAll(reason: String, only: Set<String>? = null) = synchronized(lock) {
         cutShort = false
@@ -2140,7 +2166,7 @@ class Engine private constructor(private val context: Context) {
         if (statesBegun) { statesAfterFew = true; syncStatesSoon(only, onlyGame) }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
-        ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
+        ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else if (byHand.get() == true) OPEN_QUIET_MILLIS else null
         if (only == null) Emulators.refresh(context, store)
         // Emulators are looked for before anything else: with none found yet, this is what finds the first (PR-FIND-1).
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (PR-FIND-1).
@@ -2288,7 +2314,8 @@ class Engine private constructor(private val context: Context) {
         if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard() }.onSuccess { (cards, cardProblem) ->
             statuses = statuses.filterNot { onCard(it.platform) } + cards
             // A card still being written is owed another look soon, like any other save.
-            if (cards.any { it.state == GameState.WRITING }) settling = true
+            // Seconds later, once a minute for each emulator, also when nobody was seen to write it.
+            cards.filter { it.state == GameState.WRITING }.also { if (it.isNotEmpty()) settling = true }.map { it.key.substringAfterLast('@') }.distinct().forEach { afterWriteMillis(emulatorId = it) }
             if (problem == null) problem = cardProblem
         }.onFailure { activity.add("Memory card sync failed: ${plainly(it)}"); Diag.error("memory card sync", it) }
         // A bundled emulator's statuses replace its last ones when its pass ran; when it could not run, the last ones stand.
@@ -3286,6 +3313,8 @@ class Engine private constructor(private val context: Context) {
         /** A core of RetroArch's that keeps saves as an emulator of its own does: the core's name, its folder below RetroArch's saves, and the older place. */
         private val CORES_LIKE = mapOf("ppsspp" to Triple("PPSSPP", "PPSSPP/PSP", "PSP"), "azahar" to Triple("Citra", "Citra", "Citra"))
         const val QUICK_QUIET_MILLIS = 1_000L
+        /** How long a press of Sync waits for a save that is being written. */
+        private const val PRESS_MILLIS = 10_000L
         /** The quiet a save needs while its emulator is still on the screen, the first time it changes after a rest (PR-SYNC-2). */
         const val OPEN_QUIET_MILLIS = 2_000L
         /** What was recorded of one emulator's save states: not `states-last.json`, which is only what the last look found. */

@@ -537,6 +537,14 @@ class BackupLedger(
      */
     private fun waitFor(key: String): Long = quietOverride ?: if (clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) >= RESTED_MILLIS) soonMillis else quietMillis
 
+    /** The same for a save on a memory card, which is read by its card and not here: whether it was read after the short wait within [RESTED_MILLIS]. */
+    @Synchronized
+    fun wasReadSoon(key: String): Boolean = clock() - (readSoon[key] ?: Long.MIN_VALUE / 2) < RESTED_MILLIS
+
+    /** A change of a save on a memory card was read after the short wait. */
+    @Synchronized
+    fun readSoon(key: String) { readSoon[key] = clock() }
+
     /** A change was read. Within the long wait, it was the short one that let it through. */
     private fun changeRead(key: String, modified: Long) { if (quietOverride == null && clock() - modified < quietMillis) readSoon[key] = clock() }
 

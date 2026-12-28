@@ -149,6 +149,60 @@ class CardSyncTest {
         assertEquals(GameState.WRITING, a.sync()["Burnout"])
     }
 
+    /** The device's cards as the app looks at them: two seconds of quiet for a save that is whole, a minute for the rest. */
+    private fun Device.look(byHand: Boolean = false) = CardSyncRunner(ledger, listOf(burnout, gta), server, clock = { now }, soonMillis = 2_000, byHand = byHand).run(this).associate { it.title to it.state }
+    private fun Device.writes(saves: Saves, agoMillis: Long) { save(saves); modified = now - agoMillis }
+
+    @Test
+    fun `a save on a card goes up two seconds after it was written while its emulator is open, and a newer one still waits for it to close`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); b.sync()
+        a.running = true; a.writes(played(saveOf(burnout, 1)) + saveOf(gta, 2), 1_500)
+        assertEquals(GameState.WRITING, a.look()["Burnout"])
+        b.save(saveOf(burnout, 1) + played(saveOf(gta, 2))); b.sync()
+        now += 700
+        val states = a.look()
+        assertEquals(GameState.SENT, states["Burnout"])
+        // The other game's newer save is not put on the card under the running emulator, however quiet the card is.
+        assertEquals(GameState.WAITING_FOR_EMULATOR, states["Vice City"])
+        assertContentEquals(saveOf(gta, 2).values.single().getValue("data"), a.on(gta)!!.getValue("data"))
+        a.running = false
+        assertEquals(GameState.RECEIVED, a.look()["Vice City"])
+    }
+
+    @Test
+    fun `a save on a card that looks half written is neither sent nor asked about before a quiet minute`() {
+        val whole = saveOf(burnout, 1).mapValues { (_, files) -> files + ("more" to ByteArray(3000) { 9 }) }
+        a.save(whole); a.sync(); val sent = server.current.getValue(1).first
+        val name = whole.keys.single()
+        // Between two bursts of writing: the save is away, empty, or without one of its files.
+        for (half in listOf(emptyMap(), whole.mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }, mapOf(name to whole.getValue(name) - "more"))) for (press in listOf(false, true)) {
+            a.writes(half, 5_000)
+            assertEquals(GameState.WRITING, a.look(press)["Burnout"], half.keys.toString()); assertEquals(sent, server.current.getValue(1).first)
+        }
+        a.writes(played(whole), 2_500)
+        assertEquals(GameState.SENT, a.look()["Burnout"])
+    }
+
+    @Test
+    fun `a second save on a card within ten minutes waits for a quiet minute, and Sync sends it at once`() {
+        a.save(saveOf(burnout, 1)); a.sync()
+        fun playedTo(step: Int, ago: Long) = a.writes(played(saveOf(burnout, 1), step), ago)
+        playedTo(1, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"])
+        now += 120_000; playedTo(2, 3_000); assertEquals(GameState.WRITING, a.look()["Burnout"])
+        assertEquals(GameState.SENT, a.look(byHand = true)["Burnout"])
+        now += 120_000; playedTo(3, 1_000); assertEquals(GameState.WRITING, a.look(byHand = true)["Burnout"], "sent while it may still be written")
+        a.modified = now - 61_000; assertEquals(GameState.SENT, a.look()["Burnout"])
+        now += 11 * 60_000; playedTo(4, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"])
+    }
+
+    @Test
+    fun `a card this app has just written is not called still being written because of another save on it that waits for a choice`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync()
+        b.save(saveOf(gta, 5)); assertEquals(GameState.CONFLICT, b.sync()["Vice City"])
+        b.modified = now
+        assertEquals(mapOf("Burnout" to GameState.IN_SYNC, "Vice City" to GameState.CONFLICT), b.look())
+    }
+
     @Test
     fun `a card the server returns with another game damaged is refused`() {
         a.save(saveOf(burnout, 1)); a.sync()

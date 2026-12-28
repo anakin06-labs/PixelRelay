@@ -133,13 +133,13 @@ class SyncService : Service() {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
         }, FALLBACK_MILLIS)
         // Another device says so when it has sent a save, but not across networks, and the message can be lost. So
-        // the server's list is looked at too, while the screen is on. In a game as well, for as long as Disko shows how its save
-        // stands: he may not say it is synced when another device has saved since (PR-DISKO-1).
+        // the server's list is looked at too, while the screen is on. In a game as well: Disko may not say
+        // that its save is synced when another device has saved since (PR-DISKO-1), and without him it is looked for all the same.
         scope.launch(Dispatchers.IO) {
             val power = getSystemService(android.os.PowerManager::class.java)
             while (true) {
-                kotlinx.coroutines.delay(LIST_MILLIS)
-                if (power.isInteractive && (!engine.store.flag("openOff") || !Foreground.onScreen(this@SyncService, Engine.EMULATOR_PACKAGES)) && engine.serverMoved()) request(0)
+                kotlinx.coroutines.delay(listMillis)
+                if (power.isInteractive && engine.serverMoved()) request(0)
             }
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
@@ -357,7 +357,8 @@ class SyncService : Service() {
         /** How soon a save another device says it sent is fetched. */
         private const val HEARD_MILLIS = 200L
         private const val FALLBACK_MILLIS = 15 * 60_000L
-        private const val LIST_MILLIS = 30_000L
+        /** How often the server's list is asked about while the screen is on. A test asks sooner. */
+        @Volatile internal var listMillis = 30_000L
         const val ACTION_SYNC = "io.github.anakin06labs.pixelrelay.SYNC"
         const val ACTION_PAUSE = "io.github.anakin06labs.pixelrelay.PAUSE"
         const val ACTION_RESUME = "io.github.anakin06labs.pixelrelay.RESUME"

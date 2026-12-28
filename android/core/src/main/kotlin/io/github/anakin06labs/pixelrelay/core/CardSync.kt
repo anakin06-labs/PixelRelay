@@ -98,6 +98,10 @@ class CardSyncRunner(
     private val device: GamesHere,
     private val settings: SuspicionSettings = SuspicionSettings(),
     private val quietMillis: Long = 60_000,
+    /** The quiet a card needs when the save on it looks whole: seconds, in the app. See [quietFor]. */
+    private val soonMillis: Long = quietMillis,
+    /** The player pressed Sync: a second save within ten minutes does not wait for the quiet minute then (PR-SYNC-2.8). */
+    private val byHand: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
     /**
@@ -190,7 +194,7 @@ class CardSyncRunner(
         val writing = "The memory card is still being written."
         // A card in a later slot that is not there is left out; the pass goes on with the rest.
         val present = stats.mapNotNull { (card, stat) -> stat?.let { card to it } }
-        val fresh = present.any { clock() - it.second.second in 0 until quietMillis }
+        val age = present.map { clock() - it.second.second }.filter { it >= 0 }.minOrNull() ?: Long.MAX_VALUE
         val loaded = present.map { (card, before) ->
             val bytes = card.read()
             if (card.stat() != before) return all(GameState.WRITING, writing)
@@ -214,10 +218,17 @@ class CardSyncRunner(
         val loose = owners.mapNotNull { (code, whose) -> kept(code, whose, loaded) }
         // A game that has reached the server since goes on with what was kept of its save here.
         if (!planning) for ((code, whose) in owners) if (whose is Whose.Game && whose.here != null && ledger.record(looseKey(code))?.game.let { it == null || it == whose.here.signature }) ledger.adopt(looseKey(code), keyFor(whose.game))
-        // Changed a moment ago. When every game on the cards is exactly as this device and the server last agreed,
-        // it is this app that has just written them, and nothing is owed a wait. Anything else still waits.
-        if (fresh && (prints.any { (code, print) -> byCode[code].orEmpty().let { of -> of.isNotEmpty() && of.none { ledger.record(keyFor(it))?.uploadedHash == print } } } ||
-                games.any { game -> codeOf(game.saveTarget).uppercase() !in prints && ledger.record(keyFor(game))?.let { it.uploadedHash != null && !it.leftWithGame } == true })) return all(GameState.WRITING, writing) + loose
+        // Changed a moment ago. When every save on the cards is one that is known here, it is this app that has just written them, or they
+        // were whole when they were read before, and nothing is owed a wait. Anything else still waits.
+        if (age < quietMillis) {
+            // A look for one game waits for that game's save alone.
+            fun asked(game: CardGame) = only == null || game.rom.id == only
+            val new = prints.filter { (code, print) -> byCode[code].orEmpty().let { of -> of.any(::asked) && (print == null || of.none { knows(it, print) }) } }.keys
+                .map { code -> code to ((owners[code] as? Whose.Game)?.game ?: byCode.getValue(code).first()) }
+            val missing = games.any { game -> asked(game) && codeOf(game.saveTarget).uppercase() !in prints && ledger.record(keyFor(game))?.let { it.uploadedHash != null && !it.leftWithGame } == true }
+            if (missing || new.any { (code, game) -> age < quietFor(game, code, loaded) }) return all(GameState.WRITING, writing) + loose
+            if (!planning && !byHand && soonMillis < quietMillis) for ((_, game) in new) ledger.readSoon(keyFor(game))
+        }
 
         val statuses = mutableListOf<GameStatus>()
         for (game in games) {
@@ -274,6 +285,23 @@ class CardSyncRunner(
         val holders = cards.filter { card -> runCatching { Ps2Card(card.read()).names().any { it.startsWith(game.saveTarget) } }.getOrDefault(false) }
         return holders.firstOrNull { it.path == recorded } ?: holders.firstOrNull() ?: cards.firstOrNull { it.path == recorded } ?: cards.first()
     }
+
+    /**
+     * How long a changed save's card must have been left alone before the save is read. It goes up while its emulator is open, so
+     * seconds are enough for one that is whole. A card is written in pieces, and one that cannot be read, holds nothing or
+     * is less than the save before it may be half of a save: it has the long wait (PR-SYNC-2.5). So has a second save within ten
+     * minutes, unless the player asks for it (PR-SYNC-2.8).
+     */
+    private fun quietFor(game: CardGame, code: String, cards: List<Loaded>): Long {
+        val key = keyFor(game)
+        val folders = cards.firstNotNullOfOrNull { one -> runCatching { foldersBy(one.parsed, code) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: return quietMillis
+        val half = Ps2Card.hasNoData(folders) || ledger.record(key)?.uploadedHash?.let { base -> runCatching { doubts(key, base, Ps2Card.blobOf(folders)).isNotEmpty() }.getOrDefault(false) } == true
+        return if (half || !byHand && ledger.wasReadSoon(key)) quietMillis else soonMillis
+    }
+
+    /** What speaks against a save being ordinary progress on the version [base]. */
+    private fun doubts(key: String, base: String, blob: ByteArray): List<String> =
+        ledger.readVersion(key, base).let { was -> Ps2Card.changedParts(was, blob).let { (a, b) -> Suspicion.reasons(a, b, settings) } + listOfNotNull("part of the save is no longer there, and nothing else in it changed".takeIf { Ps2Card.onlyLost(was, blob) }) }.distinct()
 
     private fun foldersBy(card: Ps2Card, code: String) = card.foldersWhere { it.length >= 2 + CODE && codeOf(it).equals(code, ignoreCase = true) }
 
@@ -399,7 +427,7 @@ class CardSyncRunner(
             serverSame -> {
                 // A version waiting to be sent was already judged, or was approved by the user: not judged again.
                 val reasons = if (local == record!!.pending) emptyList() else if (local in record.uploadedHashes) listOf("the save went back to an earlier version that was already backed up")
-                else ledger.readVersion(key, baseLocal).let { was -> Ps2Card.changedParts(was, blob).let { (a, b) -> Suspicion.reasons(a, b, settings) } + listOfNotNull("part of the save is no longer there, and nothing else in it changed".takeIf { Ps2Card.onlyLost(was, blob) }) }.distinct()
+                else doubts(key, baseLocal, blob)
                 if (reasons.isNotEmpty() && planning) {
                     say(GameState.HELD, "Held because ${reasons.joinToString("; ")}.")
                 } else if (reasons.isNotEmpty()) {

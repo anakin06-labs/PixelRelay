@@ -46,7 +46,10 @@ elif [ "$mode" != "--report" ]; then
     if (cd "$root/android" && ./gradlew -q :app:lintRelease :app:assembleDebug :app:assembleRelease); then echo "$id $(md5sum < "$root/android/app/build/outputs/apk/debug/app-debug.apk" | cut -c1-32)" > "$root/android/build/apk-build.txt"
     else echo "Lint or a build FAILED. Nothing below can make this ready."; exit 1; fi
     # What was built is opened and searched: a file nobody meant to publish does not show in the code (PR-PROJECT-1).
-    $python "$here/apk-private.py" "$root"/android/app/build/outputs/apk/debug/app-debug.apk "$root"/android/app/build/outputs/apk/release/app-release*.apk || { echo "Private data is in the built app. It is not to be published."; rm -f "$root/android/build/apk-build.txt"; exit 1; }
+    # First the search itself: it has to find leaks that are planted. A signed app has to be the one that users get.
+    signed="$root/android/app/build/outputs/apk/release/app-release.apk"
+    { $python "$here/apk-private.py" --self-test && $python "$here/apk-private.py" "$root"/android/app/build/outputs/apk/debug/app-debug.apk "$root"/android/app/build/outputs/apk/release/app-release*.apk "$root"/server/windows/*.cmd $(ls "$root"/server/windows/helper/bin/*.exe 2>/dev/null) &&
+      { [ ! -f "$signed" ] || $python "$here/apk-private.py" --final "$signed"; }; } || { echo "Private data is in the built app. It is not to be published."; rm -f "$root/android/build/apk-build.txt"; exit 1; }
     # The report counts the app itself only with this word behind it.
     echo "$(cat "$root/android/build/apk-build.txt") searched" > "$root/android/build/apk-build.txt"
 fi

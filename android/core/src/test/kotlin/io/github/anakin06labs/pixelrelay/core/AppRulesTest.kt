@@ -377,9 +377,9 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the app reads no settings file but RetroArch's`() {
+    fun `the app reads no settings file but RetroArch's, and the memory cards' names in a PS2 emulator's`() {
         wrong(app.flatMap { file ->
-            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml|xml)\\b").containsMatchIn(it) && it != "retroarch.cfg" }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
+            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml|xml)\\b").containsMatchIn(it) && it != "retroarch.cfg" && "PCSX2" !in line }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
         }, "settings files named in the app")
     }
 

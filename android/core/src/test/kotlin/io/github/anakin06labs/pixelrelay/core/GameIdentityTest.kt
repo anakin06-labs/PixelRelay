@@ -287,6 +287,36 @@ class GameIdentityTest {
         assertContentEquals(sv(1), data(iso), "the other file's save was sent as this one's")
     }
 
+    @Test fun `a card save an earlier version noted for the patched copy goes up once as its game's, and never a second time`() {
+        val original = CardGame(RemoteRom(1, "ps2", "Burnout"), "BASLUS-21242", 11); val there = Cards(); var uploads = 0
+        val server = object : CardServer by there { override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = there.push(game, card, expected).also { uploads++ } }
+        val copy = gameFile("ps2", "Burnout (patched).iso"); val file = gameFile("ps2", "Burnout.iso")
+        val card = object : CardFile {
+            var data = CardBuilder.card(mapOf("BASLUS-21242-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to sv(1)))); override val path = "m/1.ps2"; override fun stat() = data.size.toLong() to now - 120_000
+            override fun read() = data; override fun write(data: ByteArray) { this.data = data }; override fun keepUndo(data: ByteArray) {}; override fun emulatorRunning() = false
+        }
+        val ledger = BackupLedger(Files.createTempDirectory("l").toFile(), clock = { now })
+        val ties = KnownTies(now = { listOf(copy to null, file to original.rom) })
+        fun sync(both: Boolean): GameStatus? {
+            val files = listOf(copy, file); val stands = if (both) GamesByCode.standing(files, ledger.records().values.mapNotNull { it.game }, ties) else copy
+            return CardSyncRunner(ledger, listOf(original), server, GamesByCode(ties, { stands }, allOf = { if (both) files else listOf(copy) }), clock = { now }).run(card).singleOrNull()
+        }
+        // The copy is the first by its name: the version before took it for the game, and noted the save as its own.
+        assertNull(sync(both = false)); assertEquals(0, uploads)
+        later(); assertEquals(GameState.SENT, sync(both = true)?.state); assertContentEquals(sv(1), there.current[1]?.second?.let { there.parse(it).values.single().getValue("data") })
+        repeat(2) { later(); assertEquals(GameState.IN_SYNC, sync(both = true)?.state) }
+        assertEquals(1, uploads)
+    }
+
+    @Test fun `of two files with one code the one its save is recorded for stays, and before that one the server has`() {
+        val copy = gameFile("ps2", "Burnout (patched).iso"); val file = gameFile("ps2", "Burnout.iso"); val files = listOf(copy, file)
+        val a = RemoteRom(1, "ps2", "Burnout"); val b = RemoteRom(2, "ps2", "Burnout (patched)")
+        fun of(copyIs: RemoteRom?, fileIs: RemoteRom?, vararg recorded: LocalGame) = GamesByCode.standing(files, recorded.map { "sig:" + it.path }, KnownTies(listOf(copy to copyIs, file to fileIs)))
+        assertEquals(file, of(null, a)); assertEquals(copy, of(b, a)); assertEquals(file, of(b, a, file)); assertEquals(copy, of(b, null, file))
+        // Neither is there: the one that was, stays.
+        assertEquals(file, of(null, null, file)); assertEquals(copy, of(null, null))
+    }
+
     // ---- time ----
 
     @Test fun `a clock that was wrong twice does not stop a save`() {

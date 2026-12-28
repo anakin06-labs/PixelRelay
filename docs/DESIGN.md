@@ -336,6 +336,13 @@ looks first (PR-FIND-1), then on the rest of the device's storage, for saves of 
 emulator written while it was open. One found in another folder is followed there. None
 found says nothing new: people often play without saving (PR-FIND-7).
 
+**A PS2 emulator's cards are the ones in its two slots.** `CardsInUse` reads the names from
+the settings ARMSX2 keeps beside its cards, and takes the standard names (`Mcd001.ps2`,
+`Mcd002.ps2`) where nothing says so, as with NetherSX2. A card named by a disc code is one
+game's own and is not followed. When a card is no longer in use, what was agreed with the
+server stays known and only its place is forgotten: an older save on the card now in use is
+asked about, never sent as progress (PR-FIND-2.8, PR-FIND-2.9).
+
 **RetroArch's folders are the ones in its own settings.** RetroArch writes down where it
 saves, and that is read on every pass, for its saves and its save states. When it names
 another folder that is there, the app moves to it by itself, without a plan or a
@@ -344,7 +351,9 @@ the old folder is held against the new one, so a different save there is asked a
 an empty folder is filled. When the folder it names is not there, or settings that were
 read before cannot be read any more, RetroArch alone waits, keeps the folder it had, and
 that is said. No usual folder is ever tried in its place. Settings that were never
-readable here, or that name no folder, leave the folder that is held. Where they say
+readable here, or that name no folder for the saves, leave the folder that is held. Settings
+that put the save states' folder at "default", or keep the states with the games, hold the
+states alone until the player chooses their folder (PR-STATE-2.3). Where they say
 that each save is kept beside its game, the games folders are the place, and only files
 of RetroArch's own ending (`.srm`) are its saves there. RetroArch sorts them there as it
 does anywhere, by the games folder's name and by the core, starting from the game's own

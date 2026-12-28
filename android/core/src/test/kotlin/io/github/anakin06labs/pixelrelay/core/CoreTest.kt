@@ -4,8 +4,6 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -113,185 +111,129 @@ class SaveScannerTest {
     }
 }
 
+/** What the record of the saves says and does, asked the way the app asks: through a look at the saves folder. */
 class BackupLedgerTest {
-    private class Clock(var now: Long = 10_000_000)
+    private var now = 10_000_000L
+    private val key = "rom:1"
+    private val roms = listOf(RemoteRom(1, "gba", "Game"))
+    private val saves = tempDir()
+    private val kept = tempDir()
+    private val sent = mutableListOf<ByteArray>()
+    /** How long the server takes over an upload. */
+    private var takes = 0L
+    private val server = object : SaveServer {
+        override fun currentSaves(): Map<Long, RemoteSave> =
+            sent.lastOrNull()?.let { mapOf(1L to RemoteSave(sent.size.toLong(), 1, RommClient.md5(it), "t${sent.size}", "Game.srm", it.size.toLong(), null)) }.orEmpty()
+        override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean): UploadResult { now += takes; sent += data; return UploadResult.Stored(sent.size.toLong()) }
+        override fun download(save: RemoteSave): ByteArray = sent[save.id.toInt() - 1]
+    }
+    private var ledger = BackupLedger(kept, quietMillis = 60_000, clock = { now })
 
-    private fun ledger(dir: File, clock: Clock) = BackupLedger(dir, quietMillis = 60_000, clock = { clock.now })
+    private fun runner() = SyncRunner(ledger, roms, server)
+    private fun look(): GameState = runner().run(saves).single().state
 
-    /** Writes a save whose last write was [ageMillis] ago. */
-    private fun saveFile(root: File, data: ByteArray, clock: Clock, ageMillis: Long = 120_000): File =
-        write(root, "mGBA/Game.srm", data).apply { setLastModified(clock.now - ageMillis) }
+    /** The emulator writes its save, [ageMillis] ago. */
+    private fun saved(data: ByteArray, ageMillis: Long = 120_000): File =
+        write(saves, "mGBA/Game.srm", data).apply { setLastModified(now - ageMillis) }
 
-    private val key = "mGBA/Game.srm"
+    private val sparse = ByteArray(131072).also { for (i in 0 until 150) it[i * 7] = 0x5A }
 
     @Test
     fun `a file still being written is left alone`() {
-        val clock = Clock()
-        val file = saveFile(tempDir(), save(1), clock, ageMillis = 5_000)
-        assertEquals(Decision.Wait, ledger(tempDir(), clock).consider(key, file))
+        saved(save(1), ageMillis = 5_000)
+        assertEquals(GameState.WRITING, look())
+        assertTrue(sent.isEmpty()); assertNull(ledger.record(key), "a save that may be half written was kept as a version")
     }
 
     @Test
     fun `the first change after a rest is read in seconds, and a save written all the time is not read at every write`() {
-        val clock = Clock(); val dir = tempDir()
         // Progress in a game changes part of its save, never all of it.
         fun later(turn: Int) = save(turn, changeFrom = save(1))
-        val ledger = BackupLedger(tempDir(), quietMillis = 60_000, soonMillis = 4_000, clock = { clock.now })
+        ledger = BackupLedger(kept, quietMillis = 60_000, soonMillis = 4_000, clock = { now })
         // Still being written a second ago: left alone, rested or not.
-        assertEquals(Decision.Wait, ledger.consider(key, saveFile(dir, save(1), clock, ageMillis = 1_000)))
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, save(1), clock, ageMillis = 5_000)))
-        ledger.markUploaded(key, first.hash)
+        saved(save(1), ageMillis = 1_000); assertEquals(GameState.WRITING, look())
+        saved(save(1), ageMillis = 5_000); assertEquals(GameState.SENT, look())
         // Written again every ten seconds: the long wait stands.
-        repeat(6) { turn -> clock.now += 10_000; assertEquals(Decision.Wait, ledger.consider(key, saveFile(dir, later(2 + turn), clock, ageMillis = 5_000)), "read at write $turn") }
+        repeat(6) { turn -> now += 10_000; saved(later(2 + turn), ageMillis = 5_000); assertEquals(GameState.WRITING, look(), "read at write $turn") }
         // Left alone for a minute, it goes; and after a rest, in seconds again.
-        val second = assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, later(7), clock, ageMillis = 60_000)))
-        ledger.markUploaded(key, second.hash)
-        clock.now += RESTED_MILLIS
-        assertIs<Decision.Upload>(ledger.consider(key, saveFile(dir, later(8), clock, ageMillis = 5_000)))
+        saved(later(7), ageMillis = 60_000); assertEquals(GameState.SENT, look())
+        now += RESTED_MILLIS
+        saved(later(8), ageMillis = 5_000); assertEquals(GameState.SENT, look())
+        assertEquals(3, sent.size)
     }
 
     @Test
     fun `when a save last synced is when it did, not when it was first seen`() {
-        val clock = Clock(); val ledger = ledger(tempDir(), clock)
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(tempDir(), save(1), clock)))
-        clock.now += 500_000; ledger.markUploaded(key, first.hash)
-        assertEquals(clock.now, ledger.record(key)!!.syncedAtMillis)
+        saved(save(1)); takes = 500_000
+        assertEquals(GameState.SENT, look())
+        assertEquals(now, ledger.record(key)!!.syncedAtMillis)
         // Looked at again and found the same: nothing synced.
-        val then = clock.now; clock.now += 500_000; ledger.markUploaded(key, first.hash)
+        val then = now; now += 500_000; assertEquals(GameState.IN_SYNC, look())
         assertEquals(then, ledger.record(key)!!.syncedAtMillis)
     }
 
     @Test
     fun `a first save is uploaded and then not uploaded again`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val file = saveFile(tempDir(), save(1), clock)
-        val upload = assertIs<Decision.Upload>(ledger.consider(key, file))
-        ledger.markUploaded(key, upload.hash)
-        assertEquals(Decision.Nothing, ledger.consider(key, file))
+        saved(save(1))
+        assertEquals(GameState.SENT, look()); assertEquals(GameState.IN_SYNC, look())
+        assertEquals(1, sent.size)
     }
 
     @Test
-    fun `a first file with no data is ignored and not recorded`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val file = saveFile(tempDir(), ByteArray(4096) { 0xFF.toByte() }, clock)
-        assertEquals(Decision.Nothing, ledger.consider(key, file))
-        assertEquals(null, ledger.record(key))
+    fun `a first file with no data is no save, and the first real one after it goes up`() {
+        saved(ByteArray(4096) { 0xFF.toByte() })
+        assertEquals(GameState.EMPTY, look()); assertTrue(sent.isEmpty())
+        now += 600_000; saved(save(1))
+        assertEquals(GameState.SENT, look()); assertTrue(sent.single().contentEquals(save(1)))
     }
 
     @Test
     fun `a first save that is mostly filler is still uploaded`() {
-        val clock = Clock()
-        val sparse = ByteArray(131072).also { for (i in 0 until 150) it[i * 7] = 0x5A }
-        assertIs<Decision.Upload>(ledger(tempDir(), clock).consider(key, saveFile(tempDir(), sparse, clock)))
+        saved(sparse); assertEquals(GameState.SENT, look())
     }
 
     @Test
     fun `a sparse save that is wiped is held`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val sparse = ByteArray(131072).also { for (i in 0 until 150) it[i * 7] = 0x5A }
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, sparse, clock)))
-        ledger.markUploaded(key, first.hash)
-        assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, ByteArray(131072), clock)))
+        saved(sparse); assertEquals(GameState.SENT, look())
+        now += 600_000; saved(ByteArray(131072)); assertEquals(GameState.HELD, look())
+        assertTrue(sent.single().contentEquals(sparse), "the wiped save went over the real one")
     }
 
     @Test
     fun `normal progress is uploaded and every version is kept`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val v1 = save(1)
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, v1, clock)))
-        ledger.markUploaded(key, first.hash)
-        val v2 = save(2, changeFrom = v1)
-        val second = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, v2, clock)))
-        ledger.markUploaded(key, second.hash)
-        assertEquals(2, ledger.record(key)!!.versions.size)
-        assertTrue(ledger.readVersion(key, first.hash).contentEquals(v1))
-    }
-
-    @Test
-    fun `an accidental new game is held even though it is the newest file`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, save(1), clock)))
-        ledger.markUploaded(key, first.hash)
-        clock.now += 3_600_000
-        val hold = assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, save(99), clock)))
-        assertTrue(hold.reasons.single().contains("changed in one step"))
-        assertEquals(first.hash, ledger.record(key)!!.uploadedHash)
-        assertEquals(setOf(key), ledger.held().keys)
-        // Seeing it again does not raise a second hold.
-        assertEquals(Decision.Nothing, ledger.consider(key, saveFile(saves, save(99), clock)))
-    }
-
-    @Test
-    fun `approving a held change uploads it and keeps the old version`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, save(1), clock)))
-        ledger.markUploaded(key, first.hash)
-        val hold = assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, save(99), clock)))
-        assertEquals(hold.hash, ledger.approveHeld(key, hold.hash))
-        ledger.markUploaded(key, hold.hash)
-        assertEquals(hold.hash, ledger.record(key)!!.uploadedHash)
-        assertTrue(ledger.held().isEmpty())
-        assertTrue(ledger.readVersion(key, first.hash).contentEquals(save(1)))
-    }
-
-    @Test
-    fun `declining a held change keeps the previous backup and is not asked again`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, save(1), clock)))
-        ledger.markUploaded(key, first.hash)
-        val hold = assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, save(99), clock)))
-        assertTrue(ledger.declineHeld(key, hold.hash))
-        assertEquals(first.hash, ledger.record(key)!!.uploadedHash)
-        assertEquals(Decision.Nothing, ledger.consider(key, saveFile(saves, save(99), clock)))
-        assertTrue(ledger.readVersion(key, hold.hash).contentEquals(save(99)))
+        val v1 = save(1); val v2 = save(2, changeFrom = v1)
+        saved(v1); look()
+        now += 600_000; saved(v2); assertEquals(GameState.SENT, look())
+        assertEquals(listOf(v1.toList(), v2.toList()), ledger.record(key)!!.versions.map { ledger.readVersion(key, it.hash).toList() })
     }
 
     @Test
     fun `a decision about a save that has since changed is not applied`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val saves = tempDir()
-        val first = assertIs<Decision.Upload>(ledger.consider(key, saveFile(saves, save(1), clock)))
-        ledger.markUploaded(key, first.hash)
-        val seen = assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, save(99), clock)))
-        assertIs<Decision.Hold>(ledger.consider(key, saveFile(saves, save(77), clock))) // changed while deciding
-        assertNull(ledger.approveHeld(key, seen.hash))
-        assertFalse(ledger.declineHeld(key, seen.hash))
+        saved(save(1)); look()
+        now += 600_000; saved(save(99)); assertEquals(GameState.HELD, look())
+        // The game wrote once more while the user was deciding: what they said yes to is not what is there now.
+        now += 600_000; saved(save(77))
+        assertEquals(GameState.FAILED, runner().sendHeld(key, saves).state)
+        assertTrue(sent.single().contentEquals(save(1)), "a save the user never saw was sent")
+        assertEquals(GameState.HELD, look())
+        // Going back to the earlier save keeps the one that is there now, though it was never shown.
+        assertEquals(GameState.IN_SYNC, runner().restoreEarlier(key, saves).state)
+        assertTrue(ledger.record(key)!!.versions.any { ledger.readVersion(key, it.hash).contentEquals(save(77)) })
     }
 
     @Test
     fun `the record survives a restart of the app`() {
-        val clock = Clock()
-        val dir = tempDir()
-        val saves = tempDir()
-        val first = ledger(dir, clock)
-        val upload = assertIs<Decision.Upload>(first.consider(key, saveFile(saves, save(1), clock)))
-        first.markUploaded(key, upload.hash)
-        val second = ledger(dir, clock)
-        assertEquals(upload.hash, second.record(key)!!.uploadedHash)
-        assertEquals(Decision.Nothing, second.consider(key, saveFile(saves, save(1), clock)))
-        assertEquals(4096, second.historyBytes())
+        saved(save(1)); look()
+        ledger = BackupLedger(kept, quietMillis = 60_000, clock = { now })
+        // What was agreed is still known: progress made meanwhile goes up, and is not asked about as a first meeting would be.
+        now += 600_000; saved(save(2, changeFrom = save(1))); assertEquals(GameState.SENT, look()); assertEquals(2, sent.size)
+        now += 600_000; saved(save(99)); assertEquals(GameState.HELD, look())
     }
 
     @Test
     fun `the save file on the device is never changed`() {
-        val clock = Clock()
-        val ledger = ledger(tempDir(), clock)
-        val file = saveFile(tempDir(), save(1), clock)
-        val modified = file.lastModified()
-        ledger.consider(key, file)
+        val file = saved(save(1)); val modified = file.lastModified()
+        repeat(2) { look() }
         assertEquals(modified, file.lastModified())
         assertTrue(file.readBytes().contentEquals(save(1)))
     }

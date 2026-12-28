@@ -391,8 +391,10 @@ class RetroArchFilesTest {
         assertEquals(SaveFolders("/storage/emulated/0/RetroArch/saves", "/storage/1234-ABCD/My states"),
             read("# savefile_directory = \"/no\"", "savefile_directory = \"/storage/emulated/0/RetroArch/saves/\"", "savestate_directory = \"/storage/1234-ABCD/My states\""))
         assertEquals(SaveFolders(null, "/b", besideGames = true), read("savefile_directory = \"/a\"", "savefiles_in_content_dir = \"true\"", "savestate_directory = \"/b\""), "saves beside the games are in no one folder")
-        assertEquals(SaveFolders("/a", null), read("savefile_directory = \"/a\"", "savestates_in_content_dir = \"true\"", "savestate_directory = \"/b\""))
+        assertEquals(SaveFolders("/a", null, statesUnnamed = true), read("savefile_directory = \"/a\"", "savestates_in_content_dir = \"true\"", "savestate_directory = \"/b\""))
         for (none in listOf("\"default\"", "\"\"", "\":/saves\"", "\"/cut short")) assertEquals(SaveFolders(null, null), read("savefile_directory = $none"), none)
+        // The states' folder is spoken of and not named: that is said, and is another thing than settings with no such line.
+        assertEquals(SaveFolders("/a", null, statesUnnamed = true), read("savefile_directory = \"/a\"", "savestate_directory = \"default\""))
     }
 
     @Test

@@ -217,6 +217,7 @@ class SyncTest {
         bothStartWith()
         a.put(path, v(99)); a.sync()
         assertEquals(GameState.SENT, a.runner.sendHeld("rom:1", a.saves).state)
+        assertTrue(a.ledger.record("rom:1")!!.versions.any { a.ledger.readVersion("rom:1", it.hash).contentEquals(v(1)) }, "the save before it is kept nowhere")
         assertEquals(GameState.RECEIVED, b.state())
     }
 

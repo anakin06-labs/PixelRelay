@@ -242,3 +242,27 @@ class Ps2Card(private val data: ByteArray) {
         else MessageDigest.getInstance("SHA-256").digest(blobOf(folders)).joinToString("") { "%02x".format(it) }
     }
 }
+
+/**
+ * Which of the cards in a PS2 emulator's folder are followed (PR-FIND-2.8): those its own settings have in its two slots, and
+ * where nothing says so the standard ones, under the names every one of these emulators gives them. A card that belongs to one
+ * game alone is not one of them, and neither is one that merely lies in the folder.
+ */
+object CardsInUse {
+    private val STANDARD = listOf("mcd001.ps2", "mcd002.ps2")
+    /** A card named after a disc: the emulator keeps one for each game. */
+    private val OF_ONE_GAME = Regex("[A-Z]{4}-\\d{5}\\.ps2", RegexOption.IGNORE_CASE)
+
+    /** The names of the cards in the slots, the first slot first. [settings] is the emulator's settings file, null where it has none that can be read. */
+    fun names(settings: String?): List<String> {
+        fun said(name: String) = settings?.let { Regex("(?m)^[ \\t]*$name[ \\t]*=[ \\t]*([^\\r\\n]*)").find(it) }?.groupValues?.get(1)?.trim()
+        return STANDARD.mapIndexedNotNull { at, standard ->
+            val slot = "Slot${at + 1}"
+            if (said(slot + "_Enable").equals("false", ignoreCase = true)) null
+            else said(slot + "_Filename")?.takeIf { it.isNotEmpty() && '/' !in it && !OF_ONE_GAME.matches(it) } ?: standard
+        }.ifEmpty { STANDARD }.distinctBy { it.lowercase() }
+    }
+
+    /** Of the cards in the folder, by name, the ones that are followed. */
+    fun of(cards: List<String>, settings: String?): List<String> = names(settings).mapNotNull { name -> cards.firstOrNull { it == name } ?: cards.firstOrNull { it.equals(name, ignoreCase = true) } }
+}

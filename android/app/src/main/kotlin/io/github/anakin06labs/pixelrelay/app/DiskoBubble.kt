@@ -58,7 +58,7 @@ object DiskoBubbles {
     /** A save or a save state synced in the open emulator. */
     data class Synced(val key: String, val name: String, val at: Long, val device: String?, val file: String, val state: Boolean)
 
-    data class Emulator(val id: String, val name: String, val matter: Matter? = null, /** The save folder, as it is said on a line. */ val folder: String = "", /** In how many folders its saves were found. */ val folders: Int = 0)
+    data class Emulator(val id: String, val name: String, val matter: Matter? = null, /** The save folder, as it is said on a line. */ val folder: String = "", /** In how many folders its saves were found. */ val folders: Int = 0, /** The folder to choose is that of its save states. */ val states: Boolean = false)
 
     /** What the last check left of the open emulator, as far as a bubble is made of it. */
     data class Facts(
@@ -221,7 +221,7 @@ object DiskoBubbles {
                 Matter.SEVERAL -> "Its saves are in more than one folder."
                 Matter.UNREACHABLE -> "I can't reach this folder."
             },
-            button = if (emulator.matter == Matter.LOCKED) Button("Unlock", "pairing|" + emulator.id) else Button("Choose", "browse|" + emulator.id),
+            button = if (emulator.matter == Matter.LOCKED) Button("Unlock", "pairing|" + emulator.id) else Button("Choose", "browse|" + emulator.id + if (emulator.states) "/states" else ""),
         )
         facts.game?.let { game ->
             return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game), tiles = tiles(game), status = game.status)
@@ -320,12 +320,12 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val matter = when {
         needsUnlock(id) -> DiskoBubbles.Matter.LOCKED
         looked && severalPlaces(id).isNotEmpty() -> DiskoBubbles.Matter.SEVERAL
-        looked && outOfReach(id) -> DiskoBubbles.Matter.UNREACHABLE
+        looked && (outOfReach(id) || statesLost(id)) -> DiskoBubbles.Matter.UNREACHABLE
         // Opened again and again with no new save: its saves are somewhere else (PR-FIND-7).
         looked && useOf(id).flagged -> DiskoBubbles.Matter.NO_NEW_SAVES
         else -> null
     }
-    val emulator = DiskoBubbles.Emulator(id, found.label, matter, given(id)?.let(::shortPlace).orEmpty(), severalPlaces(id).size)
+    val emulator = DiskoBubbles.Emulator(id, found.label, matter, given(id)?.let(::shortPlace).orEmpty(), severalPlaces(id).size, states = !outOfReach(id) && statesLost(id))
     fun tilesOf(status: GameStatus) = kept[tilesKey(status)] ?: if (!ask) emptyList() else if (status.state == GameState.WAITING_FOR_EMULATOR) (if (away) emptyList() else listOfNotNull(newerTile(status))) else saveTiles(status)
     fun needing(status: GameStatus, key: String, name: String): DiskoBubbles.GameFacts? = when {
         status.needsUser -> DiskoBubbles.GameFacts(

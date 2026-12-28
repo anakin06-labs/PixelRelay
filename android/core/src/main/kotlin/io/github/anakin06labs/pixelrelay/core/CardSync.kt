@@ -135,12 +135,15 @@ class CardSyncRunner(
      */
     private fun whose(code: String, of: List<CardGame>, print: String): Whose {
         val before = of.filter { ledger.record(keyFor(it))?.uploadedHash != null }
-        fun stillOf(signature: String?) = before.firstOrNull { val game = ledger.record(keyFor(it))?.game; game != null && signature != null && game != signature && knows(it, print) }?.let { Whose.Game(it, null) }
+        val asked = LocalSave(null, code, code, java.io.File(code))
+        // Of two files here with this code the save is each one's: one noted for the other is not another game's (PR-MATCH-2.6).
+        val sharing = device.sharing(asked)
+        fun stillOf(signature: String?) = before.firstOrNull { val game = ledger.record(keyFor(it))?.game; game != null && signature != null && game != signature && game !in sharing && knows(it, print) }?.let { Whose.Game(it, null) }
         // What the saves of this code were at the last look, and the game they were then of: unchanged since, they still are.
         val was = ledger.note(looseKey(code))
-        fun other(here: HereGame): Whose? = if (was == null) stillOf(here.signature) else if (here.signature == null || was.game == here.signature || was.hash != print && before.none { keyFor(it) == was.key && knows(it, print) }) null
+        fun other(here: HereGame): Whose? = if (was == null) stillOf(here.signature) else if (here.signature == null || was.game == here.signature || was.game in sharing || was.hash != print && before.none { keyFor(it) == was.key && knows(it, print) }) null
             else before.firstOrNull { keyFor(it) == was.key }?.let { Whose.Game(it, null) } ?: Whose.Nobody
-        return when (val owner = device.owner(LocalSave(null, code, code, java.io.File(code)))) {
+        return when (val owner = device.owner(asked)) {
             is Owner.Of -> other(owner.game) ?: of.firstOrNull { it.rom.id == owner.rom.id }?.let { Whose.Game(it, owner.game) } ?: Whose.Local(owner.game)
             is Owner.Local -> other(owner.game) ?: Whose.Local(owner.game)
             is Owner.Unsure -> Whose.Later(owner.game)

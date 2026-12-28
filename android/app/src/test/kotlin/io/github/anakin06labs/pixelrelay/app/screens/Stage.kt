@@ -29,7 +29,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import java.io.File
-import java.nio.file.Files
 
 /*
  * The stage a page of the app is put on, on a PC: the real activity, at a handheld's size, in a scene that is known. A
@@ -57,7 +56,11 @@ enum class Key(val code: Int, val unless: Int? = null) {
 }
 
 /** What scrolls up and down, and how far it still can. */
-class Scroll(val at: Float, val most: Float, val seen: Rect)
+class Scroll(val at: Float, val most: Float, val seen: Rect, /** A list that knows only whether there is more, and not how much. */ val lazy: Boolean = false) {
+    /** Whether it can still be scrolled down by [much], or up. */
+    fun down(much: Float): Boolean = if (lazy) most > at else most - at >= much
+    fun up(much: Float): Boolean = if (lazy) at > 0f else at >= much
+}
 
 /**
  * One thing on a page, as a player meets it: its words, where it lies, and whether it can be pressed, is highlighted or
@@ -99,19 +102,22 @@ class Stage(private val rule: ComposeTestRule) {
     /** Whether the screen was last touched by a finger: Android then shows no highlight. */
     private var touched = false
 
-    /** The games folder of the scene, and the folders its emulators save in. */
-    val games: File = Files.createTempDirectory("games").toFile()
-    val saves: File = Files.createTempDirectory("saves").toFile()
+    /** The games folder of the scene, and the folders its emulators save in. Named from where the tests run: as short as a folder is on a handheld, which a page has to find room for. */
+    private val top: File = File("build/sd").apply { deleteRecursively(); mkdirs() }
+    val games: File = File(top, "ROMs").apply { mkdirs() }
+    val saves: File = File(top, "saves").apply { mkdirs() }
 
     // ---- the scene ----
 
     private fun begin(filesAllowed: Boolean) {
         Engine.filesAllowed = filesAllowed
         Engine.transport = server
+        server.began = System.currentTimeMillis() / 1000 - 3_600
         io.github.anakin06labs.pixelrelay.core.Ties.settledMillis = 0
         ProtectedAccess.pretendLocked = false
         Warnings.cancel()
         MainActivity.wanted.value = null
+        forgetPages()
         engine = Engine.forTest(app)
         // The list of emulators is not fetched from the network in a test.
         Emulators.listForTest = { null }
@@ -119,6 +125,15 @@ class Stage(private val rule: ComposeTestRule) {
         Engine.installedForTest = { emptyList() }
         // The app's own keeper of background work, which Android starts with the app on a handheld.
         runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
+    }
+
+    /** What the pages keep for as long as the app runs is gone, as when Android has ended the app: one scene never shows the games or the tab of another. */
+    private fun forgetPages() {
+        fun kept(file: String, name: String) = Class.forName("io.github.anakin06labs.pixelrelay.app.$file").getDeclaredField(name).apply { isAccessible = true }
+        (kept("PixelKt", "stickyValues").get(null) as MutableMap<*, *>).clear()
+        (kept("EmulatorPageKt", "keptPage").get(null) as MutableMap<*, *>).clear()
+        for ((file, name) in listOf("HomePageKt" to "keptHome", "HomePageKt" to "keptTiles", "HomePageKt" to "lastGame", "HomePageKt" to "keptSearch", "LibraryScreensKt" to "keptEntries")) kept(file, name).set(null, null)
+        kept("HomePageKt", "keptCounts").set(null, emptyMap<String, Int>())
     }
 
     /** A handheld on which nothing was set up: no server, no games folder, no emulator, nothing allowed. */
@@ -141,7 +156,7 @@ class Stage(private val rule: ComposeTestRule) {
      * and three emulators, two of them with a save and one that keeps its saves in app storage. [unlocked] says whether
      * Unlock was done. Everything the app asks Android for is allowed, until [allow] says otherwise.
      */
-    fun setUp(unlocked: Boolean = true, emulators: List<Pair<String, String>> = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2")) {
+    fun setUp(unlocked: Boolean = true, emulators: List<Pair<String, String>> = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2"), more: () -> Unit = {}) {
         begin(filesAllowed = true)
         ready = true
         engine.connect("http://server.test", "token", "this-device")
@@ -159,9 +174,12 @@ class Stage(private val rule: ComposeTestRule) {
             File(games, game.first + "/" + game.second + "." + endings.getValue(game.first)).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (game.second.hashCode() shr (it % 4 * 8)).toByte() }) }
         }
         server.sameHere = { system, name -> games.walkTopDown().filter(File::isFile).firstOrNull { it.nameWithoutExtension == name && it.parentFile!!.name == system }?.readBytes() }
+        more()
         engine.library.useFolder(games.path); engine.library.refreshNow()
         val here = emulators.map { emulator(it.first, it.second) }
         Engine.installedForTest = { here }
+        // What the pages read as installed is kept by the app from its last look: it is this scene's, and stays so.
+        Emulators.javaClass.getDeclaredField("lastLook").apply { isAccessible = true }.set(null, Long.MAX_VALUE / 2 to here)
         // A save for each emulator that keeps them in a folder the app may read.
         if (emulators.any { it.first == Engine.RETROARCH }) {
             File(saves, "retroarch/mGBA/Game.srm").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { (it % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
@@ -175,10 +193,64 @@ class Stage(private val rule: ComposeTestRule) {
         until("the first look at the saves ends") { !engine.snapshot.value.running }
     }
 
+    /** One game's file on the handheld, of [bytes] that are its own. */
+    private fun gameFile(system: String, file: String): File = File(games, "$system/$file").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { (file.hashCode() shr (it % 4 * 8)).toByte() }) }
+
+    /** The save RetroArch keeps of a game of the scene, one of its core's own folder. */
+    fun saveFile(game: String, core: String = "mGBA"): File = File(saves, "retroarch/$core/$game.srm")
+
+    /** The game is played and saved in RetroArch: its save holds [byte] from now on, and the app looks. Waits until the server has it. */
+    fun play(game: String, romId: Long, byte: Int, core: String = "mGBA", ago: Long = 600_000) {
+        saveFile(game, core).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { byte.toByte() }); setLastModified(System.currentTimeMillis() - ago) }
+        until("the save of $game is on the server") { engine.sync(); server.saves.any { it.romId == romId && it.data.all { one -> one == byte.toByte() } } && !engine.snapshot.value.running }
+    }
+
+    /**
+     * A handheld in use, as a player's is: four emulators, thirty-five games on it, one of them missing on the server, six
+     * that are only on the server, one game saved in two emulators, and "Game" played four times, so that three
+     * earlier saves of it are kept.
+     */
+    fun library(unlocked: Boolean = true) {
+        withCard()
+        setUp(unlocked, listOf(Engine.RETROARCH to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "pokedaisy" to "PokeDaisy")) {
+            for ((at, title) in HERE.withIndex()) { server.games += FakeServer.Game(20L + at, "gba", title); gameFile("gba", "$title.gba") }
+            gameFile("gba", "$MISSING.gba")
+            for ((at, title) in THERE.withIndex()) { server.games += FakeServer.Game(80L + at, "gba", title, "$title.gba"); server.gameData[title] = ByteArray(3_000) { (title.hashCode() + it).toByte() } }
+        }
+        File(saves, "poke/saves/Game.sav").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { 77 }); setLastModified(System.currentTimeMillis() - 6_000_000) }
+        engine.give("pokedaisy", File(saves, "poke/saves").invariantSeparatorsPath, "PokeDaisy", byHand = false)
+        // It was seen to save there.
+        engine.store.setFlag("live:pokedaisy", true)
+        play("Other", 6, 21, ago = 5_000_000); play("Third", 7, 31, "Snes9x", ago = 4_000_000)
+        play("Game", 5, 41, ago = 400_000); play("Game", 5, 42, ago = 300_000); play("Game", 5, 43, ago = 200_000)
+        until("the save in the second emulator is on the server") { engine.sync(); server.saves.any { it.romId == 5L && "pokedaisy" in it.slot } && !engine.snapshot.value.running }
+    }
+
+    /** The handheld's memory card, with the games folder and the saves on it, for a scene that has one. */
+    val sdCard: File get() = top
+
+    private fun withCard() {
+        val own = android.os.Environment.getExternalStorageDirectory().apply { mkdirs() }
+        File(own, "Download").mkdirs()
+        io.github.anakin06labs.pixelrelay.app.Storage.rootsForTest = listOf(own, top)
+    }
+
+    /**
+     * A handheld with a memory card, on which melonDS's saves lie in two folders, so that the player has to say which: a few
+     * folders down in "Emulation", and in "Old", with other progress. Beside them are folders that hold no saves.
+     */
+    fun twoFolders() {
+        withCard()
+        for ((path, byte) in listOf("Emulation/nds/saves/Fourth.sav" to 9, "Old/Fourth.sav" to 5, "Emulation/nds/cheats/notes.txt" to 1, "Music/song.mp3" to 1)) File(top, path).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { byte.toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
+        setUp(emulators = listOf(Engine.RETROARCH to "RetroArch", "ppsspp" to "PPSSPP", "melonds" to "melonDS")) { server.games += FakeServer.Game(8, "nds", "Fourth"); gameFile("nds", "Fourth.nds") }
+        engine.give("melonds", top.path, "melonDS")
+        until("melonDS's saves are found in two folders") { engine.sync(); engine.severalPlaces("melonds").size == 2 && !engine.snapshot.value.running }
+    }
+
     /** Waits for something that is done on another thread. */
     fun until(what: String, seconds: Int = 20, done: () -> Boolean) {
         val end = System.currentTimeMillis() + seconds * 1000
-        while (!done()) { check(System.currentTimeMillis() < end) { "never happened: $what" }; Thread.sleep(20); runCatching { shadowOf(android.os.Looper.getMainLooper()).idle() } }
+        while (!done()) { check(System.currentTimeMillis() < end) { "never happened: $what\nsaves here: " + engine.snapshot.value.statuses.map { it.source + "/" + it.title + " " + it.state } + "\nsaves there: " + server.saves.map { it.fileName + " " + it.slot } }; Thread.sleep(20); runCatching { shadowOf(android.os.Looper.getMainLooper()).idle() } }
     }
 
     // ---- the page ----
@@ -197,6 +269,8 @@ class Stage(private val rule: ComposeTestRule) {
         val intent = Intent(app, MainActivity::class.java).putExtra("screen", page).apply(more)
         // A handheld that was not set up shows setup, whatever page is asked for: a test build can be told to show the page all the same.
         if (!ready) intent.putExtra("skipSetup", true)
+        // Opened again, as after the player closed it: only one is ever on the screen.
+        runCatching { controller?.pause()?.stop()?.destroy() }
         controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup().also { runCatching { it.windowFocusChanged(true) } }
         activity = controller!!.get()
         settle()
@@ -224,7 +298,8 @@ class Stage(private val rule: ComposeTestRule) {
         Warnings.cancel(); Pad.clear(); MainActivity.wanted.value = null; ProtectedAccess.pretendLocked = false
         Engine.installedForTest = null; Foreground.frontForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null
         Px.dark = true; Px.picked = Px.Accents.first()
-        games.deleteRecursively(); saves.deleteRecursively()
+        io.github.anakin06labs.pixelrelay.app.Storage.rootsForTest = null
+        top.deleteRecursively()
     }
 
     /**
@@ -235,12 +310,15 @@ class Stage(private val rule: ComposeTestRule) {
         var before = ""
         var same = 0
         var gone = 0L
+        // What is read for the page is waited for, and no longer than a player would: something that goes on is no reading.
+        val patience = System.currentTimeMillis() + 1_500
         val end = System.currentTimeMillis() + 15_000
         while (same < 3 || gone < atLeastMillis) {
             step(100); gone += 100
             Thread.sleep(8)
             val now = signature()
-            if (now == before) same++ else { same = 0; before = now }
+            if (System.currentTimeMillis() < patience && busy()) same = 0
+            else if (now == before) same++ else { same = 0; before = now }
             check(System.currentTimeMillis() < end) { "the page never stood still:\n" + describe() }
         }
     }
@@ -252,6 +330,9 @@ class Stage(private val rule: ComposeTestRule) {
         rule.waitForIdle()
         runCatching { shadowOf(android.os.Looper.getMainLooper()).idle() }
     }
+
+    /** Whether the app is reading something for the page on another thread: what it finds is not on the page yet. */
+    private fun busy(): Boolean = Thread.getAllStackTraces().any { (thread, stack) -> thread.name.startsWith("DefaultDispatcher-worker") && stack.isNotEmpty() && stack.none { it.className.endsWith("CoroutineScheduler\$Worker") && it.methodName in setOf("park", "tryPark") } }
 
     private fun signature(): String = things().joinToString("\n") { it.toString() + (it.scroll?.at ?: "") } + "\n" + words().joinToString("|") { it.text + it.bounds.box() }
 
@@ -273,10 +354,10 @@ class Stage(private val rule: ComposeTestRule) {
         val wide = screen.width
         fun walk(node: SemanticsNode, within: List<Int>, scroll: Scroll?) {
             val config = node.config
-            val whole = Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
+            val whole = whole(node)
             if (whole.left >= wide * 2) return
             val range = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-            val under = if (range != null) Scroll(range.value(), range.maxValue(), node.boundsInRoot) else scroll
+            val under = if (range != null) Scroll(range.value(), range.maxValue(), node.boundsInRoot, config.getOrNull(SemanticsActions.ScrollToIndex) != null) else scroll
             val words = config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
             val described = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(", ").orEmpty()
             val press = config.getOrNull(SemanticsActions.OnClick) != null
@@ -295,16 +376,24 @@ class Stage(private val rule: ComposeTestRule) {
         return out
     }
 
+    /** Where a thing lies whole, whatever cuts it: as it is drawn, so a piece that is drawn smaller has its smaller size. */
+    private fun whole(node: SemanticsNode): Rect {
+        val at = node.layoutInfo.coordinates
+        var drawn = 1f
+        if (at.isAttached && at.size.width > 0) { var root = at; while (true) root = root.parentLayoutCoordinates ?: break; drawn = root.localBoundingBoxOf(at, clipBounds = false).width / at.size.width }
+        return Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width * drawn, node.size.height * drawn))
+    }
+
     /** Every run of words on the page, each as it was laid out. */
     fun words(): List<Words> {
         val out = mutableListOf<Words>()
         val wide = screen.width
         fun walk(node: SemanticsNode, scroll: Scroll?, within: List<Int>) {
             val config = node.config
-            val whole = Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
+            val whole = whole(node)
             if (whole.left >= wide * 2) return
             val range = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-            val under = if (range != null) Scroll(range.value(), range.maxValue(), node.boundsInRoot) else scroll
+            val under = if (range != null) Scroll(range.value(), range.maxValue(), node.boundsInRoot, config.getOrNull(SemanticsActions.ScrollToIndex) != null) else scroll
             val text = config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
             if (text != null) {
                 val laid = mutableListOf<TextLayoutResult>()
@@ -340,6 +429,94 @@ class Stage(private val rule: ComposeTestRule) {
      * itself. Null when there is none.
      */
     fun card(): Thing? = things().firstOrNull { !it.pressable && it.within.isEmpty() && it.bounds.width > screen.width * 0.85f && kotlin.math.abs(it.bounds.height - BottomCardHeight.value * it.scale) <= 2f && it.bounds.center.y > screen.height / 2 }
+
+    /** The thing whose name begins with [what]: a card that goes on with its mark and its day. Null when there is none; the first when there are several. */
+    fun begins(what: String): Thing? = things().firstOrNull { it.name.startsWith(what) }
+
+    /**
+     * What is wrong with where the highlight is, or null when it is where a player can see and use it: on one thing of the
+     * page, whole on the screen and clear of the bottom card, and neither on Disko nor on the tab of another section.
+     */
+    fun lost(): String? {
+        val all = things()
+        val at = all.filter { it.highlighted }.let { on -> if (on.size > 1) return "the highlight is on ${on.size} things: " + on.joinToString { it.name }; on.singleOrNull() } ?: return "nothing is highlighted"
+        if (at.name.startsWith("Disko")) return "the highlight is on Disko"
+        if (at.name in SECTIONS && at.selected == false) return "the highlight is on the tab '${at.name}' of another section"
+        if (at.bounds.top < -2f || at.bounds.left < -2f || at.bounds.right > screen.right + 2f || at.bounds.bottom > screen.bottom + 2f) return "the highlight is on '${at.name.take(50)}', which is not whole on the screen: " + at.bounds.box()
+        val card = card() ?: return null
+        if (at.id != card.id && card.id !in at.within && at.bounds.bottom > card.bounds.top + 2f) return "the highlight is on '${at.name.take(50)}', which lies under the bottom card"
+        return null
+    }
+
+    /** Where a walk over a page with the d-pad came: everything it stood on, by name, and what was wrong on the way. */
+    class Walked(val stood: Set<String>, val faults: List<String>)
+
+    /**
+     * Presses every way of the d-pad on everything the highlight can be brought to, from where it stands, and says what it
+     * stood on. Wherever it goes it has to be in its place ([lost]), and from everything it stood on there is a way back to
+     * where it began. For a page of a handful of things: [most] presses at the most.
+     */
+    fun walk(most: Int = 220): Walked {
+        val ways = linkedMapOf<String, MutableMap<Key, String>>()
+        val faults = linkedSetOf<String>()
+        val keys = listOf(Key.DOWN, Key.RIGHT, Key.UP, Key.LEFT)
+        lost()?.let { faults += "at first: $it" }
+        val began = highlighted()?.name ?: return Walked(emptySet(), faults.toList())
+        ways[began] = mutableMapOf()
+        var at = began
+        fun next(to: Key): String? {
+            press(to)
+            // The tabs of the other sections stand in the bar, and the d-pad may go there: only a page that opens there is at fault.
+            val fault = lost()?.takeIf { "of another section" !in it }
+            if (fault != null) faults += to.name + " on '" + at.take(50) + "': " + fault
+            val now = highlighted()?.name
+            if (now != null) { ways.getValue(at)[to] = now; ways.getOrPut(now) { mutableMapOf() }; at = now }
+            return now
+        }
+        /** The keys that lead from one thing to the nearest that [wanted] is true of, by the ways known. */
+        fun road(from: String, wanted: (String) -> Boolean): List<Key>? {
+            val seen = mutableMapOf(from to emptyList<Key>()); val queue = ArrayDeque(listOf(from))
+            while (queue.isNotEmpty()) { val one = queue.removeFirst(); if (wanted(one)) return seen.getValue(one); for ((key, to) in ways[one].orEmpty()) if (to !in seen) { seen[to] = seen.getValue(one) + key; queue += to } }
+            return null
+        }
+        var presses = 0
+        while (presses < most) {
+            val untried = keys.firstOrNull { it !in ways.getValue(at) }
+            if (untried != null) { presses++; if (next(untried) == null) break; continue }
+            val road = road(at) { one -> keys.any { it !in ways.getValue(one) } } ?: break
+            if (road.isEmpty()) break
+            // One step at a time: where a page remembers its place, the same key may lead elsewhere the second time.
+            presses++; if (next(road.first()) == null) break
+        }
+        check(presses < most) { "the page was not walked to its end in $most presses: " + ways.keys }
+        for (one in ways.keys) if (road(one) { it == began } == null) faults += "from '" + one.take(50) + "' the d-pad never leads back to '" + began.take(50) + "'"
+        return Walked(ways.keys.toSet(), faults.toList())
+    }
+
+    /**
+     * From the text box to what was found, with the controller: down, and after the keyboard's Search key down and the other
+     * ways of the d-pad. Null when the first down does it, else where each press led. The highlight is on a result then,
+     * unless no press led there.
+     */
+    fun toResults(result: (String) -> Boolean): String? {
+        fun on() = highlighted()?.name ?: "nothing"
+        press(Key.DOWN); if (result(on())) return null
+        val trail = mutableListOf("down: " + on())
+        searchKey()
+        for (key in listOf(Key.DOWN, Key.DOWN, Key.DOWN, Key.LEFT, Key.DOWN, Key.RIGHT, Key.DOWN)) { press(key); trail += key.name.lowercase() + ": " + on().take(30); if (result(on())) break }
+        return "from the text box the results are not the next thing down. Pressed, with the keyboard put away after the first: " + trail.joinToString(", ")
+    }
+
+    /** The Search key of the keyboard on the screen, which puts the keyboard away. */
+    fun searchKey() { box().onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH); settle() }
+
+    /** Types into the page's text box, as the keyboard on the screen does. */
+    fun type(text: String) { val box = box(); box.setText(text); box.setSelection(text.length); settle() }
+
+    private fun box(): android.widget.EditText {
+        fun boxes(view: android.view.View): List<android.widget.EditText> = if (view is android.widget.EditText) listOf(view) else if (view is android.view.ViewGroup) (0 until view.childCount).flatMap { boxes(view.getChildAt(it)) } else emptyList()
+        return boxes(activity.window.decorView).also { check(it.size == 1) { "there are ${it.size} text boxes on the page" } }.single()
+    }
 
     /** The things that lie in [outer]. */
     fun inside(outer: Thing): List<Thing> = things().filter { outer.id in it.within }
@@ -390,7 +567,21 @@ class Stage(private val rule: ComposeTestRule) {
             touched = false
             if (byTouch(false)) return true
         }
-        return activity.dispatchKeyEvent(event)
+        return activity.dispatchKeyEvent(event) || event.action == KeyEvent.ACTION_DOWN && moved(event.keyCode)
+    }
+
+    /** What Android does with a key of the d-pad nothing took: the highlight goes to the nearest thing that way, out of a text box as well. */
+    private fun moved(code: Int): Boolean {
+        val way = when (code) { KeyEvent.KEYCODE_DPAD_UP -> android.view.View.FOCUS_UP; KeyEvent.KEYCODE_DPAD_DOWN -> android.view.View.FOCUS_DOWN; KeyEvent.KEYCODE_DPAD_LEFT -> android.view.View.FOCUS_LEFT; KeyEvent.KEYCODE_DPAD_RIGHT -> android.view.View.FOCUS_RIGHT; else -> return false }
+        val root = activity.window.decorView as android.view.ViewGroup
+        val from = root.findFocus() ?: return root.restoreDefaultFocus()
+        val to = from.focusSearch(way)
+        if (to != null && to !== from) {
+            val seen = android.graphics.Rect(); from.getFocusedRect(seen)
+            root.offsetDescendantRectToMyCoords(from, seen); root.offsetRectIntoDescendantCoords(to, seen)
+            if (to.requestFocus(way, seen)) return true
+        }
+        return root.dispatchUnhandledMove(from, way)
     }
 
     /** Down and up of [key], with nothing waited for after it: what [strip] looks at frame by frame. */
@@ -418,16 +609,28 @@ class Stage(private val rule: ComposeTestRule) {
         while (frames.size < 140 && still < 20) {
             step(16)
             val now = drawn()
-            still = if (now.sameAs(frames.last())) still + 1 else 0
+            still = if (quiet(now).sameAs(quiet(frames.last()))) still + 1 else 0
             frames += now
         }
         // The frames after the last change are all the same: one of them is kept.
         val kept = frames.dropLast((still - 1).coerceAtLeast(0))
         settle(300)
-        check(drawn().sameAs(kept.last())) { "the last frame of '$name' is not the page as it settled" }
+        check(quiet(drawn()).sameAs(quiet(kept.last()))) { "the last frame of '$name' is not the page as it settled: they differ " + differing(quiet(drawn()), quiet(kept.last())) }
         return kept.mapIndexed { at, frame ->
             File(folder, plain + "-" + at.toString().padStart(2, '0') + ".png").also { file -> file.outputStream().use { frame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
         }
+    }
+
+    /** A picture without Disko, who blinks by himself on a page that stands still. */
+    private fun quiet(shot: android.graphics.Bitmap): android.graphics.Bitmap {
+        val his = things().firstOrNull { it.name.startsWith("Disko") }?.bounds ?: return shot
+        return shot.copy(android.graphics.Bitmap.Config.ARGB_8888, true).also { android.graphics.Canvas(it).drawRect(his.left, his.top, his.right, his.bottom, android.graphics.Paint()) }
+    }
+
+    /** Where two pictures of the page differ, for a fault that has to say it. */
+    private fun differing(one: android.graphics.Bitmap, other: android.graphics.Bitmap): String {
+        val at = (0 until one.height).flatMap { y -> (0 until one.width).filter { one.getPixel(it, y) != other.getPixel(it, y) }.map { it to y } }
+        return if (at.isEmpty()) "nowhere" else "from " + at.minOf { it.first } + "," + at.minOf { it.second } + " to " + at.maxOf { it.first } + "," + at.maxOf { it.second }
     }
 
     // ---- the picture ----
@@ -469,6 +672,17 @@ class Stage(private val rule: ComposeTestRule) {
     }
 
     companion object {
+        private val SECTIONS = setOf("Home", "Activity", "Settings")
+
+        /** The games of [library], beside those of [setUp]: on the handheld and on the server; on the handheld alone; on the server alone. */
+        val HERE = listOf(
+            "Amber Road", "Bridge Builders", "Castle of Tides", "Copper Valley", "Dune Racer", "Echo Island", "Falcon Peak", "Garden Quest", "Harbor Lights", "Iron Orchard",
+            "Juniper Trail", "Kite Battle", "Lantern Keep", "Marble Run", "Northern Express", "Oak and Ember", "Paper Kingdom", "Quarry Town", "River Knights", "Silver Compass",
+            "The Extraordinary Adventures of Captain Bartholomew", "Umbra", "Velvet Storm", "Winter Harvest", "Xenon Drift", "Yellow Lighthouse", "Zephyr", "Moonlit Harbor", "Rocket Garden", "Stone Circle", "Tiny Tactics",
+        )
+        const val MISSING = "Lost Prototype"
+        val THERE = listOf("Alpine Dash", "Desert Bloom", "Glass Tower", "Midnight Ferry", "Sunken City", "Wild Orchard")
+
         /** Where pictures go: beside the project's other private output, never in a tracked folder. Tests run in `android/app`. */
         val PICTURES = File("../../private/qa/out/screens")
     }

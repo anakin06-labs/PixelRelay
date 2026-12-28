@@ -4,12 +4,12 @@ NAME = 'app'
 SET = ('The app\'s pages', [
  ('h1', 'Home: grid view', 'home', '1', [
   ('Last played', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
-  ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab', 'e1'),
+  ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab, as a list', 'e2'),
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs. It looks through the games of every emulator', 'h9'),
-  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel. The choice is remembered', 'h3'),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel. The view the player chose is kept', 'h3'),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'What does the bottom card show?', [
    ('nothing to say', 'No card. The card never comes up to say that all is synced', None),
    ('two different saves', 'The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save', 'g2'),
@@ -23,17 +23,17 @@ SET = ('The app\'s pages', [
    ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes', None),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
-   ('yes', 'One card for each emulator, in the order of the list of supported emulators. One with no save yet has a gray mark', None),
+   ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet"', None),
    ('no', 'No cards. The bottom card says "No emulators found" and has nothing to press', 'h6')]),
   ('?', 'Any game played yet?', [
-   ('yes', 'Last played shows the game, its emulator and its last save', None),
+   ('yes', 'Last played shows the game, its mark and when it was last played', None),
    ('no', 'There is no "Last played" card. The emulator cards start first', 'h7')]),
   ('?', 'Is an emulator\'s sync switched off?', [
-   ('yes', 'Its card carries a gray pause mark, where it stands. The other cards keep their marks. No bottom card comes up on Home for it', 'h10'),
+   ('yes', 'Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it', 'h10'),
    ('no', 'Every card carries its usual mark', None)]),
   ('?', 'Is the screen nearly square?', [
    ('yes', 'Four emulator cards stand in a row. The next row is cut off at the edge and scrolls up', 'h8'),
-   ('no', 'Five emulator cards stand in a row. With ten emulators or fewer everything fits, and nothing scrolls', None)])]),
+   ('no', 'Five cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up', None)])]),
  ('h2', 'Home: emulators are locked', 'home', '2', [
   ('Unlock', 0, 'Presses X, Unlock', 'The Unlock page opens. Unlock is done once, for every locked emulator', None),
   ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens. A locked one has nothing to list and shows the same card', 'e8a'),
@@ -44,14 +44,17 @@ SET = ('The app\'s pages', [
   ('?', 'Are the emulators unlocked?', [
    ('yes', 'The locks and the card are gone. No card changes its place', 'h1'),
    ('no', 'The page stays as it is', None)])]),
- ('h3', 'Home: carousel view', 'home', '3', [
+ ('h3', 'Home: carousel view, as Home opens', 'home', '3', [
   (None, 0, 'Presses left or right', 'The cards move by one. The dots show the place. The first stop is Last played, then the emulators', None),
   ('The Minish Cap', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
-  ('RetroArch', 0, 'Presses A on the emulator in the middle', 'The emulator opens, on its Played tab', 'e1'),
+  ('RetroArch', 0, 'Presses A on the emulator in the middle', 'The emulator opens, on its Played tab, as a list', 'e2'),
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs. It looks through the games of every emulator', 'h9'),
-  (None, 0, 'Presses Select, View, top right', 'The cards as a grid. The choice is remembered', 'h1'),
+  (None, 0, 'Presses Select, View, top right', 'The cards as a grid. The view the player chose is kept', 'h1'),
+  ('?', 'Which view does Home open with?', [
+   ('none chosen yet', 'The carousel', None),
+   ('the player chose the grid', 'The grid', 'h1')]),
   ('?', 'Anything for the bottom card?', [
    ('yes', 'The same card as in the grid view', 'h1'),
    ('no', 'No card', None)])]),
@@ -59,10 +62,10 @@ SET = ('The app\'s pages', [
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings. "Emulators" says "No emulators found"', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs. With no game on this device it finds nothing', 'h9'),
-  (None, 0, 'Presses Select, View, top right', 'The view changes and the choice is remembered. With no cards the page looks the same', None),
-  (None, 0, 'Presses A', 'Nothing. No card is there to press. The highlight stands on the "Home" tab', None),
+  (None, 0, 'Presses Select, View, top right', 'The view changes, and the view the player chose is kept. With no cards the page looks the same', None),
+  (None, 0, 'Presses A', 'Nothing. No card is there to press, and there is no highlight', None),
   (None, 0, 'Presses X', 'Nothing. The bottom card has nothing to press', None),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Is an emulator found now?', [
    ('yes', 'One card for it, in the order of the list of supported emulators. The card "No emulators found" goes. It carries the gray mark until its first save', 'h7'),
    ('no', 'The page stays as it is: no cards, and the bottom card with "No emulators found"', None)]),
@@ -70,14 +73,14 @@ SET = ('The app\'s pages', [
    ('yes, with a button', 'That card comes first: Connect, Choose or Allow. "No emulators found" comes after it', 'h1'),
    ('no', 'The card shows "This device" and "No emulators found". Nothing to press', None)])]),
  ('h7', 'Home: before any game was played', 'home', '7', [
-  ('RetroArch', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab. With nothing played, "Played" shows the one line "No games played"', 'e1'),
+  ('RetroArch', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab. With nothing played, "Played" shows the one line "No games played"', 'e2'),
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs. It looks through the games of every emulator', 'h9'),
   (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel. With no "Last played" card, the first stop is the first emulator', 'h3'),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Is a game played now?', [
-   ('yes', 'The "Last played" card stands first, with the game, its emulator and its last save', 'h1'),
+   ('yes', 'The "Last played" card stands first, with the game, its mark and when it was last played', 'h1'),
    ('no', 'There is no "Last played" card. The emulator cards start first', None)]),
   ('?', 'Has an emulator saved yet?', [
    ('yes', 'Its card carries the tick once the save is synced', None),
@@ -87,13 +90,13 @@ SET = ('The app\'s pages', [
    ('no', 'No card', None)])]),
  ('h8', 'Home: the nearly square screen', 'home', '8', [
   ('Last played', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
-  ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab', 'e1'),
+  ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens, on its Played tab, as a list', 'e2'),
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs', 'h9'),
-  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel. The choice is remembered', 'h3'),
-  (None, 0, 'Moves the highlight down, onto the row cut off at the edge', 'The cards scroll up, under the floating pieces, and the highlight glides, as one movement', None),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel. The view the player chose is kept', 'h3'),
+  (None, 0, 'Moves the highlight down, onto the row cut off at the edge', 'The cards scroll up, below the bar, and the highlight glides, as one movement', None),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Do the cards fit the screen?', [
    ('yes', 'Nothing scrolls', None),
    ('no', 'Four emulator cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge, which shows that there is more', None)]),
@@ -120,7 +123,7 @@ SET = ('The app\'s pages', [
    ('no', 'No card', None)])]),
  ('h10', 'Home: an emulator with sync off', 'home', '10', [
   ('PPSSPP', 0, 'Presses A on the card with the pause mark', 'The emulator opens, on its Played tab. Its games carry no mark. The bottom card says "Sync off" and has "Turn on"', 'e10'),
-  ('ARMSX2', 0, 'Presses A on another emulator\'s card', 'The emulator opens, on its Played tab', 'e1'),
+  ('ARMSX2', 0, 'Presses A on another emulator\'s card', 'The emulator opens, on its Played tab, as a list', 'e2'),
   ('Last played', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
   ('Activity', 0, 'Presses RB', 'Activity. It has a row "Sync off" for that emulator', 'a5'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
@@ -137,13 +140,13 @@ SET = ('The app\'s pages', [
    ('yes', 'A card for another emulator or another matter comes up as usual', 'h1'),
    ('no', 'No card', None)])]),
  ('e1', 'An emulator: grid view', 'emulator', '1', [
-  ('ARMSX2', 0, 'Presses B, Back', 'Home. The emulator closes back to its card', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home. The emulator closes back to its card', 'h1'),
   ('Armored Core 3', 0, 'Presses A on a game\'s card', 'That game\'s page opens', 'g1'),
   ('On device', 0, 'Presses RB', 'The games on this device that this emulator opens', 'e4'),
   ('On server', 0, 'Presses RB twice', 'The games the server has for this emulator that are not on this device', 'e3'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by last played or by name. "Played" opens with the game played last first', None),
-  (None, 0, 'Presses Select, View, top right', 'The same games as a list. The chosen view is remembered. It is one choice for all emulators', 'e2'),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by last played or by name. Sorted by name, the letters stand at the right edge', None),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a list. The view the player chose is kept. It is one choice for all emulators', 'e2'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Any game played here?', [
    ('yes', 'One card for each game played, the game played last first', None),
@@ -156,27 +159,33 @@ SET = ('The app\'s pages', [
   ('?', 'A save moves, or the server is out?', [
    ('yes', 'The bottom card comes up on this page, for this emulator and its games', None),
    ('no', 'No card. A synced game shows its tick on its own card', None)])]),
- ('e2', 'An emulator: list view', 'emulator', '2', [
-  ('ARMSX2', 0, 'Presses B, Back', 'Home', 'h1'),
-  ('Burnout Revenge', 0, 'Moves the highlight onto another game', 'The right side shows that game\'s cover, details and saves', None),
+ ('e2', 'An emulator: list view, as it opens', 'emulator', '2', [
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
+  ('Burnout Revenge', 0, 'Moves the highlight onto another game', 'The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place', None),
+  (None, 0, 'Holds the D-pad down', 'The highlight runs through the list. Only the game it stops on is loaded on the right', None),
   ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning', 'e5'),
   ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. Left moves the highlight back to the game', None),
   ('On device', 0, 'Presses RB', 'The games on this device', 'e4'),
   ('On server', 0, 'Presses RB twice', 'The games on the server only', 'e3'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Presses Select, View, top right', 'The same games as a grid', 'e1'),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by last played or by name. "Played" opens with the game played last first', None),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a grid. The view the player chose is kept. It is one choice for all emulators', 'e1'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
+  ('?', 'Which view does an emulator open with?', [
+   ('none chosen yet', 'The list', None),
+   ('the player chose the grid', 'The grid, for every emulator', 'e1')]),
   ('?', 'Do the rows fit the screen?', [
    ('yes', 'Nothing scrolls', None),
-   ('no', 'The list of games and the details scroll apart. Each scrolls only while the highlight is in it', None)])]),
+   ('no', 'The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay', None)])]),
  ('e3', 'An emulator: On server', 'emulator', '3', [
-  ('ARMSX2', 0, 'Presses B, Back', 'Home', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
   ('God of War', 0, 'Presses A on a game', 'The highlight moves to the game\'s details. In the list view no game is ticked', None),
   ('Download', 0, 'Presses A on Download, in the details', 'That one game is downloaded. "Download" goes from its details, and the highlight stands on its row again. The bottom card shows the game, how far the queue is and the bar, with Cancel', 'e11'),
   (None, 0, 'Presses X, Cancel, on the bottom card, while a download runs', 'The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page', None),
   ('Played', 0, 'Presses LB twice', 'The games played', 'e1'),
   ('On device', 0, 'Presses LB', 'The games on this device', 'e4'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by name or by size. "On server" opens sorted by name. The letters stand while the games are sorted by name', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a grid, each with a box to tick', 'e6'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Is the server reached?', [
@@ -188,12 +197,12 @@ SET = ('The app\'s pages', [
    ('still running', 'The card says how far the queue is, with the bar and Cancel. The game stays under "On server". The line under its name shows a bar in the place of its size, and a game waiting shows "Waiting" there. Its details have no "Download"', 'e11'),
    ('failed', 'The bottom card shows the game, "Not downloaded" and the one reason, with Retry. Activity has a row "Not downloaded" with the same reason', 'g8a')])]),
  ('e4', 'An emulator: a game missing on the server', 'emulator', '4', [
-  ('ARMSX2', 0, 'Presses B, Back', 'Home', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
   ('Okami', 0, 'Moves the highlight toward the grayed game, or taps it', 'Nothing. The highlight passes over it, and a tap on it does nothing. It has no page, no saves listed and no "Delete"', None),
   ('Armored Core 3', 0, 'Presses A on another game\'s card', 'That game\'s page opens', 'g1'),
   ('Played', 0, 'Presses LB', 'The games played', 'e1'),
   ('On server', 0, 'Presses RB', 'The games on the server only', 'e3'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by name or by size. "On device" opens in the order of the names', None),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by name or by size. "On device" opens in the order of the names', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e2'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Does the server have the game now?', [
@@ -209,15 +218,15 @@ SET = ('The app\'s pages', [
    ('yes', 'The game is deleted. Activity has a row "Game deleted"', 'e3'),
    ('no, or it cannot be asked', 'The game stays. The bottom card shows the game, "Not deleted" and the one reason, such as "The server does not have this game". Nothing to press. The card goes with the next press', 'g8c')])]),
  ('e6', 'An emulator: On server, several ticked', 'emulator', '6', [
-  ('RetroArch', 0, 'Presses B, Back', 'Home', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
   ('Advance Wars 2', 0, 'Presses A on a game', 'Its tick is set or taken away. The card adds up the count and the size', None),
   ('Download', 0, 'Presses X, Download', 'The ticked games are downloaded. The bottom card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar, with Cancel', 'e9'),
   (None, 0, 'Presses X, Cancel, on the bottom card, while a download runs', 'The game that is downloading is canceled. The next one waiting begins by itself. No other Cancel is on the page', None),
-  ('C', 0, 'Presses right, onto the letter index, and chooses a letter', 'The first game of that letter comes to the top, with the highlight on it', None),
+  ('C', 0, 'Presses right, onto the letters, and chooses one', 'The first game of that letter comes to the top, with the highlight on it. A letter without a game is dimmed and passed over', None),
   ('Played', 0, 'Presses LB twice', 'The games played', 'e1'),
   ('On device', 0, 'Presses LB', 'The games on this device', 'e4'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by name or by size. "On server" opens sorted by name. The letter index stands while the games are sorted by name', None),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by name or by size. "On server" opens sorted by name. The letters stand while the games are sorted by name', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e3'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Any game ticked?', [
@@ -228,7 +237,7 @@ SET = ('The app\'s pages', [
    ('still running', 'The card says how far the queue is, with the bar and Cancel. The game that is downloading shows a bar in the place of its size, and a game waiting shows "Waiting" there. Neither has a box to tick', 'e9'),
    ('failed', 'The bottom card shows the game, "Not downloaded" and the one reason, such as "Not enough room", with Retry. Activity has a row "Not downloaded" with the same reason', 'g8a')])]),
  ('e7', 'An emulator: Search open', 'emulator', '7', [
-  ('RetroArch', 0, 'Presses B', 'Search closes first. The tabs are back', 'e6'),
+  (None, 0, 'Presses B', 'Search closes first. The tabs are back', 'e6'),
   ('zelda', 0, 'Types a name', 'The results take the place of the line', None),
   ('?', 'Anything typed?', [
    ('no', 'The line "Results appear here, played games first"', None),
@@ -239,7 +248,7 @@ SET = ('The app\'s pages', [
    ('no', 'The page stays as it is', None)])]),
  ('e8a', 'An emulator: not ready', 'emulator', '8a', [
   ('Unlock', 0, 'Presses X, Unlock', 'The Unlock page opens. Unlock is done once and opens every locked emulator together', None),
-  ('PPSSPP', 0, 'Presses B, Back', 'Home. The emulator\'s card carries the lock', 'h2'),
+  (None, 0, 'Presses B, Back', 'Home. The emulator\'s card carries the lock', 'h2'),
   (None, 0, 'Presses Start, or the gear with its dot, top right', 'The emulator\'s settings open. The row that is the cause has the same button', 'es6'),
   ('On device', 0, 'Presses RB', 'The On device tab. The card stays', None),
   ('On server', 0, 'Presses RB twice', 'The On server tab. The card stays', None),
@@ -259,12 +268,12 @@ SET = ('The app\'s pages', [
   ('Astro Boy', 0, 'Presses A on the game that is downloading', 'Nothing. It has no box to tick', None),
   ('Banjo Pilot', 0, 'Presses A on a game that waits', 'Nothing. It has no box to tick', None),
   ('Aladdin', 0, 'Presses A on another game', 'Its tick is set or taken away. The other games keep their boxes while a download runs. With a game ticked, the card of the ticked games comes first, with Download', 'e6'),
-  ('RetroArch', 0, 'Presses B, Back', 'Home. The download goes on, and the same card is up there', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home. The download goes on, and the same card is up there', 'h1'),
   ('Played', 0, 'Presses LB twice', 'The games played. The card stays', 'e1'),
   ('On device', 0, 'Presses LB', 'The games on this device. The card stays', 'e4'),
-  ('C', 0, 'Presses right, onto the letter index, and chooses a letter', 'The first game of that letter comes to the top, with the highlight on it', None),
+  ('C', 0, 'Presses right, onto the letters, and chooses one', 'The first game of that letter comes to the top, with the highlight on it. A letter without a game is dimmed and passed over', None),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by name or by size', None),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by name or by size', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a list. The line under a game\'s name shows the bar or "Waiting", and its details have no "Download"', 'e11'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'How does the download end?', [
@@ -276,12 +285,12 @@ SET = ('The app\'s pages', [
    ('no', 'The queue stays as it is', None)])]),
  ('e10', 'An emulator: sync switched off', 'emulator', '10', [
   ('Turn on', 0, 'Presses X, Turn on', 'The emulator\'s sync is switched on again. The card goes, and the games carry their marks again. Activity has a row "Sync on"', 'e1'),
-  ('ARMSX2', 0, 'Presses B, Back', 'Home. The emulator\'s card carries the gray pause mark', 'h10'),
+  (None, 0, 'Presses B, Back', 'Home. The emulator\'s card carries the gray pause mark', 'h10'),
   ('Armored Core 3', 0, 'Presses A on a game\'s card', 'That game\'s page opens. The game carries no mark there', 'g1'),
   ('On device', 0, 'Presses RB', 'The games on this device, without marks. The card stays', None),
   ('On server', 0, 'Presses RB twice', 'The games on the server only. They are downloaded as usual', 'e3'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by last played or by name', None),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by last played or by name', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a list, without marks', 'e2'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open. "Sync" is off there. The gear carries no dot', 'es1'),
   ('?', 'Is the sync on again?', [
@@ -295,15 +304,16 @@ SET = ('The app\'s pages', [
    ('no', 'Nothing more is shown', None)])]),
  ('e11', 'An emulator: On server, list view, downloads running', 'emulator', '11', [
   ('Cancel', 0, 'Presses X, Cancel', 'The game that is downloading is canceled. Its row has its size again, and its details have "Download" again. The next one waiting begins by itself. No other Cancel is on the page', None),
-  ('Astro Boy', 0, 'Presses A or right on the game that is downloading', 'Nothing. Its details have no "Download" and hold nothing to press', None),
-  ('Banjo Pilot', 0, 'Moves the highlight onto a game that waits', 'The right side shows that game\'s cover and details, without "Download". A and right do nothing', None),
+  ('Astro Boy', 0, 'Presses A on the game that is downloading', 'Nothing. Its details have no "Download" and hold nothing to press', None),
+  ('Banjo Pilot', 0, 'Moves the highlight onto a game that waits', 'The right side shows that game\'s cover and details, without "Download". A does nothing', None),
+  ('C', 0, 'Presses right, from a game without "Download" or from the details, onto the letters, and chooses one', 'The first game of that letter comes to the top, with the highlight on it', None),
   ('Aladdin', 0, 'Moves the highlight onto another game', 'The right side shows that game\'s cover and details, with "Download". A or right moves the highlight to its details', 'e3'),
   (None, 0, 'Presses A on Download, in another game\'s details', 'That game waits in the queue. Its row says "Waiting" in the place of its size, "Download" goes from its details, and the card counts it in', None),
-  ('RetroArch', 0, 'Presses B, Back', 'Home. The download goes on, and the same card is up there', 'h1'),
+  (None, 0, 'Presses B, Back', 'Home. The download goes on, and the same card is up there', 'h1'),
   ('Played', 0, 'Presses LB twice', 'The games played. The card stays', 'e1'),
   ('On device', 0, 'Presses LB', 'The games on this device. The card stays', 'e4'),
   (None, 0, 'Presses Y, Search, top right', 'Search takes the place of the tabs', 'e7'),
-  (None, 0, 'Moves the highlight to Sort, top right, and presses A', 'The games are sorted by name or by size', None),
+  (None, 0, 'Presses L2, Sort, top right', 'The games are sorted by name or by size', None),
   (None, 0, 'Presses Select, View, top right', 'The same games as a grid. The game that is downloading and the games that wait have no box to tick', 'e9'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'How does the download end?', [
@@ -312,7 +322,7 @@ SET = ('The app\'s pages', [
    ('failed', 'The bottom card shows the game, "Not downloaded" and the one reason, with Retry. The row has its size again, and the details have "Download" again. The next one waiting begins by itself. Activity has a row "Not downloaded"', 'g8a')]),
   ('?', 'Do the rows fit the screen?', [
    ('yes', 'Nothing scrolls', None),
-   ('no', 'The list of games and the details scroll apart. Each scrolls only while the highlight is in it', None)])]),
+   ('no', 'The list of games and the saves scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay', None)])]),
  ('g1', 'A game: its page', 'game', '1', [
   ('ARMSX2', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
@@ -336,7 +346,7 @@ SET = ('The app\'s pages', [
    ('several at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator. "Game still open" comes before a download that failed', None)]),
   ('?', 'Any save or save state yet?', [
    ('yes', 'One list, the newest first. Only the list scrolls', None),
-   ('no', 'The right side shows the one line "No saves yet". The game carries the gray mark', 'g7')])]),
+   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', 'g7')])]),
  ('g2', 'A game: two different saves', 'game', '2', [
   ('11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
   ('11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
@@ -345,8 +355,8 @@ SET = ('The app\'s pages', [
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up', 'e5'),
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home', 'e1'),
   ('?', 'Is a save picked?', [
-   ('yes', 'The game\'s mark is the tick again', 'g1'),
-   ('no', 'The card stays. The game\'s mark is red', None)])]),
+   ('yes', 'The game\'s mark is the tick again, with "Synced"', 'g1'),
+   ('no', 'The card stays. The game\'s mark is red, with "Not synced"', None)])]),
  ('g3', 'A game: a save held back', 'game', '3', [
   ('11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),
   ('25 Dec', 0, 'Presses the second tile, the save last synced', 'The save last synced is kept. The card is gone', 'g1'),
@@ -367,7 +377,7 @@ SET = ('The app\'s pages', [
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
   ('?', 'Are all discs here?', [
    ('yes', 'The page is like any other game\'s', 'g1'),
-   ('no', '"Discs" says how many are here, such as "1 of 2 here". The left side offers "Download" beside "Delete". Before the download no bottom card is up', 'g9')]),
+   ('no', '"Discs" says how many are here, such as "1 of 2 here". The top part offers "Download" beside "Delete". Before the download no bottom card is up', 'g9')]),
   ('?', 'Is Download pressed?', [
    ('yes', 'The bottom card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. "Download" is not shown while it runs. "Delete" keeps its place. The mark is the arrow down', None),
    ('no', 'The page stays as it is', None)]),
@@ -393,10 +403,10 @@ SET = ('The app\'s pages', [
   ('No saves yet', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed. The highlight stays on "Delete"', None),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Is a first save made?', [
-   ('yes', 'When the page is opened again, the save is in the list, "Last played" is shown, and the mark is no longer gray', 'g1'),
-   ('no', 'The right side shows the one line "No saves yet". The game carries the gray mark, and "Last played" is left out', None)]),
+   ('yes', 'When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time', 'g1'),
+   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', None)]),
   ('?', 'Saved in another emulator?', [
-   ('yes', 'A line "Also saved in" with that emulator\'s name stands under "Delete". A on it opens the same game\'s page in that emulator', 'g1'),
+   ('yes', 'A line "Also saved in" with that emulator\'s name stands above "Delete". A on it opens the same game\'s page in that emulator', 'g1'),
    ('no', 'No such line', None)]),
   ('?', 'Anything for the bottom card?', [
    ('yes', 'It comes up as on any game\'s page', 'g1'),
@@ -442,7 +452,7 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Are all discs here?', [
    ('yes', 'The page is like any other game\'s. "Download" is not shown', 'g1'),
-   ('no', '"Discs" says how many are here, such as "1 of 2 here". "Download" stands beside "Delete", to its right. The game carries the tick while its save is synced', None)]),
+   ('no', '"Discs" says how many are here, such as "1 of 2 here". "Download" stands beside "Delete", to its left. The game carries the tick while its save is synced', None)]),
   ('?', 'Does the download start?', [
    ('yes', 'The card comes up with the bar and Cancel. The mark is the arrow down', 'g4'),
    ('no', 'The card shows the game, "Not downloaded" and the one reason, with Retry', 'g8a')]),
@@ -634,7 +644,7 @@ SET = ('The app\'s pages', [
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
   (None, 0, 'Presses Y or Select', 'Nothing. Activity has no Search and one view. The four choices are the one way to narrow the rows', None),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Has the app done anything yet?', [
    ('yes', 'One row for each thing, by day, the newest first', None),
    ('no', 'The four choices are there. The list shows the one line "No activity"', 'a4')]),
@@ -666,7 +676,7 @@ SET = ('The app\'s pages', [
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
   (None, 0, 'Presses Y or Select', 'Nothing. Activity has no Search and one view', None),
-  (None, 0, 'Moves the highlight toward Disko, top left', 'The highlight does not stand on him. He is the same as on every page', None),
+  (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Has the app done anything now?', [
    ('yes', 'One row for it, under "Today"', 'a1'),
    ('no', 'The four choices are there, and the list is the one line "No activity"', None)]),

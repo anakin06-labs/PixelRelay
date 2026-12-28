@@ -322,7 +322,9 @@ class AppRulesTest {
         assertTrue("border.alpha" in panel, "pixelPanel draws an outline it should skip")
         // What the controller is on is marked by the one highlight, not by an outline of the piece's own.
         for (name in listOf("fun PixelButton(", "fun PixelSwitch(", "fun PixelField(")) assertTrue(".highlight(focused" in body("Pixel.kt", name), "$name marks the controller's place by itself")
-        for (name in listOf("fun Chip(", "fun ArtCard(", "fun Tabs(", "fun Choices(", "private fun BackPiece(", "fun PieceControl(")) assertTrue(".highlight(focused" in body("Frame.kt", name), "$name marks the controller's place by itself")
+        for (name in listOf("fun Chip(", "fun ArtCard(", "fun Choices(")) assertTrue(".highlight(focused" in body("Frame.kt", name), "$name marks the controller's place by itself")
+        // What stands in the bar is pressed by its button or by touch: the highlight never goes there.
+        for (name in listOf("fun Tabs(", "private fun BackPiece(", "fun PieceControl(")) assertTrue(".byButton()" in body("Frame.kt", name), "$name can take the highlight into the bar")
     }
 
     @Test
@@ -377,9 +379,9 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the app reads no settings file but RetroArch's`() {
+    fun `the app reads no settings file but RetroArch's, and the memory cards' names in a PS2 emulator's`() {
         wrong(app.flatMap { file ->
-            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml|xml)\\b").containsMatchIn(it) && it != "retroarch.cfg" }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
+            file.readLines().flatMapIndexed { at, line -> quoted(line).filter { Regex("\\.(cfg|ini|toml|xml)\\b").containsMatchIn(it) && it != "retroarch.cfg" && "PCSX2" !in line }.map { "${file.name}:${at + 1} \"${it.take(60)}\"" } }
         }, "settings files named in the app")
     }
 

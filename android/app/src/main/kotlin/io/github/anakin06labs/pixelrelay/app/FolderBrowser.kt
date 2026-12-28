@@ -365,7 +365,6 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     // The highlight is always on something: the first place or folder, or the one just come out of; in a folder that holds
     // no folders, the last step of the way walked.
     LaunchedEffect(stood, seen, places) {
-        place?.body = null
         if (stood == null) {
             val first = allPlaces.firstOrNull() ?: return@LaunchedEffect
             place?.first = "place:" + first.root

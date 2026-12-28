@@ -855,8 +855,28 @@ class EngineRulesTest {
         Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }
         rom("gba/Game.gba"); addGames(roms.path); repeat(2) { engine.sync() }
         assertEquals(states.canonicalPath, engine.statesRoot()?.canonicalPath)
-        assertEquals(emptyList(), engine.movedFolders(), "nothing moved, nothing to say")
+        assertEquals(emptyList(), followedTo(), "nothing moved, nothing to say")
         until("its state goes up") { server.states.isNotEmpty() }
+    }
+
+    @Test
+    fun `save states whose folder RetroArch's settings no longer name are held until the player chooses it, and the saves go on`() {
+        val states = folder("states"); val state = save(states, "mGBA/Game.state", 4); val game = save(saves, "mGBA/Game.srm", 3)
+        retroArchSays(saves, states); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }
+        rom("gba/Game.gba"); addGames(roms.path); repeat(2) { engine.sync() }; until("its state goes up") { server.states.size == 1 }
+        fun looks() { repeat(2) { engine.sync(); engine.syncStatesSoon(); Thread.sleep(300) } }
+        fun sent() = server.asked.count { it.startsWith("POST /api/states") }
+        fun card() = engine.cardFacts(RuntimeEnvironment.getApplication()).choose.map { it.id to it.states }
+        assertEquals(1, sent()); assertEquals(emptyList(), card())
+        // The folder is put back to "default" in RetroArch. What is in the one of before says nothing of the states made now.
+        settings.writeText("savefile_directory = \"${saves.path}\"\nsavestate_directory = \"default\""); looks()
+        state.writeBytes(ByteArray(700) { 9 }); state.setLastModified(System.currentTimeMillis() - 300_000)
+        game.writeBytes(game.readBytes().also { it[40] = 99; it[41] = 98 }); game.setLastModified(System.currentTimeMillis() - 300_000); looks()
+        assertEquals(1, sent(), "a state was taken from a folder nothing names"); assertEquals(2, server.uploads, "its saves were held as well")
+        assertFalse(engine.allInSync(Engine.RETROARCH)); assertEquals(listOf(Engine.RETROARCH to true), card())
+        // Chosen: they go on, the state of before is not sent a second time, and it is not asked again.
+        engine.giveStatesOf(Engine.RETROARCH, states.path); until("the new state goes up") { engine.syncStatesSoon(); Thread.sleep(100); sent() == 2 }; looks()
+        assertEquals(2, sent()); assertEquals(emptyList(), card())
     }
 
     @Test
@@ -941,7 +961,7 @@ class EngineRulesTest {
     @Test
     fun `an emulator turned off is not added again by finding its saves`() {
         save(games, "nds/Fourth.sav", 9)
-        engine.doNotSync("melonds", "melonDS")
+        engine.remove("melonds", "melonDS")
         melonDsHere()
         engine.sync()
         engine.used("melonds", 0); engine.sync()
@@ -1158,7 +1178,7 @@ class EngineRulesTest {
         Foreground.frontForTest = { ps2.packageName }; engine.sync(); assertTrue(card.readBytes().contentEquals(blank))
         Foreground.frontForTest = { "home" }; until("the save is on the card") { engine.sync(); card.readBytes().contentEquals(theirs) }
         // Played on while the server was away, and undone: that version is only here, and its history has it to restore (PR-SAFE-5).
-        fun rows() = engine.savesOf("nethersx2").single { it.title == "Racer" }.let { status -> status to historyOf(engine, listOf(status), emptyList(), engine.serverHistory(listOf(8L), listOf(status)), "nethersx2") }
+        fun rows() = engine.savesOf("nethersx2").single { it.title == "Racer" }.let { status -> status to historyFor(engine, "nethersx2", listOf(status), emptyList(), engine.serverHistory(listOf(8L), listOf(status))).rows }
         assertEquals(1, rows().second.size, rows().second.toString())
         val played = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { if (it < 40) 6 else 5 })))
         fun put(what: ByteArray) { card.writeBytes(what); card.setLastModified(System.currentTimeMillis() - 600_000); engine.sync() }
@@ -1922,7 +1942,7 @@ class EngineRulesTest {
         // The server out of reach: what is on this device is still listed.
         server.down = true
         assertNull(engine.serverHistory(listOf(5L), emptyList()))
-        val here = historyOf(engine, engine.snapshot.value.statuses.filter { it.title == "Game" }, emptyList(), null, Engine.RETROARCH)
+        val here = historyFor(engine, Engine.RETROARCH, engine.snapshot.value.statuses.filter { it.title == "Game" }, emptyList(), null).rows
         assertEquals(2, here.size); assertEquals(1, here.count { it.current })
     }
 
@@ -1978,7 +1998,7 @@ class EngineRulesTest {
         until("the save is sent") { server.saves.any { it.romId == 8L } && !engine.snapshot.value.running }
         assertTrue(server.saves.filter { it.romId == 8L }.all { it.fileName.endsWith(".prsave") })
         val status = engine.snapshot.value.statuses.single { it.source == "melonds" }
-        val rows = historyOf(engine, listOf(status), emptyList(), engine.serverHistory(listOf(8L), listOf(status)), "melonds")
+        val rows = historyFor(engine, "melonds", listOf(status), emptyList(), engine.serverHistory(listOf(8L), listOf(status))).rows
         assertTrue(rows.isNotEmpty() && rows.all { it.name == "Fourth.sav" && it.by == "melonDS" }, rows.joinToString { it.name + " " + it.by })
     }
 
@@ -2082,22 +2102,6 @@ class EngineRulesTest {
     // ---- PR-GAME-1 ----
 
     @Test
-    fun `Scan sees a game put into or taken out of a folder it already has`() {
-        val roms = Files.createTempDirectory("roms").toFile()
-        fun rom(path: String) = File(roms, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(64) { path.hashCode().toByte() }) }
-        fun here() = engine.library.flow.value.games.filter { it.here }.map { it.key }.toSet()
-        engine.library.lookForTest = { emptyList() }
-        val first = rom("gba/First.gba"); addGames(roms.path); engine.library.refreshNow()
-        assertEquals(setOf("gba/First.gba"), here())
-        assertFalse(engine.library.scanFolders(), "nothing changed, and Scan says something did")
-        rom("snes/Second.sfc")
-        assertTrue(engine.library.scanFolders(), "a game was put in, and Scan says nothing is new")
-        assertEquals(setOf("gba/First.gba", "snes/Second.sfc"), here())
-        first.delete(); engine.library.scanFolders()
-        assertEquals(setOf("snes/Second.sfc"), here(), "a game that is gone is still said to be here")
-    }
-
-    @Test
     fun `a games folder added while the app is still looking for one is kept`() {
         rom("gba/Mine.gba")
         val begun = java.util.concurrent.CountDownLatch(1); val go = java.util.concurrent.CountDownLatch(1)
@@ -2177,12 +2181,14 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `a game's page finds a game just added to the server, and one removed outside the app`() {
+    fun `a game's page finds a game just added to the server, and one put in or removed outside the app`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
         fun at(name: String) = engine.library.flow.value.games.singleOrNull { it.title == name }
         fun later() { val field = Library::class.java.getDeclaredField("lastRefresh").apply { isAccessible = true }; field.setLong(engine.library, 0) }
         server.games += FakeServer.Game(78, "gba", "New there", "New there.gba")
         assertNull(at("New there")); later(); engine.library.upToDate(); assertNotNull(at("New there"))
+        // One the user put into the folder by themselves, and one they took out of it.
+        rom("gba/Put in.gba"); later(); engine.library.upToDate(); assertTrue(at("Put in")!!.here)
         assertTrue(at("Mine")!!.here); File(roms, "gba/Mine.gba").delete()
         later(); engine.library.upToDate(); assertNull(at("Mine"))
         // Just done: opening page after page does not ask each time.
@@ -3051,7 +3057,7 @@ class EngineRulesTest {
         } finally { Warnings.cancel() }
         // Cancel is what the highlight stands on first, B is Cancel, and the highlight cannot leave the warning.
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Warning.kt").readText()
-        assertTrue("PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
+        assertTrue("PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
         assertTrue(code.indexOf("PixelButton(Warning.CANCEL") < code.indexOf("DangerButton(asked.warning.act)"))
         // It is the one pop-up there is: drawn once by the frame, and nothing else covers a page.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!
@@ -3188,7 +3194,7 @@ class EngineRulesTest {
 
     @Test
     fun `on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole`() {
-        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText()
+        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText().replace("\r\n", "\n")
         // Between the left edge and the right piece: Disko and Back with the name need 231, the tabs 272. The tabs give way, down to three quarters of themselves.
         assertEquals(204, barMiddle(room = 426, name = 231, middle = 272, least = 0.75f)); assertEquals(240, barMiddle(471, 231, 272, 0.75f))
         // With room for both, the tabs are as large as they are; with none at all, they have what there is.
@@ -3272,7 +3278,7 @@ class EngineRulesTest {
         assertFalse("cover" in home.substringAfter("private fun EmulatorCard(").substringBefore("\n}"), "box art on an emulator's card")
         // The view chosen is remembered, and the highlight is on the first card as the page opens, or on the Home tab when there is none.
         assertTrue("store.setFlag(\"home:carousel\", carousel)" in page && "store.flag(\"home:carousel\")" in page)
-        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id } ?: \"section:HOME\"" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
+        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id }" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
     }
 
     @Test
@@ -3314,7 +3320,7 @@ class EngineRulesTest {
         assertEquals(0.25f, Slide.alpha(0f)); assertEquals(1f, Slide.alpha(1f)); assertEquals(40f, Slide.aside(0f, 40f)); assertEquals(0f, Slide.aside(1f, 40f))
         // Back is the shown page's alone, and the controller returns to where it stood there.
         assertTrue("val back = if (here && real != null) real else idle" in main, "Back")
-        assertTrue("if (visit > 1) place.owed = stood.value ?: (\"section:\" + Section.entries.first { it.page == one }.name)" in main, "the controller's place")
+        assertTrue("if (visit > 1) place.owed = stood.value" in main, "the controller's place")
         // The same games and the same saves are handed to the pages as the same list, so no page goes through thousands of them.
         val library = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Library.kt").readText()
         val engineCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Engine.kt").readText()
@@ -3332,21 +3338,27 @@ class EngineRulesTest {
         // The controller is on nothing that shows it: no highlight.
         assertNull(highlight.at)
         highlight.on(a, first, 14f, false)
-        assertEquals(first, highlight.at); assertNull(highlight.from); assertEquals(1, highlight.moves)
+        assertEquals(first, highlight.drawn()); assertFalse(highlight.going); assertEquals(1, highlight.moves)
         // It goes to the next thing: it is on that one alone, and starts from where it stood.
         highlight.on(b, second, 14f, false)
-        assertEquals(second, highlight.at); assertEquals(first, highlight.from); assertEquals(2, highlight.moves)
+        assertEquals(second, highlight.at); assertEquals(first, highlight.drawn()); assertTrue(highlight.going); assertEquals(2, highlight.moves)
         // The thing it left cannot take it away, in whatever order the two hear of it.
         highlight.off(a); assertEquals(second, highlight.at)
+        // Half way after about 70 ms, there soon after 200, and the same at every rate of the display.
+        fun glide(rate: Int, millis: Int) { repeat(rate * millis / 1000) { highlight.advance(1f / rate) } }
+        glide(100, 70); val half = highlight.drawn()!!; assertTrue(half.left in 90f..115f, "after 70 ms: $half")
+        glide(100, 180); assertTrue(highlight.drawn()!!.left in 195f..200f, "after 250 ms: ${highlight.drawn()}")
+        glide(100, 500); assertEquals(second, highlight.drawn()); assertFalse(highlight.going)
+        highlight.on(a, first, 14f, false); glide(50, 100); val slow = highlight.drawn()!!.left
+        highlight.arrive(); highlight.on(b, second, 14f, false); highlight.arrive(); highlight.on(a, first, 14f, false); glide(200, 100); assertEquals(slow, highlight.drawn()!!.left, 0.5f)
+        highlight.arrive(); highlight.on(b, second, 14f, false); highlight.arrive()
+        val moves = highlight.moves
         // A list scrolls under it: it follows the thing it is on, and that is no move to another thing.
         val scrolled = second.translate(0f, -40f)
-        highlight.on(b, scrolled, 14f, false); assertEquals(scrolled, highlight.at); assertEquals(2, highlight.moves)
+        highlight.on(b, scrolled, 14f, false); assertEquals(scrolled, highlight.drawn()); assertEquals(moves, highlight.moves)
         // Left before the next thing has it: it starts from where it last stood, never from nowhere.
-        highlight.off(b); assertNull(highlight.at)
-        highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.from)
-        // The glide: from where it stood to where it is, and nothing it is on changes its size for it.
-        assertEquals(first, Highlight.between(first, second, 0f)); assertEquals(second, Highlight.between(first, second, 1f)); assertEquals(second, Highlight.between(null, second, 0.3f))
-        assertEquals(androidx.compose.ui.geometry.Rect(100f, 0f, 200f, 100f), Highlight.between(first, second, 0.5f))
+        highlight.off(b); assertNull(highlight.at); assertNull(highlight.drawn())
+        highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.drawn())
         // It is drawn once, over every page; and no shared piece draws an outline of its own for the controller.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("LocalHighlight provides highlight" in main && "HighlightLayer(highlight)" in main)
@@ -3385,7 +3397,7 @@ class EngineRulesTest {
         } finally { Pad.clear() }
         // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they do nothing.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        return true" in main)
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
         // The letters stand on the controls: B on Back, LB and RB at the two ends of the tabs, X on the card's button, Y on Search, SEL on View, ST on the gear.
@@ -3393,7 +3405,7 @@ class EngineRulesTest {
         assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("private fun BackPiece(").substringBefore("\n}"))
         val tabs = frame.substringAfter("fun Tabs(").substringBefore("\n}")
         assertTrue(tabs.indexOf("KeyCap(PadKey.LB)") in 0 until tabs.indexOf("for ((at, tab) in tabs.withIndex())") && tabs.indexOf("KeyCap(PadKey.RB)") > tabs.indexOf("for ((at, tab) in tabs.withIndex())"))
-        assertTrue("OnPad(PadKey.LB) { tabBeside(on, -1, tabs.size)?.let(pick) }" in tabs && "OnPad(PadKey.RB) { tabBeside(on, 1, tabs.size)?.let(pick) }" in tabs)
+        assertTrue("OnPad(PadKey.LB) { by(-1) }" in tabs && "OnPad(PadKey.RB) { by(1) }" in tabs)
         assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("fun SearchPiece(").substringBefore("\n}"), "the cross of Search carries B")
         val cardCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().substringAfter("private fun CardButton(").substringBefore("\n}")
         assertTrue("KeyCap(PadKey.X, onAccent = true)" in cardCode && "canFocus = false" in cardCode, "the card's button carries X, and the highlight stays where it is")
@@ -3550,6 +3562,10 @@ class EngineRulesTest {
     }
     private fun folder(name: String) = Files.createTempDirectory(name).toFile()
 
+    /** What Activity says of the folders the app followed RetroArch to: the row's line for each. */
+    private fun followedTo(): List<String> = engine.activity.entries().mapNotNull { ActivityRows.of(it.first, it.second) }.filter { it.kind == ActivityRows.Kind.FOLDER_FOLLOWED && it.name == "RetroArch" }.map { it.line }
+    private fun saidOf(what: String, folder: File) = "$what folder is now ${shortPlace(folder.canonicalPath)}, as its settings say"
+
     @Test
     fun `RetroArch's folder is followed by itself, and said afterward with the reason`() {
         save(saves, "mGBA/Game.srm", 3)
@@ -3557,7 +3573,7 @@ class EngineRulesTest {
         retroArchSays(saves)
         engine.sync()
         assertEquals(1, server.uploads)
-        assertEquals(emptyList(), engine.movedFolders(), "nothing moved, nothing to say")
+        assertEquals(emptyList(), followedTo(), "nothing moved, nothing to say")
         val empty = folder("empty")
         retroArchSays(empty)
         engine.sync()
@@ -3566,24 +3582,21 @@ class EngineRulesTest {
         assertTrue(File(empty, "mGBA/Game.srm").isFile, "the empty folder is filled")
         assertTrue(File(saves, "mGBA/Game.srm").isFile, "the old folder is left as it is")
         assertNull(engine.snapshot.value.problem)
-        assertEquals(MovedWhy.CHANGED, engine.movedFolders().single().why)
-        assertEquals(saves.path, engine.movedFolders().single().from)
         // It is told on Activity, as a row of RetroArch's: the new folder with its reason.
-        val row = engine.activity.entries().mapNotNull { ActivityRows.of(it.first, it.second) }.single { it.kind == ActivityRows.Kind.FOLDER_FOLLOWED }
-        assertEquals("RetroArch", row.name); assertEquals("Saves folder is now ${shortPlace(empty.path)}, as its settings say", row.line.replace(empty.canonicalPath, empty.path))
-        engine.movedFoldersSeen()
+        assertEquals(listOf(saidOf("Saves", empty)), followedTo())
         engine.sync()
-        assertEquals(emptyList(), engine.movedFolders(), "said once")
+        assertEquals(1, followedTo().size, "said once")
     }
 
     @Test
-    fun `a wrong folder given here is put right, and the reason is that one`() {
+    fun `a wrong folder given here is put right, and Activity says so`() {
         val real = folder("real"); save(real, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")
         retroArchSays(real)
         engine.sync()
         assertEquals(1, server.uploads, "the save RetroArch really uses is sent")
-        assertEquals(MovedWhy.CHOSEN, engine.movedFolders().single().why)
+        assertEquals(real.canonicalPath, File(engine.given(Engine.RETROARCH)!!).canonicalPath)
+        assertEquals(listOf(saidOf("Saves", real)), followedTo())
     }
 
     @Test
@@ -3746,7 +3759,7 @@ class EngineRulesTest {
         retroArchSays(saves, empty)
         engine.sync()
         until("the state comes down into the new folder") { File(empty, "mGBA/Game.state1").isFile }
-        assertEquals(true, engine.movedFolders().single().states)
+        assertEquals(listOf(saidOf("Save states", empty)), followedTo())
     }
 
     // ---- PR-FIND-7 ----
@@ -4212,8 +4225,8 @@ class EngineRulesTest {
         // Two rows with one key would close the app.
         val both = listOf(state(null, "mGBA/Game.state"), state("pokedaisy", "mGBA/Game.state"), state(null, "VBA/Game.state"))
         // Each is on its own emulator's page (PR-SCREEN-5).
-        val rows = historyOf(engine, emptyList(), both, null, Engine.RETROARCH) + historyOf(engine, emptyList(), both, null, "pokedaisy")
-        assertEquals(listOf("PokeDaisy"), historyOf(engine, emptyList(), both, null, "pokedaisy").map { it.by })
+        val rows = historyFor(engine, Engine.RETROARCH, emptyList(), both, null).rows + historyFor(engine, "pokedaisy", emptyList(), both, null).rows
+        assertEquals(listOf("PokeDaisy"), historyFor(engine, "pokedaisy", emptyList(), both, null).rows.map { it.by })
         assertEquals(3, rows.map { it.id }.toSet().size)
         assertEquals(setOf("mGBA", "VBA", "PokeDaisy"), rows.map { it.by }.toSet())
         assertEquals(listOf(Engine.RETROARCH, "pokedaisy"), listOf(state(null, "mGBA/Game.state"), state("pokedaisy", "4b3d4957/ss0")).map(::stateOwner))
@@ -4257,6 +4270,82 @@ class EngineRulesTest {
         assertEquals(3, server.saves.size, "nothing of it was sent")
         // The card stays exactly as it is.
         assertTrue(card.readBytes().contentEquals(before))
+    }
+
+    @Test
+    fun `a card the player named is left alone, and an older save on the standard card never goes over the one that was synced from it`() {
+        fun card(vararg data: Int) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { data[it * data.size / 3000].toByte() })))
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc)
+        val cards = File(games, "memcards").apply { mkdirs() }; val ps2 = app("nethersx2", "NetherSX2"); Engine.installedForTest = { listOf(ps2) }; Foreground.frontForTest = { "home" }
+        fun put(name: String, what: ByteArray) = File(cards, name).apply { writeBytes(what); setLastModified(System.currentTimeMillis() - 600_000) }
+        val newer = card(5, 5, 5, 6); val older = card(5, 5, 5, 5)
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2"); engine.sync(); until("the folder is taken") { !engine.snapshot.value.running }
+        var sent = 0
+        server.trouble = { asked ->
+            when {
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":${disc.size},\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                asked.startsWith("POST /api/saves") || asked.startsWith("POST /api/channels") -> { sent++; HttpResponse(500, ByteArray(0)) }
+                "/api/channels" in asked -> HttpResponse(200, ("[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":1,\"current\":{\"id\":1,\"channel_id\":\"c1\"," +
+                    "\"save\":{\"id\":900,\"content_hash\":\"${io.github.anakin06labs.pixelrelay.core.RommClient.md5(newer)}\",\"updated_at\":\"2026-01-01T00:00:00\"}}}]").toByteArray())
+                "/api/saves/900/content" in asked -> HttpResponse(200, newer)
+                else -> null
+            }
+        }
+        // As the version before left it: the save was followed on the player's own card, and is in step with the server.
+        val own = put("MyCard.ps2", newer); val folders = io.github.anakin06labs.pixelrelay.core.Ps2Card(newer).foldersOf("BASLUS-20001")
+        val key = "rom:8@nethersx2"; val print = io.github.anakin06labs.pixelrelay.core.Ps2Card.fingerprint(folders)!!
+        engine.ledger.addVersion(key, io.github.anakin06labs.pixelrelay.core.Ps2Card.blobOf(folders)); engine.ledger.markUploaded(key, print)
+        engine.ledger.edit(key) { it.onCard = true; it.sourcePath = own.path; it.syncedMd5 = io.github.anakin06labs.pixelrelay.core.RommClient.md5(newer) }
+        val standard = put("Mcd001.ps2", older)
+        until("the standard card is looked at") { engine.sync(); engine.savesOf("nethersx2").any { it.path?.endsWith("Mcd001.ps2") == true } }
+        repeat(2) { engine.sync() }
+        assertEquals(listOf("Mcd001.ps2"), engine.cardPaths("nethersx2").map { File(it).name })
+        assertEquals(GameState.CONFLICT, engine.savesOf("nethersx2").single().state, "the older save was not asked about"); assertEquals(0, sent, "it was sent")
+        assertTrue(own.readBytes().contentEquals(newer)); assertTrue(standard.readBytes().contentEquals(older))
+        assertTrue(engine.ledger.look(key)!!.versions.any { it.hash == print }, "the version kept here is gone")
+    }
+
+    /** A GameCube disc of one code, told from another by [fill]. */
+    private fun cube(name: String, fill: Int) = File(roms, "ngc/$name").apply { parentFile.mkdirs(); writeBytes(ByteArray(2_000) { fill.toByte() }.also { "GZLE01".toByteArray().copyInto(it) }) }
+    private fun dolphin(): File {
+        val folder = Files.createTempDirectory("dolphin").toFile(); Engine.installedForTest = { listOf(app("dolphin", "Dolphin")) }
+        engine.give("dolphin", folder.invariantSeparatorsPath, "Dolphin")
+        return old(File(folder, "GC/USA/Card A/01-GZLE-cube.gci"), 3)
+    }
+
+    @Test
+    fun `the save of a game and its patched copy goes up though the copy comes first and is not on the server, and not a second time`() {
+        three(); val copy = cube("Cube (patched).iso", 1); server.gameData["Cube"] = ByteArray(2_000) { 2 }.also { "GZLE01".toByteArray().copyInto(it) }; server.games += FakeServer.Game(62, "ngc", "Cube")
+        addGames(roms.path); engine.library.refreshNow(); val before = server.uploads
+        // The copy alone: a game the server lacks, so its save stays here, noted as the copy's.
+        val gci = dolphin(); repeat(3) { engine.sync(); Thread.sleep(150) }
+        assertEquals(before, server.uploads)
+        // Its game beside it: the save is of both, though nothing has written it since.
+        cube("Cube.iso", 2); engine.library.refreshNow()
+        until("the save goes up") { engine.sync(); server.uploads == before + 1 }
+        repeat(3) { engine.sync() }; assertEquals(before + 1, server.uploads, "it went up again")
+        assertEquals(listOf(62L), engine.savesOf("dolphin").mapNotNull(engine::romIdOf)); assertTrue(copy.isFile && gci.isFile)
+        // The copy itself is still a game the server lacks (PR-GAME-3).
+        val games = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), "dolphin").associateBy { it.title }
+        assertTrue(games.getValue("Cube").played); assertTrue(games.getValue("Cube (patched)").let { it.missing && !it.played })
+    }
+
+    @Test
+    fun `the save of a game and its patched copy is on both games' pages, and is one save`() {
+        three(); val before = server.uploads
+        for ((id, name) in listOf(61L to "Cube (patched)", 62L to "Cube")) { val file = cube("$name.iso", id.toInt()); server.gameData[name] = file.readBytes(); server.games += FakeServer.Game(id, "ngc", name) }
+        addGames(roms.path); engine.library.refreshNow(); val gci = dolphin()
+        until("the save goes up") { engine.sync(); server.uploads == before + 1 }
+        repeat(2) { engine.sync() }
+        fun games() = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), "dolphin")
+        assertEquals(listOf("Cube", "Cube (patched)"), games().filter { it.played }.map { it.title }.sorted())
+        assertEquals(1, games().flatMap { it.keys }.distinct().size); assertEquals(1, engine.savesOf("dolphin").size, "one save is counted as two")
+        // Played on in either, it goes up once more, under the same game.
+        val filed = engine.savesOf("dolphin").single().key
+        gci.writeBytes(ByteArray(900) { if (it < 9) 7 else 3 }); gci.setLastModified(System.currentTimeMillis() - 500_000)
+        until("the new one goes up") { engine.sync(); server.uploads == before + 2 }
+        repeat(2) { engine.sync() }; assertEquals(before + 2, server.uploads); assertEquals(filed, engine.savesOf("dolphin").single().key)
     }
 
     @Test
@@ -5659,7 +5748,7 @@ class EngineRulesTest {
         assertTrue(rows.size >= 2 && rows.count { it.current } == 1); assertEquals(rows.map { it.at }.sortedDescending(), rows.map { it.at })
         // A row keeps its name on the page while the game's history is read again: by the copy kept here, else by the server's.
         assertEquals(GamePage.rowId(rowOf("first name", 5, hash = "abc")), GamePage.rowId(rowOf("second name", 5, hash = "abc")))
-        assertEquals("save:s1", GamePage.rowId(rowOf("s1", 5, hash = null))); assertTrue(rows.map(GamePage::rowId).all { it.startsWith("save:") && !inBar(it) })
+        assertEquals("save:s1", GamePage.rowId(rowOf("s1", 5, hash = null))); assertTrue(rows.map(GamePage::rowId).all { it.startsWith("save:") })
     }
 
     @Test
@@ -5687,7 +5776,7 @@ class EngineRulesTest {
         // A save with no copy here and none on the server cannot be restored, and a save state never.
         assertEquals(GamePage.Right.NOTHING, right(rowOf("lost", 2, hash = null))); assertEquals(GamePage.Right.NOTHING, right(state, restored = GamePage.rowId(old)))
         // The row is what is pressed; A does something only on a row that shows "Restore", and nothing asks first.
-        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         assertTrue("SaveRow(row, right) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
         val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
         assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> restoring.done = id" in restore)
@@ -5735,7 +5824,6 @@ class EngineRulesTest {
         assertEquals(out, GamePage.sideways("download", right = true, delete = true, download = true)); assertEquals(out, GamePage.sideways("save:x", right = true, delete = true, download = true))
         assertEquals(out, GamePage.sideways(null, right = false, delete = true, download = true))
         // No name of a thing on the page is taken for a thing of the bar, and everything pressed has one.
-        for (id in listOf("delete", "download", "also:pokedaisy", GamePage.rowId(rows[0]))) assertFalse(inBar(id), id)
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
         for (part in listOf("Modifier.place(GamePage.DELETE)", "Modifier.place(GamePage.DOWNLOAD)", ".place(GamePage.alsoId(emulator))", ".place(GamePage.rowId(row))", "place?.first = main")) assertTrue(part in games, part)
         // The page has no tabs, no Search, no View and no gear: LB, RB, Y, Select and Start do nothing there.

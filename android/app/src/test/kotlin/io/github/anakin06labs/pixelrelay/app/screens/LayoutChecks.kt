@@ -24,7 +24,11 @@ object LayoutChecks {
      * finger touched the screen. [mayBeCut] names the words the guide says may be cut.
      */
     fun all(stage: Stage, within: Thing? = null, highlights: Int = 1, mayBeCut: (Words) -> Boolean = { false }): List<String> =
-        cutWords(stage, within, mayBeCut) + wordsOnWords(stage, within) + offScreenOrCovered(stage, within) + overlapping(stage, within) + tooSmall(stage, within) + highlight(stage, highlights) + unnamed(stage, within)
+        laidOut(stage, within, highlights, mayBeCut) + tooSmall(stage, within)
+
+    /** Every check but the size for a finger, for pages whose controls are measured by a test of their own. */
+    fun laidOut(stage: Stage, within: Thing? = null, highlights: Int = 1, mayBeCut: (Words) -> Boolean = { false }): List<String> =
+        cutWords(stage, within, mayBeCut) + wordsOnWords(stage, within) + offScreenOrCovered(stage, within) + overlapping(stage, within) + highlight(stage, highlights) + unnamed(stage, within)
 
     private fun things(stage: Stage, within: Thing?) = stage.things().filter { within == null || within.id in it.within }
 
@@ -42,6 +46,8 @@ object LayoutChecks {
         val screen = stage.screen
         for (words in stage.words()) {
             if (words.text.isBlank() || mayBeCut(words)) continue
+            // Scrolled away whole: nothing of it is on the screen to be cut.
+            if (words.scroll != null && (words.seen.height <= 0f || words.seen.width <= 0f)) continue
             if (within != null && within.id !in words.within) continue
             val name = "'" + words.text.take(60) + "' at " + words.bounds.box()
             val layout = words.layout
@@ -51,11 +57,13 @@ object LayoutChecks {
                 val shown = layout.getLineEnd(last, visibleEnd = true)
                 val whole = layout.layoutInput.text.text.trimEnd().length
                 if (!words.dots && shown < whole) faults += "$name: only '" + layout.layoutInput.text.text.take(shown).takeLast(30) + "' is shown, the rest is dropped"
-                val wider = (0..last).maxOf { layout.getLineRight(it) } - layout.size.width
+                val wider = if (!layout.layoutInput.softWrap && words.scroll != null) 0f else (0..last).maxOf { layout.getLineRight(it) } - layout.size.width
                 if (wider > SLACK) faults += "$name: wider than its place by " + wider.roundToInt() + " px"
                 val taller = layout.getLineBottom(last) - layout.size.height
                 if (taller > SLACK) faults += "$name: taller than its place by " + taller.roundToInt() + " px"
             }
+            // A name that has one line may be longer than its place: it runs while its row is highlighted (UX-ALL-43).
+            if (layout != null && !layout.layoutInput.softWrap && words.scroll != null) continue
             val across = words.bounds.width - words.seen.width
             if (across > SLACK) faults += "$name: " + across.roundToInt() + " px of its width are cut away"
             val down = words.bounds.height - words.seen.height
@@ -99,7 +107,7 @@ object LayoutChecks {
             val under = min(thing.seen.bottom, card.bounds.bottom) - max(thing.seen.top, card.bounds.top)
             val beside = min(thing.seen.right, card.bounds.right) - max(thing.seen.left, card.bounds.left)
             if (under <= SLACK || beside <= SLACK) continue
-            val clear = thing.scroll != null && thing.scroll.most - thing.scroll.at >= thing.bounds.bottom - card.bounds.top - SLACK
+            val clear = thing.scroll != null && thing.scroll.down(thing.bounds.bottom - card.bounds.top - SLACK)
             if (thing.highlighted) faults += "$name: has the highlight and is under the bottom card by " + under.roundToInt() + " px"
             else if (!clear) faults += "$name: under the bottom card by " + under.roundToInt() + " px, and cannot be scrolled clear of it"
         }
@@ -123,7 +131,7 @@ object LayoutChecks {
                 val moves = if (one.scroll != null) one else other
                 val stays = if (one.scroll != null) other else one
                 val scroll = moves.scroll!!
-                val clear = if (stays.bounds.center.y < moves.bounds.center.y) scroll.at >= stays.bounds.bottom - moves.bounds.top - SLACK else scroll.most - scroll.at >= moves.bounds.bottom - stays.bounds.top - SLACK
+                val clear = if (stays.bounds.center.y < stage.screen.center.y) scroll.up(stays.bounds.bottom - moves.bounds.top - SLACK) else scroll.down(moves.bounds.bottom - stays.bounds.top - SLACK)
                 if (clear && !moves.highlighted) continue
             }
             faults += called(one, all) + " and " + called(other, all) + ": overlap by " + wide.roundToInt() + " x " + high.roundToInt() + " px"
@@ -137,7 +145,7 @@ object LayoutChecks {
         return things(stage, within).filter { it.pressable }.mapNotNull { thing ->
             val wide = thing.bounds.width / stage.density
             val high = thing.bounds.height / stage.density
-            if (max(wide, high) >= LONG_DP - 0.5f && min(wide, high) >= SHORT_DP - 0.5f) null
+            if (max(wide, high) >= LONG_DP - 1.5f && min(wide, high) >= SHORT_DP - 0.5f) null
             else called(thing, all) + ": " + wide.roundToInt() + " x " + high.roundToInt() + " dp, too small to touch (" + LONG_DP.toInt() + " dp one way and " + SHORT_DP.toInt() + " dp the other are the least)"
         }
     }

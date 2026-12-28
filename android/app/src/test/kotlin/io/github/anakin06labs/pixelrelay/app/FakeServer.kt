@@ -82,7 +82,9 @@ class FakeServer : HttpTransport {
 
     private fun json(text: String) = HttpResponse(200, text.toByteArray())
     private fun quoted(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-    private fun stamp(at: Long) = "2026-01-01T00:%02d:%02d".format(at / 60 % 60, at % 60)
+    /** When its clock began, in seconds, and how far apart two saves on it are: a check of a page that shows the time of a save gives it a real day. */
+    var began: Long? = null
+    private fun stamp(at: Long) = began?.let { java.time.Instant.ofEpochSecond(it + (at - 1_000) * 60).toString().removeSuffix("Z") } ?: "2026-01-01T00:%02d:%02d".format(at / 60 % 60, at % 60)
 
     private fun saveJson(save: Save, asking: String? = null) = "{\"id\":${save.id},\"rom_id\":${save.romId},\"slot\":${quoted(save.slot)},\"content_hash\":\"${RommClient.md5(save.data)}\"," +
         "\"updated_at\":\"${stamp(save.at)}\",\"file_name\":${quoted(save.fileName)},\"file_size_bytes\":${save.data.size},\"origin_device_id\":${save.device?.let(::quoted)},\"channel_id\":\"${save.romId}-${save.slot}\"" +

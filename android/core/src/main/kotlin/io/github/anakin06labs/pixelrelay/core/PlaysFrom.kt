@@ -46,7 +46,11 @@ data class SaveSorting(val byCore: Boolean, val byGamesFolder: Boolean, val besi
  * The folders RetroArch's own settings say it keeps saves and save states in. Null for one they do not name. [besideGames] is
  * true when they say that each save is kept in its game's own folder.
  */
-data class SaveFolders(val saves: String?, val states: String?, val besideGames: Boolean = false)
+data class SaveFolders(
+    val saves: String?, val states: String?, val besideGames: Boolean = false,
+    /** The settings speak of the save states' folder and do not name it: it is left at "default", or states are kept with the games (PR-STATE-2.3). */
+    val statesUnnamed: Boolean = false,
+)
 
 /**
  * RetroArch's saves in the games folders, as one tree. The first folder's files go by their path in it, another's by its
@@ -116,10 +120,12 @@ object RetroArchFiles {
     fun folders(text: String): SaveFolders {
         fun named(name: String): String? = Regex("(?m)^[ \\t]*$name[ \\t]*=[ \\t]*\"([^\"\\r\\n]*)\"").find(text)?.groupValues?.get(1)?.trim()
             ?.takeIf { it.isNotEmpty() && it != "default" && !it.startsWith(":") && !it.startsWith("~") }?.let { it.trimEnd('/').ifEmpty { null } }
+        val withGames = on(text, "savestates_in_content_dir") == true
+        val states = named("savestate_directory").takeIf { !withGames }
         return SaveFolders(
-            named("savefile_directory").takeIf { on(text, "savefiles_in_content_dir") != true },
-            named("savestate_directory").takeIf { on(text, "savestates_in_content_dir") != true },
+            named("savefile_directory").takeIf { on(text, "savefiles_in_content_dir") != true }, states,
             besideGames = on(text, "savefiles_in_content_dir") == true,
+            statesUnnamed = states == null && (withGames || Regex("(?m)^[ \\t]*savestate_directory[ \\t]*=").containsMatchIn(text)),
         )
     }
 

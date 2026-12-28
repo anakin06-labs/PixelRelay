@@ -56,6 +56,8 @@ data class GameStatus(
     val seen: Boolean? = null,
     /** The game's file on this device, when the save is of one that is here. */
     val game: String? = null,
+    /** The other files here that carry the same code, whose save this is as well (PR-MATCH-2.6). */
+    val also: List<String> = emptyList(),
 ) {
     val needsUser: Boolean get() = state == GameState.HELD || state == GameState.CONFLICT
 }
@@ -693,6 +695,8 @@ class SyncRunner(
         /** Whose it is when another game had this name at the last look. Null when none had: then it is the save of the one that has it now. */
         fun other(game: HereGame): Whose? {
             if (was == null || game.signature == null || was.game == game.signature) return null
+            // Of two files here with one code the save is each one's (PR-MATCH-2.6).
+            if (was.game in games.sharing(save)) return null
             val bytes = data ?: return Whose.Nobody("It could not be read.", game, unsure = true)
             if (BackupLedger.sha256(bytes) == was.hash || ledger.madeIn(was.game, bytes)) return ofBefore()
             // Written since, but before the file of the game now here was: the game before it may have done that last.

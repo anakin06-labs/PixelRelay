@@ -93,6 +93,8 @@ object BottomCards {
         val shown: SaveTile? = null,
         /** A second, plain button beside the card's own, reached with the highlight: "Remove" in the folder browser. */
         val other: String? = null,
+        /** The folder to choose is that of the emulator's save states. */
+        val states: Boolean = false,
     ) {
         /** Something on it can be pressed. */
         val pressable: Boolean get() = button != null || saves.isNotEmpty()
@@ -126,7 +128,7 @@ object BottomCards {
     data class Failed(val status: GameStatus, val emulator: String)
 
     /** An emulator that needs something, by its id and the name it is installed under. [reason] is what is so of its saves. */
-    data class Emulator(val id: String, val name: String, val reason: String = "")
+    data class Emulator(val id: String, val name: String, val reason: String = "", /** The folder to choose is that of its save states. */ val states: Boolean = false)
 
     /** What the last check left, as far as a card is made of it. */
     data class Facts(
@@ -234,7 +236,7 @@ object BottomCards {
         val locked = if (emulator == null) facts.locked else facts.locked.filter { it.id == emulator }
         if (locked.size == 1) locked.single().let { add(Card(Kind.LOCKED, Picture.EMULATOR, it.name, LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock to sync its saves", button = "Unlock", emulator = it.id)) }
         if (locked.size > 1) add(Card(Kind.LOCKED, Picture.EMULATORS, "${locked.size} emulators", LOCKED_BY_ANDROID, Sign.LOCKED, NOT_SYNCED, "Unlock once, for all of them", button = "Unlock"))
-        for (one in facts.choose.filter { mine(it.id) }) add(Card(Kind.SAVE_FOLDER, Picture.EMULATOR, one.name, one.reason, Sign.NEEDS, NOT_SYNCED, "Choose its save folder", button = "Choose", emulator = one.id))
+        for (one in facts.choose.filter { mine(it.id) }) add(Card(Kind.SAVE_FOLDER, Picture.EMULATOR, one.name, one.reason, Sign.NEEDS, NOT_SYNCED, "Choose its save folder", button = "Choose", emulator = one.id, states = one.states))
         if (!facts.gamesFolder) add(Card(Kind.GAMES_FOLDER, Picture.GAMES, "Games", "", Sign.NEEDS, "Games not found", button = "Choose"))
         if (!facts.background) add(Card(Kind.BACKGROUND, Picture.DEVICE, "This device", "", Sign.NEEDS, "Sync stops in games", button = "Allow"))
         if (facts.emulators == 0) add(Card(Kind.NO_EMULATORS, Picture.DEVICE, "This device", "", Sign.NONE, "No emulators found"))
@@ -321,7 +323,7 @@ object BottomCards {
     fun route(card: Card): String? = when (card.kind) {
         Kind.NO_SERVER -> "server"
         Kind.LOCKED -> "pairing"
-        Kind.SAVE_FOLDER -> "browse|" + card.emulator
+        Kind.SAVE_FOLDER -> "browse|" + card.emulator + if (card.states) "/states" else ""
         Kind.GAMES_FOLDER -> FolderBrowser.gamesRoute()
         else -> null
     }
@@ -395,7 +397,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     val locked = installed.filter { needsUnlock(it.emulator.id) }
     // The one reason, the same as on the row of its settings (PR-FIND-7): found in several folders, out of reach, or no new save.
     val choose = installed.filter { found -> locked.none { it.packageName == found.packageName } }.mapNotNull { found ->
-        needOf(found.emulator.id)?.takeIf { it.need.button == "Choose" }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card) }
+        needOf(found.emulator.id)?.takeIf { it.need.button == "Choose" }?.let { BottomCards.Emulator(found.emulator.id, found.label, it.card, it.states) }
     }
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.problem?.startsWith("Offline") == true
@@ -609,7 +611,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val place = remember { Place(stood) }
     val saves = remember { FocusRequester() }
     val card = FolderCards.card
-    androidx.compose.runtime.DisposableEffect(Unit) { val was = Pad.framed; Pad.framed = true; onDispose { Pad.framed = was } }
+    androidx.compose.runtime.DisposableEffect(Unit) { val me = Any(); Pad.frame(me, true); onDispose { Pad.unframe(me) } }
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardHeight + CardGap else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {

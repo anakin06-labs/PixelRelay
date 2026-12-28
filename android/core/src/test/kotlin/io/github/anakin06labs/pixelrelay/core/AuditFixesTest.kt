@@ -140,7 +140,7 @@ class AuditFixesTest {
         file.writeBytes(v(99)); file.setLastModified(now - 120_000)
         assertEquals(GameState.HELD, runner().run(saves).single().state)
         // Older versions of the app let the user do this; what they recorded still stands.
-        assertTrue(ledger.declineHeld("rom:1", ledger.record("rom:1")!!.held!!.hash))
+        ledger.edit("rom:1") { it.declined += it.held!!.hash; it.held = null }
         assertEquals(GameState.IN_SYNC, runner().run(saves).single().state)
         server.other(1, played(v(1)))
         // Both sides now differ from what was agreed: the user settles it, and nothing is overwritten.

@@ -110,10 +110,12 @@ object EmulatorPage {
         val place: String? = null,
     ) {
         /** The name as a person says it. */
-        val name: String get() = shortTitle(title)
+        val name: String = shortTitle(title)
+        /** The same for putting a list in order. Both are made once, with the item: a tab puts hundreds of them in order as it is gone to. */
+        val sorted: String = name.lowercase()
     }
 
-    private val byName = compareBy<Item>({ it.name.lowercase() }, { it.key })
+    private val byName = compareBy<Item>({ it.sorted }, { it.key })
 
     /** "Played": the games played in this emulator, the one played last first, or by name. A game missing on the server is not among them. */
     fun played(items: List<Item>, order: Order): List<Item> =
@@ -136,7 +138,7 @@ object EmulatorPage {
     fun found(words: String, items: List<Item>): List<Item> {
         val asked = words.trim().lowercase()
         if (asked.isEmpty()) return emptyList()
-        return items.filter { asked in it.name.lowercase() || asked in it.title.lowercase() }.distinctBy { it.key }
+        return items.filter { asked in it.sorted || asked in it.title.lowercase() }.distinctBy { it.key }
             .sortedWith(compareBy<Item>({ !(it.played && !it.missing) }, { it.onServer }).then(byName))
     }
 
@@ -381,7 +383,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     var stood by remember { mutableStateOf(false) }
     // The highlight is always on something: the first game as the page opens and as a tab is gone to. Come back to, it stands where it stood.
     LaunchedEffect(tab, list, searchOpen, first != null) {
-        place?.body = null; place?.first = first?.let { "game:$it" }
+        place?.first = first?.let { "game:$it" }
         if (first == null) return@LaunchedEffect
         val cameBack = !stood && place?.owed != null
         stood = true
@@ -451,7 +453,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             },
             middle = {
                 if (searchOpen) SearchPiece(query, { query = it }) { closeSearch() }
-                else ShrinkToFit { Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true, ids = EmulatorPage.Tab.entries.map { it.id }, compact = tight) { tab = EmulatorPage.Tab.entries[it] } }
+                else ShrinkToFit { Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true, compact = tight) { tab = EmulatorPage.Tab.entries[it] } }
             },
             // The tabs are drawn a little smaller before the emulator's name is cut. Search has its own width.
             least = if (searchOpen) 1f else EmulatorPage.TABS_LEAST, compact = EmulatorPage.narrow(maxWidth.value),
@@ -462,7 +464,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 /** A game's cover: the one the server has for it. A game the server has no cover for is shown without one (PR-GAME-5). */
 @Composable
 internal fun GameCover(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, modifier: Modifier, corners: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
-    val picture by produceState<ImageBitmap?>(null, entry?.key) { value = if (entry == null) null else withContext(Dispatchers.IO) { runCatching { engine.library.cover(entry) }.getOrNull() } }
+    val picture by produceState(entry?.let { engine.library.coverHere(it) }, entry?.key) { value = if (entry == null) null else engine.library.coverHere(entry) ?: withContext(Dispatchers.IO) { runCatching { engine.library.cover(entry) }.getOrNull() } }
     Box(modifier.clip(RoundedCornerShape(9.dp)).drawBehind { drawRect(Px.PanelHi) }, contentAlignment = Alignment.Center) {
         val shown = picture
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (dimmed) 0.5f else 1f }, contentAlignment = Alignment.Center) {
@@ -573,6 +575,9 @@ internal fun GameCard(engine: Engine, entry: Entry?, item: EmulatorPage.Item, li
     }
 }
 
+/** How long the highlight stands on a game in the list before its details are read. */
+private const val RESTED_MILLIS = 130L
+
 /**
  * The list view: on the left the games, each with its mark, its name, and under it the storage icon, the console and the
  * day it was last saved; on the right the cover and the details of the game the highlight is on. Right, or A, moves the
@@ -592,8 +597,23 @@ private fun GamesList(
     // Whether "Delete" and "Download" stand side by side there: only between those two does left or right stay in the details.
     var pair by remember { mutableStateOf(false) }
     val row = remember { FocusRequester() }
+    // The game whose details are on the right: the one the highlight has come to rest on. While it only passes, nothing is
+    // read or built there, and the details of the game before stay.
+    var rested by remember { mutableStateOf(current?.key) }
+    LaunchedEffect(current?.key) { if (rested != null) delay(RESTED_MILLIS); if (rested != current?.key) { entry = null; pair = false; rested = current?.key } }
+    val told = shown.firstOrNull { it.key == rested && !it.missing } ?: current
+    // Right, or A, before the details are the highlighted game's: they are brought at once, and the highlight goes there as they come.
+    var going by remember { mutableStateOf(false) }
+    LaunchedEffect(current?.key) { going = false }
+    LaunchedEffect(going, entry, rested) { if (going && rested == current?.key) entry?.let { going = false; place?.ask = it } }
+    fun enter() {
+        if (rested == current?.key) entry?.let { place?.ask = it } else { entry = null; pair = false; rested = current?.key; going = true }
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.weight(0.36f).fillMaxHeight()) {
+        Box(Modifier.weight(0.36f).fillMaxHeight().onPreviewKeyEvent { event ->
+            // Never into the details of the game before.
+            if (event.key != Key.DirectionRight || rested == current?.key) false else { if (event.type == KeyEventType.KeyDown) enter(); true }
+        }) {
             UnderPieces(top = BarHeight + CardGap, bottom = foot) { padding ->
                 LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(shown, key = { it.key }) { item ->
@@ -601,14 +621,14 @@ private fun GamesList(
                         ListRow(item, EmulatorPage.line(item, item.name in twins, moving, day), here = item.key == current?.key, requester = if (item.key == current?.key) row else remember(item.key) { FocusRequester() }, onFocus = { select(item.key) }) {
                             select(item.key)
                             // A on a game does the same as right. A game that is downloading or waiting holds nothing to press.
-                            if (EmulatorPage.press(item, true, moving) == EmulatorPage.Press.DETAILS && item.key == current?.key) entry?.let { place?.ask = it }
+                            if (EmulatorPage.press(item, true, moving) == EmulatorPage.Press.DETAILS && item.key == current?.key) enter()
                         }
                     }
                 }
             }
         }
         Box(Modifier.weight(0.64f).fillMaxHeight().padding(top = BarHeight + CardGap, bottom = foot + 4.dp)) {
-            if (current != null) Column(
+            if (told != null) Column(
                 Modifier.fillMaxSize().pixelPanel(Px.Card)
                     // Left moves the highlight from the details back to the game.
                     .onPreviewKeyEvent { event ->
@@ -624,13 +644,13 @@ private fun GamesList(
                     .focusGroup().verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                androidx.compose.runtime.key(current.key) {
-                    if (current.onServer) ServerDetails(engine, model, current, moves[current.key], free, roots, { entry = it; pair = false }) {
-                        download(listOf(current))
+                androidx.compose.runtime.key(told.key) {
+                    if (told.onServer) ServerDetails(engine, model, told, moves[told.key], free, roots, { entry = it; pair = false }) {
+                        download(listOf(told))
                         // "Download" goes, and the highlight stands on the game's row again.
-                        place?.ask = "game:" + current.key
+                        place?.ask = "game:" + told.key
                     }
-                    else DeviceDetails(engine, id, current.key, open) { to, both -> entry = to; pair = both }
+                    else DeviceDetails(engine, id, told.key, open) { to, both -> entry = to; pair = both }
                 }
             }
         }

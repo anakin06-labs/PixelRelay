@@ -263,15 +263,6 @@ class Library(private val context: Context, private val engine: Engine) {
     /** Makes a games folder and links it. False when the storage would not take one. */
     fun createFolder(folder: File): Boolean = (folder.isDirectory || folder.mkdirs()).also { if (it) addFolder(folder.path) }
 
-    /** Scan (PR-GAME-1): adds every games folder not known yet, and reads the ones there are again. True when anything changed. Not for the main thread. */
-    fun scanFolders(): Boolean {
-        val before = state.value.games.mapNotNull { it.local?.path }.toSet()
-        val known = romsRoots.map { it.path }.toSet()
-        runCatching { detectFolders() }.getOrDefault(emptyList()).filter { it.path !in known }.forEach { addFolder(it.path) }
-        refreshNow()
-        return state.value.games.mapNotNull { it.local?.path }.toSet() != before
-    }
-
     /** How many games the server holds (PR-SETUP-3), or null when it cannot be asked. Not for the main thread. */
     fun serverGames(): Long? = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()
 
@@ -375,13 +366,17 @@ class Library(private val context: Context, private val engine: Engine) {
         // A second save file for a game that already has one synced is kept in the list: it shows under the same game.
         val sorted = statuses.sortedBy { it.state == GameState.OTHER_COPY }
         // Whose a save is was told when it was looked at: by the game's file here, else by the server's number for the game. Never by a name.
-        val byFile = sorted.filter { it.game != null }.groupBy { it.game!! }
+        // Two files with one code have one save between them, and it is listed with each (PR-MATCH-2.6). A game missing on the server has none (PR-GAME-3).
+        val missing = games.filter { it.here && !it.onServer }.flatMap { game -> listOfNotNull(game.local?.path) + game.local?.discs.orEmpty().map { it.path } }.toSet()
+        val byFile = sorted.flatMap { one -> (listOfNotNull(one.game) + one.also.filter { it !in missing }).map { it to one } }.groupBy({ it.first }, { it.second })
         val byNumber = sorted.mapNotNull { one -> engine.romIdOf(one)?.let { it to one } }.groupBy({ it.first }, { it.second })
-        val taken = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameStatus, Boolean>())
+        // Each save with the games it stands with already: a second one only for a save that is several files'.
+        val taken = java.util.IdentityHashMap<GameStatus, MutableSet<LibraryGame>>()
         val result = mutableListOf<Entry>()
         for (game in games) {
             val files = listOfNotNull(game.local?.path) + game.local?.discs.orEmpty().map { it.path }
-            val status = (files.flatMap { byFile[it].orEmpty() } + game.rom?.id?.let { byNumber[it] }.orEmpty()).firstOrNull { it !in taken }?.also { taken += it }
+            val saves = files.flatMap { byFile[it].orEmpty() } + game.rom?.id?.let { byNumber[it] }.orEmpty()
+            val status = (saves.firstOrNull { it !in taken } ?: saves.firstOrNull { it.also.isNotEmpty() })?.also { taken.getOrPut(it) { mutableSetOf() } += game }
             result += Entry(game.system, game.title, game, status)
         }
         val fileOf = games.flatMap { game -> game.local?.let { listOf(it) + it.discs }.orEmpty().map { it.path to game } }.toMap()
@@ -390,6 +385,10 @@ class Library(private val context: Context, private val engine: Engine) {
             val system = status.platform?.let(Systems::canon) ?: guess(status).singleOrNull() ?: OTHER_SAVES
             val of = status.game?.let(fileOf::get) ?: engine.romIdOf(status)?.let(numberOf::get)
             result += Entry(of?.system ?: system, of?.title ?: status.title, null, status, of)
+        } else for (path in listOfNotNull(status.game).takeIf { status.also.isNotEmpty() }.orEmpty() + status.also.filter { it !in missing }) {
+            // A further save of theirs, in a second emulator: with each file as well.
+            val of = fileOf[path] ?: continue
+            if (taken.getValue(status).add(of)) result += Entry(of.system, of.title, null, status, of)
         }
         return result
     }
@@ -708,6 +707,9 @@ class Library(private val context: Context, private val engine: Engine) {
 
     private val covers = ConcurrentHashMap<String, ImageBitmap>()
     private val noCover = ConcurrentHashMap.newKeySet<String>()
+
+    /** The cover when it is in memory already: a card that comes up again has it from its first moment. */
+    fun coverHere(entry: Entry): ImageBitmap? = covers[entry.key]
 
     /**
      * A game's cover, the server's. Null when it has none; nothing is shown in its place. No front end's

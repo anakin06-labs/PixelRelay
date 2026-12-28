@@ -3,7 +3,7 @@ CHAPTERS = [
 ('uxr-activity', 'Activity', [('Activity', 'activity'), ('frame, controller', 'controller'), ('the bottom card', 'bottom-card')], [
  ('What is on it', [
   ('UX-ACT-01', 'Activity is the record of what the app did. It is the second tab.', 'PR-SCREEN-2', ''),
-  ('UX-ACT-02', 'The bar holds Disko and the three tabs. Activity lists no games and has one view, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
+  ('UX-ACT-02', 'The bar holds Disko, the name PixelRelay and the three tabs. Activity lists no games and has one view, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
   ('UX-ACT-03', 'Under the bar stand four choices: "All", "Saves", "Games", "Problems". They are always there.', '', ''),
   ('UX-ACT-04', 'The rows are grouped by day, the newest day first, and inside a day the newest row first. Each day has its heading: "Today", "Yesterday".', '', ''),
   ('UX-ACT-05', 'A day before yesterday has its date as its heading, the weekday and the day, such as "Monday, December 21".', '', ''),
@@ -33,8 +33,8 @@ CHAPTERS = [
   ('UX-ACT-25', 'The chosen choice is marked. Activity opens on "All". While the app stays open the choice is kept, as the page is left (UX-ALL-23).', '', ''),
  ], [('activity', '2', 'Problems chosen')]),
  ('Scrolling', [
-  ('UX-ACT-26', 'The rows scroll up and down, under the floating pieces (UX-ALL-06, UX-ALL-07).', '', ''),
-  ('UX-ACT-27', 'The four choices stay in place while the rows scroll under them. A day\'s heading scrolls with its rows.', '', ''),
+  ('UX-ACT-26', 'The rows scroll up and down, below the bar and the four choices (UX-ALL-06, UX-ALL-07).', '', ''),
+  ('UX-ACT-27', 'The four choices stay in place while the rows scroll below them. A day\'s heading scrolls with its rows.', '', ''),
   ('UX-ACT-28', 'The record goes back thirty days. Older rows leave it without a word.', '', ''),
  ]),
  ('What a press does', [

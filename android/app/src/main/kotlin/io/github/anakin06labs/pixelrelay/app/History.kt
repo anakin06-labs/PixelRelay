@@ -193,9 +193,6 @@ const val THIS_DEVICE = "This device"
 /** A state written here since the server had it: what is here was made here. */
 private val NOT_THERE_YET = setOf(io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY, io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING, io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED)
 
-/** The rows of [historyFor]. */
-internal fun historyOf(engine: Engine, saves: List<GameStatus>, states: List<StateStatus>, server: Engine.ServerHistory?, emulator: String): List<HistoryRow> = historyFor(engine, emulator, saves, states, server).rows
-
 /**
  * Everything there is of one game in one [emulator] (PR-SCREEN-5), out of all the game's [saves] and [states]. [server] is null when
  * the server could not be asked, and then only what is here is listed. What another emulator has of the game is left out, and that

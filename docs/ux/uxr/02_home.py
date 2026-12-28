@@ -1,30 +1,30 @@
 # UXR chapter. Same form as 01_all.py.
 CHAPTERS = [
 ('uxr-home', 'Home', [('Home', 'home'), ('the emulator card', 'home-card'), ('the look, with a sample', 'look')], [
- ('What is on it, grid view', [
-  ('UX-HOME-01', 'The first card is "Last played", and it is wide: the game\'s cover, its name, its emulator, when it was last saved and from which device, and its mark.', 'PR-SCREEN-5', ''),
-  ('UX-HOME-02', 'After it comes one card for each emulator: the emulator\'s logo, its name and its mark. The card is upright.', 'PR-SCREEN-5', ''),
-  ('UX-HOME-03', 'An emulator\'s card shows no box art. "Last played" is the one card with box art.', '', ''),
-  ('UX-HOME-04', 'Five emulator cards stand in a row on the wide screen.', '', ''),
-  ('UX-HOME-05', 'Four emulator cards stand in a row on the nearly square screen.', '', ''),
+ ('What is on it', [
+  ('UX-HOME-01', 'The first card is "Last played": the game\'s cover, its name, its mark, and "Last played" with the time. It leaves out the emulator and the device.', 'PR-SCREEN-5', ''),
+  ('UX-HOME-02', 'After it comes one card for each emulator: the emulator\'s icon on a plate, under it the name, then the mark with its words (UX-ALL-62).', 'PR-SCREEN-5', ''),
+  ('UX-HOME-03', 'Every card has one form, in the grid and in the carousel, and everything in it is centered. An emulator\'s plate is a soft tint of its icon\'s own color. An emulator\'s card shows no box art; "Last played" is the one card with box art.', 'PR-SCREEN-6.1', ''),
+  ('UX-HOME-04', 'In the grid five cards stand in a row on the wide screen. "Last played" is two cards wide.', '', ''),
+  ('UX-HOME-05', 'In the grid four cards stand in a row on the nearly square screen.', '', ''),
   ('UX-HOME-06', 'The emulator cards stand in the order of the list of supported emulators.', '', ''),
-  ('UX-HOME-07', 'A card never changes its place. When an emulator needs the player, its mark turns red where it stands.', '', ''),
- ], [('home', '1', 'Grid view, at rest'), ('home-card', '1', 'The emulator card'), ('home', '8', 'The nearly square screen: four cards in a row')]),
+  ('UX-HOME-07', 'A card never changes its place. When an emulator needs the player, its mark turns red and says "Not synced" where it stands.', '', ''),
+ ], [('home-card', '1', 'The card, in its states'), ('home', '1', 'Grid view, at rest'), ('home', '8', 'Grid view on the nearly square screen: four cards in a row')]),
  ('Carousel view', [
-  ('UX-HOME-08', 'The same cards, one at a time, moving left and right. The first stop is "Last played", then the emulators.', '', ''),
+  ('UX-HOME-08', 'Home opens as the carousel: the same cards, one at a time, moving left and right. The first stop is "Last played", then the emulators.', 'PR-SCREEN-5.4', ''),
   ('UX-HOME-09', 'The card in the middle is large and adds how many games were played in it and its last save.', '', ''),
   ('UX-HOME-10', 'Left and right move one card. Dots under the cards show the place.', '', ''),
-  ('UX-HOME-11', 'One control, View, switches between grid and carousel (Select). The choice is remembered.', 'PR-SCREEN-7', ''),
- ], [('home', '3', 'Carousel view')]),
+  ('UX-HOME-11', 'One control, View, switches between carousel and grid (Select). The view the player chose is kept.', 'PR-SCREEN-5.4, PR-SCREEN-7', ''),
+ ], [('home', '3', 'Carousel view, as Home opens'), ('home', '11', 'The same on the nearly square screen')]),
  ('Scrolling', [
-  ('UX-HOME-12', 'In the grid the cards scroll up and down, under the floating pieces (UX-ALL-06, UX-ALL-07).', '', ''),
-  ('UX-HOME-13', 'With ten emulators or fewer on the wide screen everything fits, and nothing scrolls.', '', ''),
+  ('UX-HOME-12', 'In the grid the cards scroll up and down, below the bar (UX-ALL-06, UX-ALL-07).', '', ''),
+  ('UX-HOME-13', 'Cards that do not fit are cut off at the foot of the screen and scroll up.', '', ''),
  ]),
  ('What a press does', [
   ('UX-HOME-14', 'Last played: opens that game\'s page.', '', ''),
   ('UX-HOME-15', 'An emulator\'s card: opens the emulator, on its Played tab.', '', ''),
   ('UX-HOME-16', 'Search (Y): opens Search, which looks through the games of every emulator (UX-HOME-35).', 'PR-GAME-5', ''),
-  ('UX-HOME-17', 'Disko, top left: the same as on every page.', 'PR-DISKO-3.1', ''),
+  ('UX-HOME-17', 'Disko, top left: nothing, as on every page (UX-ALL-51).', 'PR-DISKO-3.1', ''),
  ]),
  ('The bottom card on Home', [
   ('UX-HOME-18', 'Two different saves of a game. The card shows the game and "Two different saves". To press: the two saves. A save held back comes up in the same card, with its reason as the first line (UX-GAME-31).', 'PR-SAFE-2', ''),
@@ -44,7 +44,7 @@ CHAPTERS = [
   ('UX-HOME-30', 'No count of games that are missing on the server.', 'PR-GAME-3', ''),
  ]),
  ('Empty and first moments', [
-  ('UX-HOME-31', 'An emulator that has no save yet has a gray mark (UX-ALL-32).', 'PR-SCREEN-3', ''),
+  ('UX-HOME-31', 'An emulator that has no save yet has a gray mark with "No save yet" (UX-ALL-32).', 'PR-SCREEN-3', ''),
   ('UX-HOME-32', 'Opened for the first time after setup, Home shows nothing that setup\'s last step did not.', 'PR-SETUP-3.16', ''),
   ('UX-HOME-33', 'With no emulator found on the handheld, Home shows no cards. The bottom card says "No emulators found" and has nothing to press.', '', ''),
   ('UX-HOME-34', 'Before any game was played there is no "Last played" card, and the emulator cards start first.', '', ''),
@@ -58,7 +58,7 @@ CHAPTERS = [
   ('UX-HOME-40', 'Before anything is typed the place of the results shows "Results appear here, played games first". When nothing is found it shows "No results" (UX-EMU-38, UX-EMU-78).', '', ''),
  ], [('home', '9', 'Search open, with results under each emulator\'s name')]),
  ('An emulator whose sync is switched off', [
-  ('UX-HOME-41', 'An emulator whose sync is switched off carries a gray pause mark on its card, where it stands. The other cards keep their marks.', 'PR-FIND-6.1', ''),
+  ('UX-HOME-41', 'An emulator whose sync is switched off carries a gray pause mark with "Sync off" on its card, where it stands. The other cards keep their marks.', 'PR-FIND-6.1', ''),
   ('UX-HOME-42', 'No bottom card comes up on Home for an emulator whose sync is switched off. It is turned on again on its own page (UX-EMU-81) or in its settings.', 'PR-FIND-6', ''),
  ], [('home', '10', 'One emulator switched off: the gray pause mark')]),
 ]),

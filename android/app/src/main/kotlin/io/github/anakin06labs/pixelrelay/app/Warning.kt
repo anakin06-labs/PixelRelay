@@ -92,7 +92,9 @@ fun WarningHost() {
             Text(asked.warning.text, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 21.sp)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // Cancel is what the highlight stands on as the warning comes up.
-                PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked, key = PadKey.B)
+                // And what it comes back to when the controller is used again after a finger.
+                val touched = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Touch
+                PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)
                 DangerButton(asked.warning.act) { Warnings.confirm() }
             }
         }

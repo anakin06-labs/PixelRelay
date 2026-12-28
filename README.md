@@ -295,6 +295,8 @@ synced. Missing yours?
 - **Memory that all games share**: Dreamcast, Sega CD and Saturn games in
   RetroArch, Dolphin's single memory card file, and folder cards on
   PlayStation 2. PlayStation 2 card files are synced, one game at a time.
+- **PlayStation 2 memory cards you named yourself**, unless the emulator's settings
+  name them (ARMSX2), and one card for each game. The standard cards are synced.
 - **PlayStation 2 and Nintendo 3DS games in RetroArch.** PlayStation games in
   RetroArch are synced.
 - **Wii saves** in Dolphin, **arcade games** in RetroArch, and **3DS games**
@@ -651,8 +653,8 @@ nothing else. All are silent.
   server differ, you choose; nothing is overwritten.
 - **Save states of every supported emulator that has them,** slot by slot. Their folder is
   found from the saves folder, so there is nothing to set up.
-- **PlayStation 2 memory cards,** every card file the emulator has. One game can
-  be put back into a card without touching the others.
+- **PlayStation 2 memory cards,** the ones in the emulator's two slots. One game
+  can be put back into a card without touching the others.
 - **Games on several discs.** A playlist (`.m3u`) and the discs it names, or a
   disc sheet (`.cue`, `.gdi`) and its tracks, are one game: listed once, and
   downloaded and deleted whole.

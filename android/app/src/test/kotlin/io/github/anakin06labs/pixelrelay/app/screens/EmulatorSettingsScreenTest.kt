@@ -1,0 +1,185 @@
+package io.github.anakin06labs.pixelrelay.app.screens
+
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import io.github.anakin06labs.pixelrelay.app.*
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * An emulator's settings and the folder browser, as a player uses them: to stop and start an emulator's sync, and to point
+ * the app at the saves it could not find by itself.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EmulatorSettingsScreenTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val stage = Stage(rule)
+
+    @After fun close() = stage.close()
+
+    private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
+    private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    private fun row(name: String): Thing = stage.things().single { it.name.startsWith("$name. ") }
+    /** The bottom card's words and what can be pressed on it. */
+    private fun card(): String? = stage.card()?.let { card -> card.name + " / " + stage.inside(card).filter { it.pressable }.joinToString(" / ") { it.name } }
+    /** Moves down until the highlight is on the thing that begins with [name]. */
+    private fun downTo(name: String) { var most = 12; while (!on().startsWith(name) && most-- > 0) stage.press(Key.DOWN); assertTrue(on().startsWith(name), "down never led to '$name', but to '${on()}':\n" + stage.describe()) }
+
+    @Test
+    fun `every row of an emulator's settings is reached with the d-pad and left again, and B leads back to the emulator's page`() {
+        stage.library(); stage.open("emu|ppsspp"); stage.press(Key.START)
+        assertTrue(on().startsWith("Sync. "), "the settings open with the highlight on '${on()}'")
+        val walked = stage.walk()
+        val rows = listOf("Sync", "Saves", "Save states", "Access")
+        val wrong = (walked.faults + rows.filter { one -> walked.stood.none { it.startsWith("$one. ") } }.map { "'$it' is never reached: " + walked.stood }).toMutableList()
+        stage.press(Key.B)
+        assertTrue(stage.has("Played") && "PPSSPP" in stage.thing("Back").words, "B did not lead to the emulator's page")
+        // Opened by a finger, the first press of the controller stands on the page's own things.
+        stage.tap("Settings"); stage.press(Key.DOWN)
+        stage.lost()?.let { wrong += "the first press after a finger opened the settings: $it" }
+        none(wrong)
+    }
+
+    @Test
+    fun `sync switched off in the settings is said the same on Home, on the emulator's page and in the settings, and Turn on ends it everywhere`() {
+        stage.library(); stage.open("emu|retroarch"); stage.press(Key.START)
+        stage.press(Key.A); stage.settle(2_500)
+        val wrong = mutableListOf<String>()
+        assertTrue(row("Sync").name.endsWith("Off"), row("Sync").name); assertTrue(stage.engine.skipped("retroarch"))
+        assertNull(Warnings.up)
+        val inSettings = card()
+        if (inSettings?.contains("Sync off") != true || !inSettings.contains("Turn on")) wrong += "the settings' card is '$inSettings'"
+        stage.press(Key.B); stage.settle(1_500)
+        if (card() != inSettings) wrong += "the emulator's page says '${card()}', its settings '$inSettings'"
+        if (stage.begins("Game: Synced") != null) wrong += "a game is called synced while the sync is off: " + stage.begins("Game: ")?.name
+        // Played on meanwhile: nothing goes to the server.
+        stage.saveFile("Game").apply { writeBytes(ByteArray(400) { 55 }); setLastModified(System.currentTimeMillis() - 90_000) }
+        stage.engine.sync(); stage.until("the look ends") { !stage.engine.snapshot.value.running }
+        assertTrue(stage.server.saves.none { it.data.all { one -> one == 55.toByte() } }, "a save was sent while the sync is off")
+        stage.press(Key.B); stage.settle(1_500); stage.picture("home-sync-off")
+        val tile = stage.begins("RetroArch: ")!!.name
+        if (tile == "RetroArch: Synced") wrong += "Home calls the emulator synced while its sync is off"
+        if (card() != null) wrong += "Home has a card for an emulator the player switched off: " + card()
+        // On again with X, from the emulator's page.
+        stage.tap(stage.begins("RetroArch: ")!!); stage.settle(1_500); stage.press(Key.X)
+        stage.until("the save made meanwhile is on the server") { stage.settle(300); stage.server.saves.any { it.data.all { one -> one == 55.toByte() } } }
+        stage.until("the look ends") { !stage.engine.snapshot.value.running }; stage.settle(6_000)
+        if (card()?.contains("Sync off") == true) wrong += "the card stays after Turn on: " + card()
+        stage.press(Key.START); stage.settle(2_000)
+        if (!row("Sync").name.endsWith("On")) wrong += "after Turn on the switch says '${row("Sync").name}'"
+        none(wrong)
+    }
+
+    @Test
+    fun `saves found in two folders are said with the same reason and button on Home, on the emulator's page and in its settings, and X opens the browser from each`() {
+        stage.twoFolders()
+        val said = linkedMapOf<String, String?>(); val wrong = mutableListOf<String>()
+        for (page in listOf("home", "emu|melonds", "link|melonds")) {
+            stage.open(page); stage.settle(2_000); stage.picture("two-folders-" + page.substringBefore('|'))
+            said[page] = card()
+            val stood = on()
+            stage.press(Key.X)
+            if (!stage.has("SD card")) { wrong += "$page: X did not open the folder browser:\n" + stage.describe(); continue }
+            stage.lost()?.let { wrong += "$page: in the browser $it" }
+            stage.press(Key.B)
+            if (on() != stood) wrong += "$page: B on the places leads to '${on()}', the highlight stood on '$stood'"
+        }
+        if (said.values.toSet().size != 1 || said.values.first()?.let { "Saves found in 2 folders" in it && "Choose" in it } != true) wrong += said.entries.joinToString("\n")
+        stage.settle(2_000)
+        val row = row("Saves").name
+        if ("Found in 2 folders" !in row || "Choose" !in row) wrong += "the row says '$row'"
+        none(wrong)
+    }
+
+    @Test
+    fun `the player walks to the folder the saves are in, up and down and by the steps, selects it, and it is the one in use with nothing moved`() {
+        stage.twoFolders(); stage.open("emu|melonds"); stage.press(Key.START); stage.settle(2_000)
+        val wrong = mutableListOf<String>()
+        val before = stage.sdCard.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }
+        downTo("Saves. "); stage.press(Key.A)
+        assertTrue(stage.has("SD card") && stage.has("This device"), stage.describe())
+        assertNull(stage.card(), "a folder's card is up where no folder is stood in")
+        downTo("SD card"); stage.press(Key.A)
+        // Folders that hold saves come first, each with what is found in it.
+        if (on() != "Emulation: 1 save") wrong += "in the card the highlight is on '${on()}'"
+        val rows = stage.things().filter { it.scroll != null && it.pressable }.map { it.name }
+        if (rows.take(2) != listOf("Emulation: 1 save", "Old: 1 save") || "Music: 1 file" !in rows) wrong += "the card's folders are $rows"
+        stage.press(Key.A); stage.press(Key.A)
+        if (on() != "saves: 1 save") wrong += "in nds the highlight is on '${on()}'"
+        // Up one with B: on the folder just come out of.
+        stage.press(Key.B); if (on() != "nds: 1 save") wrong += "B up from nds leads to '${on()}'"
+        stage.press(Key.A); stage.press(Key.A); stage.picture("in-the-saves-folder")
+        if (on() != "saves") wrong += "in a folder that holds no folders the highlight is on '${on()}'"
+        // A step of the way walked leads to that folder, by the d-pad.
+        stage.press(Key.LEFT); stage.press(Key.LEFT); val step = on(); stage.press(Key.A)
+        if (step != "Emulation" || stage.begins("nds: ") == null) wrong += "the step '$step' did not lead to its folder:\n" + stage.describe()
+        stage.lost()?.let { wrong += "after a step: $it" }
+        stage.press(Key.A); stage.press(Key.A)
+        val folder = card().orEmpty()
+        assertEquals(emptyList(), stage.server.saves.filter { it.romId == 8L }.map { it.fileName + " " + it.data.first() }, "a save was sent while the player had not said which folder it is")
+        if ("1 save" !in folder || "in this folder" !in folder || "Select" !in folder) wrong += "the folder's card is '$folder'"
+        stage.press(Key.X); stage.settle(2_500); stage.picture("after-select")
+        if (!on().startsWith("Saves. ")) wrong += "after Select the highlight is on '${on()}'"
+        val row = row("Saves").name
+        if ("Emulation/nds/saves" !in row || "Found in" in row) wrong += "after Select the row says '$row'"
+        stage.until("the chosen folder's save is on the server") { stage.server.saves.any { it.romId == 8L } }
+        assertTrue(stage.server.saves.filter { it.romId == 8L }.none { it.data.count { one -> one == 5.toByte() } >= 400 }, "a save of another folder was sent")
+        stage.until("the look ends") { !stage.engine.snapshot.value.running }; stage.settle(5_000)
+        if (card() != null) wrong += "the card stays after Select: " + card()
+        assertEquals(before, stage.sdCard.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }, "a file was moved, changed or deleted")
+        none(wrong)
+    }
+
+    @Test
+    fun `a folder left with B changes nothing`() {
+        stage.twoFolders(); stage.open("link|ppsspp"); stage.settle(2_000)
+        val given = stage.engine.given("ppsspp")
+        downTo("Saves. "); val stood = on(); stage.press(Key.A)
+        downTo("SD card"); stage.press(Key.A); stage.press(Key.A)
+        stage.press(Key.B, 2)
+        assertEquals("SD card", on(), "B from the card leads to its place")
+        stage.press(Key.B)
+        assertEquals(stood, on()); assertEquals(given, stage.engine.given("ppsspp"))
+    }
+
+    @Test
+    fun `a locked emulator is unlocked from its row and with X, both leading to the same page, and B back to the settings`() {
+        stage.library(unlocked = false); stage.open("link|nethersx2"); stage.settle(2_000)
+        val card = card().orEmpty(); val row = row("Saves").name
+        assertTrue("Locked by Android" in row && "Unlock" in row, row)
+        assertTrue("locked by Android" in card && "Unlock" in card, card)
+        downTo("Saves. "); stage.press(Key.A)
+        val byRow = stage.things().map { it.name }.toSet(); assertTrue(stage.begins("Saves. ") == null, "A on the row led nowhere")
+        stage.press(Key.B); assertNotNull(stage.begins("Saves. "), "B led to:\n" + stage.describe())
+        stage.press(Key.X); assertEquals(byRow, stage.things().map { it.name }.toSet(), "X led elsewhere than the row")
+        stage.press(Key.B); assertNotNull(stage.begins("Saves. "), "B led to:\n" + stage.describe())
+    }
+
+    @Test
+    fun `on both screens an emulator's settings and the folder browser have no word cut and nothing out of reach`() {
+        val wrong = mutableListOf<String>()
+        File(stage.sdCard, "Emulation/A folder with quite a long name of its own/another one inside it that is long as well/saves").mkdirs()
+        stage.twoFolders()
+        fun look(size: Size, what: String) { stage.picture(what); wrong += LayoutChecks.laidOut(stage).map { "$size, $what: $it" } }
+        for (size in Size.entries) {
+            for (id in listOf("retroarch", "ppsspp", "melonds")) { stage.open("link|$id", size); stage.settle(2_000); look(size, "settings-$id"); stage.press(Key.DOWN, 5); look(size, "settings-$id-foot") }
+            stage.open("browse|melonds", size); look(size, "places")
+            downTo("SD card"); stage.press(Key.A); look(size, "folders")
+            stage.press(Key.A); downTo("A folder"); stage.press(Key.A); stage.press(Key.A); look(size, "long-way")
+        }
+        none(wrong)
+    }
+}

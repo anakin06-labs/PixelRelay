@@ -79,7 +79,17 @@ class SyncServiceTest {
     @After
     fun tearDown() {
         runCatching { running?.destroy() }
-        Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+        SyncService.listMillis = 30_000L; Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null
+    }
+
+    // ---- PR-SYNC-2: a save this device was not told of ----
+
+    @Test
+    fun `with Disko switched off a save another device sent is noticed while a game is open`() {
+        SyncService.listMillis = 300; engine.store.setFlag("openOff", true); Foreground.frontForTest = { "com.retroarch.aarch64" }
+        settled(); quiet()
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * 7 % 250 + 1).toByte() })
+        until("the newer save is found") { engine.snapshot.value.statuses.any { it.state == io.github.anakin06labs.pixelrelay.core.GameState.WAITING_FOR_EMULATOR } }
     }
 
     // ---- PR-SYNC-7: it runs, and looks as it starts ----

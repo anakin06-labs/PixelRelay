@@ -456,8 +456,10 @@ others.
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
 - **PR-SYNC-2.6** A save that arrives waits while its emulator is on the screen.
-- **PR-SYNC-2.7** A PS2 memory card waits until its emulator is closed.
-- **PR-SYNC-2.8** A second save within ten minutes waits for a quiet minute.
+- **PR-SYNC-2.7** A PS2 save goes up while its emulator is open. A newer save is put on the
+  memory card once the emulator is closed (PR-CARD-3).
+- **PR-SYNC-2.8** A second save within ten minutes waits for a quiet minute, unless the
+  player presses Sync.
 - **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
   screen is on.
 

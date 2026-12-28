@@ -533,10 +533,7 @@ object OpenDisko {
         facts = facts?.let { known -> known.copy(game = known.game?.let { if (it.needs) it else it.copy(stand = DiskoBubbles.Stand.CHECKING) }) }
         draw()
         kotlin.concurrent.thread(name = "pixelrelay-sync-now") {
-            runCatching {
-                if (game != null) e.syncGame(found.emulator.id, game)
-                else { e.wrote(found.emulator.id, System.currentTimeMillis() - 10_000); e.ask(found.emulator.id); e.syncAsked() }
-            }.onFailure { Diag.error("Disko's Sync", it) }
+            runCatching { e.syncPressed(found.emulator.id, game) }.onFailure { Diag.error("Disko's Sync", it) }
             // Its save states follow on their own thread: he shows how things stand once they are over.
             val until = System.currentTimeMillis() + 15_000
             Thread.sleep(100); while (e.statesGoing && System.currentTimeMillis() < until) Thread.sleep(100)

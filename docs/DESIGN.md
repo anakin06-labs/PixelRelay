@@ -608,8 +608,8 @@ it is still on it. The device that sent it tells the others on the network which
 emulator's save went, and they look at that one alone, at once. A whole look is still
 made at the start, when the screen comes on, when the network or the server's list
 changes, and on the slow timer. Measured on two handhelds: see docs/TEST-PLAN.md, PR-SYNC-2.
-Not counted: the time a save waits for its emulator to leave the screen there, or a
-memory card for its emulator to close. Devices on the same network tell each other at
+Not counted: the time a newer save waits for its emulator to leave the screen there, or,
+for a memory card, for its emulator to close. Devices on the same network tell each other at
 once. One that was not told, because it is on another network or the message was lost,
 sees it by looking at the server's list while its screen is on. A save written as its
 emulator closes is a moment old when it is first looked at: it is looked at again in
@@ -617,8 +617,18 @@ seconds, not after the wait for a save whose emulator is still open. A save writ
 while its emulator stays open goes in seconds too: a player may never close it. Once
 such a save has been read, its next change within ten minutes waits until it has been
 left alone for a minute, so a game that writes all the time does not fill the history
-with itself. A memory card always has the minute while its emulator is open, as it is
-written in pieces.
+with itself. Disko's Sync does not wait that minute. Pressed while a save is being
+written, it waits for the two seconds of quiet and then sends the save.
+
+A save on a memory card goes up the same way, while its emulator is open. The emulator
+keeps the card open, and Android tells of a written file only once it is closed, so the
+cards of an open emulator are asked about every few seconds. A card is written in
+pieces. A save that is missing, cannot be read, holds nothing, or is less than the save
+before it may be half of one: it is read only after a quiet minute, and is neither sent
+nor asked about before. A second save of the same game within ten minutes waits for the
+minute too, so a game that writes its card all the time does not fill the history. A
+card on which every save is already known is owed no wait: the app has just written it
+itself, or another save on it waits for the player's choice.
 
 ## PR-SYNC-3 A save made just before sleep still goes
 
@@ -762,8 +772,10 @@ place on the card. The save there belongs to the file that is on this device.
 
 ## PR-CARD-3 A card is replaced only while its emulator is closed
 
-**A memory card waits until its emulator is closed.** A running emulator keeps the card
-file open, so the card is only replaced when the emulator's process is gone. The first
+**A newer save waits until the emulator is closed.** A running emulator keeps the card
+file open, so the card is only replaced when the emulator's process is gone, however long
+the card has been quiet. A save made on this device does not wait for that: it is only
+read (PR-SYNC-2). The first
 card made for an emulator that has none is the one case with nothing to wait for.
 
 ## PR-STATE-1 The newest save state wins

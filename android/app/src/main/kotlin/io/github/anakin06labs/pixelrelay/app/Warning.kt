@@ -129,7 +129,7 @@ private fun DangerButton(word: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
-        Modifier.defaultMinSize(minWidth = 50.dp, minHeight = 34.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
+        Modifier.defaultMinSize(minWidth = 50.dp, minHeight = 34.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Sign.NEEDS.tone.colors(dark = true).first, border = Color.Transparent, shadow = false, corner = ChipCorner)
             .semantics { contentDescription = word }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,

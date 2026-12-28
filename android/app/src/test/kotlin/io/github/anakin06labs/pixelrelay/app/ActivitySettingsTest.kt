@@ -166,13 +166,13 @@ class ActivitySettingsTest {
         val rows = SettingsParts.first(facts)
         assertEquals(listOf("Server", "Emulators", "Games", "Appearance", "Permissions", "More"), rows.map { it.name })
         assertEquals(listOf("192.0.2.10:8080", "10 found · App storage unlocked", "1 folder · 4,017 games", "Dark", "1 to allow", "Setup, sign out, about"), rows.map(::said))
-        assertEquals(listOf(null, null, null, null, Sign.NEEDS, null), rows.map { it.mark }); assertTrue(rows.all { it.control == SettingsParts.Control.Arrow })
+        assertTrue(rows.all { it.mark == null }, "red, though sync can do without what is left to allow"); assertEquals(Sign.NEEDS, SettingsParts.first(facts.copy(toAllow = listOf(SettingsParts.Permission.BACKGROUND)))[4].mark); assertTrue(rows.all { it.control == SettingsParts.Control.Arrow })
         // How each row stands when something is missing.
         val bare = SettingsParts.first(SettingsParts.Facts(paired = false, found = 0, dark = false)).associate { it.name to (said(it) to it.mark) }
         assertEquals("Not connected" to Sign.NEEDS, bare["Server"]); assertEquals("No emulators found" to null, bare["Emulators"]); assertEquals("No games folder" to null, bare["Games"])
         assertEquals("Light" to null, bare["Appearance"]); assertEquals("All allowed" to null, bare["Permissions"])
-        val locked = SettingsParts.first(facts.copy(unlocked = false, folders = listOf(SettingsParts.Folder("ROMs", true, 4017), SettingsParts.Folder("Games", false, 212)), toAllow = SettingsParts.Permission.entries))
-        assertEquals("10 found · App storage locked" to Sign.LOCKED, locked[1].let { said(it) to it.mark }); assertEquals("2 folders · 4,229 games", said(locked[2])); assertEquals("5 to allow", said(locked[4]))
+        val locked = SettingsParts.first(facts.copy(unlocked = false, lockedCount = 2, folders = listOf(SettingsParts.Folder("ROMs", true, 4017), SettingsParts.Folder("Games", false, 212)), toAllow = SettingsParts.Permission.entries))
+        assertEquals("10 found · 2 locked" to Sign.LOCKED, locked[1].let { said(it) to it.mark }); assertEquals("2 folders · 4,229 games", said(locked[2])); assertEquals("5 to allow", said(locked[4]))
         // With no emulator that keeps its saves in app storage, nothing is said of Unlock.
         assertEquals("3 found", said(SettingsParts.first(facts.copy(found = 3, appStorage = false))[1]))
         // A part opens with its first row highlighted, and B goes back to the row that was opened.
@@ -183,16 +183,15 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `only what is still to allow is listed under Permissions, in the words of setup`() {
+    fun `Permissions always has the five permissions in the words of setup, and marks only what sync cannot do without`() {
         val all = SettingsParts.part(SettingsParts.PERMISSIONS, facts.copy(toAllow = SettingsParts.Permission.entries.reversed()))
         assertEquals(
             listOf("Files" to "Read saves and games", "Background" to "Sync while you play", "Notifications" to "When a save needs you", "Over other apps" to "Disko, while an emulator is open", "Usage access" to "Sync as soon as you close a game"),
             all.map { it.name to said(it) },
         )
-        assertTrue(all.all { it.mark == Sign.NEEDS && button(it) == "Allow" })
-        assertEquals(listOf("Usage access"), SettingsParts.part(SettingsParts.PERMISSIONS, facts).map { it.name })
-        val none = SettingsParts.part(SettingsParts.PERMISSIONS, facts.copy(toAllow = emptyList())).single()
-        assertEquals("All allowed", none.name); assertNull(none.mark); assertFalse(none.pressable)
+        assertTrue(all.all { button(it) == "Allow" }); assertEquals(listOf("Files", "Background"), all.filter { it.mark == Sign.NEEDS }.map { it.name }); assertTrue(all.drop(2).all { it.mark == null })
+        val one = SettingsParts.part(SettingsParts.PERMISSIONS, facts); assertEquals(all.map { it.name }, one.map { it.name }); assertEquals(listOf("Usage access"), one.filter { button(it) == "Allow" }.map { it.name })
+        val none = SettingsParts.part(SettingsParts.PERMISSIONS, facts.copy(toAllow = emptyList())); assertTrue(none.size == 5 && none.all { it.control == SettingsParts.Control.Allowed && it.mark == null && !it.pressable })
     }
 
     @Test
@@ -201,7 +200,7 @@ class ActivitySettingsTest {
         assertEquals(listOf(5, 10, 20, 50), SettingsParts.KEPT)
         assertEquals(listOf(10, 20, 50, 50), SettingsParts.KEPT.map { SettingsParts.keptAfter(it, up = true) }); assertEquals(listOf(5, 5, 10, 20), SettingsParts.KEPT.map { SettingsParts.keptAfter(it, up = false) })
         fun steps(kept: Int) = SettingsParts.part(SettingsParts.EMULATORS, facts.copy(kept = kept)).last().control
-        assertEquals(SettingsParts.Control.Steps(less = false, more = true), steps(5)); assertEquals(SettingsParts.Control.Steps(less = true, more = false), steps(50))
+        assertEquals(SettingsParts.Control.Steps(less = false, more = true, number = "5"), steps(5)); assertEquals(SettingsParts.Control.Steps(less = true, more = false, number = "50"), steps(50))
         // Theme and Color: left and right move the choice, and stop at either end.
         assertEquals(1, SettingsParts.beside(0, right = true, count = 2)); assertNull(SettingsParts.beside(1, right = true, count = 2)); assertNull(SettingsParts.beside(0, right = false, count = 8)); assertEquals(6, SettingsParts.beside(7, right = false, count = 8))
         // The row answers to left and right itself, and the highlight does not leave it.
@@ -217,12 +216,12 @@ class ActivitySettingsTest {
     fun `signed out, the app stays where it is and says that no server is connected`() {
         // Sign out forgets the server and nothing else, and only at the player's press, through the warning.
         val settings = source("Settings.kt")
-        assertTrue("\"Sign out\" -> Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }" in settings)
-        assertTrue("\"Erase everything\" -> Warnings.ask(SettingsParts.ERASE) { kotlin.concurrent.thread { engine.eraseEverything() } }" in settings)
+        assertTrue("\"Sign out\" -> if (!store.paired) open(SettingsParts.SERVER_PAGE) else Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }" in settings)
+        assertTrue("\"Reset app\" -> Warnings.ask(SettingsParts.RESET) { kotlin.concurrent.thread { engine.eraseEverything() } }" in settings)
         // Nothing in the app signs out or erases by itself: every call stands behind the warning.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }
         val calls = app.flatMap { file -> file.readLines().filter { line -> Regex("\\.(disconnect|startOver|eraseEverything)\\(\\)").containsMatchIn(line) && "link.disconnect()" !in line && "connection.disconnect()" !in line }.map { file.name to it.trim() } }
-        assertEquals(2, calls.size, calls.toString()); assertTrue(calls.all { (name, line) -> name == "Settings.kt" && "Warnings.ask(" in line }, calls.toString())
+        assertEquals(3, calls.size, calls.toString()); assertTrue(calls.all { (name, line) -> name in setOf("Settings.kt", "Setup.kt") && "Warnings.ask(" in line }, calls.toString())
         // Setup is not opened again for it: the app says "Not connected", and its one button connects a server.
         assertTrue("val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }" in source("MainActivity.kt"))
         assertEquals("server", BottomCards.route(BottomCards.first(BottomCards.Facts(server = false))!!)); assertEquals(SettingsParts.SERVER_PAGE, "server")

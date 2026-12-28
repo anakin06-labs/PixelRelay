@@ -113,6 +113,9 @@ object AccessStep {
 /** Server (PR-SETUP-1.2, PR-SETUP-1.7): the first page, typing an address, the code, connected. */
 object ServerStep {
     const val HEADING = "ROMM SERVER"
+    /** Opened from Settings, by itself. */
+    const val ALONE = "SERVER"
+    const val ANOTHER = "Use another"
     const val LINE = "Where your saves and games are kept"
     const val HAVE = "I HAVE A SERVER"
     const val HAVE_LINE = "Enter the server address"

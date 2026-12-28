@@ -84,6 +84,8 @@ object FolderBrowser {
     }
 
     private const val GAMES = "@games"
+    /** What the browser is called while a games folder is added. */
+    const val ADD = "Add folder"
 
     /** The page that chooses a games folder: one more, or one in the place of [change]. */
     fun gamesRoute(change: String? = null): String = "browse|$GAMES" + if (change == null) "" else "|$change"
@@ -209,7 +211,7 @@ object FolderBrowser {
     fun removable(target: Target, at: String, statesFolder: String?, gamesFolders: List<String>): Boolean = when (target.what) {
         What.SAVES -> false
         What.STATES -> target.emulator != Engine.RETROARCH && statesFolder == at
-        What.GAMES -> at in gamesFolders
+        What.GAMES -> gamesFolders.any { File(it) == File(at) }
     }
 }
 
@@ -334,7 +336,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     }
 
     // The folder the player is standing in. Null on the places to start from: the browser opens there every time.
-    var at by remember { mutableStateOf<String?>(null) }
+    // "Change" on a games folder begins in that folder, with its card in view; every other way begins on the places.
+    var at by remember { mutableStateOf(target.change?.takeIf { target.what == FolderBrowser.What.GAMES && File(it).isDirectory }) }
     var seen by remember { mutableStateOf<Seen?>(null) }
     // Nothing of the folder is known yet, and it has taken longer than a moment.
     var waiting by remember { mutableStateOf(false) }
@@ -370,8 +373,14 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             FolderBrowser.places(roots.firstOrNull { it == home }, roots.filter { it != home }, appDevice, appCards, appFirst = id != null && engine.keepsInAppStorage(id))
         }
         // Not under the player's feet: the way walked starts from a place, so the places change only on their own page.
-        snapshotFlow { at }.first { it == null }
+        // Opened in a folder there is no such page yet, and the way to that folder waits for them.
+        snapshotFlow { at }.first { it == null || places.isNullOrEmpty() }
         places = all
+        // The folder it opened in, written as a way from its place: the steps, the card and going up all go by that.
+        at?.let { now ->
+            val from = all.filter { File(now).startsWith(File(it.root)) }.maxByOrNull { it.root.length } ?: return@let
+            at = File(now).relativeTo(File(from.root)).invariantSeparatorsPath.let { if (it.isEmpty()) from.root else from.root + "/" + it }
+        }
     }
 
     val allPlaces = places.orEmpty()
@@ -383,7 +392,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
 
     val place = LocalPlace.current
     val list = remember(stood) { LazyListState() }
-    LaunchedEffect(stood) {
+    LaunchedEffect(stood, allPlaces.isEmpty()) {
         seen = null; waiting = false; put = null
         val now = stood
         if (now == null) { FolderCards.card = if (shut) FolderBrowser.shut(name) else null; return@LaunchedEffect }
@@ -461,7 +470,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
                 }
                 FolderBrowser.What.STATES -> if (id != null) engine.giveStatesOf(id, folder)
                 FolderBrowser.What.GAMES -> {
-                    target.change?.takeIf { it != folder }?.let { engine.library.removeFolder(it) }
+                    target.change?.takeIf { File(it) != File(folder) }?.let { engine.library.removeFolder(it) }
                     engine.library.addFolder(folder)
                 }
             }
@@ -503,7 +512,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             // The folder that is being chosen: nothing is pressed on it.
             BarPiece {
                 PixelIcon(PxIcon.Folder, 15.dp, Px.Dim)
-                Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
+                Text(if (target.what != FolderBrowser.What.GAMES) target.what.piece else target.change?.let { File(it).name } ?: FolderBrowser.ADD, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, end = 4.dp))
             }
         })
     }

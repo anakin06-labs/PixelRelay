@@ -150,9 +150,9 @@ class SettingsScreenTest {
     @Test
     fun `while app storage is locked Emulators says so and carries the red lock, and one permission to allow is counted`() {
         stage.setUp(unlocked = false, emulators = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "armsx2" to "ARMSX2"))
-        stage.allow(usage = false)
+        stage.allow(background = false)
         stage.open("settings")
-        assertEquals("Emulators 4 found · App storage locked", said()[1])
+        assertEquals("Emulators 4 found · 2 locked", said()[1])
         assertEquals("Permissions 1 to allow", said()[4])
         val lock = markOf(rows()[1])
         assertEquals("Locked by Android", lock?.described); assertTrue(red(lock!!), "the lock is not red")
@@ -205,7 +205,7 @@ class SettingsScreenTest {
             }
         }
         look("the six rows")
-        for (part in parts) { openPart(part); look(part, bare = setOf("Devices", "All allowed")); stage.press(Key.B) }
+        for (part in parts) { openPart(part); look(part, bare = setOf("App storage")); stage.press(Key.B) }
         // A switch is filled with the accent while it is on, and is not while it is off.
         openPart("Emulators")
         fun accent(row: Thing): Int {
@@ -226,7 +226,7 @@ class SettingsScreenTest {
 
     // UX-SET-18, UX-SET-19, UX-SET-20, UX-SET-09
     @Test
-    fun `Server holds Address with Change, Website with Open, and Devices with each device by name and nothing to press`() {
+    fun `Server holds Address with Change, Server website with Open, and Devices with a line for each device, its last save at the right, and nothing to press`() {
         stage.setUp()
         // Another handheld sent a save.
         stage.server.hold(6, "", "Other.srm", ByteArray(300) { 9 })
@@ -234,12 +234,13 @@ class SettingsScreenTest {
         openPart("Server")
         stage.settle(1_700)
         val rows = said()
-        assertEquals(listOf("Address server.test Change", "Website Opens in the browser Open"), rows.take(2))
+        assertEquals(listOf("Address server.test Change", "Server website Open"), rows.take(2))
         assertEquals(3, rows.size, rows.toString())
-        val devices = textsIn(row("Devices")).drop(1)
-        assertEquals(2, devices.size, "Devices lists this device and the other one: $devices")
-        assertTrue(devices.any { Regex("Second handheld · last save .+").matches(it) }, "the other device is not named with its last save: $devices")
-        assertTrue(devices.any { it.endsWith(" · this device") }, "this device is not called so: $devices")
+        val lines = stage.wordsIn(row("Devices")).drop(1).groupBy { it.bounds.center.y.toInt() / 8 }.values.map { line -> line.sortedBy { it.bounds.left }.map { it.text } }
+        assertEquals(2, lines.size, "Devices lists this device and the other one: $lines")
+        assertTrue(lines.any { it.size == 2 && it[0] == "Second handheld" && Regex("last save .+").matches(it[1]) }, "the other device is not named with its last save: $lines")
+        assertTrue(lines.any { it.last() == "this device" }, "this device is not called so: $lines")
+        assertTrue(stage.wordsIn(row("Devices")).all { it.lines == 1 }, "a line of Devices is broken")
         // Nothing on it is pressed: A and a tap leave the page as it is.
         moveTo("Devices")
         val before = stage.describe()
@@ -265,7 +266,7 @@ class SettingsScreenTest {
         stage.engine.versionsKept = 10
         stage.open("settings")
         openPart("Emulators")
-        assertEquals(listOf("App storage Unlocked Manage", "Save states On · all supported emulators", "Disko On · while an emulator is open Open", "Earlier saves 10 kept for each game"), said(), "one emulator's own settings are not here")
+        assertEquals(listOf("App storage Unlocked", "Save states On · all supported emulators", "Disko On · while an emulator is open Open", "Earlier saves kept for each game 10"), said(), "one emulator's own settings are not here")
         // Minus and plus stand on Earlier saves, and on no other row.
         assertEquals(listOf("Minus", "Plus"), stage.inside(row("Earlier saves")).map { it.described })
         assertEquals(2, stage.things().count { it.described == "Minus" || it.described == "Plus" })
@@ -275,33 +276,35 @@ class SettingsScreenTest {
 
     // UX-SET-12, UX-SET-56, UX-SET-51, UX-SET-52, UX-ALL-18
     @Test
-    fun `while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card counts the emulators that wait`() {
+    fun `while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card that says the same stands on every other page`() {
         stage.setUp(unlocked = false, emulators = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2", "armsx2" to "ARMSX2"))
         stage.open("settings", Size.DUO)
         openPart("Emulators")
         assertEquals("App storage Locked by Android Unlock", said().first())
         val lock = markOf(row("App storage")); assertEquals("Locked by Android", lock?.described); assertTrue(red(lock!!))
-        val card = assertNotNull(stage.card(), "no card is up while two emulators are locked")
-        assertEquals(listOf("2 emulators", "Saves locked by Android", "Not synced", "Unlock once, for all of them", "X", "Unlock"), textsIn(card))
+        // The row has the button: no card says the same beside it.
+        assertNull(stage.card(), "a card says what the row above it says"); stage.press(Key.X); assertTrue(rowsNamed("App storage").isNotEmpty(), "X did something with no card up")
         stage.picture("locked-Emulators")
+        stage.press(Key.B); stage.settle(600)
+        val card = assertNotNull(stage.card(), "no card is up on the first page while two emulators are locked")
+        assertEquals(listOf("2 emulators", "Saves locked by Android", "Not synced", "Unlock once, for all of them", "X", "Unlock"), textsIn(card))
         // X presses the card's button from anywhere on the page: the Unlock page opens, the same as the row's button does.
         stage.press(Key.X)
         assertTrue(stage.has("UNLOCK"), "X did not open the Unlock page:\n" + stage.describe())
-        stage.press(Key.B)
-        assertEquals(listOf("Disko", "Back", "Emulators"), bar().take(3))
+        stage.press(Key.B); openPart("Emulators")
         moveTo("App storage"); stage.press(Key.A)
         assertTrue(stage.has("UNLOCK"), "A on App storage did not open the Unlock page:\n" + stage.describe())
     }
 
     // UX-SET-22, UX-SET-57, UX-SET-55, UX-SET-58
     @Test
-    fun `Games holds the games folder with where it is, its name and its games, then Add folder and Set up game library, and no button removes`() {
+    fun `Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes`() {
         stage.setUp()
         stage.open("settings")
         openPart("Games")
         val rows = said()
         assertEquals(3, rows.size, rows.toString())
-        assertTrue(Regex("Games folder " + Regex.escape(stage.games.name) + " · " + games(3).pattern + " Change").matches(rows[0]), rows[0])
+        assertTrue(Regex(Regex.escape(stage.games.name) + " " + games(3).pattern + " Change").matches(rows[0]), rows[0])
         assertEquals("Add folder Choose", rows[1])
         assertTrue(rows[2].startsWith("Set up game library ") && rows[2].endsWith(" Open"), rows[2])
         assertFalse(stage.words().any { it.text in setOf("Remove", "Delete") }, "a row of Games has a button that removes")
@@ -319,8 +322,8 @@ class SettingsScreenTest {
             assertTrue(Regex("Games 2 folders · " + games(4).pattern).matches(said()[2]), said()[2])
             openPart("Games")
             val rows = said()
-            assertEquals(listOf(stage.games.name, second.name), rowsNamed("Games folder").map { textsIn(it)[1].substringBefore(" · ") })
-            assertTrue(rowsNamed("Games folder").all { it.words.endsWith(" Change") })
+            assertEquals(listOf(stage.games.name, second.name), rows().take(2).map { textsIn(it).first() })
+            assertTrue(rows().take(2).all { it.words.endsWith(" Change") })
             assertEquals(listOf("Add folder Choose"), rows.drop(2).take(1)); assertEquals(4, rows.size)
             stage.picture("two-folders-Games")
         } finally { second.deleteRecursively() }
@@ -355,7 +358,7 @@ class SettingsScreenTest {
 
     // UX-SET-26, UX-SET-27, UX-SET-29
     @Test
-    fun `Permissions lists the five that can be to allow, each with what it is for, the red mark and Allow`() {
+    fun `Permissions has its five rows, each with what it is for and Allow, and the red mark only on what sync cannot do without`() {
         stage.fresh()
         stage.open("settings")
         openPart("Permissions")
@@ -363,37 +366,41 @@ class SettingsScreenTest {
             "Files Read saves and games Allow", "Background Sync while you play Allow", "Notifications When a save needs you Allow",
             "Over other apps Disko, while an emulator is open Allow", "Usage access Sync as soon as you close a game Allow",
         ))
-        for (row in rows()) assertTrue(markOf(row)?.let(::red) == true, "'${row.words}' carries no red mark")
+        for (row in rows()) if (textsIn(row).first() in setOf("Files", "Background")) assertTrue(markOf(row)?.let(::red) == true, "'${row.words}' carries no red mark") else assertNull(markOf(row), row.words)
         stage.picture("fresh-Permissions")
     }
 
     // UX-SET-28, UX-SET-26, UX-SET-44
     @Test
-    fun `with nothing left to allow Permissions holds the one row All allowed, and only what is still to allow is listed`() {
+    fun `with nothing left to allow Permissions still has its five rows, each saying Allowed with nothing to press`() {
         stage.setUp()
         stage.open("settings")
         openPart("Permissions")
-        assertRows(listOf("All allowed"))
+        val uses = listOf("Files Read saves and games", "Background Sync while you play", "Notifications When a save needs you", "Over other apps Disko, while an emulator is open", "Usage access Sync as soon as you close a game")
+        assertRows(uses.map { "$it Allowed" }); assertTrue(rows().none { markOf(it) != null })
         val before = stage.describe()
-        stage.press(Key.A); assertEquals(before, stage.describe(), "A on All allowed did something"); assertNull(started())
+        stage.press(Key.A); assertEquals(before, stage.describe(), "A on an allowed permission did something"); assertNull(started())
         stage.picture("set-up-Permissions")
         // One that Android takes back is listed again, by itself.
         stage.allow(usage = false)
         stage.step(2_000); stage.settle()
-        assertRows(listOf("Usage access Sync as soon as you close a game Allow"))
+        assertRows(uses.dropLast(1).map { "$it Allowed" } + "Usage access Sync as soon as you close a game Allow"); assertNull(markOf(rows().last()))
+        stage.press(Key.B); assertEquals("Permissions 1 to allow", row("Permissions").words); assertNull(markOf(row("Permissions")), "red, though sync can do without it")
     }
 
     // UX-SET-30, UX-SET-31, UX-SET-32, UX-SET-33
     @Test
-    fun `More holds Setup, Sign out, Erase everything and About, each with what it does and its button`() {
+    fun `More holds Setup, Sign out, Reset app and About, each with what it does and its button, red on the two that take something away`() {
         stage.setUp()
         stage.open("settings")
         openPart("More")
         val version = Engine.appVersion(RuntimeEnvironment.getApplication())
         assertRows(listOf(
             "Setup Run it again. Nothing is erased Open", "Sign out Saves, games and earlier saves stay Sign out",
-            "Erase everything Saves and games stay Erase", "About PixelRelay $version · logs, developer tools Open",
+            "Reset app Forgets server, folders and Unlock Reset", "About PixelRelay $version · logs Open",
         ))
+        fun redIn(name: String) = row(name).let { r -> stage.ink(stage.drawn(), androidx.compose.ui.geometry.Rect(r.bounds.right - 80 * r.scale, r.bounds.top, r.bounds.right - 12 * r.scale, r.bounds.bottom)) { red, g, b -> red > 150 && g < 120 && b < 120 } > 0 }
+        assertEquals(listOf(false, true, true, false), listOf("Setup", "Sign out", "Reset app", "About").map { redIn(it) })
         stage.picture("set-up-More")
     }
 
@@ -445,7 +452,7 @@ class SettingsScreenTest {
         for (next in parts.reversed().drop(1)) { stage.press(Key.UP); assertTrue(onRow(next), "up did not lead to $next but to '${on()}'") }
         // Inside a part it is the same.
         openPart("More")
-        val inside = listOf("Setup", "Sign out", "Erase everything", "About")
+        val inside = listOf("Setup", "Sign out", "Reset app", "About")
         assertTrue(onRow("Setup"), "More opens with the highlight on '${on()}'")
         for (next in inside.drop(1)) { stage.press(Key.DOWN); assertTrue(onRow(next), "down did not lead to $next but to '${on()}'") }
         stage.press(Key.DOWN); assertTrue(onRow("About"), "down from the last row led to '${on()}'")
@@ -635,7 +642,7 @@ class SettingsScreenTest {
         assertEquals("Save states On · all supported emulators", row("Save states").words); assertTrue(stage.engine.statesOn)
         moveTo("Disko"); stage.press(Key.A); assertTrue(onRow("Show Disko"), "Disko's page opens on '${on()}'")
         stage.press(Key.A); assertEquals("Show Disko Off", row("Show Disko").words); assertTrue(stage.engine.store.flag("openOff"), "Disko still comes up over emulators")
-        stage.press(Key.B); assertTrue(onRow("Disko"), "B left Disko's page for '${on()}'"); assertEquals("Disko Off Open", row("Disko").words)
+        stage.press(Key.B); assertTrue(onRow("Disko"), "B left Disko's page for '${on()}'"); assertEquals("Disko Off · saves still sync Open", row("Disko").words)
         stage.picture("set-up-Emulators-off")
         stage.tap(row("Disko")); stage.tap(row("Show Disko"))
         assertEquals("Show Disko On", row("Show Disko").words); assertFalse(stage.engine.store.flag("openOff")); stage.press(Key.B); stage.settle()
@@ -676,11 +683,11 @@ class SettingsScreenTest {
         openPart("Emulators")
         moveTo("Earlier saves")
         fun dimmed() = stage.inside(row("Earlier saves")).map { it.described to it.dimmed }
-        assertEquals("Earlier saves 5 kept for each game", row("Earlier saves").words); assertEquals(listOf("Minus" to true, "Plus" to false), dimmed())
+        assertEquals("Earlier saves kept for each game 5", row("Earlier saves").words); assertEquals(listOf("Minus" to true, "Plus" to false), dimmed())
         stage.press(Key.LEFT); assertEquals(5, stage.engine.versionsKept); assertNull(warning(), "left at 5 asked something")
         for (next in listOf(10, 20, 50)) {
             stage.press(Key.RIGHT)
-            assertEquals("Earlier saves $next kept for each game", row("Earlier saves").words); assertEquals(next, stage.engine.versionsKept)
+            assertEquals("Earlier saves kept for each game $next", row("Earlier saves").words); assertEquals(next, stage.engine.versionsKept)
             assertEquals(listOf("Minus" to false, "Plus" to (next == 50)), dimmed())
             assertTrue(onRow("Earlier saves"), "the highlight left the row: '${on()}'")
         }
@@ -691,12 +698,12 @@ class SettingsScreenTest {
         // A tap on plus is right.
         stage.engine.versionsKept = 5; stage.step(1_600); stage.settle()
         stage.tap(stage.inside(row("Earlier saves")).single { it.described == "Plus" })
-        assertEquals(10, stage.engine.versionsKept); assertEquals("Earlier saves 10 kept for each game", row("Earlier saves").words)
+        assertEquals(10, stage.engine.versionsKept); assertEquals("Earlier saves kept for each game 10", row("Earlier saves").words)
     }
 
     // UX-SET-35, UX-SET-36, UX-SET-38, UX-SET-41, UX-SET-62, UX-ALL-38, UX-ALL-39
     @Test
-    fun `a smaller number of earlier saves asks Keep fewer once, with the number as it was, and not again until the part was left`() {
+    fun `a smaller number of earlier saves asks once, naming the number, with the row as it was, and not again until the part was left`() {
         stage.setUp()
         stage.engine.versionsKept = 20
         stage.open("settings")
@@ -705,8 +712,8 @@ class SettingsScreenTest {
         val behind = stage.colorIn(row("Save states").bounds, across = 0.3f, down = 0.1f)
         stage.press(Key.LEFT)
         val up = assertNotNull(warning(), "left on Earlier saves did not ask first")
-        assertEquals(listOf("Keep fewer?", "Earlier saves beyond the number kept are cleared from this handheld. Your saves stay.", "B", "Cancel", "Keep fewer"), textsIn(up))
-        assertEquals(20, stage.engine.versionsKept); assertEquals("Earlier saves 20 kept for each game", row("Earlier saves").words, "the row shows another number while the warning is up")
+        assertEquals(listOf("Keep 10?", "Earlier saves beyond 10 for each game are cleared from this device. Your saves stay.", "B", "Cancel", "Keep fewer"), textsIn(up))
+        assertEquals(20, stage.engine.versionsKept); assertEquals("Earlier saves kept for each game 20", row("Earlier saves").words, "the row shows another number while the warning is up")
         assertEquals("B Cancel", on(), "Cancel is not highlighted first")
         // In the middle of the page, the page behind it dimmed, the act in red.
         assertTrue(kotlin.math.abs(up.bounds.center.x - stage.screen.center.x) < 4f && kotlin.math.abs(up.bounds.center.y - stage.screen.center.y) < stage.screen.height * 0.08f, "the warning is not in the middle: " + up.bounds.box())
@@ -725,7 +732,7 @@ class SettingsScreenTest {
         assertEquals("B Cancel", on(), "the highlight left the warning")
         stage.press(Key.RIGHT); assertEquals("Keep fewer", on())
         stage.press(Key.A)
-        assertNull(warning()); assertEquals(10, stage.engine.versionsKept); assertEquals("Earlier saves 10 kept for each game", row("Earlier saves").words)
+        assertNull(warning()); assertEquals(10, stage.engine.versionsKept); assertEquals("Earlier saves kept for each game 10", row("Earlier saves").words)
         // While the player stays in the part, minus does not ask again.
         moveTo("Earlier saves")
         stage.press(Key.LEFT)
@@ -739,7 +746,7 @@ class SettingsScreenTest {
 
     // UX-SET-48, UX-SET-24, UX-SET-25, UX-SET-50, UX-SET-03
     @Test
-    fun `on Theme and on Color left and right move the choice, the look changes at once, and a tap chooses as well`() {
+    fun `on Theme and on Color left and right move the choice, A takes the next one and begins again after the last, the look changes at once, and a tap chooses as well`() {
         arrive()
         openPart("Appearance")
         fun theme() = stage.inside(row("Theme")).single { it.selected == true }.described
@@ -753,14 +760,16 @@ class SettingsScreenTest {
         assertTrue(onRow("Theme"), "the highlight left Theme: '${on()}'")
         stage.picture("set-up-Appearance-light")
         stage.press(Key.RIGHT); assertEquals("Light", theme())
-        // A presses nothing on a row of choices.
-        stage.press(Key.A); assertEquals("Light", theme())
+        // A takes the other one.
+        stage.press(Key.A); assertEquals("Dark", theme()); assertTrue(Px.dark); stage.press(Key.A); assertEquals("Light", theme())
         stage.press(Key.LEFT); assertEquals("Dark", theme()); assertTrue(Px.dark)
         moveTo("Color")
         val names = stage.inside(row("Color")).map { it.described }
         stage.press(Key.LEFT); assertEquals(listOf(names[0]), color())
         for (at in 1..7) { stage.press(Key.RIGHT); assertEquals(listOf(names[at]), color()); assertEquals(Px.Accents[at], Px.picked) }
         stage.press(Key.RIGHT); assertEquals(listOf(names[7]), color())
+        // A goes on to the next, and from the last to the first.
+        stage.press(Key.A); assertEquals(listOf(names[0]), color()); stage.press(Key.A); assertEquals(listOf(names[1]), color()); stage.press(Key.LEFT, 2); stage.press(Key.RIGHT, 7)
         assertTrue(onRow("Color"), "the highlight left Color: '${on()}'")
         stage.press(Key.LEFT, 4); assertEquals(listOf(names[3]), color())
         // By touch.
@@ -773,20 +782,25 @@ class SettingsScreenTest {
 
     // UX-SET-21, UX-SET-19, UX-ALL-23
     @Test
-    fun `Change on Address opens the server step showing the connected server and leads back to Server, and Open on Website opens the browser`() {
+    fun `Change on Address opens the server page with Use another and leads back to Server, and Open on Server website opens the browser`() {
         stage.setUp()
         stage.open("settings")
         openPart("Server")
         moveTo("Address"); stage.press(Key.A)
-        assertTrue(stage.has("ROMM SERVER") && stage.has("Connected") && stage.has("server.test"), "Change did not open the server step with the connected server:\n" + stage.describe())
-        stage.picture("set-up-Server-step")
+        assertTrue(stage.has("SERVER") && !stage.has("Next") && listOf("Connected", "server.test", "Use another").all { want -> stage.words().any { it.text == want } }, "Change did not open the server step with the connected server:\n" + stage.describe())
+        stage.picture("set-up-Server-step"); assertTrue("Use another" in on(), on())
+        // Another server: it asks as Sign out does, Cancel changes nothing, and after it the two ways to a server are there.
+        stage.press(Key.A); assertEquals("Sign out?", warning()?.described); stage.press(Key.B); assertNull(warning()); assertTrue(stage.engine.store.paired)
         stage.press(Key.B)
         assertEquals(listOf("Disko", "Back", "Server"), bar(), "leaving the server step did not lead back to Server")
         assertTrue(onRow("Address"), "back on Server the highlight is on '${on()}'")
-        moveTo("Website"); stage.press(Key.A)
-        val opened = assertNotNull(started(), "Open on Website started nothing")
+        moveTo("Server website"); stage.press(Key.A)
+        val opened = assertNotNull(started(), "Open on Server website started nothing")
         assertEquals(Intent.ACTION_VIEW, opened.action); assertEquals("http://server.test", opened.dataString)
         assertEquals(listOf("Disko", "Back", "Server"), bar(), "the website opened inside the app")
+        moveTo("Address"); stage.press(Key.A); stage.press(Key.A); stage.press(Key.RIGHT); stage.press(Key.A); stage.until("the app has signed out") { !stage.engine.store.paired }; stage.settle(800)
+        assertTrue(stage.has("I HAVE A SERVER") || stage.words().any { it.text == "I HAVE A SERVER" }, "after Sign out the two ways to a server are not there:\n" + stage.describe()); stage.picture("another-Server")
+        stage.press(Key.B); assertEquals(listOf("Disko", "Back", "Server"), bar()); assertEquals("Address Not connected Connect", said().single())
     }
 
     // UX-SET-63, UX-SET-51, UX-ALL-36
@@ -810,49 +824,46 @@ class SettingsScreenTest {
         assertNotNull(stage.card(), "no card is up while no server is connected")
         // X on the card, from the six rows and from inside Server, and A on the row: the same step.
         stage.press(Key.X)
-        assertTrue(stage.has("ROMM SERVER"), "X on the six rows did not open the server step:\n" + stage.describe())
+        assertTrue(stage.has("SERVER"), "X on the six rows did not open the server step:\n" + stage.describe())
         stage.press(Key.B)
         assertEquals(6, rows().size, "B on the server step did not lead back to the six rows")
         openPart("Server")
-        stage.press(Key.X)
-        assertTrue(stage.has("ROMM SERVER"), "X inside Server did not open the server step:\n" + stage.describe())
-        stage.press(Key.B)
-        assertEquals(listOf("Disko", "Back", "Server"), bar())
+        // The row says it with the same button: no card beside it, and X does nothing.
+        stage.settle(600); val again = { stage.card()?.let { "Connect your server" in textsIn(it) } == true }
+        assertFalse(again(), "a card says what the row says")
         moveTo("Address"); stage.press(Key.A)
-        assertTrue(stage.has("ROMM SERVER"), "Connect on Address did not open the server step:\n" + stage.describe())
+        assertTrue(stage.has("SERVER"), "Connect on Address did not open the server step:\n" + stage.describe())
         stage.press(Key.B)
         assertTrue(onRow("Address"), "back on Server the highlight is on '${on()}'")
-        // And a tap on the card's button.
+        // In More the row Sign out has the button. And a tap on the card's button, on the first page.
+        stage.press(Key.B); openPart("More"); assertEquals("Sign out Not connected Connect", row("Sign out").words); stage.settle(600); assertFalse(again()); stage.picture("fresh-More-Duo")
+        moveTo("Sign out"); stage.press(Key.A); assertTrue(stage.has("SERVER") && Warnings.up == null, "Connect on Sign out did not open the server page:\n" + stage.describe()); stage.press(Key.B); stage.press(Key.B); stage.settle(600)
         stage.tap("Connect")
-        assertTrue(stage.has("ROMM SERVER"), "a tap on Connect did not open the server step:\n" + stage.describe())
+        assertTrue(stage.has("SERVER"), "a tap on Connect did not open the server step:\n" + stage.describe())
     }
 
     // UX-SET-11, UX-SET-12, UX-ALL-23
     @Test
-    fun `Manage on App storage opens the Unlock page, and B leads back to Emulators with the highlight on App storage`() {
-        stage.setUp()
-        stage.open("settings")
-        openPart("Emulators")
-        moveTo("App storage"); stage.press(Key.A)
-        assertTrue(stage.has("UNLOCK") && stage.has("Done once, for every emulator"), "Manage did not open the Unlock page:\n" + stage.describe())
-        stage.picture("set-up-Unlock")
-        stage.press(Key.B)
-        assertEquals(listOf("Disko", "Back", "Emulators"), bar())
-        assertTrue(onRow("App storage"), "back on Emulators the highlight is on '${on()}'")
+    fun `App storage is always the first row of Emulators, unlocked or not needed with nothing to press`() {
+        for ((words, scene) in listOf("App storage Not needed" to { stage.setUp(unlocked = false, emulators = listOf("retroarch" to "RetroArch")) }, "App storage Unlocked" to { stage.unlockNow() })) {
+            scene(); stage.open("settings"); openPart("Emulators"); assertEquals(words, said().first()); stage.picture("app-storage-" + words.substringAfterLast(' '))
+            moveTo("App storage"); val before = stage.describe(); stage.press(Key.A); assertEquals(before, stage.describe(), "A on '$words' did something")
+        }
     }
 
     // UX-SET-22, UX-SET-57, UX-SET-55, UX-ALL-23
     @Test
-    fun `Change and Choose on Games open the folder browser with Back to Settings and Games folder at the right, and Set up game library opens by itself and leads back to Games`() {
+    fun `Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games`() {
         stage.setUp()
         stage.open("settings")
         openPart("Games")
-        for (name in listOf("Games folder", "Add folder")) {
+        for ((name, called) in listOf(stage.games.name to stage.games.name, "Add folder" to "Add folder")) {
             moveTo(name); stage.press(Key.A)
-            assertEquals(listOf("Disko", "Back", "Games folder"), bar(), "'$name' did not open the folder browser")
+            assertEquals(listOf("Disko", "Back", called), bar().take(2) + bar().last(), "'$name' did not open the folder browser")
             assertEquals("B Settings", stage.thing("Back").words)
             stage.picture("set-up-browser-" + name.replace(' ', '-'))
-            stage.press(Key.B)
+            // B goes up from the folder, one after another, to the places and out.
+            repeat(12) { if (bar().last() == called) stage.press(Key.B) }
             assertEquals(listOf("Disko", "Back", "Games"), bar(), "B in the folder browser did not lead back to Games")
             assertTrue(onRow(name), "back on Games the highlight is on '${on()}'")
         }
@@ -865,7 +876,7 @@ class SettingsScreenTest {
 
     // UX-SET-26, UX-SET-29
     @Test
-    fun `Allow on each permission opens Android's own screen for it, and one that was allowed is no longer listed`() {
+    fun `Allow on each permission opens Android's own screen for it, and one that was allowed says so in its place`() {
         stage.fresh()
         stage.open("settings")
         openPart("Permissions")
@@ -879,10 +890,10 @@ class SettingsScreenTest {
             assertEquals(action, started()?.action, "Allow on $name")
             assertTrue(onRow(name), "after Allow on $name the highlight is on '${on()}'")
         }
-        // Back in the app, an allowed row is no longer listed, and the highlight is still on a row.
+        // Back in the app, an allowed row says so in its place, and the highlight is still on it.
         stage.allow(files = false, background = false, notifications = false, overApps = false, usage = true)
         stage.step(2_000); stage.settle()
-        assertEquals(listOf("Files", "Background", "Notifications", "Over other apps"), rows().map { textsIn(it).first() })
+        assertEquals(listOf("Allow", "Allow", "Allow", "Allow", "Allowed"), rows().map { textsIn(it).last() }); assertTrue(onRow("Usage access"), on())
         assertNotNull(stage.highlighted(), "after its row went, the highlight is on nothing")
         stage.press(Key.B)
         assertEquals("Permissions 4 to allow", row("Permissions").words)
@@ -927,7 +938,7 @@ class SettingsScreenTest {
 
     // UX-SET-31, UX-SET-35, UX-SET-36, UX-SET-38, UX-SET-39, UX-SET-40, UX-SET-62, UX-ALL-38, UX-ALL-39
     @Test
-    fun `Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, leaving More as it was with Connect on the card`() {
+    fun `Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, and its row then says Not connected with Connect`() {
         stage.setUp()
         stage.open("settings")
         openPart("More")
@@ -960,36 +971,36 @@ class SettingsScreenTest {
         stage.step(2_000); stage.settle()
         assertNull(warning())
         assertEquals(listOf("Disko", "Back", "More"), bar().take(3), "after Sign out the app left More")
-        assertEquals(rowsBefore, said())
-        val card = assertNotNull(stage.card(), "no card is up after Sign out")
-        assertTrue(textsIn(card).containsAll(listOf("Not synced", "Connect your server", "Connect")), textsIn(card).toString())
+        assertEquals(rowsBefore.map { if (it.startsWith("Sign out")) "Sign out Not connected Connect" else it }, said())
+        assertNull(stage.card(), "a card says what the row says")
         stage.picture("signed-out-More")
         // The saves, the games and the earlier saves stay.
         assertTrue(File(stage.saves, "retroarch/mGBA/Game.srm").isFile && File(stage.games, "gba/Game.gba").isFile)
         assertEquals(listOf(stage.games.path), stage.engine.library.romsRoots.map { it.path })
         stage.press(Key.B)
-        assertEquals("Server Not connected", row("Server").words)
+        assertEquals("Server Not connected", row("Server").words); stage.settle(600)
+        assertTrue(textsIn(assertNotNull(stage.card(), "no card is up after Sign out")).containsAll(listOf("Not synced", "Connect your server", "Connect")))
     }
 
     // UX-SET-32, UX-SET-35, UX-SET-37, UX-SET-38, UX-SET-39, UX-SET-62
     @Test
-    fun `Erase everything asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A erase nothing`() {
+    fun `Reset app asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A reset nothing`() {
         stage.setUp()
         stage.open("settings", Size.DUO, light = true)
         openPart("More")
-        moveTo("Erase everything"); stage.press(Key.A)
-        val up = assertNotNull(warning(), "A on Erase everything did not ask first")
-        assertEquals(listOf("Erase everything?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "B", "Cancel", "Erase"), textsIn(up))
+        moveTo("Reset app"); stage.press(Key.A)
+        val up = assertNotNull(warning(), "A on Reset app did not ask first")
+        assertEquals(listOf("Reset app?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "B", "Cancel", "Reset"), textsIn(up))
         assertEquals("B Cancel", on(), "Cancel is not highlighted first")
-        assertTrue(stage.colorIn(stage.thing("Erase").bounds, across = 0.08f).let { (r, g, b) -> r > 160 && g < 130 && b < 130 }, "Erase is not red")
+        assertTrue(stage.colorIn(stage.thing("Reset").bounds, across = 0.08f).let { (r, g, b) -> r > 160 && g < 130 && b < 130 }, "Reset is not red")
         assertTrue(kotlin.math.abs(up.bounds.center.x - stage.screen.center.x) < 4f, "the warning is not in the middle: " + up.bounds.box())
         assertEquals(emptyList(), LayoutChecks.all(stage, within = up))
-        stage.picture("warning-Erase")
+        stage.picture("warning-Reset")
         stage.press(Key.A)
         assertNull(warning()); assertTrue(stage.engine.store.paired && stage.engine.store.setupDone, "pressing A twice erased")
-        moveTo("Erase everything"); stage.press(Key.A); assertNotNull(warning()); stage.press(Key.B)
+        moveTo("Reset app"); stage.press(Key.A); assertNotNull(warning()); stage.press(Key.B)
         assertNull(warning()); assertTrue(stage.engine.store.paired && stage.engine.store.setupDone, "B erased")
-        moveTo("Erase everything"); stage.press(Key.A); assertNotNull(warning()); stage.tap("B Cancel")
+        moveTo("Reset app"); stage.press(Key.A); assertNotNull(warning()); stage.tap("B Cancel")
         assertNull(warning()); assertTrue(stage.engine.store.paired && stage.engine.store.setupDone, "a tap on Cancel erased")
         assertEquals(listOf("Disko", "Back", "More"), bar())
     }
@@ -1000,7 +1011,7 @@ class SettingsScreenTest {
         arrive {stage.engine.versionsKept = 20 }
         val wrong = mutableListOf<String>()
         openPart("More")
-        for ((name, key) in listOf("Sign out" to Key.B, "Erase everything" to Key.A)) {
+        for ((name, key) in listOf("Sign out" to Key.B, "Reset app" to Key.A)) {
             moveTo(name); stage.press(Key.A); assertNotNull(warning(), "A on $name did not ask first")
             stage.press(key)
             assertNull(warning())
@@ -1019,11 +1030,11 @@ class SettingsScreenTest {
 
     // UX-SET-33, UX-SET-34, UX-SET-59, UX-SET-61
     @Test
-    fun `Open on About opens it as a part with its four rows, and B leads back to More with the highlight on About`() {
+    fun `Open on About opens it with Back to More, its three rows, and the developer tools in a development build alone, and B leads back to More with the highlight on About`() {
         arrive()
         openPart("More")
         moveTo("About"); stage.press(Key.A)
-        assertEquals(listOf("Disko", "Back", "About"), bar()); assertEquals("B Settings", stage.thing("Back").words)
+        assertEquals(listOf("Disko", "Back", "About"), bar()); assertEquals("B More", stage.thing("Back").words)
         val version = Engine.appVersion(RuntimeEnvironment.getApplication())
         assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3", "Logs Share", "Developer tools Open"))
         assertEquals(1, rows().count { it.highlighted }, "About opens with the highlight on '${on()}'")
@@ -1035,6 +1046,12 @@ class SettingsScreenTest {
         stage.press(Key.B)
         assertEquals(listOf("Disko", "Back", "More"), bar(), "B on About did not lead back to More")
         assertTrue(onRow("About"), "back on More the highlight is on '${on()}'")
+        // In the app users get there are no developer tools, whoever asks for them.
+        try {
+            io.github.anakin06labs.pixelrelay.app.builtForUsers = true; stage.press(Key.A)
+            assertRows(listOf("PixelRelay Version $version", "License GNU GPL version 3", "Logs Share"))
+            for (page in listOf("developer", "mascots")) { stage.open(page); stage.settle(500); assertFalse(stage.words().any { it.text in setOf("Developer tools", "Test crash", "Playing", "Mascot") }, "$page opened:\n" + stage.describe()) }
+        } finally { io.github.anakin06labs.pixelrelay.app.builtForUsers = false }
     }
 
     // UX-SET-42, UX-ALL-06, UX-ALL-07, UX-ALL-08, UX-ALL-09
@@ -1052,11 +1069,11 @@ class SettingsScreenTest {
             val scroll = rows().first().scroll!!
             assertTrue(scroll.most > 0f, "the rows of Games fit the nearly square screen: this check needs them not to")
             val barFoot = stage.thing("Back").bounds.bottom
-            val folders = (listOf(stage.games) + more).map { "Games folder " + it.name }
+            val folders = (listOf(stage.games) + more).map { it.name }
             val down = folders.drop(1) + listOf("Add folder", "Set up game library")
             for (name in down + down.reversed().drop(1) + folders.first()) {
                 moveTo(name)
-                val at = row(name)
+                val at = rows().single { textsIn(it).first() == name }
                 // A row taller than the room between the bar and the card cannot be clear of both: its top is brought under the bar.
                 val fits = at.bounds.height <= card.bounds.top - barFoot
                 assertTrue(at.bounds.top >= barFoot - 1f, "'$name' has the highlight and lies under the bar by " + (barFoot - at.bounds.top).toInt() + " px")

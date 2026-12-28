@@ -102,10 +102,12 @@ class GameLibraryScreenTest {
         stage.engine.library.addFolder(alpha); stage.engine.library.addFolder(beta); stage.engine.library.refreshNow()
         assertEquals(listOf(alpha, beta), roots()); val before = files()
         stage.open("settings"); downTo("Games"); stage.press(Key.A)
-        fun row(name: String) = stage.things().single { it.pressable && it.name.startsWith("Games folder") && name in it.name }
+        fun row(name: String) = stage.things().single { it.pressable && it.name.startsWith(name) }
         fun toRow(name: String) { var most = 8; val to = row(name).name; while (on() != to && most-- > 0) stage.press(Key.DOWN); assertEquals(to, on(), stage.describe()) }
-        toRow("Beta"); stage.press(Key.A); stage.picture("second-folder")
-        downTo("SD card"); stage.press(Key.A); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
+        toRow("Beta"); stage.press(Key.A); stage.settle(1_500); stage.picture("second-folder")
+        // It opens in that folder, under its name, with its card: Remove and Select. B goes up one folder, onto it.
+        val inBeta = stage.words().map { it.text }; assertTrue(listOf("Remove", "Select", "SD card").all { it in inBeta } && inBeta.count { it == "Beta" } >= 3, "Change did not open in the folder: $inBeta")
+        stage.press(Key.B); stage.settle(800); assertTrue(on().startsWith("Beta"), on()); downTo("Gamma"); stage.press(Key.A); stage.press(Key.X); stage.settle(2_000)
         assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
         row("Alpha"); row("Gamma")
         assertEquals(before, files(), "a file was moved or deleted")
@@ -121,12 +123,12 @@ class GameLibraryScreenTest {
         stage.open("home") { putExtra("setupPage", 3) }; stage.settle(2_000)
         fun step() = assertTrue(stage.has("SET UP GAME LIBRARY"), "this is not the step Set up game library:\n" + stage.describe())
         step(); stage.tap("Change")
-        assertTrue(stage.has("SD card"), "Change did not open the folder browser:\n" + stage.describe())
-        downTo("SD card"); stage.press(Key.A); downTo("Beta"); stage.press(Key.A); stage.picture("setup-browser")
+        stage.settle(1_000); assertTrue(stage.words().any { it.text == "SD card" }, "Change did not open the folder browser:\n" + stage.describe())
+        stage.press(Key.B); stage.settle(800); downTo("Beta"); stage.press(Key.A); stage.picture("setup-browser")
         stage.press(Key.X); stage.settle(2_000)
         step(); assertEquals(listOf(beta), roots(), "the folder selected is not the one in use")
         // B on the places to start from changes nothing.
-        stage.tap("Change"); stage.press(Key.B); step(); assertEquals(listOf(beta), roots())
+        stage.tap("Change"); repeat(6) { if (!stage.has("SET UP GAME LIBRARY")) { stage.press(Key.B); stage.settle(600) } }; step(); assertEquals(listOf(beta), roots())
         assertEquals(before, files(), "a file was moved or deleted")
     }
 }

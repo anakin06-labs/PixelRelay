@@ -100,7 +100,7 @@ class SetupRulesTest {
         assertEquals("Where's your server?", ServerStep.disko(ServerStep.Page.TYPING, 1).second); assertEquals("Connected.", ServerStep.disko(ServerStep.Page.CONNECTED).second)
         // A connected server is shown at once and is not changed from this step: its row has no button.
         assertEquals(ServerStep.Page.CONNECTED, ServerStep.page(paired = true, code = true, lapsed = false, typing = true, helper = true))
-        val connected = part("Setup.kt", "private fun ServerPage(").lines().single { "ServerStep.Page.CONNECTED -> SetupRow(" in it }
+        val connected = part("Setup.kt", "private fun ServerPage(").lines().single { "ServerStep.Page.CONNECTED -> if (step != null) SetupRow(" in it }
         assertTrue("sign = Sign.SYNCED" in connected && "button" !in connected && "onClick" !in connected)
     }
 

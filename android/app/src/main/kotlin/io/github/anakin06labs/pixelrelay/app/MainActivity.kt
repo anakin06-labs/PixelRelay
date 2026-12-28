@@ -242,7 +242,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // On a game's page they are that game's and its emulator's.
     val onGame = PageCards.game.takeIf { screen.startsWith("game|") }
     val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen))
-    val up = BottomCards.first(facts, onEmulator, onGame)
+    val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown) else emptySet())
     // At the end of a move the card says "Synced" for a moment, and goes.
     var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
     var justMoved by remember { mutableStateOf<BottomCards.Card?>(null) }
@@ -323,8 +323,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     // Set up game library, by itself (PR-SETUP-3.12).
                     "library" -> SetupLibraryPage(engine, { go(FolderBrowser.gamesRoute(it)) }) { up() }
                     "about" -> AboutScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                    "developer" -> DeveloperScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
-                    "mascots" -> MascotsScreen(engine) { up() }
+                    // The app users get has no such pages, whoever asks for one (PR-PROJECT-1.4).
+                    "developer", "mascots" -> if (!developmentBuild(androidx.compose.ui.platform.LocalContext.current)) androidx.compose.runtime.LaunchedEffect(Unit) { up() }
+                    else if (parts[0] == "mascots") MascotsScreen(engine) { up() } else DeveloperScreen(engine, { go(it) }, { up() }) { stack = listOf("home"); refresh++ }
                     else -> HomeScreen(engine) { go(it) }
                 }
             }

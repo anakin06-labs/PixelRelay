@@ -1,5 +1,8 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 /*
  * Settings (PR-SCREEN-5, PR-SCREEN-6): what its pages hold, as plain rows. The first page has six rows, one for each
  * part; a part is a page of rows of its own. Every row is the same row: its icon, its name, how it stands now in a few
@@ -25,10 +28,15 @@ object SettingsParts {
         object None : Control
         /** One of the six rows: it opens its part. */
         object Arrow : Control
-        data class Button(val word: String) : Control
+        /** [red]: for an act that takes something away. */
+        data class Button(val word: String, val red: Boolean = false) : Control
+        /** A permission Android has given: a gray check and "Allowed", and nothing to press. */
+        object Allowed : Control
+        /** In the place of a button that was pressed, while its work goes on. */
+        object Busy : Control
         data class Switch(val on: Boolean) : Control
         /** Minus and plus. One that cannot go further is dimmed. */
-        data class Steps(val less: Boolean, val more: Boolean) : Control
+        data class Steps(val less: Boolean, val more: Boolean, /** The number, where it stands between the two. */ val number: String = "") : Control
         /** A few words side by side; the chosen one is marked. */
         data class Choice(val words: List<String>, val on: Int) : Control
         /** A few pictures of Disko side by side, each with its word; the chosen one is marked. */
@@ -37,13 +45,15 @@ object SettingsParts {
         data class Colors(val on: Int) : Control
     }
 
-    /** How a row stands, in a few words: the part that counts, and what follows it. [storage] stands before it: a card, or the device. */
-    data class Said(val strong: String, val rest: String = "", val storage: PxIcon? = null)
+    /** How a row stands, in a few words: the part that counts, and what follows it. [end] stands at the right of its line, and is never broken. */
+    data class Said(val strong: String, val rest: String = "", val end: String = "")
 
     data class Row(val id: String, val icon: PxIcon, val name: String, val says: List<Said>, val control: Control, val mark: Sign? = null) {
         constructor(id: String, icon: PxIcon, name: String, said: Said?, control: Control, mark: Sign? = null) : this(id, icon, name, listOfNotNull(said), control, mark)
-        /** A press, or A, does something on it. A row with minus and plus, with choices or with colors answers to left and right. */
-        val pressable: Boolean get() = control is Control.Arrow || control is Control.Button || control is Control.Switch
+        /** A press, or A, does something on it. A row with minus and plus answers to left and right alone; one with choices or colors to both. */
+        val pressable: Boolean get() = control is Control.Arrow || control is Control.Button || control is Control.Switch || choices != null
+        /** How many choices it has and which one is on, where it has any. */
+        val choices: Pair<Int, Int>? get() = when (control) { is Control.Choice -> control.words.size to control.on; is Control.Diskos -> control.words.size to control.on; is Control.Colors -> Px.Accents.size to control.on; else -> null }
     }
 
     /** One games folder: its name, whether it is on a card that can be taken out, and how many games are in it. */
@@ -53,9 +63,9 @@ object SettingsParts {
     data class Device(val name: String, val lastSave: String, val own: Boolean)
 
     /** A permission that can still be to allow, with what it is for. The same words as setup's Access step. */
-    enum class Permission(val word: String, val use: String, val icon: PxIcon) {
-        FILES("Files", "Read saves and games", PxIcon.Folder),
-        BACKGROUND("Background", "Sync while you play", PxIcon.Battery),
+    enum class Permission(val word: String, val use: String, val icon: PxIcon, /** Sync cannot do without it. */ val needed: Boolean = false) {
+        FILES("Files", "Read saves and games", PxIcon.Folder, needed = true),
+        BACKGROUND("Background", "Sync while you play", PxIcon.Battery, needed = true),
         NOTIFICATIONS("Notifications", "When a save needs you", PxIcon.Bell),
         OVER_APPS("Over other apps", "Disko, while an emulator is open", PxIcon.Save),
         USAGE("Usage access", "Sync as soon as you close a game", PxIcon.Clock),
@@ -67,7 +77,7 @@ object SettingsParts {
         /** The emulators found on this handheld that the app syncs. */
         val found: Int = 0,
         /** One of them keeps its saves in app storage, so Unlock means something here. */
-        val appStorage: Boolean = false, val unlocked: Boolean = false,
+        val appStorage: Boolean = false, val unlocked: Boolean = false, /** How many of those found wait for it. */ val lockedCount: Int = 0,
         val folders: List<Folder> = emptyList(),
         /** The folders linked now have been read: before that, that a folder has no games is not known. */
         val gamesKnown: Boolean = true,
@@ -104,13 +114,13 @@ object SettingsParts {
             facts.found == 0 -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("No emulators found"), Control.Arrow)
             !facts.appStorage -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found"), Control.Arrow)
             facts.unlocked -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · App storage unlocked"), Control.Arrow)
-            else -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · App storage locked"), Control.Arrow, Sign.LOCKED)
+            else -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · ${facts.lockedCount.coerceAtLeast(1)} locked"), Control.Arrow, Sign.LOCKED)
         },
         if (facts.folders.isEmpty()) Row(GAMES, PxIcon.Folder, GAMES, Said("No games folder"), Control.Arrow)
         else Row(GAMES, PxIcon.Folder, GAMES, Said(count(facts.folders.size, "folder", "folders"), " · " + games(facts, facts.folders.sumOf { it.games })), Control.Arrow),
         Row(APPEARANCE, PxIcon.Palette, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
         if (facts.toAllow.isEmpty()) Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("All allowed"), Control.Arrow)
-        else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS),
+        else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS.takeIf { facts.toAllow.any { it.needed } }),
         Row(MORE, PxIcon.Queue, MORE, Said("", "Setup, sign out, about"), Control.Arrow),
     )
 
@@ -129,14 +139,14 @@ object SettingsParts {
             // One choice for the games of every emulator (PR-SCREEN-5).
         )
         PERMISSIONS ->
-            // Only what is still to allow is listed (PR-SCREEN-3).
-            if (facts.toAllow.isEmpty()) listOf(Row("All allowed", PxIcon.Check, "All allowed", null, Control.None))
-            else Permission.entries.filter { it in facts.toAllow }.map { Row(it.word, it.icon, it.word, Said("", it.use), Control.Button("Allow"), Sign.NEEDS) }
+            // The same five always. Red is only what sync cannot do without (PR-SETUP-1.8).
+            Permission.entries.map { if (it in facts.toAllow) Row(it.word, it.icon, it.word, Said("", it.use), Control.Button("Allow"), Sign.NEEDS.takeIf { _ -> it.needed }) else Row(it.word, it.icon, it.word, Said("", it.use), Control.Allowed) }
         else -> listOf(
             Row("Setup", PxIcon.Gear, "Setup", Said("", "Run it again. Nothing is erased"), Control.Button("Open")),
-            Row("Sign out", PxIcon.SignOut, "Sign out", Said("", "Saves, games and earlier saves stay"), Control.Button("Sign out")),
-            Row("Erase everything", PxIcon.Trash, "Erase everything", Said("", "Saves and games stay"), Control.Button("Erase")),
-            Row("About", PxIcon.Info, "About", Said("", "PixelRelay ${facts.version} · logs, developer tools"), Control.Button("Open")),
+            if (facts.paired && !facts.address.isNullOrEmpty()) Row("Sign out", PxIcon.SignOut, "Sign out", Said("", "Saves, games and earlier saves stay"), Control.Button("Sign out", red = true))
+            else Row("Sign out", PxIcon.SignOut, "Sign out", Said("Not connected"), Control.Button("Connect")),
+            Row("Reset app", PxIcon.Trash, "Reset app", Said("", "Forgets server, folders and Unlock"), Control.Button("Reset", red = true)),
+            Row("About", PxIcon.Info, "About", Said("", "PixelRelay ${facts.version} · logs"), Control.Button("Open")),
         )
     }
 
@@ -145,20 +155,21 @@ object SettingsParts {
         if (!facts.paired || facts.address.isNullOrEmpty()) listOf(Row("Address", PxIcon.Server, "Address", Said("Not connected"), Control.Button("Connect"), Sign.NEEDS))
         else listOf(
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
-            Row("Website", PxIcon.Web, "Website", Said("", "Opens in the browser"), Control.Button("Open")),
+            Row("Server website", PxIcon.Web, "Server website", null, Control.Button("Open")),
             // Each device by its name: another one with its last save, this one as itself. While they are asked for, the row says so.
-            Row("Devices", PxIcon.Handheld, "Devices", if (facts.devicesAway) listOf(Said("", EmulatorPage.AWAY)) else facts.devices?.map { Said(it.name, if (it.own) " · this device" else if (it.lastSave.isEmpty()) "" else " · last save " + it.lastSave.replace(' ', '\u00A0')) } ?: listOf(Said("", "Reading")), Control.None),
+            Row("Devices", PxIcon.Handheld, "Devices", if (facts.devicesAway) listOf(Said("", EmulatorPage.AWAY)) else facts.devices?.map { Said(it.name, end = if (it.own) "this device" else if (it.lastSave.isEmpty()) "" else "last save " + it.lastSave) } ?: listOf(Said("", "Reading")), Control.None),
         )
 
     private fun emulators(facts: Facts): List<Row> = listOfNotNull(
         when {
-            !facts.appStorage -> null
-            facts.unlocked -> Row("App storage", PxIcon.LockOpen, "App storage", Said("Unlocked"), Control.Button("Manage"))
+            // Always the first row, also with nothing that needs it (PR-SETUP-2).
+            !facts.appStorage -> Row("App storage", PxIcon.LockOpen, "App storage", Said("Not needed"), Control.None)
+            facts.unlocked -> Row("App storage", PxIcon.LockOpen, "App storage", Said("Unlocked"), Control.None)
             else -> Row("App storage", PxIcon.Lock, "App storage", Said("Locked by Android"), Control.Button("Unlock"), Sign.LOCKED)
         },
         Row("Save states", PxIcon.State, "Save states", if (facts.statesOn) Said("On", " · all supported emulators") else Said("Off"), Control.Switch(facts.statesOn)),
-        Row("Disko", PxIcon.Save, "Disko", if (facts.diskoOn) Said("On", " · while an emulator is open") else Said("Off"), Control.Button("Open")),
-        Row("Earlier saves", PxIcon.Restore, "Earlier saves", Said("${facts.kept} kept", " for each game"), Control.Steps(facts.kept > KEPT.first(), facts.kept < KEPT.last())),
+        Row("Disko", PxIcon.Save, "Disko", if (facts.diskoOn) Said("On", " · while an emulator is open") else Said("Off", " · saves still sync"), Control.Button("Open")),
+        Row("Earlier saves", PxIcon.Restore, "Earlier saves", Said("", "kept for each game"), Control.Steps(facts.kept > KEPT.first(), facts.kept < KEPT.last(), facts.kept.toString())),
     )
 
     val DISKO_SIZES = listOf("Small", "Medium", "Large")
@@ -180,7 +191,8 @@ object SettingsParts {
     private fun games(facts: Facts): List<Row> =
         (if (facts.folders.isEmpty()) listOf(Row("folder:0", PxIcon.Folder, "Games folder", Said("No games folder"), Control.Button("Choose")))
         else facts.folders.mapIndexed { at, folder ->
-            Row("folder:$at", PxIcon.Folder, "Games folder", Said(folder.name, " · " + games(facts, folder.games), if (folder.removable) PxIcon.Card else PxIcon.Handheld), Control.Button("Change"))
+            // Named by the folder; its icon says which storage it is on.
+            Row("folder:$at", if (folder.removable) PxIcon.Card else PxIcon.Handheld, folder.name, Said("", games(facts, folder.games)), Control.Button("Change"))
         }) +
             // A folder is added here and taken away in the folder browser: no row has a button that removes.
             (if (facts.folders.isEmpty()) emptyList() else listOf(Row("Add folder", PxIcon.Plus, "Add folder", null, Control.Button("Choose")))) +
@@ -194,12 +206,12 @@ object SettingsParts {
 
     // ---- About, and the tools behind it ----
 
-    /** About: the app's name with its version, its license, the logs, and the developer tools. */
-    fun about(version: String): List<Row> = listOf(
+    /** About: the app's name with its version, its license and the logs. The developer tools are in a development build alone (PR-PROJECT-1.4). */
+    fun about(version: String, development: Boolean = false, sharing: Boolean = false): List<Row> = listOfNotNull(
         Row("PixelRelay", PxIcon.Info, "PixelRelay", Said("Version $version"), Control.None),
         Row("License", PxIcon.State, "License", Said("GNU GPL version 3"), Control.None),
-        Row("Logs", PxIcon.Upload, "Logs", null, Control.Button("Share")),
-        Row("Developer tools", PxIcon.Terminal, "Developer tools", null, Control.Button("Open")),
+        Row("Logs", PxIcon.Upload, "Logs", null, if (sharing) Control.Busy else Control.Button("Share")),
+        Row("Developer tools", PxIcon.Terminal, "Developer tools", null, Control.Button("Open")).takeIf { development },
     )
 
     /** The usual numbers of the check for no new save, and the hours that can lie between two openings. */
@@ -209,8 +221,7 @@ object SettingsParts {
     const val OPENINGS_MOST = 20
 
     data class Tools(
-        /** A test build of the app that may draw over other apps: Disko can be shown at the edge. */
-        val edge: Boolean = false, val edgeShown: String = "Not shown",
+        val edgeShown: String = "Not shown",
         val detailed: Boolean = false, val minutesLeft: Int = 0, val openings: Int = OPENINGS_USUAL, val hours: Int = HOURS_USUAL,
     )
 
@@ -218,8 +229,8 @@ object SettingsParts {
     fun hoursAfter(now: Int, up: Boolean): Int = if (up) HOURS.firstOrNull { it > now } ?: now else HOURS.lastOrNull { it < now } ?: now
 
     /** Developer tools: the rows that are used to test the app. They are no part of the pages a player uses. */
-    fun developer(tools: Tools): List<Row> = listOfNotNull(
-        if (tools.edge) Row("Disko at the edge", PxIcon.Save, "Disko at the edge", Said("", tools.edgeShown), Control.Button("Show")) else null,
+    fun developer(tools: Tools): List<Row> = listOf(
+        Row("Disko at the edge", PxIcon.Save, "Disko at the edge", Said("", tools.edgeShown), Control.Button("Show")),
         Row("Detailed logging", PxIcon.Clock, "Detailed logging", if (tools.detailed) Said("On", " · ${tools.minutesLeft} min left") else Said("Off", " · for an hour"), Control.Switch(tools.detailed)),
         Row("No new save: openings", PxIcon.Warn, "No new save: openings", Said("${tools.openings} in a row", if (tools.openings != OPENINGS_USUAL) " · usually $OPENINGS_USUAL" else ""), Control.Steps(tools.openings > 1, tools.openings < OPENINGS_MOST)),
         Row(
@@ -238,8 +249,22 @@ object SettingsParts {
     // ---- what asks first (PR-SCREEN-4): each in the one warning, with Cancel and the act ----
 
     val SIGN_OUT = Warning("Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", "Sign out")
-    val ERASE = Warning("Erase everything?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "Erase")
-    val KEEP_FEWER = Warning("Keep fewer?", "Earlier saves beyond the number kept are cleared from this handheld. Your saves stay.", "Keep fewer")
+    val RESET = Warning("Reset app?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "Reset")
+    fun keepFewer(to: Int) = Warning("Keep $to?", "Earlier saves beyond $to for each game are cleared from this device. Your saves stay.", "Keep fewer")
+
+    // ---- the bottom card ----
+
+    /** The part that is open and shown, or null: what the bottom card goes by. */
+    var shown by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    /** The cards a part leaves out: those whose button stands on a row of its own (PR-SCREEN-2.8). */
+    fun carries(part: String?): Set<BottomCards.Kind> = when (part) {
+        SERVER, MORE -> setOf(BottomCards.Kind.NO_SERVER)
+        EMULATORS -> setOf(BottomCards.Kind.LOCKED)
+        GAMES -> setOf(BottomCards.Kind.GAMES_FOLDER)
+        PERMISSIONS -> setOf(BottomCards.Kind.BACKGROUND)
+        else -> emptySet()
+    }
 
     // ---- where a row's button leads ----
 

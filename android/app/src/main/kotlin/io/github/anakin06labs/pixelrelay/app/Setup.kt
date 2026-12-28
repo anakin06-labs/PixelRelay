@@ -795,6 +795,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     val paired = remember(refresh) { store.paired }
     val link = session.link
     val current = link.pairing
+    val signOut = rememberCoroutineScope()
     val page = ServerStep.page(paired, current != null, link.lapsed != null, link.typing, session.helper)
     // The search starts by itself when the page opens, and is not made again while a server is known (PR-SETUP-1.15).
     // The helper's page waits for the server to appear on the network, and follows nothing else (PR-SETUP-4.7).
@@ -826,7 +827,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
     val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, found) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
-        disko, Prop.SERVER_ON, ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
+        disko, Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
         up, main, if (main?.lit == true && page != ServerStep.Page.TYPING) page.name + found else null, field = page == ServerStep.Page.TYPING,
         onMain = {
             when (page) {
@@ -837,7 +838,11 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
         },
     ) {
         when (page) {
-            ServerStep.Page.CONNECTED -> SetupRow(PxIcon.Server, ServerStep.CONNECTED, ServerStep.address(store.serverUrl.orEmpty()), sign = Sign.SYNCED)
+            // In setup a connected server is not changed. Opened from Settings another one can take its place: the app signs out first, and asks before it does (PR-SETUP-5.4).
+            ServerStep.Page.CONNECTED -> if (step != null) SetupRow(PxIcon.Server, ServerStep.CONNECTED, ServerStep.address(store.serverUrl.orEmpty()), sign = Sign.SYNCED)
+            else SetupRow(PxIcon.Server, ServerStep.CONNECTED, ServerStep.address(store.serverUrl.orEmpty()), sign = Sign.SYNCED, button = ServerStep.ANOTHER, focus = Unit) {
+                Warnings.ask(SettingsParts.SIGN_OUT) { signOut.launch { withContext(Dispatchers.IO) { engine.disconnect() }; changed() } }
+            }
             ServerStep.Page.CODE -> {
                 SetupRow(PxIcon.Server, ServerStep.SERVER, ServerStep.address(link.chosen))
                 if (current != null) SetupRow(PxIcon.Key, ServerStep.APPROVE, "", code = current.userCode, button = ServerStep.OPEN, focus = current.deviceCode, under = LocalTight.current) {
@@ -858,6 +863,8 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 SetupRow(PxIcon.Server, ServerStep.FIELD, "", trail = {
                     NativeTextBox(link.address, { link.address = it; link.message = null; sent = false }, "", Modifier.width(248.5.dp), address = true, focusNow = true, onAction = connect)
                 })
+                // The server is being asked: said at once, with its address.
+                if (link.busy) SetupStrip(Strip(ServerStep.address(link.address), bar = true))
                 Trouble(ServerStep.typed(link.busy, link.message))
             }
             ServerStep.Page.HELPER -> {

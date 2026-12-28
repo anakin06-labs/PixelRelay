@@ -267,7 +267,7 @@ object BottomCards {
     }
 
     /** The one card that is up: the most pressing. None when there is nothing to show; it never comes up to say that all is synced. */
-    fun first(facts: Facts, emulator: String? = null, game: OneGame? = null): Card? = all(facts, emulator, game).firstOrNull()
+    fun first(facts: Facts, emulator: String? = null, game: OneGame? = null, /** What the page says itself, with the same button. */ without: Set<Kind> = emptySet()): Card? = all(facts, emulator, game).firstOrNull { it.kind !in without }
 
     /** The card as a page shows it: none over a page that settles what it asks for, and none while the keyboard is open, so what is typed for stays in view. */
     fun up(card: Card?, route: String, keyboard: Boolean): Card? = card.takeIf { onPage(route) && !keyboard }
@@ -536,7 +536,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
                 if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (bare) 0.62f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(if (bare) 0.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OneLine(card.first, false)

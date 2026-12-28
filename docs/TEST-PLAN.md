@@ -85,10 +85,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1028 | app | PR-SETUP-1.2 | while a code is shown or an address is being asked, the search stands still |
 | TC-SETUP-1032 | app | PR-SETUP-1.12 | the last step shows nothing to settle there but Unlock, and a save that needs a decision is left for the home page |
 | TC-SETUP-1033 | app | PR-SETUP-1.16 | setup is finished whether or not Unlock was done |
-| TC-SETUP-1100 | app | PR-SETUP-1.8 | Permissions lists the five that can be to allow, each with what it is for, the red mark and Allow |
+| TC-SETUP-1100 | app | PR-SETUP-1.8 | Permissions has its five rows, each with what it is for and Allow, and the red mark only on what sync cannot do without |
 | TC-SETUP-1101 | app | PR-SETUP-1 | with no server connected the bottom card shows Server and Not connected with the red mark, then Not synced and Connect your server, and Connect |
 | TC-SETUP-1102 | app | PR-SETUP-1 | with no server connected, X or a tap on the card's Connect and A on the row's Connect all open the server step |
-| TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed is no longer listed |
+| TC-SETUP-1103 | app | PR-SETUP-1.8 | Allow on each permission opens Android's own screen for it, and one that was allowed says so in its place |
 | TC-SETUP-1104 | app | PR-SETUP-1.15 | Open on Setup runs setup again, and nothing is erased |
 | TC-SETUP-1712 | app | PR-SETUP-1 | the six steps of setup can be read and pressed in both shapes |
 | TC-SETUP-1713 | app | PR-SETUP-1.2 | the code to approve is shown whole on the nearly square screen |
@@ -335,8 +335,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-036 | app | PR-SETUP-2.2 | an emulator used with nothing new in the folders that can be read says that it needs Unlock |
 | TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
 | TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the row for Wireless debugging has no button, and gets it back once Wi-Fi is on |
-| TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card counts the emulators that wait |
-| TC-SETUP-1106 | app | PR-SETUP-2 | Manage on App storage opens the Unlock page, and B leads back to Emulators with the highlight on App storage |
+| TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card that says the same stands on every other page |
+| TC-SETUP-1106 | app | PR-SETUP-2 | App storage is always the first row of Emulators, unlocked or not needed with nothing to press |
 | TC-SETUP-1710 | app | PR-SETUP-2 | before it is unlocked the Unlock page shows every step in full words and everything Unlock is used for |
 | TC-SETUP-1711 | app | PR-SETUP-2 | once unlocked the Unlock page shows every step ticked and everything Unlock is used for |
 
@@ -435,7 +435,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
 | TC-SETUP-1038 | app | PR-SETUP-3.16 | the cards of the last step are Home's own cards, each with the mark Home gives it |
 | TC-SETUP-1107 | app | PR-SETUP-3.12 | with no games folder, Games folder says so and has Choose, and Set up game library stands under it |
-| TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server step showing the connected server and leads back to Server, and Open on Website opens the browser |
+| TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server page with Use another and leads back to Server, and Open on Server website opens the browser |
 | TC-SETUP-1700 | app | PR-SETUP-3.8 | with Start pressed on the PC the games go both ways in one run, and before it nothing moves |
 | TC-SETUP-1701 | app | PR-SETUP-3.23 | stopped in the middle, the games that arrived stay, half ones go, and the next run moves only what is left |
 | TC-SETUP-1702 | app | PR-SETUP-3.8 | a game that arrives damaged or is cut off is not kept, and the others are |
@@ -929,7 +929,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-078 | pc | PR-SETUP-5.2 | what one server agreed to says nothing on another server, also after the folder was changed |
 | TC-SETUP-900 | app | PR-SETUP-5.3 | signed out, the app stays where it is and says that no server is connected |
 | TC-SETUP-1109 | app | PR-SETUP-5 | with no server connected, Server holds Address alone, saying Not connected with the red mark and Connect |
-| TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, leaving More as it was with Connect on the card |
+| TC-SETUP-1110 | app | PR-SETUP-5.3 | Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, and its row then says Not connected with Connect |
 
 #### TS-SETUP-5.2 By hand
 
@@ -2606,7 +2606,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-097 | pc | PR-SAFE-4.1 | no screen offers to delete a save |
 | TC-SAFE-098 | app | PR-SAFE-4.5 | fewer earlier saves are taken one step at a time |
 | TC-SAFE-099 | pc | PR-SAFE-4.4 | only a handful of versions of a save are kept on the device |
-| TC-SAFE-1101 | app | PR-SAFE-4.5 | a smaller number of earlier saves asks Keep fewer once, with the number as it was, and not again until the part was left |
+| TC-SAFE-1101 | app | PR-SAFE-4.5 | a smaller number of earlier saves asks once, naming the number, with the row as it was, and not again until the part was left |
 
 ### PR-SAFE-5 An earlier save can be put back
 
@@ -3134,10 +3134,10 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-022 | pc | PR-GAME-1 | one system's own folder can be linked by itself |
 | TC-GAME-023 | pc | PR-GAME-1 | roms are listed page by page with the token |
 | TC-GAME-1018 | pc | PR-GAME-1.3 | a system's folder is known however its name is written, and a folder the app does not know is a system of its own |
-| TC-GAME-1100 | app | PR-GAME-1 | Games holds the games folder with where it is, its name and its games, then Add folder and Set up game library, and no button removes |
+| TC-GAME-1100 | app | PR-GAME-1 | Games holds a row named by the games folder with its games, then Add folder and Set up game library, and no button removes |
 | TC-GAME-1101 | app | PR-GAME-1 | with several games folders Games holds a row for each, and its row among the six counts the folders and all their games |
 | TC-GAME-1715 | app | PR-GAME-1.1 | Change on the second of two games folders puts another in its place and leaves the first |
-| TC-GAME-1102 | app | PR-GAME-1.1 | Change and Choose on Games open the folder browser with Back to Settings and Games folder at the right, and Set up game library opens by itself and leads back to Games |
+| TC-GAME-1102 | app | PR-GAME-1.1 | Change opens the folder browser in that folder and under its name, Choose opens it as Add folder, and Set up game library opens by itself and leads back to Games |
 
 #### TS-GAME-1.2 On a handheld
 
@@ -3940,7 +3940,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-001 | app | PR-SCREEN-1 | every emulator's page holds exactly the games played in it, and home every one of them, for libraries of every shape |
 | TC-SCREEN-1004 | app | PR-SCREEN-1.2 | a number beside a word is the number of games behind it, in any library |
 | TC-SCREEN-1005 | app | PR-SCREEN-1.3 | a button that would do nothing is not on the page |
-| TC-SCREEN-1128 | app | PR-SCREEN-1 | with nothing left to allow Permissions holds the one row All allowed, and only what is still to allow is listed |
+| TC-SCREEN-1128 | app | PR-SCREEN-1 | with nothing left to allow Permissions still has its five rows, each saying Allowed with nothing to press |
 | TC-SCREEN-1523 | app | PR-SCREEN-1.3 | every kind of row leads to its game, its emulator or the server, and B back to that row |
 
 #### TS-SCREEN-1.2 By hand
@@ -4197,7 +4197,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-037 | app | PR-SCREEN-3 | an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back |
 | TC-SCREEN-038 | app | PR-SCREEN-3.6 | a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders |
 | TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
-| TC-SCREEN-907 | app | PR-SCREEN-3 | only what is still to allow is listed under Permissions, in the words of setup |
+| TC-SCREEN-907 | app | PR-SCREEN-3 | Permissions always has the five permissions in the words of setup, and marks only what sync cannot do without |
 | TC-SCREEN-954 | app | PR-SCREEN-3 | a game with no save yet carries the gray mark on its card and its row, as on its page |
 | TC-SCREEN-1100 | app | PR-SCREEN-3 | with nothing set up, Server and Permissions say what is missing and carry the red mark, and no other row does |
 | TC-SCREEN-1101 | app | PR-SCREEN-3 | while app storage is locked Emulators says so and carries the red lock, and one permission to allow is counted |
@@ -4245,8 +4245,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-047 | app | PR-SCREEN-4 | a choice between two devices names the other one |
 | TC-SCREEN-050 | app | PR-SCREEN-4.4 | an error is said in the app's words, whatever the system calls it |
 | TC-SCREEN-1003 | pc | PR-SCREEN-4.4 | every kind of error is said in the app's own words, and one it has no words for goes to the logs |
-| TC-SCREEN-1102 | app | PR-SCREEN-4 | More holds Setup, Sign out, Erase everything and About, each with what it does and its button |
-| TC-SCREEN-1103 | app | PR-SCREEN-4.3 | Erase everything asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A erase nothing |
+| TC-SCREEN-1102 | app | PR-SCREEN-4 | More holds Setup, Sign out, Reset app and About, each with what it does and its button, red on the two that take something away |
+| TC-SCREEN-1103 | app | PR-SCREEN-4.3 | Reset app asks first, naming what the app forgets and what stays, and Cancel, B or a second press of A reset nothing |
 
 ### PR-SCREEN-5 Every page has the same frame
 
@@ -4305,7 +4305,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-903 | app | PR-SCREEN-5 | the three choices narrow the rows, what went wrong stands with what it is about, and a row about an emulator or a connection stands under All |
 | TC-SCREEN-1104 | app | PR-SCREEN-5 | Settings shows six rows in their order with how each stands, under Disko and the three tabs and nothing else |
 | TC-SCREEN-1105 | app | PR-SCREEN-5 | inside every part the bar holds Disko, Back with Settings and B, and the part's name, and no tabs |
-| TC-SCREEN-1106 | app | PR-SCREEN-5 | Server holds Address with Change, Website with Open, and Devices with each device by name and nothing to press |
+| TC-SCREEN-1106 | app | PR-SCREEN-5 | Server holds Address with Change, Server website with Open, and Devices with a line for each device, its last save at the right, and nothing to press |
 | TC-SCREEN-1107 | app | PR-SCREEN-5 | rows that do not fit scroll up and down, and the row the highlight goes to is brought clear of the bar and of the bottom card |
 | TC-SCREEN-1508 | app | PR-SCREEN-5.1 | on both screens Home, its carousel and its search results have no word cut and nothing out of reach, with the bottom card up |
 | TC-SCREEN-1514 | app | PR-SCREEN-5.1 | on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up |
@@ -4479,9 +4479,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1122 | app | PR-SCREEN-7.2 | after the parts were opened one after another, up stops at the first row and down still moves the highlight |
 | TC-SCREEN-1123 | app | PR-SCREEN-7.3 | LB leads from Settings to Activity and to Home, RB back, and Settings is come back to with the highlight where it stood |
 | TC-SCREEN-1124 | app | PR-SCREEN-7.2 | inside a part LB, RB, X, Y, Select and Start do nothing |
-| TC-SCREEN-1125 | app | PR-SCREEN-7 | on Theme and on Color left and right move the choice, the look changes at once, and a tap chooses as well |
+| TC-SCREEN-1125 | app | PR-SCREEN-7 | on Theme and on Color left and right move the choice, A takes the next one and begins again after the last, the look changes at once, and a tap chooses as well |
 | TC-SCREEN-1126 | app | PR-SCREEN-7.3 | when a warning closes, by Cancel or by its act, the highlight is on the row it came from |
-| TC-SCREEN-1127 | app | PR-SCREEN-7 | Open on About opens it as a part with its four rows, and B leads back to More with the highlight on About |
+| TC-SCREEN-1127 | app | PR-SCREEN-7 | Open on About opens it with Back to More, its three rows, and the developer tools in a development build alone, and B leads back to More with the highlight on About |
 | TC-SCREEN-1129 | app | PR-SCREEN-7.1 | in an app opened by a finger, a section come to by RB has the highlight on its own things, and the first Down never leads to another section's tab |
 | TC-SCREEN-1130 | app | PR-SCREEN-7.1 | in an app opened by a finger, Activity come to by RB has the highlight on its own things, and the first Down never leads to another section's tab |
 | TC-SCREEN-1131 | app | PR-SCREEN-7.1 | opened by a finger straight on Settings, the first Down leads to its first row and never to another section's tab |

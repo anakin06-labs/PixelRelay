@@ -151,6 +151,9 @@ private fun sideways(control: SettingsParts.Control, event: androidx.compose.ui.
 internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, step: (Boolean) -> Unit = {}, pick: (Int) -> Unit = {}) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // A permission was just allowed: its row can be pressed no more, and the highlight stays on it.
+    val place = LocalPlace.current; val could = remember { booleanArrayOf(row.pressable) }
+    if (could[0] != row.pressable) { could[0] = row.pressable; if (focused) androidx.compose.runtime.SideEffect { place?.ask = "row:$id" } }
     val control = row.control
     val spoken = listOf(row.name, row.says.joinToString(", ") { it.strong + it.rest }).filter { it.isNotEmpty() }.joinToString(", ")
     Row(
@@ -163,29 +166,35 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
     ) {
         PixelIcon(row.icon, 16.dp, Px.Dim)
         RowName(row.name, Modifier.width(RowNameWidth))
+        // The mark stands directly before the words it marks.
+        row.mark?.let { SignMark(it, 18.dp) }
         Column(Modifier.weight(1f)) {
-            for (said in row.says) Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (said.storage != null) PixelIcon(said.storage, 10.5.dp, Px.Dim)
+            for (said in row.says) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The words wrap: nothing is cut with dots.
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Ink)); append(said.strong); pop()
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Dim)); append(said.rest); pop()
                     },
-                    fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp,
+                    fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp, modifier = if (said.end.isEmpty()) Modifier else Modifier.weight(1f),
                 )
+                if (said.end.isNotEmpty()) Text(said.end, color = Px.Dim, fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp, maxLines = 1, softWrap = false)
             }
         }
-        // The mark has its place whether or not there is one, so no row is laid out otherwise than the next.
-        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { row.mark?.let { SignMark(it, 18.dp) } }
-        Box(Modifier.widthIn(min = 78.5.dp), contentAlignment = Alignment.CenterEnd) {
+        if (control != SettingsParts.Control.None) Box(Modifier.widthIn(min = 78.5.dp), contentAlignment = Alignment.CenterEnd) {
             when (control) {
                 SettingsParts.Control.None -> Unit
                 SettingsParts.Control.Arrow -> PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
-                is SettingsParts.Control.Button -> RowButton(control.word)
+                is SettingsParts.Control.Button -> RowButton(control.word, red = control.red)
+                SettingsParts.Control.Busy -> Box(Modifier.width(78.dp)) { WorkingBar() }
+                SettingsParts.Control.Allowed -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PixelIcon(PxIcon.Check, 10.5.dp, Px.Dim); Words("Allowed", Look.Body, color = Px.Dim, lines = 1)
+                }
                 is SettingsParts.Control.Switch -> RowSwitch(control.on)
-                is SettingsParts.Control.Steps -> Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp)) {
+                is SettingsParts.Control.Steps -> Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
                     StepKey(plus = false, lit = control.less) { step(false) }
+                    // As wide for one figure as for two: the keys do not move.
+                    if (control.number.isNotEmpty()) Words(control.number, Look.Line, Modifier.width(24.dp), bold = true, lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center)
                     StepKey(plus = true, lit = control.more) { step(true) }
                 }
                 is SettingsParts.Control.Choice -> Segments {
@@ -310,6 +319,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val unlocked = remember(tick) { ProtectedAccess.paired(context) }
     val installed = remember(tick / 4) { engine.installedHere().filter { Emulators.synced(it.emulator.id) } }
     val appStorage = remember(tick / 4, unlocked) { unlocked || installed.any { engine.appStorage(it.emulator.id) } }
+    val lockedCount = remember(tick / 4, unlocked) { if (unlocked) 0 else installed.count { engine.needsUnlock(it.emulator.id) } }
 
     // The part that is open, or none on the first page.
     var part by rememberSaveable { mutableStateOf(SettingsParts.MORE.takeIf { engine.store.flag(Engine.OPEN_MORE) }) }
@@ -327,10 +337,10 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
         devicesAway = value == null && part == SettingsParts.SERVER && store.paired
     }
-    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, appStorage, devices, devicesAway, Px.dark, Px.Accent) {
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesAway, Px.dark, Px.Accent) {
         val roots = engine.library.shownRoots
         SettingsParts.Facts(
-            paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked,
+            paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
             folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
             dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
@@ -352,16 +362,22 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         place?.ask = "row:$now"; part = null
     }
     BackHandler(enabled = now != null && shownNow) { closePart() }
+    // The bottom card leaves out what a row of the open part says with the same button.
+    if (shownNow) androidx.compose.runtime.SideEffect { SettingsParts.shown = now }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsParts.shown = null } }
     // A smaller number of earlier saves asks once, at the first press of minus, and not again while the player stays in the part.
     var askedFewer by remember(now) { mutableStateOf(false) }
 
+    // Set below: a press on a row of choices takes the next one, and after the last the first.
+    val picks = remember { arrayOfNulls<(SettingsParts.Row, Int) -> Unit>(1) }
     val press: (SettingsParts.Row) -> Unit = { row ->
         when {
+            row.choices != null -> row.choices!!.let { (count, on) -> picks[0]?.invoke(row, (on + 1) % count) }
             now == null -> openPart(row.id)
             now == SettingsParts.SERVER -> when (row.id) {
                 "Address" -> open(SettingsParts.SERVER_PAGE)
                 // The server's own pages open in the device's browser, never inside the app (PR-SETUP-3).
-                "Website" -> { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.serverUrl))) } }
+                "Server website" -> { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.serverUrl))) } }
                 else -> Unit
             }
             now == SettingsParts.EMULATORS -> when (row.id) {
@@ -384,8 +400,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             now == SettingsParts.MORE -> when (row.id) {
                 "Setup" -> { MainActivity.setupOpen.value = true; runSetup() }
                 // The app forgets the server, and nothing else: it stays where it is, and says that no server is connected.
-                "Sign out" -> Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }
-                "Erase everything" -> Warnings.ask(SettingsParts.ERASE) { kotlin.concurrent.thread { engine.eraseEverything() } }
+                "Sign out" -> if (!store.paired) open(SettingsParts.SERVER_PAGE) else Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }
+                "Reset app" -> Warnings.ask(SettingsParts.RESET) { kotlin.concurrent.thread { engine.eraseEverything() } }
                 "About" -> open(SettingsParts.ABOUT_PAGE)
                 else -> Unit
             }
@@ -397,7 +413,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             val to = SettingsParts.keptAfter(engine.versionsKept, up)
             if (up || askedFewer) { engine.versionsKept = to; tick++ }
             // The row still shows the number as it was while the warning is up.
-            else Warnings.ask(SettingsParts.KEEP_FEWER) { askedFewer = true; engine.versionsKept = to; tick++ }
+            else Warnings.ask(SettingsParts.keepFewer(to)) { askedFewer = true; engine.versionsKept = to; tick++ }
         }
     }
     val pick: (SettingsParts.Row, Int) -> Unit = { row, at ->
@@ -413,6 +429,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         // The look changes at once.
         else if (row.id == "Theme") Px.choose(store, light = at == 1) else if (row.id == "Color") Px.Accents.getOrNull(at)?.let { Px.choose(store, color = it) }
     }
+
+    picks[0] = pick
 
     Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.key(now) {

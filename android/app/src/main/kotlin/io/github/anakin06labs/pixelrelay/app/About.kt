@@ -258,14 +258,19 @@ object Diag {
     }
 }
 
+/** A build made to be tested, which has the developer tools. For tests of what users get, [builtForUsers] says otherwise. */
+internal fun developmentBuild(context: Context): Boolean = !builtForUsers && context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+@Volatile internal var builtForUsers = false
+
 /**
- * About (PR-SCREEN-5), opened from "More": a page of rows like a part of Settings, with Back and "Settings" in the bar
- * and its name on the right. The app's name with its version, its license, the logs with Share, and the developer tools.
+ * About (PR-SCREEN-5), opened from "More": a page of rows like a part of Settings, with Back and "More" in the bar and its
+ * name on the right. The app's name with its version, its license, the logs with Share, and in a development build the developer tools.
  */
 @Composable
 fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
-    val rows = remember { SettingsParts.about(Engine.appVersion(context)) }
+    var sharing by remember { mutableStateOf(false) }
+    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing)
     Box(Modifier.fillMaxSize()) {
         // The first two rows have nothing to press: the page opens with the highlight on the logs.
         RowsUnderBar("About/Logs") {
@@ -273,13 +278,13 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
                 when (row.id) {
                     // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
                     // and looks into folders, so it is done off the screen's own thread.
-                    "Logs" -> { kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) } } }
+                    "Logs" -> { sharing = true; kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) }; sharing = false } }
                     "Developer tools" -> open(SettingsParts.TOOLS_PAGE)
                     else -> Unit
                 }
             })
         }
-        PageBar("Settings", back, right = { NamePiece("About") })
+        PageBar(SettingsParts.MORE, back, right = { NamePiece("About") })
     }
 }
 
@@ -292,11 +297,9 @@ fun DeveloperScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, ru
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); tick++ } }
-    val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     var shown by remember { mutableStateOf("Not shown") }
     val tools = remember(tick, shown) {
-        // Test builds only: Disko at the edge of the screen, as he answers when an emulator opens (PR-DISKO-1).
-        SettingsParts.Tools(debug && Feedback.canShowPill(context), shown, Diag.detailed, Diag.detailedMinutesLeft, engine.flagAfter, engine.flagHours)
+        SettingsParts.Tools(shown, Diag.detailed, Diag.detailedMinutesLeft, engine.flagAfter, engine.flagHours)
     }
     val rows = SettingsParts.developer(tools)
     Box(Modifier.fillMaxSize()) {

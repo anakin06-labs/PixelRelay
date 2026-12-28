@@ -284,9 +284,9 @@ s_screens() {
     done <<< "home=Home=
 history=Activity=All
 settings=Settings=Appearance
-about=Settings=About
+about=More=About
 developer=Settings=Developer tools
-server=ROMM SERVER=
+server=SERVER=
 library=SET UP GAME LIBRARY=
 pairing=UNLOCK=
 link|retroarch=RetroArch=Settings
@@ -438,17 +438,17 @@ s_settings() {
         q_back 3
         q_expect "B leads back from $part to the six rows" "$(q_section)" "^Settings$"
     done <<< "Server=Address
-Emulators=Save states;Disko;Earlier saves
-Games=Games folder
+Emulators=App storage;Save states;Disko;Earlier saves
+Games=Set up game library
 Appearance=Theme;Color
-More=Setup;Sign out;Erase everything;About"
-    # Permissions lists only what is still to allow: one row that says all is allowed, or a row with Allow for each.
+More=Setup;Sign out;Reset app;About"
+    # Permissions always has the same five rows; one that is allowed says so and has no button.
     q_open settings 8; q_press Permissions 1 3; q_shot settings-Permissions; words=$(q_words)
-    q_expect "Permissions says that all is allowed, or lists what is still to allow" "$(grep -cx 'All allowed' <<< "$words") $(grep -cxE 'Files|Background|Notifications|Over other apps|Usage access' <<< "$words")" "^[1-9][0-9]* 0$|^0 [1-9]"
+    q_expect "Permissions has its five rows" "$(l_in_order Files Background Notifications "Over other apps" "Usage access" <<< "$words")" "^yes$"
     q_open about 8; q_shot settings-About
-    q_expect "About has its four rows" "$(q_words | l_in_order PixelRelay License Logs "Developer tools")" "^yes$"
+    q_expect "About has its rows, and in a development build the developer tools" "$(q_words | l_in_order PixelRelay License Logs "Developer tools")" "^yes$"
     q_open developer 8; q_shot settings-Developer-tools
-    q_expect "Developer tools has its rows" "$(q_words | l_in_order "Detailed logging" "No new save: openings" "No new save: hours apart" Mascot Setup "Test crash")" "^yes$"
+    q_expect "Developer tools has its rows" "$(q_words | l_in_order "Disko at the edge" "Detailed logging" "No new save: openings" "No new save: hours apart" Mascot Setup "Test crash")" "^yes$"
     q_open home 5
     q_expect "no crash" "$(q_crashes)" "^0$"
     q_done

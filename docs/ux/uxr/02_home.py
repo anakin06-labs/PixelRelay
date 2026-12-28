@@ -9,13 +9,13 @@ CHAPTERS = [
   ('UX-HOME-05', 'In the grid three cards stand in a row on the nearly square screen.', '', ''),
   ('UX-HOME-06', 'The emulator cards stand in the order of the list of supported emulators.', '', ''),
   ('UX-HOME-07', 'A card never changes its place. When an emulator needs the player, its mark turns red and says "Not synced" where it stands.', '', ''),
- ], [('home-card', '1', 'The card, in its states'), ('home', '1', 'Grid view, at rest'), ('home', '8', 'Grid view on the nearly square screen: four cards in a row')]),
+ ], [('home-card', '1', 'The card, in its states'), ('home', '1', 'Grid view, at rest'), ('home', '8', 'Grid view on the nearly square screen: three cards in a row')]),
  ('Carousel view', [
   ('UX-HOME-08', 'Home opens as the carousel: the same cards, one at a time, moving left and right. The first stop is "Last played", a wide card, then the emulators.', 'PR-SCREEN-5.4', ''),
-  ('UX-HOME-09', 'The card in the middle is large and adds how many games were played in it and its last save.', '', ''),
+  ('UX-HOME-09', 'The card in the middle is large. An emulator\'s card there adds how many games were played in it and its last save.', '', ''),
   ('UX-HOME-10', 'Left and right move one card. Dots under the cards show the place.', '', ''),
   ('UX-HOME-11', 'One control, View, switches between carousel and grid (Select). The view the player chose is kept.', 'PR-SCREEN-5.4, PR-SCREEN-7', ''),
- ], [('home', '3', 'Carousel view, as Home opens'), ('home', '11', 'The same on the nearly square screen')]),
+ ], [('home', '3', 'Carousel view, as Home opens'), ('home', '11', 'The same on the nearly square screen'), ('home', '12', 'An emulator in the middle, with Last played at its side')]),
  ('Scrolling', [
   ('UX-HOME-12', 'In the grid the cards scroll up and down, below the bar (UX-ALL-06, UX-ALL-07).', '', ''),
   ('UX-HOME-13', 'Cards that do not fit are cut off at the foot of the screen and scroll up.', '', ''),
@@ -55,7 +55,7 @@ CHAPTERS = [
   ('UX-HOME-37', 'A result is the game\'s card as in its emulator\'s grid (UX-EMU-09). A on it opens that game\'s page in that emulator.', 'PR-SCREEN-7', ''),
   ('UX-HOME-38', 'Search on Home finds the games on this device. A game that is only on the server is found under its emulator\'s "On server" tab, where it is downloaded (UX-EMU-28).', 'PR-GAME-5.1', ''),
   ('UX-HOME-39', 'The search field ends in a cross that carries B. B, or a tap on the cross, closes Search and brings the tabs back.', 'PR-SCREEN-7', ''),
-  ('UX-HOME-40', 'Before anything is typed the place of the results shows "Results appear here, played games first". When nothing is found it shows "No results" (UX-EMU-38, UX-EMU-78).', '', ''),
+  ('UX-HOME-40', 'Before anything is typed the place of the results shows "Results appear here, played games first". When nothing is found it shows "No results" (UX-EMU-38, UX-EMU-78). While the games are still being read it shows "Reading your games" with the moving bar (UX-ALL-66).', '', ''),
  ], [('home', '9', 'Search open, with results under each emulator\'s name')]),
  ('An emulator whose sync is switched off', [
   ('UX-HOME-41', 'An emulator whose sync is switched off carries a gray pause mark with "Sync off" on its card, where it stands. The other cards keep their marks.', 'PR-FIND-6.1', ''),

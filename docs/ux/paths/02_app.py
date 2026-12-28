@@ -32,8 +32,8 @@ SET = ('The app\'s pages', [
    ('yes', 'Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it', 'h10'),
    ('no', 'Every card carries its usual mark', None)]),
   ('?', 'Is the screen nearly square?', [
-   ('yes', 'Four emulator cards stand in a row. The next row is cut off at the edge and scrolls up', 'h8'),
-   ('no', 'Five cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up', None)])]),
+   ('yes', 'Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up', 'h8'),
+   ('no', 'Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up', None)])]),
  ('h2', 'Home: emulators are locked', 'home', '2', [
   ('Unlock', 0, 'Presses X, Unlock', 'The Unlock page opens. Unlock is done once, for every locked emulator', None),
   ('ARMSX2', 0, 'Presses A on an emulator\'s card', 'The emulator opens. A locked one has nothing to list and shows the same card', 'e8a'),
@@ -46,8 +46,8 @@ SET = ('The app\'s pages', [
    ('no', 'The page stays as it is', None)])]),
  ('h3', 'Home: carousel view, as Home opens', 'home', '3', [
   (None, 0, 'Presses left or right', 'The cards move by one. The dots show the place. The first stop is Last played, then the emulators', None),
-  ('The Minish Cap', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
-  ('RetroArch', 0, 'Presses A on the emulator in the middle', 'The emulator opens, on its Played tab, as a list', 'e2'),
+  ('The Legend of Zelda: The Minish Cap', 0, 'Presses A on Last played', 'That game\'s page opens', 'g1'),
+  ('RetroArch', 0, 'Presses right, or taps the card at the side', 'The card at the side comes to the middle and is the large one', 'h12'),
   ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
   ('Settings', 0, 'Presses RB twice', 'Settings', 'st1'),
   (None, 0, 'Presses Y, Search, top right', 'Search opens in the place of the tabs. It looks through the games of every emulator', 'h9'),
@@ -99,21 +99,22 @@ SET = ('The app\'s pages', [
   (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Do the cards fit the screen?', [
    ('yes', 'Nothing scrolls', None),
-   ('no', 'Four emulator cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge, which shows that there is more', None)]),
+   ('no', 'Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge, which shows that there is more', None)]),
   ('?', 'Anything for the bottom card?', [
    ('yes', 'The same card as on the wide screen. The cards pass under it', 'h1'),
    ('no', 'No card', None)])]),
  ('h9', 'Home: Search open', 'home', '9', [
   (None, 0, 'Types a name in the field', 'The results stand under the field as game cards, grouped under each emulator\'s name, with played games first in each group', None),
   ('The Legend of Zelda: The Minish Cap', 0, 'Presses A on a result', 'That game\'s page opens, in that emulator', 'g1'),
-  ('The Legend of Zelda: The Wind Waker', 0, 'Presses A on a result under another emulator', 'That game\'s page opens, in that emulator', 'g1'),
+  (None, 0, 'Presses A on a result under another emulator', 'That game\'s page opens, in that emulator', 'g1'),
   (None, 0, 'Presses B, or taps the cross at the end of the field', 'Search closes. The tabs are back', 'h1'),
   (None, 0, 'Presses LB or RB', 'Nothing. The tabs are not there while Search is open. B closes Search first', None),
   (None, 0, 'Presses Y or Select', 'Nothing. Search is open already, and the results have one view', None),
   ('?', 'Anything typed?', [
    ('no', 'The place of the results shows "Results appear here, played games first"', None),
    ('yes, with results', 'Game cards under each emulator\'s name. The names stand in the order of Home\'s cards. An emulator with no result is not named', None),
-   ('yes, no results', 'The place of the results shows "No results"', None)]),
+   ('yes, no results', 'The place of the results shows "No results"', None),
+   ('yes, still reading', 'The place of the results shows "Reading your games" with the moving bar. "No results" is said only once the games have been read', None)]),
   ('?', 'Is the game on this device?', [
    ('yes', 'It is found. The result is the game\'s card as in its emulator\'s grid', None),
    ('only on the server', 'It is not found here. It is found under its emulator\'s "On server" tab, where it is downloaded', None),
@@ -150,7 +151,8 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Any game played here?', [
    ('yes', 'One card for each game played, the game played last first', None),
-   ('no', 'The one line "No games played"', None)]),
+   ('no', 'The one line "No games played"', None),
+   ('not known yet', '"Reading your games" with the moving bar, after a quarter of a second', 'e15')]),
   ('?', 'Is the emulator ready?', [
    ('yes', 'No card for the emulator. The gear is plain', None),
    ('locked', 'Nothing to list. The bottom card comes up with Unlock. The gear carries a red dot', 'e8a'),
@@ -189,9 +191,10 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses Select, View, top right', 'The same games as a grid, each with a box to tick', 'e6'),
   (None, 0, 'Presses Start, or the gear, top right', 'The emulator\'s settings open', 'es1'),
   ('?', 'Is the server reached?', [
-   ('yes', 'The games are listed, grayed. The room left on the device is the last line of the details', None),
+   ('yes', 'The games are listed, grayed. The room left on the device stands beside the size in the details', None),
    ('yes, and it has no other game', 'The one line "No games found"', None),
-   ('no', 'The tab lists the games it knew last and shows no empty line. The bottom card says "Server not reached"', None)]),
+   ('no', 'The tab lists the games it knew last. The bottom card says "Server not reached"', None),
+   ('no, and no list is known', 'The one line "Server not reached", never "No games found"', 'e16')]),
   ('?', 'Download finished?', [
    ('yes', 'The game leaves "On server" and stands under "On device". Activity has a row "Game downloaded"', None),
    ('still running', 'The card says how far the queue is, with the bar and Cancel. The game stays under "On server". The line under its name shows a bar in the place of its size, and a game waiting shows "Waiting" there. Its details have no "Download"', 'e11'),
@@ -210,7 +213,8 @@ SET = ('The app\'s pages', [
    ('no', 'The game stays grayed with its badge, in its place in the order. Nothing of it is synced', None)]),
   ('?', 'Any game on this device?', [
    ('yes', 'One card for each game', None),
-   ('no', 'The one line "No games found"', None)])]),
+   ('no', 'The one line "No games found"', None),
+   ('not known yet', '"Reading your games" with the moving bar', 'e15')])]),
  ('e5', 'An emulator: Delete and its warning', 'emulator', '5', [
   ('Cancel', 0, 'Presses A on Cancel, or B', 'The warning closes. Nothing is deleted. Cancel is highlighted first', 'e2'),
   ('Delete', 1, 'Moves to Delete and presses A', 'The game is deleted from storage. Its save stays, and nothing on the server is touched. The game is under "On server" again', 'e3'),
@@ -242,7 +246,8 @@ SET = ('The app\'s pages', [
   ('?', 'Anything typed?', [
    ('no', 'The line "Results appear here, played games first"', None),
    ('yes, with results', 'The games found among this emulator\'s games on all three tabs, played games first', None),
-   ('yes, no results', 'The line "No results"', None)]),
+   ('yes, no results', 'The line "No results"', None),
+   ('yes, still reading', '"Reading your games" with the moving bar', None)]),
   ('?', 'A result is pressed?', [
    ('yes', 'The result acts as it does on its tab. A game under "Played" or "On device" opens its page', 'g1'),
    ('no', 'The page stays as it is', None)])]),
@@ -346,7 +351,9 @@ SET = ('The app\'s pages', [
    ('several at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator. "Game still open" comes before a download that failed', None)]),
   ('?', 'Any save or save state yet?', [
    ('yes', 'One list, the newest first. Only the list scrolls', None),
-   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', 'g7')])]),
+   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', 'g7'),
+   ('not known yet', 'The place of the saves shows "Reading the saves" with the moving bar', 'g11'),
+   ('none here, server away', 'The place of the saves shows "Server not reached", never "No saves yet"', None)])]),
  ('g2', 'A game: two different saves', 'game', '2', [
   ('11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
   ('11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
@@ -562,6 +569,9 @@ SET = ('The app\'s pages', [
   ('?', 'Does the handheld have an SD card?', [
    ('yes', 'The four places, the one this emulator normally saves in first. No bottom card', None),
    ('no', 'The two places on the SD card are not listed', None)]),
+  ('?', 'Is app storage still being asked for?', [
+   ('yes', 'The other places are there at once and can be opened. What is found joins the list, and the highlight stays where it is', None),
+   ('no', 'Every place is listed', None)]),
   ('?', 'Which folder is being chosen?', [
    ('a saves folder', 'The right piece says "Saves folder". A folder says how many saves the app finds in it', 'b2'),
    ('a save states folder', 'The right piece says "Save states folder". A folder says how many save states the app finds in it', 'b6'),
@@ -569,14 +579,20 @@ SET = ('The app\'s pages', [
  ('b2', 'The folder browser: inside a folder', 'browser', '2', [
   ('SAVEDATA', 0, 'Presses A on a folder', 'The folder opens', 'b3'),
   ('TEXTURES', 0, 'Presses A on a dimmed folder', 'The folder opens. The card says "No saves here"', 'b5a'),
-  ('This device', 0, 'Presses A on a step of the way walked', 'That folder is shown', None),
+  ('This device', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
   ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The app looks for saves in it and below it. The page the browser was opened from is shown again. In the emulator\'s settings the folder row is found: it shows the chosen folder, and how many saves when there are some', 'es4'),
   ('PPSSPP', 0, 'Presses B, Back', 'Up one folder', None),
+  ('?', 'Are the folders counted?', [
+   ('yes', 'Those that hold saves stand first, and each row has its count', None),
+   ('not yet', 'The names are there, A to Z, and the counts are filled in as they come. The card is this folder, with "Counting"', 'b9')]),
   ('?', 'Where are the saves?', [
    ('in folders below', 'The card shows the count and "in the folders below", with the folder mark', None),
    ('in this folder', 'The card shows the count and "in this folder", with the tick', 'b3'),
    ('none here or below', 'The card says "No saves here"', 'b5a'),
    ('an added save states folder', 'The card shows the count, with Remove and Select', 'b5b')]),
+  ('?', 'Is it the top of a storage?', [
+   ('yes', 'It has no card of its own and no Select. A storage is not a folder to take', None),
+   ('no', 'The card is the folder stood in', None)]),
   ('?', 'May the app read the folder?', [
    ('yes', 'The row says how many saves or files it holds, or "empty"', None),
    ('no', 'The folder is not listed. An emulator\'s own storage is reached through the two App storage places', None)]),
@@ -585,9 +601,9 @@ SET = ('The app\'s pages', [
    ('no', 'The card is the folder stood in', None)])]),
  ('b3', 'The folder browser: the folder that holds the saves', 'browser', '3', [
   ('Select', 0, 'Presses X, Select', 'This folder is chosen. The app looks for saves in it and below it. The page the browser was opened from is shown again, with the row found. Choosing another folder than the one in use does not ask first. The saves in the folder left behind stay where they are', 'es4'),
-  ('ULUS10336DATA00', 0, 'Presses A on a folder', 'The folder opens. A folder that holds no folders has no rows. The way walked and the card with Select are there, and the highlight stands on the last step of the way walked', None),
-  ('PSP', 0, 'Presses A on a step of the way walked', 'That folder is shown', 'b2'),
-  ('This device', 0, 'Presses A on the first step', 'That folder is shown', None),
+  ('ULUS10336DATA00', 0, 'Presses A on a folder', 'The folder opens. A folder that holds no folders has no rows. The way walked and the card with Select are there, and the highlight stands on nothing. With Remove on the card it stands there', None),
+  ('PSP', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', 'b2'),
+  ('This device', 0, 'Taps the first step', 'That folder is shown', None),
   ('PPSSPP', 0, 'Presses B, Back', 'Up one folder', 'b2'),
   ('?', 'Is the way longer than its line?', [
    ('yes', 'It wraps onto a second line', None),
@@ -607,7 +623,7 @@ SET = ('The app\'s pages', [
  ('b6', 'The folder browser: a save states folder', 'browser', '6', [
   ('PPSSPP_STATE', 0, 'Presses A on a folder', 'The folder opens. The card counts its save states, such as "4 save states", with "in this folder" and the tick', None),
   ('SAVEDATA', 0, 'Presses A on a dimmed folder', 'The folder opens. The app finds no save states in it, and the card says "No save states here"', 'b8'),
-  ('This device', 0, 'Presses A on a step of the way walked', 'That folder is shown', None),
+  ('This device', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
   ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The app looks for save states in it and below it. The emulator\'s settings are shown again, with the "Save states" row found', 'es4'),
   ('PPSSPP', 0, 'Presses B, Back', 'Up one folder. From the first folder that is the places to start from', 'b1'),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search and no View', None),
@@ -621,7 +637,7 @@ SET = ('The app\'s pages', [
   ('Select', 0, 'Presses X, Select', 'After "Change" the folder stood in takes the place of that row\'s folder. After "Choose" on "Add folder" it is added to the games folders. The "Games" part of Settings is shown again', 'st5'),
   ('gba', 0, 'Presses A on a folder', 'The folder opens. The card says how many games the app finds, with "in this folder"', None),
   ('bios', 0, 'Presses A on a dimmed folder', 'The folder opens. The app finds no games in it. The card has Select', None),
-  ('SD card', 0, 'Presses A on a step of the way walked', 'That folder is shown', None),
+  ('SD card', 0, 'Taps a step of the way walked', 'That folder is shown. The highlight never stands on a step', None),
   ('Settings', 0, 'Presses B, Back', 'Up one folder. On the places to start from, B goes back to "Games" in Settings, and nothing is changed', 'b1'),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search and no View', None),
   ('?', 'Is the folder in use?', [
@@ -638,16 +654,14 @@ SET = ('The app\'s pages', [
  ('a1', 'Activity', 'activity', '1', [
   ('The Minish Cap', 0, 'Presses A on a row about a game', 'That game\'s page opens. A row whose game is no longer on the handheld cannot be pressed', 'g1'),
   ('RetroArch', 0, 'Presses A on a row about an emulator', 'That emulator opens', 'e1'),
-  ('Saves', 0, 'Presses A on Saves', 'The rows about saves and save states: uploaded, downloaded, restored', None),
-  ('Games', 0, 'Presses A on Games', 'The rows about games: downloaded, deleted, not downloaded', None),
-  ('Problems', 0, 'Presses A on Problems', 'Only what went wrong', 'a2'),
+  ('Filter', 0, 'Presses Y, or taps Filter', 'The menu of Filter opens under it, with the highlight on the choice that is on', 'a6'),
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
-  (None, 0, 'Presses Y or Select', 'Nothing. Activity has no Search and one view. The four choices are the one way to narrow the rows', None),
+  (None, 0, 'Presses Select, L2 or R2', 'Nothing. Activity has one view and nothing to sort', None),
   (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Has the app done anything yet?', [
    ('yes', 'One row for each thing, by day, the newest first', None),
-   ('no', 'The four choices are there. The list shows the one line "No activity"', 'a4')]),
+   ('no', 'The page shows the one line "No activity". Filter is there', 'a4')]),
   ('?', 'Is a day older than yesterday?', [
    ('yes', 'Its heading is its date, the weekday and the day, such as "Monday, December 21"', 'a5'),
    ('no', 'Its heading is "Today" or "Yesterday"', None)]),
@@ -658,7 +672,7 @@ SET = ('The app\'s pages', [
    ('yes', 'It comes up as on every page. X presses its button', None),
    ('no', 'No card. No row has a button', None)])]),
  ('a2', 'Activity: Problems', 'activity', '2', [
-  ('All', 0, 'Presses A on All', 'Every row', 'a1'),
+  ('Problems', 0, 'Presses Y, or taps the button, which says the choice that is on', 'The menu opens, with the highlight on "Problems". "All" brings back every row', 'a6'),
   ('Okami', 0, 'Presses A on a row about a game that is not on the handheld', 'Nothing. A row whose game is not on the handheld cannot be pressed. A row whose game is here opens that game\'s page', None),
   ('Server', 0, 'Presses A on the row about the server', 'Nothing. A row about the server or about the app cannot be pressed', None),
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
@@ -670,16 +684,15 @@ SET = ('The app\'s pages', [
    ('yes', 'It is in the bottom card, on Home and at Disko, with its button', 'h1'),
    ('no', 'The row is a record only. It stays as it is once the problem is settled. What happened after it is a row of its own', None)])]),
  ('a4', 'Activity: nothing in it', 'activity', '4', [
-  ('Saves', 0, 'Presses A on Saves, Games or Problems', 'The choice is marked. The list shows the same one line, "No activity"', None),
-  ('All', 0, 'Presses A on All', 'The choice is marked. The list shows "No activity"', None),
-  ('No activity', 0, 'Moves the highlight down, toward the line', 'Nothing. The line cannot be pressed. The highlight stands on the four choices', None),
+  ('Filter', 0, 'Presses Y, or taps Filter', 'The menu opens, with the highlight in it. A choice without rows shows the same one line', 'a6'),
+  ('No activity', 0, 'Presses the D-pad or A', 'Nothing. The line cannot be pressed, and the highlight stands on nothing', None),
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
-  (None, 0, 'Presses Y or Select', 'Nothing. Activity has no Search and one view', None),
+  (None, 0, 'Presses Select, L2 or R2', 'Nothing. Activity has one view and nothing to sort', None),
   (None, 0, 'Taps Disko, top left', 'Nothing. He cannot be pressed, and the highlight never stands on him', None),
   ('?', 'Has the app done anything now?', [
    ('yes', 'One row for it, under "Today"', 'a1'),
-   ('no', 'The four choices are there, and the list is the one line "No activity"', None)]),
+   ('no', 'The page is the one line "No activity"', None)]),
   ('?', 'Anything for the bottom card?', [
    ('yes', 'It comes up as on every page. X presses its button', None),
    ('no', 'No card', None)])]),
@@ -687,12 +700,10 @@ SET = ('The app\'s pages', [
   ('ARMSX2', 0, 'Presses A on the row "Sync on"', 'That emulator opens', 'e1'),
   ('ARMSX2', 1, 'Presses A on the row "Sync off"', 'That emulator opens, as it stands now. The row is a record', 'e1'),
   ('The Minish Cap', 0, 'Presses A on a row about a game', 'That game\'s page opens. A row whose game is no longer on the handheld cannot be pressed', 'g1'),
-  ('Saves', 0, 'Presses A on Saves', 'The rows about saves and save states. The rows about an emulator are not among them', None),
-  ('Games', 0, 'Presses A on Games', 'The rows about games', None),
-  ('Problems', 0, 'Presses A on Problems', 'Only what went wrong. "Sync off" and "Sync on" are not among it', 'a2'),
+  ('Filter', 0, 'Presses Y, or taps Filter', 'The menu opens. "Sync off" and "Sync on" stand under "All" only', 'a6'),
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
-  (None, 0, 'Presses Y or Select', 'Nothing. Activity has no Search and one view', None),
+  (None, 0, 'Presses Select, L2 or R2', 'Nothing. Activity has one view and nothing to sort', None),
   ('?', 'How old is the day?', [
    ('today or yesterday', 'Its heading is "Today" or "Yesterday"', None),
    ('older', 'Its heading is its date, the weekday and the day, such as "Monday, December 21"', None),
@@ -750,7 +761,10 @@ SET = ('The app\'s pages', [
   ('?', 'How many games folders?', [
    ('one', 'One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library"', None),
    ('several', 'One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser', 'st5'),
-   ('none found', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'b1')])]),
+   ('none found', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'b1')]),
+  ('?', 'Has the folder been read yet?', [
+   ('yes', 'Its row says how many games are in it. "0 games" is said only then', None),
+   ('no, it was just added', 'Its row says "reading" in the place of the number, as in "ROMs · reading"', None)])]),
  ('st3c', 'Settings: Appearance', 'settings', '3c', [
   ('Light', 0, 'Presses right on Theme, or taps Light', 'The choice moves. The look changes at once. The chosen one is marked', None),
   ('Dark', 0, 'Presses left on Theme, or taps Dark', 'The choice moves. The look changes at once. The chosen one is marked', None),
@@ -856,6 +870,68 @@ SET = ('The app\'s pages', [
   ('Playing', 0, 'Presses A, or taps a card', 'Nothing. The cards cannot be pressed, and nothing is highlighted', None),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back first', None),
   ('?', 'Which screen is it?', [
-   ('wide', 'Five cards in a row, then two. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy"', None),
-   ('nearly square', 'Four cards in a row, then three, in the same order', None)])]),
+   ('wide', 'Four cards in a row, then three. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy"', None),
+   ('nearly square', 'Three cards in a row, then three, then one, in the same order', None)])]),
+ ('h12', 'Home: carousel view, an emulator in the middle', 'home', '12', [
+  ('RetroArch', 0, 'Presses A on the emulator in the middle', 'The emulator opens, on its Played tab, as a list', 'e2'),
+  ('The Legend of Zelda: The Minish Cap', 0, 'Presses left, or taps Last played', 'Last played comes to the middle and is the large one. It stays wide at the side and in the middle', 'h3'),
+  ('ARMSX2', 0, 'Presses right, or taps the next card', 'The next emulator comes to the middle', None),
+  ('Activity', 0, 'Presses RB', 'Activity', 'a1'),
+  (None, 0, 'Presses Select, View, top right', 'The cards as a grid. The view the player chose is kept', 'h1'),
+  ('?', 'What does the middle card add?', [
+   ('it is an emulator', 'How many games were played in it, and its last save', None),
+   ('it is Last played', 'Nothing more than its mark, "Last played" and the time', 'h3')])]),
+ ('e15', 'An emulator: the games are being read', 'emulator', '15', [
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
+  ('On device', 0, 'Presses RB', 'The On device tab. It says the same until the games have been read', None),
+  ('On server', 0, 'Presses RB twice', 'The On server tab. It says the same until the games have been read', None),
+  ('?', 'Have the games been read?', [
+   ('yes, and there are some', 'The games are listed', 'e2'),
+   ('yes, and there are none', 'The one line of the tab: "No games played" or "No games found"', None),
+   ('not yet', '"Reading your games" stays, with the moving bar', None)]),
+  ('?', 'Does it take longer than a moment?', [
+   ('yes', 'The sign comes up after a quarter of a second', None),
+   ('no', 'The games are there and no sign is seen', 'e2')])]),
+ ('e16', 'An emulator: On server, server not reached', 'emulator', '16', [
+  (None, 0, 'Presses B, Back', 'Home', 'h1'),
+  ('Played', 0, 'Presses LB twice', 'The games played', 'e2'),
+  ('On device', 0, 'Presses LB', 'The games on this device', 'e4'),
+  (None, 0, 'Presses X', 'Nothing. The card has nothing to press', None),
+  ('?', 'Is the server back?', [
+   ('yes', 'The games of the server are listed, and the card goes', 'e3'),
+   ('no', 'The line and the card stay. "No games found" is never said while the server cannot be asked', None)])]),
+ ('g11', 'A game: the saves are being read', 'game', '11', [
+  ('melonDS', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
+  ('?', 'What does the server answer?', [
+   ('it holds saves', 'They are listed, the newest first', 'g1'),
+   ('it holds none', 'The one line "No saves yet"', 'g7'),
+   ('it cannot be asked', 'The one line "Server not reached"', None)]),
+  ('?', 'Is a save on this device?', [
+   ('yes', 'It is listed at once, and what the server holds joins it. No sign is shown', 'g1'),
+   ('no', 'The sign stands until the server has answered', None)])]),
+ ('b9', 'The folder browser: being counted', 'browser', '9', [
+  ('SYSTEM', 0, 'Presses A on a folder that is not counted yet', 'The folder opens, and the card is that folder\'s at once', None),
+  ('Select', 0, 'Presses X, Select', 'The folder stood in is chosen. The count is not waited for', 'es4'),
+  ('PPSSPP', 0, 'Presses B, Back', 'Up one folder. The card is that folder\'s at once', None),
+  ('?', 'Are all folders counted?', [
+   ('yes, nothing was moved', 'Those that hold saves come first, and the highlight stands on the first', 'b2'),
+   ('yes, the player has moved', 'Every folder stays where it is, with its count', None),
+   ('not yet', 'A row that is not counted has the moving bar. The card says "Counting"', None)]),
+  ('?', 'Are the names read yet?', [
+   ('yes', 'They are listed, A to Z', None),
+   ('no', 'After a quarter of a second the place of the rows says "Reading the folder" with the moving bar. "Select" is on the card once the folder is known to open', None)])]),
+ ('a6', 'Activity: the menu of Filter', 'activity', '6', [
+  ('All', 0, 'Presses A on All', 'The menu closes. Every row is shown, with the highlight on the first', 'a1'),
+  ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored. The highlight is on the first, and the button is filled and says "Saves"', None),
+  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games"', None),
+  ('Problems', 0, 'Presses A on Problems', 'The menu closes. Only what went wrong is shown. The highlight is on the first, and the button is filled and says "Problems"', 'a2'),
+  (None, 0, 'Presses up or down', 'The highlight moves among the four and stops at both ends. It does not leave the menu', None),
+  (None, 0, 'Presses B or Y, or taps beside the menu', 'The menu closes and nothing is changed. The highlight is back on the row it was on', 'a1'),
+  ('?', 'Has the picked choice any rows?', [
+   ('yes', 'The highlight is on the first row', None),
+   ('no', 'The one line "No activity", and the highlight stands on nothing', 'a4')]),
+  ('?', 'Is Activity left and come back to?', [
+   ('while the app stays open', 'The choice is still on, and the button says it', None),
+   ('after the app was closed', 'Activity opens on "All", and the button says "Filter"', 'a1')])]),
 ])

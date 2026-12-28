@@ -17,7 +17,7 @@ CHAPTERS = [
   ('UX-UNL-12', 'While Developer options are off, row 1 says under its name: Tap "Build number" 7 times. Its button is "Open", which opens Android\'s own page about the handheld, where the build number stands.', '', ''),
   ('UX-UNL-13', 'Row 4 is the pairing, whole. "Open" opens Android\'s own page for Wireless debugging, and PixelRelay waits for the code. The row keeps its button until the code was taken, so that page can always be opened again, and ticks by itself.', 'PR-SCREEN-7', ''),
   ('UX-UNL-14', 'When all four rows are ticked, the main button "Done" stands beside Back, lit, with the highlight on it. A on it goes back to the page Unlock was opened from.', 'PR-SCREEN-2.6', ''),
-  ('UX-UNL-29', 'A ticked row keeps its name. The words beside the name are gone with its button.', 'PR-SCREEN-2', ''),
+  ('UX-UNL-29', 'A ticked row keeps its name. The words under the name are gone with its button.', 'PR-SCREEN-2', ''),
  ], [('setup', 'Ub', 'Every row ticked, with Done')]),
  ('What a press does', [
   ('UX-UNL-15', 'A on "Open" in row 3: opens Android\'s own page for Wireless debugging. With notifications allowed PixelRelay waits for the code from then on, so that whoever goes straight on to the code can type it.', '', ''),

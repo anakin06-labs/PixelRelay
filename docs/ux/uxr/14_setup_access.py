@@ -42,7 +42,7 @@ CHAPTERS = [
  ('What it hands on, memory, and what is not on it', [
   ('UX-SACC-29', 'With Files allowed, step 4 can read the games on the handheld without asking again.', 'PR-SETUP-1', ''),
   ('UX-SACC-30', 'Opened again, the page shows every allowed row with its tick at once. With all rows ticked the highlight is on "Next" (UX-SUP-34).', 'PR-SETUP-1.15', ''),
-  ('UX-SACC-31', 'A permission under "Recommended" that was left open is listed in Settings, under Permissions, with the button "Allow" (UX-SET-26). The app does not ask for it by itself. Notifications is also row 3 of the Unlock page (UX-UNL-05).', '', ''),
+  ('UX-SACC-31', 'A permission under "Recommended" that was left open is listed in Settings, under Permissions, with the button "Allow" (UX-SET-26). The app does not ask for it by itself. Notifications is also row 2 of the Unlock page (UX-UNL-04).', '', ''),
   ('UX-SACC-32', 'Access needs no internet and no server.', '', ''),
   ('UX-SACC-33', 'Unlock is not on this page. It is offered on Your saves (UX-SSAV-17).', 'PR-SETUP-1, PR-SETUP-2', ''),
   ('UX-SACC-34', 'USB debugging is not asked for, on this page or on any other page of setup.', 'PR-SETUP-3.8', ''),

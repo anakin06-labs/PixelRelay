@@ -72,8 +72,9 @@ CHAPTERS = [
   ('UX-GAME-52', 'A game under "On server" has no page of its own. Its details are in the list view (UX-EMU-20).', 'PR-GAME-5', ''),
  ]),
  ('Empty and first moments', [
-  ('UX-GAME-53', 'For a game with no save and no save state yet, the place of the saves shows the one line "No saves yet".', '', ''),
+  ('UX-GAME-53', 'For a game with no save and no save state yet, the place of the saves shows the one line "No saves yet". It is said only once the server has answered too.', 'PR-SCREEN-2.10', ''),
+  ('UX-GAME-60', 'A save or a save state on this device is listed at once, and what the server holds joins it. While none is listed and the server is still being asked, the place of the saves shows "Reading the saves" with the moving bar (UX-ALL-66). When the server cannot be asked, it shows "Server not reached". The right side of the list view does the same.', 'PR-SCREEN-2.10', ''),
   ('UX-GAME-55', 'A game the server has no cover for is shown without one.', 'PR-GAME-5.2', ''),
- ], [('game', '7', 'A game with no save yet')]),
+ ], [('game', '7', 'A game with no save yet'), ('game', '11', 'The saves are still being read')]),
 ]),
 ]

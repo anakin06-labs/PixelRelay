@@ -934,6 +934,9 @@ without showing that work is going on. How things stand is always one of four th
   one button when there is something to press.
 - **PR-SCREEN-2.9** What is true of a game only, such as that the server does not have it,
   is said on that game and nowhere else.
+- **PR-SCREEN-2.10** Every page loads in one way: what is known is shown at once, what is
+  still being read says that it is being read, and that there is nothing is said only once
+  it is known. When the server cannot be asked, that is said instead.
 
 #### PR-SCREEN-3 One mark says how a save stands
 **Requirement.** A game and an emulator carry the same mark, which says how a save
@@ -948,8 +951,9 @@ game and on an emulator. A game's card also says where the game is.
 - **PR-SCREEN-3.2** Marks differ by shape and by color.
 - **PR-SCREEN-3.3** An emulator carries the worst of its games.
 - **PR-SCREEN-3.4** What the user can do nothing about is never shown as something to do.
-- **PR-SCREEN-3.5** On an emulator's card and in a game's details the mark stands with its
-  words, such as "Synced". Everywhere else the mark is not repeated in words.
+- **PR-SCREEN-3.5** On an emulator's card and on a game's page the mark stands with its
+  words, such as "Synced". Everywhere else the mark is not repeated in words, and in a list
+  with the game beside it the mark is on the game's row only.
 - **PR-SCREEN-3.6** A game's card also says where it is: the storage (a card that can be
   taken out, or the device itself), and, where two cards of one list carry the same title,
   the folder each is in.
@@ -1015,11 +1019,13 @@ does the same thing on every page, and what the controller is on is always marke
 **Details.**
 - **PR-SCREEN-7.1** Everything in the app can be reached and pressed with a controller
   alone, and what it is on is always marked. The highlight moves among the things of the
-  page and never into the bar. It glides from one thing to the next, and a press on the way
-  sends it on from where it is.
-- **PR-SCREEN-7.2** A button does the same thing on every page. Everything in the bar has a
-  button of its own, shows its letter on itself and can be tapped; there is no strip of
-  hints.
+  page, and never into the bar or onto what belongs to it under the bar. On one page it glides from one thing to the next, and a press
+  on the way sends it on from where it is. When another page, tab or section comes, it is on
+  its thing from the start.
+- **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
+  for finding something in its list: Search where games are listed, Filter on Activity.
+  Everything in the bar has a button of its own, shows its letter on itself and can be
+  tapped; there is no strip of hints.
 - **PR-SCREEN-7.3** A page that is come back to is as it was left.
 
 **Exceptions.**

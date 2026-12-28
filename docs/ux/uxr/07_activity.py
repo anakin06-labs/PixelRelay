@@ -3,8 +3,8 @@ CHAPTERS = [
 ('uxr-activity', 'Activity', [('Activity', 'activity'), ('frame, controller', 'controller'), ('the bottom card', 'bottom-card')], [
  ('What is on it', [
   ('UX-ACT-01', 'Activity is the record of what the app did. It is the second tab.', 'PR-SCREEN-2', ''),
-  ('UX-ACT-02', 'The bar holds Disko, the name PixelRelay and the three tabs. Activity lists no games and has one view, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
-  ('UX-ACT-03', 'Under the bar stand four choices: "All", "Saves", "Games", "Problems". They are always there.', '', ''),
+  ('UX-ACT-02', 'The bar holds Disko, the name PixelRelay and the three tabs. On the right stands one button, "Filter". Activity lists no games and has one view, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
+  ('UX-ACT-03', '"Filter" carries the letter Y. It opens a menu of four choices: "All", "Saves", "Games", "Problems". No row of choices stands on the page, and the rows begin right below the bar.', 'PR-SCREEN-7.2', ''),
   ('UX-ACT-04', 'The rows are grouped by day, the newest day first, and inside a day the newest row first. Each day has its heading: "Today", "Yesterday".', '', ''),
   ('UX-ACT-05', 'A day before yesterday has its date as its heading, the weekday and the day, such as "Monday, December 21".', '', ''),
   ('UX-ACT-06', 'There is one row for each thing that happened. The row is the same thin card as a save has everywhere else in the app.', 'PR-SCREEN-6', ''),
@@ -26,24 +26,28 @@ CHAPTERS = [
   ('UX-ACT-20', 'These are all the kinds of row, with one more: an emulator turned on again is the row of "Sync off" with "Sync on". A choice between two saves shows as the move that followed it. A save held back, Sign out and a change of the games folder make no row.', '', ''),
   ('UX-ACT-21', 'A row holds no whole sentence about what happened. Whole sentences are in the logs that can be shared.', 'PR-SCREEN-4', ''),
  ], [('activity', '3', 'The kinds of row')]),
- ('The four choices', [
+ ('Filter and its four choices', [
   ('UX-ACT-22', '"All" shows every row.', '', ''),
   ('UX-ACT-23', '"Problems" shows only what went wrong, each row with its one reason.', 'PR-SCREEN-2', ''),
   ('UX-ACT-24', '"Saves" shows the rows about saves and save states: uploaded, downloaded, restored. "Games" shows the rows about games: downloaded, deleted, not downloaded. The rows about an emulator and about the server stand under "All", and under "Problems" when something went wrong.', '', ''),
-  ('UX-ACT-25', 'The chosen choice is marked. Activity opens on "All". While the app stays open the choice is kept, as the page is left (UX-ALL-23).', '', ''),
- ], [('activity', '2', 'Problems chosen')]),
+  ('UX-ACT-25', 'In the menu the choice that is on has a tick. Activity opens on "All". While the app stays open the choice is kept, as the page is left (UX-ALL-23).', '', ''),
+  ('UX-ACT-45', 'While a choice other than "All" is on, the button is filled with the accent, as the chosen tab is, and says the name of the choice in the place of "Filter", such as "Saves". The letter Y stays on it, dark. The button is filled while the menu is open too (UX-ALL-69).', 'PR-SCREEN-6.2', ''),
+  ('UX-ACT-46', 'The menu stands under the button, over the rows. It is as wide as the button and moves nothing on the page.', 'PR-SCREEN-5.1', ''),
+ ], [('activity', '6', 'The menu of Filter, open'), ('activity', '2', 'Problems chosen')]),
  ('Scrolling', [
-  ('UX-ACT-26', 'The rows scroll up and down, below the bar and the four choices (UX-ALL-06, UX-ALL-07).', '', ''),
-  ('UX-ACT-27', 'The four choices stay in place while the rows scroll below them. A day\'s heading scrolls with its rows.', '', ''),
+  ('UX-ACT-26', 'The rows scroll up and down, below the bar (UX-ALL-06, UX-ALL-07).', '', ''),
+  ('UX-ACT-27', 'A day\'s heading scrolls with its rows. "Filter" stays in the bar.', '', ''),
   ('UX-ACT-28', 'The record goes back thirty days. Older rows leave it without a word.', '', ''),
  ]),
  ('What a press does', [
-  ('UX-ACT-29', 'The highlight stands on the four choices and on the rows (UX-ALL-12).', 'PR-SCREEN-7', ''),
+  ('UX-ACT-29', 'The highlight stands on the rows (UX-ALL-12). While the menu is open it is in the menu and stays there. The D-pad never leads to "Filter", which is in the bar (UX-ALL-14).', 'PR-SCREEN-7', ''),
   ('UX-ACT-30', 'A row about a game: A, or a tap, opens that game\'s page. A row whose game is no longer on the handheld cannot be pressed.', 'PR-SCREEN-7', ''),
   ('UX-ACT-31', 'A row about an emulator: A, or a tap, opens that emulator. A row about the server or about the app cannot be pressed.', '', ''),
-  ('UX-ACT-32', 'One of the four choices: A, or a tap, shows the rows of that choice.', 'PR-SCREEN-7', ''),
-  ('UX-ACT-33', 'LB and RB go to Home and to Settings (UX-ALL-17). Y and Select do nothing on Activity.', 'PR-SCREEN-7', ''),
-  ('UX-ACT-34', 'Activity has no Search. The four choices are the one way to narrow the rows.', '', ''),
+  ('UX-ACT-32', 'A on a choice in the menu, or a tap on it: the menu closes, the rows of that choice are shown, and the highlight is on the first of them.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-33', 'LB and RB go to Home and to Settings (UX-ALL-17). Select, L2 and R2 do nothing on Activity.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-47', 'Y, or a tap on "Filter": opens the menu. From the moment it opens the highlight is in it, on the choice that is on. Up and down move among the four and stop at both ends.', 'PR-SCREEN-7.1, PR-SCREEN-7.2', ''),
+  ('UX-ACT-48', 'B, Y again, or a tap beside the menu: closes it and changes nothing. The highlight is back on the row it was on.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-34', 'Activity has no Search. "Filter" is the one way to narrow the rows.', '', ''),
   ('UX-ACT-35', 'Disko, top left: the same as on every page.', 'PR-DISKO-3.1', ''),
  ]),
  ('Problems and what needs the player', [
@@ -57,9 +61,9 @@ CHAPTERS = [
   ('UX-ACT-41', 'No status line and no count of what is synced.', 'PR-SCREEN-2', ''),
  ]),
  ('Empty and first moments', [
-  ('UX-ACT-42', 'Before the app has done anything, the four choices are there and the list shows the one line "No activity".', '', ''),
+  ('UX-ACT-42', 'Before the app has done anything, "Filter" is there and the page shows the one line "No activity".', '', ''),
   ('UX-ACT-43', 'A choice that has no rows shows the same one line, "No activity".', '', ''),
-  ('UX-ACT-44', 'The line "No activity" stands in the place of the rows and cannot be pressed. The highlight stands on the four choices.', 'PR-SCREEN-7', ''),
+  ('UX-ACT-44', 'The line "No activity" stands in the place of the rows and cannot be pressed. The highlight stands on nothing. Y still opens the menu.', 'PR-SCREEN-7', ''),
  ], [('activity', '4', 'Activity with nothing in it')]),
 ]),
 ]

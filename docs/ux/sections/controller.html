@@ -103,7 +103,7 @@ table.pt td:first-child{white-space:nowrap}
 .tab{width:84px}.pl.tabs{gap:6px;padding:0 6px}
 .ib{width:auto !important;padding:0 3px;gap:3px}
 .bt .kb{background:var(--surface-2);color:var(--text-primary);margin-right:6px}
-</style><p class="cap">One map for the whole app. A button does the same thing on every page, and everything in the bar has a button of its own and shows it beside itself. The highlight stays on the page and never goes into the bar. Nothing on any page needs touch.</p>
+</style><p class="cap">One map for the whole app. A button does the same thing on every page, Y does the page's own, and everything in the bar has a button of its own and shows it beside itself. The highlight stays on the page and never goes into the bar, nor onto what belongs to it. Nothing on any page needs touch.</p>
 <div class="scr emu" style="height:150px">
   <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
   <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i></div>
@@ -112,12 +112,12 @@ table.pt td:first-child{white-space:nowrap}
   <div class="fc float"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">ARMSX2</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock to sync its saves</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div>
 </div>
 <table class="pt"><tr><th>Button</th><th>Does, on every page</th><th>Shown</th></tr>
-<tr><td>D-pad, left stick</td><td>Moves the one highlight among the things of the page: cards, rows, letters, the choices under the bar, the steps of the way walked</td><td>The highlight itself</td></tr>
+<tr><td>D-pad, left stick</td><td>Moves the one highlight among the things of the page: cards, rows, letters, the choices of an open menu</td><td>The highlight itself</td></tr>
 <tr><td><span class="kb rd">A</span></td><td>Presses what the highlight is on: opens a card or a row, flips a switch, presses a row's button</td><td>Not shown; it is always the highlight</td></tr>
-<tr><td><span class="kb rd">B</span></td><td>Back one level. Closes a warning or Search first</td><td>On the Back piece, top left</td></tr>
+<tr><td><span class="kb rd">B</span></td><td>Back one level. Closes a warning, a menu or Search first</td><td>On the Back piece, top left</td></tr>
 <tr><td><span class="kb">LB</span> <span class="kb">RB</span></td><td>The tab to the left or right: Home, Activity, Settings; inside an emulator: Played, On device, On server</td><td>At both ends of the tabs</td></tr>
 <tr><td><span class="kb rd">X</span></td><td>The bottom card's button, from anywhere on the page, without moving the highlight: Unlock, Choose, Connect, Allow, Download, Select, Cancel. With two saves to pick from, it moves the highlight onto them</td><td>On the card's button</td></tr>
-<tr><td><span class="kb rd">Y</span></td><td>Search</td><td>On the Search control</td></tr>
+<tr><td><span class="kb rd">Y</span></td><td>The page's own: Search where games are listed, Filter on Activity</td><td>On the Search control, on Filter</td></tr>
 <tr><td><span class="kb">L2</span></td><td>Inside an emulator: Sort, which switches to the other order</td><td>On the Sort control</td></tr>
 <tr><td><span class="kb">SEL</span> Select</td><td>Switches the view: grid or carousel on Home, grid or list inside an emulator</td><td>On the view control</td></tr>
 <tr><td><span class="kb">ST</span> Start</td><td>Inside an emulator: its settings (the gear)</td><td>On the gear</td></tr></table>
@@ -127,8 +127,8 @@ table.pt td:first-child{white-space:nowrap}
 <tr><td>An emulator</td><td>The game cards and the letters; in list view the games on the left and, with right, the details of the chosen game, then the letters</td><td>On server, in the grid: A ticks a game, X downloads what is ticked</td></tr>
 <tr><td>A game</td><td>Delete, "Also saved in", the saves</td><td>A on a save's row is Restore</td></tr>
 <tr><td>An emulator's settings</td><td>The rows</td><td>A flips the switch or presses the row's button</td></tr>
-<tr><td>The folder browser</td><td>The folders, the steps of the way walked</td><td>A opens a folder, B goes up one, X is Select</td></tr>
-<tr><td>Activity</td><td>All, Saves, Games, Problems; the rows</td><td>A on a game's row opens that game</td></tr>
+<tr><td>The folder browser</td><td>The folders, and Remove when the card has it</td><td>A opens a folder, B goes up one, X is Select. A step of the way walked is tapped</td></tr>
+<tr><td>Activity</td><td>The rows; while Filter is open, its four choices</td><td>A on a game's row opens that game. Y opens Filter, and B or Y closes it</td></tr>
 <tr><td>Settings</td><td>The six rows; inside, their rows</td><td>Minus and plus on Earlier saves are left and right</td></tr>
 <tr><td>A warning (Delete, Erase)</td><td>Cancel first, then the action</td><td>B is Cancel</td></tr></table>
 <p class="cap">Disko in the bar cannot be pressed. Disko over an emulator is touch only: while a game runs, the game has every button, so he is opened, answered and closed by touch, and his bubbles carry no button letters.</p><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>

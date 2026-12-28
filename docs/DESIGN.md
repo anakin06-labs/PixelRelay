@@ -519,7 +519,10 @@ so and have no button.
 
 **The folder browser** (`FolderBrowser`) opens on the places to start from. Inside a
 folder it lists the folders there, each with what the app finds in it; those that hold
-saves come first. The bottom card is the folder stood in, with "Select". A whole
+saves come first. The names are shown before the counts, and the counts are filled in as
+they come; the order changes only while the player has not moved (`FolderBrowser.settled`).
+The bottom card is the folder stood in, with "Select", and says "Counting" until its count
+is known. A whole
 storage is where to start looking, not a folder to take. Choosing a folder only tells
 the app where to look: nothing in a folder is moved or deleted.
 
@@ -1231,7 +1234,10 @@ tabs. Right: the page's own controls. The three share the width so that nothing 
 is cut or overlapped, on a wide screen and on a nearly square one.
 
 - On Home, Activity and Settings (`TopBar`) the left is Disko and the name PixelRelay, and
-  the middle is the app's three tabs (`Section`), moved between with LB and RB.
+  the middle is the app's three tabs (`Section`), moved between with LB and RB. The tabs
+  are in the exact middle of the screen on all three: the left and the right piece are
+  equally wide, and on a nearly square screen the name is a little smaller. The right is
+  Search and View on Home, Filter on Activity, and nothing on Settings.
 - Inside an emulator the left is Disko and Back with the emulator's icon, without its name;
   the middle is its three tabs; the right is Search, Sort, View and Settings.
 - On every other page opened from another (`PageBar`) the left is Disko and Back, as one
@@ -1253,6 +1259,12 @@ their lines, their button and the start of the saves in one place for every game
 or a folder that is too long never pushes what is under it. In the list view a long folder
 is shortened in its middle; the game's page shows it whole.
 
+**One way of loading** (PR-SCREEN-2.10). What is known is drawn at once. Where nothing is
+known yet, `Reading` shows what is being read and a moving bar, after a quarter of a second
+(`SOON`), so a quick page does not flicker. That there is nothing is said only once it is
+known (`LibraryState.known`, `GamePage.none`, `EmulatorPage.empty`), and "Server not
+reached" while the server cannot be asked.
+
 **Three movements, and no others.** The highlight glides, contents fade over in place, and
 tabs slide. When the highlight goes to another game, the details shown stay until the next
 game's are ready, then they fade over in about 180 milliseconds, and its saves start at the top. While the D-pad is
@@ -1261,18 +1273,20 @@ held, only the game it stops on is loaded.
 **Home** (`HomePage`). "Last played" comes first, then one card for each emulator. Every
 card has one form, everything in it centered: a plate with a picture in its middle, under
 it the name, then the mark with its words. An emulator's plate is a soft tint of its
-icon's own color, with the icon on it. "Last played" is the same card with the game's
-cover, the words "Last played" and the time; it is two cards wide in the grid. The cards
+icon's own color, with the icon on it. "Last played" has the game's cover, the words "Last
+played" and the time, and lies wide: two cards wide in the grid, and wider than an
+emulator's card in the carousel, in the middle and at the side (`Turn`). The cards
 are in the order of the list of supported emulators, and a card never changes its place.
-Home opens as the carousel: one card at a time in the middle, large, which adds how many
-games were played in it and its last save, with the next cards smaller at its sides. View
+Home opens as the carousel: one card at a time in the middle, large, with the next cards
+smaller at its sides. An emulator's card in the middle adds how many games were played in
+it and its last save. View
 switches to the grid, four cards across on a wide screen and three on a nearly square one,
 which scrolls. The view the player chose is kept. A card opens the emulator's page.
 
 **An emulator's page** (`EmulatorPage`) is that emulator's games under three tabs:
 Played, On device, On server (PR-GAME-5). It opens as the list: the games on the left, and
 on the right the game the highlight is on, in the form of the game's page, with its
-details on top and its saves under them. View switches to the grid, where a card has the
+details on top and its saves under them. The game's mark is on its row only. View switches to the grid, where a card has the
 cover, the name and one row (the mark, the place, the console and the date), centered. The
 view the player chose is kept. Search, Sort, View and Settings are in the bar. A game that several emulators open is in each of them.
 
@@ -1293,7 +1307,8 @@ newest first. A row is about a game, an emulator or the server, and is one of a 
 set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
 downloaded, Folder chosen, Folder followed, Sync off, Sync on, Connected, Not synced.
 Nothing else the app does makes a row. The same thing several times on end is one row
-with how often. Four choices narrow it: All, Saves, Games, Problems. A row opens the
+with how often. Filter, in the bar, opens a menu of four choices that narrow it: All,
+Saves, Games, Problems. A row opens the
 game or the emulator it is about. Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has six rows, one for each part: Server,
@@ -1340,7 +1355,7 @@ page:
 | --- | --- |
 | LB, RB | The tab to the left, the tab to the right |
 | X | The bottom card's button, from anywhere on the page |
-| Y | Search |
+| Y | Search where games are listed; Filter on Activity |
 | L2 | Inside an emulator: Sort, the other order |
 | Select | Switches the view |
 | Start | Inside an emulator: its settings |
@@ -1353,7 +1368,9 @@ hands these keys to `Pad.press`. In setup, which has no frame, they do nothing.
 
 **The bar is not for the highlight.** The D-pad and the stick move among the things of the
 page and stop below the bar. Each thing in the bar has its own button and can also be
-tapped; Disko and a page's name are not controls.
+tapped; Disko and a page's name are not controls. The same holds for what belongs to the
+bar under it: a step of the way walked in the folder browser is tapped, and B goes up. Only
+a menu opened from the bar takes the highlight, until it closes.
 
 **The one highlight** (`Highlight.kt`). What the controller is on is marked by one
 outline, drawn once over the whole app (`HighlightLayer`). It is on exactly one thing:
@@ -1363,6 +1380,8 @@ to a third. With touch alone it is on nothing.
 It is flat: an outline in the accent color with stepped pixel corners, a little outside the
 thing's own edge, and a thin tint of the accent inside it. It has no glow and no shadow, and
 nothing under it rises or changes its size. It is the same on every page and in both themes.
+This see-through look is the highlight's alone: what is chosen or on in the bar is filled
+with the accent.
 
 It glides to the next thing in about 200 milliseconds, fast at first and slowing as it
 arrives, without passing it. Each of its four edges is a spring that does not swing over, so
@@ -1370,6 +1389,10 @@ a press on the way changes only where it is going: it goes on from where it is d
 speed it has, never back to the thing it left and never from the start. While a list
 scrolls, the list and the outline are one movement. Every frame of the display draws it
 anew, at the rate the display runs.
+
+Between two pages, tabs or sections it does not glide: each says which page it is
+(`LocalHighlightPage`), and on another one the highlight is on its thing from the start and
+fades in as the page has come.
 
 **Where the controller stands** (`Place` in `Pixel.kt`). Each page has a `Place`. As a
 page opens it asks the controller onto its first thing (`ask`), so the highlight always

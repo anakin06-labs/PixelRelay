@@ -23,6 +23,7 @@ SET = ('The app\'s pages', [
    ('app stopped when closed', '"Sync stops when closed", with Unlock. Unlock opens the Unlock page', None),
    ('server not reached', '"Server not reached", "Saves sync when it is back". Nothing to press', None),
    ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes', None),
+   ('a newer version', '"PixelRelay" with its version, "Update ready" and the size, with Update', 'h16'),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
    ('yes', 'One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet"', None),
@@ -410,7 +411,8 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Is a first save made?', [
    ('yes', 'When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time', 'g1'),
-   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', None)]),
+   ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', None),
+   ('its saves cannot be synced', 'The game says "Not supported", and its saves stay on this device', 'g12')]),
   ('?', 'Saved in another emulator?', [
    ('yes', 'A line "Also in" with that emulator\'s name stands above "Delete". A on it opens the same game\'s page in that emulator', 'g1'),
    ('no', 'No such line', None)]),
@@ -824,7 +826,10 @@ SET = ('The app\'s pages', [
    ('none', '"Games folder" says "No games folder" and has the button Choose, which opens the folder browser', 'st3b')])]),
  ('st6', 'Settings: About', 'settings', '6', [
   ('Share', 0, 'Presses A on Logs', 'The logs are handed, as one file, to Android\'s own page for sharing', None),
-  ('PixelRelay', 0, 'Moves the highlight onto the name', 'The highlight stops on the row. The row has nothing to press, and A does nothing', None),
+  ('PixelRelay', 0, 'Moves the highlight onto the name', 'The highlight stops on the row. With no newer version the row has nothing to press, and A does nothing', None),
+  ('?', 'Is a newer version there?', [
+   ('yes', 'The row names it and has Update', 'st16'),
+   ('no, or no answer', 'The row shows the app\'s version alone. Nothing is said', None)]),
   ('License', 0, 'Moves the highlight onto License', 'The highlight stops on the row. The row has nothing to press, and A does nothing', None),
   ('More', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back first', None),
@@ -1023,4 +1028,49 @@ SET = ('The app\'s pages', [
   ('?', 'Is "Select" pressed in a folder?', [
    ('yes', 'The folder is added to the games folders, and "Games" is shown with its row', 'st5'),
    ('no', 'Nothing is added', None)])]),
+ ('e19', 'An emulator: a game that is not supported', 'emulator', '19', [
+  ('Shenmue', 0, 'Moves the highlight onto the game', 'Its details say "Not supported". In the place of the saves stands "Saves stay on this device"', None),
+  ('Delete', 0, 'Presses right, then A on Delete', 'The warning comes up, as for any game', 'e5'),
+  ('Saves stay on this device', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed', None),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a grid', 'e20'),
+  ('?', 'Has the game a save the app can sync?', [
+   ('yes, or a save state', 'It is a game like any other, with its mark and its saves', 'e2'),
+   ('no', '"Not supported" stays', None),
+   ('that is not known', 'It says "No save yet"', None)]),
+  ('?', 'Is the game missing on the server?', [
+   ('yes', 'It says "Missing on server" and cannot be pressed', 'e4'),
+   ('no', 'It is as drawn', None)])]),
+ ('e20', 'An emulator: not supported, in the grid', 'emulator', '20', [
+  ('Shenmue', 0, 'Presses A on the game', 'Its page opens', 'g12'),
+  (None, 0, 'Presses Select, View, top right', 'The same games as a list', 'e19'),
+  ('?', 'Does the emulator\'s card on Home change?', [
+   ('no', 'Its mark is that of the other games. No bottom card and no notification speaks of this one', 'h1')])]),
+ ('g12', 'A game: not supported', 'game', '12', [
+  ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e20'),
+  ('Delete', 0, 'Presses A on Delete', 'The warning comes up, as for any game', 'e5'),
+  ('Saves stay on this device', 0, 'Moves the highlight toward the line', 'Nothing. The line cannot be pressed. The highlight stays on "Delete"', None),
+  ('?', 'Is the game played?', [
+   ('yes', 'Its saves stay on this device. Disko says so when he is tapped', None),
+   ('no', 'Nothing changes', None)])]),
+ ('h16', 'Home: a newer version of the app', 'home', '16', [
+  ('Update', 0, 'Presses X, Update', 'The card says "Downloading" with its bar, and has Cancel', None),
+  ('RetroArch', 0, 'Goes on without pressing it', 'The card goes. It comes back the next day at the earliest. About has the version meanwhile', 'st16'),
+  ('?', 'What becomes of the download?', [
+   ('it is whole and genuine', 'A sync on its way ends first. Android installs the version, and asks where it wants an answer. The app is back by itself, with everything it kept', None),
+   ('Cancel is pressed', 'The download stops. Nothing of it is kept', None),
+   ('no storage, or it broke off', '"Not updated" with the one reason, and Retry', None),
+   ('the file is not genuine', '"Not updated", "The file is not genuine". Nothing to press. The file is deleted and never installed', None)]),
+  ('?', 'What is answered in Android\'s window?', [
+   ('yes', 'The new version is installed', None),
+   ('no', 'The card is back as before', None)]),
+  ('?', 'Does anything need the player?', [
+   ('yes', 'That card comes first', 'h1'),
+   ('no', 'The card is as drawn', None)])]),
+ ('st16', 'Settings: About, a newer version', 'settings', '16', [
+  ('Update', 0, 'Presses A on PixelRelay', 'The same as Update on Home. The bottom card shows the download, with Cancel', None),
+  ('Share', 0, 'Presses A on Logs', 'The logs are handed, as one file, to Android\'s own page for sharing', None),
+  ('More', 0, 'Presses B, Back', '"More", with the highlight on "About"', 'st3e'),
+  ('?', 'Is it installed?', [
+   ('yes', 'The row shows the new version alone', 'st6'),
+   ('no', 'The row keeps Update', None)])]),
 ])

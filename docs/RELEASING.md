@@ -54,6 +54,8 @@ later version.
 4. Commit, tag `vX.Y.Z`, push, and attach the signed app
    and four files for the PC to the release: the three `.cmd` files of
    `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
-   makes. The README links to them by name.
-5. Install that very file on a device that has the version before it. Saves,
-   folders and the sign-in must still be there.
+   makes. The README links to them by name. The release is the latest one and no prerelease:
+   the app offers no other.
+5. On a device that has the version before it, press Update in the app. It must find this
+   version, install that very file and come back by itself. Saves, folders and the sign-in
+   must still be there.

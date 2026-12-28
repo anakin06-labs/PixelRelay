@@ -7,7 +7,7 @@ CHAPTERS = [
   ('UX-DGAME-57', 'When Android ends the app in the middle of a game and starts it again, he is back by himself, and he names the same game.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-02', 'His looks at rest and his strip at the edge are the same as with no game open (UX-DEMU-01 to UX-DEMU-15).', 'PR-DISKO-1', ''),
   ('UX-DGAME-03', 'He never opens by himself. What he has to tell waits until he is pressed, and the badge on him says that there is something.', 'PR-DISKO-1.6', ''),
- ], [('img/disko-states.png', '', 'Disko\'s five states: beside the game, pushed to the edge, and pressed.')]),
+ ], [('img/disko-states.png', '', 'Disko\'s six states: beside the game, pushed to the edge, and pressed.')]),
  ('The bubble', [
   ('UX-DGAME-04', 'Pressed, Disko opens one bubble. The whole bubble is his speech. He stands beside it and is never drawn inside it.', 'PR-DISKO-1', ''),
   ('UX-DGAME-05', 'The bubble has one of two forms, status or action, and one size for both (UX-DEMU-18).', 'PR-DISKO-1', ''),
@@ -43,6 +43,10 @@ CHAPTERS = [
   ('UX-DGAME-49', 'At rest he carries the same gray mark, and at the edge his strip is broken into pieces, so that it is seen without a tap (UX-DEMU-70, UX-DEMU-71). He does not open by himself.', 'PR-DISKO-1.4, PR-DISKO-1.6', ''),
   ('UX-DGAME-50', 'Once the server has the game, the gray mark goes, the strip is whole again, and the bubble is the usual one (UX-DGAME-06).', 'PR-DISKO-1.4, PR-GAME-3.4', ''),
  ], [('disko', '12', 'Missing on the server: a disc game'), ('disko', '13', 'Missing on the server: a cartridge game')]),
+ ('A game that is not supported', [
+  ('UX-DGAME-58', 'While a game that is not supported is played, the bubble is the usual card with the game\'s cover, its name, the console\'s name under it, and the gray crossed-out cloud as the mark. In the place of "Sync" stands his line: "Not supported. Saves won\'t sync." Nothing in it is pressed.', 'PR-DISKO-1.4, PR-FIND-8', ''),
+  ('UX-DGAME-59', 'At rest and at the edge he is as for a game that is missing on the server (UX-DGAME-49): the gray mark, and the strip broken into pieces. He does not open by himself.', 'PR-DISKO-1.4, PR-DISKO-1.6', ''),
+ ], [('disko', '16', 'A game that is not supported')]),
  ('A game he cannot place', [
   ('UX-DGAME-52', 'A game runs, and nothing has told which one it is: the bubble is the card of a game with the name "Unknown game", the gray cartridge in a dashed frame and the gray crossed-out cloud. In the place of "Sync" stands his line: "I can\'t tell which game this is." Nothing in it is pressed.', 'PR-DISKO-1.7, PR-DISKO-1.4', ''),
   ('UX-DGAME-53', 'A game started from a games folder the player took out: the same card with the game\'s name, and his line "Not in your games folders. Saves won\'t sync."', 'PR-DISKO-1.4, PR-GAME-1.1', ''),
@@ -73,7 +77,7 @@ CHAPTERS = [
   ('UX-DGAME-38', 'A second tap on Disko closes the bubble, the same as a tap anywhere else.', '', ''),
  ]),
  ('What is not there', [
-  ('UX-DGAME-39', 'For a game that is missing on the server the bubble has nothing about its save: no tick, no "Sync", and no other game (UX-DGAME-48).', 'PR-DISKO-1.4', ''),
+  ('UX-DGAME-39', 'For a game that is missing on the server, or that is not supported, the bubble has nothing about its save: no tick, no "Sync", and no other game (UX-DGAME-48, UX-DGAME-58).', 'PR-DISKO-1.4', ''),
   ('UX-DGAME-40', 'The bubble has nothing that deletes a save.', 'PR-SAFE-4.1', ''),
   ('UX-DGAME-41', 'There is no way from Disko to a game\'s earlier saves. Earlier saves are on the game\'s page in the app.', 'PR-SAFE-5', ''),
  ]),

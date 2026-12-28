@@ -532,6 +532,32 @@ is known. A whole
 storage is where to start looking, not a folder to take. Choosing a folder only tells
 the app where to look: nothing in a folder is moved or deleted.
 
+## PR-FIND-8 A game whose saves cannot be synced says so
+
+**One rule, asked in one place.** Everything that shows a game asks the same function, by the
+game's emulator, its console, the core it was played with and its kind of file. The answer is
+worked out in this order:
+
+1. The server lacks the game: "Missing on server" (PR-GAME-3).
+2. A save of its own, or a save state the app syncs, is there: a game like any other.
+3. The app knows that no save of its own can be tied to it: "Not supported".
+4. Anything else: "No save yet".
+
+**What the app knows is one table** (`SaveSources`), a line for each emulator with its console,
+its cores or its kinds of file, beside what says which systems a core runs (`Matcher`). No
+other place names one of these consoles, and no page has a condition of its own: Dreamcast, arcade and Wii in RetroArch, Wii in Dolphin, 3DS in PokeDaisy, and
+the kinds of file an emulator's row does not name. Sega CD depends on the core: Genesis Plus GX
+keeps one memory for all games, others keep one for each. So a Sega CD game is not supported
+only once RetroArch's own list says that it was played with that core.
+
+**To support one of them is to take its line out** and to add what reads its saves. Nothing is
+stored about it, on the device or on the server, so nothing old is left to clear. Its saves then
+go through the same first look as in an emulator that is new to the app: one that is only here
+goes up, one that is only there comes down, and two different ones are asked about (PR-SAFE-2).
+
+**It is counted nowhere.** Such a game is left out when an emulator's mark is worked out
+(PR-SCREEN-3), and it makes no bottom card and no notification.
+
 ## PR-MATCH-1 A game is known by its signature, never by its name
 
 **Games are listed from the folders the user gives.** The games on a device are the
@@ -1099,6 +1125,7 @@ bubble has his one line and what is to be pressed.
 | The game's, status | A game is known and its save needs nothing | The game's card: cover, name, how the save stands and when it synced. Sync, or the moving bar |
 | The game's, not recognized or not in the games folders | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
 | The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
+| The game's, not supported | The game being played is one whose saves cannot be synced (PR-FIND-8) | The game's card with its cover, its console and the gray mark, and his line that says so. Nothing to press |
 | The game's, action | The game's save needs the player | The card, his line, and the save tiles |
 | The list | No game runs | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
 
@@ -1204,12 +1231,13 @@ The order is the order of `BottomCards.Kind`:
 8. No games folder: Choose. The app may not run in the background: Allow. Sync that stops
    when the app is closed: Unlock. No emulators found.
 9. A restore that cannot start because the game is still open.
-10. A download that failed: Retry.
+10. A download that failed, or an update of the app that failed: Retry.
 11. The server is not reached.
 12. A sync that failed, and is tried again by itself.
 13. The download that is running: Cancel.
 14. A save that is moving.
-15. On an emulator's own page, and last: its sync is off, Turn on.
+15. A newer version of the app, on Home: Update. Its download: Cancel.
+16. On an emulator's own page, and last: its sync is off, Turn on.
 
 The card never comes up to say that all is synced. At the end of a move it says
 "Synced" for a moment (`BottomCards.synced`) and goes; what the player can press is
@@ -1254,8 +1282,8 @@ the server is said on that game, never on its emulator.
 
 **The mark and its words** stand together in two places: on an emulator's card, and under
 the name in a game's details. The words are "Synced", "Checking", "Uploading",
-"Downloading", "Newer save found", "No save yet", "Sync off", "Not installed" and "Not
-synced"; the mark's shape and color say which kind of "Not synced" it is. In a game's
+"Downloading", "Newer save found", "No save yet", "Sync off", "Not supported", "Not installed"
+and "Not synced"; the mark's shape and color say which kind of "Not synced" it is. In a game's
 details the time of the last save follows them. Everywhere else the mark stands alone.
 
 **What the player can do nothing about is never red.**
@@ -1561,3 +1589,32 @@ runs the app's own server code against it.
 **The release report.** `android/qa/check.sh` runs the checks and prints one report for
 the build in hand; `docs/RELEASING.md` is the checklist. `docs/TEST-PLAN.md` names, for
 each requirement line, the test case that proves it.
+
+## PR-PROJECT-4 The app keeps itself up to date
+
+**Where it asks.** The latest release of the project on GitHub, by GitHub's public interface
+and without a sign-in: at most once a day as the app is looked at, and as About is opened, never
+while a game runs. The request carries nothing about the device. A release marked as a
+prerelease is not the latest one there, so it is not offered. Two versions are compared by their
+numbers, part by part. No answer is no news, and nothing is said.
+
+**What is checked before a file is handed to Android.** All of these, on the file as it lies on
+the device:
+
+- its size and its SHA-256 are the ones GitHub names for it;
+- its package is this app's;
+- its version is higher than the one that runs;
+- it is signed with the same certificate as the app that runs.
+
+If one of them does not hold, the file is deleted, the card says "The file is not genuine", and
+there is no way to try that file again.
+
+**How it is installed.** With Android's `PackageInstaller`. The app asks Android to do it
+without a question where Android allows that, and passes on Android's question where it does
+not. Permission to install apps is asked for by Android at the first press of "Update". A sync
+that is on its way ends first. Android ends the app for the update and tells the new version
+that it was replaced (`MY_PACKAGE_REPLACED`), which starts it again; its records, folders, the
+sign-in and Unlock are kept.
+
+**Another address for tests** can be given to a development build only. The app users get asks
+the project's page and nothing else.

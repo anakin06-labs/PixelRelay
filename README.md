@@ -166,6 +166,9 @@ An emulator's page lists that emulator's games under three tabs:
   folder, its save states folder, and **Access**.
 - A game your server lacks is gray, with the badge **Missing on server**. It
   has nothing to press. See [Games the server lacks](#games-the-server-lacks).
+- A game whose saves cannot be synced says **Not supported**. It is played,
+  downloaded and deleted like any other. See
+  [Not supported yet](#not-supported-yet).
 
 ### A game
 
@@ -204,6 +207,7 @@ says the one thing that needs you, and has one button at most.
 | Downloading | **Cancel** |
 | Not downloaded | **Retry** |
 | Server not reached, or a save uploading or downloading | None |
+| Update ready: a newer version of PixelRelay | **Update** |
 
 When several things wait, the most pressing one is shown first. The card never
 comes up to say that everything is synced; after a save has moved it says
@@ -297,24 +301,30 @@ The app knows the emulators in the last column and leaves their saves alone.
 Missing yours?
 [Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
 
-### Not synced
+### Not supported yet
 
-- **Memory that all games share**: Dreamcast, Sega CD and Saturn games in
-  RetroArch, Dolphin's single memory card file, and folder cards on
-  PlayStation 2. PlayStation 2 card files are synced, one game at a time.
-- **PlayStation 2 memory cards you named yourself**, unless the emulator's settings
-  name them (ARMSX2), and one card for each game. The standard cards are synced.
-- **PlayStation 2 and Nintendo 3DS games in RetroArch.** PlayStation games in
-  RetroArch are synced.
-- **Wii saves** in Dolphin, **arcade games** in RetroArch, and **3DS games**
-  in PokeDaisy.
-- **Game files that do not say which game they are**: encrypted Nintendo
-  files, `.gcz` and `.ciso` in Dolphin, and `.cia`, `.cxi` and `.zcci` in
-  Azahar.
-- **Save states over 128 MB.**
-- **RetroArch folders set for one core or one game.**
-- **A second RetroArch, or a second PlayStation 2 emulator of the same kind,**
-  on one handheld: one is looked after.
+These games are played as always, and their saves stay on the handheld. Where
+the app can tell, the game itself says **Not supported**: in its emulator's
+list, on its page and at Disko.
+
+| What | Where | What happens | Reason |
+| --- | --- | --- | --- |
+| **Dreamcast games** | RetroArch | **Not supported** | RetroArch's Flycast core keeps the saves of all games on shared memory cards (`vmu_save_A1.bin` and so on), in RetroArch's system folder. An entry on such a card carries a short name that the game chose and no product number, so it cannot be tied to its game with certainty |
+| **Sega CD games** | RetroArch, with the Genesis Plus GX core | **Not supported**. A game played with a core that keeps a save for each game is synced | The core keeps one backup memory for all games of a region. An entry in it carries only a name that the game chose, and different discs use the same one |
+| **Saturn games** | RetroArch, with the YabaSanshiro core | No save is synced | The core keeps one backup memory for all games, and an entry in it carries only a name that the game chose. Beetle Saturn keeps one file for each game, named after it, and that is synced |
+| **Arcade games** | RetroArch | **Not supported** | The cores keep settings, scores and progress in kinds of file the app does not read: `.fs` and `.hi` in FinalBurn Neo, the `nvram` and `hi` folders in MAME |
+| **Wii games** | Dolphin, RetroArch | **Not supported** | Dolphin keeps a Wii save as a folder in the console's own storage, apart from its GameCube saves. The app reads the GameCube saves only, and no Wii save has been through a real device |
+| **PlayStation 2 and Nintendo 3DS games** | RetroArch | No save is synced | These cores are whole emulators and keep their saves their own way: memory cards in RetroArch's system folder, and a copy of the 3DS's storage. The app reads that layout for the PSP and the GameCube core only |
+| **3DS games** | PokeDaisy | **Not supported** | The app knows PokeDaisy's saves as one `.sav` or `.srm` file for each game. How it keeps a 3DS game's save has not been established |
+| **`.gcz` and `.ciso` files** | Dolphin | **Not supported** | A save is filed under the game's code. The app reads that code at its fixed place in an `.iso`, `.gcm`, `.rvz` or `.wia`; these two hold the disc compressed or rearranged, and the app does not read them |
+| **`.cia`, `.cxi` and `.zcci` files** | Azahar | **Not supported** | A save is filed under the game's title number. The app reads it from the header of a `.3ds` or `.cci`; these are other containers, or compressed, and the app does not read them |
+| **Encrypted Switch files**, such as `.xci` | The Switch emulators | Those emulators are not synced. Peanuts Native is | A save is filed under the game's title number, which most of these files give only with the console's keys. The app carries no keys |
+| **One memory card file for all games** | Dolphin | No save is synced. Dolphin's default, one file for each save, is | The app reads GameCube saves as single files (`.gci`), each with its game's code in its name. It does not take a whole card file apart |
+| **Folder cards** | The PlayStation 2 emulators | No save is synced. Card files are, one game at a time | The app reads a memory card as one `.ps2` file. A folder card is a folder of loose files in another layout |
+| **Memory cards under a name of your own**, and one card for each game | The PlayStation 2 emulators | The cards the emulator's settings name are synced, else the standard ones | The app follows the cards that the emulator's settings name for its two slots. Where they name none or cannot be read, it cannot tell which card is in use and takes the standard ones. A card made for one game, named after its disc, is not followed |
+| **Folders set for one core or one game** | RetroArch | Saves in them are not found | The app reads RetroArch's main settings. Settings for one core or one game are kept in files of their own, which it does not read |
+| **A second RetroArch**, or a second PlayStation 2 emulator of the same kind | One handheld | One of the two is looked after | The app keeps one saves folder for RetroArch, and one cards folder for each kind of PlayStation 2 emulator |
+| **Save states over 128 MB** | Every emulator | The state stays on the handheld. The game's saves are synced | The app holds a state whole in memory while it checks and sends it, and stops at that size |
 
 ## How a save finds its game
 
@@ -428,6 +438,13 @@ PC, or over Wi-Fi with [PixelRelay Helper](#the-game-library).
 2. Open it. If Android asks, allow your browser or file manager to install
    apps.
 3. Open PixelRelay and [connect it](#connect-the-app).
+
+**Updates.** PixelRelay finds a newer version of itself. A card on Home says
+**Update ready**, and **Settings, then More, then About** has it too: press
+**Update**. The first time, Android asks whether PixelRelay may install apps.
+The app checks that the file is the project's own before it is installed, and
+your folders, saves and sign-in stay. You can also install the newest `.apk`
+over the one you have, as in step 1.
 
 You need:
 
@@ -603,7 +620,7 @@ pops up over your game.
   stands, such as "Synced" and the time. Its **Sync** button is for this game
   only.
 - **A game that cannot be synced** is said to be so: it is not on your server,
-  its folder was taken out of the app, or Disko cannot tell which game it is.
+  it is not supported, its folder was taken out of the app, or Disko cannot tell which game it is.
 - **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
@@ -741,6 +758,9 @@ Do not:
   page.
 - Once a day the app downloads the list of emulators it knows from this project's
   GitHub page. Nothing about you or your games is sent with that.
+- Once a day at most, when you look at the app, it asks the same page whether there is
+  a newer version of PixelRelay. It downloads one only when you press **Update**, and
+  sends nothing about you or your handheld.
 - Crash reports and logs stay on the device unless you save or share them
   yourself.
 

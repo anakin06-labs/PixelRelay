@@ -66,10 +66,11 @@ CHAPTERS = [
   ('UX-SET-32', '"Reset app" says "Forgets server, folders and Unlock" and has the button "Reset", its word in red.', 'PR-SCREEN-4', ''),
   ('UX-SET-33', '"About" shows the app\'s name and version with "logs", as in "PixelRelay 0.2.1 · logs", and has the button "Open".', '', ''),
   ('UX-SET-34', 'About is a page like the parts, with Back and "More" on the left and "About" on the right. It holds three rows: the app\'s name with its version, as in "PixelRelay" and "Version 0.2.1"; "License" with "GNU GPL version 3"; "Logs" with the button "Share".', '', ''),
-  ('UX-SET-59', '"Share" on "Logs" hands the logs, as one file, to Android\'s own page for sharing. The rows of the name and of the license have nothing to press.', '', ''),
+  ('UX-SET-85', 'When a newer version is there, the row "PixelRelay" says so after its own, as in "Version 0.2.1 · 0.2.2 is ready", and has the button "Update". It does the same as "Update" on Home, and the bottom card shows how far it is (UX-HOME-54). The project\'s page is asked as About is opened. Without an answer the row shows its version alone.', 'PR-PROJECT-4.1, PR-PROJECT-4.2', ''),
+  ('UX-SET-59', '"Share" on "Logs" hands the logs, as one file, to Android\'s own page for sharing. The row of the license has nothing to press, and neither has the row of the name while no newer version is there.', '', ''),
   ('UX-SET-60', 'The app that users get has no developer tools. In a development build About has a fourth row, "Developer tools", with the button "Open", which opens the tools that are used to test the app (UX-SET-64).', 'PR-PROJECT-1.4', ''),
   ('UX-SET-61', 'B on About goes back to "More", with the highlight on "About" (UX-ALL-16, UX-ALL-23).', 'PR-SCREEN-7', ''),
- ], [('settings', '3e', 'The rows of More'), ('settings', '6', 'About'), ('settings', '14', 'More with no server connected')]),
+ ], [('settings', '3e', 'The rows of More'), ('settings', '6', 'About'), ('settings', '16', 'About with a newer version'), ('settings', '14', 'More with no server connected')]),
  ('Developer tools, in a development build', [
   ('UX-SET-64', 'Only a development build has this page. It opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds seven rows: "Disko at the edge", "Detailed logging", "No new save: openings", "No new save: hours apart", "Mascot", "Setup" and "Test crash".', 'PR-PROJECT-1.4', ''),
   ('UX-SET-65', '"Detailed logging" is a switch. Off, the row says "Off · for an hour". Switched on, the app writes more into its logs for one hour, the row says "On" and the minutes left, such as "On · 42 min left", and after the hour the switch is off again by itself.', '', ''),

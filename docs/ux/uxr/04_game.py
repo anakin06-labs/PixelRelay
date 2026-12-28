@@ -76,8 +76,9 @@ CHAPTERS = [
  ]),
  ('Empty and first moments', [
   ('UX-GAME-53', 'For a game with no save and no save state yet, the place of the saves shows the one line "No saves yet". It is said only once the server has answered too.', 'PR-SCREEN-2.10', ''),
+  ('UX-GAME-64', 'A game that is not supported says "Not supported" with the gray crossed-out cloud under its name, and has no line "Saves" and no line "States". In the place of the saves stands the one line "Saves stay on this device". The highlight is on "Delete".', 'PR-FIND-8', ''),
   ('UX-GAME-60', 'A save or a save state on this device is listed at once, and what the server holds joins it. While none is listed and the server is still being asked, the place of the saves shows "Reading the saves" with the moving bar (UX-ALL-66). When the server cannot be asked, it shows "Server not reached". The right side of the list view does the same.', 'PR-SCREEN-2.10', ''),
   ('UX-GAME-55', 'A game the server has no cover for shows its console\'s small picture (UX-EMU-12).', 'PR-GAME-5.2', ''),
- ], [('game', '7', 'A game with no save yet'), ('game', '11', 'The saves are still being read')]),
+ ], [('game', '7', 'A game with no save yet'), ('game', '12', 'A game that is not supported'), ('game', '11', 'The saves are still being read')]),
 ]),
 ]

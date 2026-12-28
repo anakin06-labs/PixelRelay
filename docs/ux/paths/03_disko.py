@@ -526,4 +526,10 @@ SET = ('Disko, over an emulator', [
   ('?', 'App ended by Android in the game?', [
    ('yes, and started again', 'He is back by himself, where he was put or as he starts, and names the same game', None),
    ('no', 'Nothing changes', None)])]),
+ ('dg9', 'A game: not supported', 'disko', '16', [
+  (None, 0, 'Taps the game or his line', 'Nothing. There is nothing to press in this bubble', None),
+  (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
+  ('?', 'Game closed, emulator still open?', [
+   ('yes', 'He speaks of the emulator only', 'd1a'),
+   ('no', 'The bubble stays about this game', None)])]),
 ])

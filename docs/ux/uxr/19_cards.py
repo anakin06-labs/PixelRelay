@@ -22,6 +22,7 @@ CHAPTERS = [
   ('UX-CARD-14', '"Downloading": made when the player starts a download. Met first on the app\'s pages.', 'PR-GAME-4', ''),
   ('UX-CARD-15', 'The game is still open: made when the player pressed Restore. Met first on the app\'s pages.', 'PR-SAFE-5', ''),
   ('UX-CARD-16', 'The server is not reached, or a sync failed: made by any check. Met wherever the player looks.', 'PR-SYNC-4.1', ''),
+  ('UX-CARD-22', '"Update ready": made when the project\'s page names a newer version. It is asked once a day at most, when the app is looked at, and never while a game runs. Met first on Home.', 'PR-PROJECT-4.1', ''),
  ]),
  ('What follows for every page', [
   ('UX-CARD-17', 'Disko is the first place for every card about a save. The app\'s pages are the second door to the same card, in the same form.', 'PR-DISKO-1', ''),

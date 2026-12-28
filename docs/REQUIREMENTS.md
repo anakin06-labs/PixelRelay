@@ -338,6 +338,30 @@ settles it with one press, wherever they are.
   (PR-FIND-2), and nothing there is called synced until the emulator was seen to write a
   save (PR-SYNC-5).
 
+#### PR-FIND-8 A game whose saves cannot be synced says so
+**Requirement.** A game that an emulator plays and whose saves the app cannot sync is "Not
+supported", wherever the game is shown.
+
+**Description.** The user does not wait for a save that never comes. The game is played,
+downloaded and deleted like any other, and its saves stay on the device. Nothing is asked.
+
+**Details.**
+- **PR-FIND-8.1** A game is "Not supported" where the app knows that no save of its own can be
+  tied to it: by its emulator, its console, the core it is played with and its kind of file.
+  Section 4 names these games.
+- **PR-FIND-8.2** What is there comes first: a game that has a save of its own, or a save
+  state the app syncs, is never "Not supported".
+- **PR-FIND-8.3** Where the app does not know, the game has no save yet, and that is said.
+- **PR-FIND-8.4** Such a game says that its saves stay on this device. It is not counted among
+  the games that are synced or not synced, and its emulator's mark does not change because of
+  it.
+- **PR-FIND-8.5** A game the server lacks says that first (PR-GAME-3).
+- **PR-FIND-8.6** The app says nothing else about what it does not support. The README lists it,
+  with the reason for each.
+- **PR-FIND-8.7** What a game is called is worked out each time and kept nowhere. Once the app
+  can sync the saves of such a game, they are looked after like those of an emulator that is
+  new to the app: found, sent, and asked about where two differ. No other game changes by it.
+
 ### Matching saves to games
 
 #### PR-MATCH-1 A game is known by its signature, never by its name
@@ -900,7 +924,8 @@ pressed.
   the whole emulator otherwise. It can be pressed at any moment, also while a game runs, and
   the press is answered at once.
 - **PR-DISKO-1.4** When the game being played cannot be synced, because it is missing on the
-  server, is in a folder the user took out, or is not recognized, he says so: a mark on him
+  server, is not supported (PR-FIND-8), is in a folder the user took out, or is not
+  recognized, he says so: a mark on him
   shows it without a tap, and pressed he says which it is. He does not open by himself for
   it. Once the game can be synced he speaks of its save as usual.
 - **PR-DISKO-1.5** A newer save that arrives after an emulator was opened is never put in
@@ -1018,8 +1043,8 @@ game and on an emulator. A game's card also says where the game is.
 
 **Details.**
 - **PR-SCREEN-3.1** A game and an emulator carry the same mark: synced, on its way, not on
-  the server, needs you. An emulator that is not installed carries none of these
-  (PR-MATCH-5).
+  the server, needs you. An emulator that is not installed (PR-MATCH-5) and a game that is not
+  supported (PR-FIND-8) carry none of these, and say what they are.
 - **PR-SCREEN-3.2** Marks differ by shape and by color.
 - **PR-SCREEN-3.3** An emulator carries the worst of its games.
 - **PR-SCREEN-3.4** What the user can do nothing about is never shown as something to do.
@@ -1126,7 +1151,8 @@ or a log that is shared. The README names what the app connects to.
 - **PR-PROJECT-1.1** No serial number, email address, Windows user name, token or key is
   ever published: not in the repository, not in the built app, not in a log that is shared.
 - **PR-PROJECT-1.2** The app connects to the user's server, to the public list of emulators,
-  and to the project's page for the server setup; the README says so.
+  and to the project's page, for the server setup and for a newer version of itself
+  (PR-PROJECT-4); the README says so.
 - **PR-PROJECT-1.3** PixelRelay Helper talks only to the handheld, on the home network. It
   sends nothing to anybody else.
 - **PR-PROJECT-1.4** The very files that are published are opened and searched before they
@@ -1193,6 +1219,35 @@ every test and named check passed on that exact build.
   guide, as a newcomer meets it, and for missing steps and poor design. Third, a person's
   final test.
 
+#### PR-PROJECT-4 The app keeps itself up to date
+**Requirement.** The app finds a newer version of itself, says so, and installs it when the
+user presses Update.
+
+**Description.** The user does not have to look for new versions. Nothing is installed that is
+not the project's own, and nothing in the app is lost by it.
+
+**Details.**
+- **PR-PROJECT-4.1** The app asks the project's page for the newest released version at most
+  once a day, when the app is looked at, and when About is opened: never while a game runs. It
+  sends nothing about the device or the user. A version is newer by its number, and one that is
+  still being tried is not offered.
+- **PR-PROJECT-4.2** A newer version is offered in the app: on Home, after everything that
+  needs the user and at most once a day, and in About. It is no notification, and Disko does
+  not speak of it.
+- **PR-PROJECT-4.3** Nothing is downloaded or installed before the user presses Update. The
+  download can be canceled.
+- **PR-PROJECT-4.4** Before a file is handed to Android it is checked: its size and its
+  checksum are those the project's page names, it is this app, its version is higher, and it
+  is signed by the one who signed the app that runs. A file that fails one of these is deleted
+  and never installed.
+- **PR-PROJECT-4.5** Where Android asks before it installs, the user answers there. The
+  permission for it is asked for at the first press of Update, not in setup, and is no part of
+  Permissions.
+- **PR-PROJECT-4.6** A sync that is on its way ends first. After the update the app is back by
+  itself, with everything it kept.
+- **PR-PROJECT-4.7** With no answer from the project's page nothing is said. An update that
+  failed says so with its one reason, and can be tried again unless the file is not genuine.
+
 ## 3. The emulators
 
 Every requirement above holds for each of these, except where this table says
@@ -1200,15 +1255,15 @@ otherwise.
 
 | Emulator | A save says its game by | Kinds of game file | Save states | Where it differs |
 | --- | --- | --- | --- | --- |
-| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. Folders set for one core or one game are not found. Arcade games are "Soon": their saves are not synced |
+| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. Folders set for one core or one game are not found. Arcade, Dreamcast and Wii games are not supported (PR-FIND-8) |
 | ARMSX2 | The disc's code, on the memory card | .iso .chd .cso | Yes | Memory card rules (CARD). One PS2 emulator of a kind is looked after |
 | NetherSX2 | The disc's code, on the memory card | .iso .chd | Yes | As ARMSX2 |
 | PPSSPP | The game's code | .iso .chd .cso | Yes | A game may keep several save folders; together they are one save |
-| Dolphin | The game's code | .iso .gcm .rvz .wia | Yes | GameCube only, one file for each save. Wii is "Soon" |
+| Dolphin | The game's code | .iso .gcm .rvz .wia | Yes | GameCube only, one file for each save. Wii games are not supported (PR-FIND-8) |
 | Azahar | The game's number | .3ds .cci | Yes | |
 | melonDS | The game file's name on this device | Any | Yes, beside the save | |
 | Gopher64 | The game's own full signature | .z64 .n64 .v64 | Yes | |
-| PokeDaisy | The game file's name on this device | Any | Yes, for Game Boy, Advance and DS games | Plays other Game Boy, Advance and DS games than Pokémon too. May keep a folder for each game, which is followed. 3DS games are "Soon" |
+| PokeDaisy | The game file's name on this device | Any | Yes, for Game Boy, Advance and DS games | Plays other Game Boy, Advance and DS games than Pokémon too. May keep a folder for each game, which is followed. 3DS games are not supported (PR-FIND-8) |
 | Peanuts Native | The game's number | .nup | It has none | The first user's saves |
 
 Recognized versions of these (forks and builds under another name) are treated as
@@ -1221,9 +1276,16 @@ supported and not recognized.
 ## 4. Accepted limits
 
 What the app does not do. The README names what a user has to know before setting up.
+Where a line says **Not supported**, each such game says so in the app (PR-FIND-8). Of the
+others the app cannot tell beforehand, and they have no save yet. The README gives the reason
+for each.
 
-- **Memory shared by all games**: Dreamcast, Sega CD and Saturn in RetroArch,
-  Dolphin's single memory card file, folder cards on PS2.
+- **Memory shared by all games**: Dreamcast in RetroArch, and Sega CD where RetroArch played
+  the game with a core that keeps one memory for all (Genesis Plus GX): **Not supported**.
+  Saturn in RetroArch where the core does the same (YabaSanshiro).
+- **Cards the app does not read**: Dolphin's single memory card file, folder cards on PS2.
+- **Arcade games in RetroArch, Wii games in RetroArch and Dolphin, 3DS games in PokeDaisy**:
+  **Not supported**.
 - **PS2 memory cards of the player's own**: a card under a name of the player's own that the
   emulator's settings do not name, or in an emulator whose settings cannot be read, and one
   card for each game.
@@ -1233,9 +1295,9 @@ What the app does not do. The README names what a user has to know before settin
   emulator may not open.
 - **An older save state** opened after a newer save takes the game back; the app
   cannot stop that.
-- **Files that do not say which game they are**: encrypted Nintendo files, and the
-  other kinds missing from the table (.gcz and .ciso in Dolphin; .cia, .cxi and .zcci
-  in Azahar).
+- **Files the app cannot read the game's code from**: the kinds missing from the table (.gcz and
+  .ciso in Dolphin; .cia, .cxi and .zcci in Azahar): **Not supported**. Encrypted Switch files
+  need the console's keys, which the app does not carry.
 - **App storage** needs Unlock, which uses Android's wireless debugging. After a restart
   of the device, the emulators behind it wait until Wi-Fi has been on once, and say so.
 - **A game the server lacks** is not uploaded by the app. Its

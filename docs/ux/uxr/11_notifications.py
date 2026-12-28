@@ -22,6 +22,7 @@ CHAPTERS = [
   ('UX-NOTE-12', 'The notification for a save that needs a decision is silent, as every notification is: the app makes no sound and does not vibrate. It goes when the check after the answer finds nothing left to ask.', '', ''),
   ('UX-NOTE-13', 'While Disko shows a save that needs a decision over the emulator, it is not a notification as well. It becomes one when the emulator is left and the matter is not answered.', '', ''),
   ('UX-NOTE-14', 'A server that cannot be reached is not a notification. It stands in the bottom card.', '', ''),
+  ('UX-NOTE-21', 'A newer version of the app is not a notification. It stands in the bottom card on Home and in About.', 'PR-PROJECT-4.2', ''),
   ('UX-NOTE-16', 'With notifications not allowed, nothing is shown outside the app. The bottom card on Home carries what needs the player.', '', ''),
   ('UX-NOTE-19', 'For a save that is held back, the text of the notification is the line that names what looks wrong, as in "Blank save" (UX-GAME-31).', 'PR-SAFE-3', ''),
   ('UX-NOTE-20', 'Before any save has moved, the notification that is always there has the title "PixelRelay" and the text "No saves synced yet", with the button "Pause". When the first save moves, it names that save (UX-NOTE-10).', 'PR-DISKO-2', ''),

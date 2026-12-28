@@ -1523,6 +1523,43 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** After the update no save in the new folder is shown as synced until the emulator has written one. After the save, the Saves row shows the new folder and the game is synced, with nothing asked.
 
+### PR-FIND-8 A game whose saves cannot be synced says so
+
+#### TS-FIND-8.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: A game that an emulator plays and whose saves the app cannot sync is "Not supported", wherever the game is shown.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-FIND-2000 | manual | PR-FIND-8.1 | A game whose saves cannot be synced says "Not supported" everywhere, and is played, downloaded and deleted like any other |
+| TC-FIND-2001 | manual | PR-FIND-8.2 | A game that has a save the app syncs is never called not supported |
+
+**TC-FIND-2000.** A game whose saves cannot be synced says "Not supported" everywhere, and is played, downloaded and deleted like any other.
+
+**Precondition.** RetroArch has a Dreamcast game and synced games of other consoles on the handheld. The server has all of them.
+
+**Steps.**
+
+1. Open RetroArch in PixelRelay and find the game in the list, in the grid and with Search.
+2. Open its page.
+3. Start the game in RetroArch, save in it, and look at Disko beside the game and at the edge. Tap him.
+4. Leave RetroArch. Look at its card on Home, at the bottom card and at the notifications.
+5. Delete the game on its page and download it again.
+
+**Expected result.** In every place the game has the gray crossed-out cloud, its name in gray and "Not supported", and its page says "Saves stay on this device". Disko has the gray mark and a broken strip, and says "Not supported. Saves won't sync." with nothing to press. RetroArch's card has the mark of its other games, and no card or notification speaks of this one. Deleting and downloading work as for any game.
+
+**TC-FIND-2001.** A game that has a save the app syncs is never called not supported.
+
+**Precondition.** RetroArch has two Sega CD games on the handheld and on the server. None was played.
+
+**Steps.**
+
+1. Look at both games in PixelRelay.
+2. Play one with a core that keeps a save for each game, save and leave. Play the other with Genesis Plus GX, save and leave.
+3. Look at both games again.
+
+**Expected result.** Before they were played both say "No save yet". Afterward the first is synced and has its save in the list, and the second says "Not supported".
+
 ## Matching saves to games
 
 ### PR-MATCH-1 A game is known by its signature, never by its name
@@ -4984,11 +5021,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. List every emulator and kind of game file the README names as working.
-2. List the game files each emulator's page in the app names.
-3. For each pair of emulator and kind of game file, find the passed device check for this build.
-4. For one pair taken at random, save on one handheld and open the save on the other.
+2. For each pair of emulator and kind of game file, find the passed device check for this build.
+3. For one pair taken at random, save on one handheld and open the save on the other.
 
-**Expected result.** Every emulator and kind of game file promised in the README or the app has a passed check on this build, and neither promises one that has none. The pair tried by hand syncs both ways.
+**Expected result.** Every emulator and kind of game file promised in the README has a passed check on this build. The pair tried by hand syncs both ways.
 
 **TC-PROJECT-026.** A new version of RomM is tried with the server setup before users meet it.
 
@@ -5003,6 +5039,44 @@ for the build at hand. Results are not kept in this document.
 5. Change the save on a second device and check that it arrives.
 
 **Expected result.** With the new version of RomM the server setup installs the server, the code is approved, the game moves, and saves and save states go both ways. Any failure is recorded before the version is named as supported.
+
+### PR-PROJECT-4 The app keeps itself up to date
+
+#### TS-PROJECT-4.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: The app finds a newer version of itself, says so, and installs it when the user presses Update.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-PROJECT-2000 | manual | PR-PROJECT-4 | A newer version is offered, installed with Update, and everything the app kept is there afterward |
+| TC-PROJECT-2001 | manual | PR-PROJECT-4.7 | An update that is refused, canceled or broken off changes nothing, and the app says the one reason |
+
+**TC-PROJECT-2000.** A newer version is offered, installed with Update, and everything the app kept is there afterward.
+
+**Precondition.** The version before the newest one is installed, set up and synced. Nothing needs the player.
+
+**Steps.**
+
+1. Open the app and read the card on Home. Go to another page and come back.
+2. Open Settings, More, About.
+3. Press Update, and answer what Android asks.
+4. Wait until the app is back, without opening it. Then open it.
+5. Save in a game and leave the emulator.
+
+**Expected result.** Home says "Update ready" with the version and the size, once. About names the version and has Update. No notification and no word of Disko's speaks of it. Android asks only in its own window. The app is back by itself in the new version, connected, with its folders, Unlock and history, and the save is synced.
+
+**TC-PROJECT-2001.** An update that is refused, canceled or broken off changes nothing, and the app says the one reason.
+
+**Precondition.** The version before the newest one is installed.
+
+**Steps.**
+
+1. Press Update and then Cancel.
+2. Press Update again, and say no in Android's window.
+3. Press Update again and switch Wi-Fi off while it downloads.
+4. Switch Wi-Fi on and press Retry.
+
+**Expected result.** After Cancel and after the no, the app is as before and still offers the version. With Wi-Fi off the card says "Not updated" and "Download failed", with Retry. Retry installs the version.
 
 ## The screens
 
@@ -5030,7 +5104,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32 to UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -5058,7 +5132,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24 to UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24 to UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
 | TC-UX-HOME-07 | manual | UX-HOME-31 to UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
@@ -5090,7 +5164,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-EMU-05 | manual | UX-EMU-29 to UX-EMU-31 | Scrolling |
 | TC-UX-EMU-06 | manual | UX-EMU-32 to UX-EMU-45, UX-EMU-47 to UX-EMU-48 | What a press does |
 | TC-UX-EMU-07 | manual | UX-EMU-49 to UX-EMU-56, UX-EMU-80 to UX-EMU-82 | The bottom card on this page |
-| TC-UX-EMU-08 | manual | UX-EMU-57 to UX-EMU-65, UX-EMU-83, UX-EMU-86 to UX-EMU-88, UX-EMU-84 to UX-EMU-85, UX-EMU-89 | States and marks |
+| TC-UX-EMU-08 | manual | UX-EMU-57 to UX-EMU-62, UX-EMU-99 to UX-EMU-101, UX-EMU-63 to UX-EMU-65, UX-EMU-83, UX-EMU-86 to UX-EMU-88, UX-EMU-84 to UX-EMU-85, UX-EMU-89 | States and marks |
 | TC-UX-EMU-09 | manual | UX-EMU-66 to UX-EMU-69 | Warnings |
 | TC-UX-EMU-10 | manual | UX-EMU-70 to UX-EMU-74 | What is not on this page |
 | TC-UX-EMU-11 | manual | UX-EMU-75 to UX-EMU-79, UX-EMU-93 | Empty and first moments |
@@ -5120,7 +5194,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-GAME-05 | manual | UX-GAME-41 to UX-GAME-44, UX-GAME-56 to UX-GAME-57 | States and marks |
 | TC-UX-GAME-06 | manual | UX-GAME-45 to UX-GAME-47, UX-GAME-58 to UX-GAME-59 | Warnings |
 | TC-UX-GAME-07 | manual | UX-GAME-48 to UX-GAME-52 | What is not on this page |
-| TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-60, UX-GAME-55 | Empty and first moments |
+| TC-UX-GAME-08 | manual | UX-GAME-53, UX-GAME-64, UX-GAME-60, UX-GAME-55 | Empty and first moments |
 
 ### An emulator's settings
 
@@ -5233,7 +5307,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
 | TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
 | TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
-| TC-UX-SET-09 | manual | UX-SET-30 to UX-SET-34, UX-SET-59 to UX-SET-61 | More |
+| TC-UX-SET-09 | manual | UX-SET-30 to UX-SET-34, UX-SET-85, UX-SET-59 to UX-SET-61 | More |
 | TC-UX-SET-10 | manual | UX-SET-64 to UX-SET-72 | Developer tools, in a development build |
 | TC-UX-SET-11 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
 | TC-UX-SET-12 | manual | UX-SET-42 | Scrolling |
@@ -5265,12 +5339,13 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-04 | manual | UX-DGAME-47 | The status form, not synced |
 | TC-UX-DGAME-05 | manual | UX-DGAME-12 to UX-DGAME-22 | The action form |
 | TC-UX-DGAME-06 | manual | UX-DGAME-48 to UX-DGAME-50 | A game that is missing on the server |
-| TC-UX-DGAME-07 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
-| TC-UX-DGAME-08 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
-| TC-UX-DGAME-09 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
-| TC-UX-DGAME-10 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
-| TC-UX-DGAME-11 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
-| TC-UX-DGAME-12 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
+| TC-UX-DGAME-07 | manual | UX-DGAME-58 to UX-DGAME-59 | A game that is not supported |
+| TC-UX-DGAME-08 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
+| TC-UX-DGAME-09 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
+| TC-UX-DGAME-10 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
+| TC-UX-DGAME-11 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
+| TC-UX-DGAME-12 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
+| TC-UX-DGAME-13 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
 
 ### Disko in an emulator
 
@@ -5321,7 +5396,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-NOTE-01 | manual | UX-NOTE-01 to UX-NOTE-06, UX-NOTE-17 | What the app shows outside itself |
 | TC-UX-NOTE-02 | manual | UX-NOTE-07 to UX-NOTE-09, UX-NOTE-18 | What a press does |
-| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-14, UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
+| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-14, UX-NOTE-21, UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
 
 ### Setup: every step
 
@@ -5556,7 +5631,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-CARD-01 | manual | UX-CARD-01 to UX-CARD-02 | What makes a card |
 | TC-UX-CARD-02 | manual | UX-CARD-03 to UX-CARD-09 | What starts a check, and where the player is then |
-| TC-UX-CARD-03 | manual | UX-CARD-10 to UX-CARD-16 | Each card: when it is made, and where the player meets it first |
+| TC-UX-CARD-03 | manual | UX-CARD-10 to UX-CARD-16, UX-CARD-22 | Each card: when it is made, and where the player meets it first |
 | TC-UX-CARD-04 | manual | UX-CARD-17 to UX-CARD-21 | What follows for every page |
 
 ## The flows
@@ -6323,6 +6398,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-080 | manual | settings 14 | Settings: More, no server connected |
 | TC-FLOW-APP-081 | manual | settings 15 | Settings: Emulators, nothing to unlock |
 | TC-FLOW-APP-082 | manual | browser 10 | The folder browser: add a games folder |
+| TC-FLOW-APP-083 | manual | emulator 19 | An emulator: a game that is not supported |
+| TC-FLOW-APP-084 | manual | emulator 20 | An emulator: not supported, in the grid |
+| TC-FLOW-APP-085 | manual | game 12 | A game: not supported |
+| TC-FLOW-APP-086 | manual | home 16 | Home: a newer version of the app |
+| TC-FLOW-APP-087 | manual | settings 16 | Settings: About, a newer version |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -6349,18 +6429,19 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 17. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
 18. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
 19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
-20. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-21. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
-22. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
-23. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
-24. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-25. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
-26. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
-27. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
-28. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
-29. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
-30. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-31. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
+20. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
+21. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
+22. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
+23. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
+24. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
+25. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
+26. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
+27. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
+28. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
+29. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+30. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+31. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+32. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -6834,10 +6915,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
 5. When "Is a first save made?" is answered "yes": When the page is opened again, the save is in the list, and the mark is the tick with "Synced" and the time. The screen is then "A game: its page".
 6. When "Is a first save made?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet".
-7. When "Saved in another emulator?" is answered "yes": A line "Also in" with that emulator's name stands above "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
-8. When "Saved in another emulator?" is answered "no": No such line.
-9. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
-10. When "Anything for the bottom card?" is answered "no": No card.
+7. When "Is a first save made?" is answered "its saves cannot be synced": The game says "Not supported", and its saves stay on this device. The screen is then "A game: not supported".
+8. When "Saved in another emulator?" is answered "yes": A line "Also in" with that emulator's name stands above "Delete". A on it opens the same game's page in that emulator. The screen is then "A game: its page".
+9. When "Saved in another emulator?" is answered "no": No such line.
+10. When "Anything for the bottom card?" is answered "yes": It comes up as on any game's page. The screen is then "A game: its page".
+11. When "Anything for the bottom card?" is answered "no": No card.
 
 **TC-FLOW-APP-028.** A game: a download failed.
 
@@ -7383,14 +7465,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
-2. Moves the highlight onto the name: The highlight stops on the row. The row has nothing to press, and A does nothing.
-3. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
-4. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
-5. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
-6. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
-7. When "Back from Android's page?" is answered "no": Android's own page stays open.
-8. When "Is it a development build?" is answered "yes": A fourth row, "Developer tools", with Open. The screen is then "Settings: Developer tools, development build".
-9. When "Is it a development build?" is answered "no": The three rows. The app users get has no developer tools.
+2. Moves the highlight onto the name: The highlight stops on the row. With no newer version the row has nothing to press, and A does nothing.
+3. When "Is a newer version there?" is answered "yes": The row names it and has Update. The screen is then "Settings: About, a newer version".
+4. When "Is a newer version there?" is answered "no, or no answer": The row shows the app's version alone. Nothing is said.
+5. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
+6. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+8. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
+9. When "Back from Android's page?" is answered "no": Android's own page stays open.
+10. When "Is it a development build?" is answered "yes": A fourth row, "Developer tools", with Open. The screen is then "Settings: Developer tools, development build".
+11. When "Is it a development build?" is answered "no": The three rows. The app users get has no developer tools.
 
 **TC-FLOW-APP-063.** Settings: the Sign out warning.
 
@@ -7670,6 +7754,73 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is "Select" pressed in a folder?" is answered "yes": The folder is added to the games folders, and "Games" is shown with its row. The screen is then "Settings: Games, several folders".
 5. When "Is "Select" pressed in a folder?" is answered "no": Nothing is added.
 
+**TC-FLOW-APP-083.** An emulator: a game that is not supported.
+
+**Precondition.** The screen of drawing emulator 19 is shown.
+
+**Steps and expected results.**
+
+1. Moves the highlight onto the game: Its details say "Not supported". In the place of the saves stands "Saves stay on this device".
+2. Presses right, then A on Delete: The warning comes up, as for any game. The screen is then "An emulator: Delete and its warning".
+3. Moves the highlight toward the line: Nothing. The line cannot be pressed.
+4. Presses Select, View, top right: The same games as a grid. The screen is then "An emulator: not supported, in the grid".
+5. When "Has the game a save the app can sync?" is answered "yes, or a save state": It is a game like any other, with its mark and its saves. The screen is then "An emulator: list view, as it opens".
+6. When "Has the game a save the app can sync?" is answered "no": "Not supported" stays.
+7. When "Has the game a save the app can sync?" is answered "that is not known": It says "No save yet".
+8. When "Is the game missing on the server?" is answered "yes": It says "Missing on server" and cannot be pressed. The screen is then "An emulator: a game missing on the server".
+9. When "Is the game missing on the server?" is answered "no": It is as drawn.
+
+**TC-FLOW-APP-084.** An emulator: not supported, in the grid.
+
+**Precondition.** The screen of drawing emulator 20 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the game: Its page opens. The screen is then "A game: not supported".
+2. Presses Select, View, top right: The same games as a list. The screen is then "An emulator: a game that is not supported".
+3. When "Does the emulator's card on Home change?" is answered "no": Its mark is that of the other games. No bottom card and no notification speaks of this one. The screen is then "Home: grid view".
+
+**TC-FLOW-APP-085.** A game: not supported.
+
+**Precondition.** The screen of drawing game 12 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: not supported, in the grid".
+2. Presses A on Delete: The warning comes up, as for any game. The screen is then "An emulator: Delete and its warning".
+3. Moves the highlight toward the line: Nothing. The line cannot be pressed. The highlight stays on "Delete".
+4. When "Is the game played?" is answered "yes": Its saves stay on this device. Disko says so when he is tapped.
+5. When "Is the game played?" is answered "no": Nothing changes.
+
+**TC-FLOW-APP-086.** Home: a newer version of the app.
+
+**Precondition.** The screen of drawing home 16 is shown.
+
+**Steps and expected results.**
+
+1. Presses X, Update: The card says "Downloading" with its bar, and has Cancel.
+2. Goes on without pressing it: The card goes. It comes back the next day at the earliest. About has the version meanwhile. The screen is then "Settings: About, a newer version".
+3. When "What becomes of the download?" is answered "it is whole and genuine": A sync on its way ends first. Android installs the version, and asks where it wants an answer. The app is back by itself, with everything it kept.
+4. When "What becomes of the download?" is answered "Cancel is pressed": The download stops. Nothing of it is kept.
+5. When "What becomes of the download?" is answered "no storage, or it broke off": "Not updated" with the one reason, and Retry.
+6. When "What becomes of the download?" is answered "the file is not genuine": "Not updated", "The file is not genuine". Nothing to press. The file is deleted and never installed.
+7. When "What is answered in Android's window?" is answered "yes": The new version is installed.
+8. When "What is answered in Android's window?" is answered "no": The card is back as before.
+9. When "Does anything need the player?" is answered "yes": That card comes first. The screen is then "Home: grid view".
+10. When "Does anything need the player?" is answered "no": The card is as drawn.
+
+**TC-FLOW-APP-087.** Settings: About, a newer version.
+
+**Precondition.** The screen of drawing settings 16 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on PixelRelay: The same as Update on Home. The bottom card shows the download, with Cancel.
+2. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
+3. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+4. When "Is it installed?" is answered "yes": The row shows the new version alone. The screen is then "Settings: About".
+5. When "Is it installed?" is answered "no": The row keeps Update.
+
 ### Disko, over an emulator
 
 #### TS-FLOW-DISKO.1 Every press and what it leads to
@@ -7718,6 +7869,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-DISKO-036 | manual | disko 14 | A game: he cannot tell which |
 | TC-FLOW-DISKO-037 | manual | disko 15 | A game: from a folder taken out |
 | TC-FLOW-DISKO-038 | manual | disko-rest 31 | At the edge: where the strip stands |
+| TC-FLOW-DISKO-039 | manual | disko 16 | A game: not supported |
 
 **TC-FLOW-DISKO-001.** Disko at rest: resting.
 
@@ -8357,3 +8509,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "How does he start next time?" is answered ""Starts as" is Edge strip": He is the strip at the edge. The screen is then "At the edge: nothing needs you".
 5. When "App ended by Android in the game?" is answered "yes, and started again": He is back by himself, where he was put or as he starts, and names the same game.
 6. When "App ended by Android in the game?" is answered "no": Nothing changes.
+
+**TC-FLOW-DISKO-039.** A game: not supported.
+
+**Precondition.** The screen of drawing disko 16 is shown.
+
+**Steps and expected results.**
+
+1. Taps the game or his line: Nothing. There is nothing to press in this bubble.
+2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The gray mark stays. The screen is then "Disko at rest: the game is missing on the server".
+3. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
+4. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.

@@ -688,7 +688,7 @@ class RommClient(
         romId = item.long("rom_id"),
         fileName = item["file_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         md5 = item["content_hash"]?.jsonPrimitive?.contentOrNull?.lowercase(),
-        updatedAtMillis = item["updated_at"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0,
+        updatedAtMillis = timeOf(item["updated_at"]?.jsonPrimitive?.contentOrNull) ?: 0,
         sizeBytes = item["file_size_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
         folder = item["core"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
         emulator = item["emulator"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },

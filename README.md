@@ -304,8 +304,7 @@ synced. Missing yours?
 - **Game files that do not say which game they are**: encrypted Nintendo
   files, `.gcz` and `.ciso` in Dolphin, and `.cia`, `.cxi` and `.zcci` in
   Azahar.
-- **Save states over 128 MB**, and RetroArch save states kept beside the
-  games.
+- **Save states over 128 MB.**
 - **RetroArch folders set for one core or one game.**
 - **A second RetroArch, or a second PlayStation 2 emulator of the same kind,**
   on one handheld: one is looked after.

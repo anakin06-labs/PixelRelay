@@ -324,7 +324,7 @@ class SyncService : Service() {
         fun add(id: String, folders: List<File>) { if (folders.isNotEmpty()) byEmulator[id] = (byEmulator[id].orEmpty() + folders).distinct() }
         if (engine.chosen(Engine.RETROARCH)) {
             add(Engine.RETROARCH, below(engine.retroArchFolders(), 3))
-            if (engine.statesOn) add(Engine.RETROARCH, below(listOfNotNull(engine.store.text("src:states")), 9))
+            if (engine.statesOn) add(Engine.RETROARCH, if (engine.statesBeside) engine.statesWatched().take(600) else below(listOfNotNull(engine.store.text("src:states")), 9))
         }
         // Some keep a save many folders down (a 3DS save is eleven below its folder): all of them are watched.
         for (source in SaveSources.all) add(source.emulator, below(listOfNotNull(engine.treeOf(source)?.path), 14))

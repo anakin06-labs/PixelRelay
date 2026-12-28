@@ -73,6 +73,9 @@ object RetroArchRecord {
     /** How saves are sorted into folders. Null when the settings cannot be read. */
     fun sorting(context: Context, leftAt: Long = 0): SaveSorting? = settings(context, leftAt)?.let(RetroArchFiles::sorting)
 
+    /** How save states are sorted into folders. Null when the settings cannot be read. */
+    fun stateSorting(context: Context, leftAt: Long = 0): SaveSorting? = settings(context, leftAt)?.let(RetroArchFiles::stateSorting)
+
     /** The folders RetroArch saves to. Null when the settings cannot be read. */
     fun folders(context: Context, leftAt: Long = 0): SaveFolders? = settings(context, leftAt)?.let(RetroArchFiles::folders)
 

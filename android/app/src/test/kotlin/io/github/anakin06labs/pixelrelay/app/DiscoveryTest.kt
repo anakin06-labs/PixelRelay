@@ -89,7 +89,7 @@ class DiscoveryTest {
         val random = java.util.Random(7)
         repeat(50) { assertEquals(servers, ServerStep.ordered(servers.shuffled(random))) }
         // What a row says of each, and which may be connected to.
-        assertEquals("192.0.2.9:8080 \u00b7 RomM 5.10.0", ServerStep.line(servers[0]))
+        assertEquals("192.0.2.9:8080 \u00b7 RomM\u00a05.10.0", ServerStep.line(servers[0]))
         assertEquals(ServerStep.CONNECT, ServerStep.button(servers[0])); assertNull(ServerStep.button(servers[0].copy(fresh = true)))
     }
 

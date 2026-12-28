@@ -142,6 +142,10 @@ class HelperTalkTest {
         helper.started = true
         until("the run is over") { mover.state.value.ended }
         assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(4, mover.state.value.arrived); assertEquals(4, mover.state.value.total)
+        // Only what was moved is said to be: one way may be left out in the helper's window.
+        assertEquals("All moved.", MovePage.disko(mover.state.value).second); assertEquals("Your picks are moved.", MovePage.disko(mover.state.value.copy(arrived = 2, total = 2)).second)
+        // A folder that lies in another linked one is not listed beside it.
+        engine.library.addFolder(File(games, "gba").path); assertEquals(2, engine.library.romsRoots.size); assertEquals(listOf(games.path), engine.library.shownRoots.map { it.path })
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(bytes(7)) && File(games, "snes/Fourth.sfc").readBytes().contentEquals(bytes(9)))
         assertEquals(setOf("gba/Mine (USA) [!].gba", "nds/Über Spiel.nds"), helper.received.keys.toSet()); assertTrue(helper.received.getValue("nds/Über Spiel.nds").contentEquals(bytes(5)))
         // The console that was not ticked stays on the server, and nothing was asked for before Start.

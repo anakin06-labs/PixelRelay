@@ -105,7 +105,8 @@ object MovePage {
     fun main(now: MoveState): Main = Main("Continue", now.ended)
 
     fun disko(now: MoveState): Pair<Mood, String> = when (now.stage) {
-        MoveState.Stage.DONE -> Mood.DONE to "All moved."
+        // One way was left out in the helper's window: what was not picked stayed where it is.
+        MoveState.Stage.DONE -> Mood.DONE to if (now.run?.content?.let { now.total < it.upload.size + it.download.size } == true) "Your picks are moved." else "All moved."
         MoveState.Stage.STOPPED -> Mood.ALERT to "It stopped early."
         MoveState.Stage.MOVING -> Mood.CARRY to "Bringing them over."
         else -> Mood.HAPPY to "One trip to your PC."

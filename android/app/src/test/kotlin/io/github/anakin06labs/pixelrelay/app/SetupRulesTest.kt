@@ -82,7 +82,7 @@ class SetupRulesTest {
         assertEquals(Strip("No server found"), ServerStep.strip(false, 0)); assertEquals(Strip("Found 1 server"), ServerStep.strip(false, 1)); assertEquals(Strip("Found 2 servers"), ServerStep.strip(false, 2))
         // A found server's row: its address and version, and "Connect". The newest first.
         val old = FoundServer("http://192.0.2.24:8080", "5.4.0"); val new = FoundServer("http://192.0.2.10:8080", "5.5.2"); val fresh = FoundServer("http://192.0.2.30:8080", "5.10.0", fresh = true)
-        assertEquals("192.0.2.10:8080 · RomM 5.5.2", ServerStep.line(new)); assertEquals("Connect", ServerStep.button(new))
+        assertEquals("192.0.2.10:8080 · RomM\u00a05.5.2", ServerStep.line(new)); assertEquals("Connect", ServerStep.button(new))
         assertEquals(listOf(new, old), ServerStep.ordered(listOf(old, new))); assertEquals(listOf(fresh, new, old), ServerStep.ordered(listOf(old, fresh, new)))
         // One that has no account yet keeps its address and version, says so, and has no button. The highlight does not stand on it.
         assertNull(ServerStep.button(fresh)); assertEquals("Make your account on the PC", ServerStep.NO_ACCOUNT)

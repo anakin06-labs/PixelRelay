@@ -190,6 +190,8 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Every game folder the user has linked. */
     val romsRoots: List<File> get() = linkedRoots.filter { it.isDirectory }
+    /** The same as Settings lists them: a folder that lies in another one of them is part of that one. */
+    val shownRoots: List<File> get() = romsRoots.let { all -> all.filter { one -> all.none { other -> other != one && one.invariantSeparatorsPath.startsWith(other.invariantSeparatorsPath.trimEnd('/') + "/", ignoreCase = true) } } }
 
     /** The same, with one that cannot be reached now, such as on a card that is out. */
     val linkedRoots: List<File> get() = (listOfNotNull(store.romsFolder) + store.moreRoms.sorted()).distinct().map(::File)

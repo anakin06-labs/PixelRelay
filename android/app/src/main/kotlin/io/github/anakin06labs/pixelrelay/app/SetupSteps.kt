@@ -146,7 +146,7 @@ object ServerStep {
     fun address(url: String): String = url.trim().trimEnd('/').substringAfter("://")
 
     /** What a found server's row says under its name: its address and its version. */
-    fun line(server: FoundServer): String = address(server.url) + " · RomM " + server.version
+    fun line(server: FoundServer): String = address(server.url) + " · RomM\u00a0" + server.version
 
     /** A found server's button. One that has no account yet has none. */
     fun button(server: FoundServer): String? = if (server.fresh) null else CONNECT

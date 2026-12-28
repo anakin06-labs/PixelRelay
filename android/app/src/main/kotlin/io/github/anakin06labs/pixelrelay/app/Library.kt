@@ -131,7 +131,7 @@ class Library(private val context: Context, private val engine: Engine) {
     val flow: StateFlow<LibraryState> get() = state
 
     // An earlier version uploaded games and kept lists of them. They are cleared once: no game is uploaded (PR-GAME-3).
-    init { runCatching { OLD_UPLOAD_FILES.forEach { File(context.filesDir, it).deleteRecursively() } } }
+    init { SameName.learn(emptyList()); runCatching { OLD_UPLOAD_FILES.forEach { File(context.filesDir, it).deleteRecursively() } } }
 
     /** The games the user has ticked to download or remove, by key. Kept while they move between systems. */
     val picked = MutableStateFlow<Set<String>>(emptySet())
@@ -333,13 +333,14 @@ class Library(private val context: Context, private val engine: Engine) {
             }
             // On opening, the games are shown from what was known last time, at once; the server is asked after.
             // Without this the home page stood empty until the server answered, or was found to be away.
-            if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { val games = made(known); state.update { it.copy(games = games, read = true) } } }
+            if (state.value.games.isEmpty() && store.paired) engine.rememberedRoms()?.let { known -> runCatching { val games = made(known); namesOf(games); state.update { it.copy(games = games, read = true) } } }
             // Away from the server, its list is the copy kept from last time: the server did not answer, and is not
             // asked about each game's files one by one, each waiting out its time (PR-SYNC-4, PR-GAME-2).
             val (remote, reached) = if (store.paired) runCatching { engine.roms() }.getOrElse { engine.rememberedRoms().orEmpty() to false } else emptyList<RemoteRom>() to false
             // The same games as before are handed on as the same list: a page that is told of a new list goes through all of it
             // to see what changed, on the screen's own thread, and thousands of games take several frames (PR-SCREEN-5).
             val games = made(remote).let { made -> state.value.games.takeIf { it == made } ?: made }
+            namesOf(games)
             // What was found is dropped only while the server can be asked what it has and every folder here can be read.
             if (reached && remote.isNotEmpty() && readWhole) ties.prune()
             ties.persist()
@@ -585,6 +586,9 @@ class Library(private val context: Context, private val engine: Engine) {
     private class Held : java.io.IOException("held")
 
     /** A game that may not go on for now is off the way and still in its queue, which goes on with it. */
+    /** Two versions of one game in one folder have what tells them apart beside their name, wherever it stands (PR-SCREEN-3). */
+    private fun namesOf(games: List<LibraryGame>) = SameName.learn(games.map { one -> SameName.One(listOfNotNull(one.title, one.rom?.nameNoExtension).distinct(), one.system, one.local?.path?.let { File(it).parentFile?.invariantSeparatorsPath }) })
+
     private fun setAside(key: String) { state.update { now -> now.copy(transfers = now.transfers.filter { it.key != key || it.done }) } }
 
     /** `Zelda.gba`, `Zelda (2).gba`, `Zelda (3).gba`. */

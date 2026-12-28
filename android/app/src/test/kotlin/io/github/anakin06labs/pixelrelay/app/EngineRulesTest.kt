@@ -6261,6 +6261,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `versions of one game in one folder have what tells them apart beside their name everywhere, and any other name stays short`() {
+        val castle = "Castlevania - Circle of the Moon"; val three = listOf("$castle (USA)", "$castle (USA) (Virtual Console)", "$castle (Europe)")
+        fun one(name: String, folder: String? = "/ROMs/gba", system: String = "gba", there: String = name) = SameName.One(listOf(name, there).distinct(), system, folder)
+        assertEquals(mapOf(three[0] to "(USA)", three[1] to "(USA) (Virtual Console)", three[2] to "(Europe)"), SameName.told(three.map { one(it) }))
+        // What is the same in all of them is left out.
+        assertEquals(mapOf("$castle (USA) (Rev 1)" to "(Rev 1)"), SameName.told(listOf(one("$castle (USA)"), one("$castle (USA) (Rev 1)"))))
+        // Another folder, another console, another name, one alone, the same name twice: nothing is added.
+        assertEquals(emptyMap(), SameName.told(listOf(one(three[0]), one(three[1], "/ROMs/hacks"), one(three[2], system = "gb"), one("Aladdin (USA)"), one("Aladdin (USA)"), one("Zelda (USA)"))))
+        // The server's name of the same game has it too: Disko and the notifications go by that one.
+        assertEquals("(Virtual Console)", SameName.told(listOf(one("$castle (USA)"), one("$castle (USA) (Virtual Console)", there = "Castle VC")))["Castle VC"])
+        // On the device: every place that names a game goes by the one way of naming it.
+        for (name in three) { server.games += FakeServer.Game(90L + three.indexOf(name), "gba", name); rom("gba/$name.gba") }; rom("gba/Zelda (USA).gba"); addGames(roms.path); engine.library.refreshNow()
+        val listed = engine.library.flow.value.games.filter { castle in it.title && it.here }.map { EmulatorPage.Item(it.key, it.title, "gba", place = File(it.local!!.path).parent).name }
+        assertEquals(setOf("$castle (USA)", "$castle (USA) (Virtual Console)", "$castle (Europe)"), listed.toSet()); assertEquals("Zelda", shortTitle("Zelda (USA)"))
+        assertEquals("$castle (Europe)", Notes.decision(saveOf(three[2], GameState.CONFLICT), "retroarch", "x").title); assertEquals("Delete $castle (Europe)?", Warning.delete(shortTitle(three[2]), 1).heading)
+        // One of them alone again: its name alone says which it is.
+        for (name in three.drop(1)) File(roms, "gba/$name.gba").delete(); server.games.removeAll { it.name in three.drop(1) }; engine.library.refreshNow(); assertEquals(castle, shortTitle(three[0]))
+    }
+
+    @Test
     fun `a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first`() {
         val row = rowOf("a", 5, device = "Nova")
         assertEquals("Save · 25 Dec, 10:40 PM", GamePage.rowTime(row) { "25 Dec, 10:40 PM" })

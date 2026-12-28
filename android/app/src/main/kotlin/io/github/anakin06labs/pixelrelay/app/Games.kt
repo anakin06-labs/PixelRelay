@@ -56,7 +56,35 @@ import kotlinx.coroutines.withContext
  * A game's name as a person would say it: without the bracketed region and version, and with an article
  * a file name put at the back ("Legend of Zelda, The - The Minish Cap") moved to the front again.
  */
-fun shortTitle(title: String): String = title.replace(Bracketed, "").trim().ifEmpty { title }
+fun shortTitle(title: String): String = plainTitle(title) + SameName.of(title)
+
+/** What tells versions of one game apart in one list, by a game's full name. Learned from the games each time they were read. */
+internal object SameName {
+    /** One game: its full names here and on the server, its console, and the folder it is in, or null for one that is not here. */
+    data class One(val names: List<String>, val system: String, val folder: String?)
+    @Volatile private var parts: Map<String, String> = emptyMap()
+
+    /** What stands after the short name of this game: nothing, unless another one beside it has the same short name. */
+    fun of(title: String): String = parts[title]?.let { " $it" }.orEmpty()
+
+    fun learn(games: List<One>) { parts = told(games) }
+
+    /**
+     * Games of one short name and one console in the same folder are told apart by what stands in brackets in their names and is not
+     * the same in all of them, such as "(Virtual Console)". Those in other folders are told apart by the folder, and a name that is
+     * the only one stays as it is.
+     */
+    fun told(games: List<One>): Map<String, String> = buildMap {
+        for (same in games.filter { it.names.isNotEmpty() }.groupBy { Triple(plainTitle(it.names[0]), it.system, it.folder) }.values) {
+            if (same.map { it.names[0] }.distinct().size < 2) continue
+            val brackets = same.map { one -> Bracketed.findAll(one.names[0]).map { it.value.trim() }.toList() }
+            val everywhere = brackets.reduce { one, other -> one.filter { it in other } }.toSet()
+            same.forEachIndexed { at, one -> brackets[at].filter { it !in everywhere }.joinToString(" ").takeIf { it.isNotEmpty() }?.let { part -> one.names.forEach { put(it, part) } } }
+        }
+    }
+}
+
+private fun plainTitle(title: String): String = title.replace(Bracketed, "").trim().ifEmpty { title }
     .replace(ArticleLast) { it.groupValues[2] + " " + it.groupValues[1] }
 
 private val Bracketed = Regex("\\s*[(\\[][^)\\]]*[)\\]]")

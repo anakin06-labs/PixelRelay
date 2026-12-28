@@ -3680,6 +3680,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1241 | app | PR-SCREEN-5 | Also in lights up the game it leads to for a moment, ends with any press, and never piles up pages |
 | TC-SCREEN-1242 | app | PR-MATCH-4.5 | an emulator that was taken off stands gray with a minus on its corner, is hidden after a question, and nothing in the app leads to a page of it |
 | TC-SCREEN-1243 | app | PR-MATCH-4.5 | a page of an emulator that is open as it is taken off the device leads home |
+| TC-SCREEN-1244 | app | PR-SCREEN-3 | versions of one game in one folder have what tells them apart beside their name everywhere, and any other name stays short |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | The game being played is known again when this app was stopped in the middle of it and started anew |
 | TC-DISKO-1702 | app | PR-DISKO-1.7 | in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown |
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |

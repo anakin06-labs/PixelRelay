@@ -17,7 +17,7 @@ All notable changes to this project are documented here. The format follows
 - **PixelRelay Helper, a small Windows program,** moves games between the handheld and
   the server's PC over Wi-Fi, both ways in one run. It moves nothing before you press
   Start, never deletes or replaces a file, and never touches a save.
-- **`PixelRelay-Helper.cmd` sets up a RomM server** on a Windows PC, and does that alone.
+- **`PixelRelay-Server-Setup.cmd` sets up a RomM server** on a Windows PC, as before.
   The app fetches the newest one into the handheld's internal shared storage, to be
   copied to the PC. The app carries no copy of its own.
 - **A folder of games whose console is not known** is asked about in that step, and can
@@ -112,7 +112,7 @@ All notable changes to this project are documented here. The format follows
   from Settings shows what is already known.
 - **The last step starts nothing by itself.** It lists the emulators found, and the first
   sync begins with Sync.
-- **"I need a server"** fetches the helper and waits until the new server is found on
+- **"I need a server"** fetches the server setup and waits until the new server is found on
   the network.
 - **The Unlock page has five numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.

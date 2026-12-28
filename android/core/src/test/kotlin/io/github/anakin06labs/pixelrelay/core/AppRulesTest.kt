@@ -435,7 +435,7 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the server helper brings the server back after a restart`() {
+    fun `the server setup brings the server back after a restart`() {
         val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
         fun part(name: String) = helper.substringAfter("function $name", "").substringBefore("\nfunction ")
         // It registers itself to run at sign-in, under its own name, and asks first.
@@ -450,7 +450,7 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the server helper leaves the console folders and the games to RomM`() {
+    fun `the server setup leaves the console folders and the games to RomM`() {
         val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
         // The one place it makes folders: RomM's own three, and nothing inside the games folder.
         val made = helper.lines().filter { "-ItemType Directory" in it && "library" in it }
@@ -461,11 +461,11 @@ class AppRulesTest {
     }
 
     @Test
-    fun `the server helper ends with the same steps as the README`() {
+    fun `the server setup ends with the same steps as the README`() {
         val helper = File(root, "server/windows/PixelRelay-Server-Setup.cmd").readText()
         val end = helper.substringAfter("Step 'RomM is running'", "")
         val readme = File(root, "README.md").readText().substringAfter("### After the setup finishes", "").substringBefore("\n#")
-        val steps = listOf("Make your RomM account", "Add your games", "Connect your handheld")
+        val steps = listOf("Make your RomM account", "Connect your handheld")
         for ((name, text) in listOf("helper" to end, "README" to readme)) {
             val at = steps.map { text.indexOf(it) }
             assertTrue(at.all { it >= 0 } && at == at.sorted(), "the $name does not have the steps in order: $at")

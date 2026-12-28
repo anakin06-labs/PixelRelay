@@ -19,7 +19,7 @@ SET = ('Setup', [
  ('s3.1', 'Server: searching', 'setup', '3.1', [
   ('?', 'Server found on the network?', [('yes', 'It is shown on top, with Connect', 's3.2a'), ('several', 'Each has a row of its own with its own Connect, the newest first', 's3.11'), ('one with no account yet', 'Its row says "Make your account on the PC" and has no button', 's3.12'), ('not yet', 'The page stays as it is, still searching. The highlight is on "I HAVE A SERVER"', None), ('search ended, none found', 'The strip says "No server found" and the two cards stay', 's3.10')]),
   ('Type', 0, 'Presses Type', 'One field for the address stands in place of the two cards, the on-screen keyboard opens, and the main button is Connect', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches the helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The app fetches the server setup', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.2a', 'Server: found', 'setup', '3.2a', [
   ('Connect', 0, 'Presses Connect', 'The app asks the server for a code and shows it', 's3.2b')]),
@@ -28,11 +28,11 @@ SET = ('Setup', [
   ('?', 'Code approved?', [('yes', 'The row says Connected and Next lights up', 's3.2c'), ('refused, or run out', 'The row says "Code refused" or "Code expired" and its button is "Try again"', 's3.13')])]),
  ('s3.2c', 'Server: connected', 'setup', '3.2c', [
   ('Next', 0, 'Presses Next', 'Set up game library opens', 's4.1')]),
- ('s3.3', 'I need a server: the helper is fetched', 'setup', '3.3', [
-  ('?', 'Helper fetched?', [('yes', 'The card says where it is, and the four steps appear', 's3.5'), ('no internet', 'The card says so, with Retry', 's3.4')]),
+ ('s3.3', 'I need a server: the server setup is fetched', 'setup', '3.3', [
+  ('?', 'Server setup fetched?', [('yes', 'The card says where it is, and the four steps appear', 's3.5'), ('no internet', 'The card says so, with Retry', 's3.4')]),
   ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
  ('s3.4', 'I need a server: no internet', 'setup', '3.4', [
-  ('Retry', 0, 'Presses Retry', 'The app tries to fetch the helper again', 's3.3'),
+  ('Retry', 0, 'Presses Retry', 'The app tries to fetch the server setup again', 's3.3'),
   ('Back', 0, 'Presses Back', 'The first server page', 's3.1')]),
  ('s3.5', 'I need a server: the four steps', 'setup', '3.5', [
   ('?', 'New server on the network?', [('yes', 'The waiting line says "Server found" and Continue lights up', 's3.6'), ('not yet', 'The page stays as it is. Continue stays dim', None)]),
@@ -52,18 +52,18 @@ SET = ('Setup', [
   ('Back', 0, 'Presses Back', 'The keyboard closes and the two cards are back', 's3.1')]),
  ('s3.10', 'Server: no server found', 'setup', '3.10', [
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches the helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The app fetches the server setup', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.11', 'Server: several servers found', 'setup', '3.11', [
   ('Connect', 0, 'Presses Connect, on the first row', 'The app asks that server for a code and shows it', 's3.2b'),
   ('Connect', 1, 'Presses Connect, on the second row', 'The app asks that server for a code and shows it', 's3.2b'),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The app fetches the helper', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The app fetches the server setup', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.12', 'Server: a new server with no account yet', 'setup', '3.12', [
   ('?', 'Account made on the PC?', [('yes', 'The row has Connect and the highlight moves to it', 's3.7'), ('not yet', 'The row says "Make your account on the PC" and has no button', None)]),
   ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
-  ('Set up', 0, 'Presses Set up', 'The helper\'s page', 's3.3'),
+  ('Set up', 0, 'Presses Set up', 'The server setup\'s page', 's3.3'),
   ('Back', 0, 'Presses Back', 'Access', 's2.1')]),
  ('s3.13', 'Server: the code is refused', 'setup', '3.13', [
   ('Try again', 0, 'Presses Try again', 'The app asks the server for a new code and shows it, with Open as before', 's3.2b'),

@@ -192,43 +192,43 @@ object ServerStep {
 }
 
 /**
- * What fetches the PC helper onto this handheld (PR-SETUP-4.4): the newest one from the project's page, put where the PC
- * shows it under "Internal shared storage". The helper's page shows what it reports and starts it again on "Retry".
+ * What fetches the server setup onto this handheld (PR-SETUP-4.4): the newest one from the project's page, put where the PC
+ * shows it under "Internal shared storage". The page shows what it reports and starts it again on "Retry".
  */
 interface HelperFetch {
     sealed interface State {
         data object Fetching : State
         data object NoInternet : State
-        /** Any other reason, as the card says it: "No room on this handheld", "Download failed", "Helper not found". */
+        /** Any other reason, as the card says it: "No room on this handheld", "Download failed", "File not found". */
         data class Failed(val reason: String) : State
         data object Fetched : State
     }
     val state: kotlinx.coroutines.flow.StateFlow<State>
-    /** Fetches the newest helper, or keeps the file in storage when it is the newest. */
+    /** Fetches the newest one, or keeps the file in storage when it is the newest. */
     fun fetch()
 }
 
-/** "I need a server": the helper's page (PR-SETUP-4). It waits for the server to appear on the network, and follows nothing else. */
+/** "I need a server": the page of the server setup (PR-SETUP-4). It waits for the server to appear on the network, and follows nothing else. */
 object HelperPage {
     const val LINE = "Set up on your own Windows PC"
-    const val CARD = "PixelRelay Helper"
+    const val CARD = "Server setup"
     const val FETCHING = "Downloading"
     const val NO_INTERNET = "No internet"
     const val PLACE = "Internal shared storage"
     const val RETRY = "Retry"
-    /** What Disko says when the helper could not be fetched and the internet is not the reason. */
-    const val NOT_FETCHED = "I couldn't fetch my helper."
+    /** What Disko says when it could not be fetched and the internet is not the reason. */
+    const val NOT_FETCHED = "I couldn't fetch the setup."
     val STEPS = listOf(
         "Connect this handheld to your PC",
         "On the PC, open this handheld in File Explorer",
-        "Copy PixelRelay-Helper from Internal shared storage to the desktop",
-        "Run PixelRelay-Helper",
+        "Copy PixelRelay-Server-Setup from Internal shared storage to the desktop",
+        "Run PixelRelay-Server-Setup",
     )
 
-    /** What fetches the helper: given when the app starts. Without one the card says where the installer is fetched on the PC. */
+    /** What fetches it: given when the app starts. Without one the card says where the installer is fetched on the PC. */
     @Volatile var fetch: HelperFetch? = null
 
-    /** The helper's card: the line under its name, and what stands at its right end. */
+    /** The card: the line under its name, and what stands at its right end. */
     data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, val address: String? = null)
 
     fun card(state: HelperFetch.State?): Card = when (state) {
@@ -239,7 +239,7 @@ object HelperPage {
         HelperFetch.State.Fetched -> Card(PLACE, sign = Sign.SYNCED)
     }
 
-    /** The four numbered steps appear when the helper is in the handheld's storage: before that they would not be true. */
+    /** The four numbered steps appear when the file is in the handheld's storage: before that they would not be true. */
     fun steps(state: HelperFetch.State?): List<String> = if (state == HelperFetch.State.Fetched) STEPS else emptyList()
 
     /** The waiting strip: shown once there is something to wait for, and changed when the app sees the new server. */
@@ -254,7 +254,7 @@ object HelperPage {
 
     fun disko(state: HelperFetch.State?, found: Boolean): Pair<Mood, String> = when {
         found -> Mood.DONE to "There it is. You can unplug me."
-        state == HelperFetch.State.Fetching -> Mood.WORKING to "One moment. Fetching my helper."
+        state == HelperFetch.State.Fetching -> Mood.WORKING to "One moment. Fetching the setup."
         state == HelperFetch.State.NoInternet -> Mood.ALERT to "I can't reach the internet."
         // Any other reason: the internet is not what is missing, so he does not say it is.
         state is HelperFetch.State.Failed -> Mood.ALERT to NOT_FETCHED

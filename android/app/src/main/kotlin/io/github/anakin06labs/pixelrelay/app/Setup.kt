@@ -106,7 +106,7 @@ fun accessGiven(context: Context): List<Boolean> = listOf(
  */
 internal class SetupSession(private val engine: Engine, context: Context, private val scope: CoroutineScope) {
     val link = ServerLink(engine, context, scope)
-    /** "I need a server" is open: the helper's page. */
+    /** "I need a server" is open: the page of the server setup. */
     var helper by mutableStateOf(false)
 
     // ---- Set up game library ----
@@ -872,7 +872,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
 }
 
-/** The set-up helper's four numbered steps (PR-SETUP-4.4): words only. */
+/** The server setup's four numbered steps (PR-SETUP-4.4): words only. */
 @Composable
 internal fun HelperSteps(steps: List<String>) {
     if (steps.isEmpty()) return

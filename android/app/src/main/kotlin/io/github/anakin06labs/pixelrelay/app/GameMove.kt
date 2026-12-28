@@ -11,14 +11,14 @@ import java.io.File
 /*
  * Moving games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-3.9), apart from how its pages are drawn: what goes each
  * way, what the helper's page says while the games move, and how the games that went up are looked for on the server.
- * The talk with the helper is in HelperTalk.kt. How the server's own set-up helper is fetched is here too (PR-SETUP-4.4).
+ * The talk with the helper is in HelperTalk.kt. How the server setup is fetched is here too (PR-SETUP-4.4).
  */
 
 /** What goes each way in one run (PR-SETUP-3.8, PR-PROJECT-2.7). */
 object GamePackage {
-    /** The folder in the handheld's internal shared storage a PC finds the server's set-up helper in. */
+    /** The folder in the handheld's internal shared storage a PC finds the server setup in. */
     const val FOLDER = "PixelRelay"
-    const val HELPER = "PixelRelay-Helper.cmd"
+    const val HELPER = "PixelRelay-Server-Setup.cmd"
     /** What a game still arriving is named with: it gets its own name only once whole, and is no game until then. */
     const val PARTIAL = ".pixelrelay-partial"
 
@@ -178,18 +178,18 @@ class HelperFetcher(
     companion object {
         const val NO_ROOM = "No room on this handheld"
         const val FAILED = "Download failed"
-        const val NOT_FOUND = "Helper not found"
+        const val NOT_FOUND = "File not found"
         /**
          * The reason when the project's page answered, and not with the file (PR-SETUP-4.5): the internet is there, so "No
-         * internet" would not be true. The page has no such file: the helper is not found. Any other answer: the download failed.
+         * internet" would not be true. The page has no such file: the file is not found. Any other answer: the download failed.
          */
         fun refused(answer: Int): String = if (answer == 404 || answer == 410) NOT_FOUND else FAILED
         /**
-         * For trying the fetch before a release carries the helper: an address given to a debug build, and only one on this
+         * For trying the fetch before a release carries the server setup: an address given to a debug build, and only one on this
          * handheld itself (a port passed on over the cable). Any other build, and any other address, gets the project's page.
          */
         fun trial(given: String?, debuggable: Boolean): String? = given?.takeIf { debuggable && Regex("http://127\\.0\\.0\\.1:\\d{2,5}/[A-Za-z0-9._-]+").matches(it) }
-        /** Where the newest helper is: the latest release on the project's page. */
+        /** Where the newest server setup is: the latest release on the project's page. */
         fun address(project: String): String = "https://$project/releases/latest/download/${GamePackage.HELPER}"
     }
 }

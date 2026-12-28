@@ -67,13 +67,13 @@
   </tr>
   <tr>
     <td><b>What you do</b></td>
-    <td valign="top">1. Run the PixelRelay Helper on the PC.<br>2. Make your RomM account.<br>3. Add your games to RomM.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
+    <td valign="top">1. Run the server setup on the PC.<br>2. Make your RomM account.<br>3. Add your games to RomM.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
     <td valign="top">1. Download the APK on your handheld.<br>2. Allow the install when Android asks.</td>
     <td valign="top">1. Allow access.<br>2. Connect to RomM.<br>3. Set up the game library.<br>4. Press Sync.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
   </tr>
   <tr>
     <td><b>Get it</b></td>
-    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd"><img alt="Download the PixelRelay Helper, which sets up the server" height="68" src="docs/img/button-server.svg"></a></td>
+    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd"><img alt="Download the server setup" height="68" src="docs/img/button-server.svg"></a></td>
     <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="68" src="docs/img/button-download.svg"></a><br><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D"><img alt="Get it on Obtainium" height="68" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
     <td></td>
   </tr>
@@ -350,25 +350,21 @@ different game, and the two do not share a save.
 ## Set up the server
 
 PixelRelay keeps your saves and games on [RomM](https://romm.app), a free server you run
-on a computer at home. If you have none, the PixelRelay Helper sets one up on a
+on a computer at home. If you have none, PixelRelay's server setup makes one on a
 Windows 10 or 11 PC.
 
-1. **Get [`PixelRelay-Helper.cmd`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd) onto the PC.**
+1. **Get [`PixelRelay-Server-Setup.cmd`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd) onto the PC.**
    Download it there. Or, in the app, choose **Set up** under **I need a
-   server**: the app downloads the newest helper into the handheld's internal
+   server**: the app downloads the newest one into the handheld's internal
    shared storage, in the folder `PixelRelay`. Connect the handheld to the PC,
    open it in File Explorer, and copy the file to the desktop.
 2. **Double-click it.**
-3. **Let it work.** Windows asks once for permission. The helper says what it
+3. **Let it work.** Windows asks once for permission. The setup says what it
    is about to do and asks before it installs anything. It installs Docker
-   Desktop if the PC has none; Windows may restart once, and the helper
+   Desktop if the PC has none; Windows may restart once, and the setup
    carries on by itself afterward. If Docker asks you to sign in, skip that.
 4. **Answer its last question.** It asks whether RomM should start when you
    sign in to Windows. Say yes, and the server is back after every restart.
-
-The server setup is also available as a file of its own,
-[`PixelRelay-Server-Setup.cmd`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd).
-It does the same.
 
 ### After the setup finishes
 
@@ -379,7 +375,7 @@ It does the same.
    are only on your handheld can come [over Wi-Fi](#the-game-library) instead.
 3. **Connect your handheld.** Open PixelRelay: it finds the new server by itself.
 
-**To open RomM later,** use the **RomM** shortcut the helper puts on the PC's Desktop.
+**To open RomM later,** use the **RomM** shortcut the setup puts on the PC's Desktop.
 
 **For your handhelds to sync,** the PC has to be on and you have to be signed in to
 Windows.

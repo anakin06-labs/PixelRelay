@@ -57,8 +57,8 @@ class MainActivity : ComponentActivity() {
         window.isNavigationBarContrastEnforced = false
         val engine = Engine.get(this)
         SyncService.ensureRunning(this)
-        // What fetches the server's set-up helper, and what moves games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-4.4).
-        // Debug builds only: `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Helper.cmd` fetches the helper from there, `--es helperFrom ""` from the project's page again.
+        // What fetches the server setup, and what moves games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-4.4).
+        // Debug builds only: `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Server-Setup.cmd` fetches it from there, `--es helperFrom ""` from the project's page again.
         intent.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
         CableLink.install(this, engine)
         // Debug builds only: `am start ... --ei setupPage N` opens the setup at page N, and

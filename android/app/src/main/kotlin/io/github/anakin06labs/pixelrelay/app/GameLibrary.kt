@@ -48,9 +48,9 @@ import java.io.File
  * SetupSteps.kt and GameMove.kt.
  */
 
-/** What ties the pages to the handheld itself: where a PC finds the server's set-up helper, and Android's index of files. */
+/** What ties the pages to the handheld itself: where a PC finds the server setup, and Android's index of files. */
 object CableLink {
-    /** The folder in internal shared storage that a PC shows: the server's set-up helper lies in it. */
+    /** The folder in internal shared storage that a PC shows: the server setup lies in it. */
     fun folder(): File = File(android.os.Environment.getExternalStorageDirectory(), GamePackage.FOLDER)
 
     /** Hands files to Android's index at once, so that a PC sees the folder as it is. */
@@ -58,7 +58,7 @@ object CableLink {
         runCatching { android.media.MediaScannerConnection.scanFile(context.applicationContext, files.map { it.path }.toTypedArray(), null, null) }
     }
 
-    /** Given once, as the app starts: what fetches the server's set-up helper, and what moves games with PixelRelay Helper. */
+    /** Given once, as the app starts: what fetches the server setup, and what moves games with PixelRelay Helper. */
     fun install(context: Context, engine: Engine) {
         val app = context.applicationContext
         if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(
@@ -79,7 +79,7 @@ object CableLink {
     }
 
     private const val FETCHED = "helper:fetched"
-    /** A debug build's own address for the helper, for trying the fetch. */
+    /** A debug build's own address for the server setup, for trying the fetch. */
     const val TRIAL = "helper:trial"
 }
 

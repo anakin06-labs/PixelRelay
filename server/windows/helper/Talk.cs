@@ -164,13 +164,13 @@ namespace PixelRelayHelper
 
         public int ListensAt { get { return ((IPEndPoint)listener.LocalEndpoint).Port; } }
 
-        /// <summary>An address of a home network, or this PC itself. Nobody else is answered.</summary>
+        /// <summary>An address of a home network or of a private network between devices (100.64.0.0/10), or this PC itself. Nobody else is answered.</summary>
         public static bool IsHome(IPAddress address)
         {
             if (IPAddress.IsLoopback(address)) return true;
             if (address.AddressFamily != AddressFamily.InterNetwork) return false;
             byte[] b = address.GetAddressBytes();
-            return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
+            return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
         }
 
         void Accept()

@@ -116,14 +116,14 @@ class SetupLinesTest {
     // ---- PR-SETUP-4 ----
 
     @Test
-    fun `with no internet the helper's card says so and has Retry, and nothing is said that is not true yet`() {
+    fun `with no internet the server setup's card says so and has Retry, and nothing is said that is not true yet`() {
         assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
         for (state in listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed"))) {
-            // No steps to follow with a helper that is not there, and nothing is waited for.
+            // No steps to follow with a file that is not there, and nothing is waited for.
             assertTrue(HelperPage.steps(state).isEmpty()); assertNull(HelperPage.strip(state, found = false))
             // With no internet he says so; for any other failure he says only that he could not fetch it.
-            assertEquals(Mood.ALERT to (if (state == HelperFetch.State.NoInternet) "I can't reach the internet." else "I couldn't fetch my helper."), HelperPage.disko(state, found = false))
+            assertEquals(Mood.ALERT to (if (state == HelperFetch.State.NoInternet) "I can't reach the internet." else "I couldn't fetch the setup."), HelperPage.disko(state, found = false))
             assertEquals(Main("Continue", false), HelperPage.main(found = false))
         }
         // Retry is on the card only then.

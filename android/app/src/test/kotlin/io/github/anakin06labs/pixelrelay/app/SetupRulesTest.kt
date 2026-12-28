@@ -183,15 +183,15 @@ class SetupRulesTest {
     // ---- PR-SETUP-4, I need a server ----
 
     @Test
-    fun `the helper's page waits for the server to appear, and Continue lights up only when it is found`() {
-        assertEquals("Set up on your own Windows PC", HelperPage.LINE); assertEquals("PixelRelay Helper", HelperPage.CARD)
+    fun `the server setup's page waits for the server to appear, and Continue lights up only when it is found`() {
+        assertEquals("Set up on your own Windows PC", HelperPage.LINE); assertEquals("Server setup", HelperPage.CARD)
         // The card's three states, and any other reason with "Retry".
         assertEquals(HelperPage.Card("Downloading", bar = true), HelperPage.card(HelperFetch.State.Fetching))
         assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("Internal shared storage", sign = Sign.SYNCED), HelperPage.card(HelperFetch.State.Fetched))
         assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
-        // The four numbered steps appear when the helper is in the handheld's storage, and not before: until then they would not be true.
-        assertEquals(listOf("Connect this handheld to your PC", "On the PC, open this handheld in File Explorer", "Copy PixelRelay-Helper from Internal shared storage to the desktop", "Run PixelRelay-Helper"), HelperPage.steps(HelperFetch.State.Fetched))
+        // The four numbered steps appear when the file is in the handheld's storage, and not before: until then they would not be true.
+        assertEquals(listOf("Connect this handheld to your PC", "On the PC, open this handheld in File Explorer", "Copy PixelRelay-Server-Setup from Internal shared storage to the desktop", "Run PixelRelay-Server-Setup"), HelperPage.steps(HelperFetch.State.Fetched))
         for (state in listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet)) assertEquals(emptyList(), HelperPage.steps(state))
         // One strip waits for the server. When the app sees it, the strip changes and "Continue" lights up: two things, and no more.
         assertEquals(Strip("Waiting for your server", bar = true), HelperPage.strip(HelperFetch.State.Fetched, found = false))
@@ -199,9 +199,9 @@ class SetupRulesTest {
         assertNull(HelperPage.strip(HelperFetch.State.Fetching, false)); assertNull(HelperPage.strip(HelperFetch.State.NoInternet, false))
         assertEquals(Main("Continue", false), HelperPage.main(false)); assertEquals(Main("Continue", true), HelperPage.main(true))
         // What Disko says.
-        assertEquals("One moment. Fetching my helper.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
+        assertEquals("One moment. Fetching the setup.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
         assertEquals("I'll set one up with you.", HelperPage.disko(HelperFetch.State.Fetched, false).second); assertEquals("There it is. You can unplug me.", HelperPage.disko(HelperFetch.State.Fetched, true).second)
-        // The app carries no copy of the helper. What fetches it is given as the app starts; without it the card says where the
+        // The app carries no copy of the server setup. What fetches it is given as the app starts; without it the card says where the
         // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
         assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
         assertEquals(HelperPage.Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS), HelperPage.card(null))

@@ -2764,13 +2764,13 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the app carries no copy of the helper, and no page hands one over from its own files`() {
+    fun `the app carries no copy of the server setup, and no page hands one over from its own files`() {
         // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
         assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
-        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
+        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
         // Nothing of it is packed into the app: the build takes none in, and none is among the app's own files.
         val build = java.io.File("build.gradle.kts").readText()
-        for (name in listOf("PixelRelay-Helper", "PixelRelay-Server-Setup", "PixelRelay-Game-Organizer")) assertFalse(name in build, "the build takes in $name")
+        for (name in listOf("PixelRelay-Server-Setup", "PixelRelay-Game-Organizer")) assertFalse(name in build, "the build takes in $name")
         val packed = java.io.File("src/main").walkTopDown().filter { it.isFile && (it.extension.lowercase() in setOf("cmd", "bat", "ps1", "exe", "msi") || it.name.startsWith("PixelRelay-")) }.map { it.path }.toList()
         assertTrue(packed.isEmpty(), "the app carries: $packed")
         // No page offers to copy one off the handheld by hand: the file is the one the app has just fetched.

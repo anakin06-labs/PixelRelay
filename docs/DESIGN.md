@@ -213,24 +213,24 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**The server's helper.** `server/windows/PixelRelay-Helper.cmd` is one `.cmd` file that
+**The server setup.** `server/windows/PixelRelay-Server-Setup.cmd` is one `.cmd` file that
 carries its PowerShell. It sets up a RomM server. Moving games is the work of PixelRelay
 Helper, a program of its own with a window (PR-PROJECT-2), and
-`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server's
-helper reaches the PC by the cable, because at that moment there is no server and so no
+`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server
+setup reaches the PC by the cable, because at that moment there is no server and so no
 address the app could call.
 
-**The app fetches it.** `HelperFetcher` downloads the newest helper from the latest
+**The app fetches it.** `HelperFetcher` downloads the newest one from the latest
 release on the project's page into the handheld's internal shared storage and says
 where it is. The app carries no copy. A file that is the newest already is kept: the
 page's own mark of the file (its ETag or date, and its length) is remembered. The card
 says the one reason a fetch did not go through, and offers "Retry": "No internet" when
-the page did not answer, "Helper not found" when the page has no such file, "No room on
+the page did not answer, "File not found" when the page has no such file, "No room on
 this handheld", or "Download failed". The file is written under the temporary name
-and renamed once whole. The four numbered steps for the PC appear only once the helper
+and renamed once whole. The four numbered steps for the PC appear only once the file
 is in storage.
 
-**The app does not follow the helper's work.** On "I need a server" it waits for a
+**The app does not follow the server setup's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
 "Continue".
 
@@ -240,7 +240,7 @@ settings and passwords made up on the spot, starts RomM, and ends with what is l
 the user, in order: the account, then the handheld. It makes RomM's own three folders
 and no console folder: RomM's setup makes those. It asks once whether the server should
 start when the user signs in to Windows, and then sees to it itself, with an entry of
-its own that runs the helper with `-Start`. Run that way it only starts the server: it
+its own that runs the server setup with `-Start`. Run that way it only starts the server: it
 asks nothing, installs nothing and needs no administrator rights. Docker Desktop is
 found wherever it was installed. A RomM that is already set up is started as it is,
 with its settings kept. The server still needs someone to sign in to Windows.
@@ -1428,8 +1428,8 @@ test reads the README's table of emulators and fails when a row names other kind
 the app does.
 
 **New versions of RomM are tried first.** `server/romm-version.txt` names the RomM
-version that was last tried; it is the version the helper installs. `server/try-romm.py`
-starts a throwaway server of a given version, with the settings the helper writes, and
+version that was last tried; it is the version the server setup installs. `server/try-romm.py`
+starts a throwaway server of a given version, with the settings the server setup writes, and
 runs the app's own server code against it.
 
 **The release report.** `android/qa/check.sh` runs the checks and prints one report for

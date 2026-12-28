@@ -20,7 +20,7 @@ later version.
 
 1. `bash android/qa/check.sh` runs the checks that need no device. Minutes.
    Then `python server/try-romm.py <version>` with the version in
-   `server/romm-version.txt`, which is what the helper installs. A newer RomM goes
+   `server/romm-version.txt`, which is what the server setup installs. A newer RomM goes
    into that file once it has passed here; every week GitHub tries the newest one.
 2. Plug in the test device by USB, back up its saves, and run
    `bash android/qa/check.sh --device`. About an hour. It changes the saves

@@ -1,4 +1,4 @@
-"""Tries a version of RomM with PixelRelay (PR-PROJECT-3): starts it with the settings the Windows helper writes, and runs the app's
+"""Tries a version of RomM with PixelRelay (PR-PROJECT-3): starts it with the settings the server setup writes, and runs the app's
 own server code against it. The server is a throwaway one of its own name and port, and is taken away afterward.
 
     python server/try-romm.py            the newest version RomM has released
@@ -18,7 +18,7 @@ def newest():
 
 
 def settings(version, folder):
-    """The settings file as the helper writes it, for a server of this check's own."""
+    """The settings file as the server setup writes it, for a server of this check's own."""
     text = (ROOT / "server/windows/PixelRelay-Server-Setup.cmd").read_text(encoding="utf-8").replace("\r\n", "\n")
     yaml = re.search(r'\$yaml = @"\n(.*?)\n"@', text, re.S).group(1)
     values = {"version": version, "name": NAME, "mount": folder.as_posix(), "port": f"127.0.0.1:{PORT}",

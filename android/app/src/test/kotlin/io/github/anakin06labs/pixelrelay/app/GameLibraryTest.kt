@@ -48,15 +48,15 @@ class GameLibraryTest {
 
     // ---- PR-SETUP-3.8, PR-SETUP-3.9: the helper's page while games move ----
 
-    // ---- PR-SETUP-4.4 to 4.6: fetching the helper ----
+    // ---- PR-SETUP-4.4 to 4.6: fetching the server setup ----
 
     @Test
-    fun `the helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry`() {
-        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
-        var body = "@echo off\r\nrem a made-up helper, first\r\n".toByteArray(); var tag = "\"one\""; var gets = 0
+    fun `the server setup is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry`() {
+        assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd", HelperFetcher.address(ServerGuideWords.ADDRESS))
+        var body = "@echo off\r\nrem a made-up server setup, first\r\n".toByteArray(); var tag = "\"one\""; var gets = 0
         // A made-up page on this machine alone: the newest file under one address, which leads on to where the file is.
         val web = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0)
-        web.createContext("/latest/PixelRelay-Helper.cmd") { ask -> ask.responseHeaders.add("Location", "/files/helper"); ask.sendResponseHeaders(302, -1); ask.close() }
+        web.createContext("/latest/PixelRelay-Server-Setup.cmd") { ask -> ask.responseHeaders.add("Location", "/files/helper"); ask.sendResponseHeaders(302, -1); ask.close() }
         web.createContext("/files/helper") { ask -> gets++; ask.responseHeaders.add("ETag", tag); ask.sendResponseHeaders(200, body.size.toLong()); ask.responseBody.use { it.write(body) } }
         web.createContext("/gone") { ask -> ask.sendResponseHeaders(404, -1); ask.close() }
         web.createContext("/broken") { ask -> ask.sendResponseHeaders(500, -1); ask.close() }
@@ -66,27 +66,27 @@ class GameLibraryTest {
             val storage = Files.createTempDirectory("shared").toFile(); val folder = File(storage, "PixelRelay"); val scratch = File(Files.createTempDirectory("cache").toFile(), "helper")
             var mark: String? = null; val shown = mutableListOf<File>()
             fun fetcher(address: String) = HelperFetcher(address, folder, scratch, { mark }, { mark = it }, { shown += it }, start = { it() })
-            val file = File(folder, "PixelRelay-Helper.cmd")
-            // No such file on the page: the internet is there and the helper is not, and that is what is said, with "Retry". Nothing is put into the storage. The app carries no copy.
+            val file = File(folder, "PixelRelay-Server-Setup.cmd")
+            // No such file on the page: the internet is there and the file is not, and that is what is said, with "Retry". Nothing is put into the storage. The app carries no copy.
             val gone = fetcher("$at/gone").fetchNow()
-            assertEquals(HelperFetch.State.Failed("Helper not found"), gone); assertFalse(file.exists())
-            assertEquals(HelperPage.Card("Helper not found", button = "Retry"), HelperPage.card(gone)); assertEquals(emptyList(), HelperPage.steps(gone))
-            assertEquals("I couldn't fetch my helper.", HelperPage.disko(gone, false).second)
+            assertEquals(HelperFetch.State.Failed("File not found"), gone); assertFalse(file.exists())
+            assertEquals(HelperPage.Card("File not found", button = "Retry"), HelperPage.card(gone)); assertEquals(emptyList(), HelperPage.steps(gone))
+            assertEquals("I couldn't fetch the setup.", HelperPage.disko(gone, false).second)
             // The page answers with something else than the file or "not found": the download failed.
             assertEquals(HelperFetch.State.Failed("Download failed"), fetcher("$at/broken").fetchNow())
-            assertEquals(listOf("Helper not found", "Helper not found", "Download failed", "Download failed"), listOf(404, 410, 500, 403).map(HelperFetcher::refused))
+            assertEquals(listOf("File not found", "File not found", "Download failed", "Download failed"), listOf(404, 410, 500, 403).map(HelperFetcher::refused))
             assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet)); assertEquals(emptyList(), HelperPage.steps(HelperFetch.State.NoInternet))
             // Fetched: the file is in the folder a PC shows, whole, and handed to Android's index.
-            val fetch = fetcher("$at/latest/PixelRelay-Helper.cmd")
+            val fetch = fetcher("$at/latest/PixelRelay-Server-Setup.cmd")
             fetch.fetch()
             assertEquals(HelperFetch.State.Fetched, fetch.state.value)
             assertTrue(file.readBytes().contentEquals(body)); assertEquals(listOf(file), shown); assertNotNull(mark)
-            assertEquals(listOf("PixelRelay-Helper.cmd"), folder.list()!!.toList()); assertFalse(scratch.exists())
+            assertEquals(listOf("PixelRelay-Server-Setup.cmd"), folder.list()!!.toList()); assertFalse(scratch.exists())
             // Opened again with the newest already here: it is kept, and not written again.
             file.setLastModified(1_000_000_000_000)
             assertEquals(HelperFetch.State.Fetched, fetch.fetchNow()); assertEquals(1_000_000_000_000, file.lastModified()); assertEquals(2, shown.size)
-            // A newer helper on the page: fetched again, in the place of the old one.
-            body = "@echo off\r\nrem a made-up helper, second and longer\r\n".toByteArray(); tag = "\"two\""
+            // A newer one on the page: fetched again, in the place of the old one.
+            body = "@echo off\r\nrem a made-up server setup, second and longer\r\n".toByteArray(); tag = "\"two\""
             assertEquals(HelperFetch.State.Fetched, fetch.fetchNow()); assertTrue(file.readBytes().contentEquals(body))
             // The file was taken away on the handheld: fetched again, though the page says the same.
             file.delete()
@@ -98,9 +98,9 @@ class GameLibraryTest {
         } finally { runCatching { web.stop(0) } }
         // Any other reason is said as the one reason, with "Retry".
         assertEquals(listOf("No room on this handheld", "Download failed"), listOf(HelperFetcher.NO_ROOM, HelperFetcher.FAILED))
-        // Nothing of the helper is packed into the app.
-        assertFalse("PixelRelay-Helper" in File("build.gradle.kts").readText(), "the app carries the helper")
-        assertFalse(File("src/main/assets").walkTopDown().any { it.name.startsWith("PixelRelay-Helper") }, "the app carries the helper")
+        // Nothing of it is packed into the app.
+        assertFalse("PixelRelay-Server-Setup" in File("build.gradle.kts").readText(), "the app carries the server setup")
+        assertFalse(File("src/main/assets").walkTopDown().any { it.name.startsWith("PixelRelay-Server-Setup") }, "the app carries the server setup")
     }
 
     // ---- PR-PROJECT-2.2: a folder whose console is not known ----
@@ -161,11 +161,11 @@ class GameLibraryTest {
     }
 
     @Test
-    fun `the helper is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
-        val own = "http://127.0.0.1:8793/PixelRelay-Helper.cmd"
+    fun `the server setup is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
+        val own = "http://127.0.0.1:8793/PixelRelay-Server-Setup.cmd"
         assertEquals(own, HelperFetcher.trial(own, debuggable = true))
         assertNull(HelperFetcher.trial(own, debuggable = false), "a build that is published takes no other address")
-        for (other in listOf("http://192.0.2.10:8793/PixelRelay-Helper.cmd", "https://example.com/PixelRelay-Helper.cmd", "http://127.0.0.1.example.com:80/x", "http://127.0.0.1:8793/a/../b", "", null))
+        for (other in listOf("http://192.0.2.10:8793/PixelRelay-Server-Setup.cmd", "https://example.com/PixelRelay-Server-Setup.cmd", "http://127.0.0.1.example.com:80/x", "http://127.0.0.1:8793/a/../b", "", null))
             assertNull(HelperFetcher.trial(other, debuggable = true), "$other")
     }
 }

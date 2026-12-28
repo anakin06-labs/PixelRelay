@@ -141,7 +141,7 @@ def main():
                 if results[tier]:
                     marks.append("server ok")
                 else:
-                    marks.append("server: not run on this build with the RomM the helper installs"); not_run += 1
+                    marks.append("server: not run on this build with the RomM the server setup installs"); not_run += 1
                 continue
             hits = [ok for name, ok in results[tier].items() if text in name] if tier != "device" else \
                 ([results[tier][text]] if text in results[tier] else [])

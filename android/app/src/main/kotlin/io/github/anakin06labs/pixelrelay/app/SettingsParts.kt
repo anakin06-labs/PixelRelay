@@ -13,6 +13,9 @@ object SettingsParts {
     const val PERMISSIONS = "Permissions"
     const val MORE = "More"
 
+    /** A page of its own behind the row Disko of Emulators: how he looks and where he stands (PR-DISKO-1.8). */
+    const val DISKO = "Disko"
+
     /** The six parts, in the order of their rows. */
     val PARTS = listOf(SERVER, EMULATORS, GAMES, APPEARANCE, PERMISSIONS, MORE)
 
@@ -28,6 +31,8 @@ object SettingsParts {
         data class Steps(val less: Boolean, val more: Boolean) : Control
         /** A few words side by side; the chosen one is marked. */
         data class Choice(val words: List<String>, val on: Int) : Control
+        /** A few pictures of Disko side by side, each with its word; the chosen one is marked. */
+        data class Diskos(val of: Look, val words: List<String>, val on: Int) : Control { enum class Look { STARTS, SIZE, CLEAR } }
         /** The accent colors in a row; the chosen one is marked. */
         data class Colors(val on: Int) : Control
     }
@@ -70,6 +75,8 @@ object SettingsParts {
         val dark: Boolean = true, val color: Int = 0,
         val toAllow: List<Permission> = emptyList(),
         val statesOn: Boolean = true, val diskoOn: Boolean = true, val kept: Int = 10,
+        /** Disko: on the left side, whether he starts as the strip at the edge, and the places of his size and of how see-through he is among the choices. */
+        val diskoLeft: Boolean = false, val diskoEdge: Boolean = false, val diskoSize: Int = 1, val diskoClear: Int = 1,
         /** The devices of the server; null while they are not known. */
         val devices: List<Device>? = null,
         /** The server was asked for them and did not answer. */
@@ -114,6 +121,7 @@ object SettingsParts {
     fun part(part: String, facts: Facts): List<Row> = when (part) {
         SERVER -> server(facts)
         EMULATORS -> emulators(facts)
+        DISKO -> disko(facts)
         GAMES -> games(facts)
         APPEARANCE -> listOf(
             Row("Theme", PxIcon.Moon, "Theme", null, Control.Choice(listOf("Dark", "Light"), if (facts.dark) 0 else 1)),
@@ -149,8 +157,21 @@ object SettingsParts {
             else -> Row("App storage", PxIcon.Lock, "App storage", Said("Locked by Android"), Control.Button("Unlock"), Sign.LOCKED)
         },
         Row("Save states", PxIcon.State, "Save states", if (facts.statesOn) Said("On", " · all supported emulators") else Said("Off"), Control.Switch(facts.statesOn)),
-        Row("Disko", PxIcon.Save, "Disko", if (facts.diskoOn) Said("On", " · while an emulator is open") else Said("Off"), Control.Switch(facts.diskoOn)),
+        Row("Disko", PxIcon.Save, "Disko", if (facts.diskoOn) Said("On", " · while an emulator is open") else Said("Off"), Control.Button("Open")),
         Row("Earlier saves", PxIcon.Restore, "Earlier saves", Said("${facts.kept} kept", " for each game"), Control.Steps(facts.kept > KEPT.first(), facts.kept < KEPT.last())),
+    )
+
+    val DISKO_SIZES = listOf("Small", "Medium", "Large")
+    val DISKO_CLEAR = listOf("Low", "Medium", "High")
+    val DISKO_STARTS = listOf("Disko", "Edge strip")
+
+    /** Disko's own page. What he shows is no choice here: a save that needs the player is always shown on him. */
+    private fun disko(facts: Facts): List<Row> = listOf(
+        Row("Show Disko", PxIcon.Eye, "Show Disko", Said(if (facts.diskoOn) "On" else "Off"), Control.Switch(facts.diskoOn)),
+        Row("Side", PxIcon.Sides, "Side", null, Control.Choice(listOf("Left", "Right"), if (facts.diskoLeft) 0 else 1)),
+        (if (facts.diskoEdge) 1 else 0).let { Row("Starts as", PxIcon.Play, "Starts as", Said(DISKO_STARTS[it]), Control.Diskos(Control.Diskos.Look.STARTS, DISKO_STARTS, it)) },
+        Row("Size", PxIcon.Grow, "Size", Said(DISKO_SIZES[facts.diskoSize]), Control.Diskos(Control.Diskos.Look.SIZE, DISKO_SIZES, facts.diskoSize)),
+        Row("Transparency", PxIcon.Half, "Transparency", Said(DISKO_CLEAR[facts.diskoClear]), Control.Diskos(Control.Diskos.Look.CLEAR, DISKO_CLEAR, facts.diskoClear)),
     )
 
     /** How many games there are, or that they are being read: never "0 games" before it is known. */

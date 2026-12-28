@@ -42,8 +42,8 @@ class DiskoScreenTest {
     private val now = 1_766_800_000_000L
     private fun game(stand: Stand, tiles: List<BottomCards.SaveTile> = emptyList()) = GameFacts("ps2/Burnout Revenge.iso", "Burnout Revenge", if (tiles.isEmpty()) "" else "Burnout Revenge.srm", stand, now, tiles = tiles)
     private class State(val name: String, val facts: Facts, val moving: Boolean? = null, val arrived: Boolean = false)
-    private val here = BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE)
-    private val there = BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS)
+    private val here = BottomCards.SaveTile("11:10 AM", "This device", "8 KB", Choice.MINE)
+    private val there = BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS)
     private fun missing(name: String, console: String, disc: Boolean) = Facts(retroArch, GameFacts("x/$name", name, "", Stand.MISSING, console = console, disc = disc))
     private val inHand = listOf(
         State("nothing to do", Facts(retroArch, game(Stand.SYNCED))),
@@ -57,8 +57,8 @@ class DiskoScreenTest {
         State("downloading", Facts(retroArch, game(Stand.DOWN), moving = true), moving = false),
         State("not reached", Facts(retroArch, game(Stand.AWAY))),
         State("two saves", Facts(retroArch, game(Stand.TWO, listOf(here, there)))),
-        State("list", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", "Burnout Revenge.srm", false)))),
-        State("list, at work", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", "Burnout Revenge.srm", false)), found = true)),
+        State("list", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)))),
+        State("list, at work", Facts(retroArch, synced = listOf(DiskoBubbles.Synced("a", "Burnout Revenge", now, "Nova", false)), found = true)),
     )
     private val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
     private val looper get() = shadowOf(Looper.getMainLooper())
@@ -117,4 +117,34 @@ class DiskoScreenTest {
         shown(sheet(listOf(inHand[1]))); activity.setContentView(View(activity)); pass(500)
         assertEquals(Duration.ZERO, looper.nextScheduledTaskTime); assertFalse(looper.isIdle.not())
     }
+
+    /** The list as it stands on a screen, with the longest names there are, and as many cards that need the player as told. */
+    private fun fits(name: String) {
+        val screen = activity.resources.displayMetrics
+        val games = listOf("Dragon Quest Monsters - Tara no Fushigi na Kagi - Masters of the Lost Continent", "EEPROMFS Test 16k", "The Legend of Zelda - Majora's Mask - Collector's Edition Bonus Disc")
+        val saves = games.mapIndexed { at, game -> DiskoBubbles.Synced("n64/$at", game, now - at * 90_000_000L, if (at == 2) "This device" else "Retroid Pocket Duo of the living room upstairs", at == 1) }
+        for (needing in 0..3) {
+            val needs = games.take(needing).mapIndexed { at, game -> GameFacts("n64/x$at", game, "$game (USA) (Rev 1).srm", Stand.TWO, now, tiles = listOf(here, there)) }
+            val bubble = OpenDisko.drawn(activity, Facts(DiskoBubbles.Emulator("gopher64", "Gopher64"), needs = needs, synced = saves), null, false).third
+            val ground = FrameLayout(activity).apply { setBackgroundColor(0xFF343A4A.toInt()); addView(bubble, FrameLayout.LayoutParams(dp(OpenDisko.BUBBLE_WIDE), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)) }
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(dp(OpenDisko.BUBBLE_WIDE), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            assertTrue(bubble.measuredHeight <= screen.heightPixels, "$name, $needing: the list is ${bubble.measuredHeight} high on a screen of ${screen.heightPixels}")
+            save("list-$name-$needing", shown(ground))
+            assertTrue(texts(bubble).any { it.text == "Sync" }, "$name: no Sync")
+            // No line wraps but a name, nothing is cut at the top or bottom of its card, and the cards are as high as each other.
+            val cards = (0 until (bubble as ViewGroup).childCount).map(bubble::getChildAt).filter { view -> games.any { view.contentDescription?.startsWith(it) == true } }
+            assertEquals(3, cards.size, name); assertEquals(1, cards.map { it.height }.toSet().size, "$name: cards of ${cards.map { it.height }}")
+            for (text in texts(bubble)) { assertTrue(text.layout.lineCount <= if (text.text.toString() in games) 2 else 1, "'${text.text}' wraps"); assertTrue(text.layout.height <= text.height, "'${text.text}' is cut") }
+            for (card in cards) { val words = (card as ViewGroup).getChildAt(1); assertTrue(words.top >= 0 && words.bottom <= card.height, "$name: the words do not fit their card"); assertTrue(texts(card).sumOf { it.height } <= card.height - dp(8), "$name: ${texts(card).sumOf { it.height }} in ${card.height}") }
+        }
+    }
+
+    @Test @Config(qualifiers = "w640dp-h480dp-land-xhdpi")
+    fun `Disko's list with the longest names is whole on a nearly square screen`() = fits("1280x960")
+
+    @Test @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun `Disko's list with the longest names is whole on a wide screen`() = fits("1920x1080")
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun `Disko's list with the longest names is whole on a low screen`() = fits("1280x720")
 }

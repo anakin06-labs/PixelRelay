@@ -2448,7 +2448,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-039 | pc | PR-SAFE-2.1 | a save made while the server's is being fetched is asked about, whether it is the first here or not |
 | TC-SAFE-040 | pc | PR-SAFE-2.1 | this device's save does not go over one that was sent after the user was asked |
 | TC-SAFE-041 | pc | PR-SAFE-2.1 | a version kept only here is not restored over a save another device has sent since |
-| TC-SAFE-144 | app | PR-SAFE-2.2 | the two saves of a choice are each named by its time, then from its device, then its size |
+| TC-SAFE-144 | app | PR-SAFE-2.2 | the two saves of a choice are each named by its time, then its device, then its size |
 | TC-SAFE-145 | app | PR-SAFE-2.2 | a waiting choice comes up in the bottom card with its two saves, and goes once it is answered |
 | TC-SAFE-1000 | pc | PR-SAFE-2.1 | a save is sent to its emulator's line, with overwrite only when that was chosen, and a name with a quote in it stays one name |
 | TC-SAFE-1001 | pc | PR-SAFE-2.1 | a refused save is a conflict when the server's newest is another, also when its list cannot be read |
@@ -3647,7 +3647,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-715 | app | PR-DISKO-1 | an emulator that needs the player has its own bubble, alone, with Unlock or Choose and never Sync |
 | TC-DISKO-717 | app | PR-DISKO-1.2 | Disko rests, shows a save that is found, an arrow, a tick, or red, and red stays while a save moves |
 | TC-DISKO-718 | app | PR-DISKO-1.1 | how the engine says a save stands is one of the bubble's states |
-| TC-DISKO-1100 | app | PR-DISKO-1.8 | A, Enter or a tap flips Save states and Disko, and the row says On or Off |
+| TC-DISKO-1100 | app | PR-DISKO-1.8 | A, Enter or a tap flips Save states and Show Disko, and the row says On or Off |
 | TC-DISKO-1400 | app | PR-DISKO-1.9 | from the moment a save is found until it is synced Disko shows it, at the edge as well |
 | TC-DISKO-1401 | app | PR-DISKO-1.3 | a press on Sync is answered at once, and he is at work until the look is over |
 | TC-DISKO-1600 | pc | PR-DISKO-1 | a game its emulator keeps open is known from its start, and one let go of is no game being started |
@@ -3662,6 +3662,13 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1724 | app | PR-DISKO-1.8 | At the edge an unsteady touch brings Disko out, a slide along the edge moves the strip, and it never stands in the middle |
 | TC-DISKO-1725 | app | PR-DISKO-1.8 | At the edge Disko stands clear of the menu a handheld pulls in from the middle, on every screen |
 | TC-DISKO-1726 | app | PR-DISKO-1.7 | A game handed to an emulator that opens its game screen itself is named, and never one of an earlier start |
+| TC-DISKO-1727 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a nearly square screen |
+| TC-DISKO-1728 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a wide screen |
+| TC-DISKO-1729 | app | PR-DISKO-1 | Disko's list with the longest names is whole on a low screen |
+| TC-DISKO-1730 | app | PR-DISKO-1.8 | Disko starts as the player chose at every opening, and is as large and as see-through as chosen |
+| TC-DISKO-1731 | app | PR-DISKO-1.8 | Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged |
+| TC-SCREEN-1240 | app | PR-SCREEN-5 | Also in in the list view keeps the view, and brings the same game of the other emulator into the middle of its list, lit up once |
+| TC-SCREEN-1241 | app | PR-SCREEN-5 | Also in lights up the game it leads to for a moment, ends with any press, and never piles up pages |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | The game being played is known again when this app was stopped in the middle of it and started anew |
 | TC-DISKO-1702 | app | PR-DISKO-1.7 | in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown |
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |
@@ -4025,7 +4032,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-115 | app | PR-SCREEN-2 | on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name |
 | TC-SCREEN-802 | app | PR-SCREEN-2 | inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing |
 | TC-SCREEN-900 | app | PR-SCREEN-2 | Activity has its kinds of row and no others, each with its one or two words |
-| TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by its file's name and Save or Save state |
+| TC-SCREEN-901 | app | PR-SCREEN-2 | a save that moved is told by Save or Save state and the device it came from |
 | TC-SCREEN-905 | app | PR-SCREEN-2 | a game that arrived or went is logged with its size and its folder, and a chosen folder with its place |
 | TC-SCREEN-950 | app | PR-SCREEN-2.1 | a save the player kept as this device's own is from this device on Last played, whichever device first sent the same contents |
 | TC-SCREEN-1000 | pc | PR-SCREEN-2 | the devices that sent saves are listed latest first, each once, named from wherever the server names them |

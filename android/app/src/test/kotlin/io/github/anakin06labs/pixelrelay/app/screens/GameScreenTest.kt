@@ -32,7 +32,7 @@ class GameScreenTest {
 
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
-    private fun rows(): List<Thing> = stage.things().filter { it.name.startsWith("Save. ") || it.name.startsWith("Save state. ") }
+    private fun rows(): List<Thing> = stage.things().filter { it.name.startsWith("Save · ") || it.name.startsWith("Save state · ") }
     /** What stands on the right of each save, the newest first. */
     private fun sides(): List<String> = rows().map { it.name.substringAfterLast(". ") }
     private fun inUse(): Byte = stage.saveFile("Game").readBytes().distinct().single()
@@ -90,7 +90,7 @@ class GameScreenTest {
             }
             if (way == "a tap beside it") { if ((warning() != null)) stage.press(Key.B) }
             assertFalse((warning() != null), "$way did not close the warning")
-            assertTrue(stage.begins("Save. ") != null, "$way left the game's page")
+            assertTrue(stage.begins("Save · ") != null, "$way left the game's page")
             stage.until("nothing is being done") { !stage.engine.library.flow.value.loading }
             assertTrue(game().isFile, "$way deleted the game")
         }
@@ -171,6 +171,52 @@ class GameScreenTest {
         assertNull(stage.lost(), stage.lost())
         stage.press(Key.B)
         assertEquals(line, on(), "B did not lead back to where the player was"); assertEquals(4, rows().size)
+    }
+
+    /** The list view of an emulator: what the highlight is on, the tab, and the game its right side is about. */
+    private fun inList(game: String): List<String> {
+        val row = stage.highlighted() ?: return listOf("the highlight is on nothing")
+        return listOfNotNull(
+            "the highlight is on '${row.name}', not on '$game'".takeIf { !row.name.startsWith("$game: ") },
+            "its details are not beside it".takeIf { stage.words().count { it.text == game } < 2 },
+            stage.lost(),
+        )
+    }
+
+    @Test
+    fun `Also in in the list view keeps the view, and brings the same game of the other emulator into the middle of its list, lit up once`() {
+        stage.library()
+        // One far down a long list, with a save in both.
+        val far = "Velvet Storm"; val rom = 20L + Stage.HERE.indexOf(far)
+        stage.play(far, rom, 61, ago = 900_000)
+        File(stage.saves, "poke/saves/$far.sav").apply { writeBytes(ByteArray(400) { 62 }); setLastModified(System.currentTimeMillis() - 7_000_000) }
+        stage.until("its save in the second emulator is on the server") { stage.engine.sync(); stage.server.saves.any { it.romId == rom && "pokedaisy" in it.slot } && !stage.engine.snapshot.value.running }
+        for ((size, light) in listOf(Size.NOVA to false, Size.DUO to true)) {
+            stage.engine.store.setFlag("emu:list", true); stage.open("emu|retroarch", size, light)
+            stage.tap("Played"); stage.press(Key.DOWN); repeat(6) { if (!on().startsWith("$far: ")) stage.press(Key.DOWN) }; assertTrue(on().startsWith("$far: "), on())
+            stage.press(Key.RIGHT); repeat(4) { if (!on().startsWith("Also in")) stage.press(Key.RIGHT) }; assertEquals("Also in PokeDaisy", on())
+            // The moment it lands: the row is filled with the accent, and by and by the page is as always.
+            stage.press(Key.A)
+            assertEquals("On device", stage.things().single { it.selected == true && it.name in setOf("Played", "On device", "On server") }.name)
+            none(inList(far)); assertTrue(stage.has("Also in RetroArch"), stage.describe())
+            // B: back to the button it was pressed on, and nothing lights up there.
+            stage.press(Key.B); assertEquals("Also in PokeDaisy", on(), "B did not lead back to where the player was"); assertTrue(stage.words().count { it.text == far } >= 2)
+            // From there on to the page that is open already, whose list of games on the device is long.
+            stage.press(Key.A); none(inList(far)); stage.press(Key.RIGHT); repeat(4) { if (!on().startsWith("Also in")) stage.press(Key.RIGHT) }
+            val before = stage.drawn(); val frames = stage.strip("also-in") { stage.send(Key.A) }; assertTrue(frames.size > 30, "nothing was seen: ${frames.size} pictures")
+            // Nothing blinks on the way: no picture is unlike both the one before it and the one after it while those two are alike.
+            val shots = frames.map { android.graphics.BitmapFactory.decodeFile(it.path) }
+            fun apart(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Int { var sum = 0; for (x in 0 until a.width step 12) for (y in 0 until a.height step 12) sum += kotlin.math.abs(android.graphics.Color.green(a.getPixel(x, y)) - android.graphics.Color.green(b.getPixel(x, y))); return sum }
+            for (at in 1 until shots.size - 1) { val (one, two, over) = Triple(apart(shots[at - 1], shots[at]), apart(shots[at], shots[at + 1]), apart(shots[at - 1], shots[at + 1])); assertTrue(minOf(one, two) < over + 9_000, "picture $at blinks: $one, $two, $over") }
+            assertTrue(!before.sameAs(stage.drawn()))
+            none(inList(far)); assertTrue(stage.has("Also in PokeDaisy"), stage.describe())
+            val row = stage.highlighted()!!; val middle = row.bounds.center.y / stage.screen.height
+            assertTrue(middle in 0.4f..0.7f, "the row stands at $middle of the screen"); stage.picture("also-in")
+            // In the middle of it another press acts as always, and the page is quiet at once.
+            stage.press(Key.DOWN); assertTrue(!on().startsWith("$far: "), "down did nothing after the jump")
+            // It was gone back to, not opened once more: one press leads home.
+            stage.press(Key.B); assertTrue(stage.has("Home"), "a page was left on the way: " + stage.describe())
+        }
     }
 
     @Test

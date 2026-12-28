@@ -2,6 +2,7 @@ package io.github.anakin06labs.pixelrelay.app.screens
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import io.github.anakin06labs.pixelrelay.app.choose
 import io.github.anakin06labs.pixelrelay.app.Engine
 import io.github.anakin06labs.pixelrelay.app.Px
 import io.github.anakin06labs.pixelrelay.app.SaveSources
@@ -212,7 +213,8 @@ class SettingsScreenTest {
             val (red, green, blue) = Px.Accent.let { Triple((it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt()) }
             return stage.ink(stage.drawn(), androidx.compose.ui.geometry.Rect(row.bounds.right - 118 * row.scale, row.bounds.top, row.bounds.right - 8 * row.scale, row.bounds.bottom)) { r, g, b -> kotlin.math.abs(r - red) + kotlin.math.abs(g - green) + kotlin.math.abs(b - blue) < 24 }
         }
-        for (name in listOf("Save states", "Disko")) {
+        for ((name, page) in listOf("Save states" to null, "Show Disko" to "Disko")) {
+            if (page != null) { moveTo(page); stage.press(Key.A) }
             moveTo(name); stage.press(Key.DOWN)
             if (accent(row(name)) == 0) wrong += "'$name' is on, and its switch is not in the accent"
             moveTo(name); stage.press(Key.A); stage.press(Key.DOWN)
@@ -264,7 +266,7 @@ class SettingsScreenTest {
         stage.engine.versionsKept = 10
         stage.open("settings")
         openPart("Emulators")
-        assertEquals(listOf("App storage Unlocked Manage", "Save states On · all supported emulators", "Disko On · while an emulator is open", "Earlier saves 10 kept for each game"), said(), "one emulator's own settings are not here")
+        assertEquals(listOf("App storage Unlocked Manage", "Save states On · all supported emulators", "Disko On · while an emulator is open Open", "Earlier saves 10 kept for each game"), said(), "one emulator's own settings are not here")
         // Minus and plus stand on Earlier saves, and on no other row.
         assertEquals(listOf("Minus", "Plus"), stage.inside(row("Earlier saves")).map { it.described })
         assertEquals(2, stage.things().count { it.described == "Minus" || it.described == "Plus" })
@@ -624,7 +626,7 @@ class SettingsScreenTest {
 
     // UX-SET-10, UX-SET-13, UX-SET-14, UX-SET-44, UX-SET-50
     @Test
-    fun `A, Enter or a tap flips Save states and Disko, and the row says On or Off`() {
+    fun `A, Enter or a tap flips Save states and Show Disko, and the row says On or Off`() {
         arrive()
         openPart("Emulators")
         moveTo("Save states"); stage.press(Key.A)
@@ -632,13 +634,37 @@ class SettingsScreenTest {
         assertTrue(onRow("Save states"), "the highlight left the row that was pressed: '${on()}'")
         stage.press(Key.ENTER)
         assertEquals("Save states On · all supported emulators", row("Save states").words); assertTrue(stage.engine.statesOn)
-        moveTo("Disko"); stage.press(Key.A)
-        assertEquals("Disko Off", row("Disko").words); assertTrue(stage.engine.store.flag("openOff"), "Disko still comes up over emulators")
+        moveTo("Disko"); stage.press(Key.A); assertTrue(onRow("Show Disko"), "Disko's page opens on '${on()}'")
+        stage.press(Key.A); assertEquals("Show Disko Off", row("Show Disko").words); assertTrue(stage.engine.store.flag("openOff"), "Disko still comes up over emulators")
+        stage.press(Key.B); assertTrue(onRow("Disko"), "B left Disko's page for '${on()}'"); assertEquals("Disko Off Open", row("Disko").words)
         stage.picture("set-up-Emulators-off")
-        stage.tap(row("Disko"))
-        assertEquals("Disko On · while an emulator is open", row("Disko").words); assertFalse(stage.engine.store.flag("openOff"))
+        stage.tap(row("Disko")); stage.tap(row("Show Disko"))
+        assertEquals("Show Disko On", row("Show Disko").words); assertFalse(stage.engine.store.flag("openOff")); stage.press(Key.B); stage.settle()
+        assertEquals("Disko On · while an emulator is open Open", row("Disko").words)
         stage.tap(row("Save states"))
         assertEquals("Save states Off", row("Save states").words)
+    }
+
+    // UX-SET-14
+    @Test
+    fun `Disko's page holds his five choices, each changed by left and right or a tap, kept at once, and in step with where he was dragged`() {
+        for (shape in listOf("dark", "light")) {
+            if (shape == "light") { stage.press(Key.B, 4); Px.choose(stage.engine.store, light = true); stage.open("settings") } else arrive()
+            openPart("Emulators"); moveTo("Disko"); stage.press(Key.A)
+            assertEquals(listOf("Disko", "Back", "Disko"), bar()); assertEquals("B Settings", stage.thing("Back").words)
+            if (shape == "dark") assertEquals(listOf("Show Disko On", "Side", "Starts as Disko", "Size Medium", "Transparency Medium"), said())
+            stage.picture("disko-page-$shape")
+        }
+        val store = stage.engine.store
+        fun chosen(name: String) = stage.inside(row(name)).single { it.selected == true }.described
+        moveTo("Side"); assertEquals("Right", chosen("Side")); stage.press(Key.LEFT); assertEquals("Left", chosen("Side")); assertTrue(store.flag("diskoLeft"))
+        // Dragged across over a game, the row says so.
+        store.setFlag("diskoLeft", false); stage.settle(2_000); assertEquals("Right", chosen("Side"))
+        moveTo("Starts as"); stage.press(Key.RIGHT); assertEquals("Edge strip", chosen("Starts as")); assertEquals("Starts as Edge strip", row("Starts as").words); assertTrue(store.flag("diskoTucked"))
+        moveTo("Size"); stage.press(Key.RIGHT); assertEquals("Size Large", row("Size").words); stage.press(Key.RIGHT); assertEquals("Large", chosen("Size")); stage.press(Key.LEFT, 2); assertEquals("Small", chosen("Size")); assertEquals("0", store.text("diskoSize"))
+        moveTo("Transparency"); stage.tap(stage.inside(row("Transparency")).single { it.described == "High" }); assertEquals("Transparency High", row("Transparency").words); assertEquals("2", store.text("diskoClear"))
+        stage.picture("disko-page-changed")
+        stage.press(Key.UP); stage.press(Key.B); assertTrue(onRow("Disko")); stage.press(Key.B); assertTrue(onRow("Emulators"))
     }
 
     // UX-SET-15, UX-SET-16, UX-SET-45, UX-SET-50

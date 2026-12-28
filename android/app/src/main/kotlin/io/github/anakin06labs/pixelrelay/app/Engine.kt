@@ -590,10 +590,13 @@ class Engine private constructor(private val context: Context) {
     private val serverTag: String get() = Integer.toHexString(store.serverUrl.orEmpty().hashCode())
 
     /** What an event of the record is about, by its identifiers (PR-SCREEN-2): the game by the server's number of it, and the emulator. */
-    internal fun about(rom: Long?, emulator: String? = null): String = ActivityRows.About(rom, emulator, if (rom == null) "" else serverTag).text()
+    internal fun about(rom: Long?, emulator: String? = null, from: String = ""): String = ActivityRows.About(rom, emulator, if (rom == null) "" else serverTag, from).text()
 
     /** Notes the saves of one emulator that moved, each with its game. */
-    private fun movedOf(emulatorId: String): (String, Long) -> Unit = { said, rom -> activity.add(said, about(rom, emulatorId)) }
+    private fun movedOf(emulatorId: String): (String, Long) -> Unit = { said, rom ->
+        // A save that came down says which device it was made on, where the server told.
+        activity.add(said, about(rom, emulatorId, if ("save downloaded" in said) cameFrom[rom]?.takeIf { it != store.deviceId }?.let { id -> deviceNames[id] ?: store.text("device:$id") }.orEmpty() else ""))
+    }
 
     /** The record, without what is about the games of another server than the one this device is connected to. */
     fun activityHere(): List<io.github.anakin06labs.pixelrelay.core.ActivityLog.Record> = serverTag.let { tag -> activity.records().filter { one -> ActivityRows.About.read(one.about)?.let { it.rom == null || it.server == tag } ?: true } }

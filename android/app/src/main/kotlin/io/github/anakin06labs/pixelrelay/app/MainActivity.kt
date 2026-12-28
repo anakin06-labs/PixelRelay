@@ -195,7 +195,10 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     fun go(to: String) {
         if (to == ONE_UP) return up()
         if (to == "home") stack.forEachIndexed { index, page -> if (index > 0) pages.removeState((index + 1).toString() + ":" + page) }
-        stack = if (to == "home") listOf(to) else stack + to
+        // "Also in" goes back to an emulator's page that is open already: pages do not pile up.
+        val next = if (to == "home") listOf(to) else if (AlsoIn.wanted != null) AlsoIn.stack(stack, to) else stack + to
+        if (to != "home") for (at in next.size until stack.size) pages.removeState((at + 1).toString() + ":" + stack[at])
+        stack = next
     }
     // On Home there is nothing to go back to: B does nothing there, and the app is not left by one press too many (PR-SCREEN-7).
     BackHandler { if (screen != "home") up() }
@@ -454,7 +457,8 @@ object PagesOver {
             val here = one == top
             Box(
                 Modifier.fillMaxSize().then(with(Sections) { Modifier.waits(!here && one != before) })
-                    .graphicsLayer { alpha = if (here) coming.at(one) else if (one == before) coming.at(top).let { 1f - it * it } else 1f }
+                    // One that has gone is not drawn again: it is taken off a picture later than its movement ends.
+                    .graphicsLayer { alpha = if (here) coming.at(one) else if (one == before) coming.at(top).let { 1f - it * it } else 0f }
                     // Nothing of the page beneath is pressed through this one.
                     .then(if (here) Modifier.pointerInput(Unit) { } else Modifier)
                     .focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup()

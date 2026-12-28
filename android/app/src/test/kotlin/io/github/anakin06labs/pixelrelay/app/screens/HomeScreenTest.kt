@@ -74,7 +74,7 @@ class HomeScreenTest {
         val wrong = mutableListOf<String>()
         // By the controller: across the cards in their order.
         stage.press(Key.A)
-        assertTrue(stage.has("Delete") && stage.begins("Save. ") != null, "'Last played' did not open the game's page:\n" + stage.describe())
+        assertTrue(stage.has("Delete") && stage.begins("Save · ") != null, "'Last played' did not open the game's page:\n" + stage.describe())
         stage.press(Key.B)
         if (!on().startsWith("Last played")) wrong += "back from the game's page the highlight is on '${on()}'"
         for (way in listOf(Key.RIGHT, Key.RIGHT, Key.DOWN)) {

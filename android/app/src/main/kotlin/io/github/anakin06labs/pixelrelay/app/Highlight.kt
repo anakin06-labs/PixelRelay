@@ -77,6 +77,8 @@ class Highlight {
     var held by mutableStateOf<Rect?>(null)
         private set
     fun release() { held = null }
+    /** How much wider its outline is for a moment, 0 to 1: set by a page that shows where the player has just been led. Read as it is drawn. */
+    var wider by mutableStateOf<(() -> Float)?>(null)
     /** Counts each move from one thing to another. */
     var moves = 0
         private set
@@ -253,8 +255,9 @@ fun HighlightLayer(highlight: Highlight) {
         if (shade == 0f) return@Canvas
         val on = highlight.drawn() ?: highlight.held ?: return@Canvas
         val scale = HighlightShape.scale(on.minDimension, density)
-        val unit = HighlightShape.Step.toPx() * scale
-        val gap = (if (highlight.onAccent) HighlightShape.GapOnAccent else HighlightShape.Gap).toPx() * scale
+        val more = highlight.wider?.invoke() ?: 0f
+        val unit = HighlightShape.Step.toPx() * scale * (1f + 0.6f * more)
+        val gap = (if (highlight.onAccent) HighlightShape.GapOnAccent else HighlightShape.Gap).toPx() * scale + 2.dp.toPx() * more
         // Never cut by the edge of the screen.
         val l = (on.left - gap).coerceAtLeast(0f); val t = (on.top - gap).coerceAtLeast(0f)
         val r = (on.right + gap).coerceAtMost(size.width); val b = (on.bottom + gap).coerceAtMost(size.height)

@@ -186,7 +186,7 @@ class SyncService : Service() {
                 var front = runCatching { Foreground.news(this@SyncService, fronts) }.getOrNull()
                 if (slept) {
                     slept = false
-                    opened?.let { left -> val since = openedAt; opened = null; OpenDisko.left(this@SyncService, stay = false); scope.launch(Dispatchers.IO) { usedApp(left, since) } }
+                    opened?.let { left -> val since = openedAt; opened = null; OpenDisko.left(this@SyncService, stay = false, asleep = true); scope.launch(Dispatchers.IO) { usedApp(left, since) } }
                 }
                 // Not every device says that what was open is open again.
                 if (woke) { woke = false; if (front == null && opened == null) front = runCatching { Foreground.current(this@SyncService) }.getOrNull()?.takeIf { it in Engine.EMULATOR_PACKAGES } }

@@ -369,8 +369,8 @@ internal fun conflictTiles(detail: String, hereAt: Long?, hereBytes: Long?, send
     val sizes = SIZES.find(detail)?.let { it.groupValues[1].toLong() to it.groupValues[2].toLong() }
     val sent = sentAtMillis ?: SENT_AT.find(detail)?.groupValues?.get(1)?.let { runCatching { java.time.LocalDateTime.parse(it.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull() }
     return listOf(
-        BottomCards.SaveTile(tileTime(hereAt, now, zone, locale), "from this device", (sizes?.first ?: hereBytes)?.let(::size).orEmpty(), Choice.MINE),
-        BottomCards.SaveTile(tileTime(sent, now, zone, locale), "from " + (sender ?: "the server"), sizes?.second?.let(::size).orEmpty(), Choice.THEIRS),
+        BottomCards.SaveTile(tileTime(hereAt, now, zone, locale), THIS_DEVICE, (sizes?.first ?: hereBytes)?.let(::size).orEmpty(), Choice.MINE),
+        BottomCards.SaveTile(tileTime(sent, now, zone, locale), sender ?: SettingsParts.SERVER, sizes?.second?.let(::size).orEmpty(), Choice.THEIRS),
     )
 }
 
@@ -389,8 +389,8 @@ internal fun Engine.saveTiles(status: GameStatus): List<BottomCards.SaveTile> {
     // Held: the save here now, and the one last synced. Both may be of one day: each has its time.
     val good = runCatching { ledger.look(status.key)?.let { record -> record.versions.toList().firstOrNull { it.hash == record.uploadedHash } } }.getOrNull()
     return listOf(
-        BottomCards.SaveTile(tileTime(hereAt), "from this device", hereBytes?.let(::size).orEmpty(), Choice.SEND),
-        BottomCards.SaveTile(tileTime(good?.seenAtMillis), "last synced", good?.sizeBytes?.takeIf { !card }?.let(::size).orEmpty(), Choice.PUT_BACK),
+        BottomCards.SaveTile(tileTime(hereAt), THIS_DEVICE, hereBytes?.let(::size).orEmpty(), Choice.SEND),
+        BottomCards.SaveTile(tileTime(good?.seenAtMillis), "Last synced", good?.sizeBytes?.takeIf { !card }?.let(::size).orEmpty(), Choice.PUT_BACK),
     )
 }
 
@@ -424,7 +424,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
 
 /** The newer save the server has, as a tile: its time, the device it came from, its size. Null when the server cannot be asked. */
 internal fun Engine.newerTile(status: GameStatus): BottomCards.SaveTile? = runCatching { senderOf(status) }.getOrNull()?.let { sent ->
-    BottomCards.SaveTile(tileTime(serverTime(sent.storedAt).takeIf { it > 0 }), "from " + (sent.device ?: "the server"), size(sent.sizeBytes), Choice.THEIRS)
+    BottomCards.SaveTile(tileTime(serverTime(sent.storedAt).takeIf { it > 0 }), sent.device ?: SettingsParts.SERVER, size(sent.sizeBytes), Choice.THEIRS)
 }
 
 /** The download that is running and the ones that failed, as the cards have them (PR-GAME-4). Read from what is known: nothing is asked. */
@@ -558,7 +558,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
     }
 }
 
-/** One of the two saves to pick from: its time, "from" its device, its size. Pressing it keeps that save. */
+/** One of the two saves to pick from: "Save" and its time, the device it came from and its size. Pressing it keeps that save. */
 @Composable
 private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, width: androidx.compose.ui.unit.Dp = SlotWidth, pick: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
@@ -569,8 +569,8 @@ private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, width: andr
             .then(if (pick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = pick)).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        OneLine(listOf(tile.time, tile.size).filter { it.isNotEmpty() }.joinToString(" · "), focused, size = 12.sp)
-        OneLine(tile.from, focused, size = Look.Small, color = Px.Dim, bold = false)
+        OneLine(SaveWords.first(false, DiskoBubbles.day(tile.time)).let { it.bold + it.text }, focused, size = 12.sp)
+        OneLine(SaveWords.second(tile.from, tile.size), focused, size = Look.Small, color = Px.Dim, bold = false)
     }
 }
 

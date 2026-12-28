@@ -91,21 +91,14 @@ object GamePage {
     /** "Download" stands beside "Delete" only for a game in several discs, while discs are missing and none is downloading (PR-GAME-4). */
     fun download(discs: Int, missing: Int, downloading: Boolean): Boolean = discs > 1 && missing > 0 && !downloading
 
-    /** A row's first line: its time, then "from" and the device, such as "25 Dec, 10:40 PM from this device". */
-    fun rowTime(row: HistoryRow, time: (Long) -> String): String = listOf(time(row.at), from(row.device)).filter { it.isNotEmpty() }.joinToString(" ")
+    /** A row's first line: what it is, and when, such as "Save · 25 Dec, 10:40 PM". */
+    fun rowTime(row: HistoryRow, time: (Long) -> String): String = SaveWords.first(row.state, time(row.at)).let { it.bold + it.text }
 
-    /** "from this device", "from Nova". Nothing when no device is known. */
-    fun from(device: String?): String = when {
-        device.isNullOrEmpty() -> ""
-        device == THIS_DEVICE -> "from this device"
-        else -> "from $device"
-    }
+    /** Its second line: the device it came from, and its size. What made it stands there where no device is known. */
+    fun rowFrom(row: HistoryRow): String = SaveWords.second(row.device?.ifEmpty { null } ?: row.by, size(row.sizeBytes))
 
-    /** The one small line of a row in an emulator's list view: "from" its device, and its size. */
-    fun rowFrom(row: HistoryRow): String = listOf(from(row.device).ifEmpty { row.by }, size(row.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
-
-    /** A row's second line: the file's real name, what made it, and its size, such as "Mcd001.ps2 · ARMSX2 · 8 MB". */
-    fun rowFile(row: HistoryRow): String = listOf(row.name, row.by, size(row.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
+    /** Its third line, on the game's page alone: the file's real name, and what made it, such as "Mcd001.ps2 · ARMSX2". */
+    fun rowFile(row: HistoryRow): String = listOf(row.name, row.by).filter { it.isNotEmpty() }.joinToString(" · ")
 
     /** What a row is known by on the page while its game's history is read again: the copy kept here, else the server's. */
     fun rowId(row: HistoryRow): String = "save:" + (row.localHash?.let { it + ":" + row.status?.source.orEmpty() + ":" + row.status?.key.orEmpty() } ?: row.id)

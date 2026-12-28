@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -134,6 +135,7 @@ private fun sideways(control: SettingsParts.Control, event: androidx.compose.ui.
     when (control) {
         is SettingsParts.Control.Steps -> if (down && (if (right) control.more else control.less)) step(right)
         is SettingsParts.Control.Choice -> if (down) SettingsParts.beside(control.on, right, control.words.size)?.let(pick)
+        is SettingsParts.Control.Diskos -> if (down) SettingsParts.beside(control.on, right, control.words.size)?.let(pick)
         is SettingsParts.Control.Colors -> if (down) SettingsParts.beside(control.on, right, Px.Accents.size)?.let(pick)
         else -> return false
     }
@@ -156,7 +158,7 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .onPreviewKeyEvent { sideways(control, it, step, pick) }
             .rowPress(source, row.pressable, press, on = (control as? SettingsParts.Control.Switch)?.on)
-            .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors) 1.dp else 5.5.dp),
+            .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors || control is SettingsParts.Control.Diskos) 1.dp else 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(row.icon, 16.dp, Px.Dim)
@@ -191,6 +193,11 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                         Segment(word, at == control.on, Modifier.focusProperties { canFocus = false }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) })
                     }
                 }
+                is SettingsParts.Control.Diskos -> Segments {
+                    control.words.forEachIndexed { at, word ->
+                        DiskoSegment(control.of, at, word, at == control.on, Modifier.focusProperties { canFocus = false }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton) { pick(at) })
+                    }
+                }
                 is SettingsParts.Control.Colors -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Px.Accents.forEachIndexed { at, color ->
                         val on = at == control.on
@@ -200,6 +207,26 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** One choice of Disko's page: himself, as he is with it. On the accent he stands on a dark ground, or his own color would be lost in it. */
+@Composable
+private fun DiskoSegment(of: SettingsParts.Control.Diskos.Look, at: Int, word: String, on: Boolean, modifier: Modifier) {
+    val starts = of == SettingsParts.Control.Diskos.Look.STARTS
+    Box(
+        Modifier.size(if (starts) 57.dp else 48.dp, 36.dp).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+            .semantics { contentDescription = word; selected = on }.then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box((if (on) Modifier.background(Color(0xFF17130F), androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) else Modifier).padding(horizontal = 3.5.dp, vertical = 1.5.dp), contentAlignment = Alignment.Center) {
+            when {
+                of == SettingsParts.Control.Diskos.Look.SIZE -> StillDisko(listOf(16.dp, 21.dp, 27.dp)[at])
+                of == SettingsParts.Control.Diskos.Look.CLEAR -> StillDisko(23.dp, Modifier.graphicsLayer { alpha = OpenDisko.CLEAR[at]; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen })
+                at == 0 -> StillDisko(23.dp)
+                else -> Box(Modifier.size(5.dp, 25.dp).background(if (on || Px.dark) Color(0xFFB9B5B0) else Color(0xFF77736E), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp)))
             }
         }
     }
@@ -307,6 +334,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
             dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
+            diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
             devices = devices, devicesAway = devicesAway, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
         )
     }
@@ -317,6 +345,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     // A part opens with the highlight on its first row; B goes back to the six rows, with the highlight on the row that was opened.
     fun openPart(name: String) { place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
     fun closePart() {
+        // Disko's page is behind a row of Emulators, and leads back to that row.
+        if (now == SettingsParts.DISKO) { place?.ask = "row:" + SettingsParts.EMULATORS + "/" + SettingsParts.DISKO; part = SettingsParts.EMULATORS; return }
         // Left as it is, the page goes away whole: a part taken down first would let the highlight fall on the page beneath.
         if (from) return open(ONE_UP)
         place?.ask = "row:$now"; part = null
@@ -337,10 +367,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             now == SettingsParts.EMULATORS -> when (row.id) {
                 "App storage" -> open(SettingsParts.UNLOCK_PAGE)
                 "Save states" -> { engine.statesOn = !engine.statesOn; tick++ }
-                // Disko over an open emulator (PR-DISKO-1): on unless switched off. Syncing goes on either way.
-                "Disko" -> { store.setFlag("openOff", !store.flag("openOff")); tick++ }
+                "Disko" -> openPart(SettingsParts.DISKO)
                 else -> Unit
             }
+            // Disko over an open emulator (PR-DISKO-1): on unless switched off. Syncing goes on either way.
+            now == SettingsParts.DISKO -> { if (row.id == "Show Disko") { store.setFlag("openOff", !store.flag("openOff")); tick++ } }
             now == SettingsParts.GAMES -> { if (row.id == "Set up game library") SettingsParts.libraryPage()?.let(open) else open(SettingsParts.folderPage(row.id, engine.library.shownRoots.map { it.path })) }
             now == SettingsParts.PERMISSIONS -> when (SettingsParts.Permission.entries.firstOrNull { it.word == row.id }) {
                 SettingsParts.Permission.FILES -> { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app)) } }
@@ -370,8 +401,17 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         }
     }
     val pick: (SettingsParts.Row, Int) -> Unit = { row, at ->
+        if (now == SettingsParts.DISKO) {
+            when (row.id) {
+                "Side" -> store.setFlag(OpenDisko.LEFT, at == 0)
+                "Starts as" -> store.setFlag(OpenDisko.STARTS_AT_EDGE, at == 1)
+                "Size" -> store.setText(OpenDisko.SIZE, at.toString())
+                "Transparency" -> store.setText(OpenDisko.CLEARNESS, at.toString())
+            }
+            tick++
+        }
         // The look changes at once.
-        if (row.id == "Theme") Px.choose(store, light = at == 1) else if (row.id == "Color") Px.Accents.getOrNull(at)?.let { Px.choose(store, color = it) }
+        else if (row.id == "Theme") Px.choose(store, light = at == 1) else if (row.id == "Color") Px.Accents.getOrNull(at)?.let { Px.choose(store, color = it) }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -537,7 +577,6 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
 fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val snapshot by engine.snapshot.collectAsState()
     val library by engine.library.flow.collectAsState()
-    val states by engine.states.collectAsState()
     val entries = rememberEntries(engine)
     val shownNow = LocalShown.current
     var tick by remember { mutableIntStateOf(0) }
@@ -549,9 +588,6 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val days = remember(log, show) { ActivityRows.days(log, show) }
     val games = remember(entries) { byRom(engine, entries) }
     val found = remember(tick / 8) { engine.installedHere() }
-    fun fileName(paths: List<String>) = paths.map { it.substringAfterLast('/') }.distinct().singleOrNull()
-    val saveFile: (ActivityRows.Told) -> String? = { told -> fileName(snapshot.statuses.filter { it.path != null && engine.romIdOf(it) == told.about.rom && !Engine.onCard(it.platform) && engine.ownedBy(it) == told.about.emulator }.map { it.path!! }) }
-    val stateFile: (ActivityRows.Told) -> String? = { told -> fileName(states.filter { it.romId == told.about.rom && it.slot == told.state && it.path != null && stateOwner(it) == told.about.emulator }.map { it.path!! }) }
     // The game's page in the emulator it was played in; a game that is not here is under that emulator's "On server".
     val gameRoute: (Long, String?) -> String? = { rom, emulator ->
         val entry = games[rom]; val owner = emulator ?: entry?.let { engine.library.pageOwner(it) }
@@ -595,7 +631,7 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                         val row = rows[at]
                         val route = ActivityRows.route(row.told, gameRoute) { id -> found.any { it.emulator.id == id } }
                         ActivityRow(
-                            engine, row, ActivityRows.line(row.told, saveFile, stateFile),
+                            engine, row, ActivityRows.line(row.told),
                             entry = row.told.about.rom?.let(games::get),
                             logo = found.firstOrNull { it.emulator.id == row.told.about.emulator }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
                             press = route?.let { to -> { go(row.told, to) } },

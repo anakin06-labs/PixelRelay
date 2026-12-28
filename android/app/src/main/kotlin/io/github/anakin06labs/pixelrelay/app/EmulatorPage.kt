@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.draw.drawWithContent
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -330,28 +331,47 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val items = model?.items.orEmpty()
     val moves = remember(library.transfers) { EmulatorPage.moves(library) }
 
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     val tabKept = remember(id) { sticky("emu:$id:games", EmulatorPage.Tab.PLAYED.id) }
     var tab by remember { mutableStateOf(EmulatorPage.Tab.kept(tabKept.value)) }
     LaunchedEffect(tab) { tabKept.value = tab.id }
+    // The game the highlight is on in the list view: the right side follows it.
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // Led to by "Also in": the page begins on that game, whatever it showed before. Taken once.
+    var arrival by remember { mutableStateOf<Arrival?>(null) }
+    var toPlace by remember { mutableStateOf<AlsoIn.Which?>(null) }
+    AlsoIn.wanted?.takeIf { it.first == id }?.let { (_, game) ->
+        if (toPlace != game) { arrival = Arrival(game.key); toPlace = game; tab = EmulatorPage.Tab.DEVICE; selected = game.key; searchOpen = false; query = "" }
+        androidx.compose.runtime.SideEffect { AlsoIn.taken() }
+    }
+    // Where it stands on this page, once its games are known: the same file, or the same game of the server's from another folder.
+    if (toPlace != null && model != null) {
+        val game = toPlace!!
+        fun isIt(entry: Entry?): Boolean = entry != null && (game.rom != null && (entry.game?.rom?.id ?: entry.status?.let(engine::romIdOf)) == game.rom || game.file != null && (entry.game?.local?.path ?: entry.status?.game) == game.file)
+        val here = items.filter { !it.missing && !it.onServer }
+        val one = here.firstOrNull { it.key == game.key } ?: here.firstOrNull { isIt(model!!.entry(it)) }
+        if (one != null) { selected = one.key; if (EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items).none { it.key == one.key }) tab = EmulatorPage.Tab.PLAYED; if (arrival?.game != one.key) arrival = Arrival(one.key) } else arrival = null
+        toPlace = null
+    }
     val order = EmulatorPage.order(tab)
     // The view is one choice for all emulators.
     var list by remember(LocalVisit.current) { mutableStateOf(engine.store.flag("emu:list", true)) }
     fun switchView() { list = !list; engine.store.setFlag("emu:list", list) }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
     val typed = query.isNotBlank()
     val shown = remember(items, tab, order, searchOpen, query) { if (searchOpen) EmulatorPage.found(query, items) else EmulatorPage.listed(tab, items) }
     val twins = remember(shown) { EmulatorPage.twins(shown) }
-    // The game the highlight is on in the list view: the right side follows it.
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
     val place = LocalPlace.current
     val first = EmulatorPage.first(shown)?.key
     var stood by remember { mutableStateOf(false) }
+    var led by remember(arrival) { mutableStateOf(false) }
     // The highlight is always on something: the first game as the page opens and as a tab is gone to. Come back to, it stands where it stood.
-    LaunchedEffect(tab, list, searchOpen, first != null) {
+    LaunchedEffect(tab, list, searchOpen, first != null, arrival) {
         place?.first = first?.let { "game:$it" }
         if (first == null) return@LaunchedEffect
+        val to = arrival?.game?.takeIf { game -> shown.any { it.key == game } }
+        if (to != null && !led) { led = true; stood = true; place?.owed = null; place?.first = "game:$to"; place?.ask = "game:$to"; return@LaunchedEffect }
         val cameBack = !stood && place?.owed != null
         stood = true
         if (!cameBack && !searchOpen) place?.ask = "game:$first"
@@ -396,16 +416,17 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         if (letters && on != null) { place?.ask = letterId(letterOf(on.name)); true } else false
     }
     // Another tab, or another view of it, is another page to the highlight: it does not fly across.
-    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order, arrival)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
         val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.away)
         // A chosen letter is told to the list or the grid that is shown.
         val jump = remember { mutableStateOf<String?>(null) }
         if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) else Reading("Reading your games", Modifier.align(Alignment.Center)) }
-        else Box(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
-            androidx.compose.runtime.key(tab, searchOpen, list, order) {
-                if (list) GamesList(engine, id, model!!, shown, twins, moves, selected, foot, free, roots, day, jump, toLetter, { selected = it; standing.value = it }, download, open)
+        else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
+            val high = maxHeight
+            androidx.compose.runtime.key(tab, searchOpen, list, order, arrival) {
+                if (list) GamesList(engine, id, model!!, shown, twins, moves, selected, arrival, high, foot, free, roots, day, jump, toLetter, { selected = it; standing.value = it }, download, open)
                 else GamesGrid(engine, model!!, shown, twins, moves, picked, foot, day, jump, toLetter, { standing.value = it }) { item ->
                     when (EmulatorPage.press(item, false, moves[item.key])) { EmulatorPage.Press.OPEN -> openGame(item); EmulatorPage.Press.TICK -> tick(item); else -> Unit }
                 }
@@ -432,6 +453,49 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
             },
         )
     }
+    }
+}
+
+/**
+ * "Also in" pressed in the list view: the same game on another emulator's page, in the same view (PR-SCREEN-5). The page takes it
+ * from here as it is gone to, and it is gone then: opened in any other way, or come back to, a page stands as always.
+ */
+internal object AlsoIn {
+    /** The game: its key on the page left, its number on the server and its file here. On another emulator's page it may go by another key. */
+    data class Which(val key: String, val rom: Long?, val file: String?)
+    private val to = mutableStateOf<Pair<String, Which>?>(null)
+    /** The emulator gone to, and the game. */
+    val wanted: Pair<String, Which>? get() = to.value
+    fun go(emulator: String, game: Which, open: (String) -> Unit) { to.value = emulator to game; open(HomePage.route(emulator)) }
+    fun taken() { to.value = null }
+
+    /**
+     * The pages after going to [page]: one that is open already is gone back to, and those opened after it are closed. So however
+     * often the player goes from one emulator to the next, no more pages stand on each other than there are emulators.
+     */
+    fun stack(now: List<String>, page: String): List<String> = now.indexOf(page).let { if (it < 0) now + page else now.take(it + 1) }
+}
+
+/**
+ * The moment after "Also in" has led to a game's row: the row is filled with the accent and everything else steps back, so that
+ * the eye finds it, and then the page is as always. Once for each jump. How strong it is is read where things are drawn and
+ * nowhere else: no row is made anew for it.
+ */
+internal class Arrival(val game: String) {
+    var strength by androidx.compose.runtime.mutableFloatStateOf(1f)
+        private set
+    /** It has been seen: it does not come a second time. */
+    var begun = false
+    fun at(millis: Long) { strength = of(millis) }
+    fun end() { strength = 0f }
+
+    companion object {
+        const val HOLDS = 200L
+        const val LASTS = 600L
+        /** How much of its strength the other rows and the details lose at the full. */
+        const val ROWS = 0.72f
+        const val DETAILS = 0.35f
+        fun of(millis: Long): Float = if (millis <= HOLDS) 1f else if (millis >= LASTS) 0f else (1f - (millis - HOLDS).toFloat() / (LASTS - HOLDS)).let { it * kotlin.math.sqrt(it) }
     }
 }
 
@@ -603,12 +667,25 @@ private class ServerFacts(val item: EmulatorPage.Item, val goesTo: String?, val 
 @Composable
 private fun GamesList(
     engine: Engine, id: String, model: EmulatorModel, shown: List<EmulatorPage.Item>, twins: Set<String>, moves: Map<String, EmulatorPage.Moving>,
-    selected: String?, foot: Dp, free: Long?, roots: List<java.io.File>, day: (Long) -> String,
+    selected: String?, arrival: Arrival?, high: Dp, foot: Dp, free: Long?, roots: List<java.io.File>, day: (Long) -> String,
     jump: androidx.compose.runtime.MutableState<String?>, toLetter: () -> Boolean,
     select: (String) -> Unit, download: (List<EmulatorPage.Item>) -> Unit, open: (String) -> Unit,
 ) {
     val place = LocalPlace.current
-    val state = rememberLazyListState()
+    // Led to by "Also in" the list begins with that game in its middle: it is not seen going there.
+    val begins = remember { arrival?.let { to -> shown.indexOfFirst { it.key == to.game } } ?: -1 }
+    val state = if (begins < 0) rememberLazyListState() else rememberLazyListState(begins, with(androidx.compose.ui.platform.LocalDensity.current) { -((high - foot - ContentTop - Look.RowHeight) / 2).roundToPx() })
+    val shownNow = LocalShown.current
+    if (arrival != null) LaunchedEffect(arrival, shownNow) {
+        // Not shown yet, or not any more: another page is over it.
+        if (!shownNow) { if (arrival.begun) arrival.end(); return@LaunchedEffect }
+        if (arrival.begun) return@LaunchedEffect
+        arrival.begun = true
+        val from = androidx.compose.runtime.withFrameMillis { it }
+        while (arrival.strength > 0f) androidx.compose.runtime.withFrameMillis { now -> if (arrival.strength > 0f) arrival.at(now - from) }
+    }
+    val highlight = LocalHighlight.current
+    if (arrival != null && highlight != null) DisposableEffect(arrival, highlight) { highlight.wider = { arrival.strength }; onDispose { highlight.wider = null } }
     val current = shown.firstOrNull { it.key == selected && !it.missing } ?: EmulatorPage.first(shown)
     val to = jump.value
     LaunchedEffect(to) { if (to != null) { shown.indexOfFirst { it.key == to }.let { if (it >= 0) state.scrollToItem(it) }; place?.ask = "game:$to"; jump.value = null } }
@@ -639,7 +716,8 @@ private fun GamesList(
     LaunchedEffect(going, entry, ready) { if (going && ready) { going = false; entry?.let { place?.ask = it } } }
     fun enter() { if (ready) entry?.let { place?.ask = it } else { rested = current?.key; going = true } }
     fun backToGame() { current?.let { place?.ask = "game:" + it.key } }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Any press ends the moment of arrival, and does what it always does.
+    Row(Modifier.fillMaxSize().then(if (arrival == null) Modifier else Modifier.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) arrival.end(); false }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.weight(214f).fillMaxHeight().onPreviewKeyEvent { event ->
             // Always to this game's details, never into those of the game before.
             if (event.key != Key.DirectionRight) false else { if (event.type == KeyEventType.KeyDown) enter(); true }
@@ -648,7 +726,7 @@ private fun GamesList(
                 LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                     items(shown, key = { it.key }) { item ->
                         val moving = moves[item.key]
-                        ListRow(item, EmulatorPage.line(item, item.name in twins, moving, day), here = item.key == current?.key, onFocus = { select(item.key) }) {
+                        ListRow(item, EmulatorPage.line(item, item.name in twins, moving, day), here = item.key == current?.key, arrival, onFocus = { select(item.key) }) {
                             select(item.key)
                             // A on a game does the same as right. A game that is downloading or waiting holds nothing to press.
                             if (EmulatorPage.press(item, true, moving) == EmulatorPage.Press.DETAILS && item.key == current?.key) enter()
@@ -659,7 +737,7 @@ private fun GamesList(
         }
         val buttons = side.views[side.key]?.let(::buttonsOf).orEmpty()
         Box(
-            Modifier.weight(350f).fillMaxHeight().padding(top = ContentTop).onPreviewKeyEvent { event ->
+            Modifier.weight(350f).fillMaxHeight().then(if (arrival == null) Modifier else Modifier.graphicsLayer { alpha = 1f - Arrival.DETAILS * arrival.strength }).padding(top = ContentTop).onPreviewKeyEvent { event ->
                 val right = when (event.key) { Key.DirectionRight -> true; Key.DirectionLeft -> false; else -> return@onPreviewKeyEvent false }
                 if (event.type == KeyEventType.KeyDown) {
                     // Between two buttons that stand side by side the highlight stays inside. Else left goes back to the game, and right to the letters.
@@ -729,15 +807,20 @@ private fun ReadServer(engine: Engine, model: EmulatorModel, item: EmulatorPage.
 
 /** One game in the list: its mark, its name, and under it the storage icon, the console and the day it was last saved. */
 @Composable
-private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Boolean, onFocus: () -> Unit, onClick: () -> Unit) {
+private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Boolean, arrival: Arrival?, onFocus: () -> Unit, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // The game "Also in" has just led to.
+    val landed = arrival?.game == item.key
     // The game the right side is about, while the highlight is in it.
     val fill = if (here && !focused) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.13f) else Px.Card
     Row(
-        Modifier.fillMaxWidth().height(Look.RowHeight).then(if (item.missing) Modifier.graphicsLayer { alpha = 0.5f } else Modifier)
+        Modifier.fillMaxWidth().height(Look.RowHeight)
+            .then(if (arrival != null && !landed) Modifier.graphicsLayer { alpha = (if (item.missing) 0.5f else 1f) * (1f - Arrival.ROWS * arrival.strength) } else if (item.missing) Modifier.graphicsLayer { alpha = 0.5f } else Modifier)
             .then(if (item.missing) Modifier else Modifier.place("game:" + item.key).onFocusChanged { if (it.isFocused) onFocus() }.highlight(focused, Look.RowCorner))
-            .pixelPanel(fill, shadow = false, corner = Look.RowCorner).semantics(mergeDescendants = true) { contentDescription = spoken(item, line) }
+            .pixelPanel(fill, shadow = false, corner = Look.RowCorner)
+            .then(if (landed) Modifier.drawBehind { arrival!!.strength.let { if (it > 0f) drawRoundRect(Px.Accent.copy(alpha = it), cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.RowCorner.toPx())) } } else Modifier)
+            .semantics(mergeDescendants = true) { contentDescription = spoken(item, line) }
             .then(if (item.missing) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick))
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
@@ -746,7 +829,10 @@ private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Bool
         if (item.onServer) SignMark(Sign.DOWN, 16.dp, spoken = Sign.SERVER.spoken)
         else if (item.sign != null) SignMark(item.sign, 16.dp)
         else Box(Modifier.size(16.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        // On the accent the words take the color that is read on it, and their own as soon as that is read better.
+        val onAccent = if (landed) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent { drawContent(); arrival!!.strength.let { if (it > 0.6f) drawRect(Px.OnAccent, blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop) } } else Modifier
+        Column(Modifier.weight(1f).then(onAccent), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(item.name, focused, size = Look.Name)
             MarkLine(item, line, mark = false)
         }

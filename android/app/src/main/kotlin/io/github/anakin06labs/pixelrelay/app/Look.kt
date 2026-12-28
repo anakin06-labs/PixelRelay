@@ -85,7 +85,7 @@ object Look {
     val SmallButton = 24.dp
     /** The height of a row in a list, and of a save with the name of its file. */
     val RowHeight = 52.dp
-    val SaveHeight = 56.dp
+    val SaveHeight = 68.dp
 
     // ---- pictures on their plates, from a color of the picture itself ----
     /** The plate under an emulator's icon. */

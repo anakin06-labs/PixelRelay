@@ -40,18 +40,18 @@ object ActivityRows {
      * What a row is about, by its identifiers: the server's number of the game with the server it is of, and the emulator. The
      * log keeps them with its sentence, since a name does not say for certain which game or which emulator is meant.
      */
-    data class About(val rom: Long? = null, val emulator: String? = null, val server: String = "") {
-        fun text(): String = listOf(rom ?: "", emulator.orEmpty(), server).joinToString("|")
+    data class About(val rom: Long? = null, val emulator: String? = null, val server: String = "", /** The device a save that came down was made on, by its name. */ val from: String = "") {
+        fun text(): String = (listOf(rom ?: "", emulator.orEmpty(), server) + listOfNotNull(from.replace('|', ' ').ifEmpty { null })).joinToString("|")
 
         companion object {
-            fun read(text: String?): About? = text?.split('|')?.takeIf { it.size == 3 }?.let { (rom, emulator, server) -> About(rom.toLongOrNull(), emulator.ifEmpty { null }, server) }
+            fun read(text: String?): About? = text?.split('|')?.takeIf { it.size in 3..4 }?.let { About(it[0].toLongOrNull(), it[1].ifEmpty { null }, it[2], it.getOrNull(3).orEmpty()) }
         }
     }
 
     /**
      * One thing that happened, as the log tells it: when, which kind, and the name it is about (a game's, an emulator's,
      * or "Server"). [line] is what the log itself says for the line under the name. [state] is the save state's slot, for a
-     * save state that moved: the line of a save is its file's name, which is looked up when the row is drawn. [about] says for certain
+     * save state that moved. [about] says for certain
      * which game and which emulator it is.
      */
     data class Told(val at: Long, val kind: Kind, val name: String, val line: String = "", val state: String? = null, val about: About = About())
@@ -155,14 +155,12 @@ object ActivityRows {
     }
 
     /**
-     * The line under a row's name. A save that moved or was put back: its file's name and "Save" or "Save state"; the name
-     * is left out while the file is not known. Every other row says what the log kept for it; an emulator turned off or on
-     * has no second line.
+     * The line under a row's name. A save that moved or was put back: "Save" or "Save state", and the device it came from; that
+     * is left out where it is not known. Its time stands at the right of the row. Every other row says what the log kept for it; an
+     * emulator turned off or on has no second line.
      */
-    fun line(told: Told, saveFile: (Told) -> String?, stateFile: (Told) -> String?): String = when (told.kind) {
-        Kind.UPLOADED, Kind.DOWNLOADED, Kind.RESTORED ->
-            if (told.state != null) listOfNotNull(stateFile(told)?.ifEmpty { null }, "Save state").joinToString(" · ")
-            else listOfNotNull(saveFile(told)?.ifEmpty { null }, "Save").joinToString(" · ")
+    fun line(told: Told): String = when (told.kind) {
+        Kind.UPLOADED, Kind.DOWNLOADED, Kind.RESTORED -> SaveWords.second(SaveWords.kind(told.state != null), if (told.kind == Kind.UPLOADED) THIS_DEVICE else told.about.from)
         else -> told.line
     }
 

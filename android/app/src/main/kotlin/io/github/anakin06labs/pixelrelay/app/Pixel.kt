@@ -511,6 +511,17 @@ val DISK = listOf(
     "XXXXXXXXXX",
 )
 
+/** Disko standing still, as a picture of himself among others: nothing on him moves. */
+@Composable
+internal fun StillDisko(size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(width = size, height = size)) {
+    val cell = this.size.width / 11f
+    fun dot(x: Int, y: Int, color: Color) = drawRect(color, Offset((x + 0.5f) * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
+    DISK.forEachIndexed { y, row -> row.forEachIndexed { x, c -> when (c) { 'X' -> Color.Black; 'O' -> Px.Accent; 'G' -> Color(0xFFB0B0B0); 'W' -> Color.White; else -> null }?.let { dot(x, y, it) } } }
+    val dark = Color(0xFF2A2A2A)
+    for ((x, y) in listOf(3 to 5, 7 to 5, 3 to 6, 7 to 6, 4 to 8, 5 to 8, 6 to 8)) dot(x, y, dark)
+    for (x in listOf(2, 3, 6, 7)) dot(x, 10, Color(0xFF8E8E96))
+}
+
 /**
  * The app's mark come to life: the save disk with a face and feet. It blinks when all is well,
  * trots with a parcel of arrows when it is syncing or moving games, hops under a yellow "!" when

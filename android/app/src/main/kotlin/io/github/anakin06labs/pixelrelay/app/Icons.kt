@@ -100,6 +100,14 @@ enum class PxIcon(vararg val pieces: Piece) {
     Check(line(3.4, "M4.8 12.8l4.7 4.7L19.4 7.2")),
     Play(fill("M8.2 5.3v13.4a1 1 0 0 0 1.52.86l10.9-6.7a1 1 0 0 0 0-1.72L9.72 4.44A1 1 0 0 0 8.2 5.3z")),
     Pause(fill(box(5.4, 4.0, 4.8, 16.0, 1.6)), fill(box(13.8, 4.0, 4.8, 16.0, 1.6))),
+    /** Seen, or not. */
+    Eye(line(2.2, "M2.4 12S5.8 5.6 12 5.6 21.6 12 21.6 12 18.2 18.4 12 18.4 2.4 12 2.4 12z"), line(2.2, round(12.0, 12.0, 2.7))),
+    /** One side or the other. */
+    Sides(line(2.4, "M7.6 7.2L2.9 12l4.7 4.8M16.4 7.2l4.7 4.8-4.7 4.8M3.2 12h17.6")),
+    /** Larger and smaller. */
+    Grow(line(2.4, "M14 4h6v6M10 20H4v-6M20 4l-6.6 6.6M4 20l6.6-6.6")),
+    /** Half see-through. */
+    Half(line(2.2, round(12.0, 12.0, 8.8)), fill("M12 3.2a8.8 8.8 0 0 1 0 17.6z")),
     // ---- the device ----
     Bell(fill("M12 2.6a6.6 6.6 0 0 1 6.6 6.6v4.2l1.7 2.9a1 1 0 0 1-.86 1.5H4.56a1 1 0 0 1-.86-1.5l1.7-2.9V9.2A6.6 6.6 0 0 1 12 2.6z"), line(2.4, "M10 20.8h4")),
     Battery(fill(box(2.0, 6.4, 17.4, 11.2, 2.6)), line(2.6, "M21.6 10.6v2.8"), cut(box(11.4, 8.8, 5.6, 6.4, 1.0))),

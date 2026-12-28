@@ -84,8 +84,16 @@ object OpenDisko {
     private const val ARROW_MILLIS = 1_500L
     private const val CHECKING_MILLIS = 1_000L
     private const val NEED = 0xFFE24B4A.toInt()
-    /** At rest he is there, and not in the way of the game. */
-    private const val SEE_THROUGH = 0.5f
+    /** At rest he is there, and not in the way of the game: how much of him is seen, by the player's choice (PR-DISKO-1.8). */
+    internal val CLEAR = listOf(0.8f, 0.5f, 0.25f)
+    /** How large he is, by the player's choice. */
+    private val SIZES = listOf(2.75f, 3.5f, 4.5f)
+    /** The player's choices for him, as they are kept. */
+    internal const val LEFT = "diskoLeft"
+    internal const val STARTS_AT_EDGE = "diskoTucked"
+    internal const val SIZE = "diskoSize"
+    internal const val CLEARNESS = "diskoClear"
+    internal fun choice(store: Store, which: String): Int = store.text(which)?.toIntOrNull()?.coerceIn(0, 2) ?: 1
     private const val FAINT = 0x46FFFFFF
     /** The gray of a game that is missing on the server, over any game and in both themes. */
     private val MISSING_MARK = 0xFFC8C8C8.toInt() to 0xFF505050.toInt()
@@ -98,7 +106,7 @@ object OpenDisko {
     private const val LINE = 13.5f
     private const val LABEL = 13.5f
     /** The foot of a status bubble is as high whatever stands in it: Sync, the moving bar or his line. */
-    private const val FOOT = 52
+    private const val FOOT = DiskoBubbles.FOOT - 1
 
     /** An emulator has come to the front at [at]. Asked off the main thread: it looks at the server. */
     fun opened(context: Context, engine: Engine, found: InstalledEmulator, at: Long = System.currentTimeMillis()) {
@@ -127,12 +135,13 @@ object OpenDisko {
     /**
      * The emulator was left. He stays for five seconds, in which most saves written at that moment are found, and as long as a save is
      * on its way and the tick is shown, and then he goes, whatever else is being looked at; his bubble closes at once. He never stays
-     * over PixelRelay itself, nor while the screen is off ([stay] false).
+     * over PixelRelay itself, nor while the screen is off ([stay] false). The device going to sleep ([asleep]) is no leaving: he is where
+     * he was put when it wakes.
      */
-    fun left(context: Context, stay: Boolean = true) {
+    fun left(context: Context, stay: Boolean = true, asleep: Boolean = false) {
         main.post {
             if (restarting || rehearsing) return@post
-            if (!stay || window == null) return@post leave()
+            if (!stay || window == null) return@post leave(asleep)
             if (going != null) return@post
             if (open) show(false)
             // What still needs the player is a notification from now on (PR-DISKO-2).
@@ -284,7 +293,8 @@ object OpenDisko {
         doneOver = Runnable { doneOver = null; done = false; draw() }.also { main.postDelayed(it, DiskoBubbles.DONE_MILLIS) }
     }
 
-    private fun leave() {
+    private fun leave(asleep: Boolean = false) {
+        if (!asleep) pushed = null
         going?.let(main::removeCallbacks); going = null
         remove()
         over = null; light = null; facts = null; choiceOf = null
@@ -318,11 +328,14 @@ object OpenDisko {
 
     private fun store() = shownIn?.let { Engine.get(it).store }
     private var onLeft: Boolean
-        get() = store()?.flag("diskoLeft") == true
-        set(value) { store()?.setFlag("diskoLeft", value) }
+        get() = store()?.flag(LEFT) == true
+        set(value) { store()?.setFlag(LEFT, value) }
+    /** Whether he was pushed to the edge, or pulled from it, over the emulator he stands on, by its package: that holds until it is left. */
+    private var pushed: Pair<String?, Boolean>? = null
+    /** At the edge: where the player put him, else as the player chose that he starts (PR-DISKO-1.8). */
     private var tucked: Boolean
-        get() = store()?.flag("diskoTucked") == true
-        set(value) { store()?.setFlag("diskoTucked", value) }
+        get() = pushed?.takeIf { it.first == over?.packageName }?.second ?: (store()?.flag(STARTS_AT_EDGE) == true)
+        set(value) { pushed = over?.packageName to value }
     private var height: Int
         get() = store()?.text("diskoAt")?.toIntOrNull() ?: 0
         set(value) { store()?.setText("diskoAt", value.toString()) }
@@ -393,7 +406,8 @@ object OpenDisko {
     private fun figure(app: Context, look: Look): View = FrameLayout(app).apply {
         val room = dp(8)
         setPadding(if (onLeft) room else 0, room, if (onLeft) 0 else room, 0)
-        addView(Face(app, 3.5f, gray = !open).apply { if (!open) { alpha = SEE_THROUGH; setLayerType(View.LAYER_TYPE_HARDWARE, null) } })
+        val kept = Engine.get(app).store
+        addView(Face(app, SIZES[choice(kept, SIZE)], gray = !open).apply { if (!open) { alpha = CLEAR[choice(kept, CLEARNESS)]; setLayerType(View.LAYER_TYPE_HARDWARE, null) } })
         val sign = badge(look) ?: return@apply
         addView(SignView(app, sign, dp(18), if (look == Look.MISSING) MISSING_MARK else null), FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
     }
@@ -425,6 +439,9 @@ object OpenDisko {
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, size); setTextColor(color); includeFontPadding = false
     }
 
+    /** Never more than so many lines: what is longer ends in dots. */
+    private fun TextView.cut(lines: Int) = apply { maxLines = lines; ellipsize = android.text.TextUtils.TruncateAt.END }
+
     private fun rule(app: Context, strong: Boolean = false) = View(app).apply { setBackgroundColor(if (strong) rim() else rim() and 0x00FFFFFF or 0x1F000000) }
     private fun LinearLayout.ruled(strong: Boolean = false) = addView(rule(context, strong), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxOf(1, dp(1) / 2)))
 
@@ -448,7 +465,7 @@ object OpenDisko {
     }
 
     /** One card: the picture, the name and its lines, and the mark, each in the same place on every card. */
-    private fun cardView(app: Context, card: DiskoBubbles.Card, emulator: String?): View = LinearLayout(app).apply {
+    private fun cardView(app: Context, card: DiskoBubbles.Card, emulator: String?, names: Int = 2): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(8), dp(7), dp(8), dp(7))
         val missing = card.picture == DiskoBubbles.Picture.DISC || card.picture == DiskoBubbles.Picture.CARTRIDGE
@@ -459,10 +476,10 @@ object OpenDisko {
         })
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(app, card.name, NAME, ink(), head = true))
+            addView(text(app, card.name, NAME, ink(), head = true).cut(names))
             for (one in card.lines) addView(text(app, android.text.SpannableStringBuilder(one.bold + one.text).apply {
-                if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, one.bold.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }, LINE, dim()))
+                if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }, LINE, dim()).cut(1))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10); marginEnd = dp(10) })
         addView(SignView(app, card.sign, dp(20), if (missing) MISSING_MARK else null), LinearLayout.LayoutParams(dp(20), dp(20)))
         contentDescription = card.name + ", " + card.lines.joinToString(", ") { it.bold + it.text }
@@ -471,7 +488,7 @@ object OpenDisko {
         card.opens?.let { key -> setOnClickListener { choiceOf = key; draw() } }
     }
 
-    /** A save as a tile: its time, then "from" and the device and its size. A tap on a tile picks it; one with "Restart" is not pressed, only its button. */
+    /** A save as a tile: "Save" and its time, then the device it came from and its size. A tap on a tile picks it; one with "Restart" is not pressed, only its button. */
     private fun tileView(app: Context, tile: DiskoBubbles.Tile, first: Boolean, status: io.github.anakin06labs.pixelrelay.core.GameStatus?): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -482,8 +499,8 @@ object OpenDisko {
         }, LinearLayout.LayoutParams(dp(28), dp(28)))
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            if (tile.time.isNotEmpty()) addView(text(app, tile.time, LINE, ink(), head = true))
-            if (tile.second.isNotEmpty()) addView(text(app, tile.second, LINE, dim()))
+            if (tile.time.isNotEmpty()) addView(text(app, SaveWords.first(false, tile.time).let { it.bold + it.text }, LINE, ink(), head = true).cut(1))
+            if (tile.second.isNotEmpty()) addView(text(app, tile.second, LINE, dim()).cut(1))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
         tile.button?.let { word -> addView(button(app, word, filled = true) { restart(app) }) }
         contentDescription = listOf(tile.time, tile.second).filter { it.isNotEmpty() }.joinToString(", ")
@@ -528,9 +545,11 @@ object OpenDisko {
             ruled()
         }
         var plain = false
+        // The cards of a list are all as high as each other, and as high as leaves the whole list on the screen.
+        val fit = if (bubble.header != null && !bubble.back) DiskoBubbles.fit((app.resources.displayMetrics.heightPixels / app.resources.displayMetrics.density).toInt(), bubble.cards.count { it.needs }) else null
         bubble.cards.forEachIndexed { at, card ->
             if (bubble.rule && !card.needs && bubble.cards.getOrNull(at - 1)?.needs == true) ruled(strong = true) else if (plain && !card.needs) ruled()
-            addView(cardView(app, card, id), LinearLayout.LayoutParams(match, wrap).apply { if (card.needs) setMargins(dp(8), dp(8), dp(8), if (bubble.cards.getOrNull(at + 1)?.needs == true) 0 else dp(8)) })
+            addView(cardView(app, card, id, fit?.names ?: 2), LinearLayout.LayoutParams(match, fit?.let { dp(it.card) } ?: wrap).apply { if (card.needs) setMargins(dp(8), dp(8), dp(8), if (bubble.cards.getOrNull(at + 1)?.needs == true) 0 else dp(8)) })
             plain = !card.needs
         }
         // What is asked: his one line, and under it the saves, or beside it the one button.
@@ -722,8 +741,8 @@ object OpenDisko {
     private val REHEARSAL = DiskoBubbles.Emulator("retroarch", "RetroArch")
     private fun rehearsed(stand: DiskoBubbles.Stand, tiles: List<BottomCards.SaveTile> = emptyList(), matter: String = "") =
         DiskoBubbles.GameFacts("gba/The Minish Cap.gba", "The Minish Cap", "The Minish Cap (USA).srm", stand, System.currentTimeMillis(), matter, tiles)
-    private val HERE = BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE)
-    private val THERE = BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS)
+    private val HERE = BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE)
+    private val THERE = BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS)
 
     /** What a rehearsal shows, in turn: every way he can be. */
     private val REHEARSALS: List<Triple<String, Light, DiskoBubbles.Facts>> = listOf(
@@ -734,8 +753,8 @@ object OpenDisko {
         Triple("Conflict", Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", System.currentTimeMillis(), Light.Press.REVIEW), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.TWO, listOf(HERE, THERE)))),
         Triple("Server out of reach", Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.AWAY))),
         Triple("Not on the server", Light(Light.Kind.WAITING, "The Minish Cap", Light.MISSING, missing = true), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.MISSING).copy(console = "Game Boy Advance"))),
-        Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced"), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "last synced")), "Blank save")),
-            listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", "The Minish Cap (USA).srm", false), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", "Metroid Fusion (USA).state1", true)))),
+        Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced"), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "Last synced")), "Blank save")),
+            listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", false), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", true)))),
         Triple("Locked", Light(Light.Kind.WAITING, "RetroArch", Engine.NEEDS_UNLOCK), DiskoBubbles.Facts(REHEARSAL.copy(matter = DiskoBubbles.Matter.LOCKED))),
     )
     private var rehearsedAt = -1
@@ -751,7 +770,7 @@ object OpenDisko {
     /** For checks: as if no emulator had been open yet. */
     internal fun reset() {
         going = null; window = null; line = null; params = null; shownIn = null; over = null; engine = null; light = null; facts = null; arrowIs = null; later = null; doneOver = null; done = false
-        open = false; choiceOf = null; restarting = false; rehearsing = false; asked = null; foundAt = 0; pictured = 0; drawnWith = 0; Beat.clear(); said = null; shownOver = null; touched = false; rehearsedAt = -1; covers.clear()
+        open = false; choiceOf = null; restarting = false; rehearsing = false; asked = null; foundAt = 0; pushed = null; pictured = 0; drawnWith = 0; Beat.clear(); said = null; shownOver = null; touched = false; rehearsedAt = -1; covers.clear()
     }
 
     /** For checks: a look at rest and at the edge, and a bubble, as they are drawn over a game, with nothing put over the screen. */

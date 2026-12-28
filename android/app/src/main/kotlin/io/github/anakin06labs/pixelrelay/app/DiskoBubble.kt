@@ -56,7 +56,7 @@ object DiskoBubbles {
     }
 
     /** A save or a save state synced in the open emulator. */
-    data class Synced(val key: String, val name: String, val at: Long, val device: String?, val file: String, val state: Boolean)
+    data class Synced(val key: String, val name: String, val at: Long, val device: String?, val state: Boolean)
 
     data class Emulator(val id: String, val name: String, val matter: Matter? = null, /** The save folder, as it is said on a line. */ val folder: String = "", /** In how many folders its saves were found. */ val folders: Int = 0, /** The folder to choose is that of its save states. */ val states: Boolean = false)
 
@@ -94,7 +94,7 @@ object DiskoBubbles {
         val game: String? = null,
     )
 
-    /** A save as a tile: its time, then "from" and the device and its size, and "Restart" on the one that waits. */
+    /** A save as a tile: its time, the device it came from and its size, and "Restart" on the one that waits. */
     data class Tile(val time: String, val second: String, val button: String? = null, val choice: Choice? = null)
 
     /** The one button of the emulator's own bubble, and the page it opens. */
@@ -140,6 +140,29 @@ object DiskoBubbles {
     /** How many cards a list holds. */
     const val CARDS = 3
 
+    /** How high the cards of a list are, in dp, and in how many lines a game's name may stand on them. */
+    data class Fit(val card: Int, val names: Int)
+
+    /**
+     * A list is whole on every screen: its header, three cards and Sync, with nothing to scroll (PR-DISKO-1). Every card has the one
+     * height. Where the screen is low the cards are lower, and a long name is cut to one line. [screen] is its height in dp, and
+     * [needs] says how many of the cards need the player: those stand apart, with room around them.
+     */
+    fun fit(screen: Int, needs: Int): Fit {
+        val room = screen - HEAD - FOOT - EDGES - (if (needs > 0) (needs + 1) * APART else 0)
+        val card = (room / CARDS).coerceIn(LOW_CARD, HIGH_CARD)
+        return Fit(card, if (card >= TWO_NAMES) 2 else 1)
+    }
+    /** The parts of a list, in dp: its header, Sync at its foot, what is kept free above and below it, and around a card that needs the player. */
+    const val HEAD = 45
+    const val FOOT = 53
+    private const val EDGES = 16
+    const val APART = 8
+    private const val HIGH_CARD = 93
+    private const val LOW_CARD = 58
+    /** What a name in two lines and the two lines under it take, with the room above and below. */
+    private const val TWO_NAMES = 88
+
     /** "Synced · 10:40 PM": the state, and the time where it is known. */
     fun syncedLine(at: Long?, time: (Long) -> String): String = listOfNotNull("Synced", at?.takeIf { it > 0 }?.let(time)?.ifEmpty { null }).joinToString(" · ")
 
@@ -172,19 +195,19 @@ object DiskoBubbles {
         Stand.TWO, Stand.HELD -> Sign.NEEDS
     }
 
-    /** The card of a game: its cover, its name, how the save stands, and the mark. Where a choice is asked the save's file name stands too, unless the list was before it. */
-    fun card(game: GameFacts, time: (Long) -> String, fileName: Boolean = true, opens: Boolean = false): Card = Card(
+    /** The card of a game: its cover, its name, how the save stands, and the mark. */
+    fun card(game: GameFacts, time: (Long) -> String, opens: Boolean = false): Card = Card(
         if (game.stand != Stand.MISSING) Picture.GAME else if (game.disc) Picture.DISC else Picture.CARTRIDGE, game.name,
-        listOfNotNull(game.file.takeIf { fileName && game.needs && it.isNotEmpty() }?.let(::Line), Line(line(game, time))),
+        listOf(Line(line(game, time))),
         sign(game.stand), needs = game.needs && opens, opens = game.key.takeIf { opens && game.needs }, game = game.key,
     )
 
     /** A save's time on a tile, with its day: "Today, 11:10 AM" for one of today, as "25 Dec, 9:30 PM" for one before. */
     fun day(time: String): String = if (time.isEmpty() || ", " in time || time.firstOrNull()?.isDigit() != true || ':' !in time) time else "Today, $time"
 
-    /** A save as a tile: its time first, then "from" and the device, then its size. The file name is not on it. */
+    /** A save as a tile: its time, then the device it came from and its size. That it is a save is said before the time where it is drawn. */
     fun tile(save: BottomCards.SaveTile, button: String? = null, pick: Boolean = true): Tile =
-        Tile(day(save.time), listOf(save.from, save.size).filter { it.isNotEmpty() }.joinToString(" · "), button, save.choice.takeIf { pick })
+        Tile(day(save.time), SaveWords.second(save.from, save.size), button, save.choice.takeIf { pick })
 
     private fun say(game: GameFacts): String = when (game.stand) { Stand.NEWER -> SAY_NEWER; Stand.TWO -> SAY_TWO; else -> SAY_HELD }
 
@@ -193,10 +216,10 @@ object DiskoBubbles {
         if (game.stand == Stand.NEWER) game.tiles.take(1).map { tile(it, "Restart".takeIf { game.restart }, pick = false) }.ifEmpty { if (game.restart) listOf(Tile("", "", "Restart")) else emptyList() }
         else game.tiles.map { tile(it) }
 
-    /** A synced save as a thin card: when and from which device, its file name with "Save" or "Save state", and the tick. It cannot be pressed. */
+    /** A synced save as a card: "Save" or "Save state" and when, the device it came from, and the tick. It cannot be pressed. */
     fun card(save: Synced, time: (Long) -> String): Card = Card(
         Picture.GAME, save.name,
-        listOf(Line(if (save.device.isNullOrEmpty()) "" else " from " + save.device, time(save.at)), Line(save.file + " · " + if (save.state) "Save state" else "Save")),
+        listOfNotNull(SaveWords.first(save.state, time(save.at)), SaveWords.second(save.device).ifEmpty { null }?.let { Line(it) }),
         Sign.SYNCED, game = save.key,
     )
 
@@ -235,13 +258,13 @@ object DiskoBubbles {
             else Bubble(cards = listOf(card(game, clock)), foot = Foot(game.key).takeIf { !game.stand.works }, bar = game.stand.works)
         }
         facts.needs.firstOrNull { it.key == opened }?.let { game ->
-            return Bubble(header = emulator.name, back = true, cards = listOf(card(game, clock, fileName = false).copy(needs = true)), say = say(game), tiles = tiles(game), status = game.status)
+            return Bubble(header = emulator.name, back = true, cards = listOf(card(game, clock).copy(needs = true)), say = say(game), tiles = tiles(game), status = game.status)
         }
         val needs = facts.needs.take(CARDS)
         val synced = facts.synced.take(CARDS - needs.size)
         return Bubble(
             header = emulator.name,
-            cards = needs.map { card(it, clock, fileName = false, opens = true) } + synced.map { card(it, time) },
+            cards = needs.map { card(it, clock, opens = true) } + synced.map { card(it, time) },
             rule = needs.isNotEmpty() && synced.isNotEmpty(),
             note = NO_SAVES.takeIf { facts.menu && needs.isEmpty() && synced.isEmpty() },
             foot = Foot(null).takeIf { !facts.moving && !facts.found }, bar = facts.moving || facts.found,
@@ -376,11 +399,11 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val saves = mine.filter(::calledSynced).mapNotNull { status ->
         val game = gameOf(status)?.takeIf { it.onServer } ?: return@mapNotNull null
         val at = runCatching { ledger.look(status.key)?.syncedAtMillis }.getOrNull() ?: savedAt(status)
-        DiskoBubbles.Synced(game.key, shortTitle(status.title), at, deviceOf(status), fileNameOf(status).ifEmpty { status.title }, state = false)
+        DiskoBubbles.Synced(game.key, shortTitle(status.title), at, deviceOf(status)?.let { if (it == thisDeviceName()) THIS_DEVICE else it }, state = false)
     }
     val states = if (away) emptyList() else states.value.filter { stateOwner(it) == id && it.path != null && it.onServer && it.outcome in SYNCED_STATES && !it.waitsForEmulator }.mapNotNull { state ->
         val game = games.firstOrNull { state.of(it) }?.takeIf { it.onServer } ?: return@mapNotNull null
-        DiskoBubbles.Synced(game.key, shortTitle(state.title), state.atMillis, if (state.outcome == StateOutcome.SENT) thisDeviceName() else null, state.path!!.substringAfterLast('/'), state = true)
+        DiskoBubbles.Synced(game.key, shortTitle(state.title), state.atMillis, THIS_DEVICE.takeIf { state.outcome == StateOutcome.SENT }, state = true)
     }
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)

@@ -63,14 +63,14 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `a save that moved is told by its file's name and Save or Save state`() {
-        val saves = mapOf("The Minish Cap (USA)" to "The Minish Cap (USA).srm")
-        val states = mapOf(("Pokemon - LeafGreen Version (USA)" to "1") to "Pokemon - LeafGreen Version (USA).state1")
-        fun line(said: String) = ActivityRows.line(told(said)!!, { saves[it.name] }, { states[it.name to it.state] })
-        assertEquals("The Minish Cap (USA).srm · Save", line("The Minish Cap (USA): uploaded")); assertEquals("The Minish Cap (USA).srm · Save", line("The Minish Cap (USA): earlier save restored"))
-        assertEquals("Pokemon - LeafGreen Version (USA).state1 · Save state", line("Pokemon - LeafGreen Version (USA): state 1 uploaded"))
-        // A file that is not known is not named: the type stands alone.
-        assertEquals("Save", line("Other: newer save downloaded")); assertEquals("Save state", line("Other: state 2 downloaded"))
+    fun `a save that moved is told by Save or Save state and the device it came from`() {
+        fun line(said: String, from: String = "") = ActivityRows.line(told(said)!!.let { it.copy(about = it.about.copy(from = from)) })
+        assertEquals("Save · This device", line("The Minish Cap (USA): uploaded")); assertEquals("Save state · This device", line("Pokemon - LeafGreen Version (USA): state 1 uploaded"))
+        assertEquals("Save · Nova", line("Other: newer save downloaded", "Nova"))
+        // Where nothing says which device it came from, the type stands alone.
+        assertEquals("Save", line("Other: newer save downloaded")); assertEquals("Save state", line("Other: state 2 downloaded")); assertEquals("Save", line("The Minish Cap (USA): earlier save restored"))
+        // The log keeps the device with the game's number; what was kept before that is read as well.
+        val about = ActivityRows.About(5, "retroarch", "s", "Nova"); assertEquals(about, ActivityRows.About.read(about.text())); assertEquals(about.copy(from = ""), ActivityRows.About.read("5|retroarch|s"))
         // Every other row says what the log kept for it.
         assertEquals("It could not be reached", line("Offline. Will sync later.")); assertEquals("", line("ARMSX2 is off."))
     }

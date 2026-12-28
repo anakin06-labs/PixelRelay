@@ -255,7 +255,7 @@ internal fun androidx.compose.foundation.layout.RowScope.GameButtons(engine: Eng
             place?.ask = GamePage.entry(view.delete, false, view.rows.orEmpty(), view.also)
         }, Modifier.place(GamePage.DOWNLOAD), compact = true, small = small)
     }
-    if (small) { delete(); download(); androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); if (view.also.isNotEmpty()) AlsoButton(view.also) { open(gamePage(view.key, view.also[0])) } }
+    if (small) { delete(); download(); androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); if (view.also.isNotEmpty()) AlsoButton(view.also) { AlsoIn.go(view.also[0], AlsoIn.Which(view.key, view.discs.firstNotNullOfOrNull { it.rom?.id }, view.discs.firstNotNullOfOrNull { it.local?.path }), open) } }
     else { download(); delete() }
 }
 
@@ -299,8 +299,8 @@ internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restori
 }
 
 /**
- * One save or save state of a game: an icon that tells the two apart; its time first, then "from" and the device; under
- * it the file's real name, what made it, and its size. Its right side holds one of four things and nothing else: "In
+ * One save or save state of a game: an icon that tells the two apart; what it is and when; under it the device it came
+ * from and its size; and last the file's real name with what made it. Its right side holds one of four things and nothing else: "In
  * use", "Restore", a bar while it is being restored, or "Restored". The row is what the highlight stands on, and A or a
  * tap on a row that shows "Restore" restores it. In an emulator's list view ([small]) the file's name is left to the page.
  */
@@ -312,19 +312,19 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
     val file = GamePage.rowFile(row)
     Row(
         Modifier.fillMaxWidth().height(if (small) Look.RowHeight else Look.SaveHeight).place(GamePage.rowId(row)).highlight(focused, Look.RowCorner).pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner)
-            .semantics(mergeDescendants = true) { contentDescription = listOf(if (row.state) "Save state" else "Save", time, file, right.word).filter { it.isNotEmpty() }.joinToString(". ") }
+            .semantics(mergeDescendants = true) { contentDescription = listOf(time, GamePage.rowFrom(row), file, right.word).filter { it.isNotEmpty() }.joinToString(". ") }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 18.dp, Px.Dim)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            val at = savedLong(row.at)
-            if (small) Words(at, Look.Line, bold = true, lines = 1)
-            else Text(
-                buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(at) }; append(time.removePrefix(at)) },
+            val kind = SaveWords.kind(row.state)
+            Text(
+                buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(kind) }; append(time.removePrefix(kind)) },
                 color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1, softWrap = false,
             )
-            OneLine(if (small) GamePage.rowFrom(row) else file, focused, size = Look.Small, color = Px.Quiet, bold = false)
+            OneLine(GamePage.rowFrom(row), focused, size = Look.Small, color = Px.Quiet, bold = false)
+            if (!small) OneLine(file, focused, size = Look.Small, color = Px.Quiet, bold = false)
         }
         when (right) {
             GamePage.Right.IN_USE, GamePage.Right.RESTORED -> Text(right.word, color = MarkLook.SYNCED.color(), fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false)

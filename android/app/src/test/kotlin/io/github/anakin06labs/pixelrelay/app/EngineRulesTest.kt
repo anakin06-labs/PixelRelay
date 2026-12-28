@@ -1771,7 +1771,7 @@ class EngineRulesTest {
         assertEquals("GBA", EmulatorPage.line(played.copy(played = false, at = 0), false, null) { savedDay(it, now, zone, us) }.text)
         // The emulator's page and Search on Home give their cards the day, and the tile of a save last synced its time as well: the save beside it may be of the same day.
         val src = "src/main/kotlin/io/github/anakin06labs/pixelrelay/app/"
-        assertTrue("{ at: Long -> savedDay(at) }" in File(src + "EmulatorPage.kt").readText() && "::savedDay" in File(src + "HomePage.kt").readText() && "tileTime(good?.seenAtMillis), \"last synced\"" in File(src + "BottomCard.kt").readText())
+        assertTrue("{ at: Long -> savedDay(at) }" in File(src + "EmulatorPage.kt").readText() && "::savedDay" in File(src + "HomePage.kt").readText() && "tileTime(good?.seenAtMillis), \"Last synced\"" in File(src + "BottomCard.kt").readText())
     }
 
     @Test
@@ -2245,7 +2245,7 @@ class EngineRulesTest {
         // The button for a newer save says what it does (PR-DISKO-1): the emulator closes and opens again. His line says why.
         OpenDisko.press(); looper.idle()
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Newer save found", "Found a newer save. Restart to load it.", "Today, 11:02 AM", "from Nova · 8 KB", "Restart"), said)
+        assertEquals(listOf("The Minish Cap", "Newer save found", "Found a newer save. Restart to load it.", "Save · Today, 11:02 AM", "Nova · 8 KB", "Restart"), said)
         // A second tap on him closes the bubble, the same as a tap anywhere else.
         OpenDisko.press(); looper.idle(); assertTrue(OpenDisko.lines().isEmpty()); assertFalse(OpenDisko.isOpen)
     }
@@ -2850,7 +2850,7 @@ class EngineRulesTest {
     @Test
     fun `the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced`() {
         fun status(state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/zelda", "The Minish Cap (USA)", "gba", "mGBA/The Minish Cap (USA).srm", state, detail)
-        val tiles = listOf(BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS))
+        val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
         // Nothing to say: no card. It never comes up to say that all is synced.
         assertNull(BottomCards.first(BottomCards.Facts())); assertNull(BottomCards.first(BottomCards.Facts(emulators = 10)))
         // Everything at once: one card at a time, in the order Home lists them.
@@ -2924,8 +2924,8 @@ class EngineRulesTest {
     @Test
     fun `on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button`() {
         fun status(title: String, state: GameState, detail: String = "") = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/$title", title, "gba", "mGBA/$title.srm", state, detail)
-        val tiles = listOf(BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS))
-        val nova = BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS)
+        val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
+        val nova = BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS)
         val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20)
         val free = (203.2 * (1L shl 30)).toLong()
         val all = BottomCards.Facts(
@@ -3147,16 +3147,16 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the two saves of a choice are each named by its time, then from its device, then its size`() {
+    fun `the two saves of a choice are each named by its time, then its device, then its size`() {
         val zone = java.time.ZoneId.of("UTC"); val locale = java.util.Locale.US
         val now = java.time.LocalDateTime.of(2026, 12, 27, 12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
         val here = java.time.LocalDateTime.of(2026, 12, 27, 11, 10).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
         val detail = "Played on two devices, sent 2026-12-27 11:02 UTC. Here: 8192 bytes. On the server: 4096 bytes"
         val (mine, theirs) = conflictTiles(detail, here, 8192, "Nova", null, now, zone, locale)
-        assertEquals(BottomCards.SaveTile("11:10 AM", "from this device", size(8192), Choice.MINE), mine)
-        assertEquals(BottomCards.SaveTile("11:02 AM", "from Nova", size(4096), Choice.THEIRS), theirs)
+        assertEquals(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, size(8192), Choice.MINE), mine)
+        assertEquals(BottomCards.SaveTile("11:02 AM", "Nova", size(4096), Choice.THEIRS), theirs)
         // The server could not be asked who sent it: nothing is guessed.
-        assertEquals("from the server", conflictTiles(detail, here, 8192, null, null, now, zone, locale)[1].from)
+        assertEquals("Server", conflictTiles(detail, here, 8192, null, null, now, zone, locale)[1].from)
         // A save of another day carries its day; one whose time is not known carries none.
         assertEquals("Yesterday, 11:10 AM", tileTime(here - 86_400_000, now, zone, locale)); assertEquals("", tileTime(null)); assertEquals("", tileTime(0))
         // Pressing a tile keeps that save: read in the frame's own code.
@@ -3173,7 +3173,7 @@ class EngineRulesTest {
         val card = BottomCards.first(facts.copy(background = true))!!
         assertEquals(BottomCards.Kind.CHOICE, card.kind); assertEquals("Game", card.name); assertEquals("Game.srm", card.file)
         assertEquals(listOf(Choice.MINE, Choice.THEIRS), card.saves.map { it.choice })
-        assertEquals("from this device", card.saves[0].from); assertEquals("from Second handheld", card.saves[1].from)
+        assertEquals(THIS_DEVICE, card.saves[0].from); assertEquals("Second handheld", card.saves[1].from)
         assertEquals("I have two saves of Game.", BottomCards.asks(card)); assertEquals(Mood.ALERT, BottomCards.mood(card, syncing = false, carrying = false))
         // Answered on the card itself: the save picked is kept, and the card is gone.
         engine.choose(card.status!!, Choice.MINE)
@@ -4652,8 +4652,8 @@ class EngineRulesTest {
         // Tapped, he opens the one bubble, in the action form: the game's card, his line, and the two saves as tiles. Sync is not there.
         OpenDisko.press(); assertTrue(OpenDisko.isOpen)
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("Game", "Game.srm", "Two different saves", "Saved on two devices. Pick one to keep."), said.take(4))
-        assertTrue(said.any { it.startsWith("from this device") } && said.none { it == "Sync" || it == "Review" }, said.toString())
+        assertEquals(listOf("Game", "Two different saves", "Saved on two devices. Pick one to keep."), said.take(3))
+        assertTrue(said.any { it.startsWith(THIS_DEVICE) } && said.none { it == "Sync" || it == "Review" }, said.toString())
         // Open, his window is the whole screen, so that a tap anywhere else is his and not the emulator's; and he takes no key.
         assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.width); assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, OpenDisko.windowParams!!.height)
         assertTrue(OpenDisko.windowParams!!.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0, "he takes the controller")
@@ -4718,9 +4718,27 @@ class EngineRulesTest {
     fun `pushed to the edge a sliver of Disko stays, and he is there again when pulled`() {
         synced(onTop = true); inPlay()
         OpenDisko.tuck(true); assertTrue(OpenDisko.said!!.endsWith("|edge")); assertEquals(1, overScreen())
-        // He is where he was put the next time as well.
+        // Come back to before he went he is where he was put, and so he is after the device slept.
         OpenDisko.left(app); pass(300); inPlay(); assertTrue(OpenDisko.said!!.endsWith("|edge"), OpenDisko.said)
+        OpenDisko.left(app, stay = false, asleep = true); pass(100); assertEquals(0, overScreen()); inPlay(); assertTrue(OpenDisko.said!!.endsWith("|edge"), OpenDisko.said)
         OpenDisko.tuck(false); assertFalse(OpenDisko.said!!.endsWith("|edge"))
+    }
+
+    @Test
+    fun `Disko starts as the player chose at every opening, and is as large and as see-through as chosen`() {
+        synced(onTop = true); inPlay()
+        fun atEdge() = OpenDisko.said!!.endsWith("|edge")
+        fun gone() { OpenDisko.left(app); pass(6_000); assertEquals(0, overScreen()) }
+        assertFalse(atEdge()); OpenDisko.tuck(true); assertTrue(atEdge())
+        // Pushed there he stayed until the emulator was left: that was no choice for the next time.
+        gone(); inPlay(); assertFalse(atEdge()); assertFalse(engine.store.flag(OpenDisko.STARTS_AT_EDGE))
+        // Chosen in Settings he starts as the strip, comes out when he is touched, stays out, and is the strip again at the next opening.
+        gone(); engine.store.setFlag(OpenDisko.STARTS_AT_EDGE, true); inPlay(); assertTrue(atEdge()); OpenDisko.press(); assertFalse(atEdge()); again(); assertFalse(atEdge()); gone(); inPlay(); assertTrue(atEdge())
+        engine.store.setFlag(OpenDisko.STARTS_AT_EDGE, false); gone()
+        fun face(): android.view.View { inPlay(); return (OpenDisko.row!!.getChildAt(0) as android.view.ViewGroup).getChildAt(0).also { it.measure(0, 0) } }
+        val usual = face().let { assertEquals(0.5f, it.alpha); it.measuredWidth }; gone()
+        engine.store.setText(OpenDisko.SIZE, "0"); engine.store.setText(OpenDisko.CLEARNESS, "0"); face().let { assertTrue(it.measuredWidth < usual); assertEquals(0.8f, it.alpha) }; gone()
+        engine.store.setText(OpenDisko.SIZE, "2"); engine.store.setText(OpenDisko.CLEARNESS, "2"); face().let { assertTrue(it.measuredWidth > usual); assertEquals(0.25f, it.alpha) }; gone()
     }
 
     /** A finger on Disko, from one place to another. [during] happens before it is lifted. */
@@ -5000,12 +5018,12 @@ class EngineRulesTest {
         val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
         val facts = engine.diskoFacts(retroArch, engine.light(retroArch))
         assertEquals(listOf("Third", "Game"), facts.synced.map { it.name }, "not RetroArch's own saves, the newest first")
-        assertEquals(listOf("Third.srm", "Game.srm"), facts.synced.map { it.file }); assertTrue(facts.synced.none { it.state })
+        assertTrue(facts.synced.none { it.state })
         assertTrue(engine.diskoFacts(app("pokedaisy", "PokeDaisy"), null).let { (it.synced.map { one -> one.name } + it.needs.map { one -> one.name }).none { name -> name == "Game" || name == "Third" } }, "another emulator's games are listed")
         // The bubble: the emulator's name, the cards, and Sync for everything of this emulator.
         val bubble = DiskoBubbles.bubble(facts)
         assertEquals("RetroArch", bubble.header); assertEquals(listOf("Third", "Game"), bubble.cards.map { it.name }); assertEquals(DiskoBubbles.Foot(null), bubble.foot)
-        assertEquals("Third.srm · Save", bubble.cards.first().lines.last().text); assertTrue(bubble.cards.all { it.opens == null && it.sign == Sign.SYNCED })
+        assertEquals("Save", bubble.cards.first().lines.first().bold); assertTrue(bubble.cards.all { it.opens == null && it.sign == Sign.SYNCED })
         // A save that needs the player stands on top, and is the only card that can be pressed.
         clash(file)
         val asked = DiskoBubbles.bubble(engine.diskoFacts(retroArch, engine.light(retroArch)))
@@ -5267,7 +5285,7 @@ class EngineRulesTest {
         assertNull(OpenDisko.shows!!.game); assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
         OpenDisko.press(); pass(100)
         val said = OpenDisko.lines().map { it.text.toString() }
-        assertEquals(listOf("RetroArch", "Game"), said.take(2)); assertEquals(listOf("Game.srm · Save", "Sync"), said.takeLast(2), said.toString())
+        assertEquals(listOf("RetroArch", "Game"), said.take(2)); assertTrue(said[2].startsWith("Save · "), said.toString()); assertEquals("Sync", said.last())
         // A synced card is complete in itself: a tap on it does nothing.
         assertFalse(OpenDisko.tap("Game")); assertTrue(OpenDisko.isOpen)
         // A save needs the player: red, and its card on top is the only one to press. One press, two views, in the same bubble.
@@ -5310,7 +5328,7 @@ class EngineRulesTest {
         OpenDisko.press(); pass(100)
         val tiles = OpenDisko.bubble!!.tiles
         assertEquals(listOf(Choice.MINE, Choice.THEIRS), tiles.map { it.choice }); assertTrue(tiles.all { it.button == null }, "a tile has a button")
-        assertTrue(tiles.first().second.startsWith("from this device") && tiles.last().second.startsWith("from "), tiles.toString())
+        assertTrue(tiles.first().second.startsWith(THIS_DEVICE) && !tiles.last().second.startsWith(THIS_DEVICE), tiles.toString())
         // Until a tile is tapped nothing moves: the save here and the one on the server are as they were.
         assertContentEquals(mine, file.readBytes()); assertEquals(uploads, server.uploads)
         assertTrue(OpenDisko.tap(tiles.first().time), "the tile of this device cannot be tapped")
@@ -6066,13 +6084,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `Also in lights up the game it leads to for a moment, ends with any press, and never piles up pages`() {
+        // The full for a fifth of a second, then less with every picture, and nothing after six tenths.
+        assertEquals(1f, Arrival.of(0)); assertEquals(1f, Arrival.of(200)); assertEquals(0f, Arrival.of(600)); assertEquals(0f, Arrival.of(5_000))
+        (200L..600L step 16).map(Arrival::of).zipWithNext().forEach { (one, next) -> assertTrue(next < one) }
+        val arrival = Arrival("gba/Game.gba"); assertEquals(1f, arrival.strength); arrival.at(300); assertTrue(arrival.strength in 0.1f..0.9f); arrival.end(); assertEquals(0f, arrival.strength)
+        // Three emulators in a circle: each page is open once, and going on to one that is open closes those after it.
+        val a = listOf("home", "emu|a"); val b = AlsoIn.stack(a, "emu|b"); val c = AlsoIn.stack(b, "emu|c")
+        assertEquals(listOf("home", "emu|a", "emu|b", "emu|c"), c); assertEquals(a, AlsoIn.stack(c, "emu|a")); assertEquals(b, AlsoIn.stack(c, "emu|b"))
+        var stack = a; repeat(50) { stack = AlsoIn.stack(stack, "emu|" + "bca"[it % 3]) }; assertTrue(stack.size <= 4)
+    }
+
+    @Test
     fun `a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first`() {
         val row = rowOf("a", 5, device = "Nova")
-        assertEquals("25 Dec, 10:40 PM from Nova", GamePage.rowTime(row) { "25 Dec, 10:40 PM" })
-        assertEquals("25 Dec, 9:12 PM from this device", GamePage.rowTime(rowOf("b", 4)) { "25 Dec, 9:12 PM" })
+        assertEquals("Save · 25 Dec, 10:40 PM", GamePage.rowTime(row) { "25 Dec, 10:40 PM" })
+        assertEquals("Save state · 25 Dec, 9:12 PM", GamePage.rowTime(rowOf("b", 4, state = true)) { "25 Dec, 9:12 PM" })
+        assertEquals("Nova · 8 KB", GamePage.rowFrom(row)); assertEquals("This device · 8 KB", GamePage.rowFrom(rowOf("b", 4)))
         // Nothing says where it came from when nothing is known.
-        assertEquals("25 Dec, 9:12 PM", GamePage.rowTime(rowOf("c", 4, device = null)) { "25 Dec, 9:12 PM" })
-        assertEquals("Game.srm · mGBA · 8 KB", GamePage.rowFile(row)); assertEquals("Game.state · mGBA · 8 KB", GamePage.rowFile(rowOf("s", 9, state = true)))
+        assertEquals("mGBA · 8 KB", GamePage.rowFrom(rowOf("c", 4, device = null)))
+        assertEquals("Game.srm · mGBA", GamePage.rowFile(row)); assertEquals("Game.state · mGBA", GamePage.rowFile(rowOf("s", 9, state = true)))
         // The newest first: the save in use is told by its row, wherever it stands.
         retroArchOpen()
         server.hold(5, "autosave", "Game.srm", ByteArray(900) { 1 })
@@ -6155,7 +6186,7 @@ class EngineRulesTest {
     @Test
     fun `on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name`() {
         fun status(title: String, state: GameState, source: String? = null) = saveOf(title, state, source)
-        val tiles = listOf(BottomCards.SaveTile("11:10 AM", "from this device", "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "from Nova", "8 KB", Choice.THEIRS))
+        val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
         val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20, "Not enough storage space")
         val mine = status("Zelda", GameState.CONFLICT)
         val game = GamePage.scope("retroarch", "gba/Zelda.gba", "Zelda (USA)", listOf(mine), listOf(rowOf("s", 9, state = true), rowOf("a", 5, current = true, status = mine)), emptyList()).copy(romIds = setOf(5))

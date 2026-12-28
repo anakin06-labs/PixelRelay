@@ -75,11 +75,13 @@ def wrong(path, look, final=False):
 def self_test():
     """Each kind of leak is planted in a made-up app, one at a time, and has to be found; a clean one has to pass."""
     look = patterns(["SERIAL0123456"])
-    key = b"-----BEGIN PRIVATE KEY-----\n" + base64.b64encode(b"k" * 60)
-    leaks = {"user folder": b"C:\\Users\\somebody\\x", "developer's folder": b"C:/dev/app/Main.kt", "email": b"a.person@gmail.com", "home address": b"http://192.168.7.9:8080",
-             "key": key, "signing": b"storePassword=x", "user name": b" " + getpass.getuser().encode() + b" ", "serial": b"xxSERIAL0123456xx", "as Windows writes it": "C:\\Users\\somebody\\x".encode("utf-16-le")}
+    key = b"-----BEGIN PRIV" + b"ATE KEY-----\n" + base64.b64encode(b"k" * 60)
+    # Put together here from pieces, so that this file itself holds nothing that looks private.
+    folder = "C:" + "\\Us" + "ers\\somebody\\x"
+    leaks = {"user folder": folder.encode(), "developer's folder": b"C:/" + b"dev/app/Main.kt", "email": b"a.person" + b"@" + b"gmail.com", "home address": b"http://192." + b"168.7.9:8080",
+             "key": key, "signing": b"storePass" + b"word=x", "user name": b" " + getpass.getuser().encode() + b" ", "serial": b"xxSERIAL0123456xx", "as Windows writes it": folder.encode("utf-16-le")}
     if len(platform.node()) > 3: leaks["computer's name"] = b" " + platform.node().encode() + b" "
-    clean = b"-----BEGIN PRIVATE KEY----- 127.0.0.1 android@androidx.core C:\\RomM\\ 10.0.2"
+    clean = b"-----BEGIN PRIV" + b"ATE KEY----- 127.0.0.1 android" + b"@" + b"androidx.core C:\\RomM\\ 10.0.2"
     failed = []
     with tempfile.TemporaryDirectory() as at:
         def app(data=clean, manifest=b"m", extra=None, tail=b"APK Sig Block 42"):

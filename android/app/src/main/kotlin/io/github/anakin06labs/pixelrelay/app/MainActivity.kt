@@ -41,6 +41,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class MainActivity : ComponentActivity() {
     companion object {
+        /**
+         * Setup was opened again on a device that is set up: a page that is open, and nothing that is kept. Closed there, the app
+         * opens on Home the next time, and sync goes on meanwhile (PR-SETUP-1.14, PR-SYNC-1).
+         */
+        val setupOpen = androidx.compose.runtime.mutableStateOf(false)
         /** A page asked for from outside the app: one emulator's games, one game, or the page where what an emulator needs is settled (its Unlock page, its save folder), and nothing else. */
         val wanted = androidx.compose.runtime.mutableStateOf<String?>(null)
         private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|(@[A-Za-z0-9~._-]{1,80}\\|)?[^\\n|]{1,300}|(pairing|browse)\\|[A-Za-z0-9~._-]{1,80}")
@@ -80,7 +85,8 @@ class MainActivity : ComponentActivity() {
         val startScreen = given.getStringExtra("screen")
         // Disko, pressed at the edge of the screen, opens the app at one emulator's games (PR-DISKO-1).
         asked(intent)
-        if (startPage != null) engine.store.setupDone = false
+        // Turned or resized, the activity is made anew and setup stays open; opened anew, the app begins on Home.
+        if (savedInstanceState == null) setupOpen.value = startPage != null
         // `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
         val skipSetup = given.getBooleanExtra("skipSetup", false)
         // `--ez locked true` shows the app as a device that was never unlocked shows it.
@@ -185,10 +191,11 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // Setup does not finish without a server. One that was signed out of afterward leaves the app where it is: it says that no
     // server is connected, and its one button connects one (PR-SETUP-5).
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }
+    val inSetup = needsSetup || !skipSetup && MainActivity.setupOpen.value
     // Setup has no frame: there a button of the controller means what Android takes it for.
-    androidx.compose.runtime.DisposableEffect(needsSetup) { val me = Any(); Pad.frame(me, !needsSetup); onDispose { Pad.unframe(me) } }
-    if (needsSetup) {
-        Onboarding(engine, refresh, startPage) { refresh++ }
+    androidx.compose.runtime.DisposableEffect(inSetup) { val me = Any(); Pad.frame(me, !inSetup); onDispose { Pad.unframe(me) } }
+    if (inSetup) {
+        Onboarding(engine, refresh, MainActivity.setupOpen.value, startPage) { refresh++ }
         return
     }
     val snapshot by engine.snapshot.collectAsState()

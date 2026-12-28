@@ -308,7 +308,7 @@ fun DeveloperScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, ru
                         "Disko at the edge" -> shown = OpenDisko.rehearse(context)
                         "Detailed logging" -> { Diag.setDetailed(!Diag.detailed); tick++ }
                         "Mascot" -> open(SettingsParts.MASCOT_PAGE)
-                        "Setup" -> { engine.store.setupDone = false; runSetup() }
+                        "Setup" -> { MainActivity.setupOpen.value = true; runSetup() }
                         // It does not ask first: the saves, the games and the settings stay.
                         "Test crash" -> throw IllegalStateException("Test crash from Developer tools")
                         else -> Unit

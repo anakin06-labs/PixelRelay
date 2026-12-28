@@ -3539,6 +3539,8 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1014 | app | PR-GAME-6.3 | the save of a deleted game stays where it is, on the device and on the server |
 | TC-SETUP-1207 | app | PR-SETUP-1.15 | a code being approved is still there after Android has closed the app, until it runs out or ends |
 | TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
+| TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
+| TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 

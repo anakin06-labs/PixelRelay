@@ -3024,13 +3024,13 @@ class Engine private constructor(private val context: Context) {
      * versions are kept), and nothing is sent or fetched until the user starts the first sync.
      */
     /**
-     * Whether setup is open and its "Sync" was not pressed for this server yet: until then nothing goes either way (PR-SETUP-1). The same
-     * when setup is run again with another server. With the one that was synced with before everything goes on meanwhile.
+     * Whether the device is new to its server: setup is not finished, and its "Sync" was not pressed for this server yet. Until then nothing
+     * goes either way (PR-SETUP-1). That setup is open again on a device that is set up is not that: everything goes on meanwhile.
      */
     val waitsForFirstSync: Boolean get() = !store.setupDone && !firstSyncAsked && store.text(SetupSession.SYNCED_WITH).let { it == null || it != store.serverUrl }
     @Volatile private var firstSyncAsked = false
 
-    fun connect(serverUrl: String, token: String, deviceId: String, scopes: List<String> = emptyList()) = atOnce {
+    fun connect(serverUrl: String, token: String, deviceId: String, scopes: List<String> = emptyList(), /** In a step of setup, whose last page has "Sync". */ inSetup: Boolean = false) = atOnce {
         if (store.paired && store.serverUrl == serverUrl) {
             // The same server, approved again: nothing it knows is forgotten.
             store.token = token
@@ -3040,6 +3040,10 @@ class Engine private constructor(private val context: Context) {
             return@atOnce
         }
         firstSyncAsked = false
+        // Another server connected in setup makes the device new: nothing goes either way before "Sync", and the app opens in setup until
+        // then. Before the server is known here, so that no look slips in between. One connected from Settings has no such page, and is
+        // synced with at once.
+        if (inSetup && store.text(SetupSession.SYNCED_WITH) != serverUrl) store.setupDone = false
         store.scopes = scopes.toSet()
         store.serverUrl = serverUrl
         store.token = token

@@ -57,8 +57,11 @@ object SetupSteps {
         else -> WELCOME
     }
 
-    /** Setup was finished on this device before, and is opened again from Settings: B on Welcome leads back there. */
-    fun again(finishedOnce: Boolean, done: Boolean, paired: Boolean, files: Boolean): Boolean = finishedOnce && !done && paired && files
+    /**
+     * Whether B on Welcome leads back to Settings: setup was opened from there on a device that is set up. Not while the app cannot work
+     * without it: Android took "Files" away, or another server was connected in it and waits for its "Sync".
+     */
+    fun again(opened: Boolean, done: Boolean, files: Boolean): Boolean = opened && done && files
 
     /** The words on the main buttons of setup: none is more than two words. */
     val BUTTONS = listOf("Start", "Next", "Connect", "Continue", "Done", "Download", "Retry", "Sync", "Syncing")

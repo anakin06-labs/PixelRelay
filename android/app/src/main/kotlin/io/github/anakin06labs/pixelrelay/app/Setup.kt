@@ -237,8 +237,6 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     companion object {
         /** The server the first sync of setup went through with: opened again, the last step shows its result at once. */
         const val SYNCED_WITH = "setupSynced"
-        /** Setup was finished on this device once. */
-        const val FINISHED_ONCE = "setup:finishedOnce"
     }
 }
 
@@ -248,15 +246,15 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
  * emulator and no saves folder is picked. No page moves on by itself: a button lights up, and the player presses it.
  */
 @Composable
-fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: () -> Unit) {
+fun Onboarding(engine: Engine, refresh: Int, /** Opened again from Settings: a page, and no state of the app. */ opened: Boolean = false, startPage: Int? = null, changed: () -> Unit) {
     val context = LocalContext.current
     val store = engine.store
     val scope = rememberCoroutineScope()
     val session = remember { SetupSession(engine, context, scope) }
     // Opened again from Settings, B on Welcome leads back there. A device that has no server is not that.
-    val again = remember { SetupSteps.again(store.flag(SetupSession.FINISHED_ONCE), store.setupDone, store.paired, Engine.hasAllFilesAccess()) }
+    val again = SetupSteps.again(opened, store.setupDone, Engine.hasAllFilesAccess())
     var index by rememberSaveable {
-        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.SERVER.takeIf { !store.paired && Engine.hasAllFilesAccess() && PendingCode.kept(store) != null } ?: SetupSteps.opensAt(store.setupDone, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
+        mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.SERVER.takeIf { !store.paired && Engine.hasAllFilesAccess() && PendingCode.kept(store) != null } ?: SetupSteps.opensAt(store.setupDone && !opened, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
     }
     // Games that were on their way when the app was closed go on (PR-SETUP-3.18).
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { GamesService.goOn(context.applicationContext, engine) } } }
@@ -264,9 +262,8 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
         // An emulator not found yet is left undecided: it is picked up at its first save (PR-FIND-1).
-        store.setupDone = true
+        store.setupDone = true; MainActivity.setupOpen.value = false
         store.setFlag("fromStart", false)
-        store.setFlag(SetupSession.FINISHED_ONCE, true)
         engine.activity.add("Setup finished.")
         SyncService.ensureRunning(context)
         engine.library.refreshSoon()
@@ -297,7 +294,7 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
 
     FitToScreen { Box(Modifier.fillMaxSize().padding(PagePadding).padding(top = 6.dp, bottom = 12.dp)) {
         when (index) {
-            SetupSteps.WELCOME -> Welcome(again, forward) { store.setupDone = true; MainActivity.wanted.value = "settings"; changed() }
+            SetupSteps.WELCOME -> Welcome(again, forward) { MainActivity.setupOpen.value = false; MainActivity.wanted.value = "settings"; changed() }
             SetupSteps.ACCESS -> AccessPage(refresh, backward, changed, forward)
             SetupSteps.SERVER -> ServerPage(engine, session, refresh, SetupSteps.SERVER, backward, changed, forward)
             SetupSteps.LIBRARY -> LibraryPage(engine, session, SetupSteps.LIBRARY, backward, forward) { sub = FolderBrowser.gamesRoute(it) }
@@ -718,7 +715,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
     fun again() = connect(chosen)
 
     /** Waits for the code to be approved on the server. Returns true once this device is connected. */
-    suspend fun awaitApproval(current: PairingStart): Boolean {
+    suspend fun awaitApproval(current: PairingStart, /** Asked for by a step of setup, which has "Sync" at its end. */ inSetup: Boolean = false): Boolean {
         var wait = current.pollEverySeconds
         while (true) {
             delay(wait * 1000)
@@ -733,7 +730,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
                 PairingStatus.SlowDown -> wait += 5
                 PairingStatus.Denied, PairingStatus.Expired -> { ended(status); return false }
                 is PairingStatus.Approved -> {
-                    withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes) }
+                    withContext(Dispatchers.IO) { engine.connect(chosen, status.token, status.deviceId, status.scopes, inSetup) }
                     pairing = null
                     return true
                 }
@@ -805,7 +802,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
         if (page == ServerStep.Page.FIRST) { if (link.found.isEmpty()) link.search(); link.watch(searchOn = false) }
         else if (page == ServerStep.Page.HELPER) { if (link.found.isEmpty()) link.search(); link.watch(searchOn = true) }
     }
-    LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current)) changed() }
+    LaunchedEffect(current?.deviceCode) { if (current != null && link.awaitApproval(current, inSetup = step != null)) changed() }
     // B goes back one page: from the field, the code or the helper's page to the first page of the step, and from there to Access.
     val within = page == ServerStep.Page.TYPING || page == ServerStep.Page.CODE || page == ServerStep.Page.HELPER
     val up: () -> Unit = {

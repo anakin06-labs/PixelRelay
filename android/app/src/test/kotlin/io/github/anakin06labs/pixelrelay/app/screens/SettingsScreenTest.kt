@@ -902,6 +902,29 @@ class SettingsScreenTest {
         assertTrue(File(stage.saves, "retroarch/mGBA/Game.srm").isFile && File(stage.games, "gba/Game.gba").isFile)
     }
 
+    // PR-SETUP-1.14, PR-SYNC-1.1, UX-SWEL-11
+    @Test
+    fun `Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home`() {
+        stage.setUp(); val store = stage.engine.store
+        // As a handheld that was set up before the app kept which server its first sync went through with.
+        store.setText(io.github.anakin06labs.pixelrelay.app.SetupSession.SYNCED_WITH, ""); val app = RuntimeEnvironment.getApplication()
+        fun openSetup() { openPart("More"); moveTo("Setup"); stage.press(Key.A); assertTrue(stage.words().any { it.text == "YOU SAVE" }, "setup did not open at its first page:\n" + stage.describe()) }
+        stage.open("settings"); openSetup()
+        // A save written while it is open goes up as at any other time.
+        assertTrue(store.setupDone, "the press undid the setup"); stage.play("Game", 5, 77)
+        // The handheld restarts, or Android ends the app: the service starts, which is what syncs.
+        while (shadowOf(app).nextStartedService != null) Unit
+        runCatching { io.github.anakin06labs.pixelrelay.app.SyncService.ensureRunning(app) }
+        assertEquals(io.github.anakin06labs.pixelrelay.app.SyncService::class.java.name, shadowOf(app).nextStartedService?.component?.className, "sync is not started while Setup was left open")
+        // B leads back to Settings.
+        stage.press(Key.B); stage.settle(500); assertEquals(6, rows().size, "B on Welcome did not lead back to Settings:\n" + stage.describe())
+        // Closed in the middle of it, the app opens on Home the next time.
+        openSetup(); stage.press(Key.A); stage.settle(500); stage.open("home"); assertEquals(true, stage.thing("Home").selected, "the app opened in setup:\n" + stage.describe())
+        // The same with no server connected: looked at and left again.
+        stage.engine.disconnect(); stage.open("settings"); openPart("More"); moveTo("Setup"); stage.press(Key.A); stage.settle(500)
+        assertTrue(stage.words().any { it.text == "YOU SAVE" }, stage.describe()); stage.press(Key.B); stage.settle(500); assertEquals(6, rows().size, "B on Welcome did not lead back:\n" + stage.describe())
+    }
+
     // UX-SET-31, UX-SET-35, UX-SET-36, UX-SET-38, UX-SET-39, UX-SET-40, UX-SET-62, UX-ALL-38, UX-ALL-39
     @Test
     fun `Sign out asks first with Cancel highlighted and B as Cancel, and only its own red button signs out, leaving More as it was with Connect on the card`() {

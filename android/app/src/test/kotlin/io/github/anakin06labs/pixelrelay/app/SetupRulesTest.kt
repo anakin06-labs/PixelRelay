@@ -39,8 +39,8 @@ class SetupRulesTest {
         assertEquals(SetupSteps.ACCESS, SetupSteps.opensAt(wasDone = true, files = false, background = true, paired = true))
         assertEquals(SetupSteps.SERVER, SetupSteps.opensAt(wasDone = true, files = true, background = true, paired = false))
         // Opened again from Settings, B on Welcome leads back there. The first time, and with no server, it does nothing.
-        assertTrue(SetupSteps.again(finishedOnce = true, done = false, paired = true, files = true))
-        assertFalse(SetupSteps.again(finishedOnce = false, done = false, paired = true, files = true)); assertFalse(SetupSteps.again(finishedOnce = true, done = false, paired = false, files = true))
+        assertTrue(SetupSteps.again(opened = true, done = true, files = true))
+        assertFalse(SetupSteps.again(opened = false, done = false, files = true)); assertFalse(SetupSteps.again(opened = true, done = false, files = true)); assertFalse(SetupSteps.again(opened = true, done = true, files = false))
         val welcome = part("Setup.kt", "private fun Welcome(")
         assertTrue("BackHandler { if (again) toSettings() }" in welcome, "B on Welcome leaves the app, or does something the first time")
         assertFalse("\"Back\"" in welcome, "Welcome has a Back button")
@@ -120,8 +120,8 @@ class SetupRulesTest {
         val lapsed = page.lines().single { "button = ServerStep.AGAIN" in it }
         assertTrue("sign = Sign.NEEDS" in lapsed && "code =" !in lapsed)
         // Approved: the page does not go on by itself. It is drawn again, and "Next" lights up for the player to press.
-        assertTrue("if (current != null && link.awaitApproval(current)) changed()" in page)
-        assertFalse(Regex("awaitApproval\\(current\\)\\) (next|forward)").containsMatchIn(page))
+        assertTrue("if (current != null && link.awaitApproval(current, inSetup = step != null)) changed()" in page)
+        assertFalse(Regex("awaitApproval\\(current[^)]*\\)\\) (next|forward)").containsMatchIn(page))
     }
 
     // ---- PR-SETUP-4, I need a server ----
@@ -315,7 +315,7 @@ class SetupRulesTest {
         // Taken before Android reads one of them as A or B, and with nothing done while the app's frame is not shown.
         assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "if (!Pad.framed) return true" in keys)
         assertTrue(keys.indexOf("if (!Pad.framed) return true") < keys.indexOf("Pad.press(key)"))
-        assertTrue("Pad.frame(me, !needsSetup)" in main)
+        assertTrue("Pad.frame(me, !inSetup)" in main)
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START)) assertTrue(Pad.of(code) != null)
         // A and B, and the D-pad, stay Android's own.
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_DOWN)) assertNull(Pad.of(code))

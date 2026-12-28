@@ -382,7 +382,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
                 null -> Unit
             }
             now == SettingsParts.MORE -> when (row.id) {
-                "Setup" -> { store.setupDone = false; runSetup() }
+                "Setup" -> { MainActivity.setupOpen.value = true; runSetup() }
                 // The app forgets the server, and nothing else: it stays where it is, and says that no server is connected.
                 "Sign out" -> Warnings.ask(SettingsParts.SIGN_OUT) { kotlin.concurrent.thread { engine.disconnect(); tick++ } }
                 "Erase everything" -> Warnings.ask(SettingsParts.ERASE) { kotlin.concurrent.thread { engine.eraseEverything() } }

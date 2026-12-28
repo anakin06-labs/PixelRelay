@@ -886,6 +886,25 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup`() {
+        save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); assertEquals(1, server.uploads)
+        // Set up before the app kept which server its first sync went through with: it goes on, whatever page is open.
+        assertTrue(engine.store.setupDone && engine.store.text(SetupSession.SYNCED_WITH).isNullOrEmpty()); assertFalse(engine.waitsForFirstSync)
+        // From Settings: there is no "Sync" to wait for.
+        server.saves.clear(); engine.disconnect(); engine.connect("http://second.test", "token", "device-a"); assertTrue(engine.store.setupDone); assertFalse(engine.waitsForFirstSync)
+        play(File(saves, "mGBA/Game.srm")); var sent = server.uploads; engine.sync(); assertTrue(server.uploads > sent, soFar())
+        // In setup: the device is new to it, also after the app was closed, until "Sync" is pressed.
+        server.saves.clear(); engine.disconnect(); engine.connect("http://third.test", "token", "device-a", inSetup = true); assertFalse(engine.store.setupDone)
+        play(File(saves, "mGBA/Game.srm")); sent = server.uploads; engine.sync(); val anew = Engine.forTest(app); anew.sync(); assertEquals(sent, server.uploads, "a save went up before Sync was pressed"); engine = anew
+        engine.sync(Engine.FIRST_SYNC); assertTrue(server.uploads > sent, soFar()); engine.store.setText(SetupSession.SYNCED_WITH, "http://third.test"); engine.store.setupDone = true
+        // The same server again in setup: nothing is new.
+        engine.disconnect(); engine.connect("http://third.test", "token", "device-a", inSetup = true); assertTrue(engine.store.setupDone)
+        // No page and no press undoes it: only connecting another server in setup does.
+        val undone = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.flatMap { file -> file.readLines().filter { "setupDone = false" in it }.map { file.name to it.trim() } }
+        assertEquals(1, undone.size, undone.toString()); assertTrue(undone.single().let { (name, line) -> name == "Engine.kt" && line.startsWith("if (inSetup &&") }, undone.toString())
+    }
+
+    @Test
     fun `a cover kept from one server is not shown for the game that has its number on the next`() {
         rom("gba/Game.gba"); addGames(roms.path); engine.library.refreshNow()
         val kept = File(app.cacheDir, "covers/5").apply { parentFile.mkdirs(); writeBytes(ByteArray(9) { 1 }) }

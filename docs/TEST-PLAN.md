@@ -1955,6 +1955,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1206 | app | PR-SYNC-2.7 | an emulator counts as open while it has a screen, and an empty process of it holds nothing |
 | TC-SYNC-1207 | app | PR-SYNC-2.9 | a save another device sends right after this one's own is noticed |
 | TC-SYNC-1208 | app | PR-SYNC-2.8 | the few seconds a save waits count from its writing, not from its being noticed |
+| TC-SYNC-1209 | app | PR-SYNC-2.3 | a save an emulator writes in an ordinary folder is asked about while it is open, and one that a look has seen is no news |
+| TC-SYNC-1210 | app | PR-SYNC-4 | a network that is back before the server can be reached is asked through again, and the save that waited goes |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld
@@ -2973,6 +2975,7 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1305 | pc | PR-STATE-2.4 | beside the games only files named as RetroArch names a state are its states |
 | TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
 | TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
+| TC-STATE-1308 | pc | PR-SYNC-6.2 | a state in step whose record does not say where it lies is noted once, and is no new one at every look |
 | TC-STATE-1723 | app | PR-STATE-2 | Remove on the card of a save states folder is reached with the d-pad, and the app then looks there no more, with every file where it was |
 
 #### TS-STATE-2.2 On a handheld
@@ -3604,6 +3607,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-DISKO-1605 | app | PR-DISKO-1.7 | a game file the app reads in a look is not taken for the game being played |
 | TC-DISKO-1606 | app | PR-DISKO-1.7 | a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of |
+| TC-DISKO-1607 | pc | PR-DISKO-1.7 | a game started while its emulator opens every other game of its list is the one that was read |
 | TC-DISKO-1402 | app | PR-DISKO-1.4 | a running game that is missing on the server is said on Disko, and is the usual one once the server has it |
 | TC-DISKO-1403 | app | PR-DISKO-1.4 | a game is not called missing while the server's games are not known |
 | TC-DISKO-1404 | app | PR-DISKO-1.4 | the bubble of a game that is missing on the server has that game alone, and nothing of a save |

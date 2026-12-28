@@ -61,6 +61,9 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
                 val settled = at < here.size || now - together.last().to >= apartMillis
                 // One only let go of was opened before. Another than the game known so far is told once nothing more can follow it.
                 if (together.any { it.openedAt >= since } && (settled || game == one.key)) { game = one.key; held = together.none { it.closed } }
+            } else if (played(together, since) != null) {
+                // The one that was used among others only opened: its list was drawn as it started.
+                if (at < here.size || now - together.last().to >= apartMillis) { game = played(together, since); held = false }
             } else if (held && together.firstOrNull { it.key == game }?.beganClosing == true) {
                 // The one file still open was let go of only as others were opened after it: it was the first of a list all along,
                 // or its emulator is back at its list.
@@ -69,6 +72,14 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
         }
         return game
     }
+
+    /**
+     * The game among several files in use at once: the only one that was opened and let go of, where the others were opened and
+     * nothing more. PPSSPP opens each game of its list so as one is started. Null when there is none, or more than one: a list
+     * whose files are looked into.
+     */
+    private fun played(together: List<Use>, since: Long): String? =
+        together.filter { it.closed }.map { it.key }.distinct().singleOrNull()?.takeIf { key -> together.any { it.key == key && it.openedAt >= since && it.openedAt > 0 } }
 
     @Synchronized
     fun clear() = uses.clear()

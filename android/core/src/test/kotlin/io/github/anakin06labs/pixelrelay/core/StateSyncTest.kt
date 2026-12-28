@@ -42,6 +42,18 @@ class StateSyncTest {
     }
 
     @Test
+    fun `a state in step whose record does not say where it lies is noted once, and is no new one at every look`() {
+        val server = Server(); val root = Files.createTempDirectory("states").toFile(); val book = Files.createTempDirectory("ledger").toFile().resolve("states.json")
+        val file = File(root, rom.nameNoExtension + ".state").apply { writeBytes(ByteArray(900) { 1 }); setLastModified(now - 300_000) }; server.time = now - 200_000
+        fun look() = StateSyncRunner(StateLedger(book), listOf(rom), server, Files.createTempDirectory("keep").toFile(), clock = { now }).run(root).single().outcome
+        fun known() = StateLedger(book).madeIn("0", file.name, StateStamp(file.length(), file.lastModified())).isNotEmpty()
+        look(); assertTrue(known())
+        // As it was kept before.
+        book.writeText(book.readText().replace(Regex(",?\"path\":\"[^\"]*\""), "")); assertTrue(!known(), book.readText())
+        assertEquals(StateOutcome.IN_SYNC, look()); assertTrue(known(), "its game's file is read at every look"); assertEquals(1, server.held.size)
+    }
+
+    @Test
     fun `state files are told from their names`() {
         assertEquals("Game" to "0", StateScanner.parse("Game.state"))
         assertEquals("Game" to "3", StateScanner.parse("Game.state3"))

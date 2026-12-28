@@ -383,11 +383,11 @@ internal fun Engine.saveTiles(status: GameStatus): List<BottomCards.SaveTile> {
         val sent = runCatching { senderOf(status) }.getOrNull()
         return conflictTiles(status.detail, hereAt, hereBytes, sent?.takeIf { !it.own }?.device, sent?.let { serverTime(it.storedAt) }?.takeIf { it > 0 })
     }
-    // Held: the save here now, and the one last synced, by its day.
+    // Held: the save here now, and the one last synced. Both may be of one day: each has its time.
     val good = runCatching { ledger.look(status.key)?.let { record -> record.versions.toList().firstOrNull { it.hash == record.uploadedHash } } }.getOrNull()
     return listOf(
         BottomCards.SaveTile(tileTime(hereAt), "from this device", hereBytes?.let(::size).orEmpty(), Choice.SEND),
-        BottomCards.SaveTile(good?.seenAtMillis?.let { savedDay(it) }.orEmpty(), "last synced", good?.sizeBytes?.takeIf { !card }?.let(::size).orEmpty(), Choice.PUT_BACK),
+        BottomCards.SaveTile(tileTime(good?.seenAtMillis), "last synced", good?.sizeBytes?.takeIf { !card }?.let(::size).orEmpty(), Choice.PUT_BACK),
     )
 }
 

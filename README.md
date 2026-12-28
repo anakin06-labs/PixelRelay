@@ -723,6 +723,10 @@ Do not:
 - PixelRelay has no account of its own, no analytics and no adverts.
 - **Your saves and games go to your RomM server and nowhere else.** The app never
   sees your RomM password; you approve the device in RomM itself.
+- PixelRelay Helper, the small Windows program that moves games, talks only to your
+  handheld, on your home network, and only once you have pressed Start in it.
+- When you ask for the server setup, the app fetches it from this project's GitHub
+  page.
 - Once a day the app downloads the list of emulators it knows from this project's
   GitHub page. Nothing about you or your games is sent with that.
 - Crash reports and logs stay on the device unless you save or share them
@@ -739,8 +743,8 @@ Do not:
 - A save state opens only in the emulator, and for RetroArch the core, that
   made it. The newest state of a slot wins on every device; nothing is asked.
 - An emulator's settings show its save states folder, where it can be changed.
-- The app is laid out for a handheld held sideways. Home shows five emulator
-  cards across on a wide screen, and four on a nearly square one.
+- The app is laid out for a handheld held sideways. Home shows four emulator
+  cards across on a wide screen, and three on a nearly square one.
 - Unlock uses Android's Wireless debugging. It needs no root.
 
 ## Help

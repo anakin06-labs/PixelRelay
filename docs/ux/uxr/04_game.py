@@ -39,7 +39,7 @@ CHAPTERS = [
   ('UX-GAME-29', 'Two different saves. The card shows the game and the save\'s file name, then "Two different saves" and "Pick the one to keep". To press: the two saves, each a tile with its time, "from" its device, and its size.', 'PR-SAFE-2.2, PR-SCREEN-4', ''),
   ('UX-GAME-30', 'The same two saves are the top two rows of the list, with nothing on their right side.', 'PR-SAFE-2', ''),
   ('UX-GAME-31', 'A save that changed in a way that looks wrong is held. The card is the same, with the same two tiles. Only the first line changes. It is one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save".', 'PR-SAFE-3.1', ''),
-  ('UX-GAME-32', 'For a held save the second tile is the save last synced: its day and "last synced".', 'PR-SAFE-3', ''),
+  ('UX-GAME-32', 'For a held save the second tile is the save last synced: its day and time, and "last synced".', 'PR-SAFE-3', ''),
   ('UX-GAME-33', 'After the choice both saves stay in the list.', 'PR-SAFE-2.2', ''),
   ('UX-GAME-34', 'A disc is downloading. The card shows the game, the disc and its size, such as "Disc 2 · 560 MB", then "Downloading" with a bar. To press: "Cancel".', 'PR-GAME-4', ''),
   ('UX-GAME-35', 'A restore that cannot start because the game is running. "Game still open", "Close it to restore". Nothing to press.', 'PR-SAFE-5', ''),

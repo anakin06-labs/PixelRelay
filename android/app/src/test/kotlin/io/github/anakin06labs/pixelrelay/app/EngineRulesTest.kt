@@ -1178,11 +1178,22 @@ class EngineRulesTest {
         write(4, 0); engine.syncPressed("nethersx2", null)
         assertEquals(4, pushed.get(), "Sync for the whole emulator did not send the save")
         // Written once more and found the same: from the moment the result is out Disko calls it synced, not found (PR-DISKO-1.9).
-        engine.peek("nethersx2"); write(4, 2_500); assertTrue(engine.peek("nethersx2")); assertEquals(Engine.Light.FOUND, engine.light(ps2)!!.line)
+        Thread.sleep(3_200); engine.peek("nethersx2"); write(4, 2_500); assertTrue(engine.peek("nethersx2")); assertEquals(Engine.Light.FOUND, engine.light(ps2)!!.line)
         val said = java.util.concurrent.CopyOnWriteArrayList<String>()
         val watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch { engine.snapshot.collect { if (!it.running) said += engine.light(ps2)!!.line } }
         said.clear(); engine.ask("nethersx2"); engine.syncAsked(); watch.cancel()
         assertEquals("Synced", said.lastOrNull(), said.toString())
+    }
+
+    @Test
+    fun `a save an emulator writes in an ordinary folder is asked about while it is open, and one that a look has seen is no news`() {
+        val file = save(games, "nds/Fourth.sav", 9); addGames(games.path); engine.library.refreshNow()
+        melonDsHere(); engine.store.setText("src:melonds", "${games.path}/nds"); engine.store.setChosen("melonds", true); engine.sync()
+        // Written through Android's file picker: Android tells the app nothing of it.
+        engine.atOpen(app("melonds", "melonDS")); assertTrue(engine.peeks("melonds"), "nobody asks about its saves"); engine.peek("melonds")
+        file.writeBytes(ByteArray(400) { 77 }); file.setLastModified(System.currentTimeMillis() + 1_000); assertTrue(engine.peek("melonds"), "the save was not noticed"); assertFalse(engine.peek("melonds"), "noticed twice")
+        Thread.sleep(3_500); engine.ask("melonds"); engine.syncAsked()
+        file.setLastModified(System.currentTimeMillis() - 2_000); assertFalse(engine.peek("melonds"), "a look has seen it since")
     }
 
     @Test
@@ -1717,9 +1728,9 @@ class EngineRulesTest {
         val played = EmulatorPage.Item("gba/Game.gba", "Game", "gba", played = true, at = at("2026-12-20T23:00:00"))
         assertEquals("GBA · 20 Dec", EmulatorPage.line(played, false, null) { savedDay(it, now, zone, us) }.text)
         assertEquals("GBA", EmulatorPage.line(played.copy(played = false, at = 0), false, null) { savedDay(it, now, zone, us) }.text)
-        // The emulator's page and Search on Home give their cards the day, and the tile of a save last synced has its day.
+        // The emulator's page and Search on Home give their cards the day, and the tile of a save last synced its time as well: the save beside it may be of the same day.
         val src = "src/main/kotlin/io/github/anakin06labs/pixelrelay/app/"
-        assertTrue("{ at: Long -> savedDay(at) }" in File(src + "EmulatorPage.kt").readText() && "::savedDay" in File(src + "HomePage.kt").readText() && "savedDay(it) }.orEmpty(), \"last synced\"" in File(src + "BottomCard.kt").readText())
+        assertTrue("{ at: Long -> savedDay(at) }" in File(src + "EmulatorPage.kt").readText() && "::savedDay" in File(src + "HomePage.kt").readText() && "tileTime(good?.seenAtMillis), \"last synced\"" in File(src + "BottomCard.kt").readText())
     }
 
     @Test
@@ -3536,7 +3547,7 @@ class EngineRulesTest {
     fun `RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked`() {
         val (card, other) = twoGamesFolders(); statesSaid(true, folder("states"))
         val here = save(card, "gba/Here.state", 3); save(other, "gba/Second.state1", 4); save(card, "gba/Here.ml1", 9)
-        engine.sync(); until("both states go up") { server.states.size == 2 }
+        engine.sync(); until("both states go up") { server.states.size == 2 }; until("the look is over") { !engine.busy }; Thread.sleep(500)
         assertTrue(server.states.values.none { "\"core\":\"gba\"" in it }, "the console's folder went as a core's")
         assertFalse(engine.statesLost(Engine.RETROARCH)); assertEquals(emptyList(), engine.cardFacts(RuntimeEnvironment.getApplication()).choose.map { it.id })
         // A newer one from another device comes beside its game, and one of a slot that is empty here does too.
@@ -3839,10 +3850,22 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a network that is back before the server can be reached is asked through again, and the save that waited goes`() {
+        val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync(); engine.serverMoved()
+        server.down = true; file.writeBytes(ByteArray(400) { if (it == 3) 9 else 3 }); file.setLastModified(System.currentTimeMillis() - 120_000); engine.sync()
+        val sent = server.uploads; val waited = mutableListOf<Long>()
+        // Not there for the first two questions.
+        assertTrue(kotlinx.coroutines.runBlocking { WakeLook.untilAnswered(engine::serverMoved, { engine.away }) { waited += it; if (waited.size == 2) server.down = false } }, "nothing is looked at")
+        assertEquals(2, waited.size); assertTrue(waited.sum() < 3_000); engine.sync(); assertEquals(sent + 1, server.uploads)
+        // A server that is there and has nothing new is asked once.
+        waited.clear(); engine.serverMoved(); assertFalse(kotlinx.coroutines.runBlocking { WakeLook.untilAnswered(engine::serverMoved, { engine.away }) { waited += it } }); assertTrue(waited.isEmpty())
+    }
+
+    @Test
     fun `a save sent by another device is noticed without being told`() {
         save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        assertFalse(engine.serverMoved(), "nothing is looked for before the first sync has started")
+        engine.store.firstSyncDone = false; assertFalse(engine.serverMoved(), "nothing is looked for before the first sync has started"); engine.store.firstSyncDone = true
         engine.sync()
         engine.serverMoved()
         assertFalse(engine.serverMoved(), "nothing has changed")

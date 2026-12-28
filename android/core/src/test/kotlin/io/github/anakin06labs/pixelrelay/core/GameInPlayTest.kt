@@ -70,4 +70,19 @@ class GameInPlayTest {
         assertEquals(true, OwnReads.has(file.path), "the app's own look into a game reads as the game being started")
         assertEquals(false, OwnReads.has(file.path, System.currentTimeMillis() + 5_000), "a start later on is taken for the app's own")
     }
+
+    @Test
+    fun `a game started while its emulator opens every other game of its list is the one that was read`() {
+        val play = GameInPlay(); val list = listOf("psp/Ape", "psp/Daxter", "psp/War", "psp/Sky")
+        // As PPSSPP does: the game is opened first, the list right after it, and the game alone is opened and let go of again and again.
+        play.opened("psp/Plus", 1_000); for ((n, one) in list.withIndex()) play.opened(one, 1_020 + n * 10L)
+        for (n in 0..5) { play.closed("psp/Plus", 1_080 + n * 20L); play.opened("psp/Plus", 1_090 + n * 20L) }
+        assertNull(play.current(1_400, 0), "told before it is sure"); assertEquals("psp/Plus", play.current(3_000, 0)); assertEquals("psp/Plus", play.current(60_000, 0))
+        // The list alone, as the emulator is opened: no game is being played.
+        val shown = GameInPlay(); for ((n, one) in list.withIndex()) shown.opened(one, 1_000 + n * 10L); assertNull(shown.current(9_000, 0))
+        // A list whose files are looked into says nothing either.
+        val read = GameInPlay(); for ((n, one) in list.withIndex()) { read.opened(one, 1_000 + n * 10L); read.closed(one, 1_005 + n * 10L) }; assertNull(read.current(9_000, 0))
+        // Then one of it is started.
+        shown.opened("psp/War", 20_000); shown.closed("psp/War", 20_050); assertEquals("psp/War", shown.current(22_000, 0))
+    }
 }

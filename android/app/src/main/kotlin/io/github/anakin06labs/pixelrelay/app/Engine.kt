@@ -554,7 +554,8 @@ class Engine private constructor(private val context: Context) {
     fun retroArchFolders(): List<String> = if (besideGames) library.romsRoots.map { it.path } else listOfNotNull(given(RETROARCH))
 
     /** True while the server is known to be away: that is said once, by the pass as a whole (PR-SYNC-4). */
-    @Volatile private var away = false
+    @Volatile var away = false
+        private set
     /** It answers and no longer takes this device: the user has to connect it again. */
     @Volatile private var refused = false
     private fun awayWords() = if (refused) REFUSED else AWAY
@@ -1123,9 +1124,13 @@ class Engine private constructor(private val context: Context) {
      * itself is no game being started, and letting go of it says nothing either (PR-DISKO-1.7).
      */
     fun gameFile(game: String, file: String, opened: Boolean, at: Long = System.currentTimeMillis()) {
-        if (opened) { if (io.github.anakin06labs.pixelrelay.core.OwnReads.has(file, at)) openedByUs += file else play.opened(game, at) }
-        else if (!openedByUs.remove(file)) play.closed(game, at)
+        val ours = if (opened) io.github.anakin06labs.pixelrelay.core.OwnReads.has(file, at).also { if (it) openedByUs += file } else openedByUs.remove(file)
+        // Noted once for each run of the same: a game read from its disc would fill the notes.
+        "$game ${if (opened) "opened" else "let go of"}${if (ours) ", by this app" else ""}".let { if (it != lastFile) { lastFile = it; Diag.detail("game file: $it") } }
+        if (!ours) if (opened) play.opened(game, at) else play.closed(game, at)
     }
+
+    @Volatile private var lastFile = ""
 
     /** Since when the games' folders are watched. Set by the service. */
     @Volatile var gamesWatchedFrom = 0L
@@ -1208,10 +1213,13 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var unseen = false
 
     /** The folders of an emulator Android cannot watch for the app, for its saves and its save states. */
-    private fun unwatched(id: String): List<String> = (homesOf(id).filter { asked(id, it) } + listOfNotNull(statesFolderOf(id)?.takeIf { locked(it) || alwaysPeek })).distinct()
+    private fun unwatched(id: String): List<String> = (homesOf(id).filter { asked(id, it) } + listOfNotNull(statesFolderOf(id)?.takeIf { asked(id, it) })).distinct()
 
-    /** A saves folder that is asked about: one behind the unlock, and one of memory cards. Their emulator keeps a card open, and Android tells of a file only once it is closed. */
-    private fun asked(id: String, home: String) = locked(home) || alwaysPeek || Emulators.familyOf(id) in CARD_EMULATORS
+    /**
+     * A saves folder that is asked about while its emulator is open: every one but RetroArch's in an ordinary place. Android tells of a
+     * file only once it is closed, and of none that an emulator writes through Android's own file picker, as melonDS does.
+     */
+    private fun asked(id: String, home: String) = locked(home) || alwaysPeek || id != RETROARCH
 
     /** The saves and save states an emulator has behind the unlock, each with when it was written: other files say nothing. */
     private fun behindUnlock(id: String): Map<String, Long> {
@@ -1221,8 +1229,9 @@ class Engine private constructor(private val context: Context) {
             if (card || id == RETROARCH) checkNotNull(treeAt(home)).files().filterKeys { path -> if (card) '/' !in path && path.endsWith(".ps2", ignoreCase = true) else io.github.anakin06labs.pixelrelay.core.SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) } }.map { "$home/${it.key}" to it.value }
             else SaveSources.under(id).flatMap { source -> checkNotNull(source.treeIn(this, home)).files().filterKeys { source.keyOf(it) != null }.map { "$home/${it.key}" to it.value } }
         }
-        val folder = statesFolderOf(id)?.takeIf { locked(it) || alwaysPeek } ?: return saves.toMap()
-        val states = try { checkNotNull(stateFolderAt(folder)).files() } catch (_: NoFolderYet) { emptyMap() }
+        val folder = statesFolderOf(id)?.takeIf { asked(id, it) } ?: return saves.toMap()
+        // An ordinary folder that is not there yet holds none; one behind the unlock that cannot be opened is out of reach.
+        val states = try { (stateFolderAt(folder) ?: if (locked(folder)) error("out of reach") else null)?.files().orEmpty() } catch (_: NoFolderYet) { emptyMap() }
         return saves.toMap() + states.filterKeys { path -> isState(id, path) }.map { "$folder/${it.key}" to it.value.modifiedMillis }
     }
 
@@ -1237,12 +1246,14 @@ class Engine private constructor(private val context: Context) {
         val before = peeked?.takeIf { it.first == id }?.second
         peeked = id to now
         if (before == null) return false
-        val new = now.filter { (path, at) -> before[path] != at && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
+        // One that Android had told of already, and that a look has seen since, is no news.
+        val seen = lookedAtFor[Emulators.familyOf(id)] ?: 0L
+        val new = now.filter { (path, at) -> before[path] != at && (at + 1_000 > seen || alwaysPeek || locked(path)) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         if (new.isEmpty()) return false
-        Diag.detail("written behind the unlock: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
+        Diag.detail("written, asked about: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
         noticedAt = System.currentTimeMillis()
-        // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing.
-        noticedWrite = new.values.max().let { if (it <= noticedAt) minOf(it + 500, noticedAt) else noticedAt }
+        // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing, nor one from before the last look: it was put there since.
+        noticedWrite = new.values.max().let { if (it <= noticedAt && it + 1_000 > seen) minOf(it + 500, noticedAt) else noticedAt }
         return true
     }
 
@@ -1263,7 +1274,7 @@ class Engine private constructor(private val context: Context) {
         // A look at the game in hand alone has seen to its save, though not to its emulator's others.
         val seenTo = one.game?.let { lookedAtGame["$family $it"] } ?: 0L
         // A save was written: said from that moment on, also over what the last look had to say of an earlier one.
-        val isFound = (foundIn[family] ?: 0L) > maxOf(lookedAtFor[family] ?: 0L, seenTo) || noticedAt > maxOf(lookedFrom, seenTo)
+        val isFound = (foundIn[family] ?: 0L) > maxOf(lookedAtFor[family] ?: 0L, seenTo) || noticedWrite > maxOf(lookedFrom, seenTo)
         val givesWay = one.kind == Light.Kind.SAFE || one.line == "No saves" || one.line == NO_SAVE_SEEN || one.line.startsWith(LAST_SAVE) || one.line == STATE_NOT_SYNCED || one.line == SYNC_FAILED
         when {
             one.missing -> one
@@ -2542,8 +2553,9 @@ class Engine private constructor(private val context: Context) {
         if (away) { serverMark = mark; return true }
         val before = serverMark
         serverMark = mark
-        if (before != null && before != mark) Diag.detail("the server's list has changed")
-        return before != null && before != mark
+        // Not known what was there before: something may have come since, and one look too many is better than a save not seen.
+        if (before != mark) Diag.detail(if (before == null) "the server's list is asked for the first time" else "the server's list has changed")
+        return before != mark
     }
 
     /** A mark of everything the server holds that could be for this device: another mark means something changed there. */

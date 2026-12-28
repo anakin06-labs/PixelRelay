@@ -234,6 +234,15 @@ class StateLedger(private val file: File) {
         if (record.size == file.sizeBytes && record.modified == file.modifiedMillis) return
         record.size = file.sizeBytes; record.modified = file.modifiedMillis; save()
     }
+    /**
+     * Notes where the file of a slot in step lies. A record made before that was kept, or for a file that has moved, would leave the
+     * state a new one at every look, and its game's file would be read each time.
+     */
+    internal fun placed(key: String, path: String, file: StateStamp) {
+        val record = book.states[key] ?: return
+        if (record.path == path && record.size == file.sizeBytes && record.modified == file.modifiedMillis) return
+        book.states[key] = record.copy(path = path, size = file.sizeBytes, modified = file.modifiedMillis); save()
+    }
     fun forgetServer() { book.states.clear(); save() }
 
     private fun save() {
@@ -430,11 +439,11 @@ class StateSyncRunner(
         }
         if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.LOCAL_ONLY, "Removed from the server; kept here.", false) else send()
         val theirMd5 = theirs.mark
-        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, mine, file, state.relativePath, game, rom.content); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
+        if (theirMd5 == mine) { if (base?.first != mine || base.second != mine) ledger.settle(key, mine, mine, file, state.relativePath, game, rom.content) else ledger.placed(key, state.relativePath, file); return status(StateOutcome.IN_SYNC, "Up to date.", true) }
         val localSame = base?.first == mine
         val serverSame = base?.second != null && base.second == theirMd5
         return when {
-            localSame && serverSame -> status(StateOutcome.IN_SYNC, "Up to date.", true)
+            localSame && serverSame -> { ledger.placed(key, state.relativePath, file); status(StateOutcome.IN_SYNC, "Up to date.", true) }
             localSame -> take(theirs)
             // What is here is not what was last in step, and the server still has that. An older state of the slot, found
             // where the emulator was pointed back to or put back by hand, is no change made now: it never goes up over the

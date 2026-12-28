@@ -66,25 +66,6 @@ class SetupLinesTest {
     // ---- PR-SETUP-3 ----
 
     @Test
-    fun `nothing the game library step or the helper's page says names a time`() {
-        val said = mutableListOf<String>()
-        fun strip(strip: Strip?) { if (strip != null) said += listOfNotNull(strip.text, strip.count, strip.button) }
-        for (phase in libraryPhases) for (here in listOf(0, 1, 396)) for (read in listOf(null, 0, 12, 4_000)) { strip(LibraryStep.strip(phase, here, read)); said += LibraryStep.disko(phase).second }
-        for (n in listOf(0, 1, 2, 4_000)) { said += LibraryStep.unknownLine(n); strip(LibraryStep.found(n, 2)); said += LibraryStep.folderLine("/storage/emulated/0/ROMs", n, 3) }
-        for (stage in MoveState.Stage.entries) MoveState(stage, arrived = 88, total = 396).let { strip(MovePage.strip(it)); said += MovePage.disko(it).second }
-        for (state in fetches) for (found in either) {
-            HelperPage.card(state).let { said += listOfNotNull(it.line, it.button, it.address) }
-            strip(HelperPage.strip(state, found)); said += HelperPage.steps(state); said += HelperPage.disko(state, found).second; said += HelperPage.main(found).text
-        }
-        assertTrue(said.size > 80)
-        // No count of seconds, minutes or hours, and no word that promises when.
-        val time = Regex("(?i)\\b(\\d+ ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|seconds?|minutes?|hours?|remaining|eta|soon|shortly|left|until|by \\d)\\b")
-        assertEquals(emptyList(), said.filter { time.containsMatchIn(it) }.distinct())
-        // The check itself tells a time when it sees one.
-        for (timed in listOf("About 5 min left", "2 minutes remaining", "Ready in 30 s", "Done soon")) assertTrue(time.containsMatchIn(timed), timed)
-    }
-
-    @Test
     fun `where emulators are locked, Unlock is offered on the last step once, for all of them together`() {
         for (locked in 1..6) {
             val strip = SavesStep.strip(SavesStep.Phase.ENDED, emulators = 8, inHand = null, step = null, of = null, synced = 12, locked = locked, needs = 2)

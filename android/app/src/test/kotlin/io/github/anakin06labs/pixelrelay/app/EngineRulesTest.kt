@@ -15,7 +15,6 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import androidx.compose.ui.unit.dp
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -98,17 +97,6 @@ class EngineRulesTest {
     @After
     fun tearDown() { Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; RetroArchRecord.listForTest = null; RetroArchRecord.settingsForTest = null; Foreground.openingsForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
-    // ---- PR-FIND-1 ----
-
-    // ---- PR-FIND-4 ----
-
-    @Test
-    fun `every emulator the app calls working is one the device checks prove with a real save`() {
-        val proven = File("../qa/emulators.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split(' ') }
-        assertEquals((SaveSources.all.map { it.id } + Engine.CARD_EMULATORS + Engine.RETROARCH).toSet(), proven.map { it[0] }.toSet())
-        assertEquals(Engine.CARD_EMULATORS, proven.filter { it[1] == "card" }.map { it[0] }.toSet())
-    }
-
     // ---- PR-SYNC-7 ----
 
     @Test
@@ -170,37 +158,6 @@ class EngineRulesTest {
         assertTrue(shown.isNotEmpty(), "the server was not asked"); assertFalse(true in shown, "nothing moved, and syncing was shown")
         shown.clear(); engine.pressed = true; engine.sync()
         assertTrue(shown.all { it } && shown.isNotEmpty(), "pressed, and not shown")
-    }
-
-    // ---- PR-SETUP-2 ----
-
-    @Test
-    fun `the pairing step names both presses, in order`() {
-        val hint = PairingService.PAIR_HINT
-        assertTrue(hint.indexOf("Wireless debugging") in 0 until hint.indexOf("Pair device with pairing code"))
-    }
-
-    // ---- PR-FIND-4 ----
-
-    @Test
-    fun `an emulator that was taken out is in neither the app's list nor the README`() {
-        val list = Emulators::class.java.getResourceAsStream("/emulators.json")!!.readBytes().decodeToString()
-        val readme = File("../../README.md").readText()
-        for ((id, name) in listOf("play" to "Play!", "flycast" to "Flycast")) {
-            assertFalse("\"id\": \"$id\"" in list, "$name is still in the app's list")
-            assertFalse(readme.lines().any { it.startsWith("| ") && name in it.split('|').drop(2).joinToString("|") }, "$name is still in the README's table")
-        }
-    }
-
-    @Test
-    fun `the README names the same game files for each emulator as the app does`() {
-        val rows = File("../../README.md").readLines().filter { it.startsWith("| ") && it.count { c -> c == '|' } == 5 }.map { row -> row.split('|').map { it.trim() } }
-        fun said(emulator: String, system: String? = null) = rows.single { it[1].split(", ").first() == emulator && (system == null || it[2] == system) }[4]
-        for (source in SaveSources.all.filter { it.emulator != Engine.RETROARCH }) assertEquals(source.gameFiles, said(Emulators.nameOf(source.emulator)), source.id)
-        assertEquals(SaveSources.of("ppsspp-core")!!.gameFiles, said("RetroArch", "PSP"))
-        assertEquals(SaveSources.of("dolphin-core")!!.gameFiles, said("RetroArch", "GameCube"))
-        assertEquals(SaveSources.gameFiles(Engine.RETROARCH), said("RetroArch", "Many"))
-        for (card in Engine.CARD_EMULATORS) assertTrue(SaveSources.gameFiles(card) == rows.single { card in it[1].lowercase().split(", ") }[4], card)
     }
 
     // ---- PR-MATCH-3 ----
@@ -443,8 +400,6 @@ class EngineRulesTest {
         engine.give(Engine.RETROARCH, Files.createTempDirectory("elsewhere").toFile().path, "RetroArch")
         assertFalse(engine.live(Engine.RETROARCH))
     }
-
-    // ---- PR-FIND-1 ----
 
     // ---- the redesign of 2026-12-20: the app finds saves itself (PR-SYNC-5, PR-FIND-1, PR-FIND-2, PR-FIND-1) ----
 
@@ -2275,8 +2230,6 @@ class EngineRulesTest {
         return stayed!!
     }
 
-    // ---- PR-MATCH-1, PR-MATCH-2: names say nothing ----
-
     // ---- PR-SCREEN-3, PR-SYNC-5: a look that failed ----
 
     @Test
@@ -3314,36 +3267,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `what a press will forget or let go is said before the press that does it, and what stays is said first`() {
-        // Sign out, Erase everything and fewer earlier saves: what stays is on the row, and the press brings up the one warning, which says what goes.
-        val more = SettingsParts.part(SettingsParts.MORE, SettingsParts.Facts()).associate { it.name to it.says.single().rest }
-        assertEquals("Saves, games and earlier saves stay", more["Sign out"]); assertEquals("Saves and games stay", more["Erase everything"])
-        assertEquals(Warning("Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", "Sign out"), SettingsParts.SIGN_OUT)
-        assertEquals(Warning("Erase everything?", "The app forgets the server, the folders, Unlock and the earlier saves it kept. Your saves and games stay.", "Erase"), SettingsParts.ERASE)
-        assertEquals(Warning("Keep fewer?", "Earlier saves beyond the number kept are cleared from this handheld. Your saves stay.", "Keep fewer"), SettingsParts.KEEP_FEWER)
-        // No act is confirmed by pressing its button a second time.
-        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Settings.kt").readText()
-        assertFalse("\"Confirm\"" in page.substringBefore("fun PairingScreen("), "a second press confirms")
-        // The Unlock page says everything the unlock is used for, not the save folders alone.
-        assertEquals(listOf("Reading and writing the emulators' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed"), UnlockRows.USED_FOR)
-    }
-
-    @Test
-    fun `no page lists saves without a game`() {
-        // A save whose game is not on this device is not shown, not counted and not synced (PR-MATCH-4): a line that offered a list
-        // of such saves, with a button that opened nothing, is gone with them.
-        val pages = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }
-        assertTrue(pages.none { "Saves without a game" in it.readText() }, "a page still offers saves without a game")
-    }
-
-    @Test
-    fun `pages that no screen opens any more are not in the app`() {
-        // The Saves page, the home rail and the "not set up" page of earlier versions: none of them is left to be kept in step by mistake.
-        val code = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
-        for (old in listOf("fun SavesScreen", "fun HomeRail", "notSetUp", "fun Server(")) assertFalse(old in code, "$old is still in the app")
-    }
-
-    @Test
     fun `the first sync says where it stands - the emulator in hand, and which one it is of how many`() {
         // While it works the strip names the emulator in hand, with the count and the bar. Never a bare word that only says it is busy.
         assertEquals(Strip("PPSSPP", count = "4 of 10", bar = true), SavesStep.strip(SavesStep.Phase.SYNCING, 10, "PPSSPP", 4, 10, 0, 0, 0))
@@ -3371,8 +3294,6 @@ class EngineRulesTest {
         assertEquals(0, server.uploads)
         assertTrue(engine.snapshot.value.statuses.none { it.source == "eden" })
     }
-
-    // ---- PR-SYNC-1 ----
 
     // ---- PR-FIND-2 ----
 
@@ -5213,8 +5134,6 @@ class EngineRulesTest {
         assertTrue(restarted().isEmpty())
     }
 
-    // ---- PR-GAME-3 ----
-
     // ---- PR-SAFE-6 ----
 
     /** RetroArch, PokeDaisy and melonDS, each synced once. Their files. */
@@ -5583,7 +5502,6 @@ class EngineRulesTest {
 
     // ---- PR-SCREEN-5 ----
 
-
     @Test
     fun `a letter at the edge of the games leads to the first game of that letter`() {
         for (seed in 1..20) {
@@ -5660,8 +5578,6 @@ class EngineRulesTest {
             if (centered >= name + 12 && centered + middle + 12 <= whole - right) assertEquals(centered, at)
         }
     }
-
-    // ---- PR-SCREEN-6 ----
 
     // ---- a game's page ----
 

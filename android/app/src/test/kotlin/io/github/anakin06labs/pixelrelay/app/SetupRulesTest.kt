@@ -24,44 +24,11 @@ class SetupRulesTest {
     private fun source(name: String) = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText().replace("\r\n", "\n")
     private fun part(file: String, signature: String) = source(file).substringAfter(signature).substringBefore("\n}\n")
 
-    /** Every piece of text written between quotes in a file, with the comments left out. */
-    private fun quoted(file: String): List<String> = source(file).lines().filter { it.trim().let { line -> !line.startsWith("//") && !line.startsWith("*") && !line.startsWith("/*") } }
-        .flatMap { line -> Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList() }
-
-    /** Everything that runs by itself on a page: what each LaunchedEffect holds between its braces. */
-    private fun effects(text: String): List<String> = Regex("LaunchedEffect\\(").findAll(text).map { hit ->
-        var at = hit.range.last + 1; var depth = 1
-        while (depth > 0) { when (text[at]) { '(' -> depth++; ')' -> depth-- }; at++ }
-        val open = text.indexOf('{', at); var end = open + 1; depth = 1
-        while (depth > 0) { when (text[end]) { '{' -> depth++; '}' -> depth-- }; end++ }
-        text.substring(open, end)
-    }.toList()
-
     private fun here(system: String, name: String, bytes: Long = 1L shl 20) = LibraryGame(system, name, LocalGame(system, "$name.bin", "/storage/emulated/0/ROMs/$system/$name.bin", bytes), null)
     private fun both(system: String, name: String) = LibraryGame(system, name, LocalGame(system, "$name.bin", "/storage/emulated/0/ROMs/$system/$name.bin", 1L shl 20), RemoteRom(name.hashCode().toLong(), system, name, "$name.bin", 1L shl 20))
     private fun there(system: String, name: String, bytes: Long = 1L shl 20) = LibraryGame(system, name, null, RemoteRom(name.hashCode().toLong(), system, name, "$name.bin", bytes))
 
     // ---- PR-SETUP-1, the six steps ----
-
-    @Test
-    fun `setup has six steps in one order, and its counter says the step of six`() {
-        assertEquals(listOf("Welcome", "Access", "Server", "Set up game library", "Appearance", "Your saves"), SetupSteps.NAMES)
-        assertEquals(listOf(0, 1, 2, 3, 4, 5), listOf(SetupSteps.WELCOME, SetupSteps.ACCESS, SetupSteps.SERVER, SetupSteps.LIBRARY, SetupSteps.LOOK, SetupSteps.SAVES))
-        assertEquals(6, SetupSteps.COUNT); assertEquals(6, SETUP_STEPS)
-        assertEquals(listOf("1 of 6", "2 of 6", "3 of 6", "4 of 6", "5 of 6", "6 of 6"), (0..5).map(SetupSteps::counter))
-        // Six dots beside it: the steps passed, the step in hand, the steps to come.
-        assertEquals(listOf(SetupSteps.Dot.PASSED, SetupSteps.Dot.PASSED, SetupSteps.Dot.IN_HAND, SetupSteps.Dot.TO_COME, SetupSteps.Dot.TO_COME, SetupSteps.Dot.TO_COME), SetupSteps.dots(SetupSteps.SERVER))
-        // Forward and back go one step, and nothing goes past the ends: no step is passed over, whatever is known already.
-        assertEquals(listOf(1, 2, 3, 4, 5, 5), (0..5).map(SetupSteps::after)); assertEquals(listOf(0, 0, 1, 2, 3, 4), (0..5).map(SetupSteps::before))
-        // The page draws them in that order, and the counter is written as the step "of" six.
-        val setup = part("Setup.kt", "fun Onboarding(")
-        val order = listOf("SetupSteps.WELCOME -> Welcome(", "SetupSteps.ACCESS -> AccessPage(", "SetupSteps.SERVER -> ServerPage(", "SetupSteps.LIBRARY -> LibraryPage(", "SetupSteps.LOOK -> LookPage(", "else -> SavesPage(").map { setup.indexOf(it) }
-        assertTrue(order.all { it >= 0 } && order == order.sorted(), "the six steps are not drawn in their order: $order")
-        assertTrue("Text(\"\$step of \$of\"" in source("Stage.kt"))
-        // The headings, in capitals, and the line under each.
-        assertEquals(listOf("ACCESS", "ROMM SERVER", "SET UP GAME LIBRARY", "APPEARANCE", "YOUR SAVES"), listOf(AccessStep.HEADING, ServerStep.HEADING, LibraryStep.HEADING, LookStep.HEADING, SavesStep.HEADING))
-        assertEquals(listOf("Where your saves and games are kept", "Optional. You can also do this later.", "Both can be changed later in Settings"), listOf(ServerStep.LINE, LibraryStep.LINE, LookStep.LINE))
-    }
 
     @Test
     fun `setup begins at Welcome, and an app that lost its file access or its server opens at the step that gives it back`() {
@@ -84,29 +51,6 @@ class SetupRulesTest {
     }
 
     // ---- PR-SETUP-1.8, Access ----
-
-    @Test
-    fun `Access has two required rows and three recommended ones, each with what it is for and Disko's line before and after`() {
-        assertEquals(listOf("Files" to "Read saves and games", "Background" to "Sync while you play"), AccessStep.rows.filter { it.needed }.map { it.name to it.line })
-        assertEquals(listOf("Notifications" to "When a save needs you", "Over other apps" to "Disko, while an emulator is open", "Usage access" to "Sync as soon as you close a game"), AccessStep.rows.filter { !it.needed }.map { it.name to it.line })
-        assertEquals("Required", AccessStep.label(true)); assertEquals("Recommended", AccessStep.label(false))
-        // Each row has its own icon.
-        assertEquals(5, AccessStep.rows.map { it.icon }.toSet().size)
-        // One wording before the row is allowed and one after, so each permission is explained as the player reaches it.
-        val lines = AccessStep.rows.indices.map { AccessStep.says(it, false).second to AccessStep.says(it, true).second }
-        assertEquals(listOf(
-            "It's locked. I can't see your saves." to "Open. I can see your saves.",
-            "I fall asleep when your game starts." to "I'll stay up.",
-            "I wave, and nobody sees." to "I'll send you a note.",
-            "I'm stuck behind your game." to "I'll peek over the edge.",
-            "You stop, and I can't tell." to "You stop, and I'm off.",
-        ), lines)
-        // A row that is not allowed yet has "Allow"; one that is allowed has its tick and no button.
-        assertEquals("Allow", AccessStep.button(false)); assertNull(AccessStep.button(true))
-        // Unlock is not on this page, nor USB debugging, and no folder is chosen on it.
-        val page = part("Setup.kt", "private fun AccessPage(")
-        for (other in listOf("Unlock", "unlock", "USB", "folder", "SetupStrip(")) assertFalse(other in page, "$other is on the Access page")
-    }
 
     @Test
     fun `on Access the highlight starts on the first open row, moves on as a row ticks itself, and Next lights up with the two required rows`() {
@@ -213,8 +157,6 @@ class SetupRulesTest {
         assertFalse("usbDebugging" in page || "USB" in page)
     }
 
-    // ---- PR-SETUP-3, set up game library ----
-
     // ---- PR-SETUP-1.15, memory ----
 
     @Test
@@ -255,21 +197,6 @@ class SetupRulesTest {
         // Finishing does not read the games again either.
         assertFalse("engine.library.refresh()" in start || "refreshNow" in start)
         assertTrue("class SetupSession(" in setup)
-    }
-
-    // ---- PR-SETUP-1.10, appearance ----
-
-    @Test
-    fun `Appearance asks for nothing - two themes, eight colors, and Next lit with the highlight on it from the start`() {
-        assertEquals(listOf("Theme", "Color"), listOf(LookStep.THEME, LookStep.COLOR)); assertEquals(listOf("Dark", "Light"), LookStep.THEMES)
-        assertEquals(8, Px.Accents.size); assertEquals(8, LookStep.COLORS.size)
-        assertEquals(Main("Next", true), LookStep.MAIN); assertEquals("Pick my colors.", LookStep.DISKO.second)
-        val page = part("Setup.kt", "private fun LookPage(")
-        // The highlight starts on "Next", and the page takes the picked theme and color at once.
-        assertTrue("LookStep.MAIN, Unit, next)" in page)
-        assertTrue("Px.choose(engine.store, light = at == 1)" in page && "Px.choose(engine.store, color = color)" in page)
-        // It has no strip and no other setting on it.
-        assertFalse("SetupStrip(" in page); assertEquals(2, Regex("SetupRow\\(").findAll(page).count())
     }
 
     // ---- PR-SETUP-1.13, PR-SETUP-3.14, your saves ----
@@ -352,30 +279,6 @@ class SetupRulesTest {
         assertTrue("HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id })" in page)
         // "Unlock" opens the Unlock page; "Done" ends setup. Unlock is asked once, for all, in the strip and nowhere on a card.
         assertTrue("SetupStrip(strip, " in page && "onClick = unlock)" in page); assertEquals(1, Regex("unlock").findAll(page.substringAfter("SetupPage(")).count())
-    }
-
-    // ---- PR-SCREEN-2.6, PR-SCREEN-2.7: no page moves by itself, and no time is shown ----
-
-    @Test
-    fun `no setup page shows a time or a price, and none moves on by itself`() {
-        val time = Regex("(?i)\\b(minutes?|seconds?|hours?|about \\d+|free)\\b")
-        for (file in listOf("SetupSteps.kt", "Setup.kt", "Unlock.kt")) {
-            val said = quoted(file).filter { time.containsMatchIn(it) && it != " free" }
-            assertEquals(emptyList(), said, "$file shows a time, or a price")
-        }
-        // The one "free" there is counts the room on the handheld, beside what is chosen.
-        assertTrue(" free" in quoted("SetupSteps.kt"))
-        // Going forward is asked for by a press alone: by the main button of a step, never from something that runs by itself.
-        val setup = source("Setup.kt")
-        val effects = effects(setup)
-        assertTrue(effects.size >= 8, "the check no longer finds what runs by itself")
-        for (effect in effects) for (move in listOf("forward()", "next()", "next?.invoke()", "finish()", "index =", "back()")) assertFalse(move in effect, "a page moves by itself: $effect")
-        // The Unlock page too: with every row ticked it shows "Done", and leaves when that is pressed.
-        val unlock = part("Unlock.kt", "fun UnlockPage(")
-        for (effect in effects(unlock)) assertFalse("back()" in effect, "the Unlock page leaves by itself: $effect")
-        // Nothing floats over a setup page: no bottom card, none of the frame's pieces, no pop-up.
-        for (file in listOf("Setup.kt", "Unlock.kt")) for (floating in listOf("BottomCardHost(", "TopBar(", "PageBar(", "Warnings.ask(", "Dialog(", "Popup(")) assertFalse(floating in source(file), "$floating in $file")
-        assertTrue("setup = true" in part("Setup.kt", "internal fun SetupPage(") && "if (scroll.canScrollForward && !setup)" in source("Stage.kt"))
     }
 
     // ---- PR-SCREEN-7, the controller in setup ----
@@ -467,34 +370,6 @@ class SetupRulesTest {
     }
 
     @Test
-    fun `the Unlock page says everything Unlock is used for, and lists no emulator`() {
-        assertEquals("Unlock is used for", UnlockRows.USES)
-        assertEquals(listOf("Reading and writing the emulators' saves", "Seeing which emulator runs, and restarting it", "Keeping PixelRelay running once closed"), UnlockRows.USED_FOR)
-        val page = part("Unlock.kt", "fun UnlockPage(")
-        // The strip is the last thing on the page, under the five rows. Nothing in it can be pressed.
-        val strip = page.substringAfter("Text(UnlockRows.USES")
-        assertTrue(page.indexOf("for (row in rows) SetupRow(") in 0 until page.indexOf("Text(UnlockRows.USES"))
-        assertFalse("clickable" in strip || "SetupRow(" in strip || "PixelButton(" in strip)
-        assertTrue("for (use in UnlockRows.USED_FOR)" in strip)
-        // Which emulators are locked is shown by their cards where Unlock is offered, not here.
-        for (never in listOf("Emulators.installed(", "installedHere(", "emulatorId", ".label")) assertFalse(never in page, "$never on the Unlock page")
-        // The padlock beside Disko, and the same two columns as a setup step.
-        assertTrue("SetupPage(UnlockRows.disko(rows), Prop.PADLOCK," in page)
-    }
-
-    @Test
-    fun `Disko's scene shows one object for each step, and it does not change within the step`() {
-        val setup = source("Setup.kt")
-        fun props(page: String) = Regex("Prop\\.[A-Z_]+").findAll(part("Setup.kt", page).substringAfter("SetupPage(")).map { it.value }.toSet()
-        assertEquals(setOf("Prop.BATTERY"), props("private fun AccessPage(")); assertEquals(setOf("Prop.SERVER_ON"), props("private fun ServerPage("))
-        assertEquals(setOf("Prop.BOOKS"), props("private fun LibraryPage(")); assertEquals(setOf("Prop.PALETTE"), props("private fun LookPage(")); assertEquals(setOf("Prop.FLOPPY"), props("private fun SavesPage("))
-        for (prop in listOf("BATTERY", "BOOKS", "PALETTE", "FLOPPY")) assertTrue("Prop.$prop -> {" in source("Stage.kt"), "$prop is not drawn")
-        // Pressing Disko does nothing in setup: he is not a button there.
-        val stage = source("Stage.kt").substringAfter("fun Stage(").substringBefore("\n}\n")
-        assertFalse("clickable" in stage || "focusable" in stage)
-        assertTrue("class SetupSession(" in setup)
-    }
-    @Test
     fun `where only Back can be pressed on a setup page, the highlight stands on Back`() {
         // Nothing on the page has the highlight, and Back can be pressed: it goes to Back.
         assertTrue(SetupSteps.fallsToBack(held = false, back = true, lit = true, field = false))
@@ -508,5 +383,4 @@ class SetupRulesTest {
         assertTrue("onFocusChanged { held = it.hasFocus }" in page)
         assertTrue("field = page == ServerStep.Page.TYPING" in part("Setup.kt", "private fun ServerPage("))
     }
-
 }

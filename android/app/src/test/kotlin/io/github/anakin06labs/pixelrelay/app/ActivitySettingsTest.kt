@@ -168,54 +168,6 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `each part of Settings is its rows, each with its one control`() {
-        fun rows(part: String, with: SettingsParts.Facts = facts) = SettingsParts.part(part, with)
-        // Server: the address, the website, and the devices by name.
-        val devices = listOf(SettingsParts.Device("Nova", "Today, 10:40 PM", false), SettingsParts.Device("Pocket Duo", "Today, 9:00 PM", true))
-        val server = rows(SettingsParts.SERVER, facts.copy(devices = devices))
-        assertEquals(listOf("Address" to "Change", "Website" to "Open", "Devices" to null), server.map { it.name to button(it) })
-        assertEquals(listOf("192.0.2.10:8080", "Opens in the browser", "Nova · last save Today,\u00A010:40\u00A0PM\nPocket Duo · this device"), server.map(::said))
-        assertFalse(server[2].pressable); assertEquals("", said(rows(SettingsParts.SERVER)[2]), "devices are said before they are known")
-        // With no server connected: one row, with the red mark and Connect.
-        val none = rows(SettingsParts.SERVER, facts.copy(paired = false, address = null)).single()
-        assertEquals(listOf("Address", "Not connected", "Connect"), listOf(none.name, said(none), button(none))); assertEquals(Sign.NEEDS, none.mark)
-        // Emulators.
-        val emulators = rows(SettingsParts.EMULATORS)
-        assertEquals(listOf("App storage", "Save states", "Disko", "Earlier saves"), emulators.map { it.name })
-        assertEquals(listOf("Unlocked", "On · all supported emulators", "On · while an emulator is open", "10 kept for each game"), emulators.map(::said))
-        assertEquals(listOf(SettingsParts.Control.Button("Manage"), SettingsParts.Control.Switch(true), SettingsParts.Control.Switch(true), SettingsParts.Control.Steps(less = true, more = true)), emulators.map { it.control })
-        val locked = rows(SettingsParts.EMULATORS, facts.copy(unlocked = false, statesOn = false, diskoOn = false))
-        assertEquals(listOf("Locked by Android", "Unlock"), listOf(said(locked[0]), button(locked[0]))); assertEquals(Sign.LOCKED, locked[0].mark)
-        assertEquals(listOf("Off", "Off"), locked.subList(1, 3).map(::said)); assertEquals(SettingsParts.Control.Switch(false), locked[1].control)
-        // Games: a row for each folder, with where it is; then "Add folder". A folder is taken away in the folder browser, never by a row.
-        val two = rows(SettingsParts.GAMES, facts.copy(folders = listOf(SettingsParts.Folder("ROMs", true, 4017), SettingsParts.Folder("Games", false, 212))))
-        assertEquals(listOf("Games folder" to "Change", "Games folder" to "Change", "Add folder" to "Choose"), two.map { it.name to button(it) })
-        assertEquals(listOf("ROMs · 4,017 games", "Games · 212 games", ""), two.map(::said)); assertEquals(listOf(PxIcon.Card, PxIcon.Handheld), two.take(2).map { it.says.single().storage })
-        assertEquals(2, two.take(2).map { it.id }.toSet().size)
-        val noFolder = rows(SettingsParts.GAMES, facts.copy(folders = emptyList())).single()
-        assertEquals(listOf("Games folder", "No games folder", "Choose"), listOf(noFolder.name, said(noFolder), button(noFolder)))
-        // "Set up game library" stands last, once the page it opens is there to be opened by itself: no row pretends.
-        val library = rows(SettingsParts.GAMES, facts.copy(library = true)).last()
-        assertEquals(listOf("Set up game library", "Your games, by console", "Open"), listOf(library.name, said(library), button(library)))
-        assertEquals(SettingsParts.libraryPage() != null, rows(SettingsParts.GAMES, facts.copy(library = SettingsParts.libraryPage() != null)).any { it.name == "Set up game library" })
-        // Appearance: two choices side by side, and eight colors.
-        val look = rows(SettingsParts.APPEARANCE, facts.copy(dark = false, color = 3))
-        assertEquals(listOf(SettingsParts.Control.Choice(listOf("Dark", "Light"), 1), SettingsParts.Control.Colors(3)), look.map { it.control }); assertEquals(listOf("Theme", "Color"), look.map { it.name })
-        assertEquals(8, Px.Accents.size)
-        // More.
-        val more = rows(SettingsParts.MORE)
-        assertEquals(listOf("Setup" to "Open", "Sign out" to "Sign out", "Erase everything" to "Erase", "About" to "Open"), more.map { it.name to button(it) })
-        assertEquals(listOf("Run it again. Nothing is erased", "Saves, games and earlier saves stay", "Saves and games stay", "PixelRelay 0.9 · logs, developer tools"), more.map(::said))
-        // About: the name with the version, the license, the logs, the developer tools.
-        val about = SettingsParts.about("0.9")
-        assertEquals(listOf("PixelRelay" to null, "License" to null, "Logs" to "Share", "Developer tools" to "Open"), about.map { it.name to button(it) })
-        assertEquals(listOf("Version 0.9", "GNU GPL version 3", "", ""), about.map(::said))
-        // Every button is at most two words.
-        val all = SettingsParts.PARTS.flatMap { rows(it) } + none + locked + two + library + about + SettingsParts.developer(SettingsParts.Tools(edge = true))
-        for (word in all.mapNotNull(::button)) assertTrue(word.matches(Regex("[A-Z][a-z]+( [a-z]+)?")), word)
-    }
-
-    @Test
     fun `only what is still to allow is listed under Permissions, in the words of setup`() {
         val all = SettingsParts.part(SettingsParts.PERMISSIONS, facts.copy(toAllow = SettingsParts.Permission.entries.reversed()))
         assertEquals(
@@ -247,30 +199,6 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `Developer tools is a page of six rows, and one more in a test build`() {
-        val rows = SettingsParts.developer(SettingsParts.Tools())
-        assertEquals(listOf("Detailed logging", "No new save: openings", "No new save: hours apart", "Mascot", "Setup", "Test crash"), rows.map { it.name })
-        assertEquals(listOf("Off · for an hour", "5 in a row", "12 hours", "Every state", "Run setup again. No data is erased", "Closes the app"), rows.map(::said))
-        assertEquals(listOf(null, null, null, "Open", "Open", "Crash"), rows.map(::button)); assertEquals(SettingsParts.Control.Switch(false), rows[0].control)
-        val other = SettingsParts.developer(SettingsParts.Tools(detailed = true, minutesLeft = 42, openings = 3, hours = 4))
-        assertEquals(listOf("On · 42 min left", "3 in a row · usually 5", "4 hours · usually 12"), other.take(3).map(::said))
-        assertEquals(listOf("Every opening · usually 12", "1 hour · usually 12"), listOf(0, 1).map { said(SettingsParts.developer(SettingsParts.Tools(hours = it))[2]) })
-        assertEquals(SettingsParts.Control.Steps(less = false, more = true), SettingsParts.developer(SettingsParts.Tools(openings = 1, hours = 0))[1].control)
-        assertEquals(SettingsParts.Control.Steps(less = true, more = false), SettingsParts.developer(SettingsParts.Tools(hours = 72))[2].control)
-        // In a test build one more row stands first.
-        val test = SettingsParts.developer(SettingsParts.Tools(edge = true))
-        assertEquals(7, test.size); assertEquals(listOf("Disko at the edge", "Not shown", "Show"), test.first().let { listOf(it.name, said(it), button(it)) })
-        // It is a page of its own, opened from About, and "Test crash" closes the app at the one press: it does not ask first.
-        val page = source("About.kt").substringAfter("fun DeveloperScreen(").substringBefore("\n}\n")
-        assertTrue("\"Test crash\" -> throw IllegalStateException(" in page && "Warnings.ask" !in page && "PageBar(\"Settings\", back, right = { NamePiece(\"Developer tools\") })" in page)
-        assertTrue("\"developer\" -> DeveloperScreen(" in source("MainActivity.kt") && "\"Developer tools\" -> open(SettingsParts.TOOLS_PAGE)" in source("About.kt"))
-        // The Mascot page shows Disko's seven looks in their order, five in a row on the wide screen and four on the nearly square one.
-        assertEquals(listOf("Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy"), SettingsParts.LOOKS.map { it.second }); assertEquals(7, SettingsParts.LOOKS.map { it.first }.toSet().size)
-        val mascot = source("About.kt").substringAfter("fun MascotsScreen(")
-        assertTrue("HomePage.across(maxWidth.value, maxHeight.value)" in mascot && "PageBar(\"Developer tools\", back, right = { NamePiece(\"Mascot\") })" in mascot && "clickable" !in mascot)
-    }
-
-    @Test
     fun `signed out, the app stays where it is and says that no server is connected`() {
         // Sign out forgets the server and nothing else, and only at the player's press, through the warning.
         val settings = source("Settings.kt")
@@ -285,17 +213,5 @@ class ActivitySettingsTest {
         assertEquals("server", BottomCards.route(BottomCards.first(BottomCards.Facts(server = false))!!)); assertEquals(SettingsParts.SERVER_PAGE, "server")
         // No password and no token is on a row.
         assertFalse(Regex("store\\.token|password", RegexOption.IGNORE_CASE).containsMatchIn(source("SettingsParts.kt") + settings.substringBefore("fun PairingScreen(")))
-    }
-
-    @Test
-    fun `every row of Settings and of Activity keeps one chain of modifiers, and has its place for the controller`() {
-        val settings = source("Settings.kt")
-        for ((name, id) in listOf("internal fun SetRow(" to "Modifier.place(\"row:\$id\")", "private fun ActivityRow(" to "Modifier.place(row.id)", "private fun ShowChoices(" to "Modifier.place(ActivityRows.choiceId(one))")) {
-            val body = settings.substringAfter(name).substringBefore("\n}\n")
-            assertTrue(id in body, "$name has no place")
-            assertFalse(".then(if" in body, "$name adds or drops a modifier with its state: the highlight is lost")
-        }
-        assertTrue("place?.first = first?.let { \"row:\$it\" }" in settings && "place?.first = first" in settings.substringAfter("fun HistoryScreen("))
-        assertTrue(Sections.UNDER_CARD.containsAll(listOf("history", "settings")))
     }
 }

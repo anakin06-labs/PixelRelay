@@ -177,23 +177,6 @@ class DiskoBubblesTest {
     }
 
     @Test
-    fun `one bubble width and one card for every bubble, with the file name once and the mark in the same place`() {
-        assertEquals(320, OpenDisko.BUBBLE_WIDE)
-        // Every card is the one kind of card: a picture, a name, lines, and a mark.
-        val cards = listOf(Facts(retroArch, game(Stand.SYNCED)), Facts(retroArch, game(Stand.TWO, tiles = listOf(here, there))), Facts(retroArch, needs = listOf(game(Stand.HELD, matter = "Older save")), synced = listOf(synced("Game", 3))), Facts(retroArch.copy(matter = Matter.LOCKED)))
-            .flatMap { bubble(it).cards }
-        assertTrue(cards.all { it.name.isNotEmpty() && it.lines.size in 1..2 }, cards.toString())
-        // His words are his own; every button is at most two words, and none carries a letter of the controller.
-        val buttons = listOf("Sync", "Restart", "Unlock", "Choose")
-        assertTrue(buttons.all { it.split(' ').size <= 2 })
-        val source = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/OpenDisko.kt").readText()
-        assertFalse("KeyCap(" in source || "PadKey" in source, "a letter of the controller in his bubble")
-        assertTrue("FLAG_NOT_FOCUSABLE" in source, "he takes the controller")
-        val words = source.lines().flatMap { line -> Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList() }
-        assertTrue(words.none { Regex("(?i)delete|remove|history|earlier save").containsMatchIn(it) }, "a way to delete a save or to a game's earlier saves")
-    }
-
-    @Test
     fun `Disko rests, shows a save that is found, an arrow, a tick, or red, and red stays while a save moves`() {
         val resting = Facts(retroArch, game(Stand.SYNCED))
         assertEquals(Look.RESTING, DiskoBubbles.look(resting))

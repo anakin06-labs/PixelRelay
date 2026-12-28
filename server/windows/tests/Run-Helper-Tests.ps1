@@ -5,6 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path; $helper = Join-Path (Split-Path -Parent $here) 'helper'
 $discs = Join-Path $here '..\..\..\android\core\src\test\resources\discs'
+$consoles = Join-Path $here '..\..\..\android\core\src\main\kotlin\io\github\anakin06labs\pixelrelay\core\Library.kt'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('PixelRelay-Helper-Tests-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work | Out-Null
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -17,7 +18,7 @@ function Test-Part([string]$name, $with, $options) {
     & "$work\$name.exe" $options | Out-Host; $script:code += $LASTEXITCODE
 }
 try {
-    Test-Part 'SortingTests' @('SortingTests.cs', 'StandIn.cs') @((Join-Path $work 'sort'), $discs)
+    Test-Part 'SortingTests' @('SortingTests.cs', 'StandIn.cs') @((Join-Path $work 'sort'), $discs, $consoles)
     Test-Part 'HelperTests' @('HelperTests.cs') @(Join-Path $work 'pc')
     Test-Part 'WindowTests' @('WindowTests.cs', 'HelperTests.cs', 'StandIn.cs') @(Join-Path $work 'window')
 } finally { cmd /c rd /s /q "\\?\$work" }

@@ -133,7 +133,7 @@ namespace PixelRelayHelper
             return s.Wifi.Consoles.GroupBy(c => Id(c.Key)).Select(g => new Tile { Id = g.Key, Count = g.Sum(c => c.Value[0]), Done = g.Sum(c => c.Value[1]) }).OrderByDescending(t => t.Count).ThenBy(t => Consoles.Label(t.Id), StringComparer.OrdinalIgnoreCase).ToList();
         }
         // The app says the server's folder of a console; two of them may be one console.
-        static string Id(string folder) { Console one = Consoles.OfServerFolder(folder) ?? Consoles.OfHandheldFolder(folder); return one == null ? folder.ToLowerInvariant() : one.Id; }
+        static string Id(string folder) { Console one = Consoles.OfFolder(folder); return one == null ? folder.ToLowerInvariant() : one.Id; }
 
         /// <summary>A part of the page that is shown, by its name.</summary>
         internal Drawn Part(string name) { return parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == name); }

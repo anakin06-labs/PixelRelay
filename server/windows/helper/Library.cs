@@ -43,17 +43,8 @@ namespace PixelRelayHelper
         /// <summary>A console's folder name, as RomM writes it.</summary>
         public static bool IsConsole(string name) { return name != null && Folder.IsMatch(name) && !name.EndsWith(".") && IsFile(name); }
 
-        /// <summary>The consoles whose folder may be made when the server has none yet: RomM's own names for them.</summary>
-        public static readonly string[] Consoles = {
-            "gb", "gbc", "gba", "nes", "snes", "n64", "nds", "3ds", "ngc", "wii", "wiiu", "switch", "psx", "ps2", "ps3", "psp", "psvita",
-            "genesis", "sms", "gamegear", "saturn", "dc", "segacd", "sega32", "tg16", "neogeoaes", "arcade", "atari2600", "atari7800",
-            "lynx", "neo-geo-pocket", "neo-geo-pocket-color", "wonderswan", "wonderswan-color", "virtualboy" };
-
-        public static bool Known(string console)
-        {
-            foreach (string one in Consoles) if (string.Equals(one, console, StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
-        }
+        /// <summary>Whether a folder of this name is a console's. Only for those one is made when the server has none yet.</summary>
+        public static bool Known(string console) { return Consoles.OfFolder(console) != null; }
     }
 
     /// <summary>Windows' own way to look at, make and name files: also for long paths, and never over a file that is there.</summary>
@@ -142,21 +133,31 @@ namespace PixelRelayHelper
         }
 
         /// <summary>
-        /// The folder of a console's games: the one the library has, by its name there; else a new one, for a console this
-        /// program knows. Null for any other name: a handheld never says where a folder is made.
+        /// The folder of a console's games: the one of this name, else the one the library has for the same console under another
+        /// of its names, else a new one with the server's own name, for a console this program knows. Null for any other name: a
+        /// handheld never says where a folder is made.
         /// </summary>
         public string Console(string console, bool make)
         {
             if (!Names.IsConsole(console)) return null;
-            string at = null;
-            try { foreach (string one in Directory.GetDirectories(Root)) if (Same(Path.GetFileName(one), console)) at = one; }
+            Console known = Consoles.OfServerFolder(console); string at = null; int best = int.MaxValue;
+            try
+            {
+                foreach (string one in Directory.GetDirectories(Root))
+                {
+                    string name = Path.GetFileName(one); int rank = Same(name, console) ? -1 : known != null && Consoles.OfServerFolder(name) == known ? Consoles.Rank(known, name) : int.MaxValue;
+                    if (rank < best && (!Inside || Files.IsFolder(Path.Combine(one, "roms")))) { best = rank; at = one; }
+                }
+            }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
-            if (at != null && (!Inside || Files.IsFolder(Path.Combine(at, "roms")))) return Inside ? Path.Combine(at, "roms") : at;
-            if (!make || !Names.Known(console)) return null;
-            at = at ?? Path.Combine(Root, console.ToLowerInvariant());
+            if (at == null)
+            {
+                if (!make || known == null) return null;
+                at = Path.Combine(Root, known.OnServer);
+            }
             if (Inside) at = Path.Combine(at, "roms");
-            Files.MakeFolder(at);
+            if (make) Files.MakeFolder(at);
             return at;
         }
 

@@ -65,10 +65,9 @@ namespace PixelRelayHelper
         void Open(string console)
         {
             if (folderOf.ContainsKey(console)) return;
-            List<string> names = Consoles.ServerFolders(Consoles.Of(console) ?? new Console { Id = console, Names = new string[0] }); List<Entry> have;
-            if (handheld) have = folders.Where(f => { Console one = Consoles.OfHandheldFolder(f.Name); return (one == null ? f.Name.ToLowerInvariant() : one.Id) == console; }).ToList();
-            else have = folders.Where(f => names.Contains(f.Name, StringComparer.OrdinalIgnoreCase)).OrderBy(f => names.IndexOf(f.Name.ToLowerInvariant())).ToList();
-            string first = have.Count > 0 ? have[0].Path : handheld ? null : Path.Combine(Root, console);
+            Console known = Consoles.Of(console); Func<string, Console> of = handheld ? (Func<string, Console>)Consoles.OfFolder : Consoles.OfServerFolder;
+            List<Entry> have = folders.Where(f => { Console one = of(f.Name); return (one == null ? f.Name.ToLowerInvariant() : one.Id) == console; }).OrderBy(f => known == null ? 0 : Consoles.Rank(known, f.Name)).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            string first = have.Count > 0 ? have[0].Path : handheld ? null : Path.Combine(Root, known == null ? console : known.OnServer);
             folderOf[console] = first == null || !inside ? first : Path.Combine(first, "roms");
             taken[console] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Entry folder in have)

@@ -1,5 +1,5 @@
 // Tests for sorting and copying: made-up libraries of many shapes in a temporary folder, by what is in the files.
-//   SortingTests.exe <work folder> <folder of discs>     runs the tests; the exit code is the number that failed
+//   SortingTests.exe <work folder> <folder of discs> <the app's table of consoles>     runs the tests; the exit code is the number that failed
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -221,6 +221,31 @@ static class SortingTests
         {
             Put("GBA/Game.gba", gba); Put("GBA/notes.txt", Text("a note")); foreach (string one in new[] { "cover.jpg", "Game.srm", "Game.sav", "tool.exe" }) Put("GBA/" + one, Bytes(512)); Put("GBA/bios/gba_bios.bin", gba.Plus(1)); Put("GBA/[BIOS] Console.bin", gba.Plus(2));
             Plan plan = Organize(); Same("one game goes", new[] { "gba/Game.gba" }, Tree(roms)); Check("and nothing needs a look", plan.NeedLook == 0);
+        });
+
+        Case("Every console of the app's own table has one folder, whatever it is called", delegate
+        {
+            // The table is read from the app's source, so that the two cannot part.
+            string kotlin = File.ReadAllText(options[2]); List<string[]> consoles = System.Text.RegularExpressions.Regex.Matches(kotlin, "GameSystem\\((\"[^)]*)\\)").Cast<System.Text.RegularExpressions.Match>().Select(m => System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "\"([^\"]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(q => q.Groups[1].Value).ToArray()).ToList();
+            string table = kotlin.Substring(kotlin.IndexOf("val FOLDERS = mapOf(")); table = table.Substring(0, table.IndexOf("    )")); Dictionary<string, string> pocket = System.Text.RegularExpressions.Regex.Matches(table, "\"([^\"]+)\" to \"([^\"]+)\"").Cast<System.Text.RegularExpressions.Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+            Check("the table was read", consoles.Count >= 35 && pocket.Count >= 10); List<string> wrong = new List<string>(); int n = 0; string[] own = { "famicom", "mame", "fbneo" };
+            foreach (string[] one in consoles)
+            {
+                PixelRelayHelper.Console known = Consoles.OfFolder(one[0]); string common = pocket.ContainsKey(one[0]) ? pocket[one[0]] : one[0]; if (known == null) { wrong.Add(one[0] + " is not known"); continue; }
+                if (known.OnServer != one[0]) wrong.Add(one[0] + " is made as " + known.OnServer); if (known.OnHandheld != common) wrong.Add(one[0] + " on a handheld as " + known.OnHandheld);
+                foreach (string name in one.Where((x, i) => i != 1).Concat(new[] { common }).Distinct())
+                {
+                    if (Consoles.OfFolder(name) != known) { wrong.Add(name + " is not " + one[0]); continue; }
+                    // A server that has a folder of this name alone: games go there, from the PC and over Wi-Fi, and no second one is made. Else a new one has the server's name.
+                    string root = Path.Combine(home, "s" + ++n, "roms"); Directory.CreateDirectory(Path.Combine(root, name)); string to = own.Contains(name) ? one[0] : name; GamesFolder at = GamesFolder.Of(root);
+                    string sorted = Path.GetFileName(Shelf.OfServer(at).FolderOf(known.Id)), sent = Path.GetFileName(at.Console(one[0], true)); if (sorted != to) wrong.Add(name + ": sorted into " + sorted); if (sent != to) wrong.Add(name + ": sent into " + sent);
+                }
+                string empty = Path.Combine(home, "e" + ++n, "roms"); Directory.CreateDirectory(empty); GamesFolder none = GamesFolder.Of(empty); foreach (string name in new[] { one[0], common }) if (Path.GetFileName(none.Console(name, true)) != one[0]) wrong.Add(name + " made as " + Path.GetFileName(none.Console(name, true)));
+                if (Path.GetFileName(Shelf.OfServer(none).FolderOf(known.Id)) != one[0] || Directory.GetDirectories(empty).Length != 1) wrong.Add(one[0] + ": a second folder");
+            }
+            Check("each " + string.Join("; ", wrong), wrong.Count == 0);
+            wrong = Consoles.All.Where(c => Consoles.OfFolder(c.OnServer) != c || Consoles.OfFolder(c.OnHandheld) != c || c.Names.Any(x => Consoles.OfFolder(x) != c)).Select(c => c.Id).ToList(); Check("and no name of this program's stands for two " + string.Join(", ", wrong), wrong.Count == 0);
+            string both = Path.Combine(home, "both", "roms"); foreach (string name in new[] { "megadrive", "genesis" }) Directory.CreateDirectory(Path.Combine(both, name)); Check("of two folders the server's own name is first", Path.GetFileName(Shelf.OfServer(GamesFolder.Of(both)).FolderOf("genesis")) == "genesis" && Path.GetFileName(GamesFolder.Of(both).Console("megadrive", true)) == "megadrive");
         });
 
         Case("The server's other layout, with the games below the console", delegate

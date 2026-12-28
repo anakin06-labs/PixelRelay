@@ -1027,6 +1027,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-810 | app | PR-FIND-1 | the card of the folder stood in says where the saves are, and has Select |
 | TC-FIND-950 | app | PR-FIND-1 | the saves of RetroArch's PSP core are no longer listed once their folder is PPSSPP's own |
 | TC-FIND-1000 | pc | PR-FIND-1.3 | saves kept beside the games are one tree over every games folder, and only RetroArch's own files in it are saves |
+| TC-FIND-1502 | app | PR-FIND-1.10 | the player walks to the folder the saves are in, up and down and by the steps, selects it, and it is the one in use with nothing moved |
 
 #### TS-FIND-1.2 On a handheld
 
@@ -1427,6 +1428,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-141 | app | PR-FIND-6.1 | removing an emulator takes its saves off every list at once and leaves its files alone |
 | TC-FIND-802 | app | PR-FIND-6 | with Sync off the rows keep their folders and their buttons, and no row carries a mark |
 | TC-FIND-803 | app | PR-FIND-6.2 | an emulator turned off in its settings keeps its folder and its saves, and goes on there when turned on again |
+| TC-FIND-1500 | app | PR-FIND-6.1 | sync switched off in the settings is said the same on Home, on the emulator's page and in the settings, and Turn on ends it everywhere |
 
 #### TS-FIND-6.2 By hand
 
@@ -1481,6 +1483,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-804 | app | PR-FIND-7.2 | what an emulator needs is one reason, and Unlock comes before Choose |
 | TC-FIND-805 | app | PR-FIND-7.2 | an emulator with no new save after five openings is Not synced with Choose at every level, until its folder is chosen |
 | TC-FIND-806 | app | PR-FIND-7.2 | a save folder that cannot be reached is Not synced with Choose on the card and on its row, and an emulator switched off asks for nothing |
+| TC-FIND-1501 | app | PR-FIND-7.2 | saves found in two folders are said with the same reason and button on Home, on the emulator's page and in its settings, and X opens the browser from each |
+| TC-FIND-1503 | app | PR-FIND-7.2 | a locked emulator is unlocked from its row and with X, both leading to the same page, and B back to the settings |
 
 #### TS-FIND-7.2 By hand
 
@@ -2441,6 +2445,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1000 | pc | PR-SAFE-2.1 | a save is sent to its emulator's line, with overwrite only when that was chosen, and a name with a quote in it stays one name |
 | TC-SAFE-1001 | pc | PR-SAFE-2.1 | a refused save is a conflict when the server's newest is another, also when its list cannot be read |
 | TC-SAFE-1008 | pc | PR-SAFE-2.1 | RetroArch's save goes to the line of the folder it was made in, and a first save is not sent beside another device's |
+| TC-SAFE-1501 | app | PR-SAFE-2.2 | of two different saves the one that is pressed is the one in use, the other stays in the list, and the card goes |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -2637,6 +2642,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1004 | pc | PR-SAFE-5 | a version is kept by pinning the place in the history that holds it, and one that cannot be found is not pinned |
 | TC-SAFE-1005 | pc | PR-SAFE-5 | a pin is let go of only once its version is an ordinary earlier one, and stays when the server cannot say |
 | TC-SAFE-1006 | pc | PR-SAFE-5 | a save's own name is its file name without the time the server wrote into it |
+| TC-SAFE-1500 | app | PR-SAFE-5.2 | an earlier save is restored with one press, the save it replaced can be restored in turn, and the page opened again says which is in use |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -3361,6 +3367,9 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1008 | pc | PR-GAME-4.1 | a connection lost in the middle of a game keeps what arrived, and the next try goes on from there |
 | TC-GAME-1010 | pc | PR-GAME-4.1 | a large answer is written as it comes, into what is there when the server gives a part and afresh when it gives the whole |
 | TC-GAME-1011 | pc | PR-GAME-4.1 | a transport that gives a whole answer at once writes a part into what is there, and nothing for an answer that is no file |
+| TC-GAME-1502 | app | PR-GAME-4 | Delete asks first, and A pressed at once, B and a tap beside the warning all delete nothing |
+| TC-GAME-1503 | app | PR-GAME-4 | Delete takes the game and nothing else, its save stays, and the player is led to the game under On server |
+| TC-GAME-1504 | app | PR-GAME-4 | a Delete the server cannot be asked about leaves the game where it is and says so |
 
 ### PR-GAME-5 Games are moved on purpose in one place
 
@@ -3386,6 +3395,8 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-083 | app | PR-GAME-5.1 | a game on the server is under On server until its download ends, then under On device, and after Delete it is under On server again |
 | TC-GAME-1000 | pc | PR-GAME-5.1 | a system goes by the name the user gave it on the server, and by its own when that is empty |
 | TC-GAME-1002 | pc | PR-GAME-5.1 | the list of games ends at an empty page, and at a page that gives no total |
+| TC-GAME-1500 | app | PR-GAME-5.1 | games ticked under On server are downloaded with X from anywhere on the page, leave that tab, and stand under On device |
+| TC-GAME-1501 | app | PR-GAME-5.1 | with the server away the emulator's page still lists what the server had, and says that it is away |
 
 #### TS-GAME-5.2 By hand
 
@@ -3809,6 +3820,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1004 | app | PR-SCREEN-1.2 | a number beside a word is the number of games behind it, in any library |
 | TC-SCREEN-1005 | app | PR-SCREEN-1.3 | a button that would do nothing is not on the page |
 | TC-SCREEN-1128 | app | PR-SCREEN-1 | with nothing left to allow Permissions holds the one row All allowed, and only what is still to allow is listed |
+| TC-SCREEN-1523 | app | PR-SCREEN-1.3 | a row leads to its game or its emulator and B back to that row, and one that leads nowhere says nothing can be pressed |
 
 #### TS-SCREEN-1.2 By hand
 
@@ -3940,6 +3952,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1001 | pc | PR-SCREEN-2 | what the last look found is shown again after a restart, and a file from a newer version of the app is still read |
 | TC-SCREEN-1002 | pc | PR-SCREEN-2 | the list of what the app did is read newest first, keeps only its last lines, and a line that cannot be written stops nothing |
 | TC-SCREEN-1006 | app | PR-SCREEN-2.5 | while a page works its strip shows the bar, and at rest it does not |
+| TC-SCREEN-1507 | app | PR-SCREEN-2.1 | with the server away Home says so at once with nothing to press, its games can still be opened, and the card goes when the server is back |
+| TC-SCREEN-1515 | app | PR-SCREEN-2.1 | two different saves are said the same on Home, on the emulator's page and on the game's page, and X brings the highlight to the two |
+| TC-SCREEN-1522 | app | PR-SCREEN-2.1 | each choice shows its own rows, by A and by a tap, and is still chosen when the player comes back from another tab |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -4040,6 +4055,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-955 | app | PR-SCREEN-3 | the mark of a save that is being checked turns in Disko's bubble as on the app's pages, and no other mark moves |
 | TC-SCREEN-1100 | app | PR-SCREEN-3 | with nothing set up, Server and Permissions say what is missing and carry the red mark, and no other row does |
 | TC-SCREEN-1101 | app | PR-SCREEN-3 | while app storage is locked Emulators says so and carries the red lock, and one permission to allow is counted |
+| TC-SCREEN-1506 | app | PR-SCREEN-3.3 | an emulator locked by Android is said on Home, and X leads to the page that unlocks it and B back |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -4159,6 +4175,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1105 | app | PR-SCREEN-5 | inside every part the bar holds Disko, Back with Settings and B, and the part's name, and no tabs |
 | TC-SCREEN-1106 | app | PR-SCREEN-5 | Server holds Address with Change, Website with Open, and Devices with each device by name and nothing to press |
 | TC-SCREEN-1107 | app | PR-SCREEN-5 | rows that do not fit scroll up and down, and the row the highlight goes to is brought clear of the bar and of the bottom card |
+| TC-SCREEN-1508 | app | PR-SCREEN-5.1 | on both screens Home, its carousel and its search results have no word cut and nothing out of reach, with the bottom card up |
+| TC-SCREEN-1514 | app | PR-SCREEN-5.1 | on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up |
+| TC-SCREEN-1516 | app | PR-SCREEN-5.3 | a game saved in two emulators shows each one's saves apart, and Also saved in leads to the other and B back |
+| TC-SCREEN-1518 | app | PR-SCREEN-5.1 | on both screens a game's page has no word cut and nothing out of reach, with many saves, a choice and the warning |
+| TC-SCREEN-1521 | app | PR-SCREEN-5.1 | on both screens an emulator's settings and the folder browser have no word cut and nothing out of reach |
 
 #### TS-SCREEN-5.2 By hand
 
@@ -4345,6 +4366,21 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1131 | app | PR-SCREEN-7.1 | opened by a finger straight on Settings, the first Down leads to its first row and never to another section's tab |
 | TC-SCREEN-1132 | app | PR-SCREEN-7.1 | in an app held by its controller, Settings and Activity come to by RB and LB have the highlight on their own things, at once and after the tabs were made ready |
 | TC-SCREEN-1133 | app | PR-SCREEN-5 | every move on Settings ends in the page as it settles, and is kept frame by frame |
+| TC-SCREEN-1500 | app | PR-SCREEN-7.1 | Home is walked with the d-pad, in the grid, and every card and control is reached and left again |
+| TC-SCREEN-1501 | app | PR-SCREEN-7.1 | opened by a player who holds the controller, Home has its highlight on its first card, in the grid and in the carousel |
+| TC-SCREEN-1502 | app | PR-SCREEN-7.1 | everything that is pressed on Home, on an emulator's page, a game's page and Activity is large enough for a finger, on both screens |
+| TC-SCREEN-1503 | app | PR-SCREEN-7.3 | each card of Home opens what it shows, by A and by a tap, and B comes back to that card |
+| TC-SCREEN-1504 | app | PR-SCREEN-7.1 | the carousel shows each card in turn, A opens the one in the middle, B comes back to it, and the view is still chosen when the app is opened again |
+| TC-SCREEN-1505 | app | PR-SCREEN-7.1 | Search on Home finds a game in each emulator that has it, a result opens its page, and B leads back to the results and then to Home |
+| TC-SCREEN-1509 | app | PR-SCREEN-7.1 | down a long list the highlight keeps its column and every game on the handheld is reached, always whole on the screen, one missing on the server is passed over, and up leads back to the bar |
+| TC-SCREEN-1510 | app | PR-SCREEN-7.3 | a game deep in the list is opened by A and by a tap, and B comes back to that game where it stood |
+| TC-SCREEN-1511 | app | PR-SCREEN-7.2 | LB and RB lead through Played, On device and On server, each lists its own games, and the highlight is on a game each time |
+| TC-SCREEN-1512 | app | PR-SCREEN-7.2 | Sort turns the order round, a letter brings its games, and the view chosen here is the view of the next emulator |
+| TC-SCREEN-1513 | app | PR-SCREEN-7.1 | Search on an emulator's page finds games of all its tabs, a result acts as on its tab, and B leads back to the results and then to the tab |
+| TC-SCREEN-1517 | app | PR-SCREEN-7.1 | everything on a game's page is reached with the d-pad and left again, also after a finger opened it |
+| TC-SCREEN-1519 | app | PR-SCREEN-7.1 | every row of an emulator's settings is reached with the d-pad and left again, and B leads back to the emulator's page |
+| TC-SCREEN-1520 | app | PR-SCREEN-7.3 | a folder left with B changes nothing |
+| TC-SCREEN-1524 | app | PR-SCREEN-7.1 | on both screens a long record is walked to its last row and back to the choices, with no word cut and the bottom card up |
 
 #### TS-SCREEN-7.2 On a handheld
 

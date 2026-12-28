@@ -88,10 +88,13 @@ class SetupLinesTest {
         assertTrue(ended.none { it.dim })
         // Before the sync no card claims anything; during it only an emulator that was looked at carries its mark.
         assertTrue(SavesStep.cards(home, SavesStep.Phase.OPEN, null, emptySet()).all { it.sign == null && !it.dim })
-        val during = SavesStep.cards(home, SavesStep.Phase.SYNCING, inHand = "Dolphin", done = setOf("RetroArch"))
+        val during = SavesStep.cards(home, SavesStep.Phase.SYNCING, inHand = "dolphin", done = setOf("retroarch"))
         assertEquals(listOf(Sign.SYNCED, Sign.CHECKING, null), during.map { it.sign }); assertEquals(listOf(false, false, true), during.map { it.dim })
+        // Two emulators installed under one name are two: only the one that was looked at has its mark.
+        val alike = listOf(HomePage.Card("dolphin", "Emulator", Sign.SYNCED), HomePage.Card("ppsspp", "Emulator", Sign.NEEDS), HomePage.Card("azahar", "Emulator", Sign.SYNCED))
+        assertEquals(listOf(Sign.SYNCED, Sign.CHECKING, null), SavesStep.cards(alike, SavesStep.Phase.SYNCING, inHand = "ppsspp", done = setOf("dolphin")).map { it.sign })
         // In every state they are the same emulators in the same order: none is added and none left out.
-        for (phase in savesPhases) assertEquals(home.map { it.id to it.name }, SavesStep.cards(home, phase, "Dolphin", setOf("RetroArch")).map { it.id to it.name })
+        for (phase in savesPhases) assertEquals(home.map { it.id to it.name }, SavesStep.cards(home, phase, "dolphin", setOf("retroarch")).map { it.id to it.name })
     }
 
     // ---- PR-SETUP-4 ----

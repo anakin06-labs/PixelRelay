@@ -434,7 +434,7 @@ class Engine private constructor(private val context: Context) {
             val saves = Left.entries.firstOrNull { it.name == store.text("leftSaves:$id") } ?: continue
             val mine = if (statesOn) states.filter { stateOwner(it) == id && it.path != null && it.romId != null } else emptyList()
             val held = id == RETROARCH && (statesHeld || statesLost)
-            val going = !held && mine.any { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING && it.detail.startsWith("Still being written") }
+            val going = !held && mine.any { it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING && it.waits == io.github.anakin06labs.pixelrelay.core.StateWait.WRITING }
             val owed = if (statesOn) store.text("owedStates:$id").orEmpty().split('\n').filter { it.isNotEmpty() } else emptyList()
             val part = mine.any { it.outcome in STATE_OWED && !it.waitsForEmulator } || owed.any { one -> mine.none { "${it.romId}/${it.slot}" == one && it.outcome !in STATE_OWED } }
             val now = if (going || saves == Left.GOING) Left.GOING else if (part || saves == Left.PART) Left.PART else Left.SERVER
@@ -2567,13 +2567,13 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** Where a look at everything stands: the emulator in hand, which one it is of how many. Null when none is under way (PR-SCREEN-2). */
-    data class Progress(val name: String, val step: Int, val of: Int)
+    data class Progress(val name: String, val step: Int, val of: Int, /** The emulator, by its family; empty for the save states of all of them. */ val id: String = "")
     private val progressNow = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> get() = progressNow
     private var progressOf: List<String> = emptyList()
     private fun inHand(emulatorId: String) {
         val at = progressOf.indexOf(Emulators.familyOf(emulatorId)); if (at < 0) return
-        progressNow.value = Progress(Emulators.nameOf(emulatorId), at + 1, progressOf.size)
+        progressNow.value = Progress(Emulators.nameOf(emulatorId), at + 1, progressOf.size, Emulators.familyOf(emulatorId))
     }
 
     /** The emulators a look was asked to see to alone, since the last one (PR-SYNC-2). A whole look is owed at the start. */
@@ -3543,7 +3543,7 @@ class Engine private constructor(private val context: Context) {
 
     /** RetroArch's states as last seen: kept between looks, so a pause does not make the marks forget what is on the server. */
     @Volatile private var raStates: List<io.github.anakin06labs.pixelrelay.core.StateStatus> =
-        stateList.value.filter { it.path == null || io.github.anakin06labs.pixelrelay.core.StateScanner.parse(it.path!!.substringAfterLast('/')) != null }
+        stateList.value.filter { stateOwner(it) == RETROARCH }
 
     /** Tests only: the save states as a look would have left them. */
     internal fun statesForTest(list: List<io.github.anakin06labs.pixelrelay.core.StateStatus>) { stateList.value = list }

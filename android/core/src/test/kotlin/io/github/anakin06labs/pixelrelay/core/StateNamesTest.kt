@@ -115,9 +115,11 @@ class StateNamesTest {
     @Test
     fun `a state that waits for its emulator to be closed is told from one that waits for anything else`() {
         fun status(outcome: StateOutcome, detail: String) = StateStatus(1, "Game", "gba", "1", "mGBA/Game.state1", outcome, detail, 10, 5, onServer = true)
-        assertTrue(status(StateOutcome.WAITING, "A newer state is on the server. Close the emulator and it will arrive.").waitsForEmulator)
+        assertTrue(status(StateOutcome.WAITING, "Whatever it says.").copy(waits = StateWait.EMULATOR).waitsForEmulator)
+        // The words alone decide nothing.
+        assertFalse(status(StateOutcome.WAITING, "A newer state is on the server. Close the emulator and it will arrive.").waitsForEmulator)
         assertFalse(status(StateOutcome.WAITING, "The server cannot be reached right now.").waitsForEmulator)
-        assertFalse(status(StateOutcome.FAILED, "Close the emulator and it will arrive.").waitsForEmulator)
+        assertFalse(status(StateOutcome.FAILED, "Close the emulator and it will arrive.").copy(waits = StateWait.EMULATOR).waitsForEmulator)
         // A state found here, before anything is known of the server: it is on this device, and that is all that is said.
         val here = foundHere(StateScanner.scan(mapOf("mGBA/Game.state1" to StateStamp(10, 5))).single(), "/games/gba/Game.gba")
         assertEquals(StateStatus(null, "Game", null, "1", "mGBA/Game.state1", StateOutcome.LOCAL_ONLY, "On this device.", 10, 5, false, game = "/games/gba/Game.gba"), here)
@@ -133,5 +135,13 @@ class StateNamesTest {
         assertEquals("Super Nintendo", Systems.fullName("snes")); assertEquals("Nintendo 64", Systems.fullName("n64"))
         assertEquals("ZZZZ", Systems.fullName("zzzz")); assertEquals("ZZZZ", Systems.name("zzzz"))
         assertTrue(Systems.ids.all { Systems.canon(it) == it && Systems.fullName(it).isNotBlank() && Systems.name(it).isNotBlank() })
+    }
+
+    @Test
+    fun `saves are counted by game - once for copies in several cores' folders, and twice for one name on two systems`() {
+        assertEquals(1, SaveScanner.games(listOf("Zelda" to listOf("mGBA"), "zelda" to listOf("gpSP"), "Zelda" to emptyList())))
+        assertEquals(2, SaveScanner.games(listOf("Tetris" to listOf("gb"), "Tetris" to listOf("gba"))))
+        assertEquals(2, SaveScanner.games(listOf("Aladdin" to listOf("Snes9x"), "Aladdin" to listOf("Genesis Plus GX"), "Aladdin" to listOf("snes", "Snes9x"))))
+        assertEquals(3, SaveScanner.games(listOf("A" to listOf("x"), "B" to listOf("x"), "C" to emptyList()))); assertEquals(0, SaveScanner.games(emptyList()))
     }
 }

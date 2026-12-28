@@ -174,11 +174,21 @@ data class StateStatus(
     val source: String? = null,
     /** The game's file on this device, when it is here. */
     val game: String? = null,
+    /** What it waits for, where the app goes by that. Null for any other reason, which [detail] has in words. */
+    val waits: StateWait? = null,
 )
 
+/** What a save state that is not in step waits for. */
+enum class StateWait {
+    /** A newer one is on the server and comes once the emulator is closed. */
+    EMULATOR,
+    /** It is still being written. */
+    WRITING,
+}
+
 /** A newer state is on the server and comes once the emulator is closed: until then the game is not in step. */
-val StateStatus.waitsForEmulator: Boolean get() = outcome == StateOutcome.WAITING && detail.endsWith(ARRIVES_ON_CLOSE)
-internal const val ARRIVES_ON_CLOSE = "Close the emulator and it will arrive."
+val StateStatus.waitsForEmulator: Boolean get() = outcome == StateOutcome.WAITING && waits == StateWait.EMULATOR
+private const val ARRIVES_ON_CLOSE = "Close the emulator and it will arrive."
 
 /** A save state found here, as it is known before anything is compared with the server. [game] is its game's file here. */
 fun foundHere(state: LocalState, game: String?) =
@@ -338,7 +348,7 @@ class StateSyncRunner(
             if (rom == null && owners.getValue(found) == Owner.Nobody) continue
             // A state of a game that is here and that the server lacks is not looked after, and nothing is said of it (PR-GAME-3).
             if (rom == null && owners.getValue(found) is Owner.Local) continue
-            if (rom == null) { statuses += if (owners.getValue(found) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
+            if (rom == null) { statuses += if (owners.getValue(found) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, if (owners.getValue(found) is Owner.Several) "Several games here have its name." else "Its game is not on the server.", false); continue }
             val key = key(rom.id, state.slot)
             seen += key
             signatures[rom.id]?.let { ledger.of(key, it) }
@@ -389,7 +399,7 @@ class StateSyncRunner(
             statuses += try {
                 if (relative in paths) continue
                 if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.")
-                else if (!mayWrite()) status(StateOutcome.WAITING, ARRIVES_ON_CLOSE)
+                else if (!mayWrite()) status(StateOutcome.WAITING, ARRIVES_ON_CLOSE).copy(waits = StateWait.EMULATOR)
                 else if (!this.games.still(here.path)) status(StateOutcome.WAITING, CHANGED_GAME)
                 else {
                     val data = fetch(theirs)
@@ -415,7 +425,7 @@ class StateSyncRunner(
         val file = StateStamp(state.sizeBytes, state.modifiedMillis)
         if (file.sizeBytes > maxBytes) return status(StateOutcome.WAITING, "Too large to upload.", theirs != null)
         // One that stands as it was last left has not been touched, however new it is: it may have arrived a moment ago.
-        if (clock() - file.modifiedMillis in 0 until quietMillis && ledger.known(key, file) == null) return status(StateOutcome.WAITING, "Still being written.", theirs != null)
+        if (clock() - file.modifiedMillis in 0 until quietMillis && ledger.known(key, file) == null) return status(StateOutcome.WAITING, "Still being written.", theirs != null).copy(waits = StateWait.WRITING)
         val base = ledger.record(key)
         // A large file, and most passes find it as it was: it is read only when it has been touched, or has to be sent.
         val data by lazy { folder.read(state.relativePath) }
@@ -429,7 +439,7 @@ class StateSyncRunner(
             return status(StateOutcome.SENT, "Uploaded.", stored.id > 0)
         }
         fun take(their: RemoteState): StateStatus {
-            if (!mayWrite()) return status(StateOutcome.WAITING, "A newer state is on the server. $ARRIVES_ON_CLOSE", true)
+            if (!mayWrite()) return status(StateOutcome.WAITING, "A newer state is on the server. $ARRIVES_ON_CLOSE", true).copy(waits = StateWait.EMULATOR)
             if (!still()) return status(StateOutcome.WAITING, CHANGED_GAME, true)
             val fetched = fetch(their)
             // The one being replaced is kept, once. When it cannot be, it is not replaced.

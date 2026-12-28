@@ -194,11 +194,11 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     // ---- Your saves ----
     var running by mutableStateOf(false)
     var notReached by mutableStateOf(false)
-    /** The emulator in hand, by its name, which one it is, and of how many. */
-    var inHand by mutableStateOf<String?>(null)
+    /** The emulator in hand, which one it is, and of how many. Two versions of one emulator are one to a look. */
+    var inHand by mutableStateOf<Engine.Progress?>(null)
     var step by mutableStateOf<Int?>(null)
     var of by mutableStateOf<Int?>(null)
-    /** The emulators that were looked through, by name. */
+    /** The emulators that were looked through, by their family. */
     var done by mutableStateOf(setOf<String>())
     /** The cards as they were last worked out: shown at once when the step is opened again. */
     var tiles by mutableStateOf<List<Engine.Tile>?>(null)
@@ -212,7 +212,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
         scope.launch {
             val watch = launch {
                 engine.progress.collect { now ->
-                    if (now != null) { inHand?.let { if (it != now.name) done = done + it }; inHand = now.name; step = now.step; of = now.of }
+                    if (now != null) { inHand?.let { if (it.id != now.id) done = done + it.id }; inHand = now; step = now.step; of = now.of }
                 }
             }
             withContext(Dispatchers.IO) {
@@ -229,7 +229,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
             val now = withContext(Dispatchers.IO) { engine.tiles() }
             tiles = now
             notReached = SavesStep.unreached(now)
-            if (!notReached) { done = now.map { it.name }.toSet(); inHand = null; engine.store.serverUrl?.let { engine.store.setText(SYNCED_WITH, it) } }
+            if (!notReached) { done = now.map { Emulators.familyOf(it.id) }.toSet(); inHand = null; engine.store.serverUrl?.let { engine.store.setText(SYNCED_WITH, it) } }
             running = false
         }
     }
@@ -1083,7 +1083,7 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val home = remember(tiles) { HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id }) }
     val synced = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
     val phase = SavesStep.phase(session.running, session.notReached, synced)
-    val cards = SavesStep.cards(home, phase, session.inHand, session.done)
+    val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
     val saves = snapshot.statuses.count { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED }
     val needs = snapshot.statuses.count { engine.markOf(it) == Engine.Mark.NEEDS }
     val locked = home.count { it.sign == Sign.LOCKED }
@@ -1092,7 +1092,7 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val known = tiles != null
     val main = SavesStep.main(phase, home.size).let { if (known) it else it.copy(lit = false) }
     val onUnlock = known && SavesStep.onUnlock(phase, home.size, locked)
-    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand, session.step, session.of, saves, locked, needs) else Strip("")
+    val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs) else Strip("")
     SetupPage(
         SavesStep.disko(phase, if (known) home.size else 1, locked, needs), Prop.FLOPPY, SavesStep.HEADING, "", SetupSteps.SAVES,
         back, main, if (main.lit && !onUnlock) main.text + phase else null,
@@ -1132,7 +1132,7 @@ private val countedAt = java.util.concurrent.ConcurrentHashMap<String, Pair<Long
 private fun counted(folder: java.io.File): Int {
     val now = System.currentTimeMillis()
     countedAt[folder.path]?.takeIf { now - it.first in 0 until 10_000 }?.let { return it.second }
-    return runCatching { SaveScanner.scan(folder).saves.map { it.stem.lowercase() }.distinct().size }.getOrDefault(0).also { countedAt[folder.path] = now to it }
+    return runCatching { SaveScanner.games(SaveScanner.scan(folder).saves.map { it.stem to it.folders }) }.getOrDefault(0).also { countedAt[folder.path] = now to it }
 }
 
 /** How many saves the app has found for an emulator, as far as it can tell without a sync. */

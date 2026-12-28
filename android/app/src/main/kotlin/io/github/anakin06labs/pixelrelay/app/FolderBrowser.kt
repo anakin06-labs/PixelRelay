@@ -283,7 +283,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         cards -> below.count { '/' !in it && it.endsWith(".ps2", ignoreCase = true) }
         source != null -> source.count(below)
         // A game's save is counted once, however many cores have a copy of it in a folder of their own.
-        else -> below.filter { path -> SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) } }.map { it.substringAfterLast('/').substringBeforeLast('.').lowercase() }.distinct().size
+        else -> below.filter { path -> SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) } }.let { SaveScanner.games(it.map { path -> path.substringAfterLast('/').substringBeforeLast('.') to path.split('/').dropLast(1) }) }
     }
     // A rule that takes any name at all for a game's cannot lead anywhere: for it a folder says only what is in itself.
     val leads = cards || (!states && source != null && source.keyOf("any folder/any file") == null)

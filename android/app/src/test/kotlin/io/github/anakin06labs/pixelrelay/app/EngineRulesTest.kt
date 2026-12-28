@@ -822,6 +822,14 @@ class EngineRulesTest {
         finally { engine.grantsForTest = null; engine.installedAtForTest = null }
     }
 
+    @Test
+    fun `a cover kept from one server is not shown for the game that has its number on the next`() {
+        rom("gba/Game.gba"); addGames(roms.path); engine.library.refreshNow()
+        val kept = File(app.cacheDir, "covers/5").apply { parentFile.mkdirs(); writeBytes(ByteArray(9) { 1 }) }
+        engine.connect("http://server.test", "token", "device-a"); assertTrue(kept.isFile, "the same server again took its covers away")
+        engine.connect("http://other.test", "token", "device-a"); assertFalse(kept.exists(), "the other server's game 5 would have this cover")
+    }
+
     // ---- PR-MATCH-2: which game a line of RetroArch's list is about ----
 
     /** RetroArch's own list, the newest first, as it writes it: the whole path of each game's file, and the core. */
@@ -1008,7 +1016,7 @@ class EngineRulesTest {
         fun state(detail: String, outcome: io.github.anakin06labs.pixelrelay.core.StateOutcome) = io.github.anakin06labs.pixelrelay.core.StateStatus(5, "Game", "gba", "1", "Game.st1", outcome, detail, 1, 1, false, source = "pokedaisy")
         val outcome = io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING
         for ((detail, waits) in listOf("Too large to upload." to false, "Still being written." to true)) {
-            twoEmulators(); val saves = engine.snapshot.value.statuses; uninstall("pokedaisy"); engine.lastSavesOf(saves, setOf("pokedaisy")); engine.lastStatesOf(listOf(state(detail, outcome))) { true }
+            twoEmulators(); val saves = engine.snapshot.value.statuses; uninstall("pokedaisy"); engine.lastSavesOf(saves, setOf("pokedaisy")); engine.lastStatesOf(listOf(state(detail, outcome).copy(waits = io.github.anakin06labs.pixelrelay.core.StateWait.WRITING.takeIf { waits }))) { true }
             if (waits) { engine.hide("pokedaisy"); assertEquals(Engine.Presence.GONE, engine.presence("pokedaisy"), "hidden while a state is on its way") } else mayBeHidden(detail)
             install("pokedaisy", true); lookNow()
         }

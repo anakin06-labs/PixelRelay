@@ -292,6 +292,8 @@ class Library(private val context: Context, private val engine: Engine) {
             state.update { it.copy(transfers = emptyList(), message = null) }
             keepFailed()
         }
+        // A cover is kept under its game's number, and another server gives that number to another game.
+        File(context.cacheDir, "covers").deleteRecursively(); covers.clear(); noCover.clear()
         if (state.value.read) refresh()
     }
 

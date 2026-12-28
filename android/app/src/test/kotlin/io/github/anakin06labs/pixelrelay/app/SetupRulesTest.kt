@@ -237,7 +237,7 @@ class SetupRulesTest {
     fun `while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing`() {
         val home = listOf(card("RetroArch", Sign.SYNCED), card("PPSSPP", Sign.LOCKED), card("Azahar", Sign.SYNCED), card("melonDS", Sign.WAITING))
         assertEquals(SavesStep.Phase.SYNCING, SavesStep.phase(running = true, notReached = false, synced = false))
-        val now = SavesStep.cards(home, SavesStep.Phase.SYNCING, inHand = "Azahar", done = setOf("RetroArch", "PPSSPP"))
+        val now = SavesStep.cards(home, SavesStep.Phase.SYNCING, inHand = "azahar", done = setOf("retroarch", "ppsspp"))
         // Done: their marks. In hand: the turning mark. Not reached yet: dimmed, with no mark.
         assertEquals(listOf(Sign.SYNCED, Sign.LOCKED, Sign.CHECKING, null), now.map { it.sign }); assertEquals(listOf(false, false, false, true), now.map { it.dim })
         assertEquals(Main("Syncing", false), SavesStep.main(SavesStep.Phase.SYNCING, 4)); assertFalse(SavesStep.backLit(SavesStep.Phase.SYNCING))
@@ -249,7 +249,7 @@ class SetupRulesTest {
         // they have, and the emulator that was in hand is dimmed with the ones not reached.
         assertEquals(SavesStep.Phase.NOT_REACHED, SavesStep.phase(running = false, notReached = true, synced = false))
         assertEquals(Strip("Server not reached"), SavesStep.strip(SavesStep.Phase.NOT_REACHED, 4, "Azahar", 3, 4, 2, 1, 0)); assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.NOT_REACHED, 4))
-        val stopped = SavesStep.cards(home, SavesStep.Phase.NOT_REACHED, inHand = "Azahar", done = setOf("RetroArch", "PPSSPP"))
+        val stopped = SavesStep.cards(home, SavesStep.Phase.NOT_REACHED, inHand = "azahar", done = setOf("retroarch", "ppsspp"))
         assertEquals(listOf(Sign.SYNCED, Sign.LOCKED, null, null), stopped.map { it.sign }); assertEquals(listOf(false, false, true, true), stopped.map { it.dim })
         assertEquals("I can't reach your server.", SavesStep.disko(SavesStep.Phase.NOT_REACHED, 4, 0, 0).second)
         assertTrue(SavesStep.unreached(listOf(Engine.Tile("x", "X", null, Engine.AWAY, true)))); assertFalse(SavesStep.unreached(listOf(Engine.Tile("x", "X", Engine.Mark.SYNCED, "All synced", false))))

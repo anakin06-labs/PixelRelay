@@ -528,14 +528,16 @@ object SavesStep {
 
     /**
      * The cards. [cards] are Home's own, so Home shows nothing that this step did not (PR-SETUP-3.16). While the sync
-     * runs, the emulator [inHand] shows the turning mark, those [done] have their mark, and the others wait, dimmed.
+     * runs, the emulator [inHand] shows the turning mark, those [done] have their mark, and the others wait, dimmed. Both are
+     * told by the emulator and never by a name two of them may have.
      */
     fun cards(cards: List<HomePage.Card>, phase: Phase, inHand: String?, done: Set<String>): List<Card> = cards.map { card ->
+        val id = Emulators.familyOf(card.id)
         when (phase) {
             Phase.OPEN -> Card(card.id, card.name, null, false)
             Phase.ENDED -> Card(card.id, card.name, card.sign, false)
-            Phase.SYNCING -> if (card.name == inHand) Card(card.id, card.name, Sign.CHECKING, false) else if (card.name in done) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
-            Phase.NOT_REACHED -> if (card.name in done && card.name != inHand) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
+            Phase.SYNCING -> if (id == inHand) Card(card.id, card.name, Sign.CHECKING, false) else if (id in done) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
+            Phase.NOT_REACHED -> if (id in done && id != inHand) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
         }
     }
 

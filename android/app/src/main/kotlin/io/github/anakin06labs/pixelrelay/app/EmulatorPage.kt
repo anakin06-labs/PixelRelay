@@ -173,7 +173,10 @@ object EmulatorPage {
     }
 
     /** The titles that stand on more than one card of a list. */
-    fun twins(items: List<Item>): Set<String> = items.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+    fun twins(items: List<Item>): Set<String> = items.groupBy { it.name to it.system }.values.filter { same ->
+        // The folder tells them apart only where it is another one.
+        same.size > 1 && same.mapNotNull { it.place?.substringAfterLast('/') }.distinct().size > 1
+    }.flatten().mapTo(mutableSetOf()) { it.name }
 
     /** The storage a game's file is on (PR-SCREEN-3): a card that can be taken out, or the device itself. None for a game that is not here. */
     fun storage(item: Item): PxIcon? = if (item.onServer || item.place == null) null else TilePlace.icon(item.place)

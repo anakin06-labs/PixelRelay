@@ -379,7 +379,9 @@ internal val KEPT_AMOUNTS = SettingsParts.KEPT
 internal fun fewerVersions(now: Int): Int = SettingsParts.keptAfter(now, up = false)
 
 /** The game a row of Activity opens, by the name the row gives. Two games of one name are left out: the row does not say which it was (PR-MATCH-2). */
-internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy { it.title }.filterValues { all -> all.distinctBy { it.belongs }.size == 1 }.mapValues { it.value.last() }
+internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy { it.title }.filterValues { all -> all.distinctBy { it.belongs }.size == 1 }
+    // One with a save in a second emulator stands there twice: the one with its file is what the row opens.
+    .mapValues { (_, all) -> all.lastOrNull { it.game?.here == true } ?: all.last() }
 
 /** The four choices under the bar of Activity (PR-SCREEN-2): always there, the chosen one marked. */
 @Composable

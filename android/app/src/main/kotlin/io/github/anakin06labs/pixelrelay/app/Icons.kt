@@ -203,7 +203,7 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     /** The words beside it on a card (PR-SCREEN-3): what is not synced is said in one way, and the shape and the color say which kind it is. */
     val word: String get() = when (this) {
         WAITING -> "No save yet"
-        AWAY, LOCKED, NEEDS, NEWER, NONE -> "Not synced"
+        AWAY, LOCKED, NEEDS, NONE -> "Not synced"
         else -> spoken
     }
 

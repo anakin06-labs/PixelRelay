@@ -283,7 +283,7 @@ class EngineRulesTest {
         assertNull(engine.atOpen(app), "Disko is off, and shown")
         assertEquals(GameState.WAITING_FOR_EMULATOR, statesOf()["Game"], "the newer save was not found as the emulator opened")
         // Said the same way on its emulator and on the game itself as at Disko and on the bottom card (PR-FIND-7.2).
-        assertEquals(Sign.NEWER, HomePage.sign(engine.tiles().single { it.id == Engine.RETROARCH }))
+        assertEquals(Sign.NEWER, HomePage.sign(engine.tiles().single { it.id == Engine.RETROARCH })); assertEquals("Newer save found", Sign.NEWER.word)
         assertEquals(Sign.NEWER, engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null).single { it.title.startsWith("Game") }.let(engine::signOf))
         // Nothing is on the screen of the emulator: it lands as it is left.
         Foreground.frontForTest = { "home" }; engine.sync("left", setOf(Engine.RETROARCH))
@@ -2394,6 +2394,8 @@ class EngineRulesTest {
         val entries = engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)
         val pair = entries.filter { it.title == "Pair" }; assertEquals(2, pair.size, pair.map { it.key }.toString())
         assertNull(byName(entries)["Pair"], "a line in Activity opens one of the two by chance"); assertNotNull(byName(entries.filter { it !== pair[0] })["Pair"])
+        // One game with a save in a second emulator stands there twice: its row opens the one with the file.
+        val one = pair[1]; assertTrue(one === byName(listOf(one, Entry(one.system, one.title, null, null, one.game)))["Pair"])
         // The open page's game is gone: the page does not turn into the other one's.
         assertNull(entries.filter { it !== pair[0] }.sameAs(pair[0].key, pair[0]))
     }
@@ -2810,6 +2812,8 @@ class EngineRulesTest {
         fun card(title: String, place: String, at: Long = 0) = EmulatorPage.Item(place + "/" + title, title, "gba", played = at > 0, at = at, place = place)
         val two = listOf(card("Unbound (v2)", "/storage/1A2B-3C4D/ROMs/gba"), card("Minish Cap", "/storage/emulated/0/ROMs/gba"), card("Unbound", "/storage/emulated/0/ROMs/hacks", 5), card("Tetris", "/storage/emulated/0/ROMs/gba"))
         assertEquals(setOf("Unbound"), EmulatorPage.twins(two))
+        // In one and the same folder the folder tells nothing: the console stands there as on every other card.
+        assertEquals(emptySet<String>(), EmulatorPage.twins(two.map { it.copy(place = "/roms/gba") }))
         // Each of the two shows the folder it is in, in the place of the console; every other card shows the console.
         assertEquals(listOf("gba", "GBA", "hacks · 25 Dec", "GBA"), two.map { EmulatorPage.line(it, it.name in EmulatorPage.twins(two), null) { "25 Dec" }.text })
         // The storage icon is where the game's file is: on a card that can be taken out, or on the device itself.

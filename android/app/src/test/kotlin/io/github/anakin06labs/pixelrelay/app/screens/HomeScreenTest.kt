@@ -201,6 +201,14 @@ class HomeScreenTest {
         none(wrong)
     }
 
+    @Test
+    fun `Home in view on a second screen follows a save from the moment it is written`() {
+        stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.open("home"); stage.settle(1_000)
+        fun card() = stage.things().single { it.described.startsWith("RetroArch: ") }.described
+        assertTrue("Synced" in card(), card())
+        stage.engine.wrote(io.github.anakin06labs.pixelrelay.app.Engine.RETROARCH); stage.settle(300); assertTrue("Synced" !in card(), "it still says so: ${card()}")
+    }
+
     // ---- PR-PROJECT-1.4: development switches do nothing in the app users get ----
 
     @Test

@@ -2374,6 +2374,8 @@ class Engine private constructor(private val context: Context) {
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
                 away -> Tile(id, name(id), null, awayWords(), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, NEEDS_USAGE, true)
+                // Written this moment, or on its way: a home page in view beside the emulator says so, and not what was true before.
+                stirring(id) -> Tile(id, name(id), Mark.GOING, if (onItsWayNow(id)) "Syncing" else CHECKING, false)
                 going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, if (going.any { it.state == GameState.WAITING_FOR_EMULATOR }) NEWER_WAITS else "Syncing", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
@@ -2611,7 +2613,13 @@ class Engine private constructor(private val context: Context) {
     private val wroteIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** An emulator was seen to write a save now. What Android says of a file's time can be a moment behind; this is not (PR-SYNC-2). */
-    fun wrote(emulatorId: String, at: Long = System.currentTimeMillis()) { wroteIn[Emulators.familyOf(emulatorId)] = at }
+    fun wrote(emulatorId: String, at: Long = System.currentTimeMillis()) { wroteIn[Emulators.familyOf(emulatorId)] = at; writesNow.value++ }
+    private val writesNow = MutableStateFlow(0)
+    /** Changes with every save an emulator was seen to write: a page in view shows at once that it is not synced any more. */
+    val writes: StateFlow<Int> get() = writesNow
+    /** Whether a save of this emulator was written and not looked at yet, or is on its way at this moment: it is not called synced (PR-SYNC-5). */
+    fun stirring(emulatorId: String): Boolean = writePending(emulatorId) || onItsWayNow(emulatorId)
+    private fun onItsWayNow(emulatorId: String) = movingSave.value?.emulator == Emulators.familyOf(emulatorId)
 
     /** When each emulator was last seen to write a save or a save state, and not just something in its folder (PR-DISKO-1.9). */
     private val foundIn = java.util.concurrent.ConcurrentHashMap<String, Long>()

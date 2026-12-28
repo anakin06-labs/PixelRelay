@@ -837,6 +837,37 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `an emulator's card says nothing is synced from the moment a save is written until the look that saw to it, nor while a save is on its way`() {
+        val file = synced(onTop = false); fun tile() = engine.tiles().single { it.id == Engine.RETROARCH }
+        assertEquals(Engine.Mark.SYNCED, tile().mark)
+        Thread.sleep(5); play(file); engine.wrote(Engine.RETROARCH); assertTrue(tile().let { it.mark == Engine.Mark.GOING && it.words != "All synced" }, "it says ${tile().words} of a save that nobody has looked at")
+        // While that save goes up, and for no other emulator.
+        val during = java.util.concurrent.CopyOnWriteArrayList<Engine.Tile>(); server.trouble = { if (it.startsWith("POST /api/saves")) during += tile(); null }
+        Thread.sleep(2_200); engine.sync(); server.trouble = { null }; assertTrue(during.isNotEmpty() && during.none { it.mark == Engine.Mark.SYNCED }, during.toString()); assertEquals("Syncing", during.first().words)
+        assertEquals(Engine.Mark.SYNCED, tile().mark, soFar())
+    }
+
+    @Test
+    fun `back at an emulator's own list after a game, the game just left is not named any more, and its last saves are listed again`() {
+        synced(onTop = true); val top = Files.createTempDirectory("games").toFile()
+        fun gameFor(id: String): String {
+            val file = File(top, mapOf("nethersx2" to "ps2/Own $id.iso", "peanuts" to "switch/Own $id.nsp", "gopher64" to "n64/Own $id.z64", "melonds" to "nds/Own $id.nds", "azahar" to "3ds/Own $id.3ds", "dolphin" to "ngc/Own $id.iso").getOrDefault(id, "gba/Own $id.gba"))
+            file.apply { parentFile.mkdirs(); writeBytes(contents(id)) }; addGames(top.path); engine.library.refreshNow(); return engine.library.flow.value.games.first { it.title == "Own $id" }.key
+        }
+        try {
+            for ((id, screens) in mapOf("nethersx2" to ("x.MainActivity" to "x.EmulationActivity"), "pokedaisy" to ("x.LibraryActivity" to "x.PokeDaisyActivity"), "peanuts" to ("x.MainActivity" to "x.GameActivity"), "gopher64" to ("x.SlintActivity" to "x.N64Activity"),
+                "melonds" to ("x.RomListActivity" to "x.EmulatorActivity"), "azahar" to ("x.MainActivity" to "x.EmulationActivity"), "dolphin" to ("x.TvMainActivity" to "x.EmulationActivity"))) {
+                val game = gameFor(id); var screen = screens.first; Foreground.screenForTest = { screen }; engine.runOfForTest = { "run of $id" }; val open = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", id, null)
+                engine.atOpen(open, System.currentTimeMillis() - 30_000); screen = screens.second; engine.play.saved(game, System.currentTimeMillis() - 20_000); assertEquals(game, engine.playing(id), "$id: the game being played is not known")
+                // "Exit Game": the same run of the emulator, over its own list.
+                screen = screens.first; assertNull(engine.playing(id), "$id: the game just left is still named"); assertTrue(engine.atItsMenu(id), "$id: its last saves are not listed"); assertNull(engine.diskoFacts(open, engine.light(open)).game, id)
+                // Another opening of it: at its menu from the start.
+                engine.runOfForTest = { "another run of $id" }; engine.atOpen(open, System.currentTimeMillis()); assertTrue(engine.atItsMenu(id), id)
+            }
+        } finally { Foreground.screenForTest = null; engine.runOfForTest = null }
+    }
+
+    @Test
     fun `a cover kept from one server is not shown for the game that has its number on the next`() {
         rom("gba/Game.gba"); addGames(roms.path); engine.library.refreshNow()
         val kept = File(app.cacheDir, "covers/5").apply { parentFile.mkdirs(); writeBytes(ByteArray(9) { 1 }) }

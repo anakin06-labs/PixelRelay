@@ -3875,6 +3875,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-042 | person | PR-DISKO-3 | walk |
 | TC-DISKO-043 | manual | PR-DISKO-3.2 | Every page says how things stand without Disko |
 | TC-DISKO-1732 | app | PR-DISKO-1.9 | the arrow is the played game's by its number on the server, whatever its file is called here, and never another game's of that name |
+| TC-DISKO-1733 | app | PR-DISKO-1.7 | back at an emulator's own list after a game, the game just left is not named any more, and its last saves are listed again |
 
 **TC-DISKO-042.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4539,6 +4540,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-101 | manual | PR-SCREEN-7.2 | A controller button does the same on every page, and its letter is on the control it presses |
 | TC-SCREEN-102 | manual | PR-SCREEN-7.3 | A page that is come back to is as it was left |
 | TC-SCREEN-103 | manual | PR-SCREEN-7.4 | Disko over an emulator answers to touch only, and the controller stays with the game |
+| TC-SCREEN-1721 | app | PR-SYNC-5.1 | an emulator's card says nothing is synced from the moment a save is written until the look that saw to it, nor while a save is on its way |
+| TC-SCREEN-1722 | app | PR-SYNC-5.1 | Home in view on a second screen follows a save from the moment it is written |
 
 **TC-SCREEN-100.** Everything in the app is reached and pressed with the controller alone, and the highlight is always visible.
 

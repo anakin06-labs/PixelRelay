@@ -183,7 +183,10 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     // Null until the games have been read once: an app that has only just opened has not found "nothing".
     val games by produceState(keptHome, entries, tick / 5, stateStatuses) { value = withContext(Dispatchers.IO) { engine.homeGames(entries) }.also { keptHome = it } }
     // The cards are worked out off the screen's own thread: it means looking at folders. Null until they are (PR-SCREEN-2).
-    val tiles by produceState(keptTiles, snapshot, tick, installed.size, stateStatuses, library.games) { value = withContext(Dispatchers.IO) { engine.tiles(installed) }.also { keptTiles = it } }
+    // A save that was written this moment, and one on its way: with two screens this page is in view beside the emulator.
+    val writes by engine.writes.collectAsState()
+    val moving by engine.movingSave.collectAsState()
+    val tiles by produceState(keptTiles, snapshot, tick, installed.size, stateStatuses, library.games, writes, moving) { value = withContext(Dispatchers.IO) { engine.tiles(installed) }.also { keptTiles = it } }
     val choose = LocalCardFacts.current.choose.map { it.id }.toSet()
     val cards = remember(tiles, choose) { tiles?.let { HomePage.cards(it, Emulators.known.map { one -> one.id }, choose) } }
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
@@ -191,14 +194,14 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val left = cards.orEmpty().filter { it.gone }.map { it.id }
     val grayIcons by produceState(emptyMap<String, ImageBitmap?>(), left) { value = withContext(Dispatchers.IO) { left.associateWith(engine::lastIconOf) } }
     val cardFacts = LocalCardFacts.current
-    val last by produceState(keptLast, games, snapshot, cardFacts.locked, cardFacts.choose) {
+    val last by produceState(keptLast, games, snapshot, cardFacts.locked, cardFacts.choose, writes to moving) {
         // Read again only once the games are known: until then the card shown last stays.
         if (games != null) value = withContext(Dispatchers.IO) {
             games.orEmpty().filter { it.at > 0 }.maxByOrNull { it.at }?.let { game ->
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
                     game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
-                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.signOf(game)?.let { if (emulator != null && cardFacts.unread(emulator)) Sign.NEEDS else it },
+                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else if (emulator != null && engine.stirring(emulator) && engine.signOf(game) == Sign.SYNCED) Sign.CHECKING else engine.signOf(game)?.let { if (emulator != null && cardFacts.unread(emulator)) Sign.NEEDS else it },
                 ) to game
             }
         }?.also { lastGame = it.second }?.first.also { keptLast = it }

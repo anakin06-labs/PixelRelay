@@ -3408,7 +3408,8 @@ class Engine private constructor(private val context: Context) {
     /**
      * Starts over and also erases everything the app has stored: versions kept on this device, links
      * between games and saves, the activity list, pictures, and the unlock for hidden save folders.
-     * Save files and games themselves are not touched. The app then restarts as if newly installed.
+     * Save files and games themselves are not touched. The app starts afresh, so that nothing it still has in mind is written again,
+     * and shows the page the player was on.
      */
     fun eraseEverything() {
         synchronized(lock) {
@@ -3420,8 +3421,8 @@ class Engine private constructor(private val context: Context) {
             // Everything under the app's own folder except its code.
             context.dataDir.listFiles().orEmpty().filter { it.name != "lib" }.forEach { it.deleteRecursively() }
             context.externalCacheDir?.deleteRecursively()
-            // The one thing written afterward: setup opens at its first page.
-            context.getSharedPreferences("pixelrelay", Context.MODE_PRIVATE).edit().putBoolean("fromStart", true).commit()
+            // Written afterward: the player is where the press was made, in "More". Setup is opened from there, or with "Connect", when it is wanted.
+            context.getSharedPreferences("pixelrelay", Context.MODE_PRIVATE).edit().putBoolean("setupDone", true).putBoolean(OPEN_MORE, true).commit()
         }
         val again = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -3447,6 +3448,8 @@ class Engine private constructor(private val context: Context) {
         @Volatile var installedForTest: (() -> List<InstalledEmulator>)? = null
 
         const val RETROARCH = "retroarch"
+        /** Settings opens at "More", once: the app has started afresh after "Erase everything". */
+        const val OPEN_MORE = "openMore"
         const val RETROARCH_TROUBLE = "RetroArch could not be synced. Will try again."
 
         val CARD_EMULATORS = setOf("armsx2", "nethersx2")

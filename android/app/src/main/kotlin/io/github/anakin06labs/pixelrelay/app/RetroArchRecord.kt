@@ -54,6 +54,9 @@ object RetroArchRecord {
         return open(list.path)?.let(RetroArchFiles::lastPath)?.let { list.lastModified() to it }
     }
 
+    /** Whether RetroArch keeps that list at all: with it switched off, what stands at its top is of long ago. */
+    fun keepsList(context: Context): Boolean = runCatching { settings(context, 0) }.getOrNull()?.let { Regex("(?m)^\\s*history_list_enable\\s*=\\s*\"?false").containsMatchIn(it) } != true
+
     /** What was played, newest first. */
     fun played(context: Context): List<Played> {
         listForTest?.let { return open(it.path)?.let(RetroArchFiles::played).orEmpty() }

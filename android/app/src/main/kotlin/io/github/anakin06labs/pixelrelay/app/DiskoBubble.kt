@@ -286,6 +286,8 @@ object DiskoBubbles {
             light.line == Engine.Light.FOUND -> Stand.FOUND to ""
             light.line.startsWith("Checking") -> Stand.CHECKING to ""
             away -> Stand.AWAY to ""
+            // A game that was not saved in yet, in an emulator that was not seen to save yet: that is all there is to say.
+            light.line == Engine.Light.NO_SAVE_SEEN -> Stand.NO_SAVE to ""
             light.press == Engine.Light.Press.RESUME -> Stand.NOT_SYNCED to "Paused"
             light.line == Engine.Light.OFF -> Stand.NOT_SYNCED to "Sync off"
             else -> Stand.NOT_SYNCED to ""
@@ -345,7 +347,9 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     // One that is not among the games here is spoken of all the same, by its name.
     val stray = light?.takeIf { it.game == null && (it.line == Engine.Light.NOT_IN_GAMES || it.line == Engine.Light.NOT_KNOWN) }
         ?.let { DiskoBubbles.GameFacts("", it.title, "", DiskoBubbles.Stand.MISSING, matter = if (it.line == Engine.Light.NOT_KNOWN) DiskoBubbles.SAY_NOT_KNOWN else DiskoBubbles.SAY_NOT_IN_GAMES) }
-    val inHand = stray ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
+    // While its folder is being read it is named too.
+    val coming = light?.takeIf { it.game == null }?.let { strayName(id) }?.let { DiskoBubbles.GameFacts("", it, "", DiskoBubbles.Stand.CHECKING) }
+    val inHand = stray ?: coming ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
         if (light.missing) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.MISSING, console = Systems.fullName(game.system), disc = Systems.of(game.system)?.disc == true)
         val status = statusInPlay(id, game.key)
         val name = light.title

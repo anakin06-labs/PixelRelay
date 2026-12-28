@@ -5006,6 +5006,14 @@ class EngineRulesTest {
             // Started now: it is Third, by its contents.
             started(copy); engine.askRetroArch()
             assertEquals(third.key, engine.playing(Engine.RETROARCH)); assertFalse(engine.atItsMenu(Engine.RETROARCH)); assertEquals(emptyList(), facts().synced.map { it.name })
+            // The same game started again: RetroArch leaves its list as it is, since that game is at its top. Opened from the home screen it is at its menu.
+            for ((byAnother, wanted) in listOf(true to third.key, false to null)) {
+                engine.howForTest = { Opened.How(byAnother, null) }; engine.runOfForTest = { "again, $byAnother" }; list.setLastModified(System.currentTimeMillis() - 3_600_000)
+                engine.atOpen(retroArch, System.currentTimeMillis() + if (byAnother) 100_000 else 200_000); engine.askWhatRuns(); assertNull(engine.playing(Engine.RETROARCH), "named before the list could be written")
+                engine.atOpen(retroArch, System.currentTimeMillis() - 9_000); engine.play.saved("gba/none", 0); engine.askWhatRuns()
+                if (wanted != null) assertEquals(wanted, engine.playing(Engine.RETROARCH), "the same game started again is not known")
+            }
+            engine.howForTest = null
             // Another game that is not among the games here: it is not taken for one of them.
             engine.runOfForTest = { "run 2" }; engine.atOpen(retroArch, System.currentTimeMillis() + 10_000)
             val other = File(apart, "gba/Third.gba").apply { writeBytes(ByteArray(777) { 5 }) }
@@ -5015,12 +5023,18 @@ class EngineRulesTest {
             assertEquals(other.canonicalPath, File(known.local!!.path).canonicalPath); assertTrue(known.key != third.key); assertEquals(emptyList(), facts().synced.map { it.name })
             assertEquals("Third", engine.light(retroArch)!!.title)
             // The player takes that folder out: it stays out, and he still says which game is played and that its folder is not one of theirs.
-            engine.library.removeFolder(other.parentFile.invariantSeparatorsPath); engine.library.refreshNow()
+            // One that was put there a moment ago, and that the app has not read yet, is known as well.
+            val fresh = File(other.parentFile, "Fresh (USA).gba").apply { writeBytes(ByteArray(779) { 7 }) }
+            engine.runOfForTest = { "run 2b" }; engine.atOpen(retroArch, System.currentTimeMillis() + 15_000); started(fresh, System.currentTimeMillis() + 16_000); engine.askRetroArch()
+            assertEquals("Fresh", engine.light(retroArch)!!.title)
+            // The games folder that was taken in is the one its consoles are in.
+            assertTrue(engine.library.linkedRoots.any { it.canonicalPath == apart.canonicalPath }, engine.library.linkedRoots.toString())
+            engine.library.removeFolder(apart.invariantSeparatorsPath); engine.library.refreshNow()
             val more = File(other.parentFile, "Wanderer (USA).gba").apply { writeBytes(ByteArray(778) { 6 }) }
             engine.runOfForTest = { "run 3" }; engine.atOpen(retroArch, System.currentTimeMillis() + 20_000); started(more, System.currentTimeMillis() + 21_000); engine.askRetroArch()
             assertEquals("Wanderer" to Engine.Light.NOT_IN_GAMES, engine.light(retroArch)!!.let { it.title to it.line }); assertEquals(emptyList(), facts().synced.map { it.name })
             assertEquals(listOf("Wanderer") to "Not in your games folders. Saves won't sync.", DiskoBubbles.bubble(facts()).let { it.cards.map { card -> card.name } to it.note })
-            assertTrue(engine.library.linkedRoots.none { it.canonicalPath == other.parentFile.canonicalPath }, "a folder the player took out came back")
+            assertTrue(engine.library.linkedRoots.none { other.canonicalPath.startsWith(it.canonicalPath) }, "a folder the player took out came back")
         } finally { RetroArchRecord.listForTest = null }
     }
 
@@ -5045,6 +5059,8 @@ class EngineRulesTest {
                 Foreground.screenForTest = { screen }; engine.runOfForTest = { "run of $id" }
                 engine.atOpen(app, clock)
                 assertFalse(engine.onGameScreen(id), "$id: its menu is taken for a game")
+                // It looks through its games there: none of them is being played.
+                if (id !in oneForBoth) { engine.play.saved(engine.library.flow.value.games.first { it.title == "Game" }.key, clock + 1_000); assertNull(engine.playing(id), "$id: a game is named at its menu") }
                 screen = game
                 assertEquals(id !in oneForBoth, engine.onGameScreen(id), "$id: its game screen")
                 if (id !in oneForBoth) assertFalse(engine.atItsMenu(id), "$id: other games' saves may be listed while a game runs")
@@ -5058,7 +5074,7 @@ class EngineRulesTest {
                 val gba = engine.library.flow.value.games.first { it.title == "Game" && it.here }
                 if (Emulators.known.first { it.id == id }.plays.let { it.isEmpty() || "gba" in it }) {
                     val copy = File(Files.createTempDirectory("front-end").toFile(), "gba/Another name.gba").apply { parentFile.mkdirs(); writeBytes(File(gba.local!!.path).readBytes()) }
-                    engine.howForTest = { Opened.How(true, copy.invariantSeparatorsPath) }; engine.runOfForTest = { "run of $id with a file" }; engine.atOpen(app, clock + 30_000); engine.askWhatRuns()
+                    screen = game; engine.howForTest = { Opened.How(true, copy.invariantSeparatorsPath) }; engine.runOfForTest = { "run of $id with a file" }; engine.atOpen(app, clock + 30_000); engine.askWhatRuns()
                     assertEquals(gba.key, engine.playing(id), "$id: the game a front end started is not known")
                 }
                 engine.howForTest = null
@@ -5113,6 +5129,10 @@ class EngineRulesTest {
             // One that Android says any app was given, deeper than the look goes.
             put("a/b/c/Deep/gba/Third.gba", 5); engine.grantsForTest = { listOf(File(root, "a/b/c/Deep").invariantSeparatorsPath) }
             engine.findGamesFolders(); assertEquals(setOf("ROMs", "Deep"), linked())
+            // The player named one console's folder only: the others beside it are found, and the one folder over them takes its place.
+            put("Whole/gba/Fourth.gba", 6); put("Whole/snes/Fifth.sfc", 7); engine.library.addFolder(File(root, "Whole/gba").invariantSeparatorsPath); engine.library.refreshNow()
+            engine.lookedForFoldersAt = 0; engine.findGamesFolders(); engine.library.refreshNow(); assertEquals(setOf("ROMs", "Deep", "Whole"), linked())
+            assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fourth" }); assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fifth" })
             assertTrue(File(root, "Launcher/gba/Apart.gba").isFile && File(root, "Launcher/gba/Known.gba").isFile, "something in the folder was changed")
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
     }

@@ -219,7 +219,7 @@ class SyncService : Service() {
                 ranAt = now
                 if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > 20_000) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
                 // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
-                if (opened != null && playing == null && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
+                if (opened != null && (playing == null || engine.supposed) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
                 // The emulator went to its game screen or back to its menu, and no game is told: what he says is another then (PR-DISKO-1.7).
                 if (opened != null && playing == null && now - openedAt > 4_500) {
                     val on = OpenDisko.emulator?.let(engine::onGameScreen) == true

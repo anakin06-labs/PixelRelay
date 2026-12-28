@@ -110,14 +110,16 @@ class OnScreen {
 
 /**
  * Whether the screen an emulator shows is the one it plays games on (PR-DISKO-1.7). Most have a screen of their own for that, and
- * its name says so, in every emulator by the same few words. Null for one that shows its menu and its games on one screen.
+ * its name says so, in every emulator by the same few words. Null for one that shows its menu and its games on one screen,
+ * and for any other screen, such as its settings, which may lie over a game.
  */
 object GameScreen {
     private val PLAYS = Regex("(?:Emulation|Emulator|Game|N64|PokeDaisy)Activity$")
+    private val MENUS = Regex("(?:Main|Library|RomList|Slint)Activity$")
     private val BOTH = setOf("RetroActivityFuture", "RetroActivityPast", "PpssppActivity", "Main")
 
     fun plays(screen: String?): Boolean? {
         val name = screen?.substringAfterLast('.')?.ifEmpty { null } ?: return null
-        return if (name in BOTH) null else PLAYS.containsMatchIn(name)
+        return if (name in BOTH) null else if (PLAYS.containsMatchIn(name)) true else if (MENUS.containsMatchIn(name)) false else null
     }
 }

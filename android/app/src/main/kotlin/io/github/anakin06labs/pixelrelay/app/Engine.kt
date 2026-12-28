@@ -523,10 +523,11 @@ class Engine private constructor(private val context: Context) {
         val seen = if (now - lookedForFoldersAt < LOOK_FOR_FOLDERS) emptyList() else { lookedForFoldersAt = now; runCatching { io.github.anakin06labs.pixelrelay.core.RomFolders.everywhere(Storage.roots()) }.getOrDefault(emptyList()).map { it.invariantSeparatorsPath } }
         for (folder in (given + seen).map { it.trimEnd('/') }.distinct()) {
             val linked = library.linkedRoots.map { it.invariantSeparatorsPath }; val offered = store.text(GAMES_GIVEN).orEmpty().split('\n')
-            if (folder in offered || locked(folder) || linked.any { inside(folder, it) || inside(it, folder) } || !io.github.anakin06labs.pixelrelay.core.RomFolders.holdsGames(File(folder))) continue
+            if (folder in offered || locked(folder) || linked.any { inside(folder, it) } || !io.github.anakin06labs.pixelrelay.core.RomFolders.holdsGames(File(folder))) continue
             if (generateSequence(File(folder)) { it.parentFile }.any { io.github.anakin06labs.pixelrelay.core.RomFolders.notForGames(it.name) } || SaveSources.all.map { it.emulator }.distinct().any { id -> homesOf(id).any { inside(folder, it) || inside(it, folder) } }) continue
             store.setText(GAMES_GIVEN, (offered.filter { it.isNotEmpty() } + folder).joinToString("\n"))
-            library.addFolder(folder); activity.add(ActivityRows.folderAdded(folder))
+            // The app was told of one console's folder in it, and not of the others: the whole of it stands for that one from now on.
+            library.addFolder(folder); linked.filter { inside(it, folder) }.forEach(library::removeFolder); activity.add(ActivityRows.folderAdded(folder))
         }
     }
     @Volatile internal var lookedForFoldersAt = 0L
@@ -1022,6 +1023,7 @@ class Engine private constructor(private val context: Context) {
             const val NOT_IN_GAMES = "Not in your games folders"
             /** A game runs, and which one it is has not been told by anything yet. */
             const val UNKNOWN_GAME = "Unknown game"
+            const val NO_SAVE_SEEN = "No save seen yet"
             const val NOT_KNOWN = "Game not recognized"
         }
         enum class Press(val word: String) { LOAD("Restart"), REVIEW("Review"), OPEN("Open"), RESUME("Resume") }
@@ -1219,26 +1221,33 @@ class Engine private constructor(private val context: Context) {
      */
     fun askWhatRuns() {
         val open = openIs ?: return; val id = open.emulator.id
-        if (started(id) != null) return
+        if (started(id) != null && !supposed) return
         if (howAskedFor != openedAt) {
             howAskedFor = openedAt
             val how = (howForTest?.let { it(open.packageName) } ?: if (howForTest != null || !ProtectedAccess.paired(context)) null
                 else runCatching { ProtectedAccess.withDevice(context) { adb -> Opened.how(adb.shell("dumpsys activity recents").output, open.packageName) } }.getOrNull())
             openedByAnother = id.takeIf { how?.byAnother == true }
             Diag.detail("$id opened " + when { how == null -> "in a way that is not known"; how.byAnother -> "by another app" + if (how.file != null) ", with a file" else ""; else -> "at its menu" })
-            how?.file?.let { itRuns(id, it, openedAt) }
+            how?.file?.let { file -> itRuns(id, file, openedAt)?.let { frontGame = id to it } }
         }
         if (id == RETROARCH) askRetroArch()
+        // A game runs and nothing names it: it may be in a folder that came here since the storage was last looked through.
+        if (lookedForUnknown != openedAt && System.currentTimeMillis() - openedAt > 6_000 && started(id) == null && frontGame == null && onGameScreen(id)) { lookedForUnknown = openedAt; lookedForFoldersAt = 0; findGamesFolders() }
     }
 
     /** RetroArch's own list: it writes the file of the game at its top as the game starts. */
     internal fun askRetroArch() {
-        if (openIs?.emulator?.id != RETROARCH || started(RETROARCH) != null) return
+        if (openIs?.emulator?.id != RETROARCH || started(RETROARCH) != null && !supposed) return
         val (at, path) = RetroArchRecord.lastStarted() ?: return
         listElsewhere = library.linkedRoots.none { path.startsWith(it.invariantSeparatorsPath.trimEnd('/') + "/") }
-        // Written before RetroArch was opened, it tells of a game played then.
-        if (at < openedAt - 3_000 || at == listRead) return
-        listRead = at
+        if (at < openedAt - 3_000) {
+            // Written before RetroArch was opened. It is not written again for the game that is at its top already: opened by another app
+            // with a game, and that long ago that any other game would stand there by now, it is that one. Said so until it is written.
+            if (openedByAnother == RETROARCH && !supposed && System.currentTimeMillis() - openedAt > LIST_WRITTEN && RetroArchRecord.keepsList(context)) { supposed = true; itRuns(RETROARCH, path, openedAt) }
+            return
+        }
+        if (at == listRead) return
+        listRead = at; supposed = false
         itRuns(RETROARCH, path, at)
     }
 
@@ -1247,7 +1256,7 @@ class Engine private constructor(private val context: Context) {
      * its folder is a games folder this app was not told of: it is linked once, and one the player took out stays out. A game
      * that is still none of those here is spoken of by its name.
      */
-    private fun itRuns(id: String, path: String, at: Long) {
+    private fun itRuns(id: String, path: String, at: Long): String? {
         fun isAt(game: io.github.anakin06labs.pixelrelay.core.LibraryGame) = game.local?.let { File(it.path).invariantSeparatorsPath } == path
         val file = File(path); val here = library.flow.value.games.filter { it.here }
         val elsewhere = library.linkedRoots.none { path.startsWith(it.invariantSeparatorsPath.trimEnd('/') + "/") }
@@ -1255,25 +1264,41 @@ class Engine private constructor(private val context: Context) {
             val mine = one.local
             mine != null && mine.singleFile && mine.sizeBytes == file.length() && library.ties.signatureOf(mine.copy(path = path, fileName = file.name)).let { it != null && it == library.ties.signatureOf(mine) }
         }
-        stray = null
+        stray = null; var known = game?.key
         if (game != null) play.saved(game.key, maxOf(at, openedAt))
         else if (elsewhere && file.isFile) {
-            val folder = file.parentFile!!.invariantSeparatorsPath; val offered = store.text(GAMES_GIVEN).orEmpty().split('\n')
+            // A console's folder is mostly one of several: the folder they are in is the games folder.
+            val own = file.parentFile!!; val over = own.parentFile?.takeIf { up -> io.github.anakin06labs.pixelrelay.core.Systems.of(own.name) != null && Storage.roots().none { it == up } && io.github.anakin06labs.pixelrelay.core.RomFolders.holdsGames(up) }
+            val folder = (over ?: own).invariantSeparatorsPath; val offered = store.text(GAMES_GIVEN).orEmpty().split('\n')
             val link = folder !in offered && !locked(folder) && generateSequence(file.parentFile) { it.parentFile }.none { io.github.anakin06labs.pixelrelay.core.RomFolders.notForGames(it.name) }
             stray = Stray(id, shortTitle(file.nameWithoutExtension), link, at)
             if (link) {
                 store.setText(GAMES_GIVEN, (offered.filter { it.isNotEmpty() } + folder).joinToString("\n"))
                 library.addFolder(folder); activity.add(ActivityRows.folderAdded(folder)); library.refreshNow()
-                library.flow.value.games.firstOrNull { it.here && isAt(it) }?.let { play.saved(it.key, maxOf(at, openedAt)) }
+                library.flow.value.games.firstOrNull { it.here && isAt(it) }?.let { known = it.key; play.saved(it.key, maxOf(at, openedAt)) }
                 stray = Stray(id, shortTitle(file.nameWithoutExtension), false, at)
             }
         }
+        else if (file.isFile) {
+            // It came into a games folder since that was last read.
+            stray = Stray(id, shortTitle(file.nameWithoutExtension), true, at); library.refreshNow()
+            library.flow.value.games.firstOrNull { it.here && isAt(it) }?.let { known = it.key; play.saved(it.key, maxOf(at, openedAt)) }
+            stray = null
+        }
         Diag.detail("$id runs a file " + (if (elsewhere) "of a folder that is not linked" else "of a linked folder") + ": " + if (game == null) "no game here has those contents" else "it is ${game.key}")
+        return known
     }
+
+    /** The name of the game being played while its folder is being read, for the emulator it runs in. */
+    internal fun strayName(emulatorId: String): String? = stray?.takeIf { it.emulator == emulatorId && it.reading && it.at >= openedAt - 3_000 }?.name
 
     /** The emulator that another app opened with a game, for as long as it is that opening. */
     @Volatile private var openedByAnother: String? = null
     @Volatile private var howAskedFor = 0L
+    @Volatile private var lookedForUnknown = 0L
+    /** The game is told from the top of RetroArch's list, which was not written anew. */
+    @Volatile internal var supposed = false
+        private set
     /** For tests: how an app was opened, in place of asking Android. */
     @Volatile internal var howForTest: ((String) -> Opened.How?)? = null
 
@@ -1294,7 +1319,7 @@ class Engine private constructor(private val context: Context) {
     fun atOpen(found: InstalledEmulator, at: Long = System.currentTimeMillis()): Light? {
         val id = found.emulator.id
         if (openIs?.emulator?.id != id) keepPlaying()
-        openIs = found; openedAt = at; openedByAnother = null
+        openIs = found; openedAt = at; openedByAnother = null; frontGame = null; frontGamePlayed = false; supposed = false
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
         wasPlaying[id]?.let { (run, _) -> if (runOf(found.packageName) != run) wasPlaying.remove(id) }
         if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
@@ -1319,7 +1344,19 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** The game being played in the open emulator, by the library's key. Null while it is not known. */
-    fun playing(emulatorId: String): String? = started(emulatorId, LOOKED_THROUGH[emulatorId].orEmpty()) ?: wasPlaying[emulatorId]?.second
+    fun playing(emulatorId: String): String? {
+        // At its menu no game is played in it, whatever files it looks through there. A front end's game is over once the menu follows it.
+        when (openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) }) {
+            false -> { if (frontGamePlayed) frontGame = null; return null }
+            true -> frontGame?.takeIf { it.first == emulatorId }?.let { frontGamePlayed = true; return it.second }
+            null -> {}
+        }
+        return started(emulatorId, LOOKED_THROUGH[emulatorId].orEmpty()) ?: wasPlaying[emulatorId]?.second
+    }
+
+    /** The game a front end opened the emulator with, by its file, until the emulator shows its menu after it: emulator and game. */
+    @Volatile private var frontGame: Pair<String, String>? = null
+    @Volatile private var frontGamePlayed = false
 
     /** The game whose file says that it was started. Files of the systems [without] are passed by as if they had not been touched. */
     private fun started(emulatorId: String, without: Set<String> = emptySet()): String? {
@@ -1465,7 +1502,7 @@ class Engine private constructor(private val context: Context) {
             val states = this.states.value.filter { stateOwner(it) == id && it.waitsForEmulator }
             if (states.isNotEmpty()) return Light(Light.Kind.NEEDS, states.map { it.title }.distinct().singleOrNull()?.takeIf { menu }?.let(::shortTitle) ?: name, (if (states.size > 1) "Newer save states on the server" else "Newer save state on the server") + if (load == null) ". Close $name to load" else "", press = load, page = page)
             // A game runs and nothing has said which: that is said, and never that the emulator is synced. The first moments are the watch's.
-            if (onGameScreen(id) && System.currentTimeMillis() - openedAt > 4_000) return Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, page = page)
+            if (onGameScreen(id) && System.currentTimeMillis() - openedAt > 4_000) return if (id == RETROARCH && System.currentTimeMillis() - openedAt < LIST_WRITTEN + 2_000) waits(CHECKING, null) else Light(Light.Kind.WAITING, Light.UNKNOWN_GAME, Light.NOT_KNOWN, page = page)
             if (away) return waits(awayWords(), null)
             // One of its games waits for the player: the emulator is not called synced (PR-SYNC-5).
             if (menu) mine.firstOrNull { it.needsUser }?.let { return Light(Light.Kind.NEEDS, shortTitle(it.title), headline(it), press = Light.Press.REVIEW, page = page) }
@@ -1512,7 +1549,7 @@ class Engine private constructor(private val context: Context) {
     private fun undecided(status: GameStatus): GameState? = runCatching { ledger.look(status.key) }.getOrNull()?.let { if (it.conflict != null) GameState.CONFLICT else if (it.held != null) GameState.HELD else null }
 
     private val LAST_SAVE = "Last save: "
-    private val NO_SAVE_SEEN = "No save seen yet"
+    private val NO_SAVE_SEEN = Light.NO_SAVE_SEEN
     private val STATE_NOT_SYNCED = "Save state not synced"
     private val SYNC_FAILED = "Sync failed"
 
@@ -3743,6 +3780,8 @@ class Engine private constructor(private val context: Context) {
         /** Where the games folders taken over from the emulators are kept, so that each is linked once. */
         const val GAMES_GIVEN = "games:given"
         private const val LOOK_FOR_FOLDERS = 6 * 3_600_000L
+        /** By then RetroArch has written the game it was opened with at the top of its list. */
+        private const val LIST_WRITTEN = 8_000L
 
         /** The largest game file read whole for its checksum: larger than any game of the systems that need it. */
         /** An archive of more files than this is a collection, and is not played as a game. */

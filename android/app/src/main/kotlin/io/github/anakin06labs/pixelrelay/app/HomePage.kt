@@ -89,6 +89,7 @@ object HomePage {
         tile.words == "Save once to start" || tile.words == Engine.LAST_SAVE || tile.words == "No saves yet" -> Sign.WAITING
         tile.words == Engine.AWAY -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
+        tile.words == Engine.NEWER_WAITS -> Sign.NEWER
         tile.mark == Engine.Mark.GOING -> Sign.CHECKING
         tile.mark == Engine.Mark.SYNCED -> Sign.SYNCED
         // Not read yet: it is being checked.
@@ -186,7 +187,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
                     game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
-                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.markOf(game)?.let(Sign::of),
+                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.signOf(game),
                 ) to game
             }
         }?.also { lastGame = it.second }?.first.also { keptLast = it }

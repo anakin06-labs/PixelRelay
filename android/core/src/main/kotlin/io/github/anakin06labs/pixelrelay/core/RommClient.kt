@@ -444,11 +444,13 @@ class RommClient(
             put("save", buildJsonObject { put("hash", md5(card)); put("shape", "SINGLE"); put("format", "native") })
             put("emulator", CARD_EMULATOR)
         }
+        // The server keeps the name of a card that holds this one game alone: it is the game's, as for any other save.
+        val sent = game.rom.nameNoExtension.ifEmpty { "card" } + ".ps2"
         val boundary = "PixelRelay" + md5(card).take(16)
         val body = ByteArrayOutputStream().apply {
             write("--$boundary\r\nContent-Disposition: form-data; name=\"manifest\"\r\nContent-Type: application/json\r\n\r\n".toByteArray())
             write(manifest.toString().toByteArray())
-            write("\r\n--$boundary\r\nContent-Disposition: form-data; name=\"save\"; filename=\"card.ps2\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            write("\r\n--$boundary\r\nContent-Disposition: form-data; name=\"save\"; filename=\"${sent.replace("\"", "%22")}\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
             write(card)
             write("\r\n--$boundary--\r\n".toByteArray())
         }.toByteArray()

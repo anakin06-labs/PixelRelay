@@ -51,7 +51,7 @@ CHAPTERS = [
  ('States and marks', [
   ('UX-ALL-30', 'How a save stands is one of four things: checking; moving (uploading or downloading); synced; not synced, with the one reason.', 'PR-SCREEN-2.8', ''),
   ('UX-ALL-31', 'One mark shows it, and the same mark is used on a game, on its emulator and on Disko. On an emulator\'s card and in a game\'s details its words stand beside it. Everywhere else it stands alone.', 'PR-SCREEN-3.1, PR-SCREEN-3.5', ''),
-  ('UX-ALL-62', 'The words are "Synced", "Checking", "Uploading", "Downloading", "No save yet", "Sync off" and "Not synced". For "Not synced" the shape and the color of the mark say which kind it is.', 'PR-SCREEN-3.5', ''),
+  ('UX-ALL-62', 'The words are "Synced", "Checking", "Uploading", "Downloading", "Newer save found", "No save yet", "Sync off" and "Not synced". For "Not synced" the shape and the color of the mark say which kind it is.', 'PR-SCREEN-3.5', ''),
   ('UX-ALL-32', 'A gray mark means the emulator waits for its first save. A red mark means something needs the player.', 'PR-SCREEN-3', ''),
   ('UX-ALL-33', 'What needs the player is said the same way at every level, with the same one button, and one press leads to the page where it is settled.', 'PR-FIND-7.2', ''),
   ('UX-ALL-52', "On the app's pages Disko's mood shows how things stand, the same as the cards' marks and the bottom card.", 'PR-DISKO-3', ''),

@@ -282,6 +282,9 @@ class EngineRulesTest {
         Foreground.frontForTest = { retroArchApp }
         assertNull(engine.atOpen(app), "Disko is off, and shown")
         assertEquals(GameState.WAITING_FOR_EMULATOR, statesOf()["Game"], "the newer save was not found as the emulator opened")
+        // Said the same way on its emulator and on the game itself as at Disko and on the bottom card (PR-FIND-7.2).
+        assertEquals(Sign.NEWER, HomePage.sign(engine.tiles().single { it.id == Engine.RETROARCH }))
+        assertEquals(Sign.NEWER, engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null).single { it.title.startsWith("Game") }.let(engine::signOf))
         // Nothing is on the screen of the emulator: it lands as it is left.
         Foreground.frontForTest = { "home" }; engine.sync("left", setOf(Engine.RETROARCH))
         assertTrue(File(saves, "mGBA/Game.srm").readBytes().contentEquals(newer))
@@ -3169,7 +3172,7 @@ class EngineRulesTest {
         assertEquals(Sign.NEEDS, HomePage.sign(tile(Engine.Mark.NEEDS, "1 game needs your decision")))
         // Its save folder is to be chosen: red, where it stands, however it stood before.
         assertEquals(Sign.NEEDS, HomePage.sign(tile(Engine.Mark.SYNCED, "All synced", "ppsspp"), setOf("ppsspp")))
-        assertEquals(Sign.CHECKING, HomePage.sign(tile(Engine.Mark.GOING, "Syncing"))); assertEquals(Sign.CHECKING, HomePage.sign(tile(null, "")))
+        assertEquals(Sign.CHECKING, HomePage.sign(tile(Engine.Mark.GOING, "Syncing"))); assertEquals(Sign.NEWER, HomePage.sign(tile(Engine.Mark.GOING, Engine.NEWER_WAITS))); assertEquals(Sign.CHECKING, HomePage.sign(tile(null, "")))
         // What the app waits out by itself is gray: nothing is shown as something to do.
         assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.AWAY))); assertEquals(Sign.AWAY, HomePage.sign(tile(null, Engine.NOT_SYNCED)))
         assertEquals(SignTone.QUIET, Sign.AWAY.tone); assertEquals(SignTone.QUIET, Sign.WAITING.tone); assertEquals(SignTone.QUIET, Sign.PAUSED.tone)
@@ -5813,13 +5816,13 @@ class EngineRulesTest {
 
     @Test
     fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
-        assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Engine.Mark.SYNCED, downloading = false))
-        assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Engine.Mark.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
-        assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Engine.Mark.SYNCED, downloading = true))
+        assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false))
+        assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Sign.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
+        assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = true))
         // No save yet: the gray mark.
         assertEquals(Sign.WAITING, GamePage.sign(off = false, played = false, mark = null, downloading = false)); assertEquals(SignTone.QUIET, Sign.WAITING.tone)
         // While the emulator's sync is switched off the game carries no mark, whatever else is so.
-        for (played in listOf(true, false)) for (down in listOf(true, false)) assertNull(GamePage.sign(off = true, played = played, mark = Engine.Mark.SYNCED, downloading = down))
+        for (played in listOf(true, false)) for (down in listOf(true, false)) assertNull(GamePage.sign(off = true, played = played, mark = Sign.SYNCED, downloading = down))
     }
 
     @Test

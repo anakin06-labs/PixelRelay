@@ -1977,7 +1977,7 @@ class Engine private constructor(private val context: Context) {
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
                 away -> Tile(id, name(id), null, awayWords(), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, NEEDS_USAGE, true)
-                going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, "Syncing", false)
+                going.isNotEmpty() -> Tile(id, name(id), Mark.GOING, if (going.any { it.state == GameState.WAITING_FOR_EMULATOR }) NEWER_WAITS else "Syncing", false)
                 allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) "No saves yet" else "All synced", false)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
                 busy && saves.any { markOf(it) == null } -> Tile(id, name(id), Mark.GOING, CHECKING, false)
@@ -2712,7 +2712,11 @@ class Engine private constructor(private val context: Context) {
      * When a save too fresh to be read is looked at again (PR-SYNC-2): in a few seconds. One that is written without a pause cannot
      * be read before it stops, and is asked about less often after a while.
      */
-    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed()) SOON_MILLIS else if (writingSince.values.any { now - it in LONG_WRITING until LONG_WRITING * 30 }) SELDOM_MILLIS else OPEN_QUIET_MILLIS + 300
+    fun lookAgainMillis(now: Long = System.currentTimeMillis()): Long = if (justClosed()) SOON_MILLIS else if (writingSince.values.any { now - it in LONG_WRITING until LONG_WRITING * 30 }) SELDOM_MILLIS else {
+        // What was left alone because it had just been written waits from its writing, not from the end of the look that left it.
+        val written = leftWriting.mapNotNull(wroteIn::get).maxOrNull()
+        if (written == null) OPEN_QUIET_MILLIS + 300 else (written + OPEN_QUIET_MILLIS + 100 - now).coerceIn(0, OPEN_QUIET_MILLIS + 300)
+    }
 
     /** For each emulator: when it began to write, and when it last did. A pause of [PAUSE] ends that. */
     private val writingSince = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -3530,6 +3534,8 @@ class Engine private constructor(private val context: Context) {
         @Volatile var installedForTest: (() -> List<InstalledEmulator>)? = null
 
         internal const val CHECKING = "Checking"
+        /** A newer save waits for the emulator to be closed: said the same way at every level (PR-FIND-7.2). */
+        internal const val NEWER_WAITS = "Newer save found"
         const val RETROARCH = "retroarch"
         /**
          * Systems of which an emulator reads one file or another as its library opens, and whose saves are not synced for it: such

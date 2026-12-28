@@ -31,11 +31,11 @@ object GamePage {
      * The game's one mark, under its name (PR-SCREEN-3): the arrow down while a disc of it downloads, else how its
      * saves stand; gray for a game with no save yet. None while the emulator's sync is switched off (PR-FIND-6).
      */
-    fun sign(off: Boolean, played: Boolean, mark: Engine.Mark?, downloading: Boolean): Sign? = when {
+    fun sign(off: Boolean, played: Boolean, mark: Sign?, downloading: Boolean): Sign? = when {
         off -> null
         downloading -> Sign.DOWN
         !played -> Sign.WAITING
-        else -> mark?.let(Sign::of)
+        else -> mark
     }
 
     /** "Delete" stands for a game that has a file on this device, and keeps its place at all times. */

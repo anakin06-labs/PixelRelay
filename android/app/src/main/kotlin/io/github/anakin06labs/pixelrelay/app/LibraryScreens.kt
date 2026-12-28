@@ -163,6 +163,11 @@ internal fun Engine.markOf(game: Game): Engine.Mark? {
     return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.SYNCED).firstOrNull { it in marks }
 }
 
+/** The sign of a game's mark: a newer save that waits for its emulator to be closed says so, as Disko and the bottom card do (PR-FIND-7.2). */
+internal fun Engine.signOf(game: Game): Sign? = markOf(game)?.let { mark ->
+    if (mark == Engine.Mark.GOING && game.saves.any { (entry, _) -> entry.status?.state == GameState.WAITING_FOR_EMULATOR }) Sign.NEWER else Sign.of(mark)
+}
+
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */
 internal fun Engine.savedAt(entry: Entry): Long = entry.status?.let { status ->
     runCatching {

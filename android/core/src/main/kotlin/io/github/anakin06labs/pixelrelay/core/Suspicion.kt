@@ -39,7 +39,8 @@ object Suspicion {
         val width = maxOf(dataEnd(previous), dataEnd(new))
         val nowMostlyBlank = width > 0 && blankShare(new, width) >= settings.blankShare &&
             (previous.isEmpty() || blankShare(previous, width) < settings.blankShare)
-        if (new.isNotEmpty() && (wiped || nowMostlyBlank)) {
+        // One that was cut short and still holds data is smaller, not blank.
+        if (new.isNotEmpty() && (wiped || nowMostlyBlank && reasons.isEmpty())) {
             reasons += "the save is now almost entirely blank"
         }
         // Measured over the bytes that hold data, not the whole file: a small save inside a large,

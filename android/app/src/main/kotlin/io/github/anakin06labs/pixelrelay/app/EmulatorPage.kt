@@ -307,7 +307,7 @@ internal fun Engine.itemOf(game: Game, off: Boolean): EmulatorPage.Item {
         bytes = discs.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
         // The same mark as on the game's page (PR-SCREEN-3): gray for a game with no save yet; none while the emulator's sync is
         // off (PR-FIND-6), and none for a game the server lacks.
-        sign = if (game.missing) null else GamePage.sign(off, game.played, markOf(game), downloading = false),
+        sign = if (game.missing) null else GamePage.sign(off, game.played, signOf(game), downloading = false),
         place = game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath },
     )
 }
@@ -514,6 +514,13 @@ private fun GamesGrid(
     val halfCard = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.roundToPx() }
     val to = jump.value
     LaunchedEffect(to) { if (to != null) { shown.indexOfFirst { it.key == to }.let { if (it >= 0) state.scrollToItem(it) }; place?.ask = "game:$to"; jump.value = null } }
+    // Moved by a finger there is no highlight: the letter goes with the first game that is shown (PR-SCREEN-5).
+    val byFinger = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Touch
+    val upTo = with(androidx.compose.ui.platform.LocalDensity.current) { ContentTop.roundToPx() }
+    LaunchedEffect(byFinger, shown) {
+        if (byFinger) androidx.compose.runtime.snapshotFlow { if (!state.isScrollInProgress) null else state.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y + it.size.height / 2 > upTo - state.layoutInfo.beforeContentPadding }?.index }
+            .collect { at -> at?.let(shown::getOrNull)?.let { stand(it.key) } }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
         UnderPieces(top = ContentTop, bottom = foot) { padding ->

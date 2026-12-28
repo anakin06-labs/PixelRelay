@@ -135,7 +135,7 @@ class ServerCardsAndFilesTest {
             assertTrue("name=\"manifest\"" in parts[1] && "Content-Type: application/json" in parts[1])
             val manifest = parts[1].substringAfter("\r\n\r\n").trimEnd()
             assertEquals("""{"rom_file_id":77,"label":"NetherSX2","expected_current_id":null,"save":{"hash":"${RommClient.md5(card)}","shape":"SINGLE","format":"native"},"emulator":"pcsx2"}""", manifest)
-            assertTrue("name=\"save\"; filename=\"card.ps2\"" in parts[2])
+            assertTrue("name=\"save\"; filename=\"${game.rom.nameNoExtension}.ps2\"" in parts[2], parts[2].take(200)); assertTrue(game.rom.nameNoExtension.isNotEmpty())
             assertContentEquals(card, parts[2].substringAfter("\r\n\r\n").removeSuffix("\r\n").toByteArray(Charsets.ISO_8859_1))
             assertEquals("--\r\n", parts[3])
 

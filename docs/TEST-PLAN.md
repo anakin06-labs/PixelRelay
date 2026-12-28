@@ -1967,6 +1967,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1612 | app | PR-DISKO-1.9 | after an emulator is left Disko stays until its saves have been looked at, since the last one may not be known yet |
 | TC-SYNC-1216 | app | PR-SYNC-2 | a look at one emulator goes before a look at everything, whether both are due or one waits for the other |
 | TC-SYNC-1217 | app | PR-SYNC-2 | a memory card comes whole through its packed form, and one that is cut short, damaged or of another size does not |
+| TC-SAFE-1218 | pc | PR-SAFE-3 | a save cut short that still holds data is smaller, and one that holds nothing is blank |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

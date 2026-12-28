@@ -137,7 +137,8 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
     val fileHere = status.path?.substringAfterLast('/')
     fun nameOf(md5: String?, sent: String?): String = when {
         packed -> md5?.let { engine.store.text("called:$it") }?.ifEmpty { null } ?: sent ?: status.title
-        else -> sent?.ifEmpty { null } ?: fileHere ?: status.title
+        // A card sent under no game's name, by an earlier version of the app: it is this game's.
+        else -> sent?.takeUnless { it.isEmpty() || onCard && it == "card.ps2" } ?: (if (onCard) status.title else fileHere) ?: status.title
     }
     val folder = if (status.source == null && !onCard) status.path?.substringBeforeLast('/', "")?.substringAfterLast('/')?.ifEmpty { null } else null
     val used = mutableSetOf<String>()

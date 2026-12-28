@@ -150,7 +150,7 @@ class CardSyncTest {
     }
 
     /** The device's cards as the app looks at them: two seconds of quiet for a save that is whole, a minute for the rest. */
-    private fun Device.look(byHand: Boolean = false) = CardSyncRunner(ledger, listOf(burnout, gta), server, clock = { now }, soonMillis = 2_000, byHand = byHand).run(this).associate { it.title to it.state }
+    private fun Device.look() = CardSyncRunner(ledger, listOf(burnout, gta), server, clock = { now }, soonMillis = 2_000).run(this).associate { it.title to it.state }
     private fun Device.writes(saves: Saves, agoMillis: Long) { save(saves); modified = now - agoMillis }
 
     @Test
@@ -175,24 +175,22 @@ class CardSyncTest {
         a.save(whole); a.sync(); val sent = server.current.getValue(1).first
         val name = whole.keys.single()
         // Between two bursts of writing: the save is away, empty, or without one of its files.
-        for (half in listOf(emptyMap(), whole.mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }, mapOf(name to whole.getValue(name) - "more"))) for (press in listOf(false, true)) {
+        for (half in listOf(emptyMap(), whole.mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }, mapOf(name to whole.getValue(name) - "more"))) {
             a.writes(half, 5_000)
-            assertEquals(GameState.WRITING, a.look(press)["Burnout"], half.keys.toString()); assertEquals(sent, server.current.getValue(1).first)
+            assertEquals(GameState.WRITING, a.look()["Burnout"], half.keys.toString()); assertEquals(sent, server.current.getValue(1).first)
         }
         a.writes(played(whole), 2_500)
         assertEquals(GameState.SENT, a.look()["Burnout"])
     }
 
     @Test
-    fun `a second save on a card within ten minutes waits for a quiet minute, and Sync sends it at once`() {
+    fun `a second save on a card soon after the first goes in seconds too`() {
         a.save(saveOf(burnout, 1)); a.sync()
         fun playedTo(step: Int, ago: Long) = a.writes(played(saveOf(burnout, 1), step), ago)
         playedTo(1, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"])
-        now += 120_000; playedTo(2, 3_000); assertEquals(GameState.WRITING, a.look()["Burnout"])
-        assertEquals(GameState.SENT, a.look(byHand = true)["Burnout"])
-        now += 120_000; playedTo(3, 1_000); assertEquals(GameState.WRITING, a.look(byHand = true)["Burnout"], "sent while it may still be written")
-        a.modified = now - 61_000; assertEquals(GameState.SENT, a.look()["Burnout"])
-        now += 11 * 60_000; playedTo(4, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"])
+        now += 120_000; playedTo(2, 3_000); assertEquals(GameState.SENT, a.look()["Burnout"], "the second save waits")
+        now += 10_000; playedTo(3, 1_000); assertEquals(GameState.WRITING, a.look()["Burnout"], "sent while it may still be written")
+        a.modified = now - 3_000; assertEquals(GameState.SENT, a.look()["Burnout"])
     }
 
     @Test

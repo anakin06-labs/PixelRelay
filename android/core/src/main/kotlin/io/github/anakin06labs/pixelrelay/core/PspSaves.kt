@@ -583,7 +583,7 @@ object SaveRules {
 object GameIds {
     /** A 3DS game's title number, as the eight characters its save folder is named: from a `.3ds` or `.cci` file. */
     fun n3ds(file: File): String? = runCatching {
-        RandomAccessFile(file, "r").use { rom ->
+        RandomAccessFile(OwnReads.of(file), "r").use { rom ->
             val head = ByteArray(0x110).also { rom.readFully(it) }
             if (String(head, 0x100, 4, Charsets.US_ASCII) != "NCSD") return null
             "%08x".format(ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN).getInt(0x108))
@@ -596,7 +596,7 @@ object GameIds {
      * with 800 at the end.
      */
     fun nup(file: File): List<String> = runCatching {
-        RandomAccessFile(file, "r").use { game ->
+        RandomAccessFile(OwnReads.of(file), "r").use { game ->
             val head = ByteArray(0x80).also { game.readFully(it) }
             val fields = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
             if (fields.getInt(0) != 0x0150554E) return emptyList()
@@ -617,7 +617,7 @@ object GameIds {
      */
     fun switch(file: File): String? {
         val ticket = runCatching {
-            RandomAccessFile(file, "r").use { rom ->
+            RandomAccessFile(OwnReads.of(file), "r").use { rom ->
                 val head = ByteArray(16).also { rom.readFully(it) }
                 if (String(head, 0, 4, Charsets.US_ASCII) != "PFS0") return@use null
                 val buffer = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
@@ -635,16 +635,16 @@ object GameIds {
 
     /** A game file's checksum, as eight characters. Of the game inside, for one that is zipped: its archive says it without unpacking. */
     fun checksum(file: File): String? = runCatching {
-        if (file.extension.equals("zip", ignoreCase = true)) return java.util.zip.ZipFile(file).use { zip -> zip.entries().toList().filter { !it.isDirectory }.maxByOrNull { it.size }?.crc }?.let { "%08x".format(it) }
+        if (file.extension.equals("zip", ignoreCase = true)) return java.util.zip.ZipFile(OwnReads.of(file)).use { zip -> zip.entries().toList().filter { !it.isDirectory }.maxByOrNull { it.size }?.crc }?.let { "%08x".format(it) }
         val sum = java.util.zip.CRC32(); val block = ByteArray(1 shl 18)
-        file.inputStream().use { stream -> while (true) { val got = stream.read(block); if (got < 0) break; sum.update(block, 0, got) } }
+        OwnReads.of(file).inputStream().use { stream -> while (true) { val got = stream.read(block); if (got < 0) break; sum.update(block, 0, got) } }
         "%08x".format(sum.value)
     }.getOrNull()
 
     /** An N64 game's fingerprint, as Gopher64 names its saves by: the SHA-256 of the game in its natural byte order. */
     fun n64(file: File): String? = runCatching {
         if (file.length() !in 4096..(128L shl 20)) return null
-        val data = file.readBytes()
+        val data = OwnReads.of(file).readBytes()
         when ((data[0].toInt() and 255 shl 24) or (data[1].toInt() and 255 shl 16) or (data[2].toInt() and 255 shl 8) or (data[3].toInt() and 255)) {
             0x80371240.toInt() -> Unit
             0x37804012 -> for (i in 0 until data.size - 1 step 2) { val t = data[i]; data[i] = data[i + 1]; data[i + 1] = t }
@@ -656,7 +656,7 @@ object GameIds {
 
     /** A GameCube or Wii game's four-character code: from a plain disc image, or from Dolphin's compressed ones. */
     fun dolphin(file: File): String? = runCatching {
-        RandomAccessFile(file, "r").use { rom ->
+        RandomAccessFile(OwnReads.of(file), "r").use { rom ->
             val head = ByteArray(0x60).also { rom.readFully(it) }
             val at = if (String(head, 0, 3, Charsets.US_ASCII).let { it == "RVZ" || it == "WIA" }) 0x58 else 0
             String(head, at, 4, Charsets.US_ASCII).takeIf { code -> code.all { it.isLetterOrDigit() } }?.uppercase()

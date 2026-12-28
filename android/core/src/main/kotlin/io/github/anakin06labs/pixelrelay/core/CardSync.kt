@@ -100,8 +100,6 @@ class CardSyncRunner(
     private val quietMillis: Long = 60_000,
     /** The quiet a card needs when the save on it looks whole: seconds, in the app. See [quietFor]. */
     private val soonMillis: Long = quietMillis,
-    /** The player pressed Sync: a second save within ten minutes does not wait for the quiet minute then (PR-SYNC-2.8). */
-    private val byHand: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
     /**
@@ -230,7 +228,6 @@ class CardSyncRunner(
                 .map { code -> code to ((owners[code] as? Whose.Game)?.game ?: byCode.getValue(code).first()) }
             val missing = games.any { game -> asked(game) && codeOf(game.saveTarget).uppercase() !in prints && ledger.record(keyFor(game))?.let { it.uploadedHash != null && !it.leftWithGame } == true }
             if (missing || new.any { (code, game) -> age < quietFor(game, code, loaded) }) return all(GameState.WRITING, writing) + loose
-            if (!planning && !byHand && soonMillis < quietMillis) for ((_, game) in new) ledger.readSoon(keyFor(game))
         }
 
         val statuses = mutableListOf<GameStatus>()
@@ -299,7 +296,7 @@ class CardSyncRunner(
         val key = keyFor(game)
         val folders = cards.firstNotNullOfOrNull { one -> runCatching { foldersBy(one.parsed, code) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: return quietMillis
         val half = Ps2Card.hasNoData(folders) || ledger.record(key)?.uploadedHash?.let { base -> runCatching { doubts(key, base, Ps2Card.blobOf(folders)).isNotEmpty() }.getOrDefault(false) } == true
-        return if (half || !byHand && ledger.wasReadSoon(key)) quietMillis else soonMillis
+        return if (half) quietMillis else soonMillis
     }
 
     /** What speaks against a save being ordinary progress on the version [base]. */

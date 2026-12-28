@@ -1,59 +1,97 @@
 package io.github.anakin06labs.pixelrelay.core
 
+import java.io.File
+
 /**
- * Which game is being played, from what is seen of the files (PR-DISKO-1). A game's file read by itself while its emulator
- * is open is that game being started. Several read close together are a list being drawn or a folder being looked
- * through, and say nothing. Only games the open emulator can play count: another emulator lets go of its game as this
- * one opens, and some look through folders that are not theirs. A save that was written settles it. Games go by the
- * key the library gives them.
+ * Which game is being played, from what is seen of the files (PR-DISKO-1). A game's file opened by itself while its emulator
+ * is open is that game being started, whether the emulator reads it whole and lets go of it or keeps it open for as long as it
+ * is played. Several opened close together are a list being drawn or a folder being looked through, and say nothing. Only
+ * games the open emulator can play count: some look through folders that are not theirs. A save that was written settles it.
+ * Games go by the key the library gives them.
  */
 class GameInPlay(private val apartMillis: Long = 1_500) {
-    private class Seen(val key: String, val at: Long, val saved: Boolean)
+    /** One file in use without a pause: from its first event to its last. */
+    private class Use(val key: String, val from: Long, var to: Long, /** When it was last opened in it. Zero for one that was only let go of. */ var openedAt: Long, /** It began by being let go of: it was opened before. */ val beganClosing: Boolean, var closed: Boolean, val saved: Boolean = false)
 
-    private val seen = ArrayDeque<Seen>()
+    private val uses = ArrayDeque<Use>()
 
-    /** A game's file was read. */
+    /** A game's file was opened. */
     @Synchronized
-    fun read(key: String, at: Long) = add(Seen(key, at, false))
+    fun opened(key: String, at: Long) = add(key, at, true)
 
-    /** Whether a game's file was read since a moment. */
+    /** A game's file was let go of. By itself it says nothing: it was open before. */
     @Synchronized
-    fun readSince(key: String, since: Long): Boolean = seen.any { it.key == key && !it.saved && it.at >= since }
+    fun closed(key: String, at: Long) = add(key, at, false)
+
+    /** Whether a game's file was opened since a moment. */
+    @Synchronized
+    fun openedSince(key: String, since: Long): Boolean = uses.any { it.key == key && !it.saved && it.openedAt >= since && it.openedAt > 0 }
 
     /** A game's save was written: that is the game, whatever was read. */
     @Synchronized
-    fun saved(key: String, at: Long) = add(Seen(key, at, true))
+    fun saved(key: String, at: Long) = keep(Use(key, at, at, 0, beganClosing = false, closed = false, saved = true))
 
-    private fun add(one: Seen) {
-        // One game read over and over says no more than the first and the last time.
-        val end = seen.size
-        if (!one.saved && end >= 2 && seen.subList(end - 2, end).all { it.key == one.key && !it.saved }) seen.removeLast()
-        seen.addLast(one)
-        while (seen.size > MOST) seen.removeFirst()
+    private fun add(key: String, at: Long, open: Boolean) {
+        val last = uses.lastOrNull()
+        if (last != null && last.key == key && !last.saved && at - last.to < apartMillis) {
+            last.to = at
+            if (open) last.openedAt = at else last.closed = true
+        } else keep(Use(key, at, at, if (open) at else 0, beganClosing = !open, closed = !open))
     }
+
+    private fun keep(one: Use) { uses.addLast(one); while (uses.size > MOST) uses.removeFirst() }
 
     /** The game being played in an emulator opened at [since] that can play what [plays] says; null while that is not known. */
     @Synchronized
     fun current(now: Long, since: Long, plays: (String) -> Boolean = { true }): String? {
-        val here = seen.filter { it.at >= since && plays(it.key) }
+        val here = uses.filter { it.to >= since && plays(it.key) }
         var game: String? = null
-        here.forEachIndexed { index, one ->
-            if (one.saved) { game = one.key; return@forEachIndexed }
-            val before = here.getOrNull(index - 1); val after = here.getOrNull(index + 1)
-            val follows = before != null && before.key != one.key && !before.saved && one.at - before.at < apartMillis
-            val followed = if (after == null) now - one.at < apartMillis else after.key != one.key && !after.saved && after.at - one.at < apartMillis
-            // Read twice in a row: the first of the two has to stand alone before it, and the last after it.
-            if (!follows && !followed && (after == null || after.key != one.key)) {
-                val first = here.getOrNull(index - 1)?.takeIf { it.key == one.key && !it.saved }
-                val earlier = first?.let { here.getOrNull(index - 2) }
-                if (first == null || one.at - first.at >= apartMillis || earlier == null || earlier.saved || first.at - earlier.at >= apartMillis) game = one.key
+        // The game's file was still open when it was last seen.
+        var held = false
+        var at = 0
+        while (at < here.size) {
+            val one = here[at]
+            if (one.saved) { if (game != one.key) held = false; game = one.key; at++; continue }
+            // Everything used without a pause between, whatever the files.
+            var end = at
+            while (end + 1 < here.size && !here[end + 1].saved && here[end + 1].from - here[end].to < apartMillis) end++
+            val together = here.subList(at, end + 1)
+            at = end + 1
+            if (together.all { it.key == one.key }) {
+                val settled = at < here.size || now - together.last().to >= apartMillis
+                // One only let go of was opened before. Another than the game known so far is told once nothing more can follow it.
+                if (together.any { it.openedAt >= since } && (settled || game == one.key)) { game = one.key; held = together.none { it.closed } }
+            } else if (held && together.firstOrNull { it.key == game }?.beganClosing == true) {
+                // The one file still open was let go of only as others were opened after it: it was the first of a list all along,
+                // or its emulator is back at its list.
+                game = null; held = false
             }
         }
         return game
     }
 
     @Synchronized
-    fun clear() = seen.clear()
+    fun clear() = uses.clear()
 
     private companion object { const val MOST = 4_000 }
+}
+
+/**
+ * The game files this app opens itself, to tell what is in them. A watch on a folder is not told who opened a file, and one the app
+ * looked into is not a game being started (PR-DISKO-1.7). It counts only for the moment in which the watch is told of it.
+ */
+object OwnReads {
+    private val at = object : LinkedHashMap<String, Long>() { override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 4_000 }
+
+    /** Called just before a game's file is opened. */
+    @Synchronized
+    fun of(file: File, now: Long = System.currentTimeMillis()): File { at[file.path] = now; heardForTest?.invoke(file); return file }
+
+    /** Tests only: told of each file this app opens, as Android's watch on its folder would be. */
+    @Volatile var heardForTest: ((File) -> Unit)? = null
+
+    @Synchronized
+    fun has(path: String, now: Long = System.currentTimeMillis()): Boolean = at[path]?.let { now - it in 0..MOMENT } == true
+
+    private const val MOMENT = 1_000L
 }

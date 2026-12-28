@@ -126,7 +126,7 @@ object GameFiles {
     fun named(entry: File, listed: MutableMap<String, Array<File>> = mutableMapOf()): List<File> {
         val kind = entry.extension.lowercase()
         if (kind != "m3u" && kind !in SHEETS || entry.length() !in 1..262_144) return emptyList()
-        val lines = runCatching { entry.readLines() }.getOrDefault(emptyList()).map { it.trim().removePrefix("\uFEFF") }
+        val lines = runCatching { OwnReads.of(entry).readLines() }.getOrDefault(emptyList()).map { it.trim().removePrefix("\uFEFF") }
         fun first(found: kotlin.text.MatchResult): String = found.groupValues[1].ifEmpty { found.groupValues[2] }
         val names = when (kind) {
             "m3u" -> lines.filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -249,7 +249,7 @@ object RomFolders {
         if (ending != "zip" || !file.isFile) return OWN[ending]
         // A pack that was read is not opened again while it is the same file.
         return zipsRead.getOrPut(file.path + "|" + file.length() + "|" + file.lastModified()) {
-            runCatching { java.util.zip.ZipFile(file).use { zip -> zip.entries().asSequence().filter { !it.isDirectory }.take(2).toList() } }.getOrNull()?.singleOrNull()?.let { OWN[it.name.substringAfterLast('.').lowercase()] }.orEmpty()
+            runCatching { java.util.zip.ZipFile(OwnReads.of(file)).use { zip -> zip.entries().asSequence().filter { !it.isDirectory }.take(2).toList() } }.getOrNull()?.singleOrNull()?.let { OWN[it.name.substringAfterLast('.').lowercase()] }.orEmpty()
         }.ifEmpty { null }
     }
 
@@ -265,7 +265,7 @@ object RomFolders {
         "cheats", "config", "gpu_drivers", "log", "logs", "nand", "sdmc", "shaders", "sysdata", "cache", "dump", "load", "textures", "user",
     )
     /** Whether a folder of this name, in a games folder, is an emulator's or a front end's and holds no games. */
-    internal fun notForGames(name: String) = name.lowercase() in NOT_GAME_FOLDERS
+    fun notForGames(name: String) = name.lowercase() in NOT_GAME_FOLDERS
 
     /** What a front end may keep in a system folder that has no games yet: lists and notes. Pictures make it an artwork folder. */
     private val NOTES = setOf("txt", "xml", "json", "ini", "cfg", "dat", "db", "nfo", "log", "nomedia")
@@ -338,10 +338,10 @@ object RomFolders {
 
     /**
      * The games in a folder the user linked: either a folder holding a folder per system, or one
-     * system's own folder (named after the system), for people who keep an emulator's games apart.
+     * system's own folder (named after the system, or one [consoles] names the system of), for people who keep an emulator's games apart.
      */
     fun scanAny(folder: File, consoles: Map<String, String> = emptyMap(), seen: ((Int) -> Unit)? = null): List<LocalGame> =
-        if (score(folder) == 0 && Systems.of(folder.name) != null) scan(folder.parentFile ?: folder, only = folder, seen = seen) else scan(folder, consoles = consoles, seen = seen)
+        if (score(folder) == 0 && (Systems.of(folder.name) != null || consoles[folder.path]?.let(Systems::of) != null)) scan(folder.parentFile ?: folder, only = folder, consoles = consoles, seen = seen) else scan(folder, consoles = consoles, seen = seen)
 
     /** Whether a folder in a games folder is looked into for games at all: not an emulator's, a front end's or a hidden one. */
     private fun forGames(folder: File): Boolean = folder.name.lowercase().let { it !in NOT_GAME_FOLDERS && it !in NOT_ROOTS && it !in SKIPPED_TOP && !it.startsWith(".") }
@@ -350,7 +350,7 @@ object RomFolders {
      * The games a folder is shown to hold where folders are browsed for a games folder: what [scanAny] finds in it, and
      * none in a folder that is never looked into for games (a BIOS folder, saves, a front end's own), whatever lies in it.
      */
-    fun shown(folder: File): List<LocalGame> = if (forGames(folder)) scanAny(folder) else emptyList()
+    fun shown(folder: File, consoles: Map<String, String> = emptyMap()): List<LocalGame> = if (forGames(folder)) scanAny(folder, consoles) else emptyList()
 
     /** Every ending any system's games have. */
     private val ANY_GAME: Set<String> by lazy { PLAYED.values.flatten().toSet() }

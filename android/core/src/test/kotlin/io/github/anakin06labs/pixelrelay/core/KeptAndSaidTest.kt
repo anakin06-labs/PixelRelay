@@ -214,6 +214,7 @@ class KeptAndSaidTest {
                 java.io.IOException("write failed: ENOSPC (No space left on device)") to "Not enough storage space",
                 java.io.IOException("No space left on device") to "Not enough storage space",
                 java.io.IOException(NO_SPACE) to "Not enough storage space",
+                java.io.IOException("write failed: EFBIG (File too large)") to "Too large for this SD card",
                 RommException(500, "the server answered 500: Traceback (most recent call last)") to "The server had a problem (500)",
                 RommException(503, "the server answered 503") to "The server had a problem (503)",
                 RommException(404, "the server answered 404: Rom not found") to "The server refused the request (404)",

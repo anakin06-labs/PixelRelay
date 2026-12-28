@@ -1558,8 +1558,8 @@ reason. A faulty copy of a game is not found this way.
 
 **It always copies.** Nothing in a folder of the player's own is moved, renamed or deleted, so
 there is nothing to undo. Nothing on the server or on a handheld is replaced or deleted. A game
-that is there already is known by its files, is passed over, and is not among the files that
-need a look. A file on its way has a name of its own until it is whole.
+that is there already is known by its files, is passed over, and is not among the files to
+check. A file on its way has a name of its own until it is whole.
 
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
 layouts, `roms/<console>` and `<console>/roms`. The helper finds the games folder where it can,
@@ -1571,13 +1571,18 @@ reads and writes the handheld through Windows' own way to a device in Android's 
 mode, with no developer setting. The storage of the device and its SD card are both there. While
 the handheld's USB is set to charging only, Windows lists no storage, and the window says what to
 choose. With PixelRelay on the handheld the consoles and folders come from the app either way.
-Without it the player chooses the games folder.
+Without it the player chooses the games folder and, for games from the server, the consoles.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy.
 
 **The window** has the look of the app's dark theme, with one set of measures (the guide's page on
-the helper). It carries Roboto and its license.
+the helper). It carries Roboto and its license. Every page has the same bar: from where, to
+where, and Disko on the line between them with one count. While games are copied he is as far
+along the line as they are, so there is no other progress bar. The icons are the app's own.
+
+**Mouse and keyboard, no controller.** Nothing is marked when a page opens, unlike in the app.
+The frame for the keyboard comes with the first press of Tab and goes with the next click.
 
 ## PR-PROJECT-3 What is promised was tested
 

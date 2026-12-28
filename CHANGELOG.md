@@ -71,7 +71,8 @@ All notable changes to this project are documented here. The format follows
   PC to the server, from a handheld to the server, and from the server to a handheld. It
   tells the console from what is in the file.
 - **With PixelRelay on the handheld everything is filled in,** over Wi-Fi or by cable, both
-  ways in one run. Without it the helper works by cable.
+  ways in one run. Without it the helper works by cable: you choose the folder and tick the
+  consoles.
 - **It always copies.** Your files stay where they are, and nothing is replaced or deleted. It
   copies nothing before you press "Copy games", and never touches a save.
 - **On a server with no games, "Use helper" shows the way** for games on your PC.

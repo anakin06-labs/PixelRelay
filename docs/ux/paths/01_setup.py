@@ -212,38 +212,48 @@ SET = ('Setup', [
   ('Continue', 0, 'Presses Continue', 'Back at the page, which now has its tiles', 's4.5'),
   ('Back', 0, 'Presses Back', 'The same as Continue', 's4.5')]),
  ('hw1', 'PixelRelay Helper: start', 'helper', '1', [
-  ('This PC', 0, 'Clicks This PC', 'Windows\' own window for choosing a folder opens. The folder is then sorted', 'hw2'),
-  ('Handheld', 0, 'Clicks Handheld', 'The page of the handheld that is connected: with PixelRelay filled in, without it with its folder to choose', None),
-  ('Server', 0, 'Clicks Server', 'Games go from the server to the handheld, into the folders it has for their consoles', None),
+  ('This PC', 0, 'Clicks the card This PC', 'Windows\' own window for choosing a folder opens. The folder is then sorted', 'hw2'),
+  ('Handheld', 0, 'Clicks the card Handheld, with none connected', 'The page says how to connect one', 'hw8'),
+  ('Server', 0, 'Clicks the card Server, with none connected', 'The same page, with the handheld on the right of the bar', 'hw8'),
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing the server\'s folder opens', None),
-  ('?', 'Does a handheld with PixelRelay connect?', [('yes', 'Its page opens by itself', 'hw3'), ('no', 'The page stays', None)])]),
- ('hw2', 'PixelRelay Helper: your folder, sorted', 'helper', '2', [
+  (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None),
+  ('?', 'Is a handheld connected?', [('yes, with PixelRelay', 'Its page opens by itself, without a click', 'hw3'), ('yes, without it, by cable', 'Handheld and Server lead to its page, where its folder is chosen', 'hw4'), ('no', 'The page stays', None)])]),
+ ('hw2', 'PixelRelay Helper: a folder on the PC, sorted', 'helper', '2', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', None),
-  ('Show', 0, 'Clicks Show', 'The files that need a look', 'hw7'),
-  ('Copy games', 0, 'Clicks Copy games', 'The games are copied, each into its console\'s folder. The files in the player\'s folder stay', 'hw5'),
-  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1'),
-  ('?', 'Room for the games?', [('yes', 'Copy games is lit', None), ('no', 'It is said where the free room stands, and Copy games is dim', None)]),
-  ('?', 'Is a game on the server already?', [('yes', 'It is passed over, and is not among the files that need a look', None), ('no', 'It is copied', None)])]),
- ('hw7', 'PixelRelay Helper: the files that need a look', 'helper', '7', [
-  ('Which console?', 0, 'Clicks the choice of a folder', 'A list of consoles opens. One answer is for the whole folder', None),
+  ('Show', 0, 'Clicks Show', 'The files to check', 'hw7'),
+  ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'The games are copied, each into its console\'s folder. The files in the player\'s folder stay', 'hw5'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. Nothing was copied', 'hw1'),
+  ('?', 'Room for the games?', [('yes', 'Copy games is lit', None), ('no', 'It is said in the bar, where the free room stands, and Copy games is dim', None)]),
+  ('?', 'Is a game on the server already?', [('yes', 'It is passed over, and is not among the files to check', None), ('no', 'It is copied', None)])]),
+ ('hw7', 'PixelRelay Helper: the files to check', 'helper', '7', [
+  ('Console', 0, 'Clicks the choice of a folder', 'A list of consoles opens. One answer is for the whole folder', None),
   ('Damaged', 0, 'Reads the reason of a file', 'Nothing to press. The file stays where it is', None),
-  ('Back', 0, 'Clicks Back', 'The sorted folder', 'hw2')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The sorted folder', 'hw2')]),
+ ('hw8', 'PixelRelay Helper: no handheld connected', 'helper', '8', [
+  ('Choose File transfer on it', 0, 'Connects a cable and chooses File transfer on the handheld', 'Windows shows its storage, and the page goes on by itself', 'hw4'),
+  ('Open Use helper in PixelRelay', 0, 'Presses Use helper in the app', 'The two find each other over Wi-Fi, and the page of that handheld opens by itself', 'hw3'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page', 'hw1'),
+  ('?', 'Are several connected by cable?', [('yes', 'They stand there by name, and the player picks one', None), ('no', 'The page goes on with the one that is there', None)]),
+  ('?', 'Is its USB set to charging only?', [('yes', 'Windows shows none of its storage. The page stays, and its first row says what to choose', None), ('no', 'The page goes on', None)])]),
  ('hw3', 'PixelRelay Helper: a handheld with PixelRelay', 'helper', '3', [
-  ('To server', 0, 'Clicks a row', 'Its tick is taken off, and nothing goes that way. Another click ticks it again', None),
-  ('Copy games', 0, 'Clicks Copy games', 'Both ways are copied in one run. The press is also the permission for the handheld the window names', 'hw5'),
-  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1')]),
- ('hw4', 'PixelRelay Helper: without PixelRelay', 'helper', '4a', [
+  ('Nova to server', 0, 'Clicks a row', 'Its tick is taken off, and nothing goes that way. Another click ticks it again', None),
+  ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'Both ways are copied in one run. The press is also the permission for the handheld the window names', 'hw5'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. Nothing was copied', 'hw1')]),
+ ('hw4', 'PixelRelay Helper: without PixelRelay', 'helper', '4', [
   ('Choose folder', 0, 'Clicks Choose folder', 'The folders of the handheld are shown, and the player picks the one with its games', None),
-  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1'),
-  ('?', 'Is a folder chosen?', [('yes', 'Copy games is lit once the games are read', None), ('no', 'Copy games is dim. The helper does not guess the folder', None)]),
-  ('?', 'Is its USB set to charging only?', [('yes', 'Windows shows none of its storage, and the page says what to choose', 'hw4b'), ('no', 'The page is as drawn', None)])]),
- ('hw4b', 'PixelRelay Helper: USB is charging only', 'helper', '4b', [
-  ('Choose File transfer on it', 0, 'Chooses File transfer on the handheld', 'The page asks for the games folder', 'hw4'),
-  ('Back', 0, 'Clicks Back', 'The first page. Nothing was copied', 'hw1')]),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The first page. Nothing was copied', 'hw1'),
+  ('?', 'Is a folder chosen?', [('yes, games go to the server', 'Its games are read and stand there by console, as a folder on the PC does', None), ('yes, games come from the server', 'The server\'s consoles stand there, to be ticked', 'hw9'), ('no', 'Copy games is dim. The helper does not guess the folder', None)])]),
+ ('hw9', 'PixelRelay Helper: from the server, consoles', 'helper', '9', [
+  ('Game Boy Advance', 0, 'Clicks a console', 'Its tick is set, or taken off. The count and the size change with it', None),
+  ('Change folder', 0, 'Clicks Change folder', 'The folders of the handheld are shown, and the player picks another', None),
+  ('Copy games', 0, 'Clicks Copy games, or presses Enter', 'The games of the ticked consoles are copied, each into the folder the handheld has for its console', 'hw5'),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page before. Nothing was copied', 'hw4'),
+  ('?', 'Is a console ticked, and does it fit?', [('yes', 'Copy games is lit', None), ('none is ticked', 'Copy games is dim', None), ('it does not fit', 'It is said in the bar, where the free room stands, and Copy games is dim', None)])]),
  ('hw5', 'PixelRelay Helper: copying', 'helper', '5', [
-  ('Stop', 0, 'Clicks Stop', 'The window says how many were copied, as in "Stopped · 88 of 412". What arrived whole stays, and Copy games goes on with what is left', None),
-  ('?', 'Is every game copied?', [('yes', 'The window says so, and where the games are: on the server, on the handheld, or both', 'hw6'), ('not yet', 'The count and the bar grow, and each console gets its color with its first game', None)])]),
+  ('Stop', 0, 'Clicks Stop', 'The count says how many were copied, as in "Stopped · 88 of 412". What arrived whole stays, and Copy games goes on with what is left', None),
+  (None, 0, 'Presses Esc', 'Nothing. Only Stop ends the copying', None),
+  ('?', 'Is every game copied?', [('yes', 'Disko has arrived at the end of the line', 'hw6'), ('not yet', 'He goes on along the line with the count, and each console gets its color with its first game', None)])]),
  ('hw6', 'PixelRelay Helper: done', 'helper', '6', [
   ('Copy more', 0, 'Clicks Copy more', 'The first page', 'hw1'),
-  ('Close', 0, 'Clicks Close', 'The window closes. Nothing is remembered', None)]),
+  ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes. Nothing is remembered', None)]),
 ])

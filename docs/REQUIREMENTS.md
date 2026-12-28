@@ -1177,13 +1177,13 @@ anywhere.
   nothing, by an ending that only one console has; never by the rest of the name.
 - **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves.
 - **PR-PROJECT-2.3** It shows what it found, by console, before it copies anything, and which
-  files need a look, each with its one reason.
+  files are to be checked, each with its one reason.
 - **PR-PROJECT-2.4** A game RomM has already is known by its files, whatever its name;
   another game whose name is taken there is left for the user to rename.
 - **PR-PROJECT-2.5** It always copies: what is in a folder of the player's own stays there. It
   renames, replaces and deletes nothing, on the PC, on the server or on a handheld.
 - **PR-PROJECT-2.6** Before it copies it says how many games it will copy. A game that is there
-  already is passed over, and is not among the files that need a look.
+  already is passed over, and is not among the files to check.
 - **PR-PROJECT-2.7** PixelRelay Helper is a small program with one window and three jobs: games
   in the player's folders on the PC to the server, games on a handheld to the server, and games
   on the server to a handheld. It is opened, used and closed, and remembers nothing.
@@ -1207,7 +1207,13 @@ anywhere.
   written under its own name, and the next run copies what is left.
 - **PR-PROJECT-2.16** A handheld is also reached by cable, in Android's "File transfer" mode,
   with no developer setting. Without PixelRelay on it that is the way, and the player chooses
-  its games folder.
+  its games folder. While none is connected, the helper says how to connect one and goes on
+  by itself when it is there.
+- **PR-PROJECT-2.17** It is used with the mouse and the keyboard, and everything in it can be
+  done with the keyboard alone. It answers to no controller.
+- **PR-PROJECT-2.18** To a handheld without PixelRelay the player chooses what is copied, by
+  whole consoles. Nothing is chosen to start with, and how many games and how much that is
+  stands there before anything is copied.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

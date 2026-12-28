@@ -438,8 +438,9 @@ for its console. You open it, use it and close it.
    PC**: choose **More info**, then **Run anyway**.
 2. Choose where your games are. For games on the PC, choose their folder. The
    folders inside it are searched too, and **Add folder** adds another.
-3. Look at what was found, by console. **Show** has the files it cannot place:
-   it asks for the console of a folder, and says why a file stays.
+3. Look at what was found, by console. The files it cannot place are counted, as
+   in "11 to check", and are behind **Show**: it asks for the console of a folder,
+   and says why a file stays.
 4. Press **Copy games**.
 
 **With PixelRelay on your handheld** everything is filled in. Press **Use helper** in
@@ -447,7 +448,8 @@ for its console. You open it, use it and close it.
 Over Wi-Fi, choose **Allow** when Windows asks about the network.
 
 **Without PixelRelay** the helper works too, by cable: choose **File transfer** on the
-handheld, then its games folder in the helper.
+handheld, then its games folder in the helper. For games from your server, tick the
+consoles you want.
 
 What it does:
 

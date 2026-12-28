@@ -4516,6 +4516,17 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `after an emulator is left Disko stays until its saves have been looked at, since the last one may not be known yet`() {
+        val file = synced(onTop = true); inPlay(); val sent = server.uploads
+        // Written in the last moment before it is left: nobody has told the app of it.
+        play(file); OpenDisko.left(app, lookFollows = true); pass(6_000); assertEquals(1, overScreen(), "he went before the save was looked for")
+        Thread.sleep(1_200); engine.closedAt = System.currentTimeMillis(); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(300); assertEquals(sent + 1, server.uploads)
+        until("the tick") { again(); shows()?.second == "Synced" && OpenDisko.look?.name == "DONE" }; pass(7_000); assertEquals(0, overScreen(), "he stays for ever")
+        // Nothing was written: he goes as soon as the look is over.
+        inPlay(); OpenDisko.left(app, lookFollows = true); pass(200); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(4_000); assertEquals(0, overScreen())
+    }
+
+    @Test
     fun `a save written as its emulator is left goes up while Disko is there, and he says synced only then`() {
         val file = synced(onTop = true); inPlay(); val sent = server.uploads
         // Written as it is left, and not left alone yet: the look passes the emulator by, and that is no answer.

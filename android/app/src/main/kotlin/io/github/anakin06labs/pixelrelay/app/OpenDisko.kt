@@ -129,7 +129,8 @@ object OpenDisko {
      * The emulator was left. He stays for three seconds, and as long as its save is on its way and the tick is shown, and then he goes; his
      * bubble closes at once. He never stays over PixelRelay itself, nor while the screen is off ([stay] false).
      */
-    fun left(context: Context, stay: Boolean = true) {
+    fun left(context: Context, stay: Boolean = true, lookFollows: Boolean = false) {
+        val at = System.currentTimeMillis()
         main.post {
             if (restarting || rehearsing) return@post
             if (!stay || window == null) return@post leave()
@@ -137,6 +138,7 @@ object OpenDisko {
             if (open) show(false)
             // What still needs the player is a notification from now on (PR-DISKO-2).
             shownOver = null; tell()
+            leftAt = if (lookFollows) at else 0L
             goAfter(DiskoBubbles.STAYS_MILLIS, android.os.SystemClock.uptimeMillis() + DiskoBubbles.STAYS_AT_MOST_MILLIS)
         }
     }
@@ -148,8 +150,11 @@ object OpenDisko {
         }.also { main.postDelayed(it, millis) }
     }
 
-    /** Whether a save of the emulator he stands for is found, being looked at or moving. */
-    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line.let { it == Light.FOUND || it == Engine.CHECKING } || over?.let { engine?.writePending(it.emulator.id) } == true
+    /** When the emulator he stands for was left, where a look at its saves follows. What it wrote in its last moment is known only after that look. */
+    private var leftAt = 0L
+
+    /** Whether a save of the emulator he stands for is found, being looked at or moving, or may still be found. */
+    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line.let { it == Light.FOUND || it == Engine.CHECKING } || over?.let { engine?.let { e -> e.writePending(it.emulator.id) || leftAt > 0 && e.lookOwed(it.emulator.id, leftAt) } } == true
 
     /** He goes in a moment: the emulator he stands for was left. */
     private var going: Runnable? = null

@@ -203,7 +203,7 @@ class SyncService : Service() {
                     } else if (!game) {
                         if (opened != null) {
                             // He stays to say what came of the save, but never over PixelRelay itself (PR-DISKO-1).
-                            OpenDisko.left(this@SyncService, stay = front != packageName)
+                            OpenDisko.left(this@SyncService, stay = front != packageName, lookFollows = true)
                             // What it wrote while it was open is looked for, where its saves are not known yet (PR-FIND-2, PR-FIND-1).
                             val left = opened!!; val since = openedAt
                             scope.launch(Dispatchers.IO) { usedApp(left, since) }
@@ -309,9 +309,12 @@ class SyncService : Service() {
         for (game in games) { val main = File(game.local!!.path); for (file in listOf(main) + game.local!!.members.map { File(main.parentFile, it) }) keys.putIfAbsent(file.path, game.key) }
         for ((file, game) in told) keys.putIfAbsent(file, game)
         gameWatch.forEach { it.stopWatching() }
+        val endings = keys.keys.map { it.substringAfterLast('.').lowercase() }.toSet() - "sav"
         gameWatch = keys.keys.mapNotNull { File(it).parentFile }.distinct().take(600).map { folder ->
-            object : FileObserver(folder, OPEN or CLOSE_NOWRITE) {
+            object : FileObserver(folder, OPEN or CLOSE_NOWRITE or MOVED_FROM or MOVED_TO or DELETE) {
                 override fun onEvent(event: Int, path: String?) {
+                    // A game was renamed, moved or deleted by hand: the games are read again, so that its save is where it will be looked for (PR-MATCH-1).
+                    if (event and (MOVED_FROM or MOVED_TO or DELETE) != 0) { if (path != null && path.substringAfterLast('.').lowercase() in endings) gamesChanged(); return }
                     val file = File(folder, path ?: return).path
                     engine.gameFile(keys[file] ?: return, file, opened = event and OPEN != 0)
                 }
@@ -320,6 +323,10 @@ class SyncService : Service() {
         if (engine.gamesWatchedFrom == 0L && gameWatch.isNotEmpty()) engine.gamesWatchedFrom = System.currentTimeMillis()
         Diag.detail("watching ${gameWatch.size} games folders")
     }
+
+    private val readGames = Runnable { scope.launch(Dispatchers.IO) { Diag.detail("a game file was renamed, moved or deleted"); runCatching { engine.library.upToDate() }.onFailure { Diag.error("the games read again", it) } } }
+    /** Once for many: a few seconds after the last of them. */
+    private fun gamesChanged() { watching.removeCallbacks(readGames); watching.postDelayed(readGames, GAMES_CHANGED_MILLIS) }
 
     /** Watches the saves folder and every folder in it, so a pass follows soon after a game saves. */
     private fun watchFolder() {
@@ -372,6 +379,8 @@ class SyncService : Service() {
         /** How often an open emulator behind the unlock is asked whether it has saved. */
         private const val PEEK_MILLIS = 2_000L
         private const val CLOSED_MILLIS = 6_000L
+        /** Longer than the while after a reading in which the games are not read again. */
+        private const val GAMES_CHANGED_MILLIS = 5_500L
         /** How soon the emulator that was left is looked at: Android says a moment late that it has gone. */
         private const val LEFT_MILLIS = 300L
         /** How long after it made way a whole look is made again. */

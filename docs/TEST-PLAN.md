@@ -1964,6 +1964,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1610 | app | PR-SYNC-5 | over its own list an emulator with a save that waits for the player is not called synced |
 | TC-DISKO-1611 | pc | PR-SAFE-2 | an app that was closed by this one is off the screen at once, until it comes up again |
 | TC-SCREEN-1214 | app | PR-SCREEN-5 | a save that waits for the server is the one in use on its game's page, and not one to restore |
+| TC-DISKO-1612 | app | PR-DISKO-1.9 | after an emulator is left Disko stays until its saves have been looked at, since the last one may not be known yet |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

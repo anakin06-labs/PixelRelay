@@ -55,6 +55,8 @@ namespace PixelRelayHelper
         public string Handheld, Folder;
         /// <summary>The free room on the handheld, or -1 when it did not say.</summary>
         public long Free = -1;
+        /// <summary>How it is connected, as the window says it.</summary>
+        public string By = "Wi-Fi";
         public bool Connected;
         public int UpGames, DownGames, Arrived, Total;
         public long UpBytes, DownBytes;
@@ -72,10 +74,20 @@ namespace PixelRelayHelper
         public Dictionary<string, int[]> Consoles;
     }
 
+    /// <summary>A handheld whose PixelRelay has said what is to go each way: over Wi-Fi, or by a file on it that is read by cable.</summary>
+    public interface ITalk
+    {
+        Picture Look(bool consoles);
+        void Tick(bool upward, bool ticked);
+        /// <summary>The consent, for the handheld the window names and for one run.</summary>
+        bool Start(string handheld);
+        void Stop();
+    }
+
     /// <summary>The talk went wrong: this handheld is let go.</summary>
     public sealed class TalkException : IOException { public TalkException(string why) : base(why) { } }
 
-    public sealed class Helper : IDisposable
+    public sealed class Helper : ITalk, IDisposable
     {
         /// <summary>The port the app tries on the server's PC.</summary>
         public const int Port = 28792;
@@ -163,7 +175,7 @@ namespace PixelRelayHelper
             return p;
         }
 
-        static void Count(Dictionary<string, int[]> of, List<Game> games)
+        internal static void Count(Dictionary<string, int[]> of, List<Game> games)
         {
             foreach (Game one in games)
             {
@@ -262,10 +274,10 @@ namespace PixelRelayHelper
             }
         }
 
-        static long Bytes(List<Game> games) { long n = 0; foreach (Game one in games) n += one.Bytes; return n; }
+        internal static long Bytes(List<Game> games) { long n = 0; foreach (Game one in games) n += one.Bytes; return n; }
 
         /// <summary>A handheld's name as the window shows it: letters that can be seen, and not many.</summary>
-        static string Called(string text)
+        internal static string Called(string text)
         {
             StringBuilder said = new StringBuilder();
             foreach (char c in text ?? "") if (!char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format && said.Length < 48) said.Append(c);
@@ -273,7 +285,7 @@ namespace PixelRelayHelper
             return name.Length == 0 ? "Handheld" : name;
         }
 
-        static List<Game> Games(Dictionary<string, object> hello, string list, bool folders)
+        internal static List<Game> Games(Dictionary<string, object> hello, string list, bool folders)
         {
             List<Game> games = new List<Game>(); IList all = List(hello, list);
             if (all.Count > MostGames) throw new TalkException("too many games");
@@ -400,10 +412,10 @@ namespace PixelRelayHelper
             return console == null ? null : Path.Combine(console, game.Name);
         }
 
-        static string FileOf(string place, Game game, int file) { return game.Folder ? Path.Combine(place, game.Parts[file].Path.Replace('/', '\\')) : place; }
+        internal static string FileOf(string place, Game game, int file) { return game.Folder ? Path.Combine(place, game.Parts[file].Path.Replace('/', '\\')) : place; }
 
         /// <summary>Whether every file of a game is at its place, each with the size that was said.</summary>
-        static bool IsAsSaid(string place, Game game)
+        internal static bool IsAsSaid(string place, Game game)
         {
             for (int i = 0; i < game.Parts.Count; i++)
             {
@@ -552,22 +564,22 @@ namespace PixelRelayHelper
 
         static void Say(Stream stream, string what, object how) { Dictionary<string, object> one = new Dictionary<string, object>(); one[what] = how; Send(stream, one); }
 
-        static string Text(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) ? one as string : null; }
+        internal static string Text(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) ? one as string : null; }
         static bool Flag(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) && one is bool && (bool)one; }
-        static long Number(Dictionary<string, object> said, string name)
+        internal static long Number(Dictionary<string, object> said, string name)
         {
             object one; if (!said.TryGetValue(name, out one)) return -1;
             return one is int ? (int)one : one is long ? (long)one : -1;
         }
         /// <summary>The free room as the handheld says it. It is only shown, so what is no size is as if it was not said.</summary>
-        static long Room(Dictionary<string, object> said) { long n = Number(said, "free"); return n < 0 || n > 1L << 50 ? -1 : n; }
+        internal static long Room(Dictionary<string, object> said) { long n = Number(said, "free"); return n < 0 || n > 1L << 50 ? -1 : n; }
         static long Size(Dictionary<string, object> said)
         {
             long n = Number(said, "bytes");
             if (n < 0 || n > 1L << 40) throw new TalkException("not a size");
             return n;
         }
-        static IList List(Dictionary<string, object> said, string name)
+        internal static IList List(Dictionary<string, object> said, string name)
         {
             object one; if (!said.TryGetValue(name, out one) || one == null) return new object[0];
             IList list = one as IList; if (list == null) throw new TalkException("not a list"); return list;

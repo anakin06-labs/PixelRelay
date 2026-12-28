@@ -151,14 +151,19 @@ namespace PixelRelayHelper
             }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
-            if (at == null)
-            {
-                if (!make || known == null) return null;
-                at = Path.Combine(Root, known.OnServer);
-            }
+            if (at == null && make) return MadeFor(console);
+            if (at == null) return null;
             if (Inside) at = Path.Combine(at, "roms");
-            if (make) Files.MakeFolder(at);
             return at;
+        }
+
+        string MadeFor(string console) { string at = New(console); if (at != null) Files.MakeFolder(at); return at; }
+
+        /// <summary>Where the folder of a console goes that the library has none for, or null for a name that is no console's.</summary>
+        public string New(string console)
+        {
+            Console known = Names.IsConsole(console) ? Consoles.OfServerFolder(console) : null; if (known == null) return null;
+            string at = Path.Combine(Root, known.OnServer); return Inside ? Path.Combine(at, "roms") : at;
         }
 
         /// <summary>What an earlier run began and did not finish is taken away, in every console's folder.</summary>

@@ -16,10 +16,11 @@ namespace PixelRelayHelper
         public static bool Fits(Shelf to, long bytes) { return Fits(to, to.Place.Free(to.Root), bytes); }
         public static bool Fits(Shelf to, long free, long bytes) { return free == long.MaxValue || free - (Places.IsHandheld(to.Root) ? 1L << 28 : 1L << 30) >= bytes; }
 
-        readonly List<Move> moves; readonly Shelf to; volatile bool stop;
+        readonly List<Move> moves; volatile bool stop;
         volatile Move now; long part;
 
-        public Copying(List<Move> moves, Shelf to) { this.moves = moves; this.to = to; }
+        /// <summary>Games for one side, or, where each says its own, for both.</summary>
+        public Copying(List<Move> moves, Shelf to) { this.moves = moves; if (to != null) foreach (Move one in moves) one.On = to; }
 
         /// <summary>The game that is being copied, and how much of it has been, from 0 to 1.</summary>
         public Move Now { get { return now; } }
@@ -37,7 +38,7 @@ namespace PixelRelayHelper
             SetThreadExecutionState(0x80000001u);
             try
             {
-                to.DropPartials(moves.Where(m => !m.Arrived).Select(m => Path.GetDirectoryName(m.To)).Distinct(StringComparer.OrdinalIgnoreCase));
+                foreach (IGrouping<Shelf, Move> side in moves.Where(m => !m.Arrived && m.Failed == null).GroupBy(m => m.On)) side.Key.DropPartials(side.Select(m => Path.GetDirectoryName(m.To)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
                 foreach (Move one in moves)
                 {
                     if (one.Arrived || one.Failed != null) continue;
@@ -62,16 +63,16 @@ namespace PixelRelayHelper
         // One file that fails is that file's own; a drive or a handheld that is not there any more ends the run.
         bool IsGone(Move one)
         {
-            try { to.Place.List(to.Root); string from = Path.GetPathRoot(one.Pieces[0].From); if (!Places.IsHandheld(one.Pieces[0].From)) return !Directory.Exists(from); return false; }
+            try { one.On.Place.List(one.On.Root); string from = Path.GetPathRoot(one.Pieces[0].From); if (!Places.IsHandheld(one.Pieces[0].From)) return !Directory.Exists(from); return false; }
             catch (IOException) { return true; }
             catch (UnauthorizedAccessException) { return false; }
         }
 
         void One(Move game)
         {
-            IPlace place = to.Place;
+            IPlace place = game.On.Place;
             if (place.There(game.To)) { game.Failed = "Another game has its name"; throw new IOException("there"); }
-            if (!Fits(to, game.Size)) throw new RoomException();
+            if (!Fits(game.On, game.Size)) throw new RoomException();
             string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial;
             if (!place.There(folder)) place.MakeFolder(folder);
             place.DropPartial(partial);

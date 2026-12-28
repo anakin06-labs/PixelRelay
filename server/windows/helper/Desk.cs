@@ -57,19 +57,21 @@ namespace PixelRelayHelper
         Way way; List<string> sources = new List<string>(); string folder; Device handheld;
         Stage stage = Stage.Idle; Sorting sorting; Shelf shelf; Plan plan; readonly HashSet<string> ticked = new HashSet<string>();
         long free = long.MaxValue, freeFrom = long.MaxValue; int onServer = -1; bool noRoom, gone, closed; int files, turn; Copying copying; Thread work;
-        List<Device> connected = new List<Device>(); volatile bool watching;
+        List<Device> connected = new List<Device>(); volatile int watching;
+        /// <summary>A handheld by cable whose PixelRelay has said what is to go each way.</summary>
+        public readonly Wired Wired;
 
         public Desk(ICable cable)
         {
-            this.cable = cable; if (cable == null) return;
+            this.cable = cable; Wired = new Wired(() => Server); if (cable == null) return;
             Places.Set(cable.Of);
             watcher = new Thread(Watch) { IsBackground = true, Name = "looks for a handheld" }; watcher.SetApartmentState(ApartmentState.STA); watcher.Start();
         }
 
         // ---- handhelds by cable ----
 
-        /// <summary>Whether handhelds are looked for: only while a page waits for one.</summary>
-        public bool Watching { set { watching = value; } }
+        /// <summary>How long after each look for handhelds the next one is, in milliseconds; 0 while no page waits for one.</summary>
+        public int Watching { set { watching = value; } }
         public List<Device> Connected { get { lock (gate) return connected.ToList(); } }
 
         /// <summary>A folder on a handheld, chosen by the player, or null. The word is why it could not be taken, or null.</summary>
@@ -79,10 +81,11 @@ namespace PixelRelayHelper
         {
             while (!closed)
             {
-                if (watching)
+                if (watching > 0)
                 {
                     List<Device> now; try { now = cable.Look(); } catch (Exception error) { if (!(error is IOException || error is System.Runtime.InteropServices.COMException || error is UnauthorizedAccessException)) throw; now = new List<Device>(); }
-                    bool again = false;
+                    // First what a handheld says of itself: the page that asks for a folder is for one that says nothing.
+                    Wired.See(Announced(now)); bool again = false;
                     lock (gate)
                     {
                         connected = now; Device same = handheld == null ? null : now.FirstOrDefault(d => d.Root == handheld.Root);
@@ -91,8 +94,21 @@ namespace PixelRelayHelper
                     }
                     if (again) Look();
                 }
-                for (int i = 0; i < 10 && !closed; i++) Thread.Sleep(watching ? 100 : 50);
+                for (int i = 0, most = Math.Max(500, watching); i < most && !closed; i += 100) Thread.Sleep(100);
             }
+        }
+
+        Announced Announced(List<Device> there)
+        {
+            foreach (Device one in there)
+            {
+                try { Announced said = PixelRelayHelper.Announced.Of(cable.Of(one.Root), one); if (said != null) return said; }
+                catch (IOException) { }
+                catch (NotSupportedException) { }
+                catch (UnauthorizedAccessException) { }
+                catch (System.Runtime.InteropServices.COMException) { }
+            }
+            return null;
         }
 
         // ---- the server's folder ----
@@ -224,6 +240,6 @@ namespace PixelRelayHelper
         /// <summary>What stays, with its reason, and what could not be copied.</summary>
         public List<Stay> Stays { get { lock (gate) return plan == null ? new List<Stay>() : plan.Stays.Concat(plan.Go.Where(m => m.Failed != null).Select(m => new Stay { Name = Path.GetFileName(m.To), Reason = m.Failed })).ToList(); } }
 
-        public void Dispose() { closed = true; Stop(true); if (watcher != null) watcher.Join(5000); if (cable != null) cable.Dispose(); }
+        public void Dispose() { closed = true; Wired.Dispose(); Stop(true); if (watcher != null) watcher.Join(5000); if (cable != null) cable.Dispose(); }
     }
 }

@@ -14,7 +14,7 @@ CHAPTERS = [
  ('Grid view', [
   ('UX-EMU-09', 'One card for each game: its cover, its name, and one row with its mark, a storage icon, the console and the day it was last saved, such as "PS2 · 25 Dec". The name and the row are centered.', 'PR-SCREEN-3', ''),
   ('UX-EMU-10', 'The storage icon on a game\'s card shows where the game\'s file is: on a card that can be taken out, or on the device itself. Where the save is stands on the game\'s page.', 'PR-SCREEN-3.6', ''),
-  ('UX-EMU-11', 'Where two cards of one list carry the same title, each shows the folder it is in, in the place of the console.', 'PR-SCREEN-3.6', ''),
+  ('UX-EMU-11', 'Where two games of one list carry the same name, each is told apart wherever its name stands: by the folder it is in, in the place of the console. Where both are in one folder, the part of the file\'s name that differs stands there.', 'PR-SCREEN-3.6', ''),
   ('UX-EMU-96', 'The same file in two games folders is one game: one card and one row.', 'PR-GAME-1.7', ''),
   ('UX-EMU-12', 'The cover is the one the server has for the game. It is shown whole, on a plate in a soft tint of its own color. A game the server has no cover for is shown without one.', 'PR-GAME-5.2', ''),
   ('UX-EMU-13', 'Four cards stand in a row on the wide screen and three on the nearly square one, as on Home.', 'PR-SCREEN-6.1', ''),
@@ -26,10 +26,12 @@ CHAPTERS = [
   ('UX-EMU-90', 'The button and the saves stand in the same place for every game, however long its name or its folder is.', 'PR-SCREEN-5.1', ''),
   ('UX-EMU-94', 'The lines of the details stand at one distance from each other. From game to game each stands at the same height, and only the words change. A long folder goes on below, so that nothing above it moves.', 'PR-SCREEN-5.1', ''),
   ('UX-EMU-95', 'Under the cover and the lines stands one row. At the left is "Delete", small and of one size for every game, and beside it "Download" while discs of the game are missing. At the right end stands "Also in" with the other emulator\'s name (UX-GAME-07).', 'PR-GAME-6.1, PR-MATCH-3.2', ''),
+  ('UX-EMU-97', 'A on "Also in" opens the other emulator\'s list, on "On device", with the same game in the middle of the list, the highlight on it and its details beside it. B leads back to the list it was pressed in. With two or more other emulators it leads to the next one, and so on through all of them.', 'PR-SCREEN-5.5', ''),
+  ('UX-EMU-98', 'As that list comes, the game\'s row is filled with the accent color and everything else is dim, for about half a second. Then the page is as always. Any press ends it at once and does what it always does.', 'PR-SCREEN-5.5', ''),
   ('UX-EMU-91', 'When the highlight goes to another game, the right side keeps what it shows until that game is ready. Then its contents fade over in place, and the saves start at the top.', 'PR-SCREEN-2.5', ''),
   ('UX-EMU-92', 'While the D-pad is held, the highlight runs through the list, and only the game it stops on is loaded on the right.', '', ''),
   ('UX-EMU-17', 'On the nearly square screen the list and the details stand side by side in the same proportions, each with its text within its place.', 'PR-SCREEN-6.1', ''),
- ], [('emulator', '2', 'List view, as an emulator opens'), ('emulator', '12', 'List view, with the letters'), ('emulator', '13', 'List view on the nearly square screen'), ('emulator', '17', 'The details: a deep folder, saves inside the emulator, everything at once, and a game on the server')]),
+ ], [('emulator', '2', 'List view, as an emulator opens'), ('emulator', '12', 'List view, with the letters'), ('emulator', '13', 'List view on the nearly square screen'), ('emulator', '18', 'Led to by "Also in": the moment the list comes'), ('emulator', '17', 'The details: a deep folder, saves inside the emulator, everything at once, and a game on the server')]),
  ('The On server tab', [
   ('UX-EMU-18', 'In the grid a game on the server has a dimmed cover on a gray plate, a box to tick, its name, and a line with the console and the size, such as "GBA · 8 MB". It has no storage icon and no day. The card of a ticked game is tinted with the accent.', 'PR-GAME-5.1', ''),
   ('UX-EMU-19', 'In the list a game on the server has the download mark, its name, and under it the console and the size.', 'PR-GAME-5.1', ''),

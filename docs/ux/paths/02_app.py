@@ -28,6 +28,10 @@ SET = ('The app\'s pages', [
   ('?', 'Any game played yet?', [
    ('yes', 'Last played shows the game, its mark and when it was last played', None),
    ('no', 'There is no "Last played" card. The emulator cards start first', 'h7')]),
+  ('?', 'Was an emulator uninstalled?', [
+   ('yes', 'Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden', 'h14'),
+   ('installed again', 'Its card is as before, hidden or not. The saves it is missing come from the server', None),
+   ('no', 'Nothing changes', None)]),
   ('?', 'Is an emulator\'s sync switched off?', [
    ('yes', 'Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it', 'h10'),
    ('no', 'Every card carries its usual mark', None)]),
@@ -165,7 +169,7 @@ SET = ('The app\'s pages', [
   ('Burnout Revenge', 0, 'Moves the highlight onto another game', 'The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place', None),
   (None, 0, 'Holds the D-pad down', 'The highlight runs through the list. Only the game it stops on is loaded on the right', None),
   ('Delete', 0, 'Presses right, then A on Delete', 'Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning', 'e5'),
-  ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The same game\'s page in the other emulator', 'g1'),
+  ('Also in NetherSX2', 0, 'Presses right, then A on Also in', 'The other emulator\'s list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one', 'e18'),
   ('Restore', 0, 'Presses right, then A on Restore on a save', 'That save is restored. The save it replaces is kept first. Left moves the highlight back to the game', None),
   ('On device', 0, 'Presses RB', 'The games on this device', 'e4'),
   ('On server', 0, 'Presses RB twice', 'The games on the server only', 'e3'),
@@ -324,17 +328,17 @@ SET = ('The app\'s pages', [
  ('g1', 'A game: its page', 'game', '1', [
   ('ARMSX2', 0, 'Presses B, Back', 'Back one level, to the emulator as it was left', 'e1'),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up, the same as on the emulator\'s page', 'e5'),
-  ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. With two or more others it is the next one, whose own line leads on', 'g1'),
+  ('Also in NetherSX2', 0, 'Presses A on Also in', 'The same game\'s page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on', 'g1'),
   ('Restore', 0, 'Presses A on a save that shows Restore', 'That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored"', None),
   ('In use', 0, 'Presses A on the save in use', 'Nothing', None),
-  ('25 Dec, 11:01 PM', 0, 'Presses A on a save state', 'Nothing. A save state\'s row holds nothing on its right side', None),
+  ('Save state', 0, 'Presses A on a save state', 'Nothing. A save state\'s row holds nothing on its right side', None),
   (None, 0, 'Presses LB, RB, Y, Select or Start', 'Nothing. This page has no tabs, no Search, no View and no gear', None),
   ('?', 'Game still open at Restore?', [
    ('yes', 'The restore cannot start. The bottom card says so', 'g6a'),
    ('no', 'The restore runs. The row shows a bar, then "Restored". "Restored" stays on the row until the page is left', None)]),
   ('?', 'Did the restore work?', [
    ('yes', 'The row says "Restored". Activity has a row "Restored"', None),
-   ('no', 'The bottom card shows the game and the save\'s file name, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored"', 'g8b')]),
+   ('no', 'The bottom card shows the game, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored"', 'g8b')]),
   ('?', 'What stops the page?', [
    ('nothing', 'No bottom card', None),
    ('two different saves', 'The bottom card comes up with the two saves to press', 'g2'),
@@ -348,18 +352,18 @@ SET = ('The app\'s pages', [
    ('not known yet', 'The place of the saves shows "Reading the saves" with the moving bar', 'g11'),
    ('none here, server away', 'The place of the saves shows "Server not reached", never "No saves yet"', None)])]),
  ('g2', 'A game: two different saves', 'game', '2', [
-  ('11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
-  ('11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
+  ('Save · Today, 11:10 AM', 0, 'Presses the first save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
+  ('Save · Today, 11:02 AM', 0, 'Presses the second save on the card', 'That save is kept. Both saves stay in the list. The card is gone', 'g1'),
   (None, 0, 'Presses X', 'The highlight moves onto the two saves of the card', None),
-  ('Today, 11:02 AM', 0, 'Presses A on one of the two top rows', 'Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card', None),
+  (None, 0, 'Presses A on one of the two top rows', 'Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card', None),
   ('Delete', 0, 'Presses A on Delete', 'The warning comes up', 'e5'),
   ('RetroArch', 0, 'Presses B, Back', 'Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home', 'e1'),
   ('?', 'Is a save picked?', [
    ('yes', 'The game\'s mark is the tick again, with "Synced"', 'g1'),
    ('no', 'The card stays. The game\'s mark is red, with "Not synced"', None)])]),
  ('g3', 'A game: a save held back', 'game', '3', [
-  ('11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),
-  ('25 Dec', 0, 'Presses the second tile, the save last synced', 'The save last synced is kept. The card is gone', 'g1'),
+  ('Save · Today, 11:10 AM', 0, 'Presses the first tile, the save of this device', 'That save is kept. The card is gone', 'g1'),
+  ('Save · 25 Dec', 0, 'Presses the second tile, the save last synced', 'The save last synced is kept. The card is gone', 'g1'),
   (None, 0, 'Presses X', 'The highlight moves onto the two tiles', None),
   ('?', 'Why is the save held back?', [
    ('it is blank', 'The first line says "Blank save"', None),
@@ -430,7 +434,7 @@ SET = ('The app\'s pages', [
   (None, 0, 'Presses B, Back', 'Back one level. The card goes with the press', 'e1'),
   ('?', 'Did the next try work?', [
    ('yes', 'The row shows a bar, then "Restored". Activity has a row "Restored"', 'g1'),
-   ('no', 'The card comes up again: the game and the save\'s file name, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored"', None)]),
+   ('no', 'The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored"', None)]),
   ('?', 'Was a save replaced?', [
    ('no', 'The save in use stays as it was', None),
    ('several cards at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator', None)])]),
@@ -658,6 +662,9 @@ SET = ('The app\'s pages', [
   ('?', 'Is a day older than yesterday?', [
    ('yes', 'Its heading is its date, the weekday and the day, such as "Monday, December 21"', 'a5'),
    ('no', 'Its heading is "Today" or "Yesterday"', None)]),
+  ('?', 'Is the emulator of a row not installed?', [
+   ('yes', 'Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened', None),
+   ('no', 'The row opens what it is about', None)]),
   ('?', 'Did the app find a games folder?', [
    ('yes', 'A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row', 'st3b'),
    ('no', 'No such row', None)]),
@@ -734,7 +741,7 @@ SET = ('The app\'s pages', [
   ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on the row that was opened', 'st1'),
   ('Manage', 0, 'Presses A on App storage', 'The Unlock page opens', None),
   ('Save states', 0, 'Presses A on Save states', 'The switch flips, for all supported emulators. The row says "On" or "Off"', None),
-  ('Disko', 0, 'Presses A on Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
+  ('Disko', 0, 'Presses A on Disko', 'His own page opens', 'st13'),
   ('Earlier saves', 0, 'Presses left or right on Earlier saves', 'Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed', None),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
   ('?', 'Is the number made smaller?', [
@@ -842,7 +849,7 @@ SET = ('The app\'s pages', [
   ('Unlock', 0, 'Presses A on App storage', 'The Unlock page opens', None),
   ('Unlock', 1, 'Presses X, Unlock, on the bottom card', 'The same page opens. Unlock is done once, for all of them', None),
   ('Save states', 0, 'Presses A on Save states', 'The switch flips, for all supported emulators. The row says "On" or "Off"', None),
-  ('Disko', 0, 'Presses A on Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
+  ('Disko', 0, 'Presses A on Disko', 'His own page opens', 'st13'),
   ('Earlier saves', 0, 'Presses left or right on Earlier saves', 'Left is minus, right is plus. A smaller number asks first', 'st8'),
   ('Settings', 0, 'Presses B, Back', 'The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock', 'st1'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
@@ -935,4 +942,52 @@ SET = ('The app\'s pages', [
   ('?', 'Is Activity left and come back to?', [
    ('while the app stays open', 'The choice is still on, and the button says it', None),
    ('after the app was closed', 'Activity opens on "All", and the button says "Filter"', 'a1')])]),
+ ('h13', 'Home: an emulator that is not installed', 'home', '13', [
+  ('Gopher64', 0, 'Presses A on the card', 'The app asks whether to hide the card. The card opens no page', 'h15'),
+  (None, 0, 'Taps the minus on its corner', 'The same question', 'h15'),
+  ('Azahar', 0, 'Presses left, or taps the card at the side', 'That emulator comes to the middle. The minus is gone from the other card', 'h12'),
+  (None, 0, 'Presses Select, View, top right', 'The cards as a grid', 'h14'),
+  ('?', 'What becomes of its saves?', [
+   ('saved in it last', 'That save still reaches the server', None),
+   ('all of them', 'Nothing is deleted, on this device or on the server. No save arrives for it', None)]),
+  ('?', 'Is it installed again?', [
+   ('yes', 'Its card is as before, by itself, with its history. The saves it is missing come from the server', 'h3'),
+   ('no', 'The card stays until it is hidden', None)]),
+  ('?', 'Is it only being updated, or a card out?', [
+   ('yes', 'It counts as installed. Its card does not say "Not installed"', None)])]),
+ ('h14', 'Home: not installed, grid view', 'home', '14', [
+  ('Azahar', 0, 'Presses A on the card, or taps the minus', 'The app asks whether to hide the card', 'h15'),
+  ('ARMSX2', 0, 'Moves the highlight to another card', 'The minus goes. It is there only while the highlight is on the card', None),
+  (None, 0, 'Presses Select, View, top right', 'The same cards as a carousel', 'h13'),
+  ('?', 'Is it named anywhere else?', [
+   ('"Also in", Search, counts, cards', 'No. Nothing leads to it', None),
+   ('Activity', 'Its rows stay and say that it is not installed', 'a1')])]),
+ ('h15', 'Home: hide the card?', 'home', '15', [
+  ('Cancel', 0, 'Presses A on Cancel, or B', 'The question closes. The card stays. Cancel is highlighted first', 'h14'),
+  ('Hide', 0, 'Moves to Hide and presses A', 'The card is gone. Nothing is deleted, on this device or on the server', 'h1'),
+  ('?', 'Is the emulator installed again?', [
+   ('yes', 'Its card is back by itself', 'h1'),
+   ('no', 'The card stays hidden', None)])]),
+ ('st13', 'Settings: Disko', 'settings', '13', [
+  ('Settings', 0, 'Presses B, Back', '"Emulators", with the highlight on "Disko"', 'st2'),
+  ('Show Disko', 0, 'Presses A on Show Disko', 'The switch flips. Off: Disko does not come up over emulators, and syncing goes on', None),
+  ('Right', 0, 'Presses left or right on Side', 'He stands on that side of the screen', None),
+  ('Starts as', 0, 'Presses left or right on Starts as', 'He starts as himself or as the strip at the edge, every time an emulator is opened', None),
+  ('Size', 0, 'Presses left or right on Size', 'Small, medium or large. The pictures show him in each', None),
+  ('Transparency', 0, 'Presses left or right on Transparency', 'Low, medium or high. The pictures show him with each', None),
+  ('?', 'Is he moved over an emulator?', [
+   ('to the other side', '"Side" changes with it', None),
+   ('to the edge, or out from it', 'That holds until the emulator is left. "Starts as" does not change', None)]),
+  ('?', 'Does a save need the player?', [
+   ('yes', 'That is shown on him, whatever is chosen here', None),
+   ('yes, and he is not shown', 'It is a notification', None)])]),
+ ('e18', 'An emulator: led to by Also in', 'emulator', '18', [
+  (None, 0, 'Presses B, Back', 'The list "Also in" was pressed in, as it was left', 'e2'),
+  (None, 0, 'Presses any button in that moment', 'The moment ends at once, and the button does what it always does', None),
+  ('?', 'Is the moment over?', [
+   ('yes, after about half a second', 'The page is as always, with the highlight on the game', 'e2'),
+   ('no', 'The game\'s row is filled with the accent, and everything else is dim', None)]),
+  ('?', 'Do more emulators have a save of it?', [
+   ('yes', '"Also in" on this page leads to the next one', 'e18'),
+   ('no', '"Also in" leads back to the first one', 'e2')])]),
 ])

@@ -243,7 +243,10 @@ game's save.
   the rest of the device's storage is searched.
 - **PR-FIND-2.4** RetroArch writes down where it saves; that is read and followed.
 - **PR-FIND-2.5** Nothing recorded about the old folder is held against the new one: an
-  empty folder is filled, and a different save there is a conflict.
+  empty folder is filled, and a different save there is a conflict. That holds for an
+  emulator that was installed again and given another folder too: its saves are put there
+  before it is played, and the old folder is left as it is. Without Unlock the app cannot see
+  which folder that is, and calls nothing of it synced until it has saved.
 - **PR-FIND-2.6** A folder picked for one game inside the emulator, under whatever name and
   wherever it is, is that game's save: it is known by the game that was being played when
   the emulator wrote in it and by the file that emulator keeps beside every save folder,
@@ -426,6 +429,36 @@ device. A save whose game is not here is left where it is and is not deleted.
   the app has not found.
 - **PR-MATCH-4.9** It is said to be not synced (PR-MATCH-2).
 
+#### PR-MATCH-5 Only the emulators on the device count
+**Requirement.** The app looks after the saves of the emulators that are on the device,
+and of no others.
+
+**Description.** An emulator that was uninstalled leaves nothing half alive in the app, and
+none of its saves is lost. Installed again, it goes on where it was.
+
+**Details.**
+- **PR-MATCH-5.1** The app looks after the saves of the emulators that are here, and of no
+  others.
+- **PR-MATCH-5.2** When an emulator is uninstalled, what was saved in it last still reaches
+  the server.
+- **PR-MATCH-5.3** Its card stays in its place, gray, and says that it is not installed. It
+  is never shown as synced. It stays until the user hides it.
+- **PR-MATCH-5.4** Uninstalling an emulator and hiding its card delete nothing, on the
+  device or on the server.
+- **PR-MATCH-5.5** Nothing is written for it: no save and no save state arrives.
+- **PR-MATCH-5.6** Nothing in the app leads to it or counts it: not the way from a game to
+  another emulator, not Search, no count, no mark, no card and no notification. An entry in
+  Activity stays, and says that it is not installed.
+- **PR-MATCH-5.7** Installed again, it is back by itself, hidden or not, with its history,
+  and the saves it is missing come from the server.
+- **PR-MATCH-5.8** No other emulator is touched by any of this.
+
+**Exceptions.**
+- **PR-MATCH-5.9** What is not known is never taken for gone: a memory card that is out, a
+  lock of Android's or an update of the emulator does not make it uninstalled.
+- **PR-MATCH-5.10** Where Android deletes an emulator's own storage with it, a save that had
+  not reached the server yet goes with it.
+
 ### Syncing saves
 
 #### PR-SYNC-1 Saves sync by themselves
@@ -596,8 +629,8 @@ gets its save.
   no app can know every device that has it.
 - **PR-SAFE-4.2** A save that is missing on a device comes back from the server, or from the
   copies kept here, without a question. That holds for one save and for all of them at once:
-  after an emulator was installed again, or in a new, empty folder or card, every game that
-  is here gets its save.
+  after an emulator was installed again, whichever folder it was given, or in a new, empty
+  folder or card, every game that is here gets its save.
 - **PR-SAFE-4.3** A folder or a memory card that cannot be reached is waited for, and said.
 
 **Exceptions.**
@@ -862,17 +895,30 @@ pressed.
   place by restarting the emulator unasked: he says so and offers to restart the emulator,
   and the user decides.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
-  an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
-  that there is something.
+  an emulator, but for the moment after it is left (PR-DISKO-1.12): what he has to tell is
+  kept until he is pressed, and a small mark on him says that there is something.
 - **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. He
   names it and says how its save stands before any save is made, whichever way the game was
-  started: in the emulator itself or from any front end. He is never silent: when he cannot
-  tell which game is played, he says that. The emulator's saves are listed only while no
-  game is played in it.
-- **PR-DISKO-1.8** He can be moved, pushed aside or turned off; syncing goes on.
+  started: from the emulator's list, by any front end, or from a folder the app was not told
+  of. That holds also when the emulator is handed the game on one screen and plays it on
+  another, and after Android ended the app in the middle of the game and started it again:
+  then he is back by himself. He is never silent: when he cannot tell which game is played,
+  he says that. The emulator's saves are listed only while no game is played in it.
+- **PR-DISKO-1.8** He can be moved, pushed aside or turned off; syncing goes on. The user
+  chooses his side, whether he starts as himself or as the strip at the edge, his size and
+  how see-through he is. That a save needs the user is always shown.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is
   there. He shows it also when he is pushed to the edge.
+- **PR-DISKO-1.10** What he lists at an emulator's menu is whole on every screen, with nothing
+  to scroll.
+- **PR-DISKO-1.11** Pushed to the edge, he stands clear of the middle of it, where many
+  handhelds have a menu of their own, and any touch on him brings him out. That menu and
+  Android's own gestures are left alone.
+- **PR-DISKO-1.12** After an emulator is left he goes within a few seconds. With a save on
+  its way he stays until it is there and said, but not for ever when the server does not
+  answer. From the moment it is left he speaks of nothing but what he spoke of, and of that
+  save.
 
 #### PR-DISKO-2 Nothing else is put over other apps
 **Requirement.** Outside an emulator, the app shows only notifications and puts
@@ -945,7 +991,7 @@ without showing that work is going on. How things stand is always one of four th
   it is known. When the server cannot be asked, that is said instead.
 - **PR-SCREEN-2.11** What the app did is kept by the game and the emulator it was about, and
   never told by a name alone. What does not say which it was about is not shown, and each
-  entry leads to what it is about.
+  entry leads to what it is about, unless its emulator is not installed (PR-MATCH-5).
 
 #### PR-SCREEN-3 One mark says how a save stands
 **Requirement.** A game and an emulator carry the same mark, which says how a save
@@ -956,7 +1002,8 @@ game and on an emulator. A game's card also says where the game is.
 
 **Details.**
 - **PR-SCREEN-3.1** A game and an emulator carry the same mark: synced, on its way, not on
-  the server, needs you.
+  the server, needs you. An emulator that is not installed carries none of these
+  (PR-MATCH-5).
 - **PR-SCREEN-3.2** Marks differ by shape and by color.
 - **PR-SCREEN-3.3** An emulator carries the worst of its games.
 - **PR-SCREEN-3.4** What the user can do nothing about is never shown as something to do.
@@ -964,11 +1011,15 @@ game and on an emulator. A game's card also says where the game is.
   words, such as "Synced". Everywhere else the mark is not repeated in words, and in a list
   with the game beside it the mark is on the game's row only.
 - **PR-SCREEN-3.6** A game's card also says where it is: the storage (a card that can be
-  taken out, or the device itself), and, where two cards of one list carry the same title,
-  the folder each is in.
+  taken out, or the device itself). Two games of one name in one list are told apart wherever
+  the name stands: by the folder each is in, or, in one folder, by the part of the file's
+  name that differs.
 - **PR-SCREEN-3.7** A game's details say where the game, its saves and its save states are:
   the storage, and every folder on the way. When one of them is moved, the open page says
   the place it moved to.
+- **PR-SCREEN-3.8** A save is said in one way everywhere: whether it is a save or a save
+  state and when it was made, then the device it came from and its size. The name of its file
+  stands on a game's page alone.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one
@@ -1001,6 +1052,8 @@ there is to show comes up in one card at the foot of the page and moves nothing.
   emulator's save of the same game is on that emulator's page.
 - **PR-SCREEN-5.4** Home opens as the carousel, and an emulator opens as the list with the
   game beside it. The view the player chose is kept.
+- **PR-SCREEN-5.5** From a game the player gets to the same game in another emulator that has
+  a save of it, in the same view, with that game marked there, and back.
 
 #### PR-SCREEN-6 One look
 **Requirement.** Every page has the same look, the same card for a game and an

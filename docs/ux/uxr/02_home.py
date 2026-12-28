@@ -8,7 +8,7 @@ CHAPTERS = [
   ('UX-HOME-04', 'In the grid four cards stand in a row on the wide screen. "Last played" is two cards wide.', '', ''),
   ('UX-HOME-05', 'In the grid three cards stand in a row on the nearly square screen.', '', ''),
   ('UX-HOME-06', 'The emulator cards stand in the order of the list of supported emulators.', '', ''),
-  ('UX-HOME-07', 'A card never changes its place. When an emulator needs the player, its mark turns red and says "Not synced" where it stands.', '', ''),
+  ('UX-HOME-07', 'A card never changes its place, also when its emulator is uninstalled (UX-HOME-43). When an emulator needs the player, its mark turns red and says "Not synced" where it stands.', '', ''),
  ], [('home-card', '1', 'The card, in its states'), ('home', '1', 'Grid view, at rest'), ('home', '8', 'Grid view on the nearly square screen: three cards in a row')]),
  ('Carousel view', [
   ('UX-HOME-08', 'Home opens as the carousel: the same cards, one at a time, moving left and right. The first stop is "Last played", a wide card, then the emulators.', 'PR-SCREEN-5.4', ''),
@@ -22,7 +22,7 @@ CHAPTERS = [
  ]),
  ('What a press does', [
   ('UX-HOME-14', 'Last played: opens that game\'s page.', '', ''),
-  ('UX-HOME-15', 'An emulator\'s card: opens the emulator, on its Played tab.', '', ''),
+  ('UX-HOME-15', 'An emulator\'s card: opens the emulator, on its Played tab. One that is not installed asks whether to hide it (UX-HOME-46).', '', ''),
   ('UX-HOME-16', 'Search (Y): opens Search, which looks through the games of every emulator (UX-HOME-35).', 'PR-GAME-5', ''),
   ('UX-HOME-17', 'Disko, top left: nothing, as on every page (UX-ALL-51).', 'PR-DISKO-3.1', ''),
  ]),
@@ -61,5 +61,14 @@ CHAPTERS = [
   ('UX-HOME-41', 'An emulator whose sync is switched off carries a gray pause mark with "Sync off" on its card, where it stands. The other cards keep their marks.', 'PR-FIND-6.1', ''),
   ('UX-HOME-42', 'No bottom card comes up on Home for an emulator whose sync is switched off. It is turned on again on its own page (UX-EMU-81) or in its settings.', 'PR-FIND-6', ''),
  ], [('home', '10', 'One emulator switched off: the gray pause mark')]),
+ ('An emulator that is not installed', [
+  ('UX-HOME-43', 'When an emulator is uninstalled, its card stays in its place in both views. The icon and the plate are gray, and in the place of the mark stand a gray struck-through mark and "Not installed". It has no tick.', 'PR-MATCH-5.3', ''),
+  ('UX-HOME-44', 'In the middle of the carousel the card adds how many games were played in it and "saves on your server", as in "2 games · saves on your server", in the place of the last save.', 'PR-MATCH-5.4', ''),
+  ('UX-HOME-45', 'A round minus stands on the card\'s top right corner, half outside it. It is there only while the highlight is on the card.', 'PR-MATCH-5.3', ''),
+  ('UX-HOME-46', 'A on the card, or a tap on the minus, asks whether to hide it. The card opens no page.', 'PR-MATCH-5.3, PR-MATCH-5.6', ''),
+  ('UX-HOME-47', 'The question is in the form of a warning: it names the emulator, says that its saves stay, and offers "Cancel" and "Hide", with "Cancel" highlighted first. "Hide" takes the card away and deletes nothing. B is "Cancel".', 'PR-MATCH-5.3, PR-MATCH-5.4', ''),
+  ('UX-HOME-48', 'Installed again, the emulator has its card in its place as before, whether it was hidden or not.', 'PR-MATCH-5.7', ''),
+  ('UX-HOME-49', 'No bottom card and no notification speaks of an emulator that is not installed, and Search does not look through its games.', 'PR-MATCH-5.6', ''),
+ ], [('home', '13', 'Carousel view: an emulator that is not installed, with the minus'), ('home', '14', 'Grid view: the same'), ('home', '15', 'The question before its card is hidden')]),
 ]),
 ]

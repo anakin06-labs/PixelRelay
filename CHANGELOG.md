@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are tagged
 `vX.Y.Z`.
 
-## [Unreleased]
+## [0.2.1]
 
 ### Changed: the look
 
@@ -27,6 +27,22 @@ All notable changes to this project are documented here. The format follows
 - **Settings, an emulator's settings, the folder browser, Activity, setup and Unlock**
   are made of the same rows, buttons and switches. Minus, plus and the colors are large
   enough for a finger.
+
+### Changed: a save is said in one way
+
+- **What it is and when, then the device and the size,** such as "Save · Today, 6:50 AM" and
+  "This device · 79 KB", on every page and at Disko. The file's name is on a game's page.
+- **"Also in" leads to the game itself:** from a list to the other emulator's list, with that
+  game in the middle and marked for a moment.
+- **Two games of one name** in a list are told apart by their folders, or by what differs in
+  their files' names.
+
+### Added: an emulator that is not installed
+
+- **Its card turns gray and says "Not installed".** The minus on its corner hides it. Nothing
+  is deleted, here or on the server, and nothing else in the app leads to it.
+- **Installed again, it is back by itself** with its history, and the saves it is missing come
+  from the server, also when it was given another folder.
 
 ### Added: the game library, by console
 
@@ -50,7 +66,7 @@ All notable changes to this project are documented here. The format follows
 - **One card at the foot of a page says the one thing that needs you,** with one button
   at most: two saves to pick from, Restart for a newer save, Connect, Unlock, Choose,
   Download, Cancel or Retry. The most pressing matter is shown first.
-- **A save that moves is shown by its game and its file name,** and the card says
+- **A save that moves is shown by its game,** and the card says
   "Synced" for a moment when it has arrived.
 
 ### Added: notifications
@@ -95,8 +111,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed: a game's page
 
 - **One game in one emulator.** Its details are on the left; on the right is one list of
-  its saves and save states, the newest first, each with its time, device, file name and
-  size.
+  its saves and save states, the newest first, each with its time, device, size and file
+  name.
 - **The save in use says "In use";** an earlier one has Restore. A restore that cannot
   start because the game is running says "Game still open".
 - **A game in several discs** says how many are here and has Download for the rest.
@@ -126,6 +142,14 @@ All notable changes to this project are documented here. The format follows
 - **He names the game however it was started,** in the emulator or from a front end, before it
   has made a save. When he cannot tell which game it is, or its folder was taken out of the
   app, he says so, and never names another game's save.
+- **He is back by himself** when Android ends the app in the middle of a game.
+- **His list at an emulator's menu is whole on every screen,** with nothing to scroll.
+- **He leaves five seconds after the emulator,** or once its save is synced, and speaks of
+  nothing else in between.
+- **At the edge he stands clear of the middle,** where many handhelds have a menu of their
+  own, and any touch brings him out.
+- **A page of his own in Settings:** shown or not, his side, how he starts, his size and how
+  see-through he is.
 
 ### Changed: setup, and Unlock
 

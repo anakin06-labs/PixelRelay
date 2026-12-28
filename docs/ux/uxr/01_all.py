@@ -55,7 +55,7 @@ CHAPTERS = [
  ('States and marks', [
   ('UX-ALL-30', 'How a save stands is one of four things: checking; moving (uploading or downloading); synced; not synced, with the one reason.', 'PR-SCREEN-2.8', ''),
   ('UX-ALL-31', 'One mark shows it, and the same mark is used on a game, on its emulator and on Disko. On an emulator\'s card and on a game\'s page its words stand beside it. Everywhere else it stands alone. In the list view of an emulator\'s page a game\'s mark is on its row only (UX-EMU-16).', 'PR-SCREEN-3.1, PR-SCREEN-3.5', ''),
-  ('UX-ALL-62', 'The words are "Synced", "Checking", "Uploading", "Downloading", "Newer save found", "No save yet", "Sync off" and "Not synced". For "Not synced" the shape and the color of the mark say which kind it is.', 'PR-SCREEN-3.5', ''),
+  ('UX-ALL-62', 'The words are "Synced", "Checking", "Uploading", "Downloading", "Newer save found", "No save yet", "Sync off", "Not installed" and "Not synced". For "Not synced" the shape and the color of the mark say which kind it is.', 'PR-SCREEN-3.5', ''),
   ('UX-ALL-32', 'A gray mark means the emulator waits for its first save. A red mark means something needs the player.', 'PR-SCREEN-3', ''),
   ('UX-ALL-33', 'What needs the player is said the same way at every level, with the same one button, and one press leads to the page where it is settled.', 'PR-FIND-7.2', ''),
   ('UX-ALL-52', "On the app's pages Disko's mood shows how things stand, the same as the cards' marks and the bottom card.", 'PR-DISKO-3', ''),
@@ -63,11 +63,11 @@ CHAPTERS = [
  ('The bottom card', [
   ('UX-ALL-34', 'A card comes up at the foot of every page, an emulator\'s page included, only when there is something to show: a save moving, a download, a newer save waiting, a decision about a save, the server out of reach, an emulator that needs something. At the end of a move it says "Synced" for a moment and then goes. It never comes up to say that all is synced.', 'PR-SCREEN-5, PR-DISKO-3, PR-SCREEN-2', ''),
   ('UX-ALL-35', 'It is one size in every case and as wide as the page. Beside the letters of an emulator\'s page it ends before them (UX-EMU-25). It floats over the content, takes no row, and moves nothing.', 'PR-SCREEN-5', ''),
-  ('UX-ALL-36', 'It has three places that never move. Left: what it is about (picture, name, file name, and the mark). Middle: two short lines, or one line and a progress bar. Right: two places of fixed size, empty unless there is something to press.', 'PR-SCREEN-5', ''),
+  ('UX-ALL-36', 'It has three places that never move. Left: what it is about (picture, name, and the mark). Middle: two short lines, or one line and a progress bar. Right: two places of fixed size, empty unless there is something to press.', 'PR-SCREEN-5', ''),
   ('UX-ALL-37', 'One card at a time, the most pressing first.', 'PR-SCREEN-2', ''),
  ], [('bottom-card', '1a', 'The three places, for an emulator'), ('bottom-card', '1c', 'A save moving, with its bar'), ('bottom-card', '1e', 'Two saves to pick from')]),
  ('Warnings and pop-ups', [
-  ('UX-ALL-38', 'A warning comes up only before something that cannot be undone: Delete, Sign out, Erase everything, fewer earlier saves. It names what will go and offers Cancel and the act.', 'PR-SCREEN-4.3', ''),
+  ('UX-ALL-38', 'A warning comes up only before something that cannot be undone: Delete, Sign out, Erase everything, fewer earlier saves. One more asks before an emulator\'s card is hidden (UX-HOME-47). It names what will go and offers Cancel and the act.', 'PR-SCREEN-4.3', ''),
   ('UX-ALL-39', 'In a warning Cancel is highlighted first, and B is Cancel.', 'PR-SCREEN-7', ''),
   ('UX-ALL-40', 'No other pop-up exists in the app. Nothing covers a page to tell the player something. The one menu, Filter on Activity, opens only when the player presses it.', '', ''),
  ]),
@@ -75,10 +75,10 @@ CHAPTERS = [
   ('UX-ALL-41', 'A page shows the thing itself (a game by its cover and name, a save by its time and device), not a sentence about it.', 'PR-SCREEN-1', ''),
   ('UX-ALL-42', 'A button is at most two words.', 'PR-SCREEN-4', ''),
   ('UX-ALL-43', 'Text wraps within its place; nothing is cut with dots at its end. Where only one line is possible, a name that is too long scrolls sideways while its card or row is highlighted. While the highlight is not on it, such a line stands still and fades at its end (UX-EMU-16).', '', ''),
-  ('UX-ALL-44', 'A save is named by its time first, then "from" and the device, then its size. The file name stands once, on the card of the game, not on each tile.', '', ''),
+  ('UX-ALL-44', 'A save is said in one way everywhere. The first line is "Save" or "Save state" and its time, as in "Save · Today, 6:50 AM". The second is the device it came from, "This device" or its name, and its size, as in "This device · 79 KB". The name of its file stands on a game\'s page alone, as a third line (UX-GAME-11).', 'PR-SCREEN-3.8', ''),
   ('UX-ALL-45', 'No page shows a time the app cannot know, such as how long something will take.', 'PR-SCREEN-2.7', ''),
   ('UX-ALL-46', 'Wording is formal. Disko alone speaks informally.', 'PR-SCREEN-4.1', ''),
- ], [('bottom-card', '1b', 'A save by its file name and time')]),
+ ], [('bottom-card', '1b', 'A save that is synced')]),
  ('Sound, vibration, screen sizes', [
   ('UX-ALL-47', 'The app makes no sound.', '', ''),
   ('UX-ALL-48', 'The app does not vibrate the handheld.', '', ''),

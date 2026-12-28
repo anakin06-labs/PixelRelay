@@ -1138,6 +1138,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-FIND-084 | manual | PR-FIND-2.7 | What is saved in a folder picked for one game is the next version of that game's save, and a save from another device comes there |
+| TC-FIND-1900 | manual | PR-FIND-2.5 | An emulator installed again with another folder gets its saves there before it is played |
 
 **TC-FIND-084.** What is saved in a folder picked for one game is the next version of that game's save, and a save from another device comes there.
 
@@ -1154,6 +1155,20 @@ for the build at hand. Results are not kept in this document.
 7. Open the game in the emulator on A.
 
 **Expected result.** On A the game's page shows one save, with the save from the picked folder as its newest version and the earlier ones behind it. B receives it. The save made on B arrives on A in the picked folder, and the emulator on A opens it.
+
+**TC-FIND-1900.** An emulator installed again with another folder gets its saves there before it is played.
+
+**Precondition.** Unlock is done. An emulator whose folder the user picks is synced, with saves of two games.
+
+**Steps.**
+
+1. Note the files in its saves folder.
+2. Uninstall it, install it again and give it another, empty folder.
+3. Open PixelRelay and wait one minute.
+4. Look in both folders, and start one of the games.
+5. Do the same once more on a handheld without Unlock, and look at the emulator's card before anything is saved.
+
+**Expected result.** With Unlock the saves are in the new folder before a game is started, and the game goes on where it was. The old folder is as it was. Without Unlock the card does not say "Synced" until a game has been saved.
 
 ### PR-FIND-3 A save lands where the emulator will open it
 
@@ -1834,6 +1849,86 @@ for the build at hand. Results are not kept in this document.
 5. Add the game's folder under Settings, Games, Add folder, and wait.
 
 **Expected result.** The app does not treat the new save as left over: it leaves the file alone, shows the emulator as Not synced, and sends the save to no game. Once the game's folder is added the save is tied to that game and synced.
+
+### PR-MATCH-5 Only the emulators on the device count
+
+#### TS-MATCH-5.1 By hand
+
+**Objective.** Prove by hand, on a handheld, that: The app looks after the saves of the emulators that are on the device, and of no others.
+
+| TCID | Type | Covers | Test case |
+| --- | --- | --- | --- |
+| TC-MATCH-1900 | manual | PR-MATCH-5.3 | An emulator that is uninstalled keeps its card, gray, until the player hides it |
+| TC-MATCH-1901 | manual | PR-MATCH-5.2 | What was saved last in an emulator still reaches the server when it is uninstalled |
+| TC-MATCH-1902 | manual | PR-MATCH-5.6 | Nothing in the app leads to an emulator that is not installed, or counts it |
+| TC-MATCH-1903 | manual | PR-MATCH-5.7 | Installed again, an emulator is back by itself with its history and its saves |
+| TC-MATCH-1904 | manual | PR-MATCH-5.9 | A card that is out, a lock or an update does not make an emulator uninstalled |
+
+**TC-MATCH-1900.** An emulator that is uninstalled keeps its card, gray, until the player hides it.
+
+**Precondition.** An emulator with synced saves of two games is installed. Its saves on the server, and its folder where it keeps one outside its app storage, are listed with their sizes and dates.
+
+**Steps.**
+
+1. Uninstall the emulator and open PixelRelay on Home, in both views.
+2. Move the highlight onto its card, and away from it.
+3. Press A on the card, then B.
+4. Tap the minus on its corner and choose "Hide".
+5. Close the app and open it again.
+6. List the saves on the server and in the folder again.
+
+**Expected result.** The card stays in its place, gray, with "Not installed" and no tick. The minus is there only while the highlight is on the card. A and the minus ask "Hide" or "Cancel", and B leaves the card. After "Hide" the card is gone and stays away. The saves on the server and in the folder are the same as before.
+
+**TC-MATCH-1901.** What was saved last in an emulator still reaches the server when it is uninstalled.
+
+**Precondition.** An emulator that keeps its saves in a folder of the handheld is installed and synced. Wi-Fi is off.
+
+**Steps.**
+
+1. Play a game in it, save and leave.
+2. Uninstall the emulator.
+3. Switch Wi-Fi on and wait one minute.
+4. Look at the game's saves on the server.
+
+**Expected result.** The last save is on the server. No other save is changed.
+
+**TC-MATCH-1902.** Nothing in the app leads to an emulator that is not installed, or counts it.
+
+**Precondition.** One game has a save in two emulators, and a row in Activity for each. One of the two is uninstalled.
+
+**Steps.**
+
+1. Open the game in the other emulator, in the list and on its page.
+2. Search on Home for a game that only the uninstalled emulator plays.
+3. Read the row "Emulators" in Settings.
+4. Send a newer save of the game for the uninstalled emulator from a second handheld, and wait one minute.
+5. Open Activity and press A on the row of the uninstalled emulator.
+
+**Expected result.** "Also in" does not name the uninstalled emulator and does not count it. Search does not find the game. The number of emulators found is one less. No save arrives, and no card, mark or notification speaks of it. Its row in Activity is there, says that it is not installed, and opens nothing.
+
+**TC-MATCH-1903.** Installed again, an emulator is back by itself with its history and its saves.
+
+**Precondition.** An emulator was uninstalled and its card was hidden. The server has saves of two games of it, and both games are on the handheld.
+
+**Steps.**
+
+1. Install the emulator again, open it once and set it up.
+2. Open PixelRelay on Home.
+3. Open one of the games in the app, and then in the emulator.
+
+**Expected result.** The card is back in its place with its usual mark. The earlier saves of the game are listed. The newest save of each game is in the emulator. No question was asked.
+
+**TC-MATCH-1904.** A card that is out, a lock or an update does not make an emulator uninstalled.
+
+**Precondition.** An emulator keeps its saves on a card that can be taken out.
+
+**Steps.**
+
+1. Take the card out and open PixelRelay on Home.
+2. Put the card back.
+3. Update the emulator to another version, and look at Home while it is updated and after.
+
+**Expected result.** At no moment does its card say "Not installed". With the card out it says that the folder cannot be reached.
 
 ## Syncing saves
 
@@ -3727,6 +3822,11 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-029 | manual | PR-DISKO-1.7 | In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started |
 | TC-DISKO-1720 | manual | PR-DISKO-1.4 | A game from a folder the player took out is named, and said to be not in the games folders |
 | TC-DISKO-1300 | manual | PR-DISKO-1.9 | Disko shows that he works from the moment a save is found until it is synced |
+| TC-DISKO-1900 | manual | PR-DISKO-1.12 | After the emulator is left Disko shows what became of its save, and nothing else |
+| TC-DISKO-1901 | manual | PR-DISKO-1.7 | After Android ended the app in the middle of a game Disko is back with the same game |
+| TC-DISKO-1902 | manual | PR-DISKO-1.10 | Disko's list at an emulator's menu is whole on every screen |
+| TC-DISKO-1903 | manual | PR-DISKO-1.11 | The strip at the edge leaves the handheld's own menu alone and is easy to touch |
+| TC-DISKO-1904 | manual | PR-DISKO-1.8 | The player's choices for Disko hold over every emulator |
 
 **TC-DISKO-027.** Disko says that the game being played is missing on the server.
 
@@ -3751,10 +3851,10 @@ for the build at hand. Results are not kept in this document.
 1. On the first handheld, open the emulator with that game and do not touch Disko.
 2. Wait one minute and watch Disko.
 3. Tap Disko.
-4. Close the bubble and go to the launcher.
+4. Close the bubble, go to the launcher and wait ten seconds.
 5. Open another app that is not an emulator, such as the browser.
 
-**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher and over the other app Disko is not shown.
+**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher he goes after five seconds and says nothing else in between. Over the other app he is not shown.
 
 **TC-DISKO-029.** In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started.
 
@@ -3792,6 +3892,66 @@ for the build at hand. Results are not kept in this document.
 4. Press "Sync" while the game runs.
 
 **Expected result.** A turning mark comes, then the arrow, then the tick; at no moment in between is there no mark. The strip moves and turns green at the end. The bubble says "Save found", "Uploading" and "Synced", with a moving bar in the place of "Sync". The press on "Sync" is answered at once.
+
+**TC-DISKO-1900.** After the emulator is left Disko shows what became of its save, and nothing else.
+
+**Precondition.** A game with a synced save. Disko is on.
+
+**Steps.**
+
+1. Start the game, make no save, and press Home.
+2. Start it again, save in it, and press Home at once.
+3. Do the same once more, and open another app in place of the launcher.
+
+**Expected result.** With nothing saved he goes after five seconds. With a save he stays until the tick was shown, and then goes. After the emulator was left he speaks of no other game and never lists the emulator's saves.
+
+**TC-DISKO-1901.** After Android ended the app in the middle of a game Disko is back with the same game.
+
+**Precondition.** A game is running and Disko names it.
+
+**Steps.**
+
+1. End the app from Android while the game goes on, as Android does when memory is short.
+2. Wait until the app runs again, and do not touch the screen.
+3. Tap Disko.
+
+**Expected result.** He is back by himself. His bubble names the same game and says how its save stands.
+
+**TC-DISKO-1902.** Disko's list at an emulator's menu is whole on every screen.
+
+**Precondition.** An emulator with at least three synced saves, one of a game with a long name. A wide and a nearly square handheld.
+
+**Steps.**
+
+1. Open the emulator, stay at its menu and tap Disko at once, on each handheld.
+
+**Expected result.** The emulator's icon is there from the first moment. Three cards of one height and "Sync" are whole on the screen, with nothing to scroll. A name takes two lines at most, and every other line one.
+
+**TC-DISKO-1903.** The strip at the edge leaves the handheld's own menu alone and is easy to touch.
+
+**Precondition.** A handheld that has a menu of its own at the middle of the edge. A game is running.
+
+**Steps.**
+
+1. Push Disko to that edge at the middle of its height.
+2. Swipe the handheld's own menu in and close it.
+3. Touch the strip. Push him back, and slide a finger on the strip toward the middle of the screen.
+4. Use Android's own gesture at the edge, away from the strip.
+
+**Expected result.** The strip stands just above or below the middle quarter. The menu opens as always. The touch and the slide each bring Disko out. Android's gesture works as always.
+
+**TC-DISKO-1904.** The player's choices for Disko hold over every emulator.
+
+**Precondition.** Disko is on. A game has a newer save on the server than on the handheld, ready to be sent while the game runs.
+
+**Steps.**
+
+1. In Settings, Emulators, open "Disko". Choose "Left", "Edge strip", "Large" and "High".
+2. Open an emulator. Touch the strip, leave the emulator and open it again.
+3. Drag him to the right side and read "Side" in Settings.
+4. With the choices as they are, let the newer save arrive while the game runs.
+
+**Expected result.** He starts as the strip on the left, and comes out large and more see-through. Opened again, he starts as the strip. After the drag "Side" says "Right". The newer save is shown on him in red.
 
 ### PR-DISKO-2 Nothing else is put over other apps
 
@@ -4183,6 +4343,8 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SCREEN-039 | manual | PR-SCREEN-3.5 | A mark stands with its words on an emulator's card and on a game's page, and alone everywhere else |
+| TC-SCREEN-1900 | manual | PR-SCREEN-3.8 | A save is said in the same way on every page and at Disko |
+| TC-SCREEN-1901 | manual | PR-SCREEN-3.6 | Two games of one name in a list are told apart |
 
 **TC-SCREEN-039.** A mark stands with its words on an emulator's card and on a game's page, and alone everywhere else.
 
@@ -4195,7 +4357,31 @@ for the build at hand. Results are not kept in this document.
 3. Switch to the grid view and read each game's card.
 4. Open a game's page and read the line under its name.
 
-**Expected result.** On an emulator's card and on a game's page the mark stands with its words: "Synced", "Uploading", "Downloading", "Checking", "No save yet", "Sync off" or "Not synced", and the words agree with the mark. In the list and on a game's card the mark stands alone, beside other facts only (the storage icon, the console, the day it was last saved). In the list view the details on the right carry no mark: they say "Last played" with the time, or the words of a game that is not synced.
+**Expected result.** On an emulator's card and on a game's page the mark stands with its words: "Synced", "Uploading", "Downloading", "Checking", "No save yet", "Sync off", "Not installed" or "Not synced", and the words agree with the mark. In the list and on a game's card the mark stands alone, beside other facts only (the storage icon, the console, the day it was last saved). In the list view the details on the right carry no mark: they say "Last played" with the time, or the words of a game that is not synced.
+
+**TC-SCREEN-1900.** A save is said in the same way on every page and at Disko.
+
+**Precondition.** A game has a save from this device, one from another device, and a save state. The two devices have different saves, so that a choice waits.
+
+**Steps.**
+
+1. Read the saves on the emulator's page beside the list.
+2. Read them on the game's page.
+3. Read the two saves on the bottom card and in Disko's bubble.
+4. Read the rows of the game in Activity, and Disko's list at the emulator's menu.
+
+**Expected result.** Each says "Save" or "Save state" and its time, then "This device" or the other device's name and the size. In Activity the time stands at the right, and there and in Disko's list there is no size. The name of the file stands on the game's page alone.
+
+**TC-SCREEN-1901.** Two games of one name in a list are told apart.
+
+**Precondition.** Two different games of one name are in two folders, and two more of one name are in one folder.
+
+**Steps.**
+
+1. Open the emulator that plays them, in the list and in the grid.
+2. Find them with Search on Home.
+
+**Expected result.** The two in different folders each show their folder. The two in one folder each show the part of the file's name that differs.
 
 ### PR-SCREEN-4 Plain words, few of them
 
@@ -4296,6 +4482,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-085 | person | PR-SCREEN-5 | walk |
 | TC-SCREEN-086 | manual | PR-SCREEN-5.2 | A game is in every emulator that opens it, and a game no installed emulator opens is not shown |
 | TC-SCREEN-1134 | manual | PR-SCREEN-5.4 | Home opens as the carousel and an emulator as the list, and a view the player chose is kept |
+| TC-SCREEN-1902 | manual | PR-SCREEN-5.5 | "Also in" leads to the same game in the other emulator and back |
 
 **TC-SCREEN-085.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4344,6 +4531,19 @@ for the build at hand. Results are not kept in this document.
 4. On Home press Select, close the app and open it again.
 
 **Expected result.** Home opens as the carousel, and the emulator opens as the list with the game beside it. After Select it is the grid, and the other emulator opens as the grid too, and after the restart Home opens as the grid.
+
+**TC-SCREEN-1902.** "Also in" leads to the same game in the other emulator and back.
+
+**Precondition.** A game far down the list has a save in two emulators.
+
+**Steps.**
+
+1. In the list view of the first, go to the game, press right and press A on "Also in".
+2. Watch the page as it comes. Press B.
+3. Press "Also in" again, and press down at once.
+4. Switch to the grid, open the game's page and press "Also in", then B.
+
+**Expected result.** The other emulator's list comes with the game in its middle, its row filled with the accent for a moment, the highlight on it and its details beside it. B leads back to the same game in the first list. A press in that moment ends it and moves the highlight. From the game's page the game's page in the other emulator opens, and B leads back.
 
 ### PR-SCREEN-6 One look
 
@@ -4546,7 +4746,7 @@ for the build at hand. Results are not kept in this document.
 5. Look at Back, the ends of the tabs, the bottom card's button, Search, Filter, View and the gear for their letters.
 6. Look at the foot of every page.
 
-**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search, and on Activity the menu of Filter; one B closes Search, also while the keyboard is up; Select switches the view on Home; Start opens the emulator's settings. Each of these controls shows its letter on itself, and no page has a strip of button hints.
+**Expected result.** B goes back one level everywhere; LB and RB go one tab to the side; X presses the bottom card's button; Y opens Search, and on Activity the menu of Filter; one B closes Search, also while the keyboard is up; Select switches the view on Home and inside an emulator; Start opens the emulator's settings. Each of these controls shows its letter on itself, and no page has a strip of button hints.
 
 **TC-SCREEN-102.** A page that is come back to is as it was left.
 
@@ -4865,6 +5065,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-07 | manual | UX-HOME-31 to UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
+| TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-49 | An emulator that is not installed |
 
 ### An emulator's page
 
@@ -4886,7 +5087,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-EMU-01 | manual | UX-EMU-01 to UX-EMU-08 | What is on it |
 | TC-UX-EMU-02 | manual | UX-EMU-09 to UX-EMU-11, UX-EMU-96, UX-EMU-12 to UX-EMU-13 | Grid view |
-| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90, UX-EMU-94 to UX-EMU-95, UX-EMU-91 to UX-EMU-92, UX-EMU-17 | List view |
+| TC-UX-EMU-03 | manual | UX-EMU-14 to UX-EMU-16, UX-EMU-90, UX-EMU-94 to UX-EMU-95, UX-EMU-97 to UX-EMU-98, UX-EMU-91 to UX-EMU-92, UX-EMU-17 | List view |
 | TC-UX-EMU-04 | manual | UX-EMU-18 to UX-EMU-21, UX-EMU-25 to UX-EMU-28 | The On server tab |
 | TC-UX-EMU-05 | manual | UX-EMU-29 to UX-EMU-31 | Scrolling |
 | TC-UX-EMU-06 | manual | UX-EMU-32 to UX-EMU-45, UX-EMU-47 to UX-EMU-48 | What a press does |
@@ -5026,20 +5227,21 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-06 | What is on it |
+| TC-UX-SET-01 | manual | UX-SET-01 to UX-SET-03, UX-SET-84, UX-SET-04 to UX-SET-06 | What is on it |
 | TC-UX-SET-02 | manual | UX-SET-07 to UX-SET-10 | Inside a part |
 | TC-UX-SET-03 | manual | UX-SET-11 to UX-SET-12, UX-SET-56, UX-SET-13 to UX-SET-17 | Emulators |
-| TC-UX-SET-04 | manual | UX-SET-18 to UX-SET-21 | Server |
-| TC-UX-SET-05 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
-| TC-UX-SET-06 | manual | UX-SET-24 to UX-SET-25 | Appearance |
-| TC-UX-SET-07 | manual | UX-SET-26 to UX-SET-29 | Permissions |
-| TC-UX-SET-08 | manual | UX-SET-30 to UX-SET-34, UX-SET-59 to UX-SET-61 | More |
-| TC-UX-SET-09 | manual | UX-SET-64 to UX-SET-72 | Developer tools |
-| TC-UX-SET-10 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
-| TC-UX-SET-11 | manual | UX-SET-42 | Scrolling |
-| TC-UX-SET-12 | manual | UX-SET-43 to UX-SET-50 | What a press does |
-| TC-UX-SET-13 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
-| TC-UX-SET-14 | manual | UX-SET-53, UX-SET-63, UX-SET-54 | Empty and first moments |
+| TC-UX-SET-04 | manual | UX-SET-77 to UX-SET-83 | Disko |
+| TC-UX-SET-05 | manual | UX-SET-18 to UX-SET-21 | Server |
+| TC-UX-SET-06 | manual | UX-SET-22 to UX-SET-23, UX-SET-74, UX-SET-57 to UX-SET-58, UX-SET-76, UX-SET-55 | Games |
+| TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
+| TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
+| TC-UX-SET-09 | manual | UX-SET-30 to UX-SET-34, UX-SET-59 to UX-SET-61 | More |
+| TC-UX-SET-10 | manual | UX-SET-64 to UX-SET-72 | Developer tools |
+| TC-UX-SET-11 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
+| TC-UX-SET-12 | manual | UX-SET-42 | Scrolling |
+| TC-UX-SET-13 | manual | UX-SET-43 to UX-SET-50 | What a press does |
+| TC-UX-SET-14 | manual | UX-SET-51 to UX-SET-52 | What needs the player |
+| TC-UX-SET-15 | manual | UX-SET-53, UX-SET-63, UX-SET-54 | Empty and first moments |
 
 ### Disko in a game
 
@@ -5059,7 +5261,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-DGAME-01 | manual | UX-DGAME-01, UX-DGAME-51, UX-DGAME-02 to UX-DGAME-03 | Where he is |
+| TC-UX-DGAME-01 | manual | UX-DGAME-01, UX-DGAME-51, UX-DGAME-57, UX-DGAME-02 to UX-DGAME-03 | Where he is |
 | TC-UX-DGAME-02 | manual | UX-DGAME-04 to UX-DGAME-05 | The bubble |
 | TC-UX-DGAME-03 | manual | UX-DGAME-06 to UX-DGAME-11, UX-DGAME-44 to UX-DGAME-45 | The status form |
 | TC-UX-DGAME-04 | manual | UX-DGAME-47 | The status form, not synced |
@@ -5067,7 +5269,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-06 | manual | UX-DGAME-48 to UX-DGAME-50 | A game that is missing on the server |
 | TC-UX-DGAME-07 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
 | TC-UX-DGAME-08 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
-| TC-UX-DGAME-09 | manual | UX-DGAME-26 to UX-DGAME-33 | When a thing appears and when it goes |
+| TC-UX-DGAME-09 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
 | TC-UX-DGAME-10 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
 | TC-UX-DGAME-11 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
 | TC-UX-DGAME-12 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
@@ -5091,9 +5293,9 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-DEMU-01 | manual | UX-DEMU-01 to UX-DEMU-02, UX-DEMU-69, UX-DEMU-03 to UX-DEMU-06, UX-DEMU-70, UX-DEMU-07 to UX-DEMU-09 | His looks at rest |
-| TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
+| TC-UX-DEMU-02 | manual | UX-DEMU-10 to UX-DEMU-11, UX-DEMU-74 to UX-DEMU-75, UX-DEMU-12 to UX-DEMU-13, UX-DEMU-71, UX-DEMU-14 to UX-DEMU-15 | At the edge |
 | TC-UX-DEMU-03 | manual | UX-DEMU-16 to UX-DEMU-18 | The two forms and the one size |
-| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65 | The emulator open, no game yet |
+| TC-UX-DEMU-04 | manual | UX-DEMU-19 to UX-DEMU-26, UX-DEMU-65, UX-DEMU-72 to UX-DEMU-73 | The emulator open, no game yet |
 | TC-UX-DEMU-05 | manual | UX-DEMU-27 to UX-DEMU-38, UX-DEMU-66, UX-DEMU-68 | When a save needs the player |
 | TC-UX-DEMU-06 | manual | UX-DEMU-39 to UX-DEMU-49, UX-DEMU-67 | When the emulator itself needs the player |
 | TC-UX-DEMU-07 | manual | UX-DEMU-50 to UX-DEMU-54 | The Sync button |
@@ -6087,6 +6289,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-072 | manual | game 11 | A game: the saves are being read |
 | TC-FLOW-APP-073 | manual | browser 9 | The folder browser: being counted |
 | TC-FLOW-APP-074 | manual | activity 6 | Activity: the menu of Filter |
+| TC-FLOW-APP-075 | manual | home 13 | Home: an emulator that is not installed |
+| TC-FLOW-APP-076 | manual | home 14 | Home: not installed, grid view |
+| TC-FLOW-APP-077 | manual | home 15 | Home: hide the card? |
+| TC-FLOW-APP-078 | manual | settings 13 | Settings: Disko |
+| TC-FLOW-APP-079 | manual | emulator 18 | An emulator: led to by Also in |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -6116,10 +6323,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 20. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
 21. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
 22. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-23. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
-24. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
-25. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-26. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
+23. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
+24. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
+25. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
+26. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+27. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+28. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+29. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -6286,7 +6496,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Moves the highlight onto another game: The right side keeps what it shows until that game is ready. Then its cover, details and saves fade over in place, with the saves at the top. "Delete" and the saves stay in the same place.
 3. Holds the D-pad down: The highlight runs through the list. Only the game it stops on is loaded on the right.
 4. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
-5. Presses right, then A on Also in: The same game's page in the other emulator. The screen is then "A game: its page".
+5. Presses right, then A on Also in: The other emulator's list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one. The screen is then "An emulator: led to by Also in".
 6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
 7. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
 8. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
@@ -6484,7 +6694,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
 2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
-3. Presses A on Also in: The same game's page in the other emulator. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
+3. Presses A on Also in: The same game's page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
 4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored".
 5. Presses A on the save in use: Nothing.
 6. Presses A on a save state: Nothing. A save state's row holds nothing on its right side.
@@ -6492,7 +6702,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Game still open at Restore?" is answered "yes": The restore cannot start. The bottom card says so. The screen is then "A game: the game is still open".
 9. When "Game still open at Restore?" is answered "no": The restore runs. The row shows a bar, then "Restored". "Restored" stays on the row until the page is left.
 10. When "Did the restore work?" is answered "yes": The row says "Restored". Activity has a row "Restored".
-11. When "Did the restore work?" is answered "no": The bottom card shows the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored". The screen is then "A game: a restore failed".
+11. When "Did the restore work?" is answered "no": The bottom card shows the game, "Not restored" and the one reason, such as "Save folder not reached". Nothing to press. The row shows "Restore" again and never "Restored". The screen is then "A game: a restore failed".
 12. When "What stops the page?" is answered "nothing": No bottom card.
 13. When "What stops the page?" is answered "two different saves": The bottom card comes up with the two saves to press. The screen is then "A game: two different saves".
 14. When "What stops the page?" is answered "a save looks wrong": The save is held back. The card has the same two tiles. The screen is then "A game: a save held back".
@@ -6624,7 +6834,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses A on the save's row, which shows Restore again: The restore is tried again. The card goes with the press. The screen is then "A game: its page".
 3. Presses B, Back: Back one level. The card goes with the press. The screen is then "An emulator: grid view".
 4. When "Did the next try work?" is answered "yes": The row shows a bar, then "Restored". Activity has a row "Restored". The screen is then "A game: its page".
-5. When "Did the next try work?" is answered "no": The card comes up again: the game and the save's file name, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
+5. When "Did the next try work?" is answered "no": The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
 6. When "Was a save replaced?" is answered "no": The save in use stays as it was.
 7. When "Was a save replaced?" is answered "several cards at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator.
 
@@ -6931,12 +7141,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Has the app done anything yet?" is answered "no": The page shows the one line "No activity". Filter is there. The screen is then "Activity: nothing in it".
 10. When "Is a day older than yesterday?" is answered "yes": Its heading is its date, the weekday and the day, such as "Monday, December 21". The screen is then "Activity: older days and "Sync on"".
 11. When "Is a day older than yesterday?" is answered "no": Its heading is "Today" or "Yesterday".
-12. When "Did the app find a games folder?" is answered "yes": A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row. The screen is then "Settings: Games".
-13. When "Did the app find a games folder?" is answered "no": No such row.
-14. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
-15. When "Same thing several times on end?" is answered "no": One row each.
-16. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
-17. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
+12. When "Is the emulator of a row not installed?" is answered "yes": Nothing opens. "Not installed" stands in the row for a moment, in the place of what happened.
+13. When "Is the emulator of a row not installed?" is answered "no": The row opens what it is about.
+14. When "Did the app find a games folder?" is answered "yes": A row "Folder added" with its name and where it is. A on it opens the part Games of Settings, and B leads back to the row. The screen is then "Settings: Games".
+15. When "Did the app find a games folder?" is answered "no": No such row.
+16. When "Same thing several times on end?" is answered "yes": One row, with the number after the word, such as "Uploaded ×3". It shows the time of the last of them.
+17. When "Same thing several times on end?" is answered "no": One row each.
+18. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
+19. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
 
 **TC-FLOW-APP-050.** Activity: Saves.
 
@@ -7024,7 +7236,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses B, Back: The six rows, with the highlight on the row that was opened. The screen is then "Settings".
 2. Presses A on App storage: The Unlock page opens.
 3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
-4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+4. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
 5. Presses left or right on Earlier saves: Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
 6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
 7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted: "Keep fewer?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
@@ -7187,7 +7399,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses A on App storage: The Unlock page opens.
 2. Presses X, Unlock, on the bottom card: The same page opens. Unlock is done once, for all of them.
 3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
-4. Presses A on Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+4. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
 5. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
 6. Presses B, Back: The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock. The screen is then "Settings".
 7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
@@ -7314,6 +7526,75 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Is Activity left and come back to?" is answered "while the app stays open": The choice is still on, and the button says it.
 9. When "Is Activity left and come back to?" is answered "after the app was closed": Activity opens on "All", and the button says "Filter". The screen is then "Activity".
 
+**TC-FLOW-APP-075.** Home: an emulator that is not installed.
+
+**Precondition.** The screen of drawing home 13 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the card: The app asks whether to hide the card. The card opens no page. The screen is then "Home: hide the card?".
+2. Taps the minus on its corner: The same question. The screen is then "Home: hide the card?".
+3. Presses left, or taps the card at the side: That emulator comes to the middle. The minus is gone from the other card. The screen is then "Home: carousel view, an emulator in the middle".
+4. Presses Select, View, top right: The cards as a grid. The screen is then "Home: not installed, grid view".
+5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server.
+6. When "What becomes of its saves?" is answered "all of them": Nothing is deleted, on this device or on the server. No save arrives for it.
+7. When "Is it installed again?" is answered "yes": Its card is as before, by itself, with its history. The saves it is missing come from the server. The screen is then "Home: carousel view, as Home opens".
+8. When "Is it installed again?" is answered "no": The card stays until it is hidden.
+9. When "Is it only being updated, or a card out?" is answered "yes": It counts as installed. Its card does not say "Not installed".
+
+**TC-FLOW-APP-076.** Home: not installed, grid view.
+
+**Precondition.** The screen of drawing home 14 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on the card, or taps the minus: The app asks whether to hide the card. The screen is then "Home: hide the card?".
+2. Moves the highlight to another card: The minus goes. It is there only while the highlight is on the card.
+3. Presses Select, View, top right: The same cards as a carousel. The screen is then "Home: an emulator that is not installed".
+4. When "Is it named anywhere else?" is answered ""Also in", Search, counts, cards": No. Nothing leads to it.
+5. When "Is it named anywhere else?" is answered "Activity": Its rows stay and say that it is not installed. The screen is then "Activity".
+
+**TC-FLOW-APP-077.** Home: hide the card?.
+
+**Precondition.** The screen of drawing home 15 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Cancel, or B: The question closes. The card stays. Cancel is highlighted first. The screen is then "Home: not installed, grid view".
+2. Moves to Hide and presses A: The card is gone. Nothing is deleted, on this device or on the server. The screen is then "Home: grid view".
+3. When "Is the emulator installed again?" is answered "yes": Its card is back by itself. The screen is then "Home: grid view".
+4. When "Is the emulator installed again?" is answered "no": The card stays hidden.
+
+**TC-FLOW-APP-078.** Settings: Disko.
+
+**Precondition.** The screen of drawing settings 13 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: "Emulators", with the highlight on "Disko". The screen is then "Settings: inside a part, Emulators".
+2. Presses A on Show Disko: The switch flips. Off: Disko does not come up over emulators, and syncing goes on.
+3. Presses left or right on Side: He stands on that side of the screen.
+4. Presses left or right on Starts as: He starts as himself or as the strip at the edge, every time an emulator is opened.
+5. Presses left or right on Size: Small, medium or large. The pictures show him in each.
+6. Presses left or right on Transparency: Low, medium or high. The pictures show him with each.
+7. When "Is he moved over an emulator?" is answered "to the other side": "Side" changes with it.
+8. When "Is he moved over an emulator?" is answered "to the edge, or out from it": That holds until the emulator is left. "Starts as" does not change.
+9. When "Does a save need the player?" is answered "yes": That is shown on him, whatever is chosen here.
+10. When "Does a save need the player?" is answered "yes, and he is not shown": It is a notification.
+
+**TC-FLOW-APP-079.** An emulator: led to by Also in.
+
+**Precondition.** The screen of drawing emulator 18 is shown.
+
+**Steps and expected results.**
+
+1. Presses B, Back: The list "Also in" was pressed in, as it was left. The screen is then "An emulator: list view, as it opens".
+2. Presses any button in that moment: The moment ends at once, and the button does what it always does.
+3. When "Is the moment over?" is answered "yes, after about half a second": The page is as always, with the highlight on the game. The screen is then "An emulator: list view, as it opens".
+4. When "Is the moment over?" is answered "no": The game's row is filled with the accent, and everything else is dim.
+5. When "Do more emulators have a save of it?" is answered "yes": "Also in" on this page leads to the next one. The screen is then "An emulator: led to by Also in".
+6. When "Do more emulators have a save of it?" is answered "no": "Also in" leads back to the first one. The screen is then "An emulator: list view, as it opens".
+
 ### Disko, over an emulator
 
 #### TS-FLOW-DISKO.1 Every press and what it leads to
@@ -7361,6 +7642,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-DISKO-035 | manual | disko-rest 24 | Tapping the card that needs you: a save held back |
 | TC-FLOW-DISKO-036 | manual | disko 14 | A game: he cannot tell which |
 | TC-FLOW-DISKO-037 | manual | disko 15 | A game: from a folder taken out |
+| TC-FLOW-DISKO-038 | manual | disko-rest 31 | At the edge: where the strip stands |
 
 **TC-FLOW-DISKO-001.** Disko at rest: resting.
 
@@ -7387,7 +7669,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 17. When "Something needs the player?" is answered "no": Nothing changes.
 18. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 19. When "Game closed, emulator still open?" is answered "no": His bubble stays about that game.
-20. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+20. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 21. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 22. When "May Disko appear over this emulator?" is answered "yes": He is there, at rest.
 23. When "May Disko appear over this emulator?" is answered "turned off in Settings": He is not shown. Syncing goes on. What needs the player is a notification.
@@ -7421,7 +7703,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "Disko at rest: resting".
 7. When "Something needs the player?" is answered "yes": His badge is red and stays. He carries one badge at most, so it is red while the save moves. The screen is then "Disko at rest: needs you".
 8. When "Something needs the player?" is answered "no": The arrow stays.
-9. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+9. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 10. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 
 **TC-FLOW-DISKO-004.** Disko at rest: done.
@@ -7439,7 +7721,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Another save moving?" is answered "no": Nothing changes.
 8. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
 9. When "Something needs the player?" is answered "no": Nothing changes.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the tick. Then he goes.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 11. When "Emulator left?" is answered "no": He stays at the edge of the screen.
 
 **TC-FLOW-DISKO-005.** Disko at rest: the game is missing on the server.
@@ -7483,15 +7765,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the see-through strip: Disko comes out, at rest, and he stays out. The screen is then "Disko at rest: resting".
-2. When "Save found, or moving?" is answered "yes": A light runs along the strip until the save is there. The screen is then "At the edge: at work".
-3. When "Save found, or moving?" is answered "no": Nothing changes.
-4. When "Game played missing on the server?" is answered "yes": The strip is broken into pieces. The screen is then "At the edge: the game is missing on the server".
-5. When "Game played missing on the server?" is answered "no": Nothing changes.
-6. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
-7. When "Something needs the player?" is answered "no": The strip stays see-through, with no outline.
-8. When "Emulator left?" is answered "yes": The strip stays for three seconds, to show the save going up and that it is there. Then it goes.
-9. When "Emulator left?" is answered "no": The strip stays.
+1. Touches the see-through strip, or slides a finger on it: Disko comes out, at rest, and he stays out until the emulator is left. The screen is then "Disko at rest: resting".
+2. Slides up or down along the edge: The strip moves there. It never stands in the middle quarter of the edge. The screen is then "At the edge: where the strip stands".
+3. Swipes in the handheld's own menu, from the middle of the edge: That menu opens as always. Disko is not touched.
+4. When "Save found, or moving?" is answered "yes": A light runs along the strip until the save is there. The screen is then "At the edge: at work".
+5. When "Save found, or moving?" is answered "no": Nothing changes.
+6. When "Game played missing on the server?" is answered "yes": The strip is broken into pieces. The screen is then "At the edge: the game is missing on the server".
+7. When "Game played missing on the server?" is answered "no": Nothing changes.
+8. When "Something needs the player?" is answered "yes": The strip turns solid red and slightly wider. The screen is then "At the edge: needs you".
+9. When "Something needs the player?" is answered "no": The strip stays see-through, with no outline.
+10. When "Emulator left?" is answered "yes": With nothing saved the strip stays five seconds. With a save on its way it stays until it was green. Then it goes.
+11. When "Emulator left?" is answered "no": The strip stays.
 
 **TC-FLOW-DISKO-008.** At the edge: at work.
 
@@ -7566,7 +7850,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 20. When "Server reached?" is answered "yes": A save that is synced is the newest card and stands first.
 21. When "Server reached?" is answered "no, or sync failed": The list stays as it is. Disko rests, and the reason is in the app's bottom card.
 22. When "Way to a game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-23. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+23. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 24. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-013.** Emulator open, no game: Sync was pressed.
@@ -7676,7 +7960,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
 16. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 17. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-18. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-020.** A game: a save found.
@@ -7703,7 +7987,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Save reached the server?" is answered "not yet": The line stays "Uploading" or "Downloading", with the arrow, and the bar goes on moving.
 4. When "Save reached the server?" is answered "server not reached": The line is "Not synced · Server not reached". Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, server not reached".
 5. When "Save reached the server?" is answered "sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
-6. When "Emulator left while it moves?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+6. When "Emulator left while it moves?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 7. When "Emulator left while it moves?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-022.** A game: missing on the server.
@@ -7776,7 +8060,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "Game started and known?" is answered "started, and he cannot tell which": The bubble says so. The screen is then "A game: he cannot tell which".
 16. When "Game started and known?" is answered "started from a folder taken out": The bubble names the game and says that it is not in the games folders. The screen is then "A game: from a folder taken out".
 17. When "Game started and known?" is answered "no": He speaks of the emulator only.
-18. When "Emulator left?" is answered "yes": Disko stays for three seconds, to show the save going up and the tick. Then he goes.
+18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-026.** Emulator open, no game: no saves yet.
@@ -7799,7 +8083,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 12. When "Emulator itself needs the player?" is answered "saves found in more than one folder": The emulator's bubble stands alone. The screen is then "The emulator needs you: saves in more than one folder".
 13. When "Emulator itself needs the player?" is answered "folder cannot be reached": The emulator's bubble stands alone. The screen is then "The emulator needs you: the folder cannot be reached".
 14. When "Emulator itself needs the player?" is answered "no": This bubble is shown.
-15. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+15. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 16. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-027.** Emulator open, no game: two games need you.
@@ -7882,7 +8166,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "What does the look find?" is answered "the server is not reached": The line is "Not synced · Server not reached". The screen is then "A game: not synced, server not reached".
 10. When "What does the look find?" is answered "the sync fails": The line is "Not synced · Sync failed". The screen is then "A game: not synced, sync failed".
 11. When "What does the look find?" is answered "no save of this game": The line is "No save yet". The screen is then "A game: no save yet".
-12. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The look goes on.
+12. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The look goes on.
 13. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-032.** A game: not synced, server not reached.
@@ -7900,7 +8184,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Server reached, but the sync failed?" is answered "no": The line is as drawn.
 8. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when the server is reached. Nothing is lost.
 9. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app's bottom card.
 11. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-033.** A game: no save yet.
@@ -7918,7 +8202,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. When "Save arrived from another device?" is answered "no": Nothing changes.
 8. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 9. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-10. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes.
+10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 11. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-034.** A game: not synced, sync failed.
@@ -7939,7 +8223,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 10. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
 11. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 12. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
-13. When "Emulator left?" is answered "yes": Disko stays for three seconds. Then he goes. The reason is in the app's bottom card.
+13. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app's bottom card.
 14. When "Emulator left?" is answered "no": He stays.
 
 **TC-FLOW-DISKO-035.** Tapping the card that needs you: a save held back.
@@ -7985,3 +8269,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the folder added again?" is answered "no": The bubble says the same. The app does not add the folder by itself.
 5. When "Game closed, emulator still open?" is answered "yes": He speaks of the emulator only. The screen is then "Emulator open, no game: the last three saves".
 6. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
+
+**TC-FLOW-DISKO-038.** At the edge: where the strip stands.
+
+**Precondition.** The screen of drawing disko-rest 31 is shown.
+
+**Steps and expected results.**
+
+1. Touches the dashed part, or slides a finger in it: Disko comes out, and he stays out until the emulator is left. The screen is then "Disko at rest: resting".
+2. Swipes in from the middle of the edge: The handheld's own menu opens. The strip is not there.
+3. When "How does he start next time?" is answered ""Starts as" is Disko": He is beside the game, at rest. The screen is then "Disko at rest: resting".
+4. When "How does he start next time?" is answered ""Starts as" is Edge strip": He is the strip at the edge. The screen is then "At the edge: nothing needs you".
+5. When "App ended by Android in the game?" is answered "yes, and started again": He is back by himself, where he was put or as he starts, and names the same game.
+6. When "App ended by Android in the game?" is answered "no": Nothing changes.

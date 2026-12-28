@@ -341,6 +341,13 @@ there. Nothing recorded about the old folder is held against the new one, a diff
 save there is a conflict (PR-SAFE-2), and no other emulator is touched. A place pointed at
 by hand (PR-FIND-1) is taken the same way. Nothing waits for a plan.
 
+**An emulator that was installed again knows nothing of its old folder.** Android keeps when an
+app was installed, and an update does not change that (`Engine.noteInstall`). After a new
+install the folder held before is not trusted: Android's record of the folder the emulator was
+given, read through the unlock, says which it is now, and the server's saves are put there
+before it is played. Without Unlock its next save says it, and until then nothing of it is
+called synced (PR-SYNC-5). The old folder is left as it is.
+
 **A folder changed inside an emulator is followed.** When an emulator was used and no
 new save of the game played appeared where it is known, the app looks again where it
 looks first (PR-FIND-1), then on the rest of the device's storage, for saves of that
@@ -604,6 +611,19 @@ the game went is still sent; a newer save from elsewhere arrives once the game i
 **A save that never had a game here is passed over.** What it holds is noted once, so that
 the app can tell when it is written again: then somebody plays its game here, from a
 folder the app does not know, and that is said.
+
+## PR-MATCH-5 Only the emulators on the device count
+
+**Gone is only what is known to be gone.** An emulator that is being updated, a lock of
+Android's or a card that is out says nothing about whether the emulator is installed.
+
+**Uninstalled, it is left out, and nothing is thrown away.** What was saved in it last is
+sent. After that nothing is written for it. Its record and its earlier saves stay, so it goes
+on where it was once it is installed again. Hiding its card is about the card and nothing
+else, and installing it again ends that.
+
+**Every list asks the same question.** The way to another emulator, Search, the counts, the
+marks, the cards and the notifications go through the emulators that are installed.
 
 ## PR-SYNC-1 Saves sync by themselves
 
@@ -994,7 +1014,7 @@ also needs is left. Afterward the page offers Download for the game.
 ## PR-DISKO-1 Disko is the save's status light
 
 **Disko is the save's status light.** While an emulator is on the screen, Disko is at
-its edge (`OpenDisko.kt`). He goes three seconds after it is left, and he is never over
+its edge (`OpenDisko.kt`). Once it is left he goes (see below), and he never comes up over
 the home screen or another app. He never opens by himself: he changes. What he shows is
 worked out in `DiskoBubbles`, from what the last check left (`Engine.diskoFacts`), and
 only drawn in `OpenDisko`.
@@ -1014,7 +1034,23 @@ while he works.
 Pushed to the edge he is a see-through strip, and a red one when something needs the
 player. A light runs along the strip while he works, and it is green for as long as the
 tick would be shown. It is broken into pieces while a game that is missing on the server
-is played. The strip that takes a touch is wider than what is drawn.
+is played. The part that takes a touch is larger than what is drawn.
+
+**The strip leaves the middle of the edge free** (`DiskoEdge`). Many handhelds have a menu of
+their own that is pulled in from there, over whatever stands there. He is placed just above or
+below the middle quarter. Any touch brings him out, however unsteady; only a slide along the
+edge moves the strip.
+
+**When the emulator is left** (`OpenDisko.left`) he stays five seconds, in which most saves
+written at that moment are found. With a save on its way he stays until the tick was shown,
+and twenty seconds at most, since a server may not answer. A look alone does not keep him.
+The emulator is not there any more, so what he says is held (`OpenDisko.held`): only what
+became of the save he had in hand is taken from a later answer. The device going to sleep is
+no leaving.
+
+**The player's choices for him** (Settings, Emulators, Disko): shown or not, his side, whether
+he starts as himself or as the strip, his size, and how see-through he is. How he starts holds
+at every opening. Where he was pushed to over an emulator holds until that emulator is left.
 
 **When a save counts as found.** A save or save state the emulator wrote since the last
 look that saw to it, told from other files by its place in the emulator's folders
@@ -1034,7 +1070,12 @@ other. Which game that is comes from the save or save state the open emulator ha
 which settles it, and before that from the game's file being read by itself. Many files read
 together are a list being drawn, not a game, and only games the emulator can play count. It
 is the same whichever app started the game. RetroArch's own list names the file it started
-(`Engine.askRetroArch`): the game is the one here with the same contents.
+(`Engine.askRetroArch`): the game is the one here with the same contents. For the others
+Android's record of open apps says with which file one was opened (`Grants.kt`), also where
+the emulator is handed the game on one screen and opens another for it: the task before it
+names the file then. Which game runs is noted with the run of its emulator
+(`Engine.noteRunning`), so that it is known again when Android ended the app and started it
+in the middle of the game.
 
 While no game is known, the screen the emulator shows tells whether one runs
 (`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
@@ -1058,8 +1099,12 @@ bubble has his one line and what is to be pressed.
 | The game's, status | A game is known and its save needs nothing | The game's card: cover, name, how the save stands and when it synced. Sync, or the moving bar |
 | The game's, not recognized or not in the games folders | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
 | The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
-| The game's, action | The game's save needs the player | The card with the save's file name, his line, and the save tiles |
+| The game's, action | The game's save needs the player | The card, his line, and the save tiles |
 | The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
+
+**The list is whole on every screen** (`DiskoBubbles.fit`). Its cards share the height that the
+header and Sync leave, up to a limit, and are all as high as each other. On a low screen a
+game's name has one line in place of two.
 
 A card of the list that needs the player opens its choice in the same bubble. A synced
 save's card cannot be pressed. A newer save is one tile with "Restart"; two different
@@ -1170,7 +1215,7 @@ never kept waiting by that.
 
 **Kept to the page.** On an emulator's page the cards are that emulator's and its
 games'. On a game's page they are that game's and its emulator's, and a stop shows the
-game and its save's file name on the left. A download is shown on every page. No card
+game on the left. A download is shown on every page. No card
 comes up over a page that settles what it asks for (Unlock, the server page, the game
 library), and none while the keyboard is open. In the folder browser the card is the
 folder stood in (`FolderCards`).
@@ -1321,13 +1366,17 @@ time of its last save, its console with the size and, for a game in several disc
 are here; then Game, Saves and States, each with the icon of its storage and every folder on
 the way (`GamePage.way`), with Delete at the right. A folder in an emulator's own app storage
 begins with the emulator's name in place of Android's way to it (`GamePage.steps`). Below, and scrolling: one
-list of its saves and save states in this emulator, the newest first (`History.kt`). A row's first line is its time and the
-device it came from; its second is the file's real name, what made it, and its size.
+list of its saves and save states in this emulator, the newest first (`History.kt`). A save is said
+as everywhere (`SaveWords`): what it is and when, then its device and its size. A third line,
+on this page alone, is the file's real name and what made it.
 The right side of a save's row holds one of four things: "In use", "Restore", a bar
 while it is restored, or "Restored". A save state's row holds nothing there. A restore
 that fails or cannot start is said on the bottom card (PR-SAFE-5). Another emulator on
 this device that has saved the same game is one line in the top part, "Also in" and its name,
-which opens the game's page for it. With several, it says how many and opens the next one
+which opens the game's page for it. In the list view it opens the other emulator's list
+(`AlsoIn`), which begins with that game in its middle and lights its row up for a moment
+(`Arrival`). Emulators that are open already are gone back to, so that pages do not pile up.
+With several, it says how many and opens the next one
 (`GamePage.others`).
 
 **Activity** (`ActivityRows`). The record of what the app did, as rows by day, the

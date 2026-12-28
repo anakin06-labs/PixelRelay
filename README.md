@@ -140,6 +140,7 @@ One mark says how an emulator's saves stand:
 | Arrows, in the accent color | Saves are being checked, or a save is moving |
 | A gray hourglass | The emulator waits for its first save |
 | A gray pause sign | Sync is off for this emulator |
+| A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
 | A gray cloud, struck through | The server is not reached, or a sync did not go through; the app tries again by itself |
 | A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
 | A red exclamation | Something needs you: open the emulator |
@@ -174,8 +175,8 @@ A game's page is one game in one emulator.
   console and size, and the folders its file, its saves and its save states
   are in, each on the SD card or on the device.
 - Under it: one list of its saves and save states in this emulator, the
-  newest first. Each has its time, the device it came from, the file's own
-  name and its size.
+  newest first. Each says when it was made, on which device, its size, and
+  the file's own name.
 - The save in use says **In use**. An earlier save has **Restore**. The save
   that a restore replaces is kept first.
 - **Delete** takes the game off this handheld to make room. The app warns
@@ -185,7 +186,7 @@ A game's page is one game in one emulator.
 - A game in several discs says how many are here, and has **Download** for
   the rest.
 - When another emulator on this handheld saved the same game, one line,
-  **Also in**, leads to that emulator's page of the game.
+  **Also in**, leads to the game there.
 
 ### The bottom card
 
@@ -221,7 +222,7 @@ or **Games**. Rows are kept for thirty days.
 | Part | Holds |
 | --- | --- |
 | **Server** | The server's address, its website, and the devices that sync with it |
-| **Emulators** | Unlock for app storage, save states on or off, Disko on or off, and how many earlier saves are kept (5, 10, 20 or 50) |
+| **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
 | **Games** | The games folders, and **Set up game library** |
 | **Appearance** | The theme and the accent color |
 | **Permissions** | What Android has still to allow |
@@ -279,6 +280,9 @@ game from:
 
 "Any" means the save is named after its game, so the kind of file does not
 matter.
+
+PokeDaisy plays more than Pokémon games: any Game Boy, Game Boy Color, Game Boy
+Advance or DS game played in it is synced, and is listed under PokeDaisy.
 
 Save states moved by PixelRelay on real devices so far: RetroArch, Azahar,
 ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Gopher64 and PokeDaisy. Peanuts
@@ -564,8 +568,8 @@ both sides are kept whatever you choose.
 
 **It keeps the versions.** Every game has a page with one list of its saves
 and save states, on the device (five versions of each save, or more if you
-choose) and on RomM: each by its file name, with the time and the device it
-came from. An earlier save can be put back with **Restore**; the save it
+choose) and on RomM: each with its time, the device it came from, its size and
+its file name. An earlier save can be put back with **Restore**; the save it
 replaces is kept first.
 
 **It never deletes a save.** There is no button for it. A save that is missing
@@ -592,9 +596,9 @@ pops up over your game.
 
 **Tap him** and one bubble opens.
 
-- **While a game is known**: the game's cover and name, the save's file name,
-  and how the save stands, such as "Synced", the device and the time. Its
-  **Sync** button is for this game only.
+- **While a game is played**: the game's cover and name, and how its save
+  stands, such as "Synced" and the time. Its **Sync** button is for this game
+  only.
 - **A game that cannot be synced** is said to be so: it is not on your server,
   its folder was taken out of the app, or Disko cannot tell which game it is.
 - **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
@@ -614,9 +618,10 @@ again. Restart needs the Unlock (see [Protected saves](#protected-saves));
 without it, close the emulator and the save goes in.
 
 **Move him** by dragging. Pushed to the edge, a see-through strip stays, red
-when something needs you; pull it and he is back. He leaves a few seconds
-after you leave the emulator. To turn him off, use **Settings**,
-**Emulators**, **Disko**. Sync goes on either way.
+when something needs you; touch it and he is back. He leaves a few seconds
+after you leave the emulator, or once its save is synced. His side, his size,
+how see-through he is, and whether he starts at the edge are in **Settings**,
+**Emulators**, **Disko**, where he can be turned off too. Sync goes on either way.
 
 **What he needs.** "Usage access", so PixelRelay can see an emulator open, and
 "Over other apps", so Disko can be shown over it. Without "Over other apps",

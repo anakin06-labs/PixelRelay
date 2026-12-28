@@ -5,6 +5,7 @@ CHAPTERS = [
   ('UX-SET-01', 'Settings is the third tab. It holds six rows: "Server", "Emulators", "Games", "Appearance", "Permissions", "More".', 'PR-SCREEN-5', ''),
   ('UX-SET-02', 'Each row shows its icon, its name, how it stands now, and an arrow at the right. It is the same row as in an emulator\'s settings.', 'PR-SCREEN-6', ''),
   ('UX-SET-03', 'How each row stands is said in a few words: the server\'s address, "10 found · App storage unlocked", "1 folder · 4,017 games", "Dark", "1 to allow", "Setup, sign out, about".', 'PR-SCREEN-1', ''),
+  ('UX-SET-84', 'The number of emulators found counts those that are installed.', 'PR-MATCH-5.6', ''),
   ('UX-SET-04', 'A row carries a mark only when something in it needs the player. "Permissions" carries a red mark while a permission is still to allow.', 'PR-SCREEN-3', ''),
   ('UX-SET-05', 'The bar holds Disko, the name PixelRelay and the three tabs. Settings lists no games, so the bar holds no Search and no View.', 'PR-SCREEN-5', ''),
   ('UX-SET-06', 'While app storage is not unlocked, "Emulators" says "App storage locked" after the number found and carries the red lock. With nothing left to allow, "Permissions" says "All allowed" and carries no mark.', '', ''),
@@ -12,7 +13,7 @@ CHAPTERS = [
  ('Inside a part', [
   ('UX-SET-07', 'Pressing one of the six rows opens that part, by the same movement as between tabs (UX-ALL-26).', 'PR-SCREEN-5', ''),
   ('UX-SET-08', 'Inside a part the top holds Disko, Back with "Settings" and the letter B, and on the right the name of the part. It holds no tabs, no Search and no View. Under them are the part\'s rows.', 'PR-SCREEN-5', ''),
-  ('UX-SET-09', 'A row inside a part shows its icon, its name, how it stands now, and at the right one control: a button, a switch, minus and plus, two choices side by side, or the colors.', 'PR-SCREEN-6', ''),
+  ('UX-SET-09', 'A row inside a part shows its icon, its name, how it stands now, and at the right one control: a button, a switch, minus and plus, two or three choices side by side, or the colors.', 'PR-SCREEN-6', ''),
   ('UX-SET-10', 'What is on or off is a switch. The row says "On" or "Off" beside it.', '', ''),
  ], [('settings', '2', 'Inside a part, shown for Emulators')]),
  ('Emulators', [
@@ -20,11 +21,20 @@ CHAPTERS = [
   ('UX-SET-12', '"Manage" opens the Unlock page. While app storage is locked the row says "Locked by Android" with the red lock, and its button is "Unlock", which opens the same page.', 'PR-SETUP-2', ''),
   ('UX-SET-56', 'While app storage is locked, the bottom card on this part shows how many emulators wait, as in "4 emulators", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock once, for all of them". To press: "Unlock", the same as the row\'s (UX-HOME-20).', 'PR-SETUP-2', ''),
   ('UX-SET-13', '"Save states" is a switch for all supported emulators: "On · all supported emulators".', 'PR-STATE-2', ''),
-  ('UX-SET-14', '"Disko" is a switch: "On · while an emulator is open". Turned off, Disko does not come up over emulators, and syncing goes on.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-14', '"Disko" says "On · while an emulator is open", or "Off", and has the button "Open". It opens his own page (UX-SET-77).', 'PR-DISKO-1.8', ''),
   ('UX-SET-15', '"Earlier saves" says how many are kept for each game, as in "10 kept for each game", and is changed with minus and plus.', 'PR-SAFE-1.2', ''),
   ('UX-SET-16', '"Earlier saves" is one of four numbers: 5, 10, 20 or 50. Minus and plus go from one to the next. At 5 minus is dimmed, and at 50 plus is dimmed.', 'PR-SAFE-1.2', ''),
   ('UX-SET-17', 'One emulator\'s own settings (its switch, its folders) are not here. They are in that emulator\'s settings (UX-ALL-21).', 'PR-FIND-6', ''),
  ], [('settings', '2', 'The rows of Emulators'), ('settings', '10', 'Emulators while app storage is locked')]),
+ ('Disko', [
+  ('UX-SET-77', 'The page "Disko" opens from the row "Disko" of "Emulators". It is a part like the others, with Back and "Settings" on the left and "Disko" on the right. B leads back to that row. It has five rows: "Show Disko", "Side", "Starts as", "Size" and "Transparency".', 'PR-DISKO-1.8', ''),
+  ('UX-SET-78', '"Show Disko" is a switch, "On" or "Off". Turned off, Disko does not come up over emulators, and syncing goes on.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-79', '"Side" is "Left" or "Right". Dragging him to the other side over an emulator changes it.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-80', '"Starts as" is "Disko" or "Edge strip", and holds at every opening of an emulator. Moving him to the edge, or out from it, holds until that emulator is left.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-81', '"Size" is "Small", "Medium" or "Large", and "Transparency" is "Low", "Medium" or "High". Both are "Medium" to start with.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-82', 'In "Starts as", "Size" and "Transparency" the choices are pictures of him, as he looks with each. The word of the one that is on stands in the row. Left and right move from one to the next, and a tap picks one.', 'PR-DISKO-1.8', ''),
+  ('UX-SET-83', 'What he shows is no choice here. That a save needs the player is always shown on him.', 'PR-DISKO-1.8', ''),
+ ], [('settings', '13', 'The page Disko')]),
  ('Server', [
   ('UX-SET-18', '"Address" shows the server\'s address and has the button "Change".', '', ''),
   ('UX-SET-19', '"Website" says "Opens in the browser" and has the button "Open".', '', ''),

@@ -822,6 +822,98 @@ class EngineRulesTest {
         finally { engine.grantsForTest = null; engine.installedAtForTest = null }
     }
 
+    // ---- PR-MATCH-5: an emulator that is not installed ----
+
+    /** What Android says of each app in these tests; what is not named is not installed. */
+    private val apps = mutableMapOf<String, Boolean?>()
+    private fun packagesOf(id: String) = Emulators.known.first { it.id == id }.packages
+    private fun install(id: String, there: Boolean?) = packagesOf(id).forEachIndexed { at, one -> apps[one] = if (at == 0) there else if (there == null) null else false }
+    private val pokeFile get() = File(saves, "poke/saves/Game.sav")
+    /** One game saved in two emulators, both synced: RetroArch and PokeDaisy. */
+    private fun twoEmulators() {
+        engine.presentForTest = { apps[it] }; for (id in listOf(Engine.RETROARCH, "pokedaisy")) install(id, true)
+        Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app("pokedaisy", "PokeDaisy")).filter { apps[packagesOf(it.emulator.id).first()] == true } }
+        save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch", byHand = false); engine.store.setFlag("live:retroarch", true)
+        pokeFile.apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { 77 }); setLastModified(System.currentTimeMillis() - 6_000_000) }
+        engine.give("pokedaisy", pokeFile.parent, "PokeDaisy", byHand = false); engine.store.setFlag("live:pokedaisy", true)
+        lookNow(); assertEquals(1, ofPoke().size, soFar()); assertTrue(engine.calledSynced(ofPoke().single()), soFar()); assertTrue(server.saves.any { it.romId == 5L && "pokedaisy" in it.slot })
+    }
+    private fun lookNow() { engine.sync(); Thread.sleep(100); until("the states are looked at") { !engine.busy } }
+    private fun ofPoke() = engine.snapshot.value.statuses.filter { it.source == "pokedaisy" }
+    private fun ofRetroArch() = engine.snapshot.value.statuses.filter { it.source == null }.map { listOf(it.key, it.state, it.path) }
+    /** Android says that it was taken off: known at once. */
+    private fun uninstall(id: String) { install(id, false); assertTrue(engine.removed(packagesOf(id).first())) }
+
+    @Test
+    fun `an emulator is gone only when Android has said so twice some time apart, or says that it was removed`() {
+        twoEmulators(); val now = System.currentTimeMillis(); val poke = "pokedaisy"
+        // Android does not answer: nothing is concluded, however often it is asked.
+        install(poke, null); for (at in 0..10) engine.whoIsHere(now + at * 60_000L); assertFalse(engine.gone(poke))
+        // Missing for the moment of an update.
+        install(poke, false); engine.whoIsHere(now + 700_000); assertFalse(engine.gone(poke)); install(poke, true); engine.whoIsHere(now + 705_000); install(poke, false); engine.whoIsHere(now + 780_000); assertFalse(engine.gone(poke), "two gaps with it there between them were taken for one")
+        // No answer between two looks breaks the count as well.
+        install(poke, null); engine.whoIsHere(now + 800_000); install(poke, false); engine.whoIsHere(now + 850_000); assertFalse(engine.gone(poke))
+        assertTrue(engine.whoIsHere(now + 850_000 + Engine.GONE_AFTER)); assertTrue(engine.gone(poke)); assertFalse(engine.gone(Engine.RETROARCH)); assertEquals(Engine.Presence.GONE, engine.presence(poke))
+        install(poke, true); assertTrue(engine.whoIsHere(now + 900_000)); assertFalse(engine.gone(poke))
+        // Android's own word that it was removed counts at once, and only for the app it names, and only when it is really not there.
+        assertFalse(engine.removed(packagesOf(poke).first())); assertFalse(engine.removed("some.other.app")); uninstall(poke); assertTrue(engine.gone(poke))
+        // Another version that shares its saves is still there: nothing is gone.
+        assertTrue(engine.whoIsHere().let { install(poke, true); engine.whoIsHere() }); val others = packagesOf(Engine.RETROARCH)
+        if (others.size > 1) { apps[others[0]] = false; apps[others[1]] = true; assertFalse(engine.removed(others[0])); assertFalse(engine.gone(Engine.RETROARCH)) }
+    }
+
+    @Test
+    fun `for an emulator that is not installed nothing is written, and the other emulator of the same game goes on unchanged`() {
+        twoEmulators(); val before = ofRetroArch(); uninstall("pokedaisy")
+        assertTrue(ofPoke().isEmpty(), "its save is still listed"); assertEquals(before, ofRetroArch())
+        lookNow(); until("nothing of it is left to go") { lookNow(); engine.safeThere("pokedaisy") }; assertTrue(ofPoke().isEmpty())
+        // Its save is deleted here, and a newer one comes to the server: neither is put in its folder, and no folder is made.
+        val slot = server.saves.last { it.romId == 5L && "pokedaisy" in it.slot }.let { it.slot to it.fileName }; pokeFile.delete()
+        server.hold(5, slot.first, slot.second, ByteArray(400) { 78 }); repeat(3) { lookNow() }; assertFalse(pokeFile.exists(), "a save was put back for an app that is not here")
+        pokeFile.parentFile.deleteRecursively(); repeat(2) { lookNow() }; assertFalse(pokeFile.parentFile.exists(), "its folder was made again")
+        // Another emulator's save of the same game is sent as before, and that emulator alone is said to have it.
+        val other = File(saves, "mGBA/Game.srm"); play(other); lookNow(); assertTrue(server.saves.any { it.romId == 5L && it.data.contentEquals(other.readBytes()) }, soFar()); assertTrue(engine.calledSynced(engine.snapshot.value.statuses.single { it.source == null && it.title == "Game" }))
+        assertEquals(setOf(Engine.RETROARCH), engine.library.owners("gba"))
+        // Nothing of it was deleted on the server.
+        assertTrue(server.saves.any { it.romId == 5L && "pokedaisy" in it.slot })
+        val tile = engine.tiles().single { it.id == "pokedaisy" }; assertEquals("PokeDaisy" to "Not installed", tile.name to tile.words); assertNull(tile.mark)
+        engine.hide("pokedaisy"); assertEquals(listOf(Engine.RETROARCH), engine.tiles().map { it.id })
+    }
+
+    @Test
+    fun `what was last saved in an emulator still reaches the server after it was taken off, and before that it cannot be hidden`() {
+        twoEmulators()
+        // Saved, and taken off while the server is out of reach.
+        pokeFile.writeBytes(ByteArray(400) { 79 }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); server.down = true
+        uninstall("pokedaisy"); repeat(2) { lookNow() }; assertFalse(engine.safeThere("pokedaisy")); engine.hide("pokedaisy"); assertEquals(Engine.Presence.GONE, engine.presence("pokedaisy"), "hidden with a save that is nowhere else"); assertTrue(ofPoke().isEmpty())
+        server.down = false; until("it goes up") { lookNow(); engine.safeThere("pokedaisy") }
+        assertTrue(server.saves.any { it.romId == 5L && "pokedaisy" in it.slot && String(it.data, Charsets.ISO_8859_1).contains(String(ByteArray(64) { 79 })) || it.data.count { one -> one == 79.toByte() } > 300 }, "its last save is not on the server")
+        engine.hide("pokedaisy"); assertEquals(Engine.Presence.HIDDEN, engine.presence("pokedaisy"))
+    }
+
+    @Test
+    fun `installed again an emulator is back by itself, hidden or not, with its missing save, and a new empty one never goes over the server's`() {
+        for (hidden in listOf(false, true)) for (fresh in listOf(false, true)) {
+            if (hidden || fresh) { server.saves.clear(); engine.store.setFlag("gone:pokedaisy", false) }
+            twoEmulators(); val history = engine.ledger.records().keys; uninstall("pokedaisy"); until("nothing of it is left to go") { lookNow(); engine.safeThere("pokedaisy") }
+            if (hidden) engine.hide("pokedaisy")
+            pokeFile.delete(); if (fresh) pokeFile.apply { parentFile.mkdirs(); writeBytes(ByteArray(400)); setLastModified(System.currentTimeMillis() - 100_000) }
+            val sent = server.saves.count { "pokedaisy" in it.slot }
+            install("pokedaisy", true); lookNow(); assertEquals(Engine.Presence.HERE, engine.presence("pokedaisy")); assertTrue(engine.tiles().any { it.id == "pokedaisy" && it.words != Engine.NOT_INSTALLED }); repeat(2) { lookNow() }
+            assertTrue(engine.ledger.records().keys.containsAll(history), "its history was lost")
+            if (!fresh) assertTrue(pokeFile.isFile && pokeFile.readBytes().all { it == 77.toByte() }, "hidden $hidden: its save did not come back: " + soFar())
+            else assertEquals(sent, server.saves.count { "pokedaisy" in it.slot }, "an empty save of the new install went up")
+        }
+    }
+
+    @Test
+    fun `RetroArch that is not installed is left alone in the same way`() {
+        twoEmulators(); val folder = File(saves, "mGBA"); uninstall(Engine.RETROARCH); assertTrue(ofRetroArch().isEmpty()); until("nothing of it is left to go") { lookNow(); engine.safeThere(Engine.RETROARCH) }
+        File(folder, "Game.srm").delete(); repeat(2) { lookNow() }; assertFalse(File(folder, "Game.srm").exists(), "a save was put back for RetroArch"); assertTrue(engine.calledSynced(ofPoke().single()))
+        assertEquals(Engine.NOT_INSTALLED, engine.tiles().single { it.id == Engine.RETROARCH }.words); assertNull(engine.snapshot.value.problem)
+        install(Engine.RETROARCH, true); repeat(2) { lookNow() }; assertTrue(File(folder, "Game.srm").isFile, soFar())
+    }
+
     @Test
     fun `every emulator is found by its own evidence, on whichever storage and in whatever folder that is`() {
         // The lot for the emulators whose folder the user does not pick: RetroArch says where in its settings and may be moved there;

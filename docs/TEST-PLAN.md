@@ -1977,6 +1977,11 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
 | TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
 | TC-MATCH-1222 | pc | PR-MATCH-1 | a game renamed and named back again opens with its newest save, and nothing is asked |
+| TC-MATCH-1304 | app | PR-MATCH-5.4 | an emulator is gone only when Android has said so twice some time apart, or says that it was removed |
+| TC-MATCH-1305 | app | PR-MATCH-5.3 | for an emulator that is not installed nothing is written, and the other emulator of the same game goes on unchanged |
+| TC-MATCH-1306 | app | PR-MATCH-5.2 | what was last saved in an emulator still reaches the server after it was taken off, and before that it cannot be hidden |
+| TC-MATCH-1307 | app | PR-MATCH-5.6 | installed again an emulator is back by itself, hidden or not, with its missing save, and a new empty one never goes over the server's |
+| TC-MATCH-1308 | app | PR-MATCH-5.3 | RetroArch that is not installed is left alone in the same way |
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |

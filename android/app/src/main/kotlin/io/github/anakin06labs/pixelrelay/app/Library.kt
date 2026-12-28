@@ -414,7 +414,7 @@ class Library(private val context: Context, private val engine: Engine) {
      */
     fun owner(system: String): String {
         val installed = installedIds ?: engine.installedHere().map { it.emulator.id }.toSet().also { installedIds = it }
-        Emulators.known.firstOrNull { system in it.plays && engine.chosen(it.id) }?.let { return it.id }
+        Emulators.known.firstOrNull { system in it.plays && engine.chosen(it.id) && !engine.gone(it.id) }?.let { return it.id }
         Emulators.known.firstOrNull { system in it.plays && it.id in installed }?.let { return it.id }
         // RetroArch only for a system one of its cores runs; anything else waits under "other" for its own emulator.
         return if (Engine.RETROARCH in installed && system in retroArchSystems) Engine.RETROARCH else OTHER
@@ -425,7 +425,7 @@ class Library(private val context: Context, private val engine: Engine) {
      * have several, and a game that has not been played belongs to none of them more than another.
      */
     fun owners(system: String): Set<String> =
-        Emulators.known.filter { system in it.plays && engine.chosen(it.id) }.map { it.id }.toSet().ifEmpty { setOf(owner(system)) }
+        Emulators.known.filter { system in it.plays && engine.chosen(it.id) && !engine.gone(it.id) }.map { it.id }.toSet().ifEmpty { setOf(owner(system)) }
 
     private val retroArchSystems: Set<String> = Matcher.DEFAULT_CORE_PLATFORMS.values.flatten().map(Systems::canon).toSet() + OTHER_SAVES
 

@@ -417,7 +417,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
         gamesFolder = library.romsRoots.isNotEmpty(),
         background = backgroundAllowed(context),
         stops = runCatching { StayRunning.stopsWhenClosed(context) }.getOrDefault(false),
-        emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) },
+        emulators = (installed.map { it.emulator.id } + store.chosenIds()).distinct().count { Emulators.synced(it) && !gone(it) },
         away = away,
     )
 }

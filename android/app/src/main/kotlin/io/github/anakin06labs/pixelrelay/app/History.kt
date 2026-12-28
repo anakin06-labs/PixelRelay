@@ -254,5 +254,5 @@ internal fun historyFor(engine: Engine, emulator: String, saves: List<GameStatus
         rows += HistoryRow("state:${state.id}", true, name, state.emulator?.let { filed[it] }?.name ?: state.folder ?: state.emulator?.let(Emulators::nameOf).orEmpty(), state.updatedAtMillis, state.fromDeviceId?.let { server?.devices?.get(it) }, state.sizeBytes)
     }
     // The newest first: the save in use is told by its row, wherever it stands.
-    return GameHistory(rows.sortedByDescending { it.at }, (also - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })
+    return GameHistory(rows.sortedByDescending { it.at }, (also.filterNot(engine::gone).toSet() - emulator - "" - Library.OTHER).sortedBy { Emulators.nameOf(it).lowercase() })
 }

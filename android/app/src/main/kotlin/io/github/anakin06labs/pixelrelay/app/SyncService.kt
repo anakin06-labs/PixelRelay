@@ -82,6 +82,17 @@ class SyncService : Service() {
         }
     }
     /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (PR-DISKO-1). */
+    /** An app was installed or taken off this device. One that is only updated is neither. */
+    private val apps = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val name = intent.data?.schemeSpecificPart ?: return
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            Emulators.changed()
+            if (intent.action == Intent.ACTION_PACKAGE_REMOVED) scope.launch(Dispatchers.IO) { if (runCatching { engine.removed(name) }.getOrDefault(false)) request(0) }
+            else if (Emulators.known.any { name in it.packages }) request(0)
+        }
+    }
+
     @Volatile private var slept = false
     /** Which app is in front has to be asked: Android tells only of what is opened from now on. So too as this service starts, in the middle of a game. */
     @Volatile private var woke = true
@@ -111,6 +122,7 @@ class SyncService : Service() {
         started = true
         ProtectedAccess.tidy(this)
         scope.launch(Dispatchers.IO) { runCatching { StayRunning.ensure(this@SyncService) }.onFailure { Diag.error("stay running", it) } }
+        registerReceiver(apps, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_ADDED); addDataScheme("package") })
         registerReceiver(wake, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) })
         getSystemService(ConnectivityManager::class.java).run { atStart = activeNetwork; registerDefaultNetworkCallback(network) }
         // A look as the service starts, whatever the network: with none, Android never says one is there, and a save
@@ -277,7 +289,7 @@ class SyncService : Service() {
         scope.cancel()
         engine.awayNews = {}
         if (!started) return super.onDestroy()
-        runCatching { unregisterReceiver(wake) }
+        runCatching { unregisterReceiver(wake) }; runCatching { unregisterReceiver(apps) }
         sleep.release()
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
         observers.forEach { it.stopWatching() }

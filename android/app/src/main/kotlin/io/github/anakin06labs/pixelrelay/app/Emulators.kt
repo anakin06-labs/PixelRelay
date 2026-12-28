@@ -198,6 +198,22 @@ object Emulators {
 
     private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /** An app came or went: what is installed is looked at anew. */
+    fun changed() { lastLook = null }
+
+    /** Whether an app is installed. Null when Android does not say: it answers nothing at all, or the card the app is on is out. */
+    fun present(context: Context, packageName: String): Boolean? {
+        val packages = context.packageManager
+        fun ask(name: String, how: Int): android.content.pm.ApplicationInfo? = try { packages.getApplicationInfo(name, how) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+        return try {
+            if (ask(packageName, 0) != null) return true
+            // This app is there: an Android that does not know that says nothing of any other.
+            if (ask(context.packageName, 0) == null) return null
+            val left = ask(packageName, android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            if (left != null && left.flags and android.content.pm.ApplicationInfo.FLAG_EXTERNAL_STORAGE != 0) null else false
+        } catch (_: Exception) { null }
+    }
+
     /**
      * Gives every installed version of an emulator a row: the first one seen goes by the emulator's own
      * name, as it always did, and keeps it; each other one gets a name of its own. What was given to a

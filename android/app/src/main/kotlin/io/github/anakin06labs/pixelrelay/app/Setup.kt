@@ -220,7 +220,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
                 // and one more look where the first one moved saves. Home then opens as it will stay (PR-SETUP-3.16).
                 for (round in 0 until 3) {
                     if (round > 0 && engine.tiles().none { it.mark == Engine.Mark.GOING || it.words == Engine.LAST_SAVE }) break
-                    runCatching { engine.sync("setup") }
+                    runCatching { engine.sync(Engine.FIRST_SYNC) }
                     delay(200); val until = System.currentTimeMillis() + 90_000
                     while (engine.busy && System.currentTimeMillis() < until) delay(200)
                 }

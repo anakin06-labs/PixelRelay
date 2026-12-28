@@ -109,6 +109,20 @@ class OneSaveTest {
         a.file("VBA-M/Game (USA).srm").delete(); a.file("mGBA/Game (USA).srm").delete(); a.play(game, "gpSP", further(v(1), 2)); assertEquals(GameState.SENT, a.state(game))
     }
 
+    @Test
+    fun `an empty save that was deleted is not put back, and one with something in it is`() {
+        for (nothing in listOf(ByteArray(0), ByteArray(512) { 0xFF.toByte() })) {
+            val device = Device(); server.versions.clear(); val path = "mGBA/Game (USA).srm"
+            // As an emulator makes it when a game is opened, and as another device may have left it on the server.
+            device.play(game, "mGBA", nothing); device.sync(); if (game.id !in server.versions) { server.upload(game, "Game (USA).srm", nothing, "mGBA", false); device.sync() }
+            device.file(path).delete(); repeat(2) { val now = device.sync()["Game (USA)"]?.state; assertTrue(now == null || now == GameState.EMPTY, "$now") }
+            assertFalse(device.file(path).exists(), "a save with nothing in it was put back")
+            // Saved in on another device: that one comes, and deleted it is put back.
+            server.upload(game, "Game (USA).srm", v(4), "mGBA", false); device.sync(); assertContentEquals(v(4), device.file(path).readBytes())
+            device.file(path).delete(); device.sync(); assertContentEquals(v(4), device.file(path).readBytes(), "a save was not put back")
+        }
+    }
+
     private val aladdins = listOf(RemoteRom(11, "snes", "Aladdin (USA)"), RemoteRom(12, "genesis", "Aladdin (USA)"))
 
     @Test

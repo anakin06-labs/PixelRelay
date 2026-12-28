@@ -2745,6 +2745,8 @@ class Engine private constructor(private val context: Context) {
 
     /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (PR-SYNC-2). */
     private fun lookAll(reason: String, only: Set<String>? = null) = synchronized(lock) {
+        if (reason == FIRST_SYNC) firstSyncAsked = true
+        if (waitsForFirstSync) { settling = false; return@synchronized }
         cutShort = false
         wholeLook = only == null
         val lookBegan = System.currentTimeMillis()
@@ -3013,6 +3015,13 @@ class Engine private constructor(private val context: Context) {
      * Connects a server. Everything recorded about any earlier server is forgotten (the saves' own
      * versions are kept), and nothing is sent or fetched until the user starts the first sync.
      */
+    /**
+     * Whether setup is open and its "Sync" was not pressed for this server yet: until then nothing goes either way (PR-SETUP-1). The same
+     * when setup is run again with another server. With the one that was synced with before everything goes on meanwhile.
+     */
+    val waitsForFirstSync: Boolean get() = !store.setupDone && !firstSyncAsked && store.text(SetupSession.SYNCED_WITH).let { it == null || it != store.serverUrl }
+    @Volatile private var firstSyncAsked = false
+
     fun connect(serverUrl: String, token: String, deviceId: String, scopes: List<String> = emptyList()) = atOnce {
         if (store.paired && store.serverUrl == serverUrl) {
             // The same server, approved again: nothing it knows is forgotten.
@@ -3022,6 +3031,7 @@ class Engine private constructor(private val context: Context) {
             activity.add("This device was approved again on $serverUrl.")
             return@atOnce
         }
+        firstSyncAsked = false
         store.scopes = scopes.toSet()
         store.serverUrl = serverUrl
         store.token = token
@@ -3494,6 +3504,7 @@ class Engine private constructor(private val context: Context) {
      * states on this device are only listed: nothing moves.
      */
     private fun syncStates(only: Set<String>? = null) {
+        if (waitsForFirstSync) return
         val moved = mutableListOf<io.github.anakin06labs.pixelrelay.core.StateStatus>()
         statesListed = null
         statesOnly = statesGame.takeIf { only?.size == 1 }; statesGame = null
@@ -3962,6 +3973,8 @@ class Engine private constructor(private val context: Context) {
 
         internal const val CHECKING = "Checking"
         const val NOT_INSTALLED = "Not installed"
+        /** The look that setup's "Sync" asks for. */
+        const val FIRST_SYNC = "setup"
         /** How long an emulator has to be missing before it is known to be gone. An update takes much less. */
         const val GONE_AFTER = 60_000L
         /** The saves that have not reached the server and go there by themselves. */

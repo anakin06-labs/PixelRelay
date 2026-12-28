@@ -823,6 +823,20 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on`() {
+        save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
+        // As after "Erase everything", or on a new device: connected, and the last page still offers "Sync".
+        engine.store.setupDone = false; engine.store.setText(SetupSession.SYNCED_WITH, "")
+        engine.syncAsked(); engine.sync(); engine.sync("turned on"); engine.syncStatesSoon(); Thread.sleep(200); until("it is quiet") { !engine.busy }
+        assertEquals(0, server.uploads, "a save went up before Sync was pressed")
+        engine.sync(Engine.FIRST_SYNC); assertEquals(1, server.uploads); engine.store.setText(SetupSession.SYNCED_WITH, engine.store.serverUrl!!)
+        // Setup is run again on this device, with the same server, and left open: its saves go on.
+        val anew = Engine.forTest(app); play(File(saves, "mGBA/Game.srm")); anew.sync(); assertEquals(2, server.uploads, "a synced device stopped syncing while setup was open"); engine = anew
+        // Another server: that one waits for its own "Sync".
+        server.saves.clear(); engine.connect("http://other.test", "token", "device-a"); play(File(saves, "mGBA/Game.srm")); val sent = server.uploads; engine.sync(); assertEquals(sent, server.uploads); engine.store.setupDone = true; engine.sync(); assertTrue(server.uploads > sent, soFar())
+    }
+
+    @Test
     fun `a cover kept from one server is not shown for the game that has its number on the next`() {
         rom("gba/Game.gba"); addGames(roms.path); engine.library.refreshNow()
         val kept = File(app.cacheDir, "covers/5").apply { parentFile.mkdirs(); writeBytes(ByteArray(9) { 1 }) }

@@ -2722,6 +2722,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-142 | app | PR-SAFE-6.1 | an emulator whose look goes wrong in any way stops no other, and the server is not called away |
 | TC-SAFE-143 | app | PR-SAFE-6.1 | an error on this device in RetroArch's part of a look stops no other emulator |
 | TC-SAFE-1007 | pc | PR-SAFE-6.1 | one game gone from the server does not hide the card saves of the others |
+| TC-SAFE-1502 | pc | PR-SAFE-4.2 | an empty save that was deleted is not put back, and one with something in it is |
 
 ## PS2 memory cards
 
@@ -3535,6 +3536,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1013 | app | PR-GAME-6.1 | a game is deleted from this device's storage, its file and nothing beside it |
 | TC-GAME-1014 | app | PR-GAME-6.3 | the save of a deleted game stays where it is, on the device and on the server |
 | TC-SETUP-1207 | app | PR-SETUP-1.15 | a code being approved is still there after Android has closed the app, until it runs out or ends |
+| TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 

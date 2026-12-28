@@ -606,9 +606,14 @@ class SyncRunner(
         if (record.uploadedHash == null && record.syncedMd5 == null && record.versions.isEmpty()) return status(rom, GameState.EMPTY, "No save yet.")
         if (paused) return status(rom, GameState.PAUSED, "Paused. The save is not on this device; it will be put back.")
         if (remote == null) return status(rom, GameState.WAITING_FOR_SERVER, "The save is not on this device. It will be put back when the server can be reached.")
-        if (!planning) log("${rom.nameNoExtension}: the save is no longer on this device, and is put back")
+        fun holdsNothing(hash: String) = runCatching { Suspicion.hasNoData(ledger.readVersion(key, hash)) }.getOrDefault(false)
         // Played here and never sent: that one comes back, and is then held against the server's like any other (PR-SYNC-4).
-        val unsent = if (record.sourcePath == null) null else ledger.unsent(key)
+        val unsent = if (record.sourcePath == null) null else ledger.unsent(key)?.takeUnless(::holdsNothing)
+        // An emulator makes an empty save when a game is only opened. One with nothing in it is no save: deleted, it stays deleted.
+        val agreed = record.uploadedHash?.takeIf { hash -> record.versions.any { it.hash == hash } }
+        val theirs = remote[rom.id]
+        if (unsent == null && agreed != null && (theirs == null || theirs.md5 != null && theirs.md5 == record.syncedMd5 || theirs.sizeBytes == 0L) && holdsNothing(agreed)) return status(rom, GameState.EMPTY, "No save yet.")
+        if (!planning) log("${rom.nameNoExtension}: the save is no longer on this device, and is put back")
         if (unsent == null) remote[rom.id]?.let { return arriving(rom, it, savesRoot, scan) }
         val last = unsent ?: record.uploadedHash?.takeIf { hash -> record.versions.any { it.hash == hash } } ?: record.versions.lastOrNull()?.hash ?: return status(rom, GameState.EMPTY, "No save yet.")
         val target = placeKept(rom, record, savesRoot)

@@ -261,15 +261,17 @@ number no longer stands for its game is kept under the game's own signature, wit
 version (`BackupLedger.setAside`). With nothing recorded as agreed, the next look finds
 every save and save state on the device as not yet on that server, and sends it or asks
 about it by the same rules as any look (PR-SYNC-1). The same server approved again
-forgets nothing. Erase everything clears all of the app's own records, Unlock included.
+forgets nothing. Reset app clears all of the app's own records, Unlock included.
 
 **Transfers stop.** `Library.anotherServer` ends every download that was on its way from
 the old server, removes the pieces that had arrived, and reads the games afresh.
 
-**Sign out and Erase everything say first what goes.** Each is asked in the one warning
-(`SettingsParts.SIGN_OUT`, `SettingsParts.ERASE`), with what the app forgets and what
+**Sign out and Reset app say first what goes.** Each is asked in the one warning
+(`SettingsParts`), with what the app forgets and what
 stays. Sign out forgets the server and leaves the app where it is: no server is
-connected, and the bottom card's one button connects one.
+connected, and one button connects one: on the row in Settings, and on the bottom card
+everywhere else. "Use another", on the server page that Settings opens, asks the same and
+then shows the two ways to a server.
 
 ## PR-FIND-1 An emulator is found by itself
 
@@ -491,8 +493,8 @@ without a new save, each at least 12 hours after the one counted before it, the
 emulator is flagged. Openings closer together count as one. Why is not claimed, as it
 cannot be known. Before that point nothing is shown. Any new save, or a folder chosen,
 starts the count again from nothing; choosing the same folder again settles it too
-(`Engine.useChosen`). Both numbers can be changed under Developer tools, where the
-usual ones are shown beside them. RetroArch, while its folder is followed (PR-FIND-2),
+(`Engine.useChosen`). In a development build both numbers can be changed under Developer
+tools, where the usual ones are shown beside them. RetroArch, while its folder is followed (PR-FIND-2),
 needs none of it.
 
 **One place says what an emulator needs.** `Engine.needOf(id)` gives the one reason that
@@ -1282,8 +1284,8 @@ in the logs that can be shared.
 
 **The one warning.** What cannot be undone is said before it is done, in the one pop-up
 the app has (`Warning.kt`): a heading, what will go, Cancel and the act. Cancel is
-highlighted first, and B is Cancel. Delete, Sign out, Erase everything and keeping
-fewer earlier saves use it, each with a red button for the act. Hiding the card of an
+highlighted first, and B is Cancel. Delete, Sign out, Reset app and keeping
+fewer earlier saves use it, each with a red button for the act, of one red in both themes. Hiding the card of an
 emulator that is not installed uses it too, with a plain button, since it can be undone.
 Nothing else ever covers a page.
 
@@ -1398,10 +1400,15 @@ leads back to it. Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has six rows, one for each part: Server,
 Emulators, Games, Appearance, Permissions, More. Every row is the same row: its icon,
-its name, how it stands now in a few words, a mark only when something in it needs the
-player, and one control at the right. A part is a page of such rows. Server has the
-address, the website, which opens in the browser, and the devices that sync with the
-server. About has the version, the license, the logs with Share, and Developer tools.
+its name, how it stands now in a few words, a mark directly before those words only when
+something in it needs the player, and one control at the right. The rows of a part are
+always the same: what does not apply says so and has no button. A part is a page of such rows. Server has the
+address, the server's website, which opens in the browser, and the devices that sync with
+the server, one to a line. Games names each row by its folder. Permissions has all five, and
+the red mark only on one that sync cannot do without. What a row of the open part has the
+button for is left out of the bottom card there. About has the version, the license and the
+logs with Share. Developer tools stand under them in a development build only, and are not in
+the app users get.
 
 ## PR-SCREEN-6 One look
 

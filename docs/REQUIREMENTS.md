@@ -62,7 +62,8 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.6** It asks nothing about emulators and picks no folder for saves.
 - **PR-SETUP-1.7** It does not finish without a server.
 - **PR-SETUP-1.8** It waits only for the permissions it cannot work without, and says what
-  each is for before Android asks.
+  each is for before Android asks. Settings always lists all of them, each allowed or to
+  allow, and marks only one that is missing and that sync cannot work without.
 - **PR-SETUP-1.9** The game library step states where the games stand and moves only what
   the player chooses (PR-SETUP-3).
 - **PR-SETUP-1.10** The appearance step asks for nothing: the theme and the accent color can
@@ -187,15 +188,17 @@ up and without going to a website. The file that is used is always the newest.
 save state on the device to it, for every emulator.
 
 **Description.** A new server starts complete, and nothing that was true of the old
-server keeps a save from it. The user knows what Sign out or Erase everything
-removes before it happens.
+server keeps a save from it. The user knows what Sign out or Reset app removes before it
+happens.
 
 **Details.**
 - **PR-SETUP-5.1** After connecting to another server, every save and save state on the
   device goes to it, for every emulator.
 - **PR-SETUP-5.2** Nothing that was true of the old server is held against the new one.
-- **PR-SETUP-5.3** Sign out and Erase everything each say, before they are pressed for
-  good, what will be gone from this device and what stays.
+- **PR-SETUP-5.3** Sign out and Reset app each say, before they are pressed for good, what
+  will be gone from this device and what stays.
+- **PR-SETUP-5.4** Another server is connected from where the address of this one stands, in
+  Settings. The app signs out first, and asks before it does.
 
 ### Finding emulators and saves
 
@@ -464,6 +467,9 @@ none of its saves is lost. Installed again, it goes on where it was.
   not reached the server yet goes with it.
 - **PR-MATCH-5.11** Where the emulator's sync was off, nothing goes up: its saves stay on
   the device, the app says so, and the card can be hidden like any other.
+- **PR-MATCH-5.12** A last save that waits for a choice, that cannot be read or that fails
+  is never said to be on the server. The app says that some saves may not be there, and the
+  card can be hidden all the same.
 
 ### Syncing saves
 
@@ -643,7 +649,8 @@ gets its save.
 - **PR-SAFE-4.4** old versions beyond the number the user chose to keep are cleared from the
   device. Of saves made within minutes of each other the earlier ones go first, so that a
   game that saves all the time does not push out the saves of other days.
-- **PR-SAFE-4.5** Before that number is made smaller, the app says so.
+- **PR-SAFE-4.5** Before that number is made smaller, the app says which number it will be
+  and that the earlier saves beyond it are cleared.
 
 #### PR-SAFE-5 An earlier save can be put back
 **Requirement.** Any version of a save that is kept can be restored, and the save it
@@ -991,7 +998,8 @@ without showing that work is going on. How things stand is always one of four th
 - **PR-SCREEN-2.7** No page shows a time the app cannot know.
 - **PR-SCREEN-2.8** How things stand is one of four things and no other: saves are being
   checked; a save is moving, by game; synced; or the one reason the app cannot go on, with
-  one button when there is something to press.
+  one button when there is something to press. A part of Settings that has that button on a
+  row of its own does not say it a second time.
 - **PR-SCREEN-2.9** What is true of a game only, such as that the server does not have it,
   is said of that game alone: on the game, and by Disko while it is played (PR-DISKO-1.4).
 - **PR-SCREEN-2.10** Every page loads in one way: what is known is shown at once, what is
@@ -1123,7 +1131,8 @@ or a log that is shared. The README names what the app connects to.
   sends nothing to anybody else.
 - **PR-PROJECT-1.4** The very files that are published are opened and searched before they
   are: for private data, for the name and the folders of the computer they were built on, and
-  for anything that belongs to development. A debug or test build is never published.
+  for anything that belongs to development. A debug or test build is never published, and the
+  developer tools are in a development build only.
 
 #### PR-PROJECT-2 The game organizer never guesses
 **Requirement.** The game organizer sorts games into RomM's folders by what is in the

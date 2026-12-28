@@ -939,9 +939,9 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SETUP-079 | manual | PR-SETUP-5.3 | Sign out and Erase everything each say what will be gone and what stays before they are done |
+| TC-SETUP-079 | manual | PR-SETUP-5.3 | Sign out and Reset app each say what will be gone and what stays before they are done |
 
-**TC-SETUP-079.** Sign out and Erase everything each say what will be gone and what stays before they are done.
+**TC-SETUP-079.** Sign out and Reset app each say what will be gone and what stays before they are done.
 
 **Precondition.** PixelRelay is set up and connected to a server, with synced saves and earlier saves kept.
 
@@ -950,11 +950,11 @@ for the build at hand. Results are not kept in this document.
 1. Open Settings, More.
 2. Read the Sign out row and press Sign out.
 3. Read the warning and press Cancel.
-4. Read the Erase everything row and press Erase.
+4. Read the Reset app row and press Reset.
 5. Read the warning and press Cancel.
 6. Check that the server, the folders and the saves are as before.
 
-**Expected result.** Before anything happens a warning comes up. Sign out? says the app forgets the server and that saves, games and earlier saves stay. Erase everything? says the app forgets the server, the folders, Unlock and the earlier saves it kept, and that saves and games stay. Cancel leaves everything as it was. What is then gone after pressing the red button is exactly what the warning named.
+**Expected result.** Before anything happens a warning comes up. Sign out? says the app forgets the server and that saves, games and earlier saves stay. Reset app? says the app forgets the server, the folders, Unlock and the earlier saves it kept, and that saves and games stay. Cancel leaves everything as it was. What is then gone after pressing the red button is exactly what the warning named.
 
 ## Finding emulators and saves
 
@@ -1498,7 +1498,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-FIND-154.** Before the fifth opening without a new save nothing is shown.
 
-**Precondition.** PixelRelay is set up with usage access allowed. An emulator's saves are synced. In Developer tools, No new save: hours apart is set to 0 and No new save: openings is 5 in a row.
+**Precondition.** A development build of PixelRelay is set up with usage access allowed. An emulator's saves are synced. In Developer tools, No new save: hours apart is set to 0 and No new save: openings is 5 in a row.
 
 **Steps.**
 
@@ -3257,10 +3257,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Run setup to the end.
-2. Open Settings, then "Games", and note the "Games folder" row and its number of games.
+2. Open Settings, then "Games", and note the folder's row and its number of games.
 3. Install a front end and let it list the same games folder.
 4. Open Settings, then "Games" again.
-5. Press "Change" on the "Games folder" row and press "Select" on the same folder.
+5. Press "Change" on that row. The folder browser opens in that folder. Press "Select".
 
 **Expected result.** Setup and Settings never ask which front end is used and show no choice of front end. The folder and the number of games are the same before and after the front end is installed.
 
@@ -4125,7 +4125,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open Settings and note every number beside a word, such as the games in "Games folder".
+1. Open Settings and note every number beside a word, such as the games beside a games folder.
 2. Open what each number stands beside and count the things there.
 3. On Home, an emulator's page, a game's page, Settings and the folder browser, press each button once and note what happens.
 
@@ -5170,7 +5170,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-UX-BROW-01 | manual | UX-BROW-01 to UX-BROW-06, UX-BROW-51, UX-BROW-50, UX-BROW-52 | What is on it |
-| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-55 | The places to start from |
+| TC-UX-BROW-02 | manual | UX-BROW-07 to UX-BROW-12, UX-BROW-60, UX-BROW-55 | The places to start from |
 | TC-UX-BROW-03 | manual | UX-BROW-13 to UX-BROW-19, UX-BROW-56 to UX-BROW-58 | Inside a folder |
 | TC-UX-BROW-04 | manual | UX-BROW-20 to UX-BROW-21 | Scrolling |
 | TC-UX-BROW-05 | manual | UX-BROW-22 to UX-BROW-30, UX-BROW-53 to UX-BROW-54, UX-BROW-31 | What a press does |
@@ -5234,7 +5234,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SET-07 | manual | UX-SET-24 to UX-SET-25 | Appearance |
 | TC-UX-SET-08 | manual | UX-SET-26 to UX-SET-29 | Permissions |
 | TC-UX-SET-09 | manual | UX-SET-30 to UX-SET-34, UX-SET-59 to UX-SET-61 | More |
-| TC-UX-SET-10 | manual | UX-SET-64 to UX-SET-72 | Developer tools |
+| TC-UX-SET-10 | manual | UX-SET-64 to UX-SET-72 | Developer tools, in a development build |
 | TC-UX-SET-11 | manual | UX-SET-35 to UX-SET-41, UX-SET-62 | Warnings |
 | TC-UX-SET-12 | manual | UX-SET-42 | Scrolling |
 | TC-UX-SET-13 | manual | UX-SET-43 to UX-SET-50 | What a press does |
@@ -5424,6 +5424,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-SSRV-06 | manual | UX-SSRV-27 to UX-SSRV-28 | The main button |
 | TC-UX-SSRV-07 | manual | UX-SSRV-29 to UX-SSRV-49 | I need a server: the server setup's page (drawings 3.3 to 3.6) |
 | TC-UX-SSRV-08 | manual | UX-SSRV-50 to UX-SSRV-54 | What it hands on, memory, and what is not on it |
+| TC-UX-SSRV-09 | manual | UX-SSRV-58 to UX-SSRV-61 | The same page from Settings (drawings 3.14 and 3.15) |
 
 ### Setup: Set up game library
 
@@ -5626,6 +5627,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-052 | manual | setup Ub | The Unlock page: every row ticked |
 | TC-FLOW-SETUP-053 | manual | setup Uc | The Unlock page: no Wi-Fi |
 | TC-FLOW-SETUP-054 | manual | setup Ud | The Unlock page: what Unlock is used for |
+| TC-FLOW-SETUP-055 | manual | setup 3.14 | The server page, opened from Settings |
+| TC-FLOW-SETUP-056 | manual | setup 3.15 | The server page from Settings: not connected |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -6203,6 +6206,31 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Open, on Enter the pairing code: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
 2. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
+**TC-FLOW-SETUP-055.** The server page, opened from Settings.
+
+**Precondition.** The screen of drawing setup 3.14 is shown.
+
+**Steps and expected results.**
+
+1. Presses Use another: The warning of Sign out comes up, with Cancel highlighted.
+2. Presses Back: Settings, at "Server". Nothing is changed.
+3. When "What is pressed in the warning?" is answered "Cancel, or B": The warning closes. The server stays connected.
+4. When "What is pressed in the warning?" is answered "Sign out": The app forgets the server. Saves, games and earlier saves stay. The page shows the two ways to a server. The screen is then "The server page from Settings: not connected".
+
+**TC-FLOW-SETUP-056.** The server page from Settings: not connected.
+
+**Precondition.** The screen of drawing setup 3.15 is shown.
+
+**Steps and expected results.**
+
+1. Presses Type: The field for the address, with the keyboard. The screen is then "Server: typing the address".
+2. Presses Set up: The app fetches the server setup. The screen is then "I need a server: the server setup is fetched".
+3. Presses Back: The part of Settings the page was opened from, which says "Not connected".
+4. When "Server found on the network?" is answered "yes": A row for it comes up with Connect, as in setup.
+5. When "Server found on the network?" is answered "no": The strip says so. The two ways stay.
+6. When "Code approved?" is answered "yes": The page shows the "Connected" row, with "Use another". The screen is then "The server page, opened from Settings".
+7. When "Code approved?" is answered "refused, or run out": The row says so, with "Try again".
+
 ### The app's pages
 
 #### TS-FLOW-APP.1 Every press and what it leads to
@@ -6259,7 +6287,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-044 | manual | browser 5b | The folder browser: an added save states folder |
 | TC-FLOW-APP-045 | manual | browser 5c | The folder browser: a place cannot be opened |
 | TC-FLOW-APP-046 | manual | browser 6 | The folder browser: a save states folder |
-| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: the games folder |
+| TC-FLOW-APP-047 | manual | browser 7 | The folder browser: a games folder, changed |
 | TC-FLOW-APP-048 | manual | browser 8 | The folder browser: no save states here |
 | TC-FLOW-APP-049 | manual | activity 1 | Activity |
 | TC-FLOW-APP-050 | manual | activity 2 | Activity: Saves |
@@ -6279,7 +6307,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-064 | manual | settings 8 | Settings: the warning for fewer earlier saves |
 | TC-FLOW-APP-065 | manual | settings 9 | Settings: Server, no server connected |
 | TC-FLOW-APP-066 | manual | settings 10 | Settings: Emulators, app storage locked |
-| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools |
+| TC-FLOW-APP-067 | manual | settings 11 | Settings: Developer tools, development build |
 | TC-FLOW-APP-068 | manual | settings 12 | Settings: Mascot |
 | TC-FLOW-APP-069 | manual | home 12 | Home: carousel view, an emulator in the middle |
 | TC-FLOW-APP-070 | manual | emulator 15 | An emulator: the games are being read |
@@ -6292,6 +6320,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-077 | manual | home 15 | Home: hide the card? |
 | TC-FLOW-APP-078 | manual | settings 13 | Settings: Disko |
 | TC-FLOW-APP-079 | manual | emulator 18 | An emulator: led to by Also in |
+| TC-FLOW-APP-080 | manual | settings 14 | Settings: More, no server connected |
+| TC-FLOW-APP-081 | manual | settings 15 | Settings: Emulators, nothing to unlock |
+| TC-FLOW-APP-082 | manual | browser 10 | The folder browser: add a games folder |
 
 **TC-FLOW-APP-001.** Home: grid view.
 
@@ -7011,7 +7042,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Is app storage still being asked for?" is answered "no": Every place is listed.
 12. When "Which folder is being chosen?" is answered "a saves folder": The right piece says "Saves folder". A folder says how many saves the app finds in it. The screen is then "The folder browser: inside a folder".
 13. When "Which folder is being chosen?" is answered "a save states folder": The right piece says "Save states folder". A folder says how many save states the app finds in it. The screen is then "The folder browser: a save states folder".
-14. When "Which folder is being chosen?" is answered "the games folder": The left piece is Back with "Settings", and the right piece says "Games folder". A folder says how many games the app finds in it. The screen is then "The folder browser: the games folder".
+14. When "Which folder is being chosen?" is answered "a games folder": The left piece is Back with "Settings". The right piece says "Add folder", or the name of the folder that is changed. A folder says how many games the app finds in it. The screen is then "The folder browser: add a games folder".
 
 **TC-FLOW-APP-041.** The folder browser: inside a folder.
 
@@ -7096,14 +7127,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 9. When "Where are the save states?" is answered "none here or below": The card says "No save states here". A folder that holds none says how many files it holds, as any other. The screen is then "The folder browser: no save states here".
 10. When "Where are the save states?" is answered "an added save states folder": The card shows the count, with Remove and Select. The screen is then "The folder browser: an added save states folder".
 
-**TC-FLOW-APP-047.** The folder browser: the games folder.
+**TC-FLOW-APP-047.** The folder browser: a games folder, changed.
 
 **Precondition.** The screen of drawing browser 7 is shown.
 
 **Steps and expected results.**
 
 1. Presses down from the last row, onto Remove, and presses A: The app no longer looks in that folder for games. The folder and its games stay on the handheld. It does not ask first. The "Games" part of Settings is shown again without that folder. The screen is then "Settings: Games".
-2. Presses X, Select: After "Change" the folder stood in takes the place of that row's folder. After "Choose" on "Add folder" it is added to the games folders. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
+2. Presses X, Select: The folder stood in takes the place of that row's folder. The "Games" part of Settings is shown again. The screen is then "Settings: Games, several folders".
 3. Presses A on a folder: The folder opens. The card says how many games the app finds, with "in this folder".
 4. Presses A on a dimmed folder: The folder opens. The app finds no games in it. The card has Select.
 5. Taps a step of the way walked: That folder is shown. The highlight never stands on a step.
@@ -7111,7 +7142,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search and no View.
 8. When "Is the folder in use?" is answered "yes": "Remove" stands on the card beside "Select".
 9. When "Is the folder in use?" is answered "no": The card has "Select" and nothing else.
-10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. The bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
+10. When "Was it the last games folder?" is answered "yes": In "Games", "Games folder" says "No games folder" and has Choose. On the other pages the bottom card says "Games not found", with Choose. The screen is then "Settings: Games".
 11. When "Was it the last games folder?" is answered "no": "Games" lists the folders that are left. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-048.** The folder browser: no save states here.
@@ -7218,14 +7249,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. Presses A on More: That part opens. The screen is then "Settings: More".
 7. Presses LB: Activity. The screen is then "Activity".
 8. Presses LB twice: Home. The screen is then "Home: grid view".
-9. When "Is a permission still to allow?" is answered "yes": Permissions carries the red mark and says how many, such as "1 to allow".
-10. When "Is a permission still to allow?" is answered "no": No mark. The row says "All allowed".
-11. When "Server, emulators, games found?" is answered "yes": Each row says how it stands in a few words.
-12. When "Server, emulators, games found?" is answered "no server connected": "Server" says "Not connected" and carries the red mark.
-13. When "Server, emulators, games found?" is answered "no emulator found": "Emulators" says "No emulators found".
-14. When "Server, emulators, games found?" is answered "no games folder": "Games" says "No games folder".
-15. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser.
-16. When "Anything for the bottom card?" is answered "no": No card.
+9. When "Is a permission still to allow?" is answered "yes, one that sync needs": Permissions says how many, such as "2 to allow", with the red mark before it.
+10. When "Is a permission still to allow?" is answered "yes, only others": Permissions says how many, without a mark.
+11. When "Is a permission still to allow?" is answered "no": No mark. The row says "All allowed".
+12. When "Server, emulators, games found?" is answered "yes": Each row says how it stands in a few words.
+13. When "Server, emulators, games found?" is answered "some emulators locked": "Emulators" says how many, such as "4 found · 2 locked", with the red lock before it. The screen is then "Settings: Emulators, app storage locked".
+14. When "Server, emulators, games found?" is answered "no server connected": "Server" says "Not connected" and carries the red mark.
+15. When "Server, emulators, games found?" is answered "no emulator found": "Emulators" says "No emulators found".
+16. When "Server, emulators, games found?" is answered "no games folder": "Games" says "No games folder".
+17. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. An emulator that needs the player is not settled in Settings. The card carries Unlock or Choose, and one press leads to the Unlock page or to the folder browser. A part whose own row has the button leaves the card out.
+18. When "Anything for the bottom card?" is answered "no": No card.
 
 **TC-FLOW-APP-054.** Settings: inside a part, Emulators.
 
@@ -7234,15 +7267,18 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses B, Back: The six rows, with the highlight on the row that was opened. The screen is then "Settings".
-2. Presses A on App storage: The Unlock page opens.
+2. Presses A on App storage: Nothing. It is unlocked, and the row has no button.
 3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
 4. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
-5. Presses left or right on Earlier saves: Left is minus, right is plus. The row says how many are kept for each game. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
+5. Presses left or right on Earlier saves: Left is minus, right is plus. The number stands between the two. It is one of four numbers: 5, 10, 20 or 50. At 5 minus is dimmed, and at 50 plus is dimmed.
 6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted: "Keep fewer?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
+7. When "Is the number made smaller?" is answered "yes": A warning asks first, with Cancel highlighted. It names the number, as in "Keep 5?", with Cancel and "Keep fewer". It comes at the first press of minus. Further presses of minus do not ask again while the player stays in the part. The screen is then "Settings: the warning for fewer earlier saves".
 8. When "Is the number made smaller?" is answered "no": The number changes at once.
-9. When "Is app storage unlocked?" is answered "yes": The row says "Unlocked", with Manage.
-10. When "Is app storage unlocked?" is answered "no": The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The bottom card names how many emulators wait and has the same button. The screen is then "Settings: Emulators, app storage locked".
+9. When "Is app storage unlocked?" is answered "yes": The row says "Unlocked" and has no button.
+10. When "Is app storage unlocked?" is answered "no emulator needs it": The row says "Not needed" and has no button. The screen is then "Settings: Emulators, nothing to unlock".
+11. When "Is app storage unlocked?" is answered "no": The row says "Locked by Android" with the red lock. Its button is Unlock, which opens the Unlock page. The screen is then "Settings: Emulators, app storage locked".
+12. When "Is Disko switched off?" is answered "yes": His row says "Off · saves still sync". The screen is then "Settings: Emulators, nothing to unlock".
+13. When "Is Disko switched off?" is answered "no": His row says "On · while an emulator is open".
 
 **TC-FLOW-APP-055.** Settings: Server.
 
@@ -7250,13 +7286,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
-2. Presses A on Website: The server's website opens in the browser.
-3. Moves the highlight onto Devices: Nothing to press. Each device is listed by name, another one with its last save.
+1. Presses A on Address: The server page opens, by itself, showing the server that is connected, with "Use another" (Setup, drawing 3.14).
+2. Presses A on Server website: The server's website opens in the browser.
+3. Moves the highlight onto Devices: Nothing to press. One line for each device: its name, and its last save at the right.
 4. When "Opened from a row of Activity?" is answered "yes": B leads back to that row. The screen is then "Activity".
 5. When "Opened from a row of Activity?" is answered "no": B leads back to the six rows. The screen is then "Settings".
 6. When "Is a server connected?" is answered "yes": Address shows it. Devices lists each device.
-7. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server step of setup. "Website" and "Devices" are not shown. The bottom card has the same button. The screen is then "Settings: Server, no server connected".
+7. When "Is a server connected?" is answered "no": "Address" says "Not connected", carries the red mark and has the button Connect, which opens the server page. "Server website" and "Devices" are not shown. The screen is then "Settings: Server, no server connected".
 
 **TC-FLOW-APP-056.** Settings: Games.
 
@@ -7264,16 +7300,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Games folder: The folder browser opens. Its left piece is Back with "Settings", and its right piece says "Games folder". The screen is then "The folder browser: places to start from".
-2. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+1. Presses A on a games folder: The folder browser opens in that folder, with Remove and Select in view. Its right piece is the folder's name. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
 3. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
 4. When "Did the app find a folder by itself?" is answered "yes": It has its row here like any other, and Activity has a row "Folder added". One that was taken away is not added again by the app.
 5. When "Did the app find a folder by itself?" is answered "no": The rows stay as they are.
-6. When "How many games folders?" is answered "one": One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library".
-7. When "How many games folders?" is answered "several": One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
-8. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: places to start from".
+6. When "How many games folders?" is answered "one": One row, named by the folder, with the icon of its storage and how many games are in it. Under it stand "Add folder" and "Set up game library".
+7. When "How many games folders?" is answered "several": One such row for each, with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser. The screen is then "Settings: Games, several folders".
+8. When "How many games folders?" is answered "none found": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "The folder browser: add a games folder".
 9. When "Has the folder been read yet?" is answered "yes": Its row says how many games are in it. "0 games" is said only then.
-10. When "Has the folder been read yet?" is answered "no, it was just added": Its row says "reading" in the place of the number, as in "ROMs · reading".
+10. When "Has the folder been read yet?" is answered "no, it was just added": Its row says "reading" in the place of the number, as in "ROMs" with "reading".
 
 **TC-FLOW-APP-057.** Settings: Appearance.
 
@@ -7281,9 +7317,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses right on Theme, or taps Light: The choice moves. The look changes at once. The chosen one is marked.
-2. Presses left on Theme, or taps Dark: The choice moves. The look changes at once. The chosen one is marked.
-3. Presses left or right on Color, or taps one of the eight colors: The choice moves. The look changes at once. The chosen one is marked.
+1. Presses A on Theme: The other one is taken. The look changes at once.
+2. Presses right on Theme, or taps Light: The choice moves. The look changes at once. The chosen one is marked.
+3. Presses left on Theme, or taps Dark: The choice moves. The look changes at once. The chosen one is marked.
+4. Presses left or right on Color, or taps one of the eight colors: The choice moves. The look changes at once. The chosen one is marked. A goes to the next color, and from the last to the first.
 
 **TC-FLOW-APP-058.** Settings: Permissions.
 
@@ -7291,9 +7328,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on the row: Android's own screen opens. Back in the app, an allowed row is no longer listed.
-2. When "Anything left to allow?" is answered "yes": One row for each, with what it is for, a red mark and Allow. Five can stand here: "Files", "Background", "Notifications", "Over other apps" and "Usage access".
-3. When "Anything left to allow?" is answered "no": One row: "All allowed".
+1. Presses A on Background: Android's own screen opens. Back in the app, an allowed row has a gray check and "Allowed", and no button.
+2. Presses A on Usage access: Android's own screen opens, the same for this row.
+3. Presses A on a row that is allowed: Nothing. It has nothing to press.
+4. When "Can sync do without it?" is answered "no: Files, Background": While it is to allow, the row has the red mark and Allow.
+5. When "Can sync do without it?" is answered "yes: the other three": While it is to allow, the row has Allow and no mark.
 
 **TC-FLOW-APP-059.** Settings: More.
 
@@ -7303,8 +7342,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on Setup: Setup opens again. Nothing is erased.
 2. Presses A on Sign out: A warning asks first, with Cancel highlighted: "Sign out?", "The app forgets the server. Your saves, games and earlier saves stay.", with Cancel and "Sign out". The screen is then "Settings: the Sign out warning".
-3. Presses A on Erase everything: The warning comes up. The screen is then "Settings: the warning".
-4. Presses A on About: About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app's name with its version, "License", "Logs" and "Developer tools". The screen is then "Settings: About".
+3. Presses A on Reset app: The warning comes up. The screen is then "Settings: the warning".
+4. Presses A on About: About opens, with Back and "More", and "About" on the right. It holds three rows: the app's name with its version, "License" and "Logs". The screen is then "Settings: About".
+5. When "Is a server connected?" is answered "yes": The row "Sign out" has its button.
+6. When "Is a server connected?" is answered "no": The row "Sign out" says "Not connected" and has Connect. The screen is then "Settings: More, no server connected".
 
 **TC-FLOW-APP-060.** Settings: the warning.
 
@@ -7312,8 +7353,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Cancel, or B: The warning closes. Nothing is erased. Cancel is highlighted first. The screen is then "Settings: More".
-2. Moves to Erase and presses A: The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server". The screen is then "Settings: More".
+1. Presses A on Cancel, or B: The warning closes. Nothing is forgotten. Cancel is highlighted first. The screen is then "Settings: More".
+2. Moves to Reset and presses A: The app forgets the server, the folders, Unlock and the earlier saves it kept. The saves and games stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out". The screen is then "Settings: More, no server connected".
 3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
 4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
 
@@ -7323,16 +7364,16 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on the first Games folder: The folder browser opens. "Select" there puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: places to start from".
-2. Presses A on the second Games folder: The folder browser opens, the same for this row. The screen is then "The folder browser: places to start from".
-3. Presses A on Add folder: The folder browser opens. "Select" there adds the folder to the games folders. The screen is then "The folder browser: places to start from".
+1. Presses A on the first folder: The folder browser opens in that folder. "Select" puts the folder stood in in the place of this row's folder. The screen is then "The folder browser: a games folder, changed".
+2. Presses A on the second folder: The folder browser opens in that folder, the same for this row. The screen is then "The folder browser: a games folder, changed".
+3. Presses A on Add folder: The folder browser opens, named "Add folder". "Select" there adds the folder to the games folders. The screen is then "The folder browser: add a games folder".
 4. Presses A on Set up game library: The game library page of setup opens, by itself. Leaving that page leads back to "Games".
 5. Presses B, Back: The six rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games". The screen is then "Settings".
 6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: the games folder".
+7. When "Is a folder to be taken away?" is answered "yes": "Change" on its row, and then "Remove" on the card of that folder in the folder browser. No row of "Games" has a button that removes. The screen is then "The folder browser: a games folder, changed".
 8. When "Is a folder to be taken away?" is answered "no": The rows stay as they are.
-9. When "How many folders are left?" is answered "several": One "Games folder" row for each.
-10. When "How many folders are left?" is answered "one": One "Games folder" row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
+9. When "How many folders are left?" is answered "several": One row for each.
+10. When "How many folders are left?" is answered "one": One row. "Add folder" and "Set up game library" stay under it. The screen is then "Settings: Games".
 11. When "How many folders are left?" is answered "none": "Games folder" says "No games folder" and has the button Choose, which opens the folder browser. The screen is then "Settings: Games".
 
 **TC-FLOW-APP-062.** Settings: About.
@@ -7342,13 +7383,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Logs: The logs are handed, as one file, to Android's own page for sharing.
-2. Presses A on Developer tools: Developer tools opens as a part like the others, with Back and "Settings", and "Developer tools" on the right. It holds six rows that are used to test the app. They are no part of the pages a player uses. The screen is then "Settings: Developer tools".
-3. Moves the highlight onto the name: The highlight stops on the row. The row has nothing to press, and A does nothing.
-4. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
-5. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
-6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
-7. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
-8. When "Back from Android's page?" is answered "no": Android's own page stays open.
+2. Moves the highlight onto the name: The highlight stops on the row. The row has nothing to press, and A does nothing.
+3. Moves the highlight onto License: The highlight stops on the row. The row has nothing to press, and A does nothing.
+4. Presses B, Back: "More", with the highlight on "About". The screen is then "Settings: More".
+5. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+6. When "Back from Android's page?" is answered "yes": About is shown as it was left, with the highlight on "Logs".
+7. When "Back from Android's page?" is answered "no": Android's own page stays open.
+8. When "Is it a development build?" is answered "yes": A fourth row, "Developer tools", with Open. The screen is then "Settings: Developer tools, development build".
+9. When "Is it a development build?" is answered "no": The three rows. The app users get has no developer tools.
 
 **TC-FLOW-APP-063.** Settings: the Sign out warning.
 
@@ -7357,10 +7399,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on Cancel, or B: The warning closes. Nothing is changed. Cancel is highlighted first. The screen is then "Settings: More".
-2. Moves to Sign out and presses A: The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown as it was. The bottom card says "Not synced", "Connect your server", with Connect. The screen is then "Settings: More".
+2. Moves to Sign out and presses A: The app forgets the server. The saves, games and earlier saves stay. The warning closes, and "More" is shown, with "Not connected" and Connect on the row "Sign out". The screen is then "Settings: More, no server connected".
 3. When "Is the button pressed a second time?" is answered "yes": Nothing more. No act is confirmed by a second press.
 4. When "Is the button pressed a second time?" is answered "no": The warning waits in the middle, the page behind it dimmed.
-5. When "Is another server wanted?" is answered "yes": After Sign out, Connect opens the server step of setup, where another server is connected. The screen is then "Settings: Server, no server connected".
+5. When "Is another server wanted?" is answered "yes": Connect opens the server page, where another server is connected. "Change" beside the address leads there too, with "Use another" (Setup, drawing 3.15).
 6. When "Is another server wanted?" is answered "no": The app stays signed out. Saves are not synced until a server is connected.
 
 **TC-FLOW-APP-064.** Settings: the warning for fewer earlier saves.
@@ -7383,12 +7425,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on Address: The server step of setup opens, by itself. Leaving that step leads back to "Server".
-2. Presses X, Connect, on the bottom card: The same step opens. The card has the same button as the row.
-3. Presses B, Back: The six rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
-4. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-5. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Website" and "Devices" are shown. The mark and the bottom card are gone. The screen is then "Settings: Server".
-6. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. The bottom card shows "Server" and "Not connected", then "Not synced" and "Connect your server".
+1. Presses A on Address: The server page opens, by itself, with the two ways to a server. Back leads to "Server" (Setup, drawing 3.15).
+2. Presses B, Back: The six rows. "Server" says "Not connected" and carries the red mark. The screen is then "Settings".
+3. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+4. When "Is a server connected now?" is answered "yes": "Address" shows the server's address and has "Change". "Server website" and "Devices" are shown. The mark is gone. The screen is then "Settings: Server".
+5. When "Is a server connected now?" is answered "no": "Address" says "Not connected" with the red mark and Connect. No bottom card says it here a second time.
 
 **TC-FLOW-APP-066.** Settings: Emulators, app storage locked.
 
@@ -7396,36 +7437,34 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses A on App storage: The Unlock page opens.
-2. Presses X, Unlock, on the bottom card: The same page opens. Unlock is done once, for all of them.
-3. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
-4. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
-5. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
-6. Presses B, Back: The six rows. "Emulators" says "App storage locked" after the number found and carries the red lock. The screen is then "Settings".
-7. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
-8. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked", with "Manage". The red lock and the bottom card are gone. The screen is then "Settings: inside a part, Emulators".
-9. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". The bottom card stays.
-10. When "How many emulators wait?" is answered "several": The card shows the number, such as "4 emulators", "Saves locked by Android" and the red lock, then "Not synced" and "Unlock once, for all of them".
-11. When "How many emulators wait?" is answered "none": No card for it. The screen is then "Settings: inside a part, Emulators".
+1. Presses A on App storage: The Unlock page opens. Unlock is done once, for all emulators.
+2. Presses A on Save states: The switch flips, for all supported emulators. The row says "On" or "Off".
+3. Presses A on Disko: His own page opens. The screen is then "Settings: Disko".
+4. Presses left or right on Earlier saves: Left is minus, right is plus. A smaller number asks first. The screen is then "Settings: the warning for fewer earlier saves".
+5. Presses B, Back: The six rows. "Emulators" says how many are locked, as in "4 found · 2 locked", with the red lock. The screen is then "Settings".
+6. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back to the six rows first.
+7. When "Is app storage unlocked now?" is answered "yes": The row says "Unlocked" and has no button. The red lock is gone. The screen is then "Settings: inside a part, Emulators".
+8. When "Is app storage unlocked now?" is answered "no": The row says "Locked by Android" with the red lock and "Unlock". No bottom card says it here a second time.
 
-**TC-FLOW-APP-067.** Settings: Developer tools.
+**TC-FLOW-APP-067.** Settings: Developer tools, development build.
 
 **Precondition.** The screen of drawing settings 11 is shown.
 
 **Steps and expected results.**
 
-1. Presses A on Detailed logging: The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself.
-2. Presses left or right on No new save: openings: Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5".
-3. Presses left or right on No new save: hours apart: Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12".
-4. Presses A on Mascot: A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name. The screen is then "Settings: Mascot".
-5. Presses A on Setup: Setup opens again, as from "More". No data is erased.
-6. Presses A on Test crash: The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay.
-7. Presses B, Back: About, with the highlight on "Developer tools". The screen is then "Settings: About".
-8. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
-9. When "Is a number at its end?" is answered "yes": Minus is dimmed at the lowest number, and plus at the highest. The press does nothing.
-10. When "Is a number at its end?" is answered "no": The number goes one step, and the row shows it at once.
-11. When "Is the app a test build?" is answered "yes": One more row stands first: "Disko at the edge", with Show. Each press shows Disko at the edge of the screen in the next of his answers. Nothing is changed by it.
-12. When "Is the app a test build?" is answered "no": The six rows, which fit the wide screen without scrolling.
+1. Presses A on Disko at the edge: Disko is shown at the edge of the screen in the next of his answers, and the row names it. Nothing is changed by it.
+2. Presses A on Detailed logging: The switch flips. On: the app writes more into its logs for one hour, and the row says "On" and the minutes left. After the hour the switch is off again by itself.
+3. Presses left or right on No new save: openings: Left is minus, right is plus, one at a time between 1 and 20. At any number but 5 the row adds "usually 5".
+4. Presses left or right on No new save: hours apart: Left is minus, right is plus, from 0 to 72 hours. At 0 the row says "Every opening". At any number but 12 the row adds "usually 12".
+5. Presses A on Mascot: A page named "Mascot" opens. It shows Disko in each of his seven looks, each with its name. The screen is then "Settings: Mascot".
+6. Presses A on Setup: Setup opens again, as from "More". No data is erased.
+7. Presses A on Test crash: The app closes at once, as a crash does. It does not ask first. The saves, the games and the settings stay.
+8. Presses B, Back: About, with the highlight on "Developer tools". The screen is then "Settings: About".
+9. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
+10. When "Is a number at its end?" is answered "yes": Minus is dimmed at the lowest number, and plus at the highest. The press does nothing.
+11. When "Is a number at its end?" is answered "no": The number goes one step, and the row shows it at once.
+12. When "Is it a development build?" is answered "yes": About has the row that opens this page.
+13. When "Is it a development build?" is answered "no": There is no way to this page, and it is not in the app.
 
 **TC-FLOW-APP-068.** Settings: Mascot.
 
@@ -7433,7 +7472,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses B, Back: Developer tools, with the highlight on "Mascot". The screen is then "Settings: Developer tools".
+1. Presses B, Back: Developer tools, with the highlight on "Mascot". The screen is then "Settings: Developer tools, development build".
 2. Presses A, or taps a card: Nothing. The cards cannot be pressed, and nothing is highlighted.
 3. Presses LB or RB: Nothing. Inside a part there are no tabs. B goes back first.
 4. When "Which screen is it?" is answered "wide": Four cards in a row, then three. In order: "Playing", "Syncing", "Carrying", "Done", "Decision needed", "Asleep", "Happy".
@@ -7594,6 +7633,42 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the moment over?" is answered "no": The game's row is filled with the accent, and everything else is dim.
 5. When "Do more emulators have a save of it?" is answered "yes": "Also in" on this page leads to the next one. The screen is then "An emulator: led to by Also in".
 6. When "Do more emulators have a save of it?" is answered "no": "Also in" leads back to the first one. The screen is then "An emulator: list view, as it opens".
+
+**TC-FLOW-APP-080.** Settings: More, no server connected.
+
+**Precondition.** The screen of drawing settings 14 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on Sign out: The server page opens, with the two ways to a server. Back leads to "More" (Setup, drawing 3.15).
+2. Presses A on Reset app: The warning comes up. The screen is then "Settings: the warning".
+3. Presses B, Back: The six rows, with the highlight on "More". The screen is then "Settings".
+4. When "Is a server connected now?" is answered "yes": The row says "Saves, games and earlier saves stay" and has the button "Sign out". The screen is then "Settings: More".
+5. When "Is a server connected now?" is answered "no": The row stays as it is. No bottom card says it here a second time.
+
+**TC-FLOW-APP-081.** Settings: Emulators, nothing to unlock.
+
+**Precondition.** The screen of drawing settings 15 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on App storage: Nothing. The row has no button.
+2. Presses A on Disko: His own page opens, where he is switched on again. The screen is then "Settings: Disko".
+3. Presses B, Back: The six rows, with the highlight on "Emulators". The screen is then "Settings".
+4. When "Is an emulator found that needs it?" is answered "yes": The row says "Locked by Android" with the red lock and Unlock. The screen is then "Settings: Emulators, app storage locked".
+5. When "Is an emulator found that needs it?" is answered "no": The row stays in its place and says "Not needed".
+
+**TC-FLOW-APP-082.** The folder browser: add a games folder.
+
+**Precondition.** The screen of drawing browser 10 is shown.
+
+**Steps and expected results.**
+
+1. Presses A on a place: The place opens. Its folders are listed, each with how many games the app finds in it.
+2. Presses A on SD card: The place opens.
+3. Presses B, Back: "Games" in Settings. Nothing is changed. The screen is then "Settings: Games".
+4. When "Is "Select" pressed in a folder?" is answered "yes": The folder is added to the games folders, and "Games" is shown with its row. The screen is then "Settings: Games, several folders".
+5. When "Is "Select" pressed in a folder?" is answered "no": Nothing is added.
 
 ### Disko, over an emulator
 

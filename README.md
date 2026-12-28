@@ -225,11 +225,12 @@ or **Games**. Rows are kept for thirty days.
 | **Emulators** | Unlock for app storage, save states on or off, how Disko looks and whether he shows, and how many earlier saves are kept (5, 10, 20 or 50) |
 | **Games** | The games folders, and **Set up game library** |
 | **Appearance** | The theme and the accent color |
-| **Permissions** | What Android has still to allow |
-| **More** | Setup again, Sign out, Erase everything, and About with the logs |
+| **Permissions** | What Android allows, and what is still to allow |
+| **More** | Setup again, Sign out, Reset app, and About with the logs |
 
-**Sign out** and **Erase everything** each say what goes and what stays before
-anything is done. Your saves and games stay in both cases.
+**Sign out** and **Reset app** each say what goes and what stays before
+anything is done. Your saves and games stay in both cases. To move to another
+server, press **Change** beside the address, then **Use another**.
 
 ## Supported emulators
 

@@ -2,7 +2,7 @@
 CHAPTERS = [
 ('uxr-setup-server', 'Setup: Server', [('Setup', 'setup'), ('the controller', 'controller')], [
  ('The first page (drawing 3.1)', [
-  ('UX-SSRV-01', 'Server is the third step. The heading is "ROMM SERVER", the line under it is "Where your saves and games are kept", and the counter says "3 of 6".', 'PR-SETUP-1', ''),
+  ('UX-SSRV-01', 'Server is the third step. The heading is "ROMM SERVER" in setup, the line under it is "Where your saves and games are kept", and the counter says "3 of 6".', 'PR-SETUP-1', ''),
   ('UX-SSRV-02', 'Two cards stand side by side. The left one: "I HAVE A SERVER", "Enter the server address", with the button "Type".', 'PR-SETUP-1.2', ''),
   ('UX-SSRV-03', 'The right one: "I NEED A SERVER", "On your Windows PC", with the button "Set up".', 'PR-SETUP-1.3, PR-SETUP-4', ''),
   ('UX-SSRV-04', 'Under the cards a strip says "Searching the network", with its bar. The search starts by itself when the page opens. Nothing is pressed for it.', 'PR-SCREEN-2.5', ''),
@@ -37,7 +37,7 @@ CHAPTERS = [
   ('UX-SSRV-23', '"Next" lights up and the highlight moves to it (UX-SUP-30). The player presses it.', 'PR-SCREEN-2.6', ''),
   ('UX-SSRV-24', 'When the code is refused or runs out before it is approved, the code\'s row says so, as "Code refused" or "Code expired", and its button is "Try again". A on "Try again" shows a new code, with "Open" as before.', '', ''),
   ('UX-SSRV-25', 'B on the code\'s page: back to the first page of the step.', 'PR-SCREEN-7', ''),
-  ('UX-SSRV-26', 'A connected server is not changed from this step. The "Connected" row has no button. Another server is connected after "Sign out" in Settings (UX-SET-31).', 'PR-SETUP-5', ''),
+  ('UX-SSRV-26', 'In setup a connected server is not changed: the "Connected" row has no button. Another server is connected from Settings, with "Use another" on the same row (UX-SSRV-58).', 'PR-SETUP-5.4', ''),
   ('UX-SSRV-57', 'A code\'s row that reads "Code refused" or "Code expired" carries a red mark and shows no code (drawing 3.13). The "Server" row stays above it, the highlight is on "Try again", and "Next" stays dim. Disko says "Refused. Try again?", or "Too late. Try again?" when the code ran out.', '', ''),
  ], [('setup', '3.2b', 'Approve this code'), ('setup', '3.2c', 'Connected, Next lit'), ('setup', '3.13', 'The code was refused')]),
  ('The main button', [
@@ -74,5 +74,11 @@ CHAPTERS = [
   ('UX-SSRV-53', 'The page does not change by itself when the server appears or the code is approved. It changes a line and lights a button (UX-SUP-22).', 'PR-SCREEN-2.6', ''),
   ('UX-SSRV-54', 'No game is downloaded or moved in this step and no folder is chosen. That is step 4.', 'PR-SETUP-3', ''),
  ]),
+ ('The same page from Settings (drawings 3.14 and 3.15)', [
+  ('UX-SSRV-58', 'Opened from "Change" on "Address" in Settings, the page is headed "SERVER". It has no step counter and no "Next". It shows the "Connected" row, with the address, the green tick and the button "Use another".', 'PR-SETUP-5.4', ''),
+  ('UX-SSRV-59', 'A on "Use another" asks with the warning of Sign out (UX-SET-40). "Cancel" leaves the page as it is. "Sign out" signs out, and the page then shows the two ways to a server, as in setup (UX-SSRV-02 to UX-SSRV-04).', 'PR-SETUP-5.4, PR-SETUP-5.3', ''),
+  ('UX-SSRV-60', 'Opened from "Connect" in Settings, the page is the same, with the two ways to a server from the start.', 'PR-SETUP-1.2', ''),
+  ('UX-SSRV-61', 'Back leads to the part of Settings the page was opened from. Before "Sign out" was pressed, nothing is changed.', 'PR-SCREEN-7', ''),
+ ], [('setup', '3.14', 'Opened from Settings: Connected, with Use another'), ('setup', '3.15', 'After Sign out: the two ways to a server')]),
 ]),
 ]

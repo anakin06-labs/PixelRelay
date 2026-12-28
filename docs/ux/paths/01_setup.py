@@ -211,4 +211,14 @@ SET = ('Setup', [
  ('sUd', 'The Unlock page: what Unlock is used for', 'setup', 'Ud', [
   ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed', None),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
+ ('s3.14', 'The server page, opened from Settings', 'setup', '3.14', [
+  ('Use another', 0, 'Presses Use another', 'The warning of Sign out comes up, with Cancel highlighted', None),
+  ('Back', 0, 'Presses Back', 'Settings, at "Server". Nothing is changed', None),
+  ('?', 'What is pressed in the warning?', [('Cancel, or B', 'The warning closes. The server stays connected', None), ('Sign out', 'The app forgets the server. Saves, games and earlier saves stay. The page shows the two ways to a server', 's3.15')])]),
+ ('s3.15', 'The server page from Settings: not connected', 'setup', '3.15', [
+  ('Type', 0, 'Presses Type', 'The field for the address, with the keyboard', 's3.8'),
+  ('Set up', 0, 'Presses Set up', 'The app fetches the server setup', 's3.3'),
+  ('Back', 0, 'Presses Back', 'The part of Settings the page was opened from, which says "Not connected"', None),
+  ('?', 'Server found on the network?', [('yes', 'A row for it comes up with Connect, as in setup', None), ('no', 'The strip says so. The two ways stay', None)]),
+  ('?', 'Code approved?', [('yes', 'The page shows the "Connected" row, with "Use another"', 's3.14'), ('refused, or run out', 'The row says so, with "Try again"', None)])]),
 ])

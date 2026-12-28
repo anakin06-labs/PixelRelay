@@ -46,10 +46,17 @@ class MainActivity : ComponentActivity() {
         private val PAGE = Regex("emu\\|[A-Za-z0-9~._-]{1,80}|game\\|(@[A-Za-z0-9~._-]{1,80}\\|)?[^\\n|]{1,300}|(pairing|browse)\\|[A-Za-z0-9~._-]{1,80}")
     }
 
+    /**
+     * The switches a development build takes from what it was started with. In the app users get there are none, whatever another app hands
+     * it: every switch is read from here and from nowhere else (PR-PROJECT-1). Only "open", a page of the app's own, is read in every build.
+     */
+    private fun switches(intent: android.content.Intent?): android.content.Intent =
+        intent?.takeIf { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 } ?: android.content.Intent()
+
     private fun asked(intent: android.content.Intent?) {
         intent?.getStringExtra("open")?.takeIf { PAGE.matches(it) }?.let { wanted.value = it }
-        // Debug builds only: `--ez disko true` shows the next of Disko's answers at the edge of the screen, for looking at them.
-        if (intent?.getBooleanExtra("disko", false) == true && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) OpenDisko.rehearse(this)
+        // `--ez disko true` shows the next of Disko's answers at the edge of the screen, for looking at them.
+        if (switches(intent).getBooleanExtra("disko", false)) OpenDisko.rehearse(this)
     }
 
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); asked(intent) }
@@ -63,29 +70,29 @@ class MainActivity : ComponentActivity() {
         SyncService.ensureRunning(this)
         if (savedInstanceState == null && engine.store.flag(Engine.OPEN_MORE)) wanted.value = "settings"
         // What fetches the server setup, and what moves games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-4.4).
-        // Debug builds only: `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Server-Setup.cmd` fetches it from there, `--es helperFrom ""` from the project's page again.
-        intent.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
+        val given = switches(intent)
+        // `--es helperFrom http://127.0.0.1:PORT/PixelRelay-Server-Setup.cmd` fetches it from there, `--es helperFrom ""` from the project's page again.
+        given.getStringExtra("helperFrom")?.let { engine.store.setText(CableLink.TRIAL, it) }
         CableLink.install(this, engine)
-        // Debug builds only: `am start ... --ei setupPage N` opens the setup at page N, and
+        // `am start ... --ei setupPage N` opens the setup at page N, and
         // `--es screen games` opens a screen, for checking layouts.
-        val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
-        val startPage = intent.getIntExtra("setupPage", -1).takeIf { debuggable && it >= 0 }
-        val startScreen = intent.getStringExtra("screen").takeIf { debuggable }
+        val startPage = given.getIntExtra("setupPage", -1).takeIf { it >= 0 }
+        val startScreen = given.getStringExtra("screen")
         // Disko, pressed at the edge of the screen, opens the app at one emulator's games (PR-DISKO-1).
         asked(intent)
         if (startPage != null) engine.store.setupDone = false
-        // Debug builds only: `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
-        val skipSetup = debuggable && intent.getBooleanExtra("skipSetup", false)
-        // Debug builds only: `--ez locked true` shows the app as a device that was never unlocked shows it.
-        if (debuggable) ProtectedAccess.pretendLocked = intent.getBooleanExtra("locked", false)
-        // Debug builds only, for looking at screens: as if the device had been unlocked this moment, and Android's settings opened at a line.
-        if (debuggable && intent.getBooleanExtra("unlocked", false)) ProtectedAccess.unlockedAt = System.currentTimeMillis()
-        if (debuggable) intent.getStringExtra("settingsLine")?.let { line -> runCatching { startActivity(settingsAt(if (line == "build_number") android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS else android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, line)) } }
-        // Debug builds only: `--ez firstSync true` shows the first-sync plan again without reconnecting.
-        if (debuggable && intent.getBooleanExtra("firstSync", false)) engine.askAgain()
-        // Test builds only: an hour of detailed notes, to time what a look does.
-        if (debuggable && intent.getBooleanExtra("detail", false)) Diag.setDetailed(true)
-        if (debuggable && intent.getIntExtra("detailHours", 0) > 0) Diag.setDetailedFor(intent.getIntExtra("detailHours", 0))
+        // `--ez skipSetup true` shows the app's screens on a device that has not been set up, for checking layouts.
+        val skipSetup = given.getBooleanExtra("skipSetup", false)
+        // `--ez locked true` shows the app as a device that was never unlocked shows it.
+        ProtectedAccess.pretendLocked = given.getBooleanExtra("locked", false)
+        // For looking at screens: as if the device had been unlocked this moment, and Android's settings opened at a line.
+        if (given.getBooleanExtra("unlocked", false)) ProtectedAccess.unlockedAt = System.currentTimeMillis()
+        given.getStringExtra("settingsLine")?.let { line -> runCatching { startActivity(settingsAt(if (line == "build_number") android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS else android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, line)) } }
+        // `--ez firstSync true` shows the first-sync plan again without reconnecting.
+        if (given.getBooleanExtra("firstSync", false)) engine.askAgain()
+        // An hour of detailed notes, to time what a look does.
+        if (given.getBooleanExtra("detail", false)) Diag.setDetailed(true)
+        if (given.getIntExtra("detailHours", 0) > 0) Diag.setDetailedFor(given.getIntExtra("detailHours", 0))
         setContent {
             // The clock and battery at the top are light on the dark theme and dark on the light one.
             val dark = Px.dark

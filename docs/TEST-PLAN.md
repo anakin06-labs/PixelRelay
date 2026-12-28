@@ -4793,6 +4793,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-025 | manual | PR-PROJECT-3.1 | The README and the app promise only what was seen to work, by emulator and kind of game file |
 | TC-PROJECT-026 | manual | PR-PROJECT-3.2 | A new version of RomM is tried with the server setup before users meet it |
 | TC-PROJECT-029 | person | PR-PROJECT-3.4 | the three gates passed in their order on the build that is released: the automated tests, the look at every page and every move between pages on a handheld, the final test |
+| TC-PROJECT-1304 | app | PR-PROJECT-1 | in the app users get nothing but a page to open is taken from what another app hands it, and a development build takes its switches |
 
 **TC-PROJECT-025.** The README and the app promise only what was seen to work, by emulator and kind of game file.
 

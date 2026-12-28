@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
+import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.After
 import org.junit.Rule
@@ -198,6 +199,37 @@ class HomeScreenTest {
             wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search-with-card: $it" }
         }
         none(wrong)
+    }
+
+    // ---- PR-PROJECT-1.4: development switches do nothing in the app users get ----
+
+    @Test
+    fun `in the app users get nothing but a page to open is taken from what another app hands it, and a development build takes its switches`() {
+        // Every name the code reads from what it is started with, so that a new one is tried by itself.
+        val sources = java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val read = Regex("get(String|Int|Boolean|Long|Float)Extra\\(\"([A-Za-z]+)\"").findAll(sources).map { it.groupValues[2] to it.groupValues[1] }.toSet()
+        assertTrue(read.map { it.first }.containsAll(listOf("open", "helperFrom", "setupPage", "screen")), read.toString())
+        fun Intent.all() { for ((name, kind) in read) if (name != "open") when (kind) {
+            "String" -> putExtra(name, if (name == "screen") "settings" else if (name == "helperFrom") "http://127.0.0.1:1/x.cmd" else "build_number")
+            "Int" -> putExtra(name, 2); "Boolean" -> putExtra(name, true); "Long" -> putExtra(name, 2L); else -> putExtra(name, 2f)
+        } }
+        stage.setUp(); val app = org.robolectric.RuntimeEnvironment.getApplication(); val flags = app.applicationInfo.flags
+        fun kept() = java.io.File(app.applicationInfo.dataDir, "shared_prefs").listFiles().orEmpty().map { it.nameWithoutExtension }.flatMap { file -> app.getSharedPreferences(file, 0).all.map { (key, value) -> "$file/$key" to value.toString() } }.toMap()
+        fun inSettings() = stage.things().any { it.words.startsWith("Server ") && it.scroll != null }
+        fun started() = generateSequence { org.robolectric.Shadows.shadowOf(app).nextStartedActivity }.toList().size
+        try {
+            app.applicationInfo.flags = flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE.inv()
+            stage.open("home"); stage.settle(); val before = kept(); started()
+            stage.open("settings") { all() }; stage.settle()
+            assertTrue(!inSettings() && stage.things().any { "Last played" in it.described || it.described.startsWith("Card ") }, "it opened where it was told: " + stage.describe()); assertEquals(0, started(), "it opened something of Android's")
+            assertEquals(emptyMap(), kept().filter { (key, value) -> before[key] != value && !key.endsWith("lastRunMillis") && !key.endsWith("lastRun") }, "something was kept")
+            assertFalse(io.github.anakin06labs.pixelrelay.app.ProtectedAccess.pretendLocked); assertEquals(0L, io.github.anakin06labs.pixelrelay.app.ProtectedAccess.unlockedAt); assertTrue(stage.engine.store.setupDone)
+            // A page of the app's own is what its notifications ask for.
+            stage.open("home") { putExtra("open", "emu|retroarch") }; stage.settle(1_000); assertTrue(stage.has("Played"), stage.describe())
+            // In a development build the same switches do what they are for.
+            app.applicationInfo.flags = flags or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
+            stage.open("settings") { putExtra("helperFrom", "http://127.0.0.1:1/x.cmd") }; stage.settle(); assertTrue(inSettings(), stage.describe()); assertEquals("http://127.0.0.1:1/x.cmd", stage.engine.store.text("helper:trial"))
+        } finally { app.applicationInfo.flags = flags; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.pretendLocked = false; io.github.anakin06labs.pixelrelay.app.ProtectedAccess.unlockedAt = 0 }
     }
 
     // ---- PR-MATCH-5: an emulator that is not installed ----

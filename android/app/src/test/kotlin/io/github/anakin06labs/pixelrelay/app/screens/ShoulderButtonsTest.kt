@@ -43,6 +43,21 @@ class ShoulderButtonsTest {
         assertEquals(true, stage.thing("Home").selected, "LB did nothing")
     }
 
+    private fun tabsStay(size: Size) {
+        stage.setUp(); stage.open("home", size)
+        fun tabs() = listOf("Home", "Activity", "Settings").map { stage.thing(it).bounds }
+        val home = tabs(); val middle = (home.first().left + home.last().right) / 2; val screen = size.widthDp.toFloat()
+        assertTrue(kotlin.math.abs(middle - screen) <= 2f, "the tabs are in the middle of $middle, the screen's is $screen")
+        for (section in listOf("Activity", "Settings")) {
+            stage.press(Key.RB)
+            assertEquals(true, stage.thing(section).selected); assertEquals(home, tabs(), "the tabs moved on $section")
+        }
+    }
+
+    @Test fun `the three tabs stand in the middle of the nearly square screen, in one place on Home, Activity and Settings`() = tabsStay(Size.NOVA)
+
+    @Test fun `the three tabs stand in the middle of the wide screen, in one place on Home, Activity and Settings`() = tabsStay(Size.DUO)
+
     /** RetroArch's page with many games, as a grid or as a list. */
     private fun emulator(size: Size, list: Boolean) {
         stage.setUp()

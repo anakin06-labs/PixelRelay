@@ -392,26 +392,30 @@ s_emulator_settings() {
     q_done
 }
 
-# Activity (PR-SCREEN-2): four choices, All first; under each only the rows that belong there, or "No activity". The
-# choices are pressed and nothing else; All is chosen again at the end.
+# Activity (PR-SCREEN-2): the menu of Filter with its three choices, All first; under each only the rows that belong there,
+# or "No activity". The choices are pressed and nothing else; All is chosen again at the end.
 s_activity() {
-    q_begin "Activity: its four choices, and what each lists"
+    q_begin "Activity: its three choices, and what each lists"
     local one want rows all='Uploaded|Downloaded|Restored|Game downloaded|Game deleted|Not downloaded|Folder chosen|Folder followed|Sync off|Sync on|Connected|Not synced'
     # A row says: its name, the line under it, what happened (with how many times), the time.
     act_rows() { q_ui | cut -d'|' -f1 | sed 's/ *$//' | grep -E ", ($all)( ×[0-9]+)?, [^,]+$"; }
     q_open history 8; q_shot activity
     q_expect "it is the Activity tab" "$(q_section)" "^Activity$"
-    q_expect "the four choices stand in their order" "$(q_ui | l_across All Saves Games Problems)" "^All,Saves,Games,Problems,$"
+    # Opens the menu, whatever the button says: "Filter", or "Filter: " and the choice that is on.
+    act_menu() { q_press "$(q_ui | cut -d'|' -f1 | sed 's/ *$//' | grep -m1 '^Filter')" 1 2; }
+    act_menu; q_shot activity-menu
+    q_expect "the three choices stand in their order" "$(q_ui | l_down | l_in_order All Saves Games)" "^yes$"
     q_expect "it opens on All" "$(q_selected | grep -cx All)" "^1$"
+    q_press All 1 2
     q_expect "it has rows, or says that there is no activity" "$(act_rows | grep -c .) $(q_ui | grep -c '^No activity ')" "^[1-9][0-9]* 0$|^0 1$"
     while IFS='=' read -r one want; do
-        q_tab "$one" 3; q_shot "activity-$one"; rows=$(act_rows)
-        q_expect "$one is shown when it is chosen" "$(q_selected | grep -cxF -- "$one")" "^1$"
+        act_menu; q_press "$one" 1 3; q_shot "activity-$one"; rows=$(act_rows)
+        q_expect "$one is named on the button when it is chosen" "$(q_ui | cut -d'|' -f1 | sed 's/ *$//' | grep -cxF -- "Filter: $one")" "^1$"
         q_expect "$one lists only what belongs under it" "$(grep -vcE ", ($want)( ×[0-9]+)?, [^,]+$" <<< "${rows:-, ${want%%|*}, now}")" "^0$"
-    done <<< "Saves=Uploaded|Downloaded|Restored
-Games=Game downloaded|Game deleted|Not downloaded
-Problems=Not downloaded|Not synced"
-    q_expect "All is chosen again" "$(q_tab All 3 && echo chosen)" "^chosen$"
+    done <<< "Saves=Uploaded|Downloaded|Restored|Not synced
+Games=Game downloaded|Game deleted|Not downloaded"
+    act_menu; q_press All 1 3
+    q_expect "All is chosen again" "$(q_ui | cut -d'|' -f1 | sed 's/ *$//' | grep -cx Filter)" "^1$"
     q_expect "no crash" "$(q_crashes)" "^0$"
     q_done
 }

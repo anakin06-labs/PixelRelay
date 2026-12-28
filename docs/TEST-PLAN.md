@@ -1975,6 +1975,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |
+| TC-SCREEN-1227 | app | PR-SCREEN-5.1 | the three tabs stand in the middle of the nearly square screen, in one place on Home, Activity and Settings |
+| TC-SCREEN-1228 | app | PR-SCREEN-5.1 | the three tabs stand in the middle of the wide screen, in one place on Home, Activity and Settings |
+| TC-SCREEN-1229 | app | PR-SCREEN-7.1 | on every page of the nearly square screen the highlight never goes into the header |
+| TC-SCREEN-1230 | app | PR-SCREEN-7.1 | on every page of the wide screen the highlight never goes into the header |
+| TC-SCREEN-1231 | app | PR-SCREEN-2.10 | a folder's names are there before its counts, and counting moves nothing under a player who has moved |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld
@@ -3979,7 +3984,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1006 | app | PR-SCREEN-2.5 | while a page works its strip shows the bar, and at rest it does not |
 | TC-SCREEN-1507 | app | PR-SCREEN-2.1 | with the server away Home says so at once with nothing to press, its games can still be opened, and the card goes when the server is back |
 | TC-SCREEN-1515 | app | PR-SCREEN-2.1 | two different saves are said the same on Home, on the emulator's page and on the game's page, and X brings the highlight to the two |
-| TC-SCREEN-1522 | app | PR-SCREEN-2.1 | each choice shows its own rows, by A and by a tap, and is still chosen when the player comes back from another tab |
+| TC-SCREEN-1522 | app | PR-SCREEN-2.1 | the filter shows each choice's own rows, by the controller and by a tap, and is kept when the player comes back from another tab |
+| TC-SCREEN-1226 | app | PR-SCREEN-7.2 | with the filter's menu open the highlight is in it at once and never leaves it, and B leads back to the row it came from |
 
 #### TS-SCREEN-2.2 By hand
 
@@ -4191,7 +4197,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-116 | app | PR-SCREEN-5 | the bottom card stands aside while the keyboard is open |
 | TC-SCREEN-800 | app | PR-SCREEN-5 | an emulator's settings have one row for each thing, in the order Sync, Saves, Save states, Access |
 | TC-SCREEN-902 | app | PR-SCREEN-5 | a day's heading is Today, Yesterday or its weekday and date, and the record goes back thirty days |
-| TC-SCREEN-903 | app | PR-SCREEN-5 | the four choices narrow the rows, and a row about an emulator or the server stands under All |
+| TC-SCREEN-903 | app | PR-SCREEN-5 | the three choices narrow the rows, what went wrong stands with what it is about, and a row about an emulator or a connection stands under All |
 | TC-SCREEN-1104 | app | PR-SCREEN-5 | Settings shows six rows in their order with how each stands, under Disko and the three tabs and nothing else |
 | TC-SCREEN-1105 | app | PR-SCREEN-5 | inside every part the bar holds Disko, Back with Settings and B, and the part's name, and no tabs |
 | TC-SCREEN-1106 | app | PR-SCREEN-5 | Server holds Address with Change, Website with Open, and Devices with each device by name and nothing to press |
@@ -4389,7 +4395,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1517 | app | PR-SCREEN-7.1 | everything on a game's page is reached with the d-pad and left again, also after a finger opened it |
 | TC-SCREEN-1519 | app | PR-SCREEN-7.1 | every row of an emulator's settings is reached with the d-pad and left again, and B leads back to the emulator's page |
 | TC-SCREEN-1520 | app | PR-SCREEN-7.3 | a folder left with B changes nothing |
-| TC-SCREEN-1524 | app | PR-SCREEN-7.1 | on both screens a long record is walked to its last row and back to the choices, with no word cut and the bottom card up |
+| TC-SCREEN-1524 | app | PR-SCREEN-7.1 | on both screens a long record is walked to its last row and back to its first, with no word cut and the bottom card up |
 | TC-SCREEN-1400 | app | PR-SCREEN-7.1 | the highlight goes from one game to the next without showing at its goal first, going back or going past it, and in the time of one glide |
 | TC-SCREEN-1401 | app | PR-SCREEN-7.1 | a press that comes while the highlight is on its way turns it from where it is drawn, and never sends it back to the thing left |
 | TC-SCREEN-1402 | app | PR-SCREEN-7.1 | with down held in a long list the highlight goes down and then stands still while the games pass under it |
@@ -4916,7 +4922,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-ACT-01 | manual | UX-ACT-01 to UX-ACT-10 | What is on it |
 | TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-21 | The kinds of row and their words |
-| TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its four choices |
+| TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its three choices |
 | TC-UX-ACT-04 | manual | UX-ACT-26 to UX-ACT-28 | Scrolling |
 | TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-33, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
 | TC-UX-ACT-06 | manual | UX-ACT-36 to UX-ACT-39 | Problems and what needs the player |
@@ -5976,7 +5982,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-APP-047 | manual | browser 7 | The folder browser: the games folder |
 | TC-FLOW-APP-048 | manual | browser 8 | The folder browser: no save states here |
 | TC-FLOW-APP-049 | manual | activity 1 | Activity |
-| TC-FLOW-APP-050 | manual | activity 2 | Activity: Problems |
+| TC-FLOW-APP-050 | manual | activity 2 | Activity: Saves |
 | TC-FLOW-APP-051 | manual | activity 4 | Activity: nothing in it |
 | TC-FLOW-APP-052 | manual | activity 5 | Activity: older days and "Sync on" |
 | TC-FLOW-APP-053 | manual | settings 1 | Settings |
@@ -6531,7 +6537,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Does the retry go through?" is answered "yes, a disc of this game": The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. The screen is then "A game: several discs".
 5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry.
 6. When "Is the card left alone?" is answered "yes": It stays up on this emulator's page and on the game's page until Retry is pressed or the emulator is left. It does not come up on Home.
-7. When "Is the card left alone?" is answered "the emulator is left": The card is gone. The row "Not downloaded" in Activity stays, with the same reason. The screen is then "Activity: Problems".
+7. When "Is the card left alone?" is answered "the emulator is left": The card is gone. The row "Not downloaded" in Activity stays, with the same reason. The screen is then "Activity: Saves".
 8. When "Several cards at once?" is answered "yes": One card at a time, in the order of the emulator's page. "Game still open" comes before this one.
 9. When "Several cards at once?" is answered "no": This card is up. Its red mark shows that a download failed.
 
@@ -6857,19 +6863,19 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 14. When "Anything for the bottom card?" is answered "yes": It comes up as on every page. X presses its button.
 15. When "Anything for the bottom card?" is answered "no": No card. No row has a button.
 
-**TC-FLOW-APP-050.** Activity: Problems.
+**TC-FLOW-APP-050.** Activity: Saves.
 
 **Precondition.** The screen of drawing activity 2 is shown.
 
 **Steps and expected results.**
 
-1. Presses Y, or taps the button, which says the choice that is on: The menu opens, with the highlight on "Problems". "All" brings back every row. The screen is then "Activity: the menu of Filter".
-2. Presses A on a row about a game that is not on the handheld: Nothing. A row whose game is not on the handheld cannot be pressed. A row whose game is here opens that game's page.
+1. Presses Y, or taps the button, which says the choice that is on: The menu opens, with the highlight on "Saves". "All" brings back every row. The screen is then "Activity: the menu of Filter".
+2. Presses A on a row about a game: That game's page opens. A row whose game is no longer on the handheld cannot be pressed. The screen is then "A game: its page".
 3. Presses A on the row about the server: Nothing. A row about the server or about the app cannot be pressed.
 4. Presses LB: Home. The screen is then "Home: grid view".
 5. Presses RB: Settings. The screen is then "Settings".
-6. When "Did anything go wrong?" is answered "yes": One row for each, with its one reason. No row has a button.
-7. When "Did anything go wrong?" is answered "no": The one line "No activity".
+6. When "Did anything go wrong?" is answered "yes": A row in red for each, with its one reason, among the others. No row has a button.
+7. When "Did anything go wrong?" is answered "no": Only the other rows.
 8. When "Does it still need the player?" is answered "yes": It is in the bottom card, on Home and at Disko, with its button. The screen is then "Home: grid view".
 9. When "Does it still need the player?" is answered "no": The row is a record only. It stays as it is once the problem is settled. What happened after it is a row of its own.
 
@@ -7220,15 +7226,14 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses A on All: The menu closes. Every row is shown, with the highlight on the first. The screen is then "Activity".
-2. Presses A on Saves: The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored. The highlight is on the first, and the button is filled and says "Saves".
+2. Presses A on Saves: The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves". The screen is then "Activity: Saves".
 3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games".
-4. Presses A on Problems: The menu closes. Only what went wrong is shown. The highlight is on the first, and the button is filled and says "Problems". The screen is then "Activity: Problems".
-5. Presses up or down: The highlight moves among the four and stops at both ends. It does not leave the menu.
-6. Presses B or Y, or taps beside the menu: The menu closes and nothing is changed. The highlight is back on the row it was on. The screen is then "Activity".
-7. When "Has the picked choice any rows?" is answered "yes": The highlight is on the first row.
-8. When "Has the picked choice any rows?" is answered "no": The one line "No activity", and the highlight stands on nothing. The screen is then "Activity: nothing in it".
-9. When "Is Activity left and come back to?" is answered "while the app stays open": The choice is still on, and the button says it.
-10. When "Is Activity left and come back to?" is answered "after the app was closed": Activity opens on "All", and the button says "Filter". The screen is then "Activity".
+4. Presses up or down: The highlight moves among the three and stops at both ends. It does not leave the menu.
+5. Presses B or Y, or taps beside the menu: The menu closes and nothing is changed. The highlight is back on the row it was on. The screen is then "Activity".
+6. When "Has the picked choice any rows?" is answered "yes": The highlight is on the first row.
+7. When "Has the picked choice any rows?" is answered "no": The one line "No activity", and the highlight stands on nothing. The screen is then "Activity: nothing in it".
+8. When "Is Activity left and come back to?" is answered "while the app stays open": The choice is still on, and the button says it.
+9. When "Is Activity left and come back to?" is answered "after the app was closed": Activity opens on "All", and the button says "Filter". The screen is then "Activity".
 
 ### Disko, over an emulator
 

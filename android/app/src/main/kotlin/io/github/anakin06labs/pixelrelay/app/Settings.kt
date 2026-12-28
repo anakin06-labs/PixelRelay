@@ -288,19 +288,21 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     var part by rememberSaveable { mutableStateOf(SettingsParts.MORE.takeIf { engine.store.flag(Engine.OPEN_MORE) }) }
     LaunchedEffect(Unit) { engine.store.setFlag(Engine.OPEN_MORE, false) }
     // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
+    var devicesAway by remember { mutableStateOf(false) }
     val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
         value = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
             runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }.getOrNull()
         }
+        devicesAway = value == null && part == SettingsParts.SERVER && store.paired
     }
-    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, appStorage, devices, Px.dark, Px.Accent) {
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, appStorage, devices, devicesAway, Px.dark, Px.Accent) {
         val roots = engine.library.shownRoots
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked,
             folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
             dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
-            devices = devices, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
+            devices = devices, devicesAway = devicesAway, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
         )
     }
     val place = LocalPlace.current
@@ -383,25 +385,70 @@ internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy 
     // One with a save in a second emulator stands there twice: the one with its file is what the row opens.
     .mapValues { (_, all) -> all.lastOrNull { it.game?.here == true } ?: all.last() }
 
-/** The four choices under the bar of Activity (PR-SCREEN-2): always there, the chosen one marked. */
+/**
+ * "Filter" in the bar of Activity (PR-SCREEN-2), where Home has Search and View: Y or a tap opens its menu. While rows are
+ * left out it says which choice is on. Then, and while its menu is open, it is filled with the accent as a chosen tab is:
+ * the see-through look belongs to the highlight alone.
+ */
 @Composable
-private fun ShowChoices(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        for (one in ActivityRows.Show.entries) {
-            val here = one == on
-            val source = remember { MutableInteractionSource() }
-            val focused by source.collectIsFocusedAsState()
-            Box(
-                Modifier.place(ActivityRows.choiceId(one)).widthIn(min = 52.dp).height(ChoiceHeight).highlight(focused, PillCorner, onAccent = here).pixelPanel(if (here) Px.Accent else Px.Card, border = if (here) Color.Transparent else Px.Rim, shadow = false, corner = PillCorner)
-                    .semantics { contentDescription = one.word; selected = here }
-                    .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(one) }.padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(one.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1) }
+private fun FilterPiece(on: ActivityRows.Show, opened: Boolean, press: () -> Unit) {
+    val word = ActivityRows.filterWord(on); val chosen = on != ActivityRows.Show.ALL; val lit = chosen || opened
+    SidePiece {
+        Row(
+            Modifier.byButton().fillMaxSize().semantics { contentDescription = if (chosen) "Filter: $word" else word }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelIcon(PxIcon.Filter, 14.dp, Px.Ink)
+            // Filled as a tab is, and as large as one: the letter stands beside it, as LB and RB stand beside the tabs.
+            // The longest word has the room at its sides that a tab's has.
+            Box(Modifier.widthIn(min = tabWidth()).height(24.dp).drawBehind { if (lit) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                Text(word, color = if (lit) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+            }
+            KeyCap(PadKey.Y)
         }
     }
 }
 
-private val ChoiceHeight = 26.dp
+/**
+ * The menu of "Filter": the three choices, a tick on the one that is on. The highlight is in it from the moment it is open
+ * and stays in it: up and down go along the choices, A picks one, B or a tap beside it closes it and changes nothing.
+ */
+@Composable
+private fun FilterMenu(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit, close: () -> Unit) {
+    val place = LocalPlace.current
+    var at by remember { mutableStateOf(on) }
+    LaunchedEffect(Unit) { place?.ask = ActivityRows.choiceId(on) }
+    androidx.activity.compose.BackHandler { close() }
+    // Not over the bar: a tap on another tab goes there.
+    Box(Modifier.fillMaxSize().padding(top = BarHeight).focusProperties { canFocus = false }.semantics { contentDescription = "Close" }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close))
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides "filter") {
+        Box(Modifier.fillMaxSize().padding(top = ContentTop), contentAlignment = Alignment.TopEnd) {
+            Column(
+                Modifier.width(sideWidth()).pixelPanel(Px.PanelLow, corner = Look.RowCorner).padding(5.dp)
+                    .onPreviewKeyEvent { event ->
+                        val step = when (event.key) { Key.DirectionDown -> true; Key.DirectionUp -> false; Key.DirectionLeft, Key.DirectionRight -> return@onPreviewKeyEvent true; else -> return@onPreviewKeyEvent false }
+                        if (event.type == KeyEventType.KeyDown) { at = ActivityRows.beside(at, step); place?.ask = ActivityRows.choiceId(at) }
+                        true
+                    },
+            ) {
+                for (one in ActivityRows.Show.entries) {
+                    val source = remember { MutableInteractionSource() }
+                    val focused by source.collectIsFocusedAsState()
+                    Row(
+                        Modifier.place(ActivityRows.choiceId(one)).fillMaxWidth().height(32.dp).highlight(focused, Look.RowCorner)
+                            .semantics { contentDescription = one.word; selected = one == on }
+                            .clickable(interactionSource = source, indication = null, role = Role.RadioButton) { pick(one) }.padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(one.word, color = if (focused || one == on) Px.Ink else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, modifier = Modifier.weight(1f))
+                        if (one == on) PixelIcon(PxIcon.Check, 14.dp, Px.Accent)
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** The mark of a row of Activity, in its place; a row without one keeps the place empty. */
 @Composable
@@ -490,18 +537,29 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val emulatorOf: (String) -> String? = { label -> found.firstOrNull { it.label == label }?.emulator?.id }
 
     val place = LocalPlace.current
-    val first = ActivityRows.first(days, show)
-    androidx.compose.runtime.SideEffect { place?.first = first }
-    // The highlight is always on something: the first row as the page opens, or the choices when there is none.
+    val first = ActivityRows.first(days)
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The menu is open, and the row the highlight comes back to from it.
+    var menu by remember { mutableStateOf(false) }
+    val before = remember { arrayOfNulls<String>(1) }
+    fun openMenu() { before[0] = place?.last?.value; menu = true }
+    fun closeMenu() { menu = false; place?.ask = before[0] ?: first }
+    LaunchedEffect(shownNow) { if (!shownNow && menu) { menu = false; before[0]?.let { place?.last?.value = it } } }
+    OnPad(PadKey.Y) { if (menu) closeMenu() else openMenu() }
+    // Another choice is a list of its own: from its top, with the highlight on its first row.
+    val chosen = remember { arrayOf(show) }
+    LaunchedEffect(show) { if (chosen[0] != show) { chosen[0] = show; list.scrollToItem(0); place?.ask = first } }
+    androidx.compose.runtime.SideEffect { place?.first = if (menu) ActivityRows.choiceId(show) else first }
+    // The highlight is always on something: the first row as the page opens.
     LaunchedEffect(shownNow) { if (shownNow && place?.last?.value == null) place?.ask = first }
 
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        if (days.isEmpty()) Box(Modifier.fillMaxSize().padding(top = ContentTop + ChoiceHeight + CardGap, bottom = foot), contentAlignment = Alignment.Center) {
+        if (days.isEmpty()) Box(Modifier.fillMaxSize().padding(top = ContentTop, bottom = foot), contentAlignment = Alignment.Center) {
             Text("No activity", color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp)
         }
-        else UnderPieces(top = ContentTop + ChoiceHeight + CardGap, bottom = foot) { padding ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(RowGap)) {
+        else UnderPieces(top = ContentTop, bottom = foot) { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 for ((day, rows) in days) {
                     // A day's heading scrolls with its rows.
                     item(key = day.toString()) { Text(ActivityRows.heading(day), color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp, top = 4.5.dp)) }
@@ -518,11 +576,8 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                 }
             }
         }
-        // The four choices stay in place while the rows scroll under them.
-        Column(Modifier.fillMaxWidth()) {
-            TopBar({ Section.ACTIVITY })
-            ShowChoices(show) { show = it; kept.value = it.name }
-        }
+        if (menu) FilterMenu(show, pick = { if (it == show) closeMenu() else { menu = false; show = it; kept.value = it.name } }, close = { closeMenu() })
+        TopBar({ Section.ACTIVITY }) { FilterPiece(show, menu) { if (menu) closeMenu() else openMenu() } }
     }
 }
 

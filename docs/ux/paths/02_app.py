@@ -671,15 +671,15 @@ SET = ('The app\'s pages', [
   ('?', 'Anything for the bottom card?', [
    ('yes', 'It comes up as on every page. X presses its button', None),
    ('no', 'No card. No row has a button', None)])]),
- ('a2', 'Activity: Problems', 'activity', '2', [
-  ('Problems', 0, 'Presses Y, or taps the button, which says the choice that is on', 'The menu opens, with the highlight on "Problems". "All" brings back every row', 'a6'),
-  ('Okami', 0, 'Presses A on a row about a game that is not on the handheld', 'Nothing. A row whose game is not on the handheld cannot be pressed. A row whose game is here opens that game\'s page', None),
+ ('a2', 'Activity: Saves', 'activity', '2', [
+  ('Saves', 0, 'Presses Y, or taps the button, which says the choice that is on', 'The menu opens, with the highlight on "Saves". "All" brings back every row', 'a6'),
+  ('The Minish Cap', 0, 'Presses A on a row about a game', 'That game\'s page opens. A row whose game is no longer on the handheld cannot be pressed', 'g1'),
   ('Server', 0, 'Presses A on the row about the server', 'Nothing. A row about the server or about the app cannot be pressed', None),
   ('Home', 0, 'Presses LB', 'Home', 'h1'),
   ('Settings', 0, 'Presses RB', 'Settings', 'st1'),
   ('?', 'Did anything go wrong?', [
-   ('yes', 'One row for each, with its one reason. No row has a button', None),
-   ('no', 'The one line "No activity"', None)]),
+   ('yes', 'A row in red for each, with its one reason, among the others. No row has a button', None),
+   ('no', 'Only the other rows', None)]),
   ('?', 'Does it still need the player?', [
    ('yes', 'It is in the bottom card, on Home and at Disko, with its button', 'h1'),
    ('no', 'The row is a record only. It stays as it is once the problem is settled. What happened after it is a row of its own', None)])]),
@@ -923,10 +923,9 @@ SET = ('The app\'s pages', [
    ('no', 'After a quarter of a second the place of the rows says "Reading the folder" with the moving bar. "Select" is on the card once the folder is known to open', None)])]),
  ('a6', 'Activity: the menu of Filter', 'activity', '6', [
   ('All', 0, 'Presses A on All', 'The menu closes. Every row is shown, with the highlight on the first', 'a1'),
-  ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored. The highlight is on the first, and the button is filled and says "Saves"', None),
+  ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves"', 'a2'),
   ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games"', None),
-  ('Problems', 0, 'Presses A on Problems', 'The menu closes. Only what went wrong is shown. The highlight is on the first, and the button is filled and says "Problems"', 'a2'),
-  (None, 0, 'Presses up or down', 'The highlight moves among the four and stops at both ends. It does not leave the menu', None),
+  (None, 0, 'Presses up or down', 'The highlight moves among the three and stops at both ends. It does not leave the menu', None),
   (None, 0, 'Presses B or Y, or taps beside the menu', 'The menu closes and nothing is changed. The highlight is back on the row it was on', 'a1'),
   ('?', 'Has the picked choice any rows?', [
    ('yes', 'The highlight is on the first row', None),

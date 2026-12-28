@@ -138,7 +138,7 @@ All notable changes to this project are documented here. The format follows
 
 - **Activity is rows, by day:** one row for each save uploaded, downloaded or restored,
   each game downloaded or deleted, each folder chosen or followed, and each problem. It
-  is narrowed to Saves, Games or Problems, and keeps thirty days.
+  is narrowed to Saves or Games, and keeps thirty days.
 - **Settings has six parts:** Server, Emulators, Games, Appearance, Permissions and More.
 - **Sign out forgets the server and leaves the app where it is.** It no longer goes back
   to setup. Sign out and Erase everything each say first what goes and what stays.

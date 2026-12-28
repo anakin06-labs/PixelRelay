@@ -240,7 +240,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
             { Section.HOME },
             middle = if (searchOpen) ({ SearchPiece(query, { query = it }, down = { firstFound?.let { place?.ask = it } }) { closeSearch() } }) else null,
         ) {
-            BarPiece {
+            SidePiece {
                 PieceControl("Search", PxIcon.Search, PadKey.Y, on = searchOpen) { if (searchOpen) closeSearch() else searchOpen = true }
                 // It shows the view it switches to.
                 PieceControl("View", if (carousel) PxIcon.Grid else PxIcon.Carousel, PadKey.SELECT) { if (!searchOpen) switchView() }

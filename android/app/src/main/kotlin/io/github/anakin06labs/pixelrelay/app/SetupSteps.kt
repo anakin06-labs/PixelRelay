@@ -280,6 +280,7 @@ object LibraryStep {
     const val RETRY = "Retry"
     const val DOWNLOAD = "Download"
     const val HELPER = "Use helper"
+    const val PREPARING = "Reading what to move"
     const val HELPER_SAYS = "My helper moves games over Wi-Fi."
 
     /** What moves games with the helper: given when the app starts. */

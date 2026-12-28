@@ -1307,8 +1307,8 @@ newest first. A row is about a game, an emulator or the server, and is one of a 
 set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
 downloaded, Folder chosen, Folder followed, Sync off, Sync on, Connected, Not synced.
 Nothing else the app does makes a row. The same thing several times on end is one row
-with how often. Filter, in the bar, opens a menu of four choices that narrow it: All,
-Saves, Games, Problems. A row opens the
+with how often. Filter, in the bar, opens a menu of three choices that narrow it: All,
+Saves, Games; what failed stands with what it is about. A row opens the
 game or the emulator it is about. Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has six rows, one for each part: Server,

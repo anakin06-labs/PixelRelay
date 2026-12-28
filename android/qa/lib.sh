@@ -86,9 +86,9 @@ q_section() { q_read section; }
 # The page's name: its tab; on a page opened from another, the name on its Back piece (an emulator's name, "Settings");
 # on a page of setup and a page built like one (Server, Set up game library, Unlock), its heading in capitals.
 q_heading() { q_read heading; }
-# The words of what is marked as chosen on the page, one to a line: its tab, a choice of Activity, a theme.
+# The words of what is marked as chosen on the page, one to a line: its tab, a choice in the open menu of Activity, a theme.
 q_selected() { q_read selected; }
-# Goes to a tab of the page by its word ("On server", "Activity", "Problems"), unless it is the one shown. Fails when it is not shown after.
+# Goes to a tab of the page by its word ("On server", "Activity"), unless it is the one shown. Fails when it is not shown after.
 q_tab() { q_selected | grep -qxF -- "$1" || q_press "$1" 1 "${2:-3}"; q_selected | grep -qxF -- "$1"; }
 # The bottom card: what it says ("<name>. <file>. <what is so>. <what to do>"), then everything on it, one to a line:
 # its mark, the saves to pick from, its button. Nothing when no card is up.

@@ -122,12 +122,13 @@ class EmulatorSettingsScreenTest {
         // Up one with B: on the folder just come out of.
         stage.press(Key.B); if (on() != "nds: 1 save") wrong += "B up from nds leads to '${on()}'"
         stage.press(Key.A); stage.press(Key.A); stage.picture("in-the-saves-folder")
-        if (on() != "saves") wrong += "in a folder that holds no folders the highlight is on '${on()}'"
-        // A step of the way walked leads to that folder, by the d-pad.
-        stage.press(Key.LEFT); stage.press(Key.LEFT); val step = on(); stage.press(Key.A)
-        if (step != "Emulation" || stage.begins("nds: ") == null) wrong += "the step '$step' did not lead to its folder:\n" + stage.describe()
-        stage.lost()?.let { wrong += "after a step: $it" }
-        stage.press(Key.A); stage.press(Key.A)
+        if (on() != "(nothing)") wrong += "in a folder that holds no folders the highlight is on '${on()}'"
+        // A step of the way walked leads to that folder by a tap; the d-pad never goes there.
+        for (key in listOf(Key.UP, Key.LEFT, Key.LEFT)) { stage.press(key); if (on() != "(nothing)") wrong += "$key leads to '${on()}'" }
+        stage.tap("Emulation")
+        if (stage.begins("nds: ") == null) wrong += "a tap on 'Emulation' did not lead to its folder:\n" + stage.describe()
+        // After a finger the highlight comes back with the first press of the controller.
+        downTo("nds"); stage.press(Key.A); stage.press(Key.A)
         val folder = card().orEmpty()
         assertEquals(emptyList(), stage.server.saves.filter { it.romId == 8L }.map { it.fileName + " " + it.data.first() }, "a save was sent while the player had not said which folder it is")
         if ("1 save" !in folder || "in this folder" !in folder || "Select" !in folder) wrong += "the folder's card is '$folder'"

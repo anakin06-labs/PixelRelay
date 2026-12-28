@@ -94,21 +94,25 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `the four choices narrow the rows, and a row about an emulator or the server stands under All`() {
-        assertEquals(listOf("All", "Saves", "Games", "Problems"), ActivityRows.Show.entries.map { it.word })
+    fun `the three choices narrow the rows, what went wrong stands with what it is about, and a row about an emulator or a connection stands under All`() {
+        assertEquals(listOf("All", "Saves", "Games"), ActivityRows.Show.entries.map { it.word })
         val log = listOf(
             9L to "Game: uploaded", 8L to "Game: state 1 downloaded", 7L to "Game: earlier save restored", 6L to "Burnout: game downloaded (1.9 GB · ROMs/ps2).", 5L to "Burnout: game removed from this device.",
             4L to "Could not download Okami: Not enough storage space", 3L to "ARMSX2 is off.", 2L to "Connected to http://192.0.2.10:8080.", 1L to "Offline. Will sync later.",
         )
         fun words(show: ActivityRows.Show) = ActivityRows.days(log, show, 10, zone).flatMap { it.second }.map { it.told.kind.word }
         assertEquals(9, words(ActivityRows.Show.ALL).size)
-        assertEquals(listOf("Uploaded", "Downloaded", "Restored"), words(ActivityRows.Show.SAVES))
+        assertEquals(listOf("Uploaded", "Downloaded", "Restored", "Not synced"), words(ActivityRows.Show.SAVES))
         assertEquals(listOf("Game downloaded", "Game deleted", "Not downloaded"), words(ActivityRows.Show.GAMES))
-        assertEquals(listOf("Not downloaded", "Not synced"), words(ActivityRows.Show.PROBLEMS))
-        // A choice with no rows shows the one line, and the highlight then stands on the choices.
-        assertEquals(emptyList(), ActivityRows.days(emptyList(), ActivityRows.Show.PROBLEMS, 10, zone)); assertEquals("show:Problems", ActivityRows.first(emptyList(), ActivityRows.Show.PROBLEMS))
+        // Nothing that went wrong is under "All" alone.
+        assertTrue(ActivityRows.Kind.entries.filter { it.problem }.all { it.show != null })
+        // A choice with no rows shows the one line, and there is nothing for the highlight to stand on.
+        assertEquals(emptyList(), ActivityRows.days(emptyList(), ActivityRows.Show.GAMES, 10, zone)); assertNull(ActivityRows.first(emptyList()))
         val page = source("Settings.kt").substringAfter("fun HistoryScreen(").substringBefore("\n}\n")
-        assertTrue("Text(\"No activity\"" in page && "ShowChoices(show)" in page, "the choices are not always there, or the empty list says something else")
+        assertTrue("Text(\"No activity\"" in page && "FilterPiece(show" in page, "the filter is not always there, or the empty list says something else")
+        // The button names the choice while it leaves rows out, and the menu stops at both ends.
+        assertEquals(listOf("Filter", "Saves", "Games"), ActivityRows.Show.entries.map(ActivityRows::filterWord))
+        assertEquals(ActivityRows.Show.ALL, ActivityRows.beside(ActivityRows.Show.ALL, false)); assertEquals(ActivityRows.Show.SAVES, ActivityRows.beside(ActivityRows.Show.ALL, true)); assertEquals(ActivityRows.Show.GAMES, ActivityRows.beside(ActivityRows.Show.GAMES, true))
         // The choice is kept while the app stays open, and Activity opens on "All".
         assertTrue("sticky(\"activity:show\", ActivityRows.Show.ALL.name)" in page)
     }
@@ -123,7 +127,7 @@ class ActivitySettingsTest {
         // No row has a button, and Activity has no Search and no View.
         val page = source("Settings.kt").substringAfter("private fun ActivityRow(").substringBefore("\nfun HistoryScreen(")
         assertFalse("PixelButton(" in page, "a row of Activity has a button")
-        assertFalse("OnPad(" in source("Settings.kt").substringAfter("fun HistoryScreen(").substringBefore("\n}\n"), "Y or Select does something on Activity")
+        assertEquals(listOf("PadKey.Y"), Regex("OnPad\\((PadKey\\.\\w+)").findAll(source("Settings.kt").substringAfter("fun HistoryScreen(").substringBefore("\n}\n")).map { it.groupValues[1] }.toList(), "another button than Y, the filter's, does something on Activity")
     }
 
     @Test

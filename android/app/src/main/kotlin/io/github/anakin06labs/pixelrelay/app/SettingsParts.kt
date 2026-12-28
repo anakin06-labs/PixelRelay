@@ -71,6 +71,8 @@ object SettingsParts {
         val statesOn: Boolean = true, val diskoOn: Boolean = true, val kept: Int = 10,
         /** The devices of the server; null while they are not known. */
         val devices: List<Device>? = null,
+        /** The server was asked for them and did not answer. */
+        val devicesAway: Boolean = false,
         val version: String = "",
         /** Whether the page Set up game library can be opened by itself. */
         val library: Boolean = false,
@@ -134,8 +136,8 @@ object SettingsParts {
         else listOf(
             Row("Address", PxIcon.Server, "Address", Said(address(facts.address)), Control.Button("Change")),
             Row("Website", PxIcon.Web, "Website", Said("", "Opens in the browser"), Control.Button("Open")),
-            // Each device by its name: another one with its last save, this one as itself. What is not known yet is not said.
-            Row("Devices", PxIcon.Handheld, "Devices", facts.devices.orEmpty().map { Said(it.name, if (it.own) " · this device" else if (it.lastSave.isEmpty()) "" else " · last save " + it.lastSave.replace(' ', '\u00A0')) }, Control.None),
+            // Each device by its name: another one with its last save, this one as itself. While they are asked for, the row says so.
+            Row("Devices", PxIcon.Handheld, "Devices", if (facts.devicesAway) listOf(Said("", EmulatorPage.AWAY)) else facts.devices?.map { Said(it.name, if (it.own) " · this device" else if (it.lastSave.isEmpty()) "" else " · last save " + it.lastSave.replace(' ', '\u00A0')) } ?: listOf(Said("", "Reading")), Control.None),
         )
 
     private fun emulators(facts: Facts): List<Row> = listOfNotNull(

@@ -425,8 +425,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         if (shown != null && !moved) ordered++
         say(read.held, opened = true, counting = false)
     }
-    // The highlight is always on something: the first place or folder, or the one just come out of; in a folder that holds
-    // no folders, the last step of the way walked.
+    // The highlight is always on something: the first place or folder, or the one just come out of. A folder that holds no
+    // folders has nothing for it, but "Remove" where that is on the card; B goes up and X is "Select" as everywhere.
     LaunchedEffect(stood, seen != null, ordered, places) {
         if (stood == null) {
             val first = allPlaces.firstOrNull() ?: return@LaunchedEffect
@@ -437,8 +437,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         } else if (seen != null) {
             val to = folders.indexOfFirst { "$stood/${it.name}" == left }.takeIf { it >= 0 } ?: 0
             val first = folders.getOrNull(to)
-            place?.first = folders.firstOrNull()?.let { "folder:" + it.name } ?: ("step:" + way.lastIndex)
-            if (first == null) place?.ask = "step:" + way.lastIndex
+            place?.first = folders.firstOrNull()?.let { "folder:" + it.name }
+            if (first == null) { if (removable) runCatching { FolderCards.other.requestFocus() } }
             else { runCatching { list.scrollToItem(to) }; place?.ask = "folder:" + first.name; put = ("folder:" + first.name) to list.firstVisibleItemIndex }
         }
     }
@@ -485,7 +485,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     var wayHeight by remember { mutableStateOf(0.dp) }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         // Down from the last row moves the highlight onto "Remove".
-        val last = folders.lastOrNull()?.let { "folder:" + it.name } ?: ("step:" + way.lastIndex)
+        val last = folders.lastOrNull()?.let { "folder:" + it.name }
         if (event.key != Key.DirectionDown || !removable || seen == null || place?.last?.value != last) false
         else { if (event.type == KeyEventType.KeyDown) runCatching { FolderCards.other.requestFocus() }; true }
     }) {
@@ -530,7 +530,7 @@ private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, hol
     }
 }
 
-/** The way walked, as steps: each can be pressed and goes to that folder, and the step stood in is marked. */
+/** The way walked, as steps: a tap on one goes to that folder, and the step stood in is marked. It is of the bar: the highlight never stands on it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Way(steps: List<FolderBrowser.Step>, modifier: Modifier, go: (Int) -> Unit) {
@@ -539,11 +539,10 @@ private fun Way(steps: List<FolderBrowser.Step>, modifier: Modifier, go: (Int) -
             androidx.compose.runtime.key(index) {
                 val here = index == steps.lastIndex
                 val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
                 Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (index > 0) PixelIcon(PxIcon.Right, 7.5.dp, Px.Dim)
                     Box(
-                        Modifier.place("step:$index").highlight(focused, PillCorner, onAccent = here)
+                        Modifier.byButton()
                             .pixelPanel(if (here) Px.Accent else Px.Card, border = if (here) Color.Transparent else Px.Rim, shadow = false, corner = PillCorner)
                             .semantics { contentDescription = step.word }
                             .clickable(interactionSource = source, indication = null, role = Role.Button) { go(index) }

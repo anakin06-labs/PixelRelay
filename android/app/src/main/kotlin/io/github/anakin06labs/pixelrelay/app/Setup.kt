@@ -645,6 +645,8 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
     var chosen by mutableStateOf("")
     init { PendingCode.kept(engine.store)?.let { (url, one) -> chosen = url; code = one } }
     var busy by mutableStateOf(false)
+    /** The server that is being asked, while [busy]: its row shows that something goes on. */
+    var asked by mutableStateOf<String?>(null)
     var message by mutableStateOf<String?>(null)
     /** How the last code ended without being approved, or null. A new one is asked for only when the user presses for it (PR-SETUP-4). */
     var lapsed by mutableStateOf<String?>(null)
@@ -689,6 +691,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
             return
         }
         busy = true
+        asked = url
         message = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -699,6 +702,7 @@ internal class ServerLink(private val engine: Engine, private val context: Conte
                     .fold({ it }, { Diag.error("pairing", it); "The server did not start the approval. Try again." })
             }
             busy = false
+            asked = null
             if (result is PairingStart) { chosen = clean; lapsed = null; pairing = result } else message = result as String
         }
     }
@@ -844,7 +848,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current.approvalUrl))) }
                 }
                 // Refused, or run out: said, with no code, and the one button that asks for a new one. None is asked for by itself.
-                else SetupRow(PxIcon.Key, link.lapsed.orEmpty(), "", sign = Sign.NEEDS, button = ServerStep.AGAIN, focus = link.lapsed, onClick = if (link.busy) null else ({ link.again() }))
+                else SetupRow(PxIcon.Key, link.lapsed.orEmpty(), "", sign = Sign.NEEDS, bar = link.busy, button = ServerStep.AGAIN, focus = link.lapsed, onClick = if (link.busy) null else ({ link.again() }))
                 Trouble(link.message)
             }
             ServerStep.Page.TYPING -> {
@@ -873,7 +877,7 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
             ServerStep.Page.FIRST -> {
                 val target = ServerStep.highlight(servers)
                 for ((at, server) in servers.withIndex()) SetupRow(
-                    PxIcon.Server, ServerStep.FOUND, ServerStep.line(server), note = ServerStep.NO_ACCOUNT.takeIf { server.fresh }, button = ServerStep.button(server),
+                    PxIcon.Server, ServerStep.FOUND, ServerStep.line(server), note = ServerStep.NO_ACCOUNT.takeIf { server.fresh }, bar = link.busy && link.asked == server.url, button = ServerStep.button(server),
                     focus = if (target == at) server.url else null, onClick = if (server.fresh || link.busy) null else ({ link.connect(server.url) }),
                 )
                 // The two ways on are on the page from the first moment. The search goes on behind them, and a server that is found appears above.
@@ -981,6 +985,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
             else LibraryStep.strip(phase, here, if (session.reading) library.readSoFar?.takeIf { it > 0 } else read)
+        // "Use helper" was pressed: what there is to move is worked out, and then its page opens.
+        if (session.preparing) SetupStrip(Strip(LibraryStep.PREPARING, bar = true))
         if (strip != null) SetupStrip(strip, focus = if (at == LibraryStep.At.RETRY) phase else null, onClick = { session.compare() })
         val unknownRows: @Composable () -> Unit = {
             for ((n, one) in unknown.withIndex()) SetupRow(

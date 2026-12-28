@@ -12,8 +12,8 @@ object ActivityRows {
     /** What a row is about: it decides what stands on its left, and what a press opens. */
     enum class Of { GAME, EMULATOR, SERVER }
 
-    /** The four choices under the bar, in their order. The record is narrowed by them and by nothing else. */
-    enum class Show(val word: String) { ALL("All"), SAVES("Saves"), GAMES("Games"), PROBLEMS("Problems") }
+    /** The three choices of "Filter", in their order. The record is narrowed by them and by nothing else. */
+    enum class Show(val word: String) { ALL("All"), SAVES("Saves"), GAMES("Games") }
 
     /** How a mark of a row looks: the arrows of a move in the accent, a tick, the plain mark of an earlier save, the red one of a problem. */
     enum class Mark { UP, DOWN, RESTORED, DONE, WRONG }
@@ -31,7 +31,7 @@ object ActivityRows {
         SYNC_OFF("Sync off", Of.EMULATOR, null, null),
         SYNC_ON("Sync on", Of.EMULATOR, null, null),
         CONNECTED("Connected", Of.SERVER, Mark.DONE, null),
-        NOT_SYNCED("Not synced", Of.SERVER, Mark.WRONG, null, problem = true),
+        NOT_SYNCED("Not synced", Of.SERVER, Mark.WRONG, Show.SAVES, problem = true),
     }
 
     /**
@@ -96,8 +96,9 @@ object ActivityRows {
         }
     }
 
-    /** Whether a row stands under a choice. A row about an emulator or the server stands under "All", and under "Problems" when something went wrong. */
-    fun takes(show: Show, kind: Kind): Boolean = when (show) { Show.ALL -> true; Show.PROBLEMS -> kind.problem; else -> kind.show == show }
+    /** Whether a row stands under a choice. What went wrong stands with what it is about: saves that could
+     * not be synced under "Saves", a game that was not downloaded under "Games". The other rows about an emulator or the server stand under "All". */
+    fun takes(show: Show, kind: Kind): Boolean = when (show) { Show.ALL -> true; else -> kind.show == show }
 
     /**
      * The rows of each day, the newest day first, and inside a day the newest row first. The same thing several times on end
@@ -151,8 +152,15 @@ object ActivityRows {
         Of.SERVER -> null
     }
 
-    /** The id of the thing the highlight stands on first: the first row, or the chosen choice when there is none. */
-    fun first(days: List<Pair<java.time.LocalDate, List<Row>>>, show: Show): String = days.firstOrNull()?.second?.firstOrNull()?.id ?: choiceId(show)
+    /** The id of the thing the highlight stands on first: the first row, or nothing when there is none. */
+    fun first(days: List<Pair<java.time.LocalDate, List<Row>>>): String? = days.firstOrNull()?.second?.firstOrNull()?.id
 
+    /** What a choice of the menu "Filter" is known by. */
     fun choiceId(show: Show): String = "show:" + show.word
+
+    /** What the button in the bar says: "Filter", or the choice while it leaves some rows out. */
+    fun filterWord(show: Show): String = if (show == Show.ALL) "Filter" else show.word
+
+    /** The choice up or down from [at] in the menu; it stops at both ends. */
+    fun beside(at: Show, down: Boolean): Show = Show.entries[(at.ordinal + if (down) 1 else -1).coerceIn(0, Show.entries.lastIndex)]
 }

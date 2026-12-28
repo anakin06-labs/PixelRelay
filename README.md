@@ -211,8 +211,8 @@ comes up to say that everything is synced; after a save has moved it says
 
 Activity is what the app did, by day, newest first. A row is one thing: a save
 uploaded, downloaded or restored, a game downloaded or deleted, a folder
-chosen or followed, or a problem. It can be narrowed to **Saves**, **Games**
-or **Problems**. Rows are kept for thirty days.
+chosen or followed, or a problem. **Filter** narrows it to **Saves**
+or **Games**. Rows are kept for thirty days.
 
 ### Settings
 

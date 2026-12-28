@@ -278,6 +278,7 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         } else EmulatorSettings.route(row.press, id)?.let(open)
     }
     Box(Modifier.fillMaxSize()) {
+        if (facts == null && found != null) Reading("Reading the folders", Modifier.align(Alignment.Center))
         UnderPieces(top = ContentTop, bottom = LocalFoot.current) { padding ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                 for (row in rows) androidx.compose.runtime.key(row.id) { SettingsRow(row) { press(row) } }

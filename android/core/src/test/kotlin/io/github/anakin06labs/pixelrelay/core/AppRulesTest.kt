@@ -19,7 +19,11 @@ class AppRulesTest {
         val said = app.flatMap { file -> file.readText().lines().filter { Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).containsMatchIn(it) }.map { file.name + ": " + it.trim() } }
         // The one page that lists games is an emulator's: the old Games folders page, which said it too, is gone.
         assertTrue(said.isNotEmpty(), "the check no longer finds the page: $said")
-        wrong(said.filter { !Regex("\\bread\\b").containsMatchIn(it) }, "a page that says there are none before it has looked")
+        // Where it is said, that the games have not been read is answered first. What the page says then is checked in the app's own tests.
+        wrong(app.filter { file -> Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).containsMatchIn(file.readText()) }.filter { file ->
+            val text = file.readText(); val at = Regex("\"no games (played|found)\"", RegexOption.IGNORE_CASE).find(text)!!.range.first
+            "!read -> null" !in text.substring(text.lastIndexOf("fun ", at), at)
+        }.map { it.name }, "a page that says there are none before it has looked")
     }
 
     @Test

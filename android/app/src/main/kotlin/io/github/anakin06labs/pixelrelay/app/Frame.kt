@@ -128,7 +128,7 @@ private fun Modifier.piece(): Modifier = drawBehind {
 /**
  * The bar of Home, Activity and Settings (PR-SCREEN-5): Disko with the app's name on the left, the three tabs in the
  * middle, and on the right what a page that lists games adds: Search and View. [middle] stands in the place of the tabs
- * while it is given: Search.
+ * while it is given: Search. The tabs stand in the middle of the screen on all three.
  */
 @Composable
 fun TopBar(on: () -> Section, middle: (@Composable () -> Unit)? = null, right: @Composable () -> Unit = {}) {
@@ -137,7 +137,8 @@ fun TopBar(on: () -> Section, middle: (@Composable () -> Unit)? = null, right: @
         left = {
             Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 DiskoInBar(LocalDisko.current.mood)
-                WordMark()
+                // On the nearly square screen a little smaller: it leaves the tabs the middle of the screen, and room beside them.
+                if (LocalTight.current) WordMark(11.2.sp) else WordMark()
             }
         },
         // Read here and not by the page, so moving between tabs redraws the bar and not the page.
@@ -173,10 +174,22 @@ private fun DiskoInBar(mood: Mood) {
 /** True inside the app's own frame. Setup, which has none, keeps Disko's scene (PR-SCREEN-5). */
 val LocalFramed = staticCompositionLocalOf { false }
 
+/** The right piece of Home and of Activity: as wide as Disko and the name are on the left. */
+@Composable
+fun SidePiece(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = BarPiece(modifier.width(sideWidth()), Arrangement.Center, content)
+
+/** How wide a tab of Home, Activity and Settings is, for what is filled beside them. */
+@Composable
+internal fun tabWidth(): Dp = if (LocalTight.current) 56.dp else 62.dp
+
+/** How wide the bar is left and right of its middle: Disko with the name, and the piece across from them. */
+@Composable
+internal fun sideWidth(): Dp = if (LocalTight.current) 133.dp else 151.dp
+
 /** One piece of a bar (PR-SCREEN-5): a pill of the bar's one height, holding what stands together. */
 @Composable
-fun BarPiece(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(modifier.height(BarHeight).piece().padding(horizontal = if (LocalTight.current) 4.dp else 5.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+fun BarPiece(modifier: Modifier = Modifier, arranged: Arrangement.Horizontal = Arrangement.Start, content: @Composable RowScope.() -> Unit) {
+    Row(modifier.height(BarHeight).piece().padding(horizontal = if (LocalTight.current) 4.dp else 5.dp), horizontalArrangement = arranged, verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 /**

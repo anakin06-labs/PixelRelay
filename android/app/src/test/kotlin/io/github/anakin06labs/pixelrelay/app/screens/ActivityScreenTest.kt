@@ -29,8 +29,12 @@ class ActivityScreenTest {
 
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
-    private val choices = listOf("All", "Saves", "Games", "Problems")
-    private fun chosen(): String = choices.single { stage.thing(it).selected == true }
+    private val choices = listOf("All", "Saves", "Games")
+    /** What the button in the bar says: the choice that is on, "All" when it says "Filter". */
+    private fun chosen(): String = stage.things().single { it.name == "Filter" || it.name.startsWith("Filter: ") }.name.substringAfter("Filter: ").let { if (it == "Filter") "All" else it }
+    private fun open(): Boolean = stage.things().any { it.name == "All" }
+    /** Picks a choice as a player with the controller does. */
+    private fun choose(what: String) { stage.press(Key.Y); var most = 6; while (on() != what && most-- > 0) stage.press(if (choices.indexOf(on()) < choices.indexOf(what)) Key.DOWN else Key.UP); stage.press(Key.A) }
     /** The rows of the record that are on the page: what lies in the list and names more than a day. */
     private fun rows(): List<Thing> = stage.things().filter { it.scroll != null && it.name.count { one -> one == ',' } >= 2 && ("AM" in it.name || "PM" in it.name) }
     private fun row(what: String): Thing = rows().firstOrNull { what in it.name } ?: error("no row '$what':\n" + stage.describe())
@@ -46,26 +50,48 @@ class ActivityScreenTest {
     }
 
     @Test
-    fun `each choice shows its own rows, by A and by a tap, and is still chosen when the player comes back from another tab`() {
+    fun `the filter shows each choice's own rows, by the controller and by a tap, and is kept when the player comes back from another tab`() {
         record(); stage.open("history")
         val wrong = mutableListOf<String>()
         assertEquals("All", chosen()); assertTrue(rows().isNotEmpty(), stage.describe())
         fun look(choice: String, words: Set<String>) {
-            if (chosen() != choice) wrong += "'$choice' was pressed and '${chosen()}' is chosen"
+            if (chosen() != choice) wrong += "'$choice' was picked and '${chosen()}' is on"
+            if (open()) wrong += "$choice: the menu is still open"
             val other = rows().filter { one -> words.none { it in one.name } }
             if (rows().isEmpty() || other.isNotEmpty()) wrong += "$choice shows " + rows().map { it.name }
-            stage.lost()?.let { wrong += "$choice: $it" }
+            if (rows().firstOrNull()?.name != on()) wrong += "$choice: the highlight is on '${on()}', not on the first row"
         }
-        // Up from the first row to the choices, and along them.
-        repeat(3) { if (on() !in choices) stage.press(Key.UP) }
-        if (on() !in choices) wrong += "up from the rows leads to '${on()}', never to the choices"
-        var most = 4; while (on() != "Saves" && most-- > 0) stage.press(if (choices.indexOf(on()) < 1) Key.RIGHT else Key.LEFT)
-        stage.press(Key.A); look("Saves", setOf("Uploaded", "Downloaded", "Restored"))
-        stage.tap("Games"); stage.press(Key.RB); stage.press(Key.LB)
-        if (chosen() != "Games") wrong += "after another tab '${chosen()}' is chosen"
-        stage.tap("Games"); if (rows().any { "ownloaded" !in it.name }) wrong += "Games shows " + rows().map { it.name }
-        stage.tap("Problems")
-        if (rows().size != 2 || rows().none { "Not enough room" in it.name } || rows().none { "Not synced" in it.name }) wrong += "Problems shows " + rows().map { it.name }
+        choose("Saves"); look("Saves", setOf("Uploaded", "Downloaded", "Restored", "Not synced"))
+        if (rows().none { "Not synced" in it.name }) wrong += "Saves leaves out that they could not be synced"
+        choose("Games"); look("Games", setOf("ownloaded"))
+        if (rows().none { "Not enough room" in it.name }) wrong += "Games leaves out the download that failed"
+        stage.press(Key.RB); stage.press(Key.LB); if (chosen() != "Games") wrong += "after another tab '${chosen()}' is on"
+        stage.tap("Filter: Games"); stage.tap("Saves")
+        if (chosen() != "Saves" || rows().isEmpty() || rows().any { "Game downloaded" in it.name }) wrong += "a tap on Saves shows " + rows().map { it.name }
+        none(wrong)
+    }
+
+    @Test
+    fun `with the filter's menu open the highlight is in it at once and never leaves it, and B leads back to the row it came from`() {
+        record(); val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.open("history", size); stage.press(Key.DOWN, 2); val row = on(); val all = rows().map { it.name }
+            stage.press(Key.Y); stage.picture("filter-open")
+            if (on() != "All") wrong += "$size: the menu opens with the highlight on '${on()}'"
+            // The menu lies over the rows, as a menu does; anything else has to be as on every page.
+            wrong += LayoutChecks.laidOut(stage).filter { fault -> "overlap" !in fault || (choices + "Close").none { "'$it'" in fault } }.map { "$size, menu: $it" }
+            for ((key, to) in listOf(Key.UP to "All", Key.LEFT to "All", Key.DOWN to "Saves", Key.RIGHT to "Saves", Key.DOWN to "Games", Key.DOWN to "Games")) {
+                stage.press(key); if (on() != to) wrong += "$size: $key leads to '${on()}', not to '$to'"
+            }
+            stage.press(Key.B)
+            if (open() || chosen() != "All" || rows().map { it.name } != all) wrong += "$size: B did not close the menu, or changed something"
+            if (on() != row) wrong += "$size: B leads to '${on()}', not back to '$row'"
+            stage.press(Key.Y); stage.press(Key.Y); if (open() || on() != row) wrong += "$size: Y again does not close the menu, or leaves the highlight on '${on()}'"
+            choose("Games"); stage.picture("filter-on"); wrong += LayoutChecks.laidOut(stage).map { "$size, Games on: $it" }; choose("All")
+            // The d-pad never leads into the bar.
+            stage.press(Key.UP, 4); if (rows().none { it.name == on() }) wrong += "$size: up from the first row leads to '${on()}'"
+            stage.press(Key.DOWN); if (rows().none { it.name == on() }) wrong += "$size: down leads to '${on()}'"
+        }
         none(wrong)
     }
 
@@ -90,7 +116,7 @@ class ActivityScreenTest {
     }
 
     @Test
-    fun `on both screens a long record is walked to its last row and back to the choices, with no word cut and the bottom card up`() {
+    fun `on both screens a long record is walked to its last row and back to its first, with no word cut and the bottom card up`() {
         val wrong = mutableListOf<String>()
         record(); val at = listOf("The Extraordinary Adventures of Captain Bartholomew") + Stage.HERE.take(10)
         for (title in at) stage.engine.activity.add("$title: game downloaded (8 MB · ROMs/gba).")
@@ -103,10 +129,9 @@ class ActivityScreenTest {
             var last = ""; var most = 60
             while (on() != last && most-- > 0) { last = on(); stage.press(Key.DOWN); stage.lost()?.let { wrong += "$size: $it" } }
             look("foot")
-            most = 60; while (on() !in choices && most-- > 0) stage.press(Key.UP)
-            // They may be passed by on the way up, as long as the d-pad leads to them from there.
-            for (way in listOf(Key.LEFT, Key.RIGHT)) { most = 6; while (on() !in choices && most-- > 0) stage.press(way) }
-            if (on() !in choices) wrong += "$size: up never led back to the choices, but to '${on()}'"
+            val foot = on(); last = ""; most = 60
+            while (on() != last && most-- > 0) { last = on(); stage.press(Key.UP) }
+            if (on() == foot || rows().firstOrNull()?.name != on()) wrong += "$size: up led back to '${on()}', not to the first row"
         }
         none(wrong)
     }

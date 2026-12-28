@@ -3091,10 +3091,15 @@ class EngineRulesTest {
         // Nor is a search without a result, or an empty server list, known before that.
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.DEVICE, searching = true, typed = true, read = false, away = false)); assertNull(EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = false, typed = false, read = false, away = true))
         // A game's saves: "none" is said only when they are known, and not while the server could not be asked.
+        // Nor is a game never played here marked "No save yet" while the server may have saves of it, or has.
+        assertNull(GamePage.sign(off = false, played = false, mark = null, downloading = false, unsaid = true)); assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false, unsaid = true))
         assertNull(GamePage.none(known = false, reached = true)); assertEquals("No saves yet", GamePage.none(known = true, reached = true)); assertEquals("Server not reached", GamePage.none(known = true, reached = false))
         // Settings: a folder that was just added has no number of games yet, and one that is read again keeps the number it had.
         fun folder(games: Int, known: Boolean) = SettingsParts.Facts(folders = listOf(SettingsParts.Folder("ROMs", true, games)), gamesKnown = known).let { facts -> (SettingsParts.first(facts) + SettingsParts.part(SettingsParts.GAMES, facts)).toString() }
         assertFalse("0 games" in folder(0, false)); assertTrue("reading" in folder(0, false)); assertTrue("0 games" in folder(0, true)); assertTrue("12 games" in folder(12, false))
+        // Its devices: read, not reached, or there.
+        fun devices(known: List<SettingsParts.Device>?, away: Boolean) = SettingsParts.part(SettingsParts.SERVER, SettingsParts.Facts(paired = true, address = "http://192.0.2.10:8080", devices = known, devicesAway = away)).toString()
+        assertTrue("Reading" in devices(null, false)); assertTrue("Server not reached" in devices(null, true)); assertTrue("Nova" in devices(listOf(SettingsParts.Device("Nova", "", true)), false))
         assertFalse(LibraryState().known); assertFalse(LibraryState(read = true, folderNew = true).known); assertTrue(LibraryState(read = true).known)
         // Nothing is said before the games have been read.
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = false, away = false))

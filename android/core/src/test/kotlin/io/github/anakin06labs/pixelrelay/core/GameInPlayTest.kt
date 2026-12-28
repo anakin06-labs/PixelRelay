@@ -86,6 +86,10 @@ class GameInPlayTest {
         nuts.opened("switch/Mina", 1_700); assertNull(nuts.current(9_000, 0))
         for (n in 0..100) { nuts.closed("switch/Mina", 10_000 + n * 200L); nuts.opened("switch/Mina", 10_010 + n * 200L) }
         assertNull(nuts.current(10_500, 0).takeIf { it != "switch/Mina" }); assertEquals("switch/Mina", nuts.current(30_050, 0), "never named while the file is in use")
+        // The list is still being drawn as the game is started: there is no pause between the two.
+        val busy = GameInPlay(); for (n in 0..9) { busy.opened("switch/Test", 1_000 + n * 100L); busy.closed("switch/Test", 1_020 + n * 100L); busy.opened("switch/Mina", 1_050 + n * 100L); busy.closed("switch/Mina", 1_070 + n * 100L) }
+        assertNull(busy.current(3_600, 0)); for (n in 0..100) { busy.opened("switch/Mina", 2_100 + n * 100L); busy.closed("switch/Mina", 2_120 + n * 100L) }
+        assertEquals("switch/Mina", busy.current(20_000, 0))
         // The list alone, as the emulator is opened: no game is being played.
         val shown = GameInPlay(); for ((n, one) in list.withIndex()) shown.opened(one, 1_000 + n * 10L); assertNull(shown.current(9_000, 0))
         // A list whose files are looked into says nothing either.

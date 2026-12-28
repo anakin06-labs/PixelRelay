@@ -609,13 +609,14 @@ object OpenDisko {
         show(false)
         val theirs = choice == Choice.THEIRS || choice == Choice.PUT_BACK
         kotlin.concurrent.thread(name = "pixelrelay-pick") {
-            runCatching { e.choose(status, choice) }.onFailure { Diag.error("Disko's choice", it) }
-            if (theirs && e.canRestart()) main.post { restart(app) } else refresh(app, e)
+            // One that takes the place of the save here is carried out with the emulator closed: while it is open nothing is put under it.
+            if (theirs && e.canRestart()) main.post { restart(app) { e.choose(status, choice) } }
+            else { runCatching { e.choose(status, choice) }.onFailure { Diag.error("Disko's choice", it) }; refresh(app, e) }
         }
     }
 
     /** "Restart": the emulator closes and opens again, so that the newer save is loaded. It is never restarted unasked. */
-    private fun restart(app: Context) {
+    private fun restart(app: Context, once: () -> Unit = {}) {
         val found = over ?: return
         val e = engine ?: return
         if (rehearsing) { show(false); return }
@@ -623,7 +624,7 @@ object OpenDisko {
         light = Light(Light.Kind.DOWN, light?.title ?: found.label, "Restarting", game = light?.game)
         show(false)
         kotlin.concurrent.thread(name = "pixelrelay-restart") {
-            val loaded = runCatching { e.restartToLoad(found) }.getOrDefault(false)
+            val loaded = runCatching { e.restartToLoad(found, once) }.getOrDefault(false)
             val now = runCatching { e.light(found) }.getOrNull()
             val known = now?.let { factsOf(e, found, it) }
             main.post {

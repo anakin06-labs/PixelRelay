@@ -4948,6 +4948,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `the server's save picked while the emulator is open is put in place once it is closed, and not asked about again`() {
+        val file = synced(onTop = true); inPlay(); clash(file); again()
+        val status = engine.snapshot.value.statuses.first { it.state == GameState.CONFLICT }; val mine = file.readBytes(); val sent = server.uploads
+        engine.choose(status, Choice.THEIRS)
+        assertTrue(mine.contentEquals(file.readBytes()), "put under the open emulator"); engine.sync()
+        assertEquals(GameState.WAITING_FOR_EMULATOR, engine.snapshot.value.statuses.first { it.key == status.key }.state, "asked again, or gone up")
+        Foreground.frontForTest = { "launcher" }; engine.closedAt = System.currentTimeMillis(); engine.sync()
+        assertEquals(GameState.RECEIVED, engine.snapshot.value.statuses.first { it.key == status.key }.state); assertFalse(mine.contentEquals(file.readBytes())); assertEquals(sent, server.uploads)
+        // The one that made way is kept, and another save made after the pick is asked about as ever.
+        assertTrue(engine.ledger.record(status.key)!!.versions.any { it.hash == io.github.anakin06labs.pixelrelay.core.BackupLedger.sha256(mine) }); assertNull(engine.ledger.record(status.key)!!.picked)
+    }
+
+    @Test
+    fun `over its own list an emulator with a save that waits for the player is not called synced`() {
+        val file = synced(onTop = true); clash(file); engine.sync()
+        val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null); Foreground.frontForTest = { retroArchApp }; engine.play.clear(); engine.atOpen(app)
+        assertNull(engine.playing(Engine.RETROARCH)); assertTrue(engine.atItsMenu(Engine.RETROARCH)); assertEquals(Engine.Light.Kind.NEEDS, engine.light(app)!!.kind, engine.light(app)!!.line)
+    }
+
+    @Test
     fun `a tap on a tile picks that save, the bubble closes, and nothing is overwritten before the pick`() {
         val file = synced(onTop = true); inPlay(); clash(file); again()
         val mine = file.readBytes(); val uploads = server.uploads

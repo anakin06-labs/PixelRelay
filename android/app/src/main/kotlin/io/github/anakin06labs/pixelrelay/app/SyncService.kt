@@ -158,6 +158,8 @@ class SyncService : Service() {
             private var peekedAt = 0L
             private val peeking = java.util.concurrent.atomic.AtomicBoolean(false)
             private var keeping = false
+            private var ranAt = 0L
+            private var notedAt = 0L
 
             /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (PR-SYNC-5). */
             private fun peek(now: Long) {
@@ -210,6 +212,10 @@ class SyncService : Service() {
                     }
                 }
                 peek(now)
+                // For the notes: this look every second was held up, or no game is told while an emulator is open.
+                if (ranAt > 0 && now - ranAt > 4_000) Diag.detail("the watch on the open app was held up for ${now - ranAt} ms")
+                ranAt = now
+                if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > 20_000) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
                 if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine) } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that

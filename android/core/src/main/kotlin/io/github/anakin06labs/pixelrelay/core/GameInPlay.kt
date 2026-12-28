@@ -80,8 +80,22 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
      * nothing more. PPSSPP opens each game of its list so as one is started. One only let go of is the game before, not this one. Null when there is none, or more than one: a list
      * whose files are looked into.
      */
-    private fun played(together: List<Use>, since: Long): String? =
+    private fun played(together: List<Use>, since: Long): String? = wentOn(together, since) ?:
         together.filter { it.closed && it.openedAt > 0 && it.openedAt >= since }.map { it.key }.distinct().singleOrNull()
+
+    /**
+     * The game that went on being used long after everything else had come to rest: a list was still being drawn as it was started.
+     * The last file of a list is not used for so long.
+     */
+    private fun wentOn(together: List<Use>, since: Long): String? {
+        val last = together.last(); val others = together.filter { it.key != last.key }.maxOfOrNull { it.to } ?: return null
+        return last.key.takeIf { last.closed && last.openedAt > others && last.openedAt >= since && last.to - others >= 2 * apartMillis }
+    }
+
+    /** The last files in use since a moment, each with when it was used from and to, counted back from now. For the notes. */
+    @Synchronized
+    fun describe(since: Long, now: Long = System.currentTimeMillis()): String = uses.filter { it.to >= since }.takeLast(5)
+        .joinToString("; ") { "${it.key} ${now - it.from} to ${now - it.to} ms ago" + (if (it.openedAt > 0) ", opened" else "") + (if (it.closed) ", let go of" else "") + if (it.saved) ", saved" else "" }
 
     @Synchronized
     fun clear() = uses.clear()

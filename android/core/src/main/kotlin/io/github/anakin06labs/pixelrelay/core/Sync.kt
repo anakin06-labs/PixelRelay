@@ -520,6 +520,8 @@ class SyncRunner(
             return status(GameState.IN_SYNC, "Up to date.")
         }
         if (blank && baseline == null) return fetch(rom, save.file, key, server, was = captured.data, status = ::status) // an empty file is not progress
+        // The player has picked the server's save over this very one, and it could not be put in place then (PR-SAFE-2).
+        if (server.md5 != baseline && record.picked == Picked(captured.hash, server.md5)) return fetch(rom, save.file, key, server, was = captured.data, status = ::status)
         // Both sides are new to each other, or both moved. They may still be one save, with and without its empty
         // space: then the server's is taken, and nobody is asked to choose between a save and itself.
         if (!unchanged && server.md5 != baseline && server.sizeBytes != captured.data.size.toLong()) {
@@ -885,7 +887,7 @@ class SyncRunner(
     private fun settle(key: String, hash: String, serverMd5: String) {
         ledger.markUploaded(key, hash)
         val there = romOf(key)?.content
-        ledger.edit(key) { it.syncedMd5 = serverMd5; it.conflict = null; it.held = null; it.leftWithGame = false; it.there = there }
+        ledger.edit(key) { it.syncedMd5 = serverMd5; it.conflict = null; it.picked = null; it.held = null; it.leftWithGame = false; it.there = there }
     }
 
     // ---- the user's decisions ----
@@ -928,7 +930,8 @@ class SyncRunner(
     fun takeTheirs(key: String, savesRoot: File): GameStatus = decide(key) { rom, record ->
         val server = server.currentSaves()[rom.id] ?: return@decide statusOf(rom, key, record, GameState.FAILED, "The server no longer has a save for this game.")
         val file = fileOf(savesRoot, record) ?: File(savesRoot, record.sourcePath!!)
-        ledger.edit(key) { it.conflict = null }
+        val here = file.takeIf { it.isFile }?.let { BackupLedger.sha256(it.readBytes()) }
+        ledger.edit(key) { it.conflict = null; it.picked = here?.let { hash -> Picked(hash, server.md5) } }
         fetch(rom, file, key, server, byUser = true) { state, detail -> statusOf(rom, key, record, state, detail) }
     }
 

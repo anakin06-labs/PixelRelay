@@ -1960,6 +1960,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1210 | app | PR-SYNC-4 | a network that is back before the server can be reached is asked through again, and the save that waited goes |
 | TC-SYNC-1211 | app | PR-SYNC-2.1 | a look for one PS2 emulator leaves the other's memory cards alone |
 | TC-SYNC-1212 | pc | PR-SYNC-6 | a card is read again only when it has changed, and always while its time is of the last seconds |
+| TC-SAFE-1213 | app | PR-SAFE-2 | the server's save picked while the emulator is open is put in place once it is closed, and not asked about again |
+| TC-DISKO-1610 | app | PR-SYNC-5 | over its own list an emulator with a save that waits for the player is not called synced |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

@@ -20,6 +20,10 @@ data class SaveVersion(
 @Serializable
 data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
 
+/** Of two different saves the player picked the server's, over the one that was here. It stands for these two alone. */
+@Serializable
+data class Picked(val localHash: String, val serverMd5: String)
+
 /** Saves of one game made closer together than this are one stretch of play when old versions are cleared (PR-SAFE-4.4). */
 const val RESTED_MILLIS = 10 * 60_000L
 /** The versions of a save that are always kept. */
@@ -49,6 +53,8 @@ data class SaveRecord(
     var syncedAtMillis: Long? = null,
     /** Both this device and the server changed the save; waiting for the user to pick one. */
     var conflict: Conflict? = null,
+    /** Picked while the emulator was open: it is put in place once that is closed, and not asked about again (PR-SAFE-2). */
+    var picked: Picked? = null,
     /** The save went together with its game: nothing is asked, and with the game it comes back (PR-SCREEN-2). */
     var leftWithGame: Boolean = false,
     /** The game's name, for showing a save that is no longer on the device. */

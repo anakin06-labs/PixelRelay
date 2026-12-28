@@ -418,6 +418,8 @@ class CardSyncRunner(
         val baseLocal = record?.uploadedHash
         val baseServer = record?.syncedMd5
 
+        // The player has picked the server's save over this very one, and the emulator had the card open then (PR-SAFE-2).
+        if (remote != null && record?.picked == Picked(local, remote.md5)) return pull(game, remote, where, pulls, ::say)
         record?.conflict?.let { open ->
             if (open.localHash == local && remote?.md5 == open.serverMd5) return say(GameState.CONFLICT, open.reason)
             if (!planning) ledger.edit(key) { it.conflict = null }
@@ -600,7 +602,7 @@ class CardSyncRunner(
     private fun settle(key: String, local: String, remote: ChannelSave) {
         ledger.markUploaded(key, local)
         val there = byKey[key]?.rom?.content
-        ledger.edit(key) { it.syncedMd5 = remote.md5; it.conflict = null; it.held = null; it.leftWithGame = false; it.onCard = true; it.there = there; it.versions.firstOrNull { one -> one.hash == local }?.serverMd5 = remote.md5 }
+        ledger.edit(key) { it.syncedMd5 = remote.md5; it.conflict = null; it.picked = null; it.held = null; it.leftWithGame = false; it.onCard = true; it.there = there; it.versions.firstOrNull { one -> one.hash == local }?.serverMd5 = remote.md5 }
     }
 
     // ---- the user's decisions ----
@@ -630,6 +632,8 @@ class CardSyncRunner(
         val remote = server.current(game) ?: return@decide status(game, card, GameState.FAILED, "The server has no save for this game.")
         val before = card.stat() ?: return@decide status(game, card, GameState.FAILED, "The memory card cannot be found.")
         val bytes = card.read()
+        val local = Ps2Card.fingerprint(Ps2Card(bytes).foldersOf(game.saveTarget))
+        if (local != null) ledger.edit(key) { it.picked = Picked(local, remote.md5) }
         apply(listOf(Pull(game, remote)), card, bytes, Ps2Card(bytes), before, byUser = true).getValue(key)
     }
 

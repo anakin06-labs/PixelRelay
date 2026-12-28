@@ -1132,6 +1132,9 @@ class Engine private constructor(private val context: Context) {
 
     @Volatile private var lastFile = ""
 
+    /** For the notes: what is known of the files in use, when no game is told from them. */
+    fun toldFrom(emulatorId: String): String = "$emulatorId, opened ${System.currentTimeMillis() - openedAt} ms ago, told ${started(emulatorId)}, kept ${wasPlaying[emulatorId]?.second}: " + play.describe(openedAt - 3_000)
+
     /**
      * The save files whose being opened says that a game was started, each with its game. melonDS plays a zipped game from a copy of
      * its own after the first time, so the game's file is not touched again; its save is opened as every game starts.
@@ -1343,6 +1346,8 @@ class Engine private constructor(private val context: Context) {
             val states = this.states.value.filter { stateOwner(it) == id && it.waitsForEmulator }
             if (states.isNotEmpty()) return Light(Light.Kind.NEEDS, states.map { it.title }.distinct().singleOrNull()?.takeIf { menu }?.let(::shortTitle) ?: name, (if (states.size > 1) "Newer save states on the server" else "Newer save state on the server") + if (load == null) ". Close $name to load" else "", press = load, page = page)
             if (away) return waits(awayWords(), null)
+            // One of its games waits for the player: the emulator is not called synced (PR-SYNC-5).
+            if (menu) mine.firstOrNull { it.needsUser }?.let { return Light(Light.Kind.NEEDS, shortTitle(it.title), headline(it), press = Light.Press.REVIEW, page = page) }
             // No counts, and nothing of games the server lacks: that is said for the game in hand only, once it is known (PR-DISKO-1).
             if (mine.none(::calledSynced)) return waits(mine.maxOfOrNull(::savedAt)?.let(::lastSave) ?: "No saves")
             return Light(Light.Kind.SAFE, name, "Synced", page = page)
@@ -1427,7 +1432,7 @@ class Engine private constructor(private val context: Context) {
      * a newer save was found as the emulator opened (PR-DISKO-1). The same for every emulator: an app is closed and
      * opened by its name. True when nothing of that emulator's is left waiting.
      */
-    fun restartToLoad(found: InstalledEmulator): Boolean {
+    fun restartToLoad(found: InstalledEmulator, once: () -> Unit = {}): Boolean {
         val id = found.emulator.id
         val closed = runCatching { ProtectedAccess.withDevice(context) { adb -> adb.shell("am force-stop ${found.packageName}"); true } }.getOrNull() == true
         if (!closed) return false
@@ -1435,6 +1440,8 @@ class Engine private constructor(private val context: Context) {
         val until = System.currentTimeMillis() + 8_000
         while (mayHold(setOf(found.packageName)) && System.currentTimeMillis() < until) Thread.sleep(300)
         closedAt = System.currentTimeMillis()
+        // What was picked is carried out now that nothing has the save open.
+        runCatching(once).onFailure { Diag.error("the save that was picked", it) }
         val left = !loadFor(id)
         runCatching { context.packageManager.getLaunchIntentForPackage(found.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity) }
         return !left

@@ -199,19 +199,16 @@ SET = ('Setup', [
   ('Done', 0, 'Presses Done', 'Home. Its bottom card shows the game and "Two different saves", with the two saves to press', None),
   ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
  ('sU', 'The Unlock page', 'setup', 'Ua', [
-  ('Open', 0, 'Presses Open, on Wireless debugging', 'Android\'s own page for Wireless debugging opens. Back in the app the row has its tick', None),
-  ('Allow', 0, 'Presses Allow, on Notifications', 'Android asks for the permission to show notifications', None),
-  ('Open', 1, 'Presses Open, on row 4', 'Android\'s Wireless debugging page opens again. "Pair device with pairing code" is tapped there, and the code is typed into the PixelRelay notification', None),
-  ('?', 'Every step done?', [('yes', 'Every row has its tick and the main button Done stands beside Back', 'sUb'), ('not yet', 'Each row ticks by itself as Android reports it', None), ('no Wi-Fi', 'Row 2 says "Turn Wi-Fi on" and has no button until it is on', 'sUc')]),
+  ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page opens and PixelRelay waits for the code. Wireless debugging is tapped there, then "Pair device with pairing code", and the code is typed into the PixelRelay notification', None),
+  ('?', 'Every step done?', [('yes', 'Every row has its tick and the main button Done stands beside Back', 'sUb'), ('not yet', 'Each row ticks by itself as Android reports it', None), ('no Wi-Fi', 'Row 3 says "Turn Wi-Fi on" and has no button until it is on', 'sUc')]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
  ('sUb', 'The Unlock page: every row ticked', 'setup', 'Ub', [
   ('Done', 0, 'Presses Done', 'Back to where it was opened from. Your saves shows the unlocked emulators being looked at, then their marks', 's6.2'),
   ('Back', 0, 'Presses Back', 'The same as Done', 's6.2')]),
  ('sUc', 'The Unlock page: no Wi-Fi', 'setup', 'Uc', [
-  ('?', 'Wi-Fi on?', [('yes', 'Row 2 says "Needs Wi-Fi" and has Open again', 'sU'), ('not yet', 'Row 2 says "Turn Wi-Fi on" and has no button', None)]),
-  ('Allow', 0, 'Presses Allow, on Notifications', 'Android asks for the permission to show notifications', None),
+  ('?', 'Wi-Fi on?', [('yes', 'Row 3 says "Needs Wi-Fi" and has Open again', 'sU'), ('not yet', 'Row 3 says "Turn Wi-Fi on" and has no button', None)]),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
  ('sUd', 'The Unlock page: what Unlock is used for', 'setup', 'Ud', [
-  ('Open', 0, 'Presses Open, on Wireless debugging', 'Android\'s own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed', None),
+  ('Open', 0, 'Presses Open, on Enter the pairing code', 'Android\'s own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed', None),
   ('Back', 0, 'Presses Back', 'Your saves, as it was', 's6.3')]),
 ])

@@ -522,14 +522,13 @@ PixelRelay pairs once with the device's own Wireless debugging, using the
 six-digit code Android shows. **No cable or computer is involved.** Unlock is
 done once and opens every such emulator.
 
-The Unlock page has five steps, each ticked as Android reports it:
+The Unlock page has four steps, each ticked as Android reports it:
 
-1. **Developer options.** Tap "Build number" seven times.
-2. **Wireless debugging.** It needs Wi-Fi.
-3. **Notifications.** For the pairing code.
-4. **Open Wireless debugging.**
-5. **Pair device with pairing code.** Tap it there, then type the code into
-   the PixelRelay notification.
+1. **Enable Developer options.** Tap "Build number" seven times.
+2. **Allow notifications.** The pairing code is typed in one.
+3. **Enable Wireless debugging.** It needs Wi-Fi.
+4. **Enter the pairing code.** Tap Wireless debugging, then "Pair device with
+   pairing code", and type the code in the PixelRelay notification.
 
 Unlock is used for:
 

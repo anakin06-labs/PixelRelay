@@ -80,7 +80,7 @@ fun WarningHost() {
     androidx.activity.compose.BackHandler { Warnings.cancel() }
     // While it is up, no button of the controller does what it does on the page under it.
     for (key in listOf(PadKey.LB, PadKey.RB, PadKey.L2, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
-    Box(
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides asked) { Box(
         Modifier.fillMaxSize().drawBehind { drawRect(Color(0x8C000000)) }.pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
     ) {
@@ -100,7 +100,7 @@ fun WarningHost() {
                 DangerButton(asked.warning.act) { Warnings.confirm() }
             }
         }
-    }
+    } }
 }
 
 /** The act of a warning: the one red button of the app, for what cannot be undone. */

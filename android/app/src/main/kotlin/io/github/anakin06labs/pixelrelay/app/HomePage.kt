@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -327,18 +328,33 @@ private fun LastPlayedCard(engine: Engine, last: HomePage.Last, modifier: Modifi
 }
 
 /** The sizes of the carousel: a card at the side, the large one in the middle, and how far apart they stand. */
-private object Turn {
+internal object Turn {
     val Wide = 200.dp; val High = 276.dp
     val SideWide = 160.dp; val SideHigh = 204.dp
-    /** From the middle card to the first at its side, and from there to each next. */
-    val First = 191.dp; val Next = 170.dp
+    /** "Last played" is a game among emulators: its card lies wide, as in the grid, large and at the side. */
+    val LastWide = 340.dp; val LastSideWide = 250.dp
+    /** Between the large card and the one at its side, and between two at the side. */
+    private const val BESIDE = 11f
+    private const val APART = 10f
     /** How much lower the middle of a card at the side is than that of the large one. */
     val Rise = 5.dp
     /** What stands below the cards: the dots, or the bottom card. */
     val Below = 76.dp
 
-    /** Where a card stands that is [far] stops from the middle, in dp. */
-    fun x(far: Float): Float { val a = kotlin.math.abs(far); return (if (a <= 1f) First.value * a else First.value + Next.value * (a - 1f)) * if (far < 0) -1f else 1f }
+    fun large(wide: Boolean) = if (wide) LastWide else Wide
+    fun small(wide: Boolean) = if (wide) LastSideWide else SideWide
+
+    /** Where the card [stop] stands while the card [middle] is the large one, in dp from the middle of the page. The first is wide when it is [last]. */
+    private fun stands(stop: Int, middle: Int, last: Boolean): Float {
+        if (stop == middle) return 0f
+        var x = large(last && middle == 0).value / 2 + BESIDE
+        val way = if (stop > middle) 1 else -1
+        var one = middle + way
+        while (one != stop) { x += small(last && one == 0).value + APART; one += way }
+        return (x + small(last && stop == 0).value / 2) * way
+    }
+    /** The same while the cards are on their way from one to the next: [at] is which card is in the middle, in parts of a step. */
+    fun x(stop: Int, at: Float, last: Boolean): Float { val from = kotlin.math.floor(at).toInt(); val part = at - from; return stands(stop, from, last).let { if (part == 0f) it else between(it, stands(stop, from + 1, last), part) } }
     fun between(side: Float, middle: Float, near: Float) = side + (middle - side) * near
 }
 
@@ -374,17 +390,22 @@ private fun HomeCarousel(
                 val tap = if (stop == here) Modifier else Modifier.pointerInput(stop) { detectTapGestures { at = stop } }
                 if (last != null && stop == 0) {
                     val picture = rememberPicture(engine, lastGame?.takeIf { it.key == last.key }?.face, last.system)
-                    TurnCard(far, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
+                    TurnCard(far, { Turn.x(stop, slid.value, true) }, true, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
                 } else cards[stop - if (last != null) 1 else 0].let { card ->
                     val icon = icons[card.id]
-                    TurnCard(far, tap, Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp) }
+                    TurnCard(far, { Turn.x(stop, slid.value, last != null) }, false, tap, Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp) }
                 }
             }
             // What the controller is on: the card in the middle. Left and right move one card, A opens it.
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
             Box(
-                Modifier.size(Turn.Wide, Turn.High).place("carousel").highlight(focused, 20.dp)
+                // As wide as the card in the middle is at the moment, so that the highlight lies round it all the way.
+                Modifier.layout { what, _ ->
+                    val near = if (last == null) 0f else (1f - kotlin.math.abs(slid.value)).coerceIn(0f, 1f)
+                    val wide = Turn.between(Turn.Wide.toPx(), Turn.LastWide.toPx(), near).toInt(); val high = Turn.High.roundToPx()
+                    val placed = what.measure(androidx.compose.ui.unit.Constraints.fixed(wide, high)); layout(wide, high) { placed.place(0, 0) }
+                }.place("carousel").highlight(focused, 20.dp)
                     .onPreviewKeyEvent { event ->
                         val by = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> return@onPreviewKeyEvent false }
                         if (event.type == KeyEventType.KeyDown) at = HomePage.step(at.coerceIn(0, stops - 1), by, stops)
@@ -406,7 +427,7 @@ private fun HomeCarousel(
  * by how [far] it is from the middle: its edge, its plate, its picture and its words each go from one place to the other.
  */
 @Composable
-private fun TurnCard(far: () -> Float, tap: Modifier, plate: Color, name: String, middle: Boolean, sign: Sign?, words: String, more: String, spoken: String, picture: @Composable () -> Unit) {
+private fun TurnCard(far: () -> Float, /** Where it stands, in dp from the middle. */ x: () -> Float, /** A game's card, not an emulator's. */ wide: Boolean, tap: Modifier, plate: Color, name: String, middle: Boolean, sign: Sign?, words: String, more: String, spoken: String, picture: @Composable () -> Unit) {
     fun near() = (1f - kotlin.math.abs(far())).coerceIn(0f, 1f)
     /** How far below the middle of the large card something stands: [side] from the top of a card at the side, [large] from the top of the large one. */
     fun down(side: Float, large: Float, near: Float) = Turn.between(side - Turn.SideHigh.value / 2, large - Turn.High.value / 2, near)
@@ -415,12 +436,12 @@ private fun TurnCard(far: () -> Float, tap: Modifier, plate: Color, name: String
         scaleX = Turn.between(small, 1f, near); scaleY = scaleX
     }
     Box(
-        Modifier.size(Turn.Wide, Turn.High).graphicsLayer {
-            val by = far(); val near = near()
-            translationX = Turn.x(by) * density; translationY = -Turn.Rise.toPx() * (1f - near)
+        Modifier.size(Turn.large(wide), Turn.High).graphicsLayer {
+            val near = near()
+            translationX = x() * density; translationY = -Turn.Rise.toPx() * (1f - near)
         }.drawBehind {
             val near = near()
-            val w = Turn.between(Turn.SideWide.toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
+            val w = Turn.between(Turn.small(wide).toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
             val round = Turn.between(16.dp.toPx(), 20.dp.toPx(), near); val pad = 7.dp.toPx(); val plateHigh = Turn.between(138.dp.toPx(), 176.dp.toPx(), near)
             translate((size.width - w) / 2, (size.height - h) / 2) {
                 inset(0f, 0f, size.width - w, size.height - h) {
@@ -435,14 +456,14 @@ private fun TurnCard(far: () -> Float, tap: Modifier, plate: Color, name: String
             // A card at the side stands back: a veil of the page's own color over it. No layer has to be blended for it.
             val near = near()
             if (near < 1f) {
-                val w = Turn.between(Turn.SideWide.toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
+                val w = Turn.between(Turn.small(wide).toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
                 drawRoundRect(Px.Bg.copy(alpha = 0.22f * (1f - near)), androidx.compose.ui.geometry.Offset((size.width - w) / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()))
             }
         }.then(tap).semantics(mergeDescendants = true) { contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.part(76f, 95f, 0.62f)) { picture() }
-        OneLine(name, middle, Modifier.widthIn(max = 178.dp).part(162f, if (more.isEmpty()) 215f else 206f, 0.74f), Look.Large)
+        OneLine(name, middle, Modifier.widthIn(max = Turn.large(wide) - 22.dp).part(162f, if (more.isEmpty()) 215f else 206f, 0.74f), Look.Large)
         MarkWords(sign, words, 14.sp, 18.dp, Modifier.part(183f, if (more.isEmpty()) 242f else 231f, 0.857f))
         // Only the one in the middle says more.
         if (more.isNotEmpty()) Words(more, 12.sp, Modifier.graphicsLayer { translationY = down(200f, 253f, near()) * density; alpha = ((near() - 0.5f) * 2).coerceIn(0f, 1f) }, color = Px.Quiet, lines = 1)

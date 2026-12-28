@@ -103,6 +103,8 @@ internal class GameView(
 ) {
     /** What stands beside the mark: its words, and the time of the last save. The time alone while the emulator's sync is off. */
     fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
+    /** The same beside the list, where the game's row has the mark in view: a tick is not said twice, only what is not as it should be. */
+    fun saidBeside(): String = if (sign == null || sign == Sign.SYNCED) (if (at.isEmpty()) "" else "Last played · $at") else said()
 }
 
 /** Which save of a game is being restored, and which was restored since its details were opened. */

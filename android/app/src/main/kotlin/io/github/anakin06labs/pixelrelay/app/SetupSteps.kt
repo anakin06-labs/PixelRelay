@@ -582,7 +582,7 @@ object SavesStep {
     }
 }
 
-/** The Unlock page (PR-SETUP-2): five numbered rows, each ticked as Android reports it, and what Unlock is used for. */
+/** The Unlock page (PR-SETUP-2): four numbered rows, each ticked as Android reports it, and what Unlock is used for. */
 object UnlockRows {
     const val HEADING = "UNLOCK"
     const val LINE = "Done once, for every emulator"
@@ -593,18 +593,17 @@ object UnlockRows {
     data class Row(val number: Int, val name: String, val line: String, val button: String?, val ticked: Boolean)
 
     /**
-     * The rows. [unlocked]: Unlock is done, and every row is ticked. Until then the first three tick as Android reports
-     * each; the fourth keeps its button until the fifth is ticked, so that Android's page can always be opened again;
-     * the fifth is done on that page and has no button.
+     * The rows, each named for what to do. [unlocked]: Unlock is done, and every row is ticked. Until then the first three tick as
+     * Android reports each. The fourth is the pairing, whole: it opens Android's page once the three before it are done, and keeps
+     * its button until the code was taken, so that the page can always be opened again.
      */
     fun rows(unlocked: Boolean, developer: Boolean, wireless: Boolean, wifi: Boolean, notifications: Boolean): List<Row> {
         fun row(number: Int, name: String, line: String, button: String?, done: Boolean) = (unlocked || done).let { ticked -> Row(number, name, if (ticked) "" else line, button.takeIf { !ticked }, ticked) }
         return listOf(
-            row(1, "Developer options", "Tap \"Build number\" 7 times", "Open", developer),
-            row(2, "Wireless debugging", if (wifi) "Needs Wi-Fi" else "Turn Wi-Fi on", "Open".takeIf { wifi }, wireless),
-            row(3, "Notifications", "For the pairing code", "Allow", notifications),
-            row(4, PairingService.OPEN_STEP, "After steps 1 to 3", "Open", false),
-            row(5, PairingService.PAIR_STEP, PairingService.PAIR_LINE, null, false),
+            row(1, "Enable Developer options", "Tap \"Build number\" 7 times", "Open", developer),
+            row(2, "Allow notifications", "To type the pairing code", "Allow", notifications),
+            row(3, "Enable Wireless debugging", if (wifi) "Needs Wi-Fi" else "Turn Wi-Fi on", "Open".takeIf { wifi }, wireless),
+            row(4, PairingService.PAIR_STEP, PairingService.PAIR_LINE, "Open".takeIf { developer && notifications && wireless }, false),
         )
     }
 
@@ -612,9 +611,6 @@ object UnlockRows {
 
     /** The highlight is on the step to do next: the first row still open that has a button. Null: on "Done", or on Back while a row waits. */
     fun highlight(rows: List<Row>): Int? = rows.firstOrNull { !it.ticked && it.button != null }?.number
-
-    /** Whether row 4 may start the wait for the pairing code: its notification needs the three rows before it. */
-    fun mayPair(rows: List<Row>): Boolean = rows.take(3).all { it.ticked }
 
     fun disko(rows: List<Row>): Pair<Mood, String> = if (done(rows)) Mood.DONE to "Unlocked." else Mood.ALERT to "It's locked. I can't see its saves."
 }

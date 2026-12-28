@@ -21,7 +21,7 @@ CHAPTERS = [
  ('List view', [
   ('UX-EMU-14', 'On the left is the list of games. Each row has the mark, the name, and under it the storage icon, the console and the day it was last saved.', 'PR-SCREEN-3', ''),
   ('UX-EMU-15', 'On the right is the game the highlight is on, in the form of its page, top down: the cover and the details with "Delete" on top, fixed, and its saves under them, which scroll (UX-GAME-03 to UX-GAME-12).', 'PR-SCREEN-5', ''),
-  ('UX-EMU-16', 'The details in the list view use the same words as the game\'s page: the mark with its words and the time, "Console", "Game" and "Saves". What is too long for its line goes by while the highlight is in the details, and stands still otherwise. Where the file is stands on the game\'s row, by its storage icon.', '', ''),
+  ('UX-EMU-16', 'The details in the list view use the same words as the game\'s page, "Console", "Game" and "Saves", but carry no mark: the game\'s row beside them has it. Under the name stands "Last played" with the time; when the game is not synced, its words stand there, such as "Not synced". What is too long for its line goes by while the highlight is in the details, and stands still otherwise. Where the file is stands on the game\'s row, by its storage icon.', '', ''),
   ('UX-EMU-90', 'The button and the saves stand in the same place for every game, however long its name or its folder is.', 'PR-SCREEN-5.1', ''),
   ('UX-EMU-91', 'When the highlight goes to another game, the right side keeps what it shows until that game is ready. Then its contents fade over in place, and the saves start at the top.', 'PR-SCREEN-2.5', ''),
   ('UX-EMU-92', 'While the D-pad is held, the highlight runs through the list, and only the game it stops on is loaded on the right.', '', ''),

@@ -333,8 +333,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-034 | pc | PR-SETUP-2.1 | a save that could not be put back is put back on the next look |
 | TC-SETUP-035 | pc | PR-SETUP-2.1 | but not over a save the emulator has written since |
 | TC-SETUP-036 | app | PR-SETUP-2.2 | an emulator used with nothing new in the folders that can be read says that it needs Unlock |
-| TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has five numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
-| TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the second row of Unlock has no button, and the highlight is on the next row that has one |
+| TC-SETUP-611 | app | PR-SETUP-2 | the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked |
+| TC-SETUP-612 | app | PR-SETUP-2 | without Wi-Fi the row for Wireless debugging has no button, and gets it back once Wi-Fi is on |
 | TC-SETUP-1105 | app | PR-SETUP-2 | while app storage is locked its row says Locked by Android with the red lock and Unlock, and the card counts the emulators that wait |
 | TC-SETUP-1106 | app | PR-SETUP-2 | Manage on App storage opens the Unlock page, and B leads back to Emulators with the highlight on App storage |
 | TC-SETUP-1710 | app | PR-SETUP-2 | before it is unlocked the Unlock page shows every step in full words and everything Unlock is used for |
@@ -1972,6 +1972,9 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
 | TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
 | TC-MATCH-1222 | pc | PR-MATCH-1 | a game renamed and named back again opens with its newest save, and nothing is asked |
+| TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
+| TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
+| TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld
@@ -5224,7 +5227,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-UNL-01 | manual | UX-UNL-01 to UX-UNL-08 | What is on it |
+| TC-UX-UNL-01 | manual | UX-UNL-01 to UX-UNL-05, UX-UNL-07 to UX-UNL-08 | What is on it |
 | TC-UX-UNL-02 | manual | UX-UNL-09 to UX-UNL-14, UX-UNL-29 | The states of a row |
 | TC-UX-UNL-03 | manual | UX-UNL-15 to UX-UNL-20, UX-UNL-30 | What a press does |
 | TC-UX-UNL-04 | manual | UX-UNL-21 to UX-UNL-22 | What Disko says |
@@ -5865,13 +5868,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Open, on Wireless debugging: Android's own page for Wireless debugging opens. Back in the app the row has its tick.
-2. Presses Allow, on Notifications: Android asks for the permission to show notifications.
-3. Presses Open, on row 4: Android's Wireless debugging page opens again. "Pair device with pairing code" is tapped there, and the code is typed into the PixelRelay notification.
-4. When "Every step done?" is answered "yes": Every row has its tick and the main button Done stands beside Back. The screen is then "The Unlock page: every row ticked".
-5. When "Every step done?" is answered "not yet": Each row ticks by itself as Android reports it.
-6. When "Every step done?" is answered "no Wi-Fi": Row 2 says "Turn Wi-Fi on" and has no button until it is on. The screen is then "The Unlock page: no Wi-Fi".
-7. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+1. Presses Open, on Enter the pairing code: Android's own page opens and PixelRelay waits for the code. Wireless debugging is tapped there, then "Pair device with pairing code", and the code is typed into the PixelRelay notification.
+2. When "Every step done?" is answered "yes": Every row has its tick and the main button Done stands beside Back. The screen is then "The Unlock page: every row ticked".
+3. When "Every step done?" is answered "not yet": Each row ticks by itself as Android reports it.
+4. When "Every step done?" is answered "no Wi-Fi": Row 3 says "Turn Wi-Fi on" and has no button until it is on. The screen is then "The Unlock page: no Wi-Fi".
+5. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
 **TC-FLOW-SETUP-052.** The Unlock page: every row ticked.
 
@@ -5888,10 +5889,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. When "Wi-Fi on?" is answered "yes": Row 2 says "Needs Wi-Fi" and has Open again. The screen is then "The Unlock page".
-2. When "Wi-Fi on?" is answered "not yet": Row 2 says "Turn Wi-Fi on" and has no button.
-3. Presses Allow, on Notifications: Android asks for the permission to show notifications.
-4. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
+1. When "Wi-Fi on?" is answered "yes": Row 3 says "Needs Wi-Fi" and has Open again. The screen is then "The Unlock page".
+2. When "Wi-Fi on?" is answered "not yet": Row 3 says "Turn Wi-Fi on" and has no button.
+3. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
 **TC-FLOW-SETUP-054.** The Unlock page: what Unlock is used for.
 
@@ -5899,7 +5899,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Open, on Wireless debugging: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
+1. Presses Open, on Enter the pairing code: Android's own page for Wireless debugging opens. Nothing in the strip under the rows can be pressed.
 2. Presses Back: Your saves, as it was. The screen is then "Your saves: some are locked".
 
 ### The app's pages

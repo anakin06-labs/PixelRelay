@@ -416,7 +416,7 @@ object Sections {
                         androidx.compose.runtime.LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
                         val back = if (here && real != null) real else idle
                         androidx.compose.runtime.CompositionLocalProvider(
-                            LocalPlace provides place, LocalShown provides here, LocalVisit provides visit,
+                            LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one,
                             androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides back, *around.toTypedArray(),
                         ) { KeepHighlight(place); page(one) }
                     }
@@ -484,7 +484,7 @@ object PagesOver {
                     val visit = visits[one] ?: 0
                     LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit,
+                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit, LocalHighlightPage provides one,
                         androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides (if (here && real != null) real else idle), *around.toTypedArray(),
                     ) { KeepHighlight(place); page(one.substringAfter(':')) }
                 }

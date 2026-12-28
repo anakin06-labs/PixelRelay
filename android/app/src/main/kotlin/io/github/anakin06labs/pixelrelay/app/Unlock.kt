@@ -31,9 +31,9 @@ import kotlinx.coroutines.delay
 fun wifiOn(context: Context): Boolean = runCatching { context.applicationContext.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(true)
 
 /**
- * The Unlock page (PR-SETUP-2): done once, for every emulator that keeps its saves in its own app storage. Five numbered
- * rows, each ticked as Android reports it, with the highlight on the step to do next. The last two are the two presses
- * in Android's settings: the fourth opens the page, the fifth is done there and has no button. Under the rows the page
+ * The Unlock page (PR-SETUP-2): done once, for every emulator that keeps its saves in its own app storage. Four numbered
+ * rows, each ticked as Android reports it, with the highlight on the step to do next. The last is the pairing,
+ * whole: it opens Android's page, and the code shown there is typed in the app's notification. Under the rows the page
  * says everything the app uses Unlock for. It lists no emulator, and it does not leave by itself: when every row is
  * ticked, "Done" stands beside Back.
  */
@@ -63,19 +63,19 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
     val press: (Int) -> Unit = { number ->
         when (number) {
             1 -> { runCatching { context.startActivity(settingsAt(Settings.ACTION_DEVICE_INFO_SETTINGS, "build_number")) } }
-            2 -> wireless()
-            3 -> askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            2 -> askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
             // The wait for the pairing code begins with this press, and Android's page opens: the code is typed in the notification.
-            4 -> { if (UnlockRows.mayPair(rows)) PairingService.start(context); wireless() }
+            // Who goes on from there to the code finds the notification waiting for it already.
+            3 -> { if (rows[1].ticked) PairingService.start(context); wireless() }
+            4 -> { PairingService.start(context); wireless() }
         }
     }
     val done = UnlockRows.done(rows)
     val next = UnlockRows.highlight(rows)
     SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
-        // The rows are low, so that what Unlock is used for stands under them in full. On a nearly square screen a step's words stand under its name.
-        val tight = LocalTight.current
+        // The rows are low, so that what Unlock is used for stands under them in full. A step's words stand under its name: beside it a sentence has no room.
         for (row in rows) SetupRow(
-            null, row.name, row.line, nameWidth = 188.dp, low = true, under = tight,
+            null, row.name, row.line, low = true, under = true,
             lead = { if (row.ticked) SignMark(Sign.SYNCED, 22.5.dp) else NumberMark(row.number.toString()) },
             button = row.button, focus = if (next == row.number) row.number else null,
             onClick = if (row.button != null) ({ press(row.number) }) else null,

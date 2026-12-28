@@ -22,7 +22,7 @@ CHAPTERS = [
  ('The highlight and the controller', [
   ('UX-ALL-12', 'There is one highlight, on exactly one thing of the page. Only on a page with nothing to press is there none.', 'PR-SCREEN-7.1', ''),
   ('UX-ALL-63', 'The highlight is a flat outline in the accent color, with stepped pixel corners, and a thin tint of the accent inside it. It has no glow and no shadow. It is the same on every page and in both themes.', 'PR-SCREEN-6.2', ''),
-  ('UX-ALL-13', 'The highlight glides from one thing to the next. No card grows, shrinks or rises when it is highlighted.', 'PR-SCREEN-7.1', ''),
+  ('UX-ALL-13', 'The highlight glides from one thing to the next on the same page. On another page or another tab it does not fly across: it is on its new thing from the start and fades in as the page has come. No card grows, shrinks or rises when it is highlighted.', 'PR-SCREEN-7.1', ''),
   ('UX-ALL-14', 'D-pad or left stick: moves the highlight among the things of the page. It never goes into the bar.', 'PR-SCREEN-7.1', ''),
   ('UX-ALL-15', 'A: presses what is highlighted.', 'PR-SCREEN-7', ''),
   ('UX-ALL-16', 'B: goes back one level. Its letter is on the Back piece.', 'PR-SCREEN-7', ''),

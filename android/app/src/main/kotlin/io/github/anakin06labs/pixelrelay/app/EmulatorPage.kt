@@ -415,6 +415,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         val on = (standing.value ?: selected)?.let { key -> shown.firstOrNull { it.key == key } } ?: EmulatorPage.first(shown)
         if (letters && on != null) { place?.ask = letterId(letterOf(on.name)); true } else false
     }
+    // Another tab, or another view of it, is another page to the highlight: it does not fly across.
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
         val line = EmulatorPage.empty(tab, searchOpen, typed, model != null, facts.away)
@@ -450,6 +452,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
                 else Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true) { tab = EmulatorPage.Tab.entries[it] }
             },
         )
+    }
     }
 }
 
@@ -787,14 +790,15 @@ internal fun DetailLines(lines: List<EmulatorPage.Detail>, storage: Boolean, siz
 
 /** The game at the top of the right side: its cover, its name, its mark with its words, its lines, and under them its button. */
 @Composable
-private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, sign: Sign?, said: String, lines: List<EmulatorPage.Detail>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, lines: List<EmulatorPage.Detail>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     var moving by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             GameFace(engine, entry, system, 84.dp, 112.dp, dimmed)
             Column(Modifier.weight(1f).height(112.dp)) {
                 OneLine(name, moving, size = 17.sp)
-                SaidLine(sign, said)
+                // No mark: the game's row beside it has it.
+                SaidLine(null, said)
                 Box(Modifier.padding(top = 5.dp)) { DetailLines(lines, storage = false, 12.sp, 17.dp, moving) }
             }
         }
@@ -812,7 +816,7 @@ private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: B
 private fun ServerDetails(engine: Engine, model: EmulatorModel, facts: ServerFacts, moving: EmulatorPage.Moving?, free: Long?, download: () -> Unit) {
     val item = facts.item
     val lines = EmulatorPage.serverDetails(item, facts.goesTo, facts.newest, free)
-    SideDetails(engine, model.entry(item), item.system, true, item.name, Sign.DOWN, EmulatorPage.serverWord(moving), lines) {
+    SideDetails(engine, model.entry(item), item.system, true, item.name, EmulatorPage.serverWord(moving), lines) {
         if (moving == null && model.files[item.key] != null) PixelButton("Download", download, Modifier.weight(1f).place(GamePage.DOWNLOAD), compact = true)
     }
 }
@@ -829,7 +833,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, foot: Dp, open: (Strin
     val restoring = remember(view.key) { Restoring() }
     val rows = view.rows.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        SideDetails(engine, view.entry, view.system, false, view.name, view.sign, view.said(), view.lines) {
+        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.lines) {
             GameButtons(engine, view, fill = true, open = open)
         }
         if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { Words(GamePage.NO_SAVES, Look.Body, color = Px.Dim) }

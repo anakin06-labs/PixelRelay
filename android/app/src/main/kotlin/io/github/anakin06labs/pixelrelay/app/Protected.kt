@@ -586,14 +586,9 @@ class PairingService : Service() {
          * are named. The words of the line open the page; its switch would only turn Wireless debugging off.
          */
         const val PAIR_HINT = "Tap the words \"Wireless debugging\", then \"Pair device with pairing code\""
-        /** The two presses as the unlock page names them, a row each, before the app is left (PR-SETUP-2). */
-        const val OPEN_STEP = "Open Wireless debugging"
-        const val PAIR_STEP = "Pair device with pairing code"
-        const val PAIR_LINE = "Tap it there, then type the code in the PixelRelay notification"
-        /** Under the first press: why it cannot be done yet, or why it did not work. */
-        fun openLine(stage: Stage, ready: Boolean): String = if (stage is Stage.Failed) stage.reason else if (ready || stage != Stage.Idle) "" else "After steps 1 to 3"
-        /** Under the second press: what to do there, from before the app is left until the code is typed. */
-        fun pairLine(stage: Stage): String = when (stage) { Stage.CodeNeeded -> "Type the 6 digits into the notification"; Stage.Working -> "Pairing…"; else -> PAIR_LINE }
+        /** The press on Android's page as the unlock page names it, before the app is left (PR-SETUP-2). */
+        const val PAIR_STEP = "Enter the pairing code"
+        const val PAIR_LINE = "Tap Wireless debugging, then \"Pair device with pairing code\", and type the code in the PixelRelay notification"
         private const val CHANNEL = "pairing"
         private const val NOTIFICATION = 2
         private const val KEY_CODE = "code"

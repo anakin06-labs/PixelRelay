@@ -4,14 +4,14 @@ CHAPTERS = [
  ('What is on it', [
   ('UX-HOME-01', 'The first card is "Last played": the game\'s cover, its name, its mark, and "Last played" with the time. It leaves out the emulator and the device.', 'PR-SCREEN-5', ''),
   ('UX-HOME-02', 'After it comes one card for each emulator: the emulator\'s icon on a plate, under it the name, then the mark with its words (UX-ALL-62).', 'PR-SCREEN-5', ''),
-  ('UX-HOME-03', 'Every card has one form, in the grid and in the carousel, and everything in it is centered. An emulator\'s plate is a soft tint of its icon\'s own color. An emulator\'s card shows no box art; "Last played" is the one card with box art.', 'PR-SCREEN-6.1', ''),
+  ('UX-HOME-03', 'Every emulator\'s card has one form, in the grid and in the carousel; "Last played" lies wide in both, so that a game is never taken for an emulator. Everything in a card is centered. An emulator\'s plate is a soft tint of its icon\'s own color. An emulator\'s card shows no box art; "Last played" is the one card with box art.', 'PR-SCREEN-6.1', ''),
   ('UX-HOME-04', 'In the grid four cards stand in a row on the wide screen. "Last played" is two cards wide.', '', ''),
   ('UX-HOME-05', 'In the grid three cards stand in a row on the nearly square screen.', '', ''),
   ('UX-HOME-06', 'The emulator cards stand in the order of the list of supported emulators.', '', ''),
   ('UX-HOME-07', 'A card never changes its place. When an emulator needs the player, its mark turns red and says "Not synced" where it stands.', '', ''),
  ], [('home-card', '1', 'The card, in its states'), ('home', '1', 'Grid view, at rest'), ('home', '8', 'Grid view on the nearly square screen: four cards in a row')]),
  ('Carousel view', [
-  ('UX-HOME-08', 'Home opens as the carousel: the same cards, one at a time, moving left and right. The first stop is "Last played", then the emulators.', 'PR-SCREEN-5.4', ''),
+  ('UX-HOME-08', 'Home opens as the carousel: the same cards, one at a time, moving left and right. The first stop is "Last played", a wide card, then the emulators.', 'PR-SCREEN-5.4', ''),
   ('UX-HOME-09', 'The card in the middle is large and adds how many games were played in it and its last save.', '', ''),
   ('UX-HOME-10', 'Left and right move one card. Dots under the cards show the place.', '', ''),
   ('UX-HOME-11', 'One control, View, switches between carousel and grid (Select). The view the player chose is kept.', 'PR-SCREEN-5.4, PR-SCREEN-7', ''),

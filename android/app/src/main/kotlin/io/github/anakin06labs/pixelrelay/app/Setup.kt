@@ -392,6 +392,8 @@ internal fun SetupPage(
         if (SetupSteps.fallsToBack(held, back != null, backLit, field)) toBack = Any()
     }
     // Opened by itself from Settings it stands as far from the edges as in setup.
+    // A step of setup is a page of its own.
+    androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides (LocalHighlightPage.current to heading)) {
     Box(Modifier.fillMaxSize().then(if (LocalFramed.current) Modifier.padding(top = 6.dp, bottom = 12.dp) else Modifier).onFocusChanged { held = it.hasFocus }) {
         StagePage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
@@ -404,6 +406,7 @@ internal fun SetupPage(
             },
             content = content,
         )
+    }
     }
 }
 

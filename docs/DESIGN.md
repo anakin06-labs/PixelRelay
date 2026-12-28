@@ -138,14 +138,13 @@ the user should save once. `Engine.needOf` gives "Locked by Android" for it
 (PR-FIND-7), so its card on Home, the bottom card, its settings and Disko all say the
 same, each with the button "Unlock".
 
-**The Unlock page** (`Unlock.kt`, route `pairing`) is five numbered rows
-(`UnlockRows.rows`), each ticked as Android reports it: Developer options, Wireless
-debugging, Notifications, Open Wireless debugging, Pair device with pairing code. The
-first three tick by themselves. The fourth keeps its button until the fifth is ticked,
-so that Android's page can always be opened again; it may start the wait for the
-pairing code only when the first three are ticked. The fifth is done on Android's page
-and has no button: Android opens no further than that line, so the press there is read
-on the Unlock page before the app is left. The page also says the three things Unlock
+**The Unlock page** (`Unlock.kt`, route `pairing`) is four numbered rows
+(`UnlockRows.rows`), each named for what to do and ticked as Android reports it: Enable
+Developer options, Allow notifications, Enable Wireless debugging, Enter the pairing
+code. The last is the pairing, whole: it has its button once the first three are
+ticked, starts the wait for the code and opens Android's page, and keeps its button
+until the code was taken. Android opens no further than the line "Wireless debugging",
+so the presses there are read on the Unlock page before the app is left. The page also says the three things Unlock
 is used for (`UnlockRows.USED_FOR`). Done leads back to where the player came from.
 
 **App storage is reached through the unlock.** A folder inside an emulator's own app

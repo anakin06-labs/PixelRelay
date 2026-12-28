@@ -3286,6 +3286,31 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `in the carousel Last played is a wide card among the emulators, and no card ever lies on another`() {
+        // A game among emulators has another shape, large and at the side, also without a cover.
+        assertTrue(Turn.large(true) > Turn.High && Turn.small(true) > Turn.SideHigh, "Last played does not lie wide"); assertTrue(Turn.large(false) < Turn.High && Turn.small(false) < Turn.SideHigh)
+        for (last in listOf(true, false)) for (step in 0..40) {
+            val at = step / 10f
+            fun half(stop: Int): Float { val near = (1f - kotlin.math.abs(stop - at)).coerceIn(0f, 1f); val wide = last && stop == 0; return Turn.between(Turn.small(wide).value, Turn.large(wide).value, near) / 2 }
+            for (stop in 0..3) { val room = (Turn.x(stop + 1, at, last) - half(stop + 1)) - (Turn.x(stop, at, last) + half(stop)); assertTrue(room in 9f..13f, "between $stop and ${stop + 1} at $at, last $last: $room") }
+            if (at == at.toInt().toFloat()) assertEquals(0f, Turn.x(at.toInt(), at, last))
+        }
+    }
+
+    @Test
+    fun `on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in`() {
+        val highlight = Highlight(); val a = Any(); val b = Any(); val c = Any()
+        fun box(left: Float) = androidx.compose.ui.geometry.Rect(left, 0f, left + 100f, 100f)
+        highlight.on(a, box(0f), 14f, false, on = "home"); assertEquals(1f, highlight.shade()); assertFalse(highlight.going)
+        // The page comes in from the side: the highlight is never anywhere but on its card.
+        highlight.off(a); highlight.on(b, box(900f), 14f, false, on = "activity"); assertEquals(box(900f), highlight.drawn()); assertEquals(0f, highlight.shade()); assertTrue(highlight.going)
+        val shades = (0..30).map { at -> highlight.on(b, box(900f - at * 20), 14f, false, on = "activity"); highlight.advance(0.01f); assertEquals(box(900f - at * 20), highlight.drawn()); highlight.shade() }
+        assertEquals(shades.sorted(), shades); assertTrue(shades[8] == 0f && shades[14] in 0.2f..0.8f && shades[24] == 1f, shades.toString()); assertFalse(highlight.going)
+        // Within that page it glides as ever.
+        highlight.on(c, box(0f), 14f, false, on = "activity"); assertEquals(box(300f), highlight.drawn()); assertEquals(1f, highlight.shade()); assertTrue(highlight.going)
+    }
+
+    @Test
     fun `a button of the controller does the same thing on every page`() {
         // The six that have a control of their own; the D-pad, A and B are Android's.
         assertEquals(PadKey.LB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_L1)); assertEquals(PadKey.RB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_R1))
@@ -5827,6 +5852,9 @@ class EngineRulesTest {
     @Test
     fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
         assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false))
+        // In the list view the mark is on the row alone; the details beside it say the time, and in words what is not as it should be.
+        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, emptyList(), false, false, emptyList(), null, true, emptyList(), emptyList(), false)
+        assertEquals("Synced · Today", view(Sign.SYNCED, "Today").said()); assertEquals("Last played · Today", view(Sign.SYNCED, "Today").saidBeside()); assertEquals("Not synced · Today", view(Sign.NEEDS, "Today").saidBeside())
         assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Sign.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
         assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = true))
         // No save yet: the gray mark.

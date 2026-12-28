@@ -134,6 +134,25 @@ class HighlightPathTest {
     }
 
     @Test
+    fun `from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing`() {
+        for (size in Size.entries) {
+            manyGames(size)
+            fun check(what: String, frames: List<Frame>) {
+                val told = "$size $what\n" + frames.told(); /* half faded, only one of its long edges may be read */ val seen = frames.mapNotNull { it.outline }.filter { it.height > 20f }; val from = seen.first(); val to = seen.last()
+                // Its left side is the one that cannot be read while it is half faded.
+                fun near(a: Rect, b: Rect) = abs(a.right - b.right) + abs(a.top - b.top) + abs(a.bottom - b.bottom) <= hair * 3
+                assertNotNull(frames.last().outline, "it is not there in the end: $told")
+                assertTrue(seen.all { near(it, from) || near(it, to) }, "it is seen on its way: $told")
+            }
+            stage.press(Key.RIGHT); stage.press(Key.DOWN)
+            check("another tab of the emulator", move(listOf(Key.LB))); check("and back", move(listOf(Key.RB)))
+            stage.press(Key.B); stage.settle(600); stage.press(Key.RIGHT)
+            check("Home to Activity", move(listOf(Key.RB))); check("Activity to Settings", move(listOf(Key.RB))); check("Settings to Activity", move(listOf(Key.LB)))
+            stage.close()
+        }
+    }
+
+    @Test
     fun `a press that comes while the highlight is on its way turns it from where it is drawn, and never sends it back to the thing left`() {
         manyGames(Size.DUO)
         // Two to the right, the second before the first has ended.

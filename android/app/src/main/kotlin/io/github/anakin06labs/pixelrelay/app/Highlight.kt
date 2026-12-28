@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,8 @@ import kotlin.math.sqrt
 /*
  * The one highlight (PR-SCREEN-7): what the controller is on is marked by one outline and a thin tint inside it, drawn once
  * over the whole app. It is on exactly one thing, and it glides from the thing it left to the thing it is on now. Nothing it
- * is on changes its size: the outline lies just outside the thing's own edge.
+ * is on changes its size: the outline lies just outside the thing's own edge. Between two pages it does not fly: on another
+ * page it is on its thing from the start, goes where the thing goes, and fades in as the page has come.
  */
 
 /**
@@ -44,6 +46,10 @@ const val GLIDE_STIFFNESS = GLIDE_PACE * GLIDE_PACE
 
 /** How long after a glide a list may still be on its way to where it brings the thing: after that it is taken to stand still. */
 private const val SCROLL_SECONDS = 0.25f
+
+/** On another page: how long until it begins to show, while the page still comes in, and how long it takes to be there. */
+private const val WAITS_SECONDS = 0.10f
+private const val FADES_SECONDS = 0.12f
 
 /** The longest step of one picture. After a longer wait the glide goes on from where the player last saw it. */
 private const val LONGEST_STEP = 0.034f
@@ -77,7 +83,12 @@ class Highlight {
     /** It is on its thing, and goes wherever the thing goes. */
     private var arrived by mutableStateOf(true)
     /** Whether it is on its way: only then is a picture asked for. */
-    val going: Boolean get() = !arrived
+    val going: Boolean get() = !arrived || shade() < 1f
+    /** The page of the thing it is on, and for how long it has been on that page. */
+    private var page: Any? = null
+    private var since by mutableFloatStateOf(WAITS_SECONDS + FADES_SECONDS)
+    /** How much of it shows, 0 to 1: all of it, but for the moment after another page has come. */
+    fun shade(): Float = ((since - WAITS_SECONDS) / FADES_SECONDS).coerceIn(0f, 1f)
     /** How far the list the thing is in still has to scroll to show it whole. */
     private var toScroll: (Rect) -> Float = NOTHING
     /** Its four edges and its rounding, as drawn, and the speed of each per second. */
@@ -89,14 +100,18 @@ class Highlight {
     private var picture by mutableIntStateOf(0)
 
     /**
-     * [who] has the controller, and is at [where]. Said again whenever it moves, as a list scrolls under it. [toScroll]
+     * [who] has the controller, and is at [where] on the page [on]. Said again whenever it moves, as a list scrolls under it. [toScroll]
      * tells how far the list has still to go for a thing that lies there.
      */
-    fun on(who: Any, where: Rect, corner: Float, onAccent: Boolean, toScroll: (Rect) -> Float = NOTHING) {
+    fun on(who: Any, where: Rect, corner: Float, onAccent: Boolean, toScroll: (Rect) -> Float = NOTHING, on: Any? = null) {
         if (owner !== who) {
             keep()
-            owner = who; arrived = !known; rested = 0f; moves++
+            // A thing of another page is not glided to: what lies between the two is nothing the player went through.
+            val turned = known && page != on
+            owner = who; arrived = !known || turned; rested = 0f; moves++
+            if (turned) since = 0f
         }
+        page = on
         at = where; held = null; this.toScroll = toScroll; this.corner = minOf(corner, where.minDimension / 2); this.onAccent = onAccent
     }
 
@@ -117,6 +132,7 @@ class Highlight {
 
     /** One picture later, by [seconds]. While a list scrolls to show the thing, the goal is where the thing will come to lie, not where it is at the moment. */
     fun advance(seconds: Float) {
+        if (shade() < 1f) since += seconds.coerceIn(0f, LONGEST_STEP)
         if (arrived) return
         val thing = at
         // Taken off its thing and given to no other: the next glide sets out from here, standing.
@@ -189,6 +205,9 @@ object HighlightShape {
 
 val LocalHighlight = staticCompositionLocalOf<Highlight?> { null }
 
+/** The page a thing is on, with its tab and its view. From one to another the highlight does not glide. */
+val LocalHighlightPage = androidx.compose.runtime.compositionLocalOf<Any?> { null }
+
 /** Inside a list that scrolls by itself: how far it has still to go to show a thing that lies there, in the app's own frame. */
 val LocalToScroll = staticCompositionLocalOf<((Rect) -> Float)?> { null }
 
@@ -200,17 +219,18 @@ private class Spot { var rect: Rect? = null }
 fun Modifier.highlight(focused: Boolean, corner: Dp = CardCorner, onAccent: Boolean = false): Modifier {
     val highlight = LocalHighlight.current ?: return this
     val list = LocalToScroll.current ?: { 0f }
+    val page = LocalHighlightPage.current
     val spot = remember { Spot() }
     val round = with(LocalDensity.current) { corner.toPx() }
     DisposableEffect(focused) {
-        if (focused) spot.rect?.let { highlight.on(spot, it, round, onAccent, list) } else highlight.off(spot)
+        if (focused) spot.rect?.let { highlight.on(spot, it, round, onAccent, list, page) } else highlight.off(spot)
         onDispose { highlight.off(spot) }
     }
     return onGloballyPositioned { where ->
         // As it is drawn: something drawn smaller has a smaller outline.
         val rect = where.findRootCoordinates().localBoundingBoxOf(where, clipBounds = false)
         spot.rect = rect
-        if (focused) highlight.on(spot, rect, round, onAccent, list)
+        if (focused) highlight.on(spot, rect, round, onAccent, list, page)
     }
 }
 
@@ -229,6 +249,8 @@ fun HighlightLayer(highlight: Highlight) {
     val ring = remember { Path().apply { fillType = PathFillType.EvenOdd } }
     val inside = remember { Path() }
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+        val shade = highlight.shade()
+        if (shade == 0f) return@Canvas
         val on = highlight.drawn() ?: highlight.held ?: return@Canvas
         val scale = HighlightShape.scale(on.minDimension, density)
         val unit = HighlightShape.Step.toPx() * scale
@@ -240,8 +262,8 @@ fun HighlightLayer(highlight: Highlight) {
         ring.rewind(); ring.fillType = PathFillType.EvenOdd; inside.rewind()
         HighlightShape.steps(inside, l + unit, t + unit, r - unit, b - unit, round - unit, unit)
         HighlightShape.steps(ring, l, t, r, b, round, unit); ring.addPath(inside)
-        drawPath(inside, Px.Focus.copy(alpha = if (Px.dark) 0.11f else 0.075f))
-        drawPath(ring, Px.Focus)
+        drawPath(inside, Px.Focus.copy(alpha = (if (Px.dark) 0.11f else 0.075f) * shade))
+        drawPath(ring, Px.Focus, alpha = shade)
     }
 }
 

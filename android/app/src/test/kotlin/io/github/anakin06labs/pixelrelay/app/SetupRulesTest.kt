@@ -324,23 +324,22 @@ class SetupRulesTest {
     // ---- PR-SETUP-2, the Unlock page ----
 
     @Test
-    fun `the Unlock page has five numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked`() {
+    fun `the Unlock page has four numbered rows that tick as Android reports them, and Done stands beside Back only when all are ticked`() {
         assertEquals("UNLOCK", UnlockRows.HEADING); assertEquals("Done once, for every emulator", UnlockRows.LINE)
         val rows = UnlockRows.rows(unlocked = false, developer = false, wireless = false, wifi = true, notifications = false)
-        assertEquals(listOf(1, 2, 3, 4, 5), rows.map { it.number })
-        assertEquals(listOf("Developer options", "Wireless debugging", "Notifications", "Open Wireless debugging", "Pair device with pairing code"), rows.map { it.name })
-        assertEquals(listOf("Tap \"Build number\" 7 times", "Needs Wi-Fi", "For the pairing code", "After steps 1 to 3", "Tap it there, then type the code in the PixelRelay notification"), rows.map { it.line })
-        // The fifth is done on Android's page and has no button.
-        assertEquals(listOf("Open", "Open", "Allow", "Open", null), rows.map { it.button })
+        assertEquals(listOf(1, 2, 3, 4), rows.map { it.number })
+        // Each says what to do, and no step stands there twice.
+        assertEquals(listOf("Enable Developer options", "Allow notifications", "Enable Wireless debugging", "Enter the pairing code"), rows.map { it.name })
+        assertEquals(listOf("Tap \"Build number\" 7 times", "To type the pairing code", "Needs Wi-Fi", "Tap Wireless debugging, then \"Pair device with pairing code\", and type the code in the PixelRelay notification"), rows.map { it.line })
+        // The fourth is the pairing, whole. It has its button once the three before it are done.
+        assertEquals(listOf("Open", "Allow", "Open", null), rows.map { it.button })
         assertTrue(rows.none { it.ticked }); assertFalse(UnlockRows.done(rows)); assertEquals(1, UnlockRows.highlight(rows))
         // A row ticks itself: the tick stands in place of its number, and its button and the words beside its name are gone. It keeps its name.
         val begun = UnlockRows.rows(unlocked = false, developer = true, wireless = false, wifi = true, notifications = false)
-        assertEquals(UnlockRows.Row(1, "Developer options", "", null, true), begun[0]); assertEquals(2, UnlockRows.highlight(begun))
-        // The fourth keeps its button until the fifth is ticked, so Android's page can always be opened again; it starts the wait
-        // for the code only with the three rows before it done.
+        assertEquals(UnlockRows.Row(1, "Enable Developer options", "", null, true), begun[0]); assertEquals(2, UnlockRows.highlight(begun)); assertNull(begun[3].button)
+        // It keeps its button until the code was taken: Android's page can always be opened again.
         val ready = UnlockRows.rows(unlocked = false, developer = true, wireless = true, wifi = true, notifications = true)
-        assertEquals(listOf(true, true, true, false, false), ready.map { it.ticked }); assertEquals("Open", ready[3].button); assertEquals(4, UnlockRows.highlight(ready))
-        assertTrue(UnlockRows.mayPair(ready)); assertFalse(UnlockRows.mayPair(begun))
+        assertEquals(listOf(true, true, true, false), ready.map { it.ticked }); assertEquals("Open", ready[3].button); assertEquals(4, UnlockRows.highlight(ready))
         assertEquals("It's locked. I can't see its saves.", UnlockRows.disko(ready).second); assertEquals("It's locked. I can't see its saves.", UnlockRows.disko(rows).second)
         // Unlock done: every row is ticked, whatever Android says of Wireless debugging now, and Disko says so.
         val done = UnlockRows.rows(unlocked = true, developer = true, wireless = false, wifi = false, notifications = true)
@@ -349,8 +348,8 @@ class SetupRulesTest {
         // The page: no step counter, Back, and "Done" only when every row is ticked, with the highlight on it. It goes back to where Unlock was opened from.
         val page = part("Unlock.kt", "fun UnlockPage(")
         assertTrue("UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back)" in page)
-        // The press of the fourth row opens Android's page for Wireless debugging; the code is typed in the notification, not on this page.
-        assertTrue("4 -> { if (UnlockRows.mayPair(rows)) PairingService.start(context); wireless() }" in page)
+        // The press of the fourth row starts the wait for the code and opens Android's page; the code is typed in the notification, not on this page.
+        assertTrue("4 -> { PairingService.start(context); wireless() }" in page)
         for (never in listOf("NativeTextBox(", "PixelField(", "userCode", "\"Cancel\"", "ProtectedAccess.forget(")) assertFalse(never in page, "$never on the Unlock page")
         // It opens from "Unlock" on Your saves and from the app's own pages, the same page.
         assertTrue("\"unlock\" -> UnlockPage(engine, leave)" in source("Setup.kt") && "\"pairing\" -> UnlockPage(engine) { up() }" in source("MainActivity.kt"))
@@ -358,15 +357,13 @@ class SetupRulesTest {
     }
 
     @Test
-    fun `without Wi-Fi the second row of Unlock has no button, and the highlight is on the next row that has one`() {
-        val rows = UnlockRows.rows(unlocked = false, developer = true, wireless = false, wifi = false, notifications = false)
-        assertEquals(UnlockRows.Row(2, "Wireless debugging", "Turn Wi-Fi on", null, false), rows[1])
-        assertEquals(3, UnlockRows.highlight(rows))
-        // With notifications allowed too, it is the fourth row: Android's page can be opened, where Wi-Fi is asked for.
-        assertEquals(4, UnlockRows.highlight(UnlockRows.rows(false, true, false, false, true)))
-        // Wi-Fi on again: the row has "Needs Wi-Fi" and "Open" again, and the highlight is back on it.
-        val on = UnlockRows.rows(unlocked = false, developer = true, wireless = false, wifi = true, notifications = false)
-        assertEquals(UnlockRows.Row(2, "Wireless debugging", "Needs Wi-Fi", "Open", false), on[1]); assertEquals(2, UnlockRows.highlight(on))
+    fun `without Wi-Fi the row for Wireless debugging has no button, and gets it back once Wi-Fi is on`() {
+        val rows = UnlockRows.rows(unlocked = false, developer = true, wireless = false, wifi = false, notifications = true)
+        assertEquals(UnlockRows.Row(3, "Enable Wireless debugging", "Turn Wi-Fi on", null, false), rows[2]); assertNull(UnlockRows.highlight(rows))
+        // What can be done without Wi-Fi comes first all the same.
+        assertEquals(2, UnlockRows.highlight(UnlockRows.rows(false, true, false, false, false)))
+        val on = UnlockRows.rows(unlocked = false, developer = true, wireless = false, wifi = true, notifications = true)
+        assertEquals(UnlockRows.Row(3, "Enable Wireless debugging", "Needs Wi-Fi", "Open", false), on[2]); assertEquals(3, UnlockRows.highlight(on))
     }
 
     @Test

@@ -723,7 +723,9 @@ files that an emulator of that system can open.
 the app. A downloaded game goes where that system's games already are.
 
 **Details.**
-- **PR-GAME-1.1** The app finds the games folders itself, and one can be added by hand.
+- **PR-GAME-1.1** The app finds the games folders itself, and one can be added by hand. A
+  folder with games that the user gave an emulator is one too; one the user removes stays
+  removed.
 - **PR-GAME-1.2** Only files that an emulator of that system can open are games.
 - **PR-GAME-1.3** The folder says which system a game is for; in a folder that does not, the
   file's ending does, when only one system has it.
@@ -852,7 +854,9 @@ pressed.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
   an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
   that there is something.
-- **PR-DISKO-1.7** As long as the game is not known he speaks of the emulator only.
+- **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. The
+  emulator's saves are listed only while no game is played in it. As long as it is not known
+  which game is played he speaks of the emulator only.
 - **PR-DISKO-1.8** He can be moved, pushed aside or turned off; syncing goes on.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is

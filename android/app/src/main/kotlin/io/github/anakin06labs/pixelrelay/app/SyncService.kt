@@ -288,7 +288,7 @@ class SyncService : Service() {
     private var gameWatchOf: List<Any>? = null
 
     /**
-     * Watches the folders the games are in, to know which one is being played (PR-DISKO-1): its file is read as it starts. One
+     * Watches the folders the games are in, to know which one is being played (PR-DISKO-1): its file is opened as it starts, and some emulators keep it open until it ends. One
      * watch for each folder, as Android gives only the file's name. Set up again when the games on the device change.
      */
     private fun watchGames() {
@@ -301,10 +301,14 @@ class SyncService : Service() {
         for (game in games) { val main = File(game.local!!.path); for (file in listOf(main) + game.local!!.members.map { File(main.parentFile, it) }) keys.putIfAbsent(file.path, game.key) }
         gameWatch.forEach { it.stopWatching() }
         gameWatch = keys.keys.mapNotNull { File(it).parentFile }.distinct().take(600).map { folder ->
-            object : FileObserver(folder, CLOSE_NOWRITE) {
-                override fun onEvent(event: Int, path: String?) { keys[File(folder, path ?: return).path]?.let { engine.play.read(it, System.currentTimeMillis()) } }
+            object : FileObserver(folder, OPEN or CLOSE_NOWRITE) {
+                override fun onEvent(event: Int, path: String?) {
+                    val file = File(folder, path ?: return).path
+                    engine.gameFile(keys[file] ?: return, file, opened = event and OPEN != 0)
+                }
             }.also { it.startWatching() }
         }
+        if (engine.gamesWatchedFrom == 0L && gameWatch.isNotEmpty()) engine.gamesWatchedFrom = System.currentTimeMillis()
         Diag.detail("watching ${gameWatch.size} games folders")
     }
 

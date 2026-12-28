@@ -4311,6 +4311,37 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game file the app reads in a look is not taken for the game being played`() {
+        fun card(racer: Int, chaser: Int) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { racer.toByte() }), "BASLUS-20002-X" to mapOf("data" to ByteArray(3000) { chaser.toByte() })))
+        File(games, "ps2").mkdirs()
+        for ((id, name) in listOf(8L to "Racer", 9L to "Chaser")) { val disc = ps2Disc("SLUS_200.0${id - 7}"); server.games += FakeServer.Game(id, "ps2", name); server.gameData[name] = disc; File(games, "ps2/$name.iso").writeBytes(disc) }
+        val cards = File(games, "memcards").apply { mkdirs() }; val ps2 = app("nethersx2", "NetherSX2"); Engine.installedForTest = { listOf(ps2) }; Foreground.frontForTest = { "home" }
+        fun put(what: ByteArray) = File(cards, "Mcd001.ps2").apply { writeBytes(what); setLastModified(System.currentTimeMillis() - 600_000) }
+        put(card(1, 1)); addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2"); until("the card is looked at") { engine.sync(); !engine.snapshot.value.running && !engine.waiting("nethersx2") }
+        val keys = engine.library.flow.value.games.filter { it.here }.associate { File(it.local!!.path).path to it.key }
+        val read = java.util.Collections.synchronizedList(mutableListOf<String>())
+        // Android tells the watch of every file opened and let go of, and not by whom.
+        io.github.anakin06labs.pixelrelay.core.OwnReads.heardForTest = { file -> keys[file.path]?.let { key ->
+            read += file.name + " by " + Throwable().stackTrace.filter { "pixelrelay" in it.className && "Test" !in it.className }.take(7).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }
+            engine.gameFile(key, file.path, opened = true); engine.gameFile(key, file.path, opened = false)
+        } }
+        try {
+            // Some emulators let go of the game's file once it has started, others keep it open.
+            for ((round, kept) in listOf(false, true).withIndex()) {
+                // The app read this very file in the look before: a start counts again a second later.
+                Thread.sleep(1_100)
+                val racer = File(games, "ps2/Racer.iso").path; engine.play.clear(); Foreground.frontForTest = { "app.nethersx2" }; engine.atOpen(ps2)
+                engine.gameFile(keys.getValue(racer), racer, opened = true); if (!kept) engine.gameFile(keys.getValue(racer), racer, opened = false)
+                Thread.sleep(1_600); assertEquals(keys.getValue(racer), engine.playing("nethersx2"))
+                // The other game's save on the same card is another one than was last seen: its disc is read again.
+                read.clear(); put(card(1, 5 + round)); engine.sync()
+                assertTrue(read.any { it.startsWith("Chaser") }, "the look read no other game, so nothing was tried: $read")
+                Thread.sleep(1_600); assertEquals(keys.getValue(racer), engine.playing("nethersx2"), "taken for the game being played: " + read.joinToString("\n"))
+            }
+        } finally { io.github.anakin06labs.pixelrelay.core.OwnReads.heardForTest = null }
+    }
+
+    @Test
     fun `a card the player named is left alone, and an older save on the standard card never goes over the one that was synced from it`() {
         fun card(vararg data: Int) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { data[it * data.size / 3000].toByte() })))
         server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
@@ -4956,6 +4987,53 @@ class EngineRulesTest {
         clash(file)
         val asked = DiskoBubbles.bubble(engine.diskoFacts(retroArch, engine.light(retroArch)))
         assertEquals(listOf("Game" to true, "Third" to false), asked.cards.map { it.name to (it.opens != null) }); assertEquals(listOf("Two different saves"), asked.cards.first().lines.map { it.text })
+    }
+
+    @Test
+    fun `in a game Disko never names another game's save, also while the game is not known`() {
+        val file = synced(onTop = true); Thread.sleep(20); save(saves, "Snes9x/Third.srm", 9); engine.sync()
+        until("both are on the server") { server.uploads >= 3 && !engine.snapshot.value.running }
+        clash(file); roms("Game", "Third")
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        fun named() = engine.diskoFacts(retroArch, engine.light(retroArch)).let { facts -> facts.synced.map { it.name } + facts.needs.map { it.name } }
+        fun said() = DiskoBubbles.bubble(engine.diskoFacts(retroArch, engine.light(retroArch))).let { it.cards.map { card -> card.name } }
+        // At its menu, opened where the app could see it: the emulator's saves.
+        engine.runOfForTest = { "run 1" }; engine.gamesWatchedFrom = 1_000; engine.ranFromForTest = { 5_000 }
+        engine.atOpen(retroArch); assertTrue("Game" in named())
+        // Third is started: Game's save, which needs the player, is not spoken of in it.
+        engine.play.saved(engine.library.flow.value.games.first { it.title == "Third" }.key, System.currentTimeMillis() + 1)
+        assertEquals(emptyList(), named()); assertEquals(listOf("Third"), said())
+        // The app was started while the emulator was already running: a game may be on, and which one was not seen.
+        engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }
+        engine.runOfForTest = { "run 2" }; engine.gamesWatchedFrom = 9_000; engine.ranFromForTest = { 5_000 }
+        engine.sync(); engine.atOpen(retroArch)
+        assertEquals(emptyList(), named(), "another game's save is named in a game that is not known"); assertEquals(emptyList(), said())
+        assertTrue(engine.light(retroArch)!!.title == "RetroArch", engine.light(retroArch)!!.title)
+        // Closed and opened again it is a new run, seen from its start.
+        engine.runOfForTest = { "run 3" }; engine.atOpen(retroArch); assertTrue("Game" in named())
+    }
+
+    @Test
+    fun `a games folder the user gave an emulator is a games folder here too, once`() {
+        until("the start is over") { !engine.library.flow.value.loading }
+        roms("Game")
+        val apart = Files.createTempDirectory("apart").toFile(); File(apart, "Handheld games/Solo.nds").apply { parentFile.mkdirs(); writeBytes(ByteArray(64) { 1 }) }
+        val given = File(apart, "Handheld games").invariantSeparatorsPath; val empty = File(apart, "Empty").apply { mkdirs() }.invariantSeparatorsPath
+        // Its saves and BIOS folders are given to it in the same picker, and may be named after the system and hold files that end as games do.
+        val others = listOf("saves/nds", "BIOS/nds").map { File(apart, "$it/bios.nds").apply { parentFile.mkdirs(); writeBytes(ByteArray(64) { 2 }) }.parentFile.invariantSeparatorsPath }
+        Engine.installedForTest = { listOf(app("melonds", "melonDS")) }
+        try {
+            engine.grantsForTest = { listOf(given, empty) + others }
+            engine.sync(); until("its games are listed") { engine.library.flow.value.games.any { it.title == "Solo" && it.here } }
+            assertTrue(engine.library.linkedRoots.none { it.name == "Empty" }, "a folder with no games was linked")
+            assertEquals(emptyList(), engine.library.linkedRoots.map { it.invariantSeparatorsPath }.filter { it in others }, "a saves or BIOS folder is a games folder")
+            assertTrue(engine.library.flow.value.games.any { it.title == "Game" && it.here }, "the folder that was linked before is gone")
+            // Taken out by the user, it stays out.
+            engine.library.removeFolder(given); assertTrue(engine.library.linkedRoots.none { it.name == "Handheld games" }); repeat(2) { engine.sync() }
+            assertTrue(engine.library.linkedRoots.none { it.name == "Handheld games" }, "a folder the user removed came back")
+            // A game may be started from there unseen: over that emulator no game is named that is not known to be the one played.
+            assertFalse(engine.atItsMenu("melonds"), "another game's save may be named in a game of a folder that is not linked")
+        } finally { engine.grantsForTest = null }
     }
 
     @Test

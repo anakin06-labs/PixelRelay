@@ -2198,29 +2198,6 @@ class Engine private constructor(private val context: Context) {
         } finally { byHand.remove() }
     }
 
-    /** A look the player asked for by hand, known to the thread that asked: a second save within ten minutes does not wait for its quiet minute (PR-SYNC-2.8). */
-    private val byHand = ThreadLocal<Boolean?>()
-
-    /**
-     * Disko's Sync (PR-DISKO-1.3), for one game or, with null, for everything of its emulator. A save written in this moment is still
-     * not read half (PR-SYNC-2.5): the press waits until it has been left alone for its seconds and then sends it. A game that
-     * writes without end is given up on after [PRESS_MILLIS], and stays owed a look.
-     */
-    fun syncPressed(emulatorId: String, gameKey: String?) {
-        val until = System.currentTimeMillis() + PRESS_MILLIS
-        val rom = gameKey?.let { key -> library.flow.value.games.firstOrNull { it.key == key }?.rom?.id ?: return }
-        byHand.set(true)
-        try {
-            while (true) {
-                while (stillWriting(emulatorId) && System.currentTimeMillis() < until) Thread.sleep(100)
-                if (gameKey != null) syncGame(emulatorId, gameKey) else { ask(emulatorId); syncAsked() }
-                val writing = Emulators.familyOf(emulatorId) in leftWriting || state.value.statuses.any { it.state == GameState.WRITING && ownedBy(it) == emulatorId && (rom == null || romIdOf(it) == rom) }
-                if (!writing || System.currentTimeMillis() >= until) return
-                Thread.sleep(500)
-            }
-        } finally { byHand.remove() }
-    }
-
     /** With [only], the look is at those emulators alone: every other one keeps what was last found of it (PR-SYNC-2). */
     private fun lookAll(reason: String, only: Set<String>? = null) = synchronized(lock) {
         cutShort = false

@@ -75,6 +75,7 @@ class SyncService : Service() {
     private fun lookIfNews(why: String) {
         scope.launch(Dispatchers.IO) {
             if (getSystemService(ConnectivityManager::class.java).activeNetwork == null) return@launch Diag.detail("$why: no network yet, no look")
+            engine.store.serverUrl?.let(Nudge::greet)
             val news = runCatching { WakeLook.needed(engine.unsettled(), engine.wholeOwed(), engine::serverMoved) }.getOrDefault(true)
             Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
             if (news) request(0)
@@ -170,7 +171,7 @@ class SyncService : Service() {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
                         if (!engine.peeks(id)) return@launch
                         if (engine.madeItsFolders(id)) request(0)
-                        else if (engine.peek(id)) { engine.wrote(id); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id), setOf(id)) }
+                        else if (engine.peek(id)) { engine.wrote(id); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
                     } catch (error: Exception) { Diag.error("an open emulator's saves", error) } finally { peeking.set(false) }
                 }
             }
@@ -359,7 +360,7 @@ class SyncService : Service() {
         /** How soon after an emulator leaves the screen its saves are looked at. */
         private const val AGAIN_MILLIS = 30_000L
         /** How often an open emulator behind the unlock is asked whether it has saved. */
-        private const val PEEK_MILLIS = 5_000L
+        private const val PEEK_MILLIS = 3_000L
         private const val CLOSED_MILLIS = 6_000L
         /** How soon the emulator that was left is looked at: Android says a moment late that it has gone. */
         private const val LEFT_MILLIS = 300L

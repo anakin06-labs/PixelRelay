@@ -18,6 +18,10 @@ import kotlin.concurrent.thread
  * server address, so devices paired with a different server ignore it, and which emulators' saves
  * went, so that the others look at those alone and have the save in seconds (PR-SYNC-2). A device that is asleep will
  * not hear it; it catches up when it wakes.
+ *
+ * It is said to the whole network, and also to each device that was heard from before, by its address: Wi-Fi does not make sure
+ * that what is said to all arrives, and does for what is said to one. So that they know each other before the first save, a
+ * device greets the others when it begins to listen or is back on the network, and they answer. A greeting says nothing else.
  */
 object Nudge {
     private const val PORT = 47_816
@@ -44,19 +48,51 @@ object Nudge {
 
     /** Announces a change to the local network. Failures are ignored: the nudge is only ever a shortcut. */
     fun send(serverUrl: String, emulators: Set<String> = emptySet()) {
+        say(told(serverUrl, emulators), ::to)
+    }
+
+    private val REPEATS = longArrayOf(0, 150, 350)
+
+    // ---- the devices heard from ----
+
+    private const val GREETING = "pixelrelay-here"
+    private const val MOST = 8
+    private val known = LinkedHashMap<String, InetAddress>()
+
+    /** What a device greets the others with; with [asks] it wants an answer. */
+    internal fun greeting(serverUrl: String, asks: Boolean): ByteArray = (String(message(serverUrl)).replace(WORD, GREETING) + if (asks) "?" else "").toByteArray()
+
+    /** Whether a message is a greeting about this server, and whether it wants an answer. Null for any other. */
+    internal fun greeted(data: ByteArray, serverUrl: String): Boolean? = String(data).let { text ->
+        when (text) { String(greeting(serverUrl, true)) -> true; String(greeting(serverUrl, false)) -> false; else -> null }
+    }
+
+    /** Notes a device that was heard from. True when it was not known. */
+    internal fun meet(from: InetAddress): Boolean = synchronized(known) {
+        val name = from.hostAddress ?: return false
+        val new = known.remove(name) == null
+        known[name] = from
+        while (known.size > MOST) known.remove(known.keys.first())
+        new
+    }
+
+    /** Where a message goes: to all, and to each device that is known. */
+    internal fun to(): List<InetAddress> = listOf(InetAddress.getByName("255.255.255.255")) + synchronized(known) { known.values.toList() }
+
+    private fun say(data: ByteArray, whom: () -> List<InetAddress>) {
         thread(name = "pixelrelay-nudge") {
             runCatching {
                 DatagramSocket().use { socket ->
                     socket.broadcast = true
-                    val data = told(serverUrl, emulators)
                     // Said three times within half a second: a message of this kind can be lost on the way, and one that is heard twice counts once.
-                    for (pause in REPEATS) { if (pause > 0) Thread.sleep(pause); socket.send(DatagramPacket(data, data.size, InetAddress.getByName("255.255.255.255"), PORT)) }
+                    for (pause in REPEATS) { if (pause > 0) Thread.sleep(pause); for (one in whom()) runCatching { socket.send(DatagramPacket(data, data.size, one, PORT)) } }
                 }
             }
         }
     }
 
-    private val REPEATS = longArrayOf(0, 150, 350)
+    /** Greets the other devices, who answer. */
+    fun greet(serverUrl: String) = say(greeting(serverUrl, true), ::to)
 
     /** Whether a message is one heard a moment ago, said again: it counts once. */
     internal class Heard(private val within: Long = 2_000) {
@@ -89,13 +125,19 @@ object Nudge {
                     lock?.acquire()
                     val opened = DatagramSocket(null).apply { reuseAddress = true; bind(InetSocketAddress(PORT)) }
                     socket = opened
+                    serverUrl()?.let(::greet)
                     val buffer = ByteArray(512)
                     while (!opened.isClosed) {
                         val packet = DatagramPacket(buffer, buffer.size)
                         opened.receive(packet)
                         val said = packet.data.copyOf(packet.length)
-                        val named = serverUrl()?.let { heard(said, it) } ?: continue
-                        if (!ownVoice(packet.address) && !repeats.again(said, packet.address?.hostAddress.orEmpty())) onNudge(named)
+                        val url = serverUrl() ?: continue; val from = packet.address ?: continue
+                        val asks = greeted(said, url); val named = heard(said, url)
+                        if (asks == null && named == null || ownVoice(from)) continue
+                        val new = meet(from)
+                        if (repeats.again(said, from.hostAddress.orEmpty())) continue
+                        if (asks == true || new && named != null) say(greeting(url, false)) { listOf(from) }
+                        if (named != null) onNudge(named)
                     }
                 }
             }

@@ -638,7 +638,8 @@ emulator's folders apart, so a write says whose it is; the emulator that leaves 
 is known by its app. That look uses the games the last whole look listed, goes through
 that emulator's saves and no other's, and every other emulator keeps what was last found
 of it. A save needs one second of quiet once its emulator has left the screen, two while
-it is still on it. The device that sent it tells the others on the network which
+it is still on it, counted from the writing. The device that sent it tells the others on the network, each by its
+address once they have greeted each other, which
 emulator's save went, and they look at that one alone, at once. A whole look is still
 made at the start, when the screen comes on, when the network or the server's list
 changes, and on the slow timer. Measured on two handhelds: see docs/TEST-PLAN.md, PR-SYNC-2.

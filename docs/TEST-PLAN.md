@@ -1948,6 +1948,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1203 | app | PR-SYNC-2.3 | a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it |
 | TC-SYNC-1206 | app | PR-SYNC-2.7 | an emulator counts as open while it has a screen, and an empty process of it holds nothing |
 | TC-SYNC-1207 | app | PR-SYNC-2.9 | a save another device sends right after this one's own is noticed |
+| TC-SYNC-1208 | app | PR-SYNC-2.8 | the few seconds a save waits count from its writing, not from its being noticed |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

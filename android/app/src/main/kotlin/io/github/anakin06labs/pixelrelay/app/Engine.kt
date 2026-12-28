@@ -1198,6 +1198,9 @@ class Engine private constructor(private val context: Context) {
     private var peeked: Pair<String, Map<String, Long>>? = null
     /** When a new save was noticed, when the last finished look began, and whether the folder could not be asked about. */
     @Volatile private var noticedAt = 0L
+    /** When that save was written, by its file: it was noticed some seconds later. */
+    @Volatile var noticedWrite = 0L
+        private set
     @Volatile private var lookedFrom = 0L
     @Volatile private var unseen = false
 
@@ -1235,6 +1238,8 @@ class Engine private constructor(private val context: Context) {
         if (new.isEmpty()) return false
         Diag.detail("written behind the unlock: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
         noticedAt = System.currentTimeMillis()
+        // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing.
+        noticedWrite = new.values.max().let { if (it <= noticedAt) minOf(it + 500, noticedAt) else noticedAt }
         return true
     }
 
@@ -2041,7 +2046,7 @@ class Engine private constructor(private val context: Context) {
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
-        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, log = ::note, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
+        return CardSyncRunner(ledger, games, server, here, quietMillis = if (quick) QUICK_QUIET_MILLIS else 60_000, soonMillis = if (quick) QUICK_QUIET_MILLIS else OPEN_QUIET_MILLIS, log = ::note, afterRead = ::beginStates, keySuffix = "@$emulatorId", pausedNow = { store.pausedAll }, only = onlyGame)
     }
 
     /** One pass over every PS2 emulator's memory cards. Returns the games' statuses and a problem to show, if any. */
@@ -2212,6 +2217,9 @@ class Engine private constructor(private val context: Context) {
 
     /** The states are looked at after a look at one emulator alone: the games are those the last whole look listed (PR-SYNC-2). */
     @Volatile private var statesAfterFew = false
+    /** The look at the save states that goes beside the one under way, until it has begun. */
+    private var statesWaiting: (() -> Unit)? = null
+    private fun beginStates() { statesWaiting?.let { statesWaiting = null; it() } }
 
     /** The server's games as the last whole look had them: a look at one emulator does not ask for them again (PR-SYNC-2, PR-SYNC-6). */
     @Volatile private var gamesSeen: List<RemoteRom>? = null
@@ -2236,8 +2244,11 @@ class Engine private constructor(private val context: Context) {
         val began = System.currentTimeMillis()
         // A look asked for one game is for that game alone only while it is a look at that game's emulator alone (PR-DISKO-1).
         onlyGame = gameAsked.get()?.takeIf { only?.singleOrNull() == it.first }?.second
-        try { lookAll(reason, only) } finally { if (!cutShort && onlyGame == null && (only == null || only.contains(openIs?.emulator?.id?.let(Emulators::familyOf).orEmpty()))) lookedFrom = began; onlyGame = null }
+        try { lookAll(reason, only) } finally { if (sawOpen(only)) lookedFrom = maxOf(lookedFrom, began); onlyGame = null }
     }
+
+    /** Whether the look under way has seen to all of the open emulator's saves. */
+    private fun sawOpen(only: Set<String>?): Boolean = !cutShort && onlyGame == null && (only == null || only.contains(openIs?.emulator?.id?.let(Emulators::familyOf).orEmpty()))
 
     /** The one game the look under way is for, by its number on the server; null for a look at whole emulators (PR-DISKO-1). */
     @Volatile private var onlyGame: Long? = null
@@ -2295,7 +2306,12 @@ class Engine private constructor(private val context: Context) {
         // The save states of the emulators asked about are seen to at the same time as their saves, not after them: a state
         // is large, and a memory card takes a while to read (PR-STATE-1: as fast as saves).
         val statesBegun = only != null && store.paired && store.firstSyncDone
-        if (statesBegun) { statesAfterFew = true; syncStatesSoon(only, onlyGame) }
+        if (statesBegun) {
+            val game = onlyGame
+            statesWaiting = { statesAfterFew = true; syncStatesSoon(only, game) }
+            // One way leads to what is behind the unlock: a memory card is read first, and its save is on its way while the states are listed.
+            if (only.orEmpty().none { it in CARD_EMULATORS }) beginStates()
+        }
         // An emulator left the screen moments ago and none is in front now: nothing is writing, so a moment of quiet is enough.
         quick = justClosed()
         ledger.quietOverride = if (quick) QUICK_QUIET_MILLIS else null
@@ -2450,6 +2466,7 @@ class Engine private constructor(private val context: Context) {
             cards.filter { it.state == GameState.WRITING }.also { if (it.isNotEmpty()) settling = true }.map { it.key.substringAfterLast('@') }.distinct().forEach { afterWriteMillis(emulatorId = it) }
             if (problem == null) problem = cardProblem
         }.onFailure { activity.add("Memory card sync failed: ${plainly(it)}"); Diag.error("memory card sync", it) }
+        beginStates()
         // A bundled emulator's statuses replace its last ones when its pass ran; when it could not run, the last ones stand.
         statuses = statuses.filter { it.source == null } + SaveSources.all.flatMap { source ->
             bundled[source.id] ?: if (chosen(source.emulator)) state.value.statuses.filter { it.source == source.id } else emptyList()
@@ -2463,6 +2480,8 @@ class Engine private constructor(private val context: Context) {
         // What was seen to in this look has been seen to as of its start: a write after that is still owed one.
         // A look at one game has not seen to its emulator's other saves: a write there is still owed one (PR-SYNC-5).
         if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
+        // Before anything is told of it: Disko is drawn from this the moment the result is out.
+        if (sawOpen(only)) lookedFrom = lookBegan
         publish(statuses, problem)
         justSent.clear()
         announce(statuses, before)
@@ -2641,10 +2660,11 @@ class Engine private constructor(private val context: Context) {
     private val lastWrite = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** A file in a saves folder was written: how soon to look (PR-SYNC-2). In a few seconds, each time, also while its emulator is open. */
-    fun afterWriteMillis(now: Long = System.currentTimeMillis(), emulatorId: String = ""): Long {
+    fun afterWriteMillis(now: Long = System.currentTimeMillis(), emulatorId: String = "", written: Long = now): Long {
         val family = Emulators.familyOf(emulatorId)
         if (now - (lastWrite.put(family, now) ?: 0L) !in 0 until PAUSE) writingSince[family] = now
-        return if (justClosed()) SOON_MILLIS else if (now - (writingSince[family] ?: now) < LONG_WRITING) OPEN_QUIET_MILLIS + 300 else SELDOM_MILLIS
+        // The few seconds count from the writing, not from its being noticed.
+        return if (justClosed()) SOON_MILLIS else if (now - (writingSince[family] ?: now) < LONG_WRITING) (OPEN_QUIET_MILLIS + 300 - (now - written).coerceAtLeast(0)).coerceAtLeast(0) else SELDOM_MILLIS
     }
 
     /** Tells other devices what this pass did, and keeps what moved for the notification. */

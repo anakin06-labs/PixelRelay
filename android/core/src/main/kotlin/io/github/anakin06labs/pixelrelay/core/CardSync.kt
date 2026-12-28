@@ -102,6 +102,8 @@ class CardSyncRunner(
     private val soonMillis: Long = quietMillis,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    /** The cards have been read: what else needs the way to them may go now. */
+    private val afterRead: () -> Unit = {},
     /**
      * What every record of this runner's saves carries after the game's number: the emulator whose cards
      * these are. A save is a game and the place it sits in, so the same game on two emulators' cards is
@@ -201,6 +203,7 @@ class CardSyncRunner(
             if (card.stat() != before) return all(GameState.WRITING, writing)
             runCatching { Loaded(card, before, bytes, Ps2Card(bytes)) }.getOrElse { throw SavesFolderUnavailable("the memory card is damaged and cannot be read: ${card.path}") }
         }
+        afterRead()
         // Whose each save on the cards is, before anything is compared: by the code its folders carry.
         // A number on the server that stands for another file than it did: what is recorded under it is another game's (PR-MATCH-1).
         if (!planning) for (game in games) ledger.record(keyFor(game))?.let { if (!game.rom.isStill(it.there)) ledger.setAside(keyFor(game)) }

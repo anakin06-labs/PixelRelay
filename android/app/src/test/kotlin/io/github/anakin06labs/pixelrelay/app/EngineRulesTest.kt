@@ -1177,6 +1177,21 @@ class EngineRulesTest {
         assertEquals(3, pushed.get(), "Sync did not send the save: " + engine.snapshot.value.statuses)
         write(4, 0); engine.syncPressed("nethersx2", null)
         assertEquals(4, pushed.get(), "Sync for the whole emulator did not send the save")
+        // Written once more and found the same: from the moment the result is out Disko calls it synced, not found (PR-DISKO-1.9).
+        engine.peek("nethersx2"); write(4, 2_500); assertTrue(engine.peek("nethersx2")); assertEquals(Engine.Light.FOUND, engine.light(ps2)!!.line)
+        val said = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch { engine.snapshot.collect { if (!it.running) said += engine.light(ps2)!!.line } }
+        said.clear(); engine.ask("nethersx2"); engine.syncAsked(); watch.cancel()
+        assertEquals("Synced", said.lastOrNull(), said.toString())
+    }
+
+    @Test
+    fun `the few seconds a save waits count from its writing, not from its being noticed`() {
+        engine.closedAt = 0; val now = 1_800_000_000_000L
+        assertEquals(2_300, engine.afterWriteMillis(now, "nethersx2"))
+        assertEquals(800, engine.afterWriteMillis(now + 10_000, "nethersx2", written = now + 8_500))
+        assertEquals(0, engine.afterWriteMillis(now + 20_000, "nethersx2", written = now + 17_000))
+        assertEquals(2_300, engine.afterWriteMillis(now + 30_000, "nethersx2", written = now + 90_000), "a file's time ahead of the clock")
     }
 
     @Test
@@ -2561,6 +2576,12 @@ class EngineRulesTest {
         assertFalse(heard.again(one, "one handheld", 1_000)); assertTrue(heard.again(one, "one handheld", 1_150)); assertTrue(heard.again(one, "one handheld", 1_500))
         assertFalse(heard.again(one, "another handheld", 1_600), "another device's is its own"); assertFalse(heard.again(one, "another handheld", 9_000), "the next save is news")
         assertTrue("for (pause in REPEATS)" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Nudge.kt").readText())
+        // Devices that greeted each other are told by their address as well, since what is said to all can be lost. A greeting is no news of a save.
+        val other = java.net.InetAddress.getByName("192.0.2.7")
+        assertEquals(true, Nudge.greeted(Nudge.greeting(url, true), url)); assertEquals(false, Nudge.greeted(Nudge.greeting(url, false), url)); assertNull(Nudge.greeted(Nudge.greeting("http://other.test", true), url))
+        assertNull(Nudge.heard(Nudge.greeting(url, true), url)); assertNull(Nudge.greeted(Nudge.told(url, setOf("melonds")), url))
+        assertTrue(Nudge.meet(other)); assertFalse(Nudge.meet(other)); assertTrue(other in Nudge.to() && Nudge.to().size >= 2)
+        for (n in 1..40) Nudge.meet(java.net.InetAddress.getByName("192.0.2.${100 + n}")); assertTrue(Nudge.to().size <= 9 && other !in Nudge.to())
         // Nothing of the user's is in it: the word, a mark of the server, the emulators.
         assertTrue(Regex("pixelrelay-changed:[0-9a-f]{12}:melonds").matches(String(Nudge.told(url, setOf("melonds")))))
         // What went is said by the look that sent it, and the one who hears looks at once.
@@ -2624,6 +2645,9 @@ class EngineRulesTest {
         assertTrue(open("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"), "it is open, on the screen or behind it")
         assertFalse(open("17972", "screens", home), "a process with no screen holds the card")
         assertFalse(open("17972", "screens", home, "ProcessRecord{77af 17972:$name.other/u0a115}"), "another app's screen")
+        // Asked in this one way wherever it matters: a process alone is never taken for an open emulator.
+        val asking = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().substringAfter("override fun emulatorRunning(): Boolean =").substringBefore("}\n")
+        assertTrue("Running.hasScreen(" in asking)
         // Android's answer is not understood: a running process is taken for an open emulator.
         assertTrue(open("17972", "screens")); assertTrue(open("17972"))
     }
@@ -3505,7 +3529,8 @@ class EngineRulesTest {
     private fun statesSaid(beside: Boolean, states: File, byCore: Boolean = false) {
         settings.writeText("savefile_directory = \"${saves.path}\"\nsavestate_directory = \"${states.path}\"\nsavestates_in_content_dir = \"$beside\"\nsort_savestates_enable = \"$byCore\""); RetroArchRecord.settingsForTest = settings
     }
-    private fun filled(file: File) = file.takeIf { it.isFile }?.readBytes()?.get(1)?.toInt()
+    /** Null while it is not there, also for the moment in which another takes its place. */
+    private fun filled(file: File) = runCatching { file.takeIf { it.isFile }?.readBytes()?.get(1)?.toInt() }.getOrNull()
 
     @Test
     fun `RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked`() {

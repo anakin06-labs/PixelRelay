@@ -338,7 +338,7 @@ class ProtectedCard(
     override fun keepUndo(data: ByteArray) = SyncRunner.writeSafely(undoFile, data)
 
     override fun emulatorRunning(): Boolean =
-        ProtectedAccess.withDevice(context) { adb -> adb.shell("pidof $packageName").output.isNotBlank() } ?: true
+        ProtectedAccess.withDevice(context) { adb -> Running.hasScreen(packageName, adb.shell(Running.command(packageName)).output) } ?: true
 }
 
 /** A memory card in an ordinary folder: one the user pointed at outside any app's own storage. */

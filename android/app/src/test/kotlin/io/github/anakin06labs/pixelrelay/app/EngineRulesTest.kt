@@ -3034,11 +3034,11 @@ class EngineRulesTest {
         // The words are the page's own, and the same at every level.
         fun card(facts: BottomCards.Facts) = BottomCards.first(facts)!!
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Two different saves", "Pick the one to keep", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
+        assertEquals(listOf("The Minish Cap", "", "Two different saves", "Pick the one to keep", null), said(card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles))))))
         assertEquals(tiles, card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.CONFLICT), tiles)))).saves)
         // A save held back is the same card with the same two tiles: only its first line changes, to the reason.
         val held = card(BottomCards.Facts(decisions = listOf(BottomCards.Decision(status(GameState.HELD, "The save shrank from 8 to 2 KB"), tiles))))
-        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
+        assertEquals(listOf("The Minish Cap", "", "Smaller save", "Pick the one to keep", null), said(held)); assertEquals(tiles, held.saves)
         assertEquals(setOf("Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save"),
             listOf("is blank", "shrank", "no longer there", "changed in one step", "different format", "older").map(BottomCards::heldReason).toSet())
         assertEquals(listOf("Server", "Not connected", "Not synced", "Connect your server", "Connect"), said(card(BottomCards.Facts(server = false))))
@@ -3053,7 +3053,7 @@ class EngineRulesTest {
         assertEquals(listOf("This device", "", "No emulators found", "", null), said(card(BottomCards.Facts(emulators = 0))))
         assertEquals(listOf("Server", "", "Server not reached", "Saves sync when it is back", null), said(card(BottomCards.Facts(away = true))))
         val moving = card(BottomCards.Facts(moving = Engine.MovingSave(true, "The Minish Cap", "The Minish Cap (USA).srm", "retroarch", 5)))
-        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Uploading", "", null), said(moving)); assertTrue(moving.bar); assertEquals(Sign.UP, moving.sign)
+        assertEquals(listOf("The Minish Cap", "Save", "Uploading", "", null), said(moving)); assertTrue(moving.bar); assertEquals(Sign.UP, moving.sign)
         assertEquals("Downloading" to Sign.DOWN, card(BottomCards.Facts(moving = Engine.MovingSave(false, "A", "a.srm", "retroarch", 5))).let { it.first to it.sign })
         // "No emulators found" comes after every card that has a button.
         assertEquals(BottomCards.Kind.BACKGROUND, card(BottomCards.Facts(background = false, emulators = 0)).kind)
@@ -3069,7 +3069,7 @@ class EngineRulesTest {
         }
         // At the end of a move the card says "Synced" for a moment and goes; it never keeps a card with something to press waiting.
         val done = BottomCards.synced(moving)
-        assertEquals(listOf("The Minish Cap", "The Minish Cap (USA).srm", "Synced", "Just now", null), said(done)); assertFalse(done.bar); assertEquals(Sign.SYNCED, done.sign)
+        assertEquals(listOf("The Minish Cap", "Save", "Synced", "Just now", null), said(done)); assertFalse(done.bar); assertEquals(Sign.SYNCED, done.sign)
         assertEquals(done, BottomCards.shown(null, done)); assertNull(BottomCards.shown(null, null))
         assertEquals(four, BottomCards.shown(four, done)); assertEquals(done, BottomCards.shown(card(BottomCards.Facts(away = true)), done))
         // One press leads to the page where it is settled; Allow opens Android's own screen, and a card with nothing to press leads nowhere.
@@ -3140,12 +3140,12 @@ class EngineRulesTest {
         assertEquals("The file that arrived is not the one the server lists", BottomCards.downloadReason("The file that arrived is not the one the server lists."))
         // A newer save waits for its emulator to be closed and opened again: the save itself is shown, and Restart does both.
         val newer = one(K.NEWER)
-        assertEquals(listOf("Metroid", "Metroid.srm", "Newer save found", "Restart to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
+        assertEquals(listOf("Metroid", "", "Newer save found", "Restart to load it", "Restart"), said(newer)); assertEquals(nova, newer.shown); assertTrue(newer.saves.isEmpty())
         assertEquals(Sign.NEWER, newer.sign); assertEquals(BottomCards.Act.Restart("retroarch"), BottomCards.act(newer))
         // Where the app cannot restart the emulator itself the card has no button, and says the same.
-        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "Theirs.srm", "Newer save found", "Restart to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
+        one(K.NEWER, other).let { assertEquals(listOf("Theirs", "", "Newer save found", "Restart to load it", null), said(it)); assertNull(it.shown); assertNull(BottomCards.act(it)) }
         // A sync that did not go through: nothing to press.
-        assertEquals(listOf("Tetris", "Tetris.srm", "Sync failed", "Trying again by itself", null), said(one(K.SYNC_FAILED)))
+        assertEquals(listOf("Tetris", "", "Sync failed", "Trying again by itself", null), said(one(K.SYNC_FAILED)))
         // Sync switched off: the emulator, the gray pause mark, and "Turn on". It stays up for as long as no other card applies, and is the last.
         val off = one(K.SYNC_OFF)
         assertEquals(listOf("RetroArch", "Saves stay on this device", "Sync off", "Turn on to sync its saves", "Turn on"), said(off)); assertEquals(Sign.PAUSED, off.sign)
@@ -3336,7 +3336,7 @@ class EngineRulesTest {
         Engine.installedForTest = { listOf(raHere) }
         val facts = engine.cardFacts(RuntimeEnvironment.getApplication())
         val card = BottomCards.first(facts.copy(background = true))!!
-        assertEquals(BottomCards.Kind.CHOICE, card.kind); assertEquals("Game", card.name); assertEquals("Game.srm", card.file)
+        assertEquals(BottomCards.Kind.CHOICE, card.kind); assertEquals("Game", card.name); assertEquals("", card.file, "the file's name stands on a game's page alone")
         assertEquals(listOf(Choice.MINE, Choice.THEIRS), card.saves.map { it.choice })
         assertEquals(THIS_DEVICE, card.saves[0].from); assertEquals("Second handheld", card.saves[1].from)
         assertEquals("I have two saves of Game.", BottomCards.asks(card)); assertEquals(Mood.ALERT, BottomCards.mood(card, syncing = false, carrying = false))
@@ -6349,7 +6349,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game and its save's file name`() {
+    fun `on a game's page the bottom card is kept to that game and its emulator, and a stop shows the game`() {
         fun status(title: String, state: GameState, source: String? = null) = saveOf(title, state, source)
         val tiles = listOf(BottomCards.SaveTile("11:10 AM", THIS_DEVICE, "8 KB", Choice.MINE), BottomCards.SaveTile("11:02 AM", "Nova", "8 KB", Choice.THEIRS))
         val file = BottomCards.GameFile("gba/Astro Boy (USA).gba", "Astro Boy (USA)", "gba", 8L shl 20, "Not enough storage space")
@@ -6371,11 +6371,11 @@ class EngineRulesTest {
         assertEquals(listOf("Zelda", "RetroArch", "Zelda", "Astro Boy", "Zelda", "Zelda"), here.map { it.name })
         // The choice: the game and the save's file name, "Two different saves", "Pick the one to keep", and the two saves to press.
         fun said(card: BottomCards.Card) = listOf(card.name, card.file, card.first, card.second, card.button)
-        assertEquals(listOf("Zelda", "Zelda.srm", "Two different saves", "Pick the one to keep", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
+        assertEquals(listOf("Zelda", "", "Two different saves", "Pick the one to keep", null), said(here[0])); assertEquals(tiles, here[0].saves); assertEquals(BottomCards.Act.Saves, BottomCards.act(here[0]))
         // In the three stops the card shows the game and the save's file name on its left, and nothing to press.
-        assertEquals(listOf("Zelda", "Zelda.srm", "Game still open", "Close it to restore", null), said(here[2]))
-        assertEquals(listOf("Zelda", "Game.srm", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)
-        assertEquals(listOf("Zelda", "Zelda.srm", "Sync failed", "Trying again by itself", null), said(here[5]))
+        assertEquals(listOf("Zelda", "", "Game still open", "Close it to restore", null), said(here[2]))
+        assertEquals(listOf("Zelda", "", "Server not reached", "Saves sync when it is back", null), said(here[4])); assertEquals(BottomCards.Picture.GAME, here[4].picture)
+        assertEquals(listOf("Zelda", "", "Sync failed", "Trying again by itself", null), said(here[5]))
         for (stop in listOf(here[2], here[4], here[5])) { assertFalse(stop.pressable); assertNull(BottomCards.act(stop)) }
         // On every other page the server's stop is the server's.
         assertEquals("Server", BottomCards.all(all).single { it.kind == K.SERVER_AWAY }.name)

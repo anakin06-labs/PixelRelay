@@ -717,4 +717,14 @@ class CardSyncTest {
         // Written by the app: what was kept says nothing any more.
         val mine = card(); mine.read(); mine.write(ByteArray(4) { 5 }); assertEquals(5, mine.read()[0].toInt()); assertEquals(5, card().read()[0].toInt())
     }
+
+    @Test
+    fun `a card that is kept takes a small part of its size, and is read back as it was`() {
+        // As a card is: most of it never written, some saves on it, and pictures that hardly pack.
+        val lots = java.util.Random(7); val card = ByteArray(8 * 1024 * 1024 + 256 * 1024) { 0xFF.toByte() }
+        ByteArray(700_000).also(lots::nextBytes).copyInto(card, 500_000)
+        val kept = CardOnce.Kept(card.size.toLong() to 1L, card)
+        assertTrue(kept.held < 900_000, "${kept.held} bytes are held"); assertTrue(card.contentEquals(kept.bytes())); assertTrue(card.contentEquals(kept.bytes()))
+        val none = CardOnce.Kept(0L to 1L, ByteArray(0)); assertEquals(0, none.bytes()!!.size)
+    }
 }

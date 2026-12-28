@@ -49,18 +49,34 @@ interface CardFile {
 /**
  * A card that takes long to read: it is read again only when it has changed since (PR-SYNC-6). An emulator has two, and a game
  * writes on one. [kept] outlives the card's own object. A card whose time is of the last seconds is never taken from there: its
- * time is told in whole seconds, and it may have been written twice in one.
+ * time is told in whole seconds, and it may have been written twice in one. A card is over eight megabytes, most of it empty:
+ * it is kept packed, so that it takes little of the device's memory between two looks.
  */
 class CardOnce(private val card: CardFile, private val kept: MutableMap<String, Kept>, private val clock: () -> Long = System::currentTimeMillis) : CardFile by card {
-    class Kept(val stat: Pair<Long, Long>, bytes: ByteArray) { private val held = java.lang.ref.SoftReference(bytes); fun bytes(): ByteArray? = held.get() }
+    class Kept(val stat: Pair<Long, Long>, bytes: ByteArray) {
+        private val size = bytes.size
+        private val packed: ByteArray = java.io.ByteArrayOutputStream().also { out ->
+            val packer = java.util.zip.Deflater(java.util.zip.Deflater.BEST_SPEED)
+            try { java.util.zip.DeflaterOutputStream(out, packer, 1 shl 16).use { it.write(bytes) } } finally { packer.end() }
+        }.toByteArray()
+        /** How much is held. */
+        val held: Int get() = packed.size
+
+        /** The card as it was read; null when it cannot be had whole. */
+        fun bytes(): ByteArray? = java.util.zip.InflaterInputStream(packed.inputStream()).use { from ->
+            val whole = ByteArray(size); var at = 0
+            while (at < size) { val read = from.read(whole, at, size - at); if (read < 0) return null; at += read }
+            whole
+        }
+    }
 
     private var last: Pair<Long, Pair<Long, Long>?>? = null
     override fun stat(): Pair<Long, Long>? = card.stat().also { last = clock() to it }
 
     override fun read(): ByteArray {
         val now = last?.takeIf { clock() - it.first in 0 until 1_000 }?.second ?: stat()
-        kept[path]?.takeIf { it.stat == now }?.bytes()?.let { return it.copyOf() }
-        return card.read().also { if (now != null && clock() - now.second > SETTLED) kept[path] = Kept(now, it.copyOf()) else kept.remove(path) }
+        kept[path]?.takeIf { it.stat == now }?.bytes()?.let { return it }
+        return card.read().also { if (now != null && clock() - now.second > SETTLED) kept[path] = Kept(now, it) else kept.remove(path) }
     }
     override fun write(data: ByteArray) { kept.remove(path); last = null; try { card.write(data) } finally { kept.remove(path) } }
 

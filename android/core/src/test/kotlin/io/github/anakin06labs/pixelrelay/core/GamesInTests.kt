@@ -42,12 +42,12 @@ fun hereOf(roms: List<RemoteRom>) = roms.map { it.nameNoExtension to Systems.can
 fun CardSyncRunner(
     ledger: BackupLedger, games: List<CardGame>, server: CardServer, quietMillis: Long = 60_000, clock: () -> Long = System::currentTimeMillis,
     log: (String) -> Unit = {}, wanted: (CardGame) -> Boolean = { true }, keySuffix: String = "", onlyHere: Map<String, RemoteRom> = emptyMap(),
-    pausedNow: () -> Boolean = { false }, only: Long? = null,
+    pausedNow: () -> Boolean = { false }, only: Long? = null, soonMillis: Long = quietMillis, byHand: Boolean = false,
 ): CardSyncRunner {
     fun discs() = games.filter(wanted).map { it.saveTarget.drop(2) to (gameFile("ps2", it.rom.nameNoExtension + ".iso") to it.rom as RemoteRom?) } +
         onlyHere.map { (code, rom) -> code to (gameFile(rom.platform, rom.nameNoExtension + ".iso") to null) }
     return CardSyncRunner(ledger, games, server, GamesByCode(KnownTies(now = { discs().map { it.second } }), { save -> discs().firstOrNull { it.first.equals(save.stem, ignoreCase = true) }?.second?.first }),
-        quietMillis = quietMillis, clock = clock, log = log, keySuffix = keySuffix, pausedNow = pausedNow, only = only)
+        quietMillis = quietMillis, soonMillis = soonMillis, byHand = byHand, clock = clock, log = log, keySuffix = keySuffix, pausedNow = pausedNow, only = only)
 }
 
 /** The same for save states. */

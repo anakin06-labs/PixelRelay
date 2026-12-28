@@ -1993,6 +1993,7 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1317 | pc | PR-MATCH-2 | a line of RetroArch's list is about the file at its path, and is told by its name only while that file is not here |
 | TC-MATCH-1318 | pc | PR-MATCH-2 | saves are counted by game - once for copies in several cores' folders, and twice for one name on two systems |
 | TC-MATCH-1319 | app | PR-MATCH-2 | a cover kept from one server is not shown for the game that has its number on the next |
+| TC-MATCH-1320 | app | PR-MATCH-4.6 | the last save on a PS2 memory card still goes up after its emulator was taken off, and nothing is written on that card |
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |
@@ -3073,6 +3074,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-STATE-040 | manual | PR-STATE-2.2 | A save state over 128 MB is not sent, an emulator without save states shows none, and other states still sync |
+| TC-STATE-1724 | pc | PR-STATE-2.4 | of two games of one name that one core could play, a state that arrives goes to the core its own game was played with, whichever was played last |
 
 **TC-STATE-040.** A save state over 128 MB is not sent, an emulator without save states shows none, and other states still sync.
 
@@ -3699,6 +3701,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |
 | TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
 | TC-GAME-1700 | app | PR-GAME-1 | a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game |
+| TC-GAME-1722 | app | PR-GAME-4.1 | a game that is renamed on the server while it waits in the queue keeps its place, what has come of it and its failure |
 | TC-DISKO-1605 | app | PR-DISKO-1.7 | a game file the app reads in a look is not taken for the game being played |
 | TC-DISKO-1606 | app | PR-DISKO-1.7 | a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of |
 | TC-DISKO-1607 | pc | PR-DISKO-1.7 | a game started while its emulator opens every other game of its list is the one that was read |

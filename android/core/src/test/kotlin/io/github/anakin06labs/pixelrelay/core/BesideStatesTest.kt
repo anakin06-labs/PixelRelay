@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 /** RetroArch's save states kept with the games (PR-STATE-2.4). */
 class BesideStatesTest {
     private val gba = RemoteRom(1, "gba", "Game"); private val snes = RemoteRom(2, "snes", "Aladdin"); private val genesis = RemoteRom(3, "genesis", "Aladdin")
+    private val gbOne = RemoteRom(4, "gb", "Tetris"); private val gbaOne = RemoteRom(5, "gba", "Tetris")
     private var now = System.currentTimeMillis()
 
     private inner class Server : StateServer {
@@ -38,7 +39,7 @@ class BesideStatesTest {
         fun sync(): List<StateOutcome> {
             val tree = BesideTree(roots); val beside = BesideStates(roots)
             val choice = RetroArchChoice(played, if (byCore != null) { game -> tree.nameOf(File(game.path))?.substringBeforeLast('/', "") } else null)
-            return StateSyncRunner(ledger, listOf(gba, snes, genesis), server, kept, GamesByName(games.map { it.first }, KnownTies(games.toList()), choose = { found, save -> choice(found, save) }), quietMillis = 0, clock = { now },
+            return StateSyncRunner(ledger, listOf(gba, snes, genesis, gbOne, gbaOne), server, kept, GamesByName(games.map { it.first }, KnownTies(games.toList()), choose = { found, save -> choice(found, save) }), quietMillis = 0, clock = { now },
                 places = byCore?.let { StatePlaces(beside, SaveSorting(it, byContent, besideGames = true), played) },
             ).run(if (byCore == null) PlainStateFolder(states) else beside).map { it.outcome }
         }
@@ -78,6 +79,19 @@ class BesideStatesTest {
         val server = Server(); val a = Device(server, true).apply { game(gba); played = listOf(Played("Game", "gba", "gpSP")) }
         server.upload(gba, "Game.state", ByteArray(300) { 8 }, "mGBA"); a.sync()
         assertEquals(8, a.at("gba/mGBA/Game.state")); assertNull(a.at("gba/gpSP/Game.state"))
+    }
+
+    @Test
+    fun `of two games of one name that one core could play, a state that arrives goes to the core its own game was played with, whichever was played last`() {
+        val server = Server(); val a = Device(server, true).apply { game(gbOne); game(gbaOne) }
+        fun line(rom: RemoteRom, core: String) = File(a.roots[0], "${rom.platform}/Tetris.rom").let { Played("Tetris", rom.platform, core, it.name, null, it.path) }
+        val lines = listOf(line(gbaOne, "mGBA"), line(gbOne, "Gambatte"))
+        for ((round, order) in listOf(lines, lines.reversed()).withIndex()) {
+            a.played = order; now += 600_000; server.upload(gbOne, "Tetris.state", ByteArray(300) { (10 + round).toByte() }, null); server.upload(gbaOne, "Tetris.state", ByteArray(300) { (20 + round).toByte() }, null); a.sync()
+            assertEquals(10 + round, a.at("gb/Gambatte/Tetris.state")); assertEquals(20 + round, a.at("gba/mGBA/Tetris.state")); assertNull(a.at("gb/mGBA/Tetris.state"), "it went to the core of the other game")
+        }
+        // Each goes back up as its own game's.
+        a.put("gb/Gambatte/Tetris.state", 30); a.put("gba/mGBA/Tetris.state", 40); a.sync(); assertEquals(listOf(30, 40), listOf(gbOne, gbaOne).map { server.of(it).single().second })
     }
 
     @Test

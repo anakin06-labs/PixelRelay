@@ -868,6 +868,24 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game that is renamed on the server while it waits in the queue keeps its place, what has come of it and its failure`() {
+        for (newNumber in listOf(false, true)) for (failed in listOf(false, true)) {
+            val whole = farGame(5_000); server.cutAfter = 2_000; val was = server.games.first { it.name == "Far" }
+            engine.library.download(listOf(engine.library.flow.value.games.first { it.title == "Far" })); until("it was cut off") { engine.library.flow.value.active.isEmpty() && engine.library.comingDown().isNotEmpty() }
+            val part = File(engine.library.comingDown().values.single()); assertEquals(2_000, part.length())
+            if (failed) { val key = engine.library.comingDown().keys.single(); engine.library.failForTest(key, "Failed") }
+            // The same file under another name; a server that was scanned anew may give it another number too.
+            server.games.remove(was); server.games += FakeServer.Game(if (newNumber) was.id + 500 else was.id, was.system, "Quite another name", "Quite another name.gba"); server.gameData["Quite another name"] = whole; engine.library.refreshNow()
+            assertEquals(listOf("gba/Quite another name.gba"), engine.library.comingDown().keys.toList(), soFar()); assertEquals(2_000, File(engine.library.comingDown().values.single()).length(), "what had come of it is gone")
+            if (failed) assertEquals(listOf("gba/Quite another name.gba" to "Failed"), engine.library.flow.value.failed.map { it.key to it.error })
+            server.cutAfter = -1; val asked = server.askedFrom.size; engine.library.goNow("gba/Quite another name.gba")
+            until("it is here") { engine.library.flow.value.games.any { it.title == "Quite another name" && it.here } }; assertEquals(listOf(2_000L), server.askedFrom.drop(asked), "it was fetched from the start")
+            val here = File(engine.library.flow.value.games.first { it.title == "Quite another name" }.local!!.path); assertTrue(here.readBytes().contentEquals(whole)); assertTrue(engine.library.comingDown().isEmpty())
+            until("the queue is quiet") { engine.library.flow.value.active.isEmpty() && !engine.busy }; here.delete(); server.games.removeAll { it.name == "Quite another name" }; engine.library.refreshNow()
+        }
+    }
+
+    @Test
     fun `a cover kept from one server is not shown for the game that has its number on the next`() {
         rom("gba/Game.gba"); addGames(roms.path); engine.library.refreshNow()
         val kept = File(app.cacheDir, "covers/5").apply { parentFile.mkdirs(); writeBytes(ByteArray(9) { 1 }) }
@@ -1078,6 +1096,32 @@ class EngineRulesTest {
         // Once it can be written in, the save is back, and only then it is synced.
         writable = true; until("its save is back") { lookNow(); pokeFile.isFile }; lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), soFar())
         engine.treeForTest = null; engine.pairedForTest = null
+    }
+
+    @Test
+    fun `the last save on a PS2 memory card still goes up after its emulator was taken off, and nothing is written on that card`() {
+        server.games += FakeServer.Game(8, "ps2", "Racer"); val disc = ps2Disc("SLUS_200.01"); server.gameData["Racer"] = disc
+        File(games, "ps2").mkdirs(); File(games, "ps2/Racer.iso").writeBytes(disc); val cards = File(games, "memcards").apply { mkdirs() }; val card = File(cards, "Mcd001.ps2")
+        fun write(step: Int) { card.writeBytes(io.github.anakin06labs.pixelrelay.core.CardBuilder.card(mapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { if (it < 40) step.toByte() else 50 })))); card.setLastModified(System.currentTimeMillis() - 600_000) }
+        write(1); val ps2 = app("nethersx2", "NetherSX2"); install("nethersx2", true); engine.presentForTest = { apps[it] }; Engine.installedForTest = { listOf(ps2).filter { apps[packagesOf("nethersx2").first()] == true } }
+        val pushed = java.util.concurrent.atomic.AtomicInteger(); var out = false; var theirs = 0
+        fun current(at: Int) = "{\"id\":$at,\"channel_id\":\"c1\",\"save\":{\"id\":${900 + at},\"content_hash\":\"$at\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        server.trouble = { asked ->
+            when {
+                out && asked.startsWith("POST") -> HttpResponse(503, ByteArray(0))
+                "/api/roms?platform_ids" in asked && "with_files=true" in asked -> HttpResponse(200, "{\"items\":[{\"id\":8,\"fs_name_no_ext\":\"Racer\",\"fs_name\":\"Racer.iso\",\"fs_size_bytes\":64,\"save_target\":\"BASLUS-20001\",\"files\":[{\"id\":80}]}],\"total\":1}".toByteArray())
+                asked.startsWith("POST /api/snapshots") -> HttpResponse(201, current(pushed.incrementAndGet()).toByteArray())
+                "/api/channels" in asked -> HttpResponse(200, maxOf(pushed.get(), theirs).let { at -> if (at == 0) "[]" else "[{\"id\":\"c1\",\"rom_file_id\":80,\"label\":\"nethersx2\",\"is_own\":true,\"current_snapshot_id\":$at,\"current\":${current(at)}}]" }.toByteArray())
+                else -> null
+            }
+        }
+        addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2"); until("the first save is sent") { lookNow(); pushed.get() == 1 }; lookNow()
+        // Saved once more, not sent for want of the server, and then the emulator is taken off.
+        write(2); server.down = true; lookNow(); uninstall("nethersx2"); val before = card.readBytes(); lookNow()
+        engine.hide("nethersx2"); assertEquals(Engine.Presence.GONE, engine.presence("nethersx2"), "hidden with its last save nowhere else"); assertFalse("on your server" in note("nethersx2"), note("nethersx2"))
+        server.down = false; until("the last save goes up") { lookNow(); pushed.get() == 2 }; until("that is known") { lookNow(); engine.safeThere("nethersx2") }
+        // A newer one from another device is not put on the card of an emulator that is not here.
+        theirs = 7; repeat(2) { lookNow() }; assertTrue(card.readBytes().contentEquals(before), "its card was written on"); assertTrue(engine.savesOf("nethersx2").isEmpty()); assertEquals(2, pushed.get())
     }
 
     @Test

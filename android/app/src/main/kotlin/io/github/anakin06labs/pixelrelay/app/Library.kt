@@ -343,6 +343,7 @@ class Library(private val context: Context, private val engine: Engine) {
             // to see what changed, on the screen's own thread, and thousands of games take several frames (PR-SCREEN-5).
             val games = made(remote).let { made -> state.value.games.takeIf { it == made } ?: made }
             namesOf(games)
+            if (reached) carryRenamed(games)
             // What was found is dropped only while the server can be asked what it has and every folder here can be read.
             if (reached && remote.isNotEmpty() && readWhole) ties.prune()
             ties.persist()
@@ -486,6 +487,9 @@ class Library(private val context: Context, private val engine: Engine) {
         keepFailed()
     }
 
+    /** Tests only: one in the queue fails with this. */
+    internal fun failForTest(key: String, error: String) { state.update { now -> now.copy(transfers = now.transfers.filter { it.key != key } + Transfer(key, key, error = error, why = error)) }; keepFailed() }
+
     /** Tries one that failed again. */
     fun goNow(key: String) {
         val game = state.value.games.firstOrNull { it.key == key } ?: return
@@ -564,6 +568,39 @@ class Library(private val context: Context, private val engine: Engine) {
     @Synchronized private fun noteDown(key: String, part: String) = writeDown(comingDown() + (key to part))
     @Synchronized private fun forgetDown(key: String) { val all = comingDown(); if (key in all) writeDown(all - key) }
 
+    /** Which game of the server's each one in the queue is: by the key it was asked for under, its number there and what is in it. */
+    private val downGames get() = File(context.filesDir, "download-games.txt")
+    private class Asked(val rom: Long, val content: String)
+    private fun askedFor(): Map<String, Asked> = runCatching { downGames.readLines().mapNotNull { row -> row.split('\t').takeIf { it.size == 3 }?.let { it[0] to Asked(it[1].toLong(), it[2]) } }.toMap() }.getOrDefault(emptyMap())
+    private fun keepAsked(all: Map<String, Asked>) { runCatching { downGames.writeText(all.entries.joinToString("\n") { it.key + "\t" + it.value.rom + "\t" + it.value.content }) } }
+
+    /**
+     * A game in the queue whose file was renamed on the server is the same game (PR-MATCH-1): it keeps its place, what failed of it, and
+     * what has come down of it. Only while nothing moves: a download under way goes on as it was begun.
+     */
+    @Synchronized private fun carryRenamed(games: List<LibraryGame>) {
+        if (state.value.active.isNotEmpty()) return
+        val asked = askedFor(); if (asked.isEmpty()) return
+        val down = comingDown(); val failed = state.value.failed.map { it.key }.toSet()
+        val now = games.filter { it.rom != null }; val keys = now.map { it.key }.toSet()
+        val moved = mutableMapOf<String, LibraryGame>()
+        for ((key, one) in asked) if (key !in keys && (key in down || key in failed)) {
+            val same = now.firstOrNull { it.rom!!.id == one.rom && it.rom!!.isStill(one.content) } ?: now.filter { it.rom!!.md5 != null && it.rom!!.content == one.content }.singleOrNull()
+            if (same != null && same.canFetch) moved[key] = same
+        }
+        if (moved.isNotEmpty()) {
+            writeDown(down.entries.associate { (key, part) ->
+                val game = moved[key] ?: return@associate key to part
+                val was = part.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
+                val to = was?.let { File(it.parentFile, (if (game.rom!!.singleFile) "" else ".") + game.rom!!.fileName + ".part") }
+                game.key to if (was == null || to == null) "" else if (!to.exists() && was.renameTo(to)) to.path else was.path
+            })
+            state.update { it.copy(transfers = it.transfers.map { one -> moved[one.key]?.let { game -> one.copy(key = game.key, title = game.title) } ?: one }) }
+            keepFailed()
+        }
+        keepAsked(asked.entries.mapNotNull { (key, one) -> (moved[key]?.key ?: key).takeIf { moved.containsKey(key) || key in down || key in failed }?.let { it to (moved[key]?.rom?.let { rom -> Asked(rom.id, rom.content) } ?: one) } }.toMap())
+    }
+
     /** Goes on with what was cut off on its way down. */
     @Synchronized fun kickDownloads() {
         val waiting = comingDown()
@@ -606,7 +643,7 @@ class Library(private val context: Context, private val engine: Engine) {
         val wanted = turn.keys.toList()
         if (wanted.isEmpty()) return
         // Remembered from here on: closing the app, a restart or a lost connection does not lose it (PR-GAME-4).
-        synchronized(this) { val before = comingDown(); writeDown(before + wanted.associate { it.key to before[it.key].orEmpty() }) }
+        synchronized(this) { val before = comingDown(); writeDown(before + wanted.associate { it.key to before[it.key].orEmpty() }); keepAsked(askedFor() + wanted.associate { it.key to Asked(it.rom!!.id, it.rom!!.content) }) }
         // In setup nothing else keeps the app running yet (PR-SETUP-3.18).
         if (!store.setupDone) GamesService.start(context)
         mover.execute {

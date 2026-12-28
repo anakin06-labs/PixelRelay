@@ -296,8 +296,6 @@ class ActivitySettingsTest {
             assertFalse(".then(if" in body, "$name adds or drops a modifier with its state: the highlight is lost")
         }
         assertTrue("place?.first = first?.let { \"row:\$it\" }" in settings && "place?.first = first" in settings.substringAfter("fun HistoryScreen("))
-        // The rows end under the bar and keep room for the bottom card.
-        assertTrue("UnderPieces(top = BarHeight + CardGap, bottom = foot)" in settings.substringAfter("internal fun RowsUnderBar(") && "UnderPieces(top = BarHeight + ChoiceHeight + CardGap, bottom = foot)" in settings)
         assertTrue(Sections.UNDER_CARD.containsAll(listOf("history", "settings")))
     }
 }

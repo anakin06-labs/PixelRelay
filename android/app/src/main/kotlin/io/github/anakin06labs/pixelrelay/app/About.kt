@@ -339,17 +339,17 @@ fun MascotsScreen(engine: Engine, back: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Five cards in a row on the wide screen, four on the nearly square one.
         val across = HomePage.across(maxWidth.value, maxHeight.value)
-        val gap = 12.dp
+        val gap = 9.dp
         val wide = (maxWidth - gap * (across - 1)) / across
-        Column(Modifier.fillMaxSize().padding(top = BarHeight + CardGap).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
+        Column(Modifier.fillMaxSize().padding(top = ContentTop).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (line in SettingsParts.LOOKS.chunked(across)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                for ((mood, name) in line) Column(Modifier.width(wide).pixelPanel(Px.Card).padding(start = 10.dp, end = 10.dp, top = 24.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                for ((mood, name) in line) Column(Modifier.width(wide).pixelPanel(Px.Card).padding(start = 7.5.dp, end = 7.5.dp, top = 18.dp, bottom = 7.5.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // His scene is drawn at its own size, and made smaller as a whole where a card is narrower than it.
-                    val by = ((wide - 20.dp) / 196.dp).coerceAtMost(1f)
-                    Box(Modifier.size(196.dp * by, 112.dp * by), contentAlignment = Alignment.Center) {
-                        MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null, Modifier.requiredSize(196.dp, 112.dp).graphicsLayer { scaleX = by; scaleY = by })
+                    val by = ((wide - 15.dp) / 147.5.dp).coerceAtMost(1f)
+                    Box(Modifier.size(147.5.dp * by, 84.5.dp * by), contentAlignment = Alignment.Center) {
+                        MascotAtHome(mood, cover, if (mood == Mood.CARRY) fraction else null, Modifier.requiredSize(147.5.dp, 84.5.dp).graphicsLayer { scaleX = by; scaleY = by })
                     }
-                    Text(name, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                    Text(name, color = Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 }
             }
         }

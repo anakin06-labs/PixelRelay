@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,20 +31,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anakin06labs.pixelrelay.core.GameState
@@ -456,12 +450,19 @@ fun cardFacts(engine: Engine, refresh: Int): BottomCards.Facts {
 }
 
 /** How tall the bottom card is, in every case, and the room a list keeps at its foot while the card is up. */
-val BottomCardHeight = 104.dp
+val BottomCardHeight = 62.dp
+/** The room below the card, and what a list keeps at its foot for both, so its last row can be brought clear of it. */
+private val CardBelow = 14.dp
+val BottomCardFoot = BottomCardHeight + CardBelow
 /** The room at the foot of the page that the card on show takes: a list keeps as much, so its last row can be brought clear of it. */
 val LocalFoot = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
-private val SlotWidth = 150.dp
-private val SlotHeight = 68.dp
+/** The room at each side of it. */
+private val CardAside = 30.dp
+
+private val SlotWidth = 138.dp
+private val SlotHeight = 42.dp
+private val ButtonHeight = 36.dp
 
 /** The game a card is about, among the games and saves the app knows. */
 private fun Engine.entryOf(card: BottomCards.Card): Entry? {
@@ -475,69 +476,73 @@ private fun Engine.entryOf(card: BottomCards.Card): Entry? {
 @Composable
 private fun CardPicture(engine: Engine, card: BottomCards.Card) {
     val context = LocalContext.current
-    val picture by produceState<ImageBitmap?>(null, card.picture, card.status?.key, card.romId, card.emulator, card.game) {
+    val entry by produceState<Entry?>(null, card.picture, card.status?.key, card.romId, card.game) { value = if (card.picture == BottomCards.Picture.GAME) withContext(Dispatchers.IO) { runCatching { engine.entryOf(card) }.getOrNull() } else null }
+    val picture by produceState<ImageBitmap?>(null, card.picture, card.emulator) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 when (card.picture) {
-                    BottomCards.Picture.GAME -> engine.entryOf(card)?.let { engine.library.cover(it) }
                     BottomCards.Picture.EMULATOR -> Emulators.installed(context).firstOrNull { it.emulator.id == card.emulator }?.icon
                     else -> null
                 }
             }.getOrNull()
         }
     }
-    Box(Modifier.size(width = 64.dp, height = 80.dp).clip(RoundedCornerShape(9.dp)).drawBehind { drawRect(Px.PanelHi) }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(width = 34.dp, height = 45.dp), contentAlignment = Alignment.Center) {
         val shown = picture
-        if (shown != null && card.picture == BottomCards.Picture.GAME) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-        else if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(11.dp)))
+        if (card.picture == BottomCards.Picture.GAME) entry?.let { GamePicture(rememberPicture(engine, it, it.system), 34.dp, 45.dp) }
+        else if (shown != null) EmulatorIcon(shown, 34.dp)
         else PixelIcon(
             when (card.picture) { BottomCards.Picture.GAME -> PxIcon.Cart; BottomCards.Picture.EMULATOR, BottomCards.Picture.EMULATORS -> PxIcon.Pad; BottomCards.Picture.DEVICE -> PxIcon.Handheld; BottomCards.Picture.SERVER -> PxIcon.Server; BottomCards.Picture.GAMES -> PxIcon.Folder; BottomCards.Picture.DOWNLOAD -> PxIcon.Download },
-            30.dp, Px.Dim,
+            22.5.dp, Px.Dim,
         )
     }
 }
 
 /**
- * The bottom card, drawn (PR-SCREEN-5): one size, as wide as the page, three places that never move. Left: the picture,
+ * The bottom card, drawn (PR-SCREEN-5): one size, a little narrower than the page, three places that never move. Left: the picture,
  * the name, the file's name, and the mark. Middle: two short lines, or one line and a bar. Right: two places of a fixed
  * size, empty unless there is something to press. Its button carries X, and is pressed by X or a tap, never by the
  * highlight; the two saves of a choice are what the highlight goes to.
  */
 @Composable
 fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, other: () -> Unit = {}, pick: (Choice) -> Unit) {
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
     Row(
-        modifier.fillMaxWidth().height(BottomCardHeight).shadow(12.dp, RoundedCornerShape(16.dp)).pixelPanel(Px.Card, corner = 16.dp)
+        modifier.fillMaxWidth().height(BottomCardHeight).shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
             .semantics(mergeDescendants = true) { contentDescription = listOf(card.name, card.file, card.first, card.second).filter { it.isNotEmpty() }.joinToString(". ") }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 10.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (narrow && card.saves.isNotEmpty()) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         CardPicture(engine, card)
-        Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(card.name, color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 21.sp, maxLines = 2)
-            if (card.file.isNotEmpty()) Text(card.file, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 16.sp, maxLines = 2)
-        }
-        SignMark(card.sign, 28.dp)
-        // A thin line parts what it is about from what is said of it.
-        Column(
-            Modifier.weight(1f).fillMaxHeight().drawBehind { drawRect(Px.Rim, Offset.Zero, Size(Hairline.toPx(), size.height)) }.padding(start = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Text(card.first, color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 21.sp, maxLines = 2)
-            if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 6.dp))
-            else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(top = 4.dp))
-            else if (card.second.isNotEmpty()) Text(card.second, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 16.sp, maxLines = 2)
-        }
-        // Two places of one size, whatever is in them.
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (slot in 0..1) Box(Modifier.size(SlotWidth, SlotHeight)) {
-                val tile = card.saves.getOrNull(slot)
-                if (tile != null) SaveSlot(tile, if (slot == 0) Modifier.focusRequester(saves) else Modifier) { pick(tile.choice) }
-                // A save that is only shown: the newer one that waits. Nothing is pressed on it.
-                else if (slot == 0 && card.shown != null) SaveSlot(card.shown, Modifier, null)
-                else if (slot == 0 && card.other != null) OtherButton(card.other, other)
-                else if (slot == 1 && card.button != null) CardButton(card.button, press)
+        // With two saves to pick from on a narrow screen, what is said stands under the name, and the saves keep their size.
+        if (narrow && card.saves.isNotEmpty()) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            OneLine(card.name, true, size = Look.Name)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp); OneLine(card.first, true, size = 12.sp) }
+            if (card.second.isNotEmpty()) OneLine(card.second, true, size = Look.Small, color = Px.Dim, bold = false)
+        } else {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                OneLine(card.name, true, size = Look.Name)
+                if (card.file.isNotEmpty()) OneLine(card.file, true, size = 12.sp, color = Px.Dim, bold = false)
+            }
+            // Its mark, and what is said of it.
+            Row(Modifier.weight(if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SignMark(card.sign, 18.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    OneLine(card.first, true)
+                    if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))
+                    else if (card.bar) WorkingBar(Modifier.fillMaxWidth().padding(vertical = 3.dp))
+                    else if (card.second.isNotEmpty()) OneLine(card.second, true, size = 12.sp, color = Px.Dim, bold = false)
+                }
             }
         }
+        // What there is to press, at the right: one button, a button with a plain one beside it, or the two saves of a choice.
+        val left = card.saves.getOrNull(0); val right = card.saves.getOrNull(1)
+        if (left != null) SaveSlot(left, Modifier.focusRequester(saves)) { pick(left.choice) }
+        // A save that is only shown: the newer one that waits. Nothing is pressed on it.
+        else if (card.shown != null) SaveSlot(card.shown, Modifier, null)
+        else if (card.other != null) OtherButton(card.other, other)
+        if (right != null) SaveSlot(right, Modifier) { pick(right.choice) }
+        else if (card.button != null) CardButton(card.button, press)
     }
 }
 
@@ -547,14 +552,13 @@ private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, pick: (() -
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(
-        modifier.fillMaxSize().highlight(focused, ChipCorner).pixelPanel(Px.Card, corner = ChipCorner)
+        modifier.size(SlotWidth, SlotHeight).highlight(focused, ChipCorner).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner)
             .semantics(mergeDescendants = true) { contentDescription = listOf(tile.time, tile.from, tile.size).filter { it.isNotEmpty() }.joinToString(", ") }
-            .then(if (pick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = pick)).padding(horizontal = 10.dp),
+            .then(if (pick == null) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = pick)).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        if (tile.time.isNotEmpty()) Text(tile.time, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 18.sp, maxLines = 1)
-        Text(tile.from, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 16.sp, maxLines = 1)
-        if (tile.size.isNotEmpty()) Text(tile.size, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 16.sp, maxLines = 1)
+        OneLine(listOf(tile.time, tile.size).filter { it.isNotEmpty() }.joinToString(" · "), focused, size = 12.sp)
+        OneLine(tile.from, focused, size = Look.Small, color = Px.Dim, bold = false)
     }
 }
 
@@ -562,15 +566,15 @@ private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, pick: (() -
 @Composable
 private fun CardButton(word: String, press: () -> Unit) {
     Row(
-        Modifier.fillMaxSize().pixelPanel(Px.Accent, border = androidx.compose.ui.graphics.Color.Transparent, corner = ChipCorner)
+        Modifier.height(ButtonHeight).pixelPanel(Px.Accent, border = androidx.compose.ui.graphics.Color.Transparent, shadow = false, corner = 10.dp)
             .semantics { contentDescription = word }
             // Pressed by X or by a tap. The highlight stays where it is.
             .focusProperties { canFocus = false }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press).padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         KeyCap(PadKey.X, onAccent = true)
-        Text(word, color = Px.OnAccent, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1)
+        Text(word, color = Px.OnAccent, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
     }
 }
 
@@ -580,11 +584,11 @@ private fun OtherButton(word: String, press: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
-        Modifier.fillMaxSize().focusRequester(FolderCards.other).highlight(focused, ChipCorner).pixelPanel(Px.Card, corner = ChipCorner)
+        Modifier.height(ButtonHeight).focusRequester(FolderCards.other).highlight(focused, 10.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = 10.dp)
             .semantics { contentDescription = word }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(word, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1) }
+    ) { Text(word, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1) }
 }
 
 /**
@@ -596,7 +600,8 @@ fun BottomCardHost(engine: Engine, card: BottomCards.Card?, saves: FocusRequeste
     // While it goes, it still shows what it showed.
     var last by remember { mutableStateOf(card) }
     if (card != null) last = card
-    AnimatedVisibility(card != null, modifier, enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
+    // It ends before the letters at the right edge begin, so they never move for it.
+    AnimatedVisibility(card != null, modifier.padding(start = CardAside, end = CardAside, bottom = CardBelow), enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
         last?.let { BottomCardView(engine, it, saves, press = press, other = other, pick = pick) }
     }
 }
@@ -613,7 +618,7 @@ internal fun SetupBrowser(engine: Engine, which: String, back: () -> Unit) {
     val card = FolderCards.card
     androidx.compose.runtime.DisposableEffect(Unit) { val me = Any(); Pad.frame(me, true); onDispose { Pad.unframe(me) } }
     OnPad(PadKey.X, enabled = card?.pressable == true) { FolderCards.select?.invoke() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardHeight + CardGap else 0.dp)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, LocalFramed provides true, LocalFoot provides (if (card != null) BottomCardFoot else 0.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             BrowsePage(engine, which, "Setup", back)
             BottomCardHost(engine, card, saves, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { FolderCards.select?.invoke() }, other = { FolderCards.remove?.invoke() }) { }

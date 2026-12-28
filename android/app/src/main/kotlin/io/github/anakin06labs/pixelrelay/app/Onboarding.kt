@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.dp
 /** A box, filled and ticked when its emulator is picked. */
 @Composable
 fun Pick(on: Boolean, some: Boolean = false) {
-    Box(Modifier.size(30.dp).pixelPanel(if (on) Px.Accent else Px.Panel, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
-        if (on) PixelIcon(PxIcon.Check, 20.dp, Px.OnAccent)
-        else if (some) Box(Modifier.size(12.dp).pixelPanel(Px.Ink, shadow = false, borderWidth = 0.dp))
+    Box(Modifier.size(22.5.dp).pixelPanel(if (on) Px.Accent else Px.Panel, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
+        if (on) PixelIcon(PxIcon.Check, 15.dp, Px.OnAccent)
+        else if (some) Box(Modifier.size(9.dp).pixelPanel(Px.Ink, shadow = false, borderWidth = 0.dp))
     }
 }
 

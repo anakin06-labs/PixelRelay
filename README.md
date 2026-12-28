@@ -766,11 +766,9 @@ PixelRelay is copyright © 2026 anakin06 and released under the
 and share it; if you share a changed version, its source must be shared under
 the same license.
 
-The app bundles three typefaces under the
+The app bundles one typeface, for its name, under the
 [SIL Open Font License](https://openfontlicense.org):
-[Silkscreen](https://fonts.google.com/specimen/Silkscreen),
-[VT323](https://fonts.google.com/specimen/VT323) and
-[Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P).
+[Silkscreen](https://fonts.google.com/specimen/Silkscreen).
 It uses [Kadb](https://github.com/flyfishxu/Kadb) and
 [ZXing](https://github.com/zxing/zxing), both licensed Apache-2.0.
 

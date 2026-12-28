@@ -69,22 +69,29 @@ object Px {
     /** The color that glows behind the glass on the left: taken from the cover of the game last played. */
     var glow by mutableStateOf<Color?>(null)
 
-    val Bg get() = if (dark) Color(0xFF120E0B) else Color(0xFFECE7DD)
-    val Panel get() = if (dark) Color(0xEB3A2D24) else Color(0xE6FFFCF5)
-    /** The card an emulator or a game is on: darker than a panel, so its picture stands out. */
-    val Card get() = if (dark) Color(0xFF2A201A) else Color(0xFFFFFCF5)
-    val PanelHi get() = if (dark) Color(0xFF4A3A2E) else Color(0xFFDDD2BF)
-    /** Darker than a panel: what is quieter than the panels round it. */
-    val PanelLow get() = if (dark) Color(0xF21E1712) else Color(0xFFE2DACB)
+    val Bg get() = if (dark) Color(0xFF131211) else Color(0xFFF3F2EE)
+    /** The card everything stands on: an emulator, a game, a row, a piece of the bar. */
+    val Card get() = if (dark) Color(0xFF24211F) else Color(0xFFFFFFFF)
+    val Panel get() = Card
+    /** A little stronger than a card: the track of a bar, the row whose details are shown. */
+    val PanelHi get() = if (dark) Color(0xFF3A3632) else Color(0xFFE6E4DE)
+    /** A little quieter than a card: what is below the cards round it. */
+    val PanelLow get() = if (dark) Color(0xFF1C1A18) else Color(0xFFECE9E2)
     /** The opposite of [Ink]: what is written on something filled with Ink. */
-    val Edge get() = if (dark) Color(0xFF000000) else Color(0xFFFFFCF3)
-    val Ink get() = if (dark) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
-    val Dim get() = if (dark) Color(0xFFB4B4C0) else Color(0xFF5F5A50)
-    /** The thin border of a card, a button or a pill at rest (PR-SCREEN-6). What the controller is on carries the highlight instead. */
-    val Rim get() = if (dark) Color(0x1FFFFFFF) else Color(0x261B1A17)
-    val Accent get() = picked
+    val Edge get() = if (dark) Color(0xFF131211) else Color(0xFFFFFFFF)
+    val Ink get() = if (dark) Color(0xFFF3EFEA) else Color(0xFF1A1A1A)
+    /** What stands under a name. */
+    val Dim get() = if (dark) Color(0xFFB8B1A8) else Color(0xFF5E5E5E)
+    /** The quietest words: the label of a line, the second line of a row, a letter of the index. */
+    val Quiet get() = if (dark) Color(0xFF9A9289) else Color(0xFF757575)
+    /** The thin border of a card, a row or a pill at rest (PR-SCREEN-6). What the controller is on carries the highlight instead. */
+    val Rim get() = if (dark) Color(0x14FFFFFF) else Color(0x14000000)
+    /** The border of a plain button, which says that it can be pressed. */
+    val Border get() = if (dark) Color(0x3DFFFFFF) else Color(0x33000000)
+    /** The accent as it is drawn. White cannot be seen on the light theme, so there it is drawn as ink. */
+    val Accent get() = if (!dark && minOf(picked.red, picked.green, picked.blue) > 0.9f) Color(0xFF1A1A1A) else picked
     /** What is written on something filled with the accent. */
-    val OnAccent get() = if (0.299f * picked.red + 0.587f * picked.green + 0.114f * picked.blue > 0.55f) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val OnAccent get() = Accent.let { if (0.299f * it.red + 0.587f * it.green + 0.114f * it.blue > 0.62f) Color(0xFF1A1A1A) else Color(0xFFFFFFFF) }
 
     /**
      * "This wants you". It is never the accent: the accent is decoration and the user may pick any color
@@ -106,52 +113,34 @@ object Px {
 }
 
 /*
- * Typefaces, all bundled under the SIL Open Font License; their license texts ship in assets/licenses.
- * Silkscreen has capitals only, so it is never used for text where case matters.
+ * The one bundled typeface, under the SIL Open Font License; its license text ships in assets/licenses.
  */
 
-/** Headings, buttons and labels. */
-val HeadFont: FontFamily = FontFamily(
-    Font(R.font.silkscreen_regular, FontWeight.Normal),
-    Font(R.font.silkscreen_bold, FontWeight.Bold),
-)
+/** The pixel typeface of the app's name. All other text is in [AppFont], the handheld's own. */
+val HeadFont: FontFamily = FontFamily(Font(R.font.silkscreen_bold, FontWeight.Bold))
 
-/** Sentences, names and numbers: a terminal face, so the whole app is in pixel type. It is drawn larger than its size says, because it runs small. */
-val BodyFont: FontFamily = FontFamily(Font(R.font.vt323))
-
-/** The chunky arcade face, for the app's name, counts, the pairing code, addresses and paths. */
-val ArcadeFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
-
-/** For addresses, folder paths and codes, where every digit and letter must be unmistakable. */
-val TechText = TextStyle(fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 18.sp)
+/** For addresses, folder paths and codes. */
+val TechText = TextStyle(fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
 
 /** Material's colors, for the few stock parts the app uses, following the theme. */
 @Composable
 fun pixelColors() = if (Px.dark) darkColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
 else androidx.compose.material3.lightColorScheme(primary = Px.Accent, onPrimary = Px.OnAccent, background = Px.Bg, surface = Px.Bg, surfaceVariant = Px.Panel, onSurface = Px.Ink, onSurfaceVariant = Px.Dim, outline = Px.Dim, error = Px.Bad)
 
-private fun head(size: Int) = TextStyle(fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = (size * 1.3f).sp)
-// Joined letter pairs ("fi", "ff") are switched off: in a pixel font they read as smudges.
-private fun body(size: Int) = TextStyle(fontFamily = BodyFont, fontSize = size.sp, lineHeight = size.sp)
+private fun head(size: Double) = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.3).sp)
+private fun body(size: Double) = TextStyle(fontFamily = AppFont, fontSize = size.sp, lineHeight = (size * 1.3).sp)
 
-/*
- * The whole app is set in three sizes of each face, and no others, so that the same kind of thing is the
- * same size on every screen. Capitals: 13 for a small tag, 16 for a heading, a button and a row's name,
- * 22 for a page's title. Sentences: 16 for a detail, 19 for ordinary text, 24 for a count. The capitals
- * face has no small letters, so it reads smaller than its number: a heading at 16 stands a little taller
- * than the sentence at 19 under it, which is the point. The arcade face is 18 for the app's name and a
- * game's, and larger in one place only: the pairing code, which is read from across a room.
- */
+/** The sizes of [Look], for the few stock parts of Material the app uses. */
 val PixelType = Typography(
-    displaySmall = head(22),
-    headlineMedium = head(22),
-    headlineSmall = head(22),
-    titleLarge = head(22),
-    titleMedium = head(16),
-    labelLarge = head(16),
-    bodyLarge = body(24),
-    bodyMedium = body(19),
-    bodySmall = body(16),
+    displaySmall = head(18.0),
+    headlineMedium = head(18.0),
+    headlineSmall = head(18.0),
+    titleLarge = head(18.0),
+    titleMedium = head(14.5),
+    labelLarge = head(12.5),
+    bodyLarge = body(14.5),
+    bodyMedium = body(12.5),
+    bodySmall = body(12.0),
 )
 
 /**
@@ -165,36 +154,32 @@ fun wholeHeight(width: Dp, height: Dp): Dp {
     return Dp(most[0])
 }
 
-/**
- * How much larger everything round the cards is drawn than the cards themselves (PR-SCREEN-6): bars, buttons and text. One
- * figure for every device and page, so a card and what stands beside it are always in the same proportion.
- */
-const val ROUND_CARDS = 1.13f
+/** Whether the screen is nearly square: a bar has less room between its pieces and round their words there, and the same words and pictures. */
+val LocalTight = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** The scale cards are drawn at. Everything else is [ROUND_CARDS] times as large. */
-private val LocalCardDensity = androidx.compose.runtime.staticCompositionLocalOf<Density?> { null }
+/** The page every size in the app is given for: this tall lying down, this wide standing up. */
+private const val TALL = 410f
+private const val WIDE = 267f
 
 /**
- * The one scale (PR-SCREEN-6): lays every page out for the space it has. Pages are drawn for a 720dp-tall landscape or
- * a 470dp-wide portrait display, and shrink together to what is there, so a square handheld, a wide one and a
- * phone show the same page without clipping. A phone is held in the hand and touched, so it shrinks less. [content] is told which layout to use.
+ * The one scale (PR-SCREEN-6): lays every page out for the space it has. Pages are drawn for a page 410 dp tall and
+ * lying down, less than a handheld has, so that everything is large enough to be read at arm's length; every screen shows
+ * the same page larger or smaller, as a whole and once. Nothing on a page is ever scaled by itself. [content] is told which layout to use.
  */
 @Composable
 fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val height = wholeHeight(maxWidth, maxHeight)
         val wide = maxWidth >= 560.dp && maxWidth > height
-        val scale = if (wide) (height / 720.dp).coerceIn(0.5f, 0.72f) else (maxWidth / 470.dp).coerceIn(0.6f, 0.85f)
+        val scale = if (wide) (height.value / TALL).coerceIn(0.88f, 1.27f) else (maxWidth.value / WIDE).coerceIn(1.05f, 1.5f)
         val density = LocalDensity.current
-        val cards = Density(density.density * scale, density.fontScale)
-        CompositionLocalProvider(LocalDensity provides Density(cards.density * ROUND_CARDS, density.fontScale), LocalCardDensity provides cards) {
-            content(wide)
-        }
+        // Text the player has made larger in Android grows here too, as far as the fixed places have room for it.
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale.coerceAtMost(1.1f)), LocalTight provides (wide && maxWidth.value / scale < 600f)) { content(wide) }
     }
 }
 
 /** How round things are (PR-SCREEN-6): a card more than a button, a pill fully. One size of each on every page. */
-val CardCorner = 14.dp
+val CardCorner = 16.dp
 /** A pill is as round as it is tall. */
 val PillCorner = 999.dp
 /** The thin border everything has at rest, and the widest border a panel may have. */
@@ -202,15 +187,16 @@ val Hairline = 1.dp
 val HighlightWidth = 2.dp
 
 /**
- * A panel in the app's look (PR-SCREEN-6): a flat fill with round corners and a thin border. At rest the border is the
- * hairline; any other border (a mark's color, the accent of something switched on) is the highlight's width. A card's
- * corner unless another is asked for; something tiny is a pill.
+ * A panel in the app's look (PR-SCREEN-6): a flat fill with round corners, a thin border, and in the light theme a soft
+ * [shadow]. At rest the border is the hairline; any other border (a mark's color, the accent of something switched on) is
+ * the highlight's width. A card's corner unless another is asked for; something tiny is a pill.
  */
-fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, drop: Dp = 5.dp, corner: Dp = CardCorner): Modifier =
+fun Modifier.pixelPanel(fill: Color, border: Color = Px.Rim, shadow: Boolean = true, borderWidth: Dp = 3.dp, corner: Dp = CardCorner): Modifier =
     drawBehind {
         val r = minOf(corner.toPx(), size.minDimension / 2)
+        if (shadow && fill.alpha > 0.9f) softShadow(r)
         if (fill.alpha > 0f) drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-        val b = if (borderWidth <= 0.dp) 0f else if (border == Px.Rim) Hairline.toPx() else minOf(borderWidth, HighlightWidth).toPx()
+        val b = if (borderWidth <= 0.dp) 0f else if (border == Px.Rim || border == Px.Border) Hairline.toPx() else minOf(borderWidth, HighlightWidth).toPx()
         // A border that cannot be seen is not drawn: nothing of it shows at an edge (PR-SCREEN-6).
         if (b > 0f && border.alpha > 0f) drawRoundRect(border, topLeft = Offset(b / 2, b / 2), size = Size(size.width - b, size.height - b), cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - b / 2).coerceAtLeast(0f)), style = Stroke(b))
     }
@@ -325,9 +311,9 @@ fun PixelButton(
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val fill = when {
-        !enabled -> Px.Panel
+        !enabled -> Px.PanelLow
         primary -> Px.Accent
-        else -> Px.PanelHi
+        else -> Px.Card
     }
     val ink = when {
         !enabled -> Px.Dim.copy(alpha = 0.5f)
@@ -337,35 +323,34 @@ fun PixelButton(
     val shift = if (pressed) 1.dp else 0.dp
     Row(
         modifier
-            .padding(end = 4.dp, bottom = 4.dp)
             .offset(shift, shift)
             .highlight(focused, ChipCorner, onAccent = fill == Px.Accent)
             .pixelPanel(
                 fill,
-                border = if (fill == Px.Accent) Color.Transparent else Px.Rim,
+                border = if (fill == Px.Accent) Color.Transparent else if (enabled) Px.Border else Px.Rim,
                 shadow = false,
-                borderWidth = 3.dp,
+                borderWidth = 2.5.dp,
                 corner = ChipCorner,
             )
             .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = if (compact) 36.dp else ChipSize)
-            .padding(horizontal = if (compact) 10.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .defaultMinSize(minWidth = 50.dp, minHeight = if (compact) 30.dp else 34.dp)
+            .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (key != null) KeyCap(key, onAccent = fill == Px.Accent)
-        if (icon != null && !iconAfter) PixelIcon(icon, 18.dp, ink)
-        Text(text, color = ink, fontFamily = HeadFont, fontWeight = FontWeight.Normal, fontSize = 16.sp)
-        if (icon != null && iconAfter) PixelIcon(icon, 18.dp, ink)
+        if (icon != null && !iconAfter) PixelIcon(icon, 14.dp, ink)
+        Text(text, color = ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, lineHeight = Look.Body * 1.3f, maxLines = 1, softWrap = false)
+        if (icon != null && iconAfter) PixelIcon(icon, 14.dp, ink)
     }
 }
 
 @Composable
 fun PixelCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.pixelPanel(fill).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.pixelPanel(fill).padding(horizontal = 10.5.dp, vertical = 7.5.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
     )
 }
@@ -383,22 +368,22 @@ fun PixelField(value: String, onChange: (String) -> Unit, hint: String, modifier
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
         Row(
-            modifier.padding(end = 4.dp, bottom = 4.dp)
+            modifier
                 .highlight(focused, ChipCorner).pixelPanel(Px.Panel, shadow = false, corner = ChipCorner)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) { editing = true }
-                .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                .defaultMinSize(minHeight = 34.5.dp).padding(horizontal = 10.5.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.5.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(value.ifBlank { hint }, style = TechText, color = if (value.isBlank()) Px.Dim else Px.Ink, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("EDIT", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
+            Text("EDIT", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         return
     }
     // Typing happens in Android's own box; it closes when Done is pressed or the box is left.
     var had by remember { mutableStateOf(false) }
     Row(
-        modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(Px.Panel, border = Px.Focus, shadow = false, corner = ChipCorner)
-            .defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.pixelPanel(Px.Panel, border = Px.Focus, shadow = false, corner = ChipCorner)
+            .defaultMinSize(minHeight = 34.5.dp).padding(horizontal = 10.5.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NativeTextBox(
@@ -417,14 +402,14 @@ fun PixelSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
         modifier
             .highlight(focused, PillCorner).pixelPanel(if (on) Px.Ink else Px.PanelHi, shadow = false, corner = PillCorner)
             .clickable(interactionSource = source, indication = null, role = Role.Switch) { onChange(!on) }
-            .defaultMinSize(minHeight = 46.dp)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .defaultMinSize(minHeight = 34.5.dp)
+            .padding(horizontal = 6.dp, vertical = 4.5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (on) Text(onLabel, color = Px.Edge, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
-        Box(Modifier.size(22.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 0.dp, corner = PillCorner))
-        if (!on) Text(offLabel, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp))
+        if (on) Text(onLabel, color = Px.Edge, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp))
+        Box(Modifier.size(16.5.dp).pixelPanel(if (on) Px.Edge else Px.Dim, shadow = false, borderWidth = 0.dp, corner = PillCorner))
+        if (!on) Text(offLabel, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(end = 3.dp))
     }
 }
 
@@ -479,9 +464,9 @@ fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
 /** A section heading: pixel capitals with a rule running to the edge, so it can never be read as content. */
 @Composable
 fun Heading(text: String, count: String? = null, modifier: Modifier = Modifier.fillMaxWidth()) {
-    Row(modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp)
-        if (count != null) Text(count, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp)
+    Row(modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        if (count != null) Text(count, color = Px.Dim, fontFamily = AppFont, fontSize = 11.5.sp)
         Box(Modifier.weight(1f).height(2.dp).pixelPanel(Px.PanelHi, border = Px.PanelHi, shadow = false, borderWidth = 0.dp))
     }
 }
@@ -624,8 +609,8 @@ fun NativeTextBox(
                 this.hint = hint
                 setHintTextColor(Px.Dim.toArgb())
                 setTextColor(Px.Ink.toArgb())
-                typeface = context.resources.getFont(R.font.vt323)
-                textSize = 19f
+                typeface = android.graphics.Typeface.DEFAULT
+                textSize = 13f
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or
                     (if (address) android.text.InputType.TYPE_TEXT_VARIATION_URI else android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
                 imeOptions = (if (search) android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH else android.view.inputmethod.EditorInfo.IME_ACTION_DONE) or
@@ -659,7 +644,7 @@ fun NativeTextBox(
 /** How far along something with a known end is (PR-SCREEN-6): a thin round track that fills from the left in the accent. */
 @Composable
 fun PixelBar(fraction: Float, modifier: Modifier = Modifier) {
-    Canvas(modifier.height(6.dp)) {
+    Canvas(modifier.height(4.5.dp)) {
         val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
         drawRoundRect(Px.PanelHi, cornerRadius = r)
         val lit = size.width * fraction.coerceIn(0f, 1f)

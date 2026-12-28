@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -257,25 +258,25 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
 fun StageSpeech(text: String, modifier: Modifier = Modifier, oneLine: Boolean = false) {
     val fill = if (Px.dark) Color(0xEBFFFFFF) else Px.Ink
     val ink = if (Px.dark) Color(0xFF111111) else Color.White
-    Box(modifier.padding(bottom = 10.dp).drawBehind {
+    Box(modifier.padding(bottom = 7.5.dp).drawBehind {
         // Rounded like a card (PR-SCREEN-6).
         drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(CardCorner.toPx(), CardCorner.toPx()))
-        val t = 10.dp.toPx()
+        val t = 7.5.dp.toPx()
         drawRect(fill, Offset(t * 4.2f, size.height - t / 2), Size(t, t))
-    }.padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Text(text, color = ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 23.sp, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
+    }.padding(horizontal = 9.dp, vertical = 7.dp)) {
+        Text(text, color = ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, softWrap = !oneLine, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
     }
 }
 
 /** How far through a run of steps the user is: one block a step, the present one long and in the accent. */
 @Composable
 fun StageSteps(step: Int, of: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 1..of) Box(
-            Modifier.size(width = if (i == step) 40.dp else 16.dp, height = 12.dp)
+            Modifier.size(width = if (i == step) 30.dp else 12.dp, height = 9.dp)
                 .pixelPanel(if (i == step) Px.Accent else if (i < step) Px.Ink else Px.Panel, shadow = false, borderWidth = 2.dp),
         )
-        Text("$step of $of", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
+        Text("$step of $of", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 4.5.dp))
     }
 }
 
@@ -286,19 +287,19 @@ fun StageSteps(step: Int, of: Int) {
  */
 @Composable
 fun Stage(mood: Mood, say: String, prop: Prop, modifier: Modifier = Modifier, step: Int? = null, of: Int = 5) {
-    Column(modifier.padding(end = 14.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("PIXELRELAY", color = Px.Ink, fontFamily = ArcadeFont, fontSize = 13.sp, maxLines = 1)
-            Box(Modifier.size(width = 7.dp, height = 13.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
+    Column(modifier.padding(end = 10.5.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            WordMark()
+            Box(Modifier.size(width = 5.5.dp, height = 10.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 0.dp))
         }
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-            StageSpeech(say, Modifier.padding(start = 4.dp))
-            Box(Modifier.fillMaxWidth().height(132.dp).drawBehind {
+            StageSpeech(say, Modifier.padding(start = 3.dp))
+            Box(Modifier.fillMaxWidth().height(99.5.dp).drawBehind {
                 // The floor.
-                drawRect(if (Px.dark) Color(0x8C000000) else Px.Rim, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()))
+                drawRect(if (Px.dark) Color(0x8C000000) else Px.Rim, Offset(0f, size.height - 2.5.dp.toPx()), Size(size.width, 2.5.dp.toPx()))
             }) {
-                Box(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 1.dp)) { Mascot(mood, 84.dp) }
-                if (prop != Prop.NONE) StageProp(prop, Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 3.dp).size(width = 112.dp, height = 122.dp))
+                Box(Modifier.align(Alignment.BottomStart).padding(start = 16.5.dp, bottom = 1.dp)) { Mascot(mood, 63.5.dp) }
+                if (prop != Prop.NONE) StageProp(prop, Modifier.align(Alignment.BottomEnd).padding(end = 7.5.dp, bottom = 2.5.dp).size(width = 84.5.dp, height = 92.dp))
             }
         }
         if (step != null) StageSteps(step, of)
@@ -327,39 +328,38 @@ fun StagePage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (back != null && LocalFramed.current) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            // He speaks when the page wants something or is at work; how it is otherwise is on the page itself (PR-DISKO-3).
-            PageBar(title, back, icon, say = say.takeIf { mood == Mood.ALERT || mood == Mood.WORKING }, mood = mood, right = footer)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(ContentTop - BarHeight)) {
+            PageBar(title, back, icon, mood = mood, right = footer)
             pinned?.invoke()
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
+                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 content()
             }
         }
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 560.dp && maxWidth > maxHeight
+        val wide = maxWidth >= 421.5.dp && maxWidth > maxHeight
         // On a nearly square screen a setup page keeps its two columns, and the left one is narrower.
         val left = if (setup && maxWidth < maxHeight * 1.5f) 0.3f else 0.34f
         val main: @Composable (Modifier) -> Unit = { modifier ->
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(30.dp)) }
-                    Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 22.sp, lineHeight = 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.5.dp)) }
+                    Text(title, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                if (sub.isNotEmpty()) Text(sub, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 pinned?.invoke()
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
-                    Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+                    Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.5.dp), content = content)
                     // More below than fits: said, so nothing under the fold is missed.
                     if (scroll.canScrollForward && !setup) Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 8.dp, vertical = 3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).pixelPanel(Px.Accent, shadow = false, borderWidth = 2.dp, corner = ChipCorner).padding(horizontal = 6.dp, vertical = 2.5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("MORE", color = Px.OnAccent, fontFamily = HeadFont, fontSize = 13.sp)
-                        PixelIcon(PxIcon.Down, 12.dp, Px.OnAccent)
+                        Text("MORE", color = Px.OnAccent, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        PixelIcon(PxIcon.Down, 9.dp, Px.OnAccent)
                     }
                 }
                 under?.invoke()
@@ -372,14 +372,14 @@ fun StagePage(
         if (wide) Row(Modifier.fillMaxSize()) {
             Stage(mood, say, prop, Modifier.weight(left).fillMaxHeight(), step, of)
             // The stage's boundary: a dark line with a thin light edge.
-            Box(Modifier.fillMaxHeight().width(4.dp).drawBehind { drawRect(Color.Black); drawRect(Color(0x1AFFFFFF), Offset(size.width, 0f), Size(1.5.dp.toPx(), size.height)) })
-            main(Modifier.weight(1f - left).fillMaxHeight().padding(start = 26.dp))
-        } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Mascot(mood, 48.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.fillMaxHeight().width(3.dp).drawBehind { drawRect(Color.Black); drawRect(Color(0x1AFFFFFF), Offset(size.width, 0f), Size(1.5.dp.toPx(), size.height)) })
+            main(Modifier.weight(1f - left).fillMaxHeight().padding(start = 19.5.dp))
+        } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.5.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mascot(mood, 36.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (step != null) StageSteps(step, of)
-                    Text(say, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                    Text(say, color = Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
                 }
             }
             main(Modifier.weight(1f).fillMaxWidth())
@@ -390,11 +390,11 @@ fun StagePage(
 /** A row inside a setup card: a name, one line under it, and at most one thing to press. */
 @Composable
 fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, lineColor: Color = Px.Dim, trail: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, lineHeight = 20.sp)
-            if (line.isNotEmpty()) Text(line, color = lineColor, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 17.sp)
+            if (line.isNotEmpty()) Text(line, color = lineColor, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
         trail?.invoke()
     }
@@ -403,7 +403,7 @@ fun StageRow(name: String, line: String, modifier: Modifier = Modifier, lead: (@
 /** A card whose rows sit close together, for a page that has many of them. */
 @Composable
 fun StageCard(modifier: Modifier = Modifier, fill: Color = Px.Panel, border: Color = Px.Rim, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.padding(end = 4.dp, bottom = 4.dp).pixelPanel(fill, border = border).padding(horizontal = 14.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
+    Column(modifier.padding(end = 3.dp, bottom = 3.dp).pixelPanel(fill, border = border).padding(horizontal = 10.5.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.5.dp), content = content)
 }
 
 /** A line between the rows of a card. */
@@ -415,7 +415,7 @@ fun StageRule() {
 /** A small heading over a card: what the rows under it have in common. */
 @Composable
 fun StageLabel(text: String, color: Color = Px.Dim) {
-    Text(text, color = color, fontFamily = HeadFont, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(text, color = color, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** The floor line a scene stands on, for scenes drawn outside [Stage]. */

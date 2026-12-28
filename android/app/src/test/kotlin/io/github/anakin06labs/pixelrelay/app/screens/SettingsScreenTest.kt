@@ -124,7 +124,7 @@ class SettingsScreenTest {
         assertEquals(2, rows.indexOfFirst { it.startsWith("Games") }, "Games is the third row")
         assertTrue(Regex("Games 1 folder · " + games(3).pattern).matches(rows[2]), rows[2])
         // The bar holds Disko and the three tabs, with the letters of the buttons that change tab: no Search and no View.
-        assertEquals(listOf("Disko", "LB", "Home", "Activity", "Settings", "RB"), bar())
+        assertEquals(listOf("Disko", "PIXELRELAY", "LB", "Home", "Activity", "Settings", "RB"), bar())
         assertEquals(listOf(false, false, true), listOf("Home", "Activity", "Settings").map { stage.thing(it).selected })
         // Nothing needs the player: no row carries a mark, and no card is up.
         assertEquals(emptyList(), rows().filter { markOf(it) != null }.map { it.words })
@@ -405,7 +405,7 @@ class SettingsScreenTest {
         for (part in parts) {
             openPart(part)
             stage.press(Key.B)
-            assertEquals(listOf("Disko", "LB", "Home", "Activity", "Settings", "RB"), bar(), "B in $part did not lead back to the six rows")
+            assertEquals(listOf("Disko", "PIXELRELAY", "LB", "Home", "Activity", "Settings", "RB"), bar(), "B in $part did not lead back to the six rows")
             assertEquals(6, rows().size)
             assertTrue(onRow(part), "back from $part the highlight is on '${on()}'")
         }

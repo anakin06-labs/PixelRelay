@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.text.font.FontWeight
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -72,15 +73,15 @@ fun UnlockPage(engine: Engine, back: () -> Unit) {
     val next = UnlockRows.highlight(rows)
     SetupPage(UnlockRows.disko(rows), Prop.PADLOCK, UnlockRows.HEADING, UnlockRows.LINE, null, back, UnlockRows.MAIN.takeIf { done }, if (done) Unit else null, back) {
         for (row in rows) SetupRow(
-            null, row.name, row.line, nameWidth = 250.dp,
-            lead = { if (row.ticked) SignMark(Sign.SYNCED, 30.dp) else NumberMark(row.number.toString()) },
+            null, row.name, row.line, nameWidth = 188.dp,
+            lead = { if (row.ticked) SignMark(Sign.SYNCED, 22.5.dp) else NumberMark(row.number.toString()) },
             button = row.button, focus = if (next == row.number) row.number else null,
             onClick = if (row.button != null) ({ press(row.number) }) else null,
         )
         // Everything the app uses Unlock for. Nothing in it can be pressed, and the highlight never stands on it.
-        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(UnlockRows.USES, color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp)
-            for (use in UnlockRows.USED_FOR) Text(use, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+        Column(Modifier.fillMaxWidth().pixelPanel(Px.PanelLow).padding(horizontal = 9.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(UnlockRows.USES, color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            for (use in UnlockRows.USED_FOR) Text(use, color = Px.Ink, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
     }
 }

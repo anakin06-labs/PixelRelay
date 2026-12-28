@@ -3758,7 +3758,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-DISKO-040 | pc | PR-DISKO-3.1 | Disko is in the bar of every page, and nowhere else on it |
 | TC-DISKO-041 | pc | PR-DISKO-3 | what Disko says in the bar is made to fit it, never cut off |
-| TC-DISKO-044 | app | PR-DISKO-3 | in the bar Disko speaks by himself only of what he asks the player for, and says his one line when tapped |
+| TC-DISKO-044 | app | PR-DISKO-3 | Disko's mood is how things stand, as the bottom card has it |
 | TC-DISKO-600 | app | PR-DISKO-3 | Disko's scene shows one object for each step, and it does not change within the step |
 
 #### TS-DISKO-3.2 By hand
@@ -4146,7 +4146,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-059 | app | PR-SCREEN-5 | a save in a game's history is said to be from the device that sent it |
 | TC-SCREEN-060 | app | PR-SCREEN-5 | a save keeps its device's name when the server drops its first copy |
 | TC-SCREEN-061 | pc | PR-SCREEN-5.1 | every inner page has the one bar, with no list down the side and no second row of controls |
-| TC-SCREEN-062 | app | PR-SCREEN-5 | a letter of the index at the edge of the grid leads to the first game of that letter |
+| TC-SCREEN-062 | app | PR-SCREEN-5 | a letter at the edge of the games leads to the first game of that letter |
 | TC-SCREEN-063 | app | PR-SCREEN-5 | LB and RB go one tab to the side and stop at the last |
 | TC-SCREEN-064 | app | PR-SCREEN-5 | the tabs are in the middle of the bar, and move aside before the page's name is cut |
 | TC-SCREEN-065 | pc | PR-SCREEN-5 | LB and RB move between the tabs of an emulator's page, and are shown beside them |
@@ -4171,8 +4171,8 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-104 | app | PR-SCREEN-5 | Home is the emulators only, each card with the one mark, and Search finds the games of every emulator |
 | TC-SCREEN-105 | app | PR-SCREEN-5 | a list scrolls until the row the highlight is on is clear of the floating pieces and the bottom card |
 | TC-SCREEN-109 | app | PR-SCREEN-5 | the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left |
-| TC-SCREEN-110 | app | PR-SCREEN-5 | an emulator's page has the three tabs Played, On device and On server, each its words and no count, and no page of games beside it |
-| TC-SCREEN-111 | app | PR-SCREEN-5 | a game's page shows the game by its lines, with Discs for a game in several and no Last played for one never played |
+| TC-SCREEN-110 | app | PR-SCREEN-5 | an emulator's page has the three tabs Played, On device and On server |
+| TC-SCREEN-111 | app | PR-SCREEN-5 | a game's page shows the game by its lines, with Discs for a game in several |
 | TC-SCREEN-112 | app | PR-SCREEN-5 | a save's row says its time, its device, its file, what made it and its size, and the rows are the newest first |
 | TC-SCREEN-116 | app | PR-SCREEN-5 | the bottom card stands aside while the keyboard is open |
 | TC-SCREEN-800 | app | PR-SCREEN-5 | an emulator's settings have one row for each thing, in the order Sync, Saves, Save states, Access |
@@ -4269,12 +4269,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-089 | pc | PR-SCREEN-6 | a button stands out from the panel under it, in the dark theme and the light one |
 | TC-SCREEN-090 | pc | PR-SCREEN-6.1 | a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art |
 | TC-SCREEN-091 | pc | PR-SCREEN-6.1 | every page is drawn at the one scale, in the same few sizes of text |
-| TC-SCREEN-092 | app | PR-SCREEN-6.1 | a card is the largest of which three rows fit, on a square and on a wide screen |
-| TC-SCREEN-093 | app | PR-SCREEN-6.1 | what is round the cards is one fixed step larger than they are, and the cards keep their size and three rows |
 | TC-SCREEN-094 | pc | PR-SCREEN-6 | the page behind everything is a plain color and its glow, with no lines across it |
 | TC-SCREEN-095 | pc | PR-SCREEN-6.1 | every page stands on the same background, setup too, with no light of its own |
 | TC-SCREEN-906 | app | PR-SCREEN-6 | each part of Settings is its rows, each with its one control |
-| TC-SCREEN-951 | app | PR-SCREEN-6.1 | on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole |
 | TC-SCREEN-1108 | app | PR-SCREEN-6 | every row is drawn with its picture at the left and its one control at the right, a switch in the accent while it is on, and nothing at the right of a row with nothing to press |
 | TC-SCREEN-1109 | app | PR-SCREEN-6 | Appearance holds Theme with Dark and Light and Color with eight colors, each with the chosen one marked |
 | TC-SCREEN-1110 | app | PR-SCREEN-6.1 | on the nearly square screen in the dark look nothing of Settings or its parts is cut, covered, overlapping, too small or unnamed |
@@ -4348,8 +4345,8 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SCREEN-098 | app | PR-SCREEN-7 | Settings opens on six rows, each with how it stands, and a mark only when it needs the player |
 | TC-SCREEN-106 | app | PR-SCREEN-7.1 | there is one highlight, on exactly one thing, and it glides from the thing it left |
-| TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page, and its letter stands on its control |
-| TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use |
+| TC-SCREEN-107 | app | PR-SCREEN-7.2 | a button of the controller does the same thing on every page |
+| TC-SCREEN-114 | app | PR-SCREEN-7 | on a game's details left and right go along the row of buttons, and the page opens with the highlight on the save in use |
 | TC-SCREEN-801 | app | PR-SCREEN-7 | the way walked leads back step by step, and B from the top of a place leads to the places |
 | TC-SCREEN-803 | app | PR-SCREEN-7 | the settings and the browser put the highlight on their rows, and no row changes its chain of modifiers |
 | TC-SCREEN-904 | app | PR-SCREEN-7 | a row about a game or an emulator opens it, and no other row can be pressed |
@@ -4357,7 +4354,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-910 | app | PR-SCREEN-7.1 | every row of Settings and of Activity keeps one chain of modifiers, and has its place for the controller |
 | TC-SCREEN-601 | app | PR-SCREEN-7 | on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words |
 | TC-SCREEN-602 | app | PR-SCREEN-7 | LB, RB, X, Y, Select and Start do nothing in setup |
-| TC-SCREEN-952 | app | PR-SCREEN-7.1 | a letter of the index is never taller than its own room, and View switches the view while Search is open |
 | TC-SCREEN-953 | app | PR-SCREEN-7.1 | where only Back can be pressed on a setup page, the highlight stands on Back |
 | TC-SCREEN-1118 | app | PR-SCREEN-7 | A on each of the six rows opens its part, and B comes back to the six rows with the highlight on the row that was opened |
 | TC-SCREEN-1119 | app | PR-SCREEN-7.1 | a tap on a row opens its part and a tap on Back leaves it, and the next button of the controller shows the highlight again |
@@ -4374,13 +4370,14 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1131 | app | PR-SCREEN-7.1 | opened by a finger straight on Settings, the first Down leads to its first row and never to another section's tab |
 | TC-SCREEN-1132 | app | PR-SCREEN-7.1 | in an app held by its controller, Settings and Activity come to by RB and LB have the highlight on their own things, at once and after the tabs were made ready |
 | TC-SCREEN-1133 | app | PR-SCREEN-5 | every move on Settings ends in the page as it settles, and is kept frame by frame |
-| TC-SCREEN-1500 | app | PR-SCREEN-7.1 | Home is walked with the d-pad, in the grid, and every card and control is reached and left again |
+| TC-SCREEN-1500 | app | PR-SCREEN-7.1 | Home is walked with the d-pad, in the grid, and every card is reached and left again |
 | TC-SCREEN-1501 | app | PR-SCREEN-7.1 | opened by a player who holds the controller, Home has its highlight on its first card, in the grid and in the carousel |
+| TC-SCREEN-1590 | app | PR-SCREEN-7.1 | opened for the first time as the grid, Home has its highlight on Last played and not on the emulator beside it |
 | TC-SCREEN-1502 | app | PR-SCREEN-7.1 | everything that is pressed on Home, on an emulator's page, a game's page and Activity is large enough for a finger, on both screens |
 | TC-SCREEN-1503 | app | PR-SCREEN-7.3 | each card of Home opens what it shows, by A and by a tap, and B comes back to that card |
 | TC-SCREEN-1504 | app | PR-SCREEN-7.1 | the carousel shows each card in turn, A opens the one in the middle, B comes back to it, and the view is still chosen when the app is opened again |
 | TC-SCREEN-1505 | app | PR-SCREEN-7.1 | Search on Home finds a game in each emulator that has it, a result opens its page, and B leads back to the results and then to Home |
-| TC-SCREEN-1509 | app | PR-SCREEN-7.1 | down a long list the highlight keeps its column and every game on the handheld is reached, always whole on the screen, one missing on the server is passed over, and up leads back to the bar |
+| TC-SCREEN-1509 | app | PR-SCREEN-7.1 | down a long list the highlight keeps its column and every game on the handheld is reached, always whole on the screen, one missing on the server is passed over, and up leads back to the first |
 | TC-SCREEN-1510 | app | PR-SCREEN-7.3 | a game deep in the list is opened by A and by a tap, and B comes back to that game where it stood |
 | TC-SCREEN-1511 | app | PR-SCREEN-7.2 | LB and RB lead through Played, On device and On server, each lists its own games, and the highlight is on a game each time |
 | TC-SCREEN-1512 | app | PR-SCREEN-7.2 | Sort turns the order round, a letter brings its games, and the view chosen here is the view of the next emulator |

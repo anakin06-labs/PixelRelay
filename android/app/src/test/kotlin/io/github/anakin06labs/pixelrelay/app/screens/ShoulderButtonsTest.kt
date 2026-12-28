@@ -58,7 +58,7 @@ class ShoulderButtonsTest {
     }
 
     private fun tab() = stage.things().single { it.selected == true && it.name in setOf("Played", "On device", "On server") }.name
-    private fun barEnd() = stage.things().first { it.name == "Back" || it.name == "Home" }.bounds.bottom
+    private fun barEnd() = stage.things().first { it.name.startsWith("Back") || it.name == "Home" }.bounds.bottom
     private fun inPage(where: String) {
         val at = assertNotNull(stage.highlighted(), "$where: nothing is highlighted\n" + stage.describe())
         assertTrue(at.bounds.top >= barEnd(), "$where: the highlight is in the bar, on '${at.name}'")

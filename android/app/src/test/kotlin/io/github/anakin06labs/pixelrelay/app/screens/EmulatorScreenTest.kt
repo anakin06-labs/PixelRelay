@@ -30,6 +30,8 @@ class EmulatorScreenTest {
 
     @After fun close() = stage.close()
 
+    /** A handheld in use, whose player chose the grid. */
+    private fun library() { stage.library(); stage.engine.store.setFlag("emu:list", false) }
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
     private fun tab(): String = listOf("Played", "On device", "On server").single { stage.thing(it).selected == true }
@@ -38,10 +40,10 @@ class EmulatorScreenTest {
     private fun atHome(where: String): List<String> = listOfNotNull(stage.lost()?.let { "$where: $it" })
 
     @Test
-    fun `down a long list the highlight keeps its column and every game on the handheld is reached, always whole on the screen, one missing on the server is passed over, and up leads back to the bar`() {
+    fun `down a long list the highlight keeps its column and every game on the handheld is reached, always whole on the screen, one missing on the server is passed over, and up leads back to the first`() {
         val wrong = linkedSetOf<String>(); val stood = linkedSetOf<String>()
-        stage.library(); stage.engine.store.setFlag("emu:list", false)
-        for (column in 0 until 4) {
+        library()
+        for (column in 0 until 3) {
             stage.open("emu|retroarch"); if (tab() != "On device") stage.press(Key.RB)
             assertEquals("On device", tab())
             stage.press(Key.RIGHT, column)
@@ -56,12 +58,10 @@ class EmulatorScreenTest {
                 val below = stage.things().firstOrNull { it.pressable && it.scroll != null && ": " in it.name && it.id != to.id && kotlin.math.abs(it.bounds.left - from.bounds.left) < 4 && kotlin.math.abs(it.bounds.top - to.bounds.top) < 4 }
                 if (kotlin.math.abs(to.bounds.left - from.bounds.left) > 4 && below != null) wrong += "down from '${from.name.substringBefore(":")}' leads to '${to.name.substringBefore(":")}', and '${below.name.substringBefore(":")}' is under it"
             }
-            if (column == 3) {
+            if (column == 2) {
                 stage.picture("foot-of-the-list")
-                most = 14; while (stage.highlighted()?.scroll != null && most-- > 0) { stage.press(Key.UP); wrong += atHome("on the way up") }
-                if (stage.highlighted()?.scroll != null) wrong += "up never led to the bar: '${on()}'"
-                stage.press(Key.DOWN)
-                if (stage.highlighted()?.scroll == null) wrong += "down from the bar led to '${on()}'"
+                repeat(14) { stage.press(Key.UP); wrong += atHome("on the way up") }
+                if (on().substringBefore(":") !in games().take(4)) wrong += "up never led back to the first games: '${on()}'"
             }
         }
         (Stage.HERE + listOf("Game", "Other", "Third")).filter { it !in stood }.let { if (it.isNotEmpty()) wrong += "never reached by going down from any column: " + it }
@@ -71,7 +71,7 @@ class EmulatorScreenTest {
 
     @Test
     fun `a game deep in the list is opened by A and by a tap, and B comes back to that game where it stood`() {
-        stage.library(); stage.open("emu|retroarch"); stage.press(Key.RB)
+        library(); stage.open("emu|retroarch"); stage.press(Key.RB)
         val wrong = mutableListOf<String>()
         for (view in listOf("grid", "list")) {
             stage.press(Key.DOWN, 5)
@@ -87,7 +87,7 @@ class EmulatorScreenTest {
                 // The same by a finger.
                 stage.tap(stage.highlighted()!!)
                 if (!stage.has("Delete")) wrong += "$view: a tap did not open the game"
-                stage.tap("Back"); stage.press(Key.DOWN)
+                stage.tap(stage.begins("Back")!!); stage.press(Key.DOWN)
                 wrong += atHome("$view: the first press after a finger's Back")
                 stage.press(Key.SELECT)
             } else {
@@ -111,7 +111,7 @@ class EmulatorScreenTest {
 
     @Test
     fun `LB and RB lead through Played, On device and On server, each lists its own games, and the highlight is on a game each time`() {
-        stage.library(); stage.open("emu|retroarch")
+        library(); stage.open("emu|retroarch")
         val wrong = mutableListOf<String>()
         assertEquals("Played", tab()); assertEquals(listOf("Game", "Third", "Other"), games(), "the game played last stands first")
         wrong += atHome("Played")
@@ -131,10 +131,9 @@ class EmulatorScreenTest {
 
     @Test
     fun `Sort turns the order round, a letter brings its games, and the view chosen here is the view of the next emulator`() {
-        stage.library(); stage.open("emu|retroarch")
+        library(); stage.open("emu|retroarch")
         val wrong = mutableListOf<String>()
-        stage.press(Key.UP); var most = 6; while (on() != "Sort" && most-- > 0) stage.press(Key.RIGHT)
-        assertEquals("Sort", on(), "Sort is not reached with the d-pad"); stage.press(Key.A)
+        stage.press(Key.L2); var most: Int
         if (games() != listOf("Game", "Other", "Third")) wrong += "Sort on Played gives " + games()
         stage.press(Key.RB); wrong += atHome("On device after Sort")
         // The index at the right edge is reached with right, and leads to its letter's first game.
@@ -148,7 +147,7 @@ class EmulatorScreenTest {
         if (silver == null || silver.seen.height < silver.bounds.height - 2) wrong += "the letter S did not bring 'Silver Compass' whole onto the screen"
         stage.picture("after-letter-S")
         stage.press(Key.SELECT)
-        if (stage.begins("Letter ") != null) wrong += "the list view shows the letters of the grid"
+        if (stage.begins("Letter S") == null) wrong += "the list view has no letters"
         stage.press(Key.B)
         assertTrue(stage.has("Home"), "B did not lead to Home")
         stage.open("emu|pokedaisy"); stage.press(Key.RB); stage.press(Key.RIGHT)
@@ -158,11 +157,12 @@ class EmulatorScreenTest {
 
     @Test
     fun `games ticked under On server are downloaded with X from anywhere on the page, leave that tab, and stand under On device`() {
-        stage.library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
+        library(); stage.open("emu|retroarch"); stage.press(Key.RB, 2)
         val wrong = mutableListOf<String>()
-        stage.press(Key.A); stage.press(Key.RIGHT); stage.press(Key.RIGHT); stage.press(Key.A)
+        stage.press(Key.A)
         // One ticked by mistake is taken back.
         stage.press(Key.RIGHT); stage.press(Key.A); stage.press(Key.A)
+        stage.press(Key.RIGHT); stage.press(Key.A)
         val card = assertNotNull(stage.card(), "no bottom card for ticked games")
         assertTrue("2 games chosen" in card.name && stage.inside(card).any { it.name == "Download" }, card.name)
         stage.picture("two-ticked")
@@ -182,7 +182,7 @@ class EmulatorScreenTest {
 
     @Test
     fun `Search on an emulator's page finds games of all its tabs, a result acts as on its tab, and B leads back to the results and then to the tab`() {
-        stage.library(); stage.open("emu|retroarch"); stage.press(Key.RB)
+        library(); stage.open("emu|retroarch"); stage.press(Key.RB)
         val wrong = mutableListOf<String>()
         stage.press(Key.Y); stage.type("a")
         val found = games()
@@ -209,7 +209,7 @@ class EmulatorScreenTest {
 
     @Test
     fun `with the server away the emulator's page still lists what the server had, and says that it is away`() {
-        stage.library(); stage.server.down = true
+        library(); stage.server.down = true
         stage.engine.sync(); stage.until("the server is known to be away") { !stage.engine.snapshot.value.running }
         stage.open("emu|retroarch"); stage.settle(2_000)
         assertTrue("Server not reached" in stage.card()?.name.orEmpty(), "the card is '" + stage.card()?.name + "'")
@@ -222,11 +222,12 @@ class EmulatorScreenTest {
     @Test
     fun `on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up`() {
         val wrong = mutableListOf<String>()
-        stage.library()
+        library()
         for (size in Size.entries) {
             stage.engine.store.setFlag("emu:list", false)
             stage.open("emu|retroarch", size); stage.press(Key.LB, 2); stage.press(Key.RB)
-            fun look(what: String) { stage.picture(what); wrong += LayoutChecks.laidOut(stage, mayBeCut = { it.text.length == 1 }).map { "$size, $what: $it" } }
+            // A letter at the edge fills its place; a name longer than its two lines fades and goes by once the highlight is on it.
+            fun look(what: String) { stage.picture(what); wrong += LayoutChecks.laidOut(stage, mayBeCut = { it.text.length == 1 || it.text.startsWith("The Extraordinary") }).map { "$size, $what: $it" } }
             look("on-device")
             stage.press(Key.DOWN, 7); look("on-device-long-name")
             stage.press(Key.RB); stage.press(Key.A); assertNotNull(stage.card()); look("on-server-ticked")

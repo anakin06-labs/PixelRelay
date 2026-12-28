@@ -67,6 +67,10 @@ class Highlight {
     private var corner = 0f
     var onAccent: Boolean = false
         private set
+    /** Where it was drawn as it was taken off its thing. Shown for a moment more: between two things there is a picture or two, and it never blinks. */
+    var held by mutableStateOf<Rect?>(null)
+        private set
+    fun release() { held = null }
     /** Counts each move from one thing to another. */
     var moves = 0
         private set
@@ -93,11 +97,11 @@ class Highlight {
             keep()
             owner = who; arrived = !known; rested = 0f; moves++
         }
-        at = where; this.toScroll = toScroll; this.corner = minOf(corner, where.minDimension / 2); this.onAccent = onAccent
+        at = where; held = null; this.toScroll = toScroll; this.corner = minOf(corner, where.minDimension / 2); this.onAccent = onAccent
     }
 
     /** [who] has it no longer. Only the one it is on can take it away: it is never on two things, and never lost to a third. */
-    fun off(who: Any) { if (owner === who) { keep(); owner = null; at = null } }
+    fun off(who: Any) { if (owner === who) { held = drawn(); keep(); owner = null; at = null } }
 
     /** While it lies on its thing the thing says where it is: a glide sets out from there, standing. */
     private fun keep() {
@@ -154,12 +158,12 @@ class Highlight {
  */
 object HighlightShape {
     /** The width of the outline, and the size of a step of its corners. */
-    val Step = 3.3.dp
+    val Step = 2.5.dp
     /** How far outside the thing's edge the outline ends. */
-    val Gap = 4.dp
+    val Gap = 3.dp
     /** Round something filled with the accent it stands a little further off, so that the page shows between the two. */
-    val GapOnAccent = 6.5.dp
-    private val Whole = 40.dp
+    val GapOnAccent = 5.dp
+    private val Whole = 30.dp
     private const val LEAST = 0.45f
 
     /** How much of its full size it has round something whose shorter side is [side], with [density] pixels to a dp. */
@@ -220,10 +224,12 @@ fun HighlightLayer(highlight: Highlight) {
         var last = 0L
         while (highlight.going) withFrameNanos { now -> highlight.advance(if (last == 0L) FIRST_STEP else (now - last) / 1e9f); last = now }
     }
+    // Taken off and given to nothing else, as by a finger: it goes.
+    LaunchedEffect(highlight, highlight.held == null) { if (highlight.held != null) { kotlinx.coroutines.delay(HELD_MILLIS); highlight.release() } }
     val ring = remember { Path().apply { fillType = PathFillType.EvenOdd } }
     val inside = remember { Path() }
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-        val on = highlight.drawn() ?: return@Canvas
+        val on = highlight.drawn() ?: highlight.held ?: return@Canvas
         val scale = HighlightShape.scale(on.minDimension, density)
         val unit = HighlightShape.Step.toPx() * scale
         val gap = (if (highlight.onAccent) HighlightShape.GapOnAccent else HighlightShape.Gap).toPx() * scale
@@ -238,6 +244,9 @@ fun HighlightLayer(highlight: Highlight) {
         drawPath(ring, Px.Focus)
     }
 }
+
+/** How long it stays where it was, once it is on nothing. */
+private const val HELD_MILLIS = 60L
 
 /** What the first picture of a glide is ahead of its start: the time of one picture at 120 a second. */
 private const val FIRST_STEP = 1 / 120f

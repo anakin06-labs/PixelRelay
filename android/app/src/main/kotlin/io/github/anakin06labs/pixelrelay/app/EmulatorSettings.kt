@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -233,8 +234,8 @@ internal fun Engine.settingsFacts(context: android.content.Context, snapshot: Sn
     )
 }
 
-private val NameWidth = 150.dp
-private val ButtonWidth = 104.dp
+private val NameWidth = 113.dp
+private val ButtonWidth = 78.5.dp
 
 /**
  * An emulator's settings, drawn: Disko, Back with the emulator's logo and name, and on the right the gear with "Settings".
@@ -277,16 +278,16 @@ fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: (
         } else EmulatorSettings.route(row.press, id)?.let(open)
     }
     Box(Modifier.fillMaxSize()) {
-        UnderPieces(top = BarHeight + CardGap, bottom = LocalFoot.current) { padding ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        UnderPieces(top = ContentTop, bottom = LocalFoot.current) { padding ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (row in rows) androidx.compose.runtime.key(row.id) { SettingsRow(row) { press(row) } }
             }
         }
         PageBar(shortTitle(name), back, found?.icon, right = {
             // The name of the page: nothing is pressed on it.
             BarPiece {
-                PixelIcon(PxIcon.Gear, 20.dp, Px.Dim)
-                Text("Settings", color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 4.dp))
+                PixelIcon(PxIcon.Gear, 15.dp, Px.Dim)
+                Text("Settings", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 3.dp))
             }
         })
     }
@@ -298,27 +299,27 @@ private fun SettingsRow(row: EmulatorSettings.Row, press: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.padding(start = if (row.sub) 36.dp else 0.dp).fillMaxWidth().place("row:" + row.id).highlight(focused).pixelPanel(Px.Card)
+        Modifier.padding(start = if (row.sub) 27.dp else 0.dp).fillMaxWidth().place("row:" + row.id).highlight(focused).pixelPanel(Px.Card)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
             .clickable(interactionSource = source, indication = null, role = if (row.switch != null) Role.Switch else Role.Button, onClick = press)
-            .defaultMinSize(minHeight = 58.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            .defaultMinSize(minHeight = 43.5.dp).padding(horizontal = 10.5.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(row.icon, 22.dp, Px.Dim)
-        Text(row.name, color = Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 21.sp, modifier = Modifier.width(NameWidth))
+        PixelIcon(row.icon, 16.5.dp, Px.Dim)
+        Text(row.name, color = Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.width(NameWidth))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (row.storage != null) PixelIcon(row.storage, 15.dp, Px.Dim, Modifier.padding(top = 3.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp)) {
+                if (row.storage != null) PixelIcon(row.storage, 11.5.dp, Px.Dim, Modifier.padding(top = 2.5.dp))
                 val ink = Px.Ink; val dim = Px.Dim
-                Text(buildAnnotatedString { withStyle(SpanStyle(color = ink)) { append(row.thing) }; withStyle(SpanStyle(color = dim)) { append(row.tail) } }, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+                Text(buildAnnotatedString { withStyle(SpanStyle(color = ink)) { append(row.thing) }; withStyle(SpanStyle(color = dim)) { append(row.tail) } }, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
             }
-            if (row.under.isNotEmpty()) Text(row.under, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp)
+            if (row.under.isNotEmpty()) Text(row.under, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
         }
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (row.sign != null) SignMark(row.sign, 24.dp) }
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { if (row.sign != null) SignMark(row.sign, 18.dp) }
         Box(Modifier.width(ButtonWidth), contentAlignment = Alignment.CenterEnd) {
             if (row.switch != null) SwitchMark(row.switch)
-            else if (row.button != null) Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                Text(row.button, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1, softWrap = false)
+            else if (row.button != null) Box(Modifier.fillMaxWidth().pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
+                Text(row.button, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -329,9 +330,9 @@ private fun SettingsRow(row: EmulatorSettings.Row, press: () -> Unit) {
 private fun SwitchMark(on: Boolean) {
     val track = if (on) Px.Accent else Px.PanelHi
     val knob = if (on) Px.OnAccent else Px.Dim
-    Box(Modifier.size(width = 46.dp, height = 26.dp).drawBehind {
+    Box(Modifier.size(width = 34.5.dp, height = 19.5.dp).drawBehind {
         drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
-        val r = size.height / 2 - 3.dp.toPx()
+        val r = size.height / 2 - 2.5.dp.toPx()
         drawCircle(knob, r, Offset(if (on) size.width - size.height / 2 else size.height / 2, size.height / 2))
     })
 }

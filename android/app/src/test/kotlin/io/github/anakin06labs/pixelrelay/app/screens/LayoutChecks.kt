@@ -57,13 +57,13 @@ object LayoutChecks {
                 val shown = layout.getLineEnd(last, visibleEnd = true)
                 val whole = layout.layoutInput.text.text.trimEnd().length
                 if (!words.dots && shown < whole) faults += "$name: only '" + layout.layoutInput.text.text.take(shown).takeLast(30) + "' is shown, the rest is dropped"
-                val wider = if (!layout.layoutInput.softWrap && words.scroll != null) 0f else (0..last).maxOf { layout.getLineRight(it) } - layout.size.width
+                val wider = if (!layout.layoutInput.softWrap && (words.runs || words.scroll != null)) 0f else (0..last).maxOf { layout.getLineRight(it) } - layout.size.width
                 if (wider > SLACK) faults += "$name: wider than its place by " + wider.roundToInt() + " px"
                 val taller = layout.getLineBottom(last) - layout.size.height
                 if (taller > SLACK) faults += "$name: taller than its place by " + taller.roundToInt() + " px"
             }
             // A name that has one line may be longer than its place: it runs while its row is highlighted (UX-ALL-43).
-            if (layout != null && !layout.layoutInput.softWrap && words.scroll != null) continue
+            if (layout != null && !layout.layoutInput.softWrap && (words.runs || words.scroll != null)) continue
             val across = words.bounds.width - words.seen.width
             if (across > SLACK) faults += "$name: " + across.roundToInt() + " px of its width are cut away"
             val down = words.bounds.height - words.seen.height

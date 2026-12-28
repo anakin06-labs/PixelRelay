@@ -49,7 +49,7 @@ enum class Key(val code: Int, val unless: Int? = null) {
     UP(KeyEvent.KEYCODE_DPAD_UP), DOWN(KeyEvent.KEYCODE_DPAD_DOWN), LEFT(KeyEvent.KEYCODE_DPAD_LEFT), RIGHT(KeyEvent.KEYCODE_DPAD_RIGHT),
     /** A is Android's "press" unless the app takes it, and B is its Back: the same as on a handheld. */
     A(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER), B(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK),
-    X(KeyEvent.KEYCODE_BUTTON_X), Y(KeyEvent.KEYCODE_BUTTON_Y), LB(KeyEvent.KEYCODE_BUTTON_L1), RB(KeyEvent.KEYCODE_BUTTON_R1),
+    X(KeyEvent.KEYCODE_BUTTON_X), Y(KeyEvent.KEYCODE_BUTTON_Y), LB(KeyEvent.KEYCODE_BUTTON_L1), L2(KeyEvent.KEYCODE_BUTTON_L2), RB(KeyEvent.KEYCODE_BUTTON_R1),
     START(KeyEvent.KEYCODE_BUTTON_START), SELECT(KeyEvent.KEYCODE_BUTTON_SELECT),
     /** A keyboard's own. */
     ENTER(KeyEvent.KEYCODE_ENTER), ESCAPE(KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BACK),
@@ -82,7 +82,7 @@ class Thing(
 }
 
 /** One run of words as it was laid out: whether any of it is cut, and how many lines it took. */
-class Words(val text: String, val bounds: Rect, val seen: Rect, val lines: Int, val dots: Boolean, val scroll: Scroll?, val layout: TextLayoutResult?, /** Everything it lies in, by [Thing.id]. */ val within: List<Int>)
+class Words(val text: String, val bounds: Rect, val seen: Rect, val lines: Int, val dots: Boolean, val scroll: Scroll?, val layout: TextLayoutResult?, /** Everything it lies in, by [Thing.id]. */ val within: List<Int>, /** One line that goes by where it is longer than its place. */ val runs: Boolean)
 
 internal fun Rect.box(): String = "[" + left.toInt() + "," + top.toInt() + " " + width.toInt() + "x" + height.toInt() + "]"
 
@@ -132,7 +132,7 @@ class Stage(private val rule: ComposeTestRule) {
         fun kept(file: String, name: String) = Class.forName("io.github.anakin06labs.pixelrelay.app.$file").getDeclaredField(name).apply { isAccessible = true }
         (kept("PixelKt", "stickyValues").get(null) as MutableMap<*, *>).clear()
         (kept("EmulatorPageKt", "keptPage").get(null) as MutableMap<*, *>).clear()
-        for ((file, name) in listOf("HomePageKt" to "keptHome", "HomePageKt" to "keptTiles", "HomePageKt" to "lastGame", "HomePageKt" to "keptSearch", "LibraryScreensKt" to "keptEntries")) kept(file, name).set(null, null)
+        for ((file, name) in listOf("HomePageKt" to "keptHome", "HomePageKt" to "keptTiles", "HomePageKt" to "lastGame", "HomePageKt" to "keptSearch", "HomePageKt" to "keptLast", "LibraryScreensKt" to "keptEntries")) kept(file, name).set(null, null)
         kept("HomePageKt", "keptCounts").set(null, emptyMap<String, Int>())
     }
 
@@ -399,7 +399,7 @@ class Stage(private val rule: ComposeTestRule) {
                 val laid = mutableListOf<TextLayoutResult>()
                 config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
                 val layout = laid.firstOrNull()
-                out += Words(text, whole, node.boundsInRoot, layout?.lineCount ?: 1, layout != null && (0 until layout.lineCount).any { layout.isLineEllipsized(it) }, under, layout, within)
+                out += Words(text, whole, node.boundsInRoot, layout?.lineCount ?: 1, layout != null && (0 until layout.lineCount).any { layout.isLineEllipsized(it) }, under, layout, within, node.layoutInfo.getModifierInfo().any { "Marquee" in it.modifier.javaClass.name })
             }
             for (child in node.children) walk(child, under, within + node.id)
         }
@@ -428,7 +428,7 @@ class Stage(private val rule: ComposeTestRule) {
      * The bottom card, when it is up: the one piece as wide as the page and of the card's own height that is not pressed
      * itself. Null when there is none.
      */
-    fun card(): Thing? = things().firstOrNull { !it.pressable && it.within.isEmpty() && it.bounds.width > screen.width * 0.85f && kotlin.math.abs(it.bounds.height - BottomCardHeight.value * it.scale) <= 2f && it.bounds.center.y > screen.height / 2 }
+    fun card(): Thing? = things().firstOrNull { !it.pressable && it.within.isEmpty() && it.bounds.width > screen.width * 0.75f && kotlin.math.abs(it.bounds.height - BottomCardHeight.value * it.scale) <= 2f && it.bounds.center.y > screen.height / 2 }
 
     /** The thing whose name begins with [what]: a card that goes on with its mark and its day. Null when there is none; the first when there are several. */
     fun begins(what: String): Thing? = things().firstOrNull { it.name.startsWith(what) }

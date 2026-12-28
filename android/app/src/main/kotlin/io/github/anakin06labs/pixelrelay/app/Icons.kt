@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /*
- * The app's own icons (PR-SCREEN-3): rounded and filled, drawn for it on a 24 by 24 grid. They are modern on
- * purpose, beside the retro type and Disko, because an icon is read at a glance and at a small size.
+ * The app's own icons (PR-SCREEN-3): rounded, drawn for it on a 24 by 24 grid. They are modern on
+ * purpose, beside Disko, because an icon is read at a glance and at a small size.
  */
 
 /** One piece of an icon: a shape that is filled, or a line of a width. One that is [cut] is taken out of what is under it. */
@@ -62,7 +62,7 @@ enum class PxIcon(vararg val pieces: Piece) {
     Off(fill(CLOUD), cutLine(5.4, "M4 3.6l16.6 17"), line(2.3, "M4 3.6l16.6 17")),
     Alert(fill(round(12.0, 12.0, 10.0)), cutLine(2.7, "M12 6.8v5.8"), cut(round(12.0, 16.7, 1.6))),
     // ---- what the user keeps ----
-    Save(fill("M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), cut(box(7.0, 5.4, 8.0, 4.0, .8)), cut(round(12.0, 15.2, 2.9))),
+    Save(line(2.0, "M5.4 3.6h10.4l4.6 4.6v10.4a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8V5.4a1.8 1.8 0 0 1 1.8-1.8z"), line(1.9, "M7.8 3.8v4.4h6.4V3.8"), line(1.9, round(12.0, 14.2, 2.4))),
     /** A save state: a spot in the game that was marked to go back to. */
     State(fill("M7 3h10a2 2 0 0 1 2 2v15.1a.9.9 0 0 1-1.4.75L12 17l-5.6 3.85A.9.9 0 0 1 5 20.1V5a2 2 0 0 1 2-2z")),
     Pad(
@@ -73,24 +73,24 @@ enum class PxIcon(vararg val pieces: Piece) {
     Cart(fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), cut(box(7.0, 5.6, 10.0, 7.6, 1.0))),
     Card(fill("M6 3h8.6L20 8.4V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), cutLine(1.7, "M8 6.2v3M11 6.2v3M14 6.6v2.6")),
     // ---- the sections, and what is on a page ----
-    Grid(fill(box(3.0, 3.0, 7.8, 7.8, 2.0)), fill(box(13.2, 3.0, 7.8, 7.8, 2.0)), fill(box(3.0, 13.2, 7.8, 7.8, 2.0)), fill(box(13.2, 13.2, 7.8, 7.8, 2.0))),
+    Grid(line(2.0, box(3.4, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(3.4, 14.0, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 14.0, 6.6, 6.6, 1.4))),
     Server(fill(box(2.5, 3.6, 19.0, 7.4, 2.2)), fill(box(2.5, 13.0, 19.0, 7.4, 2.2)), cut(round(6.8, 7.3, 1.4)), cut(round(6.8, 16.7, 1.4))),
     Clock(fill(round(12.0, 12.0, 9.6)), cutLine(2.4, "M12 6.6V12l3.6 2.4")),
     Web(fill(round(12.0, 12.0, 9.8)), cutLine(1.7, "M2.2 12h19.6M12 2.2c-5 5.2-5 14.4 0 19.6M12 2.2c5 5.2 5 14.4 0 19.6")),
-    Gear(fill(wheel()), line(1.6, wheel()), cut(round(12.0, 12.0, 3.5))),
-    Search(line(2.9, round(10.4, 10.4, 6.2)), line(3.2, "M15.2 15.2l5.2 5.2")),
+    Gear(line(1.9, wheel()), line(2.0, round(12.0, 12.0, 3.1))),
+    Search(line(2.2, round(10.6, 10.6, 6.6)), line(2.2, "M15.6 15.6l5 5")),
     Folder(fill("M4 4.6h5.2a2 2 0 0 1 1.5.68L12.2 7H20a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z")),
     Handheld(fill(box(1.6, 5.4, 20.8, 13.2, 3.4)), cut(box(7.0, 7.8, 10.0, 8.4, 1.0)), cut(round(4.4, 12.0, 1.2)), cut(round(19.6, 12.0, 1.2))),
     Home(fill("M10.7 3.5a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 11v8a2 2 0 0 1-2 2h-4.4v-5.4H9.4V21H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 .7-1.5z")),
     // ---- what can be done ----
-    Left(line(2.9, "M19.5 12H5M11.5 5L4.5 12l7 7")),
+    Left(line(2.2, "M20 12H4.6M11.2 5.2L4.4 12l6.8 6.8")),
     Right(line(3.0, "M9 5l7 7-7 7")),
     Down(line(3.0, "M5 9l7 7 7-7")),
     Restore(line(2.7, "M4.6 8.6A8.4 8.4 0 1 1 3.6 12.6"), line(2.7, "M4 3.6v5.4h5.4M12 7.6V12l3 2")),
     Download(line(2.9, "M12 3.6v11M6.8 9.8l5.2 5.2 5.2-5.2M4.4 20.2h15.2")),
     Upload(line(2.9, "M12 15.4v-11M6.8 9.2L12 4l5.2 5.2M4.4 20.2h15.2")),
     Trash(fill("M5.6 8h12.8l-.9 11.2A2 2 0 0 1 15.5 21h-7a2 2 0 0 1-2-1.8z"), line(2.5, "M4.2 5.6h15.6M9.6 3.4h4.8"), cutLine(1.7, "M10 11.6v5.6M14 11.6v5.6")),
-    Sort(line(2.9, "M4 6.4h16M4 12h10.6M4 17.6h5.6")),
+    Sort(line(2.2, "M4 6.2h16M4 12h11M4 17.8h6")),
     Filter(line(2.9, "M3.6 6.4h16.8M7 12h10M10.4 17.6h3.2")),
     Queue(fill(round(4.6, 6.0, 1.9)), fill(round(4.6, 12.0, 1.9)), fill(round(4.6, 18.0, 1.9)), line(2.9, "M10 6h10.4M10 12h10.4M10 18h10.4")),
     Plus(line(3.2, "M12 4.6v14.8M4.6 12h14.8")),
@@ -118,7 +118,7 @@ enum class PxIcon(vararg val pieces: Piece) {
     Bang(line(3.3, "M12 4.6v8.8"), fill(round(12.0, 18.6, 2.0))),
     Cross(line(3.0, "M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8")),
     // ---- the two views of Home ----
-    Carousel(fill(box(7.0, 4.0, 10.0, 16.0, 2.4)), fill(box(1.6, 7.0, 3.4, 10.0, 1.3)), fill(box(19.0, 7.0, 3.4, 10.0, 1.3))),
+    Carousel(line(2.0, box(7.4, 4.0, 9.2, 16.0, 1.6)), line(2.0, "M3.2 7.4v9.2M20.8 7.4v9.2")),
     // ---- the rows of setup ----
     Chat(fill("M5 3.6h14a2.6 2.6 0 0 1 2.6 2.6v8.4a2.6 2.6 0 0 1-2.6 2.6h-6.4l-4.9 3.9v-3.9H5a2.6 2.6 0 0 1-2.6-2.6V6.2A2.6 2.6 0 0 1 5 3.6z")),
     Pulse(line(2.7, "M2.6 12.4h4.2l2.6-7 4.4 13.6 2.9-6.6h4.7")),
@@ -145,7 +145,7 @@ fun PixelIcon(icon: PxIcon, size: Dp, color: Color, modifier: Modifier = Modifie
 
 /** How a game or an emulator stands, as it is drawn: the shape, its color on the dark theme and on the light one, and what a screen reader says. */
 enum class MarkLook(val mark: Engine.Mark, val icon: PxIcon, private val onDark: Color, private val onLight: Color, val spoken: String) {
-    SYNCED(Engine.Mark.SYNCED, PxIcon.Synced, Color(0xFF6FDC8C), Color(0xFF1E7A3C), "Synced"),
+    SYNCED(Engine.Mark.SYNCED, PxIcon.Synced, Color(0xFF8FCB6B), Color(0xFF3B6D11), "Synced"),
     GOING(Engine.Mark.GOING, PxIcon.Sync, Color(0xFFFFA047), Color(0xFFA85800), "Syncing"),
     NEEDS(Engine.Mark.NEEDS, PxIcon.Alert, Color(0xFFFF6B5E), Color(0xFFB3261E), "Decision needed");
 
@@ -196,6 +196,13 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     /** A place that cannot be opened until the handheld was on Wi-Fi once. */
     NO_WIFI(PxIcon.WifiOff, SignTone.NEEDS, "Cannot be opened");
 
+    /** The words beside it on a card (PR-SCREEN-3): what is not synced is said in one way, and the shape and the color say which kind it is. */
+    val word: String get() = when (this) {
+        WAITING -> "No save yet"
+        AWAY, LOCKED, NEEDS, NEWER, NONE -> "Not synced"
+        else -> spoken
+    }
+
     /** The one mark that turns: the save is being checked (PR-SCREEN-3). No other mark moves. */
     val turns: Boolean get() = this == CHECKING
 
@@ -210,10 +217,10 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
 
 /** The circle and the shape of a tone: what the sign stands on, and what it is drawn in. */
 fun SignTone.colors(dark: Boolean = Px.dark, accent: Color = Px.Accent, onAccent: Color = Px.OnAccent): Pair<Color, Color> = when (this) {
-    SignTone.FINE -> if (dark) Color(0xFF2F6B1F) to Color(0xFFD6F5C6) else Color(0xFFDFF0D2) to Color(0xFF2F6B1F)
+    SignTone.FINE -> Color(0xFF4C9A2A) to Color(0xFFFFFFFF)
     SignTone.MOVING -> accent to onAccent
-    SignTone.QUIET -> if (dark) Color(0xFF4A3A2E) to Color(0xFFB4B4C0) else Color(0xFFDDD2BF) to Color(0xFF5F5A50)
-    SignTone.NEEDS -> Color(0xFFFF4D2E) to Color(0xFFFFFFFF)
+    SignTone.QUIET -> (if (dark) Color(0xFF6B655E) else Color(0xFF8F8C86)) to Color(0xFFFFFFFF)
+    SignTone.NEEDS -> Color(0xFFC23B32) to Color(0xFFFFFFFF)
 }
 
 /** A sign, drawn: its shape, smooth, on a circle of its color. The arrows of a check turn while saves are moving. */

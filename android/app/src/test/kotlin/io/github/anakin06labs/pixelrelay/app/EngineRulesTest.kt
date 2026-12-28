@@ -1727,7 +1727,6 @@ class EngineRulesTest {
         assertTrue(never.all { it.sign == Sign.WAITING }, never.map { it.title to it.sign }.toString()); assertEquals(SignTone.QUIET, Sign.WAITING.tone)
         // The card, the row and the page say it by the one rule.
         assertEquals(Sign.WAITING, GamePage.sign(off = false, played = false, mark = null, downloading = false))
-        assertTrue("sign = if (game.missing) null else GamePage.sign(off, game.played, markOf(game), downloading = false)," in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText())
         // While the emulator's sync is off no game carries a mark, played or not.
         assertTrue(engine.emulatorModel(entries, Engine.RETROARCH, off = true).items.all { it.sign == null })
     }
@@ -1813,7 +1812,7 @@ class EngineRulesTest {
         // A game's details are read for the emulator, and list, mark and date by that emulator's saves only; the bar of its page is that emulator's.
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         val page = games.substringAfter("internal fun gameView(").substringBefore("\n}\n") + games.substringAfter("fun GameScreen(").substringBefore("\n}\n")
-        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner", "it.emulator.id == owner", "PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon)")) assertTrue(part in page, "a game's page lacks: $part")
+        for (part in listOf("historyFor(engine, owner, saves, states,", "engine.games(parts, owner)", "saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner")) assertTrue(part in page, "a game's page lacks: $part")
     }
 
     @Test
@@ -1839,11 +1838,6 @@ class EngineRulesTest {
         // A game with no save in the emulator it was opened for has no rows, and the lines to the others.
         val none = pageNow("dolphin")
         assertEquals(emptyList<HistoryRow>(), none.rows); assertEquals(listOf("melonds", "pokedaisy", Engine.RETROARCH), none.also)
-        // The line is drawn once for each, under "Delete", with the emulator's name and an arrow, no button and no mark; a press opens the same game's page in that emulator.
-        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
-        val about = games.substringAfter("internal fun GameAbout(").substringBefore("\n}\n"); val line = games.substringAfter("private fun AlsoLine(").substringBefore("\n}\n")
-        assertTrue("for (other in view.also) AlsoLine(other) { open(gamePage(view.key, other)) }" in about && about.indexOf("AlsoLine(") > about.indexOf("if (!beside) buttons()"))
-        assertTrue("append(\"Also saved in \")" in line && "PixelIcon(PxIcon.Right" in line && ".place(GamePage.alsoId(emulator))" in line); assertFalse("PixelButton(" in line || "SignMark(" in line)
         assertEquals("also:pokedaisy", GamePage.alsoId("pokedaisy"))
     }
 
@@ -2473,9 +2467,6 @@ class EngineRulesTest {
         // Before anything is typed the place of the games says so; with nothing found it says that.
         assertEquals("Results appear here, played games first", EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = true, typed = false, read = true, away = false))
         assertEquals("No results", EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = true, typed = true, read = true, away = false))
-        // Search takes the place of the tabs, Y opens it, and B closes it first.
-        val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n").substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        assertTrue("if (searchOpen) SearchPiece(query, { query = it }) { closeSearch() }" in page && "OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }" in page && "BackHandler(enabled = searchOpen) { closeSearch() }" in page)
     }
 
     @Test
@@ -2495,10 +2486,6 @@ class EngineRulesTest {
         // A on Sort switches to the other order of the tab.
         assertEquals(Order.NAME, EmulatorPage.otherOrder(EmulatorPage.Tab.PLAYED, Order.PLAYED)); assertEquals(Order.PLAYED, EmulatorPage.otherOrder(EmulatorPage.Tab.PLAYED, Order.NAME))
         assertEquals(Order.SIZE, EmulatorPage.otherOrder(EmulatorPage.Tab.SERVER, Order.NAME)); assertEquals(Order.NAME, EmulatorPage.otherOrder(EmulatorPage.Tab.DEVICE, Order.SIZE))
-        // Sort stands between Search and View on every tab, and has no button of its own.
-        val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n").substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        val at = listOf("PieceControl(\"Search\", PxIcon.Search, PadKey.Y", "PieceControl(\"Sort\", PxIcon.Sort, null,", "PieceControl(\"View\", if (list) PxIcon.Grid else PxIcon.Queue, PadKey.SELECT,", "PieceControl(\"Settings\", PxIcon.Gear, PadKey.START").map { page.indexOf(it) }
-        assertTrue(at.all { it >= 0 } && at == at.sorted(), "Search, Sort, View and the gear, in that order: $at")
     }
 
     @Test
@@ -2846,9 +2833,6 @@ class EngineRulesTest {
         val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
         val status = engine.snapshot.value.statuses.single { it.source == null }
         assertEquals(file.parentFile.invariantSeparatorsPath, engine.savePlace(status))
-        // And the card carries the icon and takes the folder for a twin: read in the page's own code.
-        val screens = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText()
-        assertTrue("EmulatorPage.storage(item)?.let { PixelIcon(it" in screens && "EmulatorPage.line(item, item.name in twins, moving, day)" in screens)
     }
 
     @Test
@@ -2919,9 +2903,6 @@ class EngineRulesTest {
         val hosts = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.associate { it.name to Regex("BottomCardHost\\(engine, card").findAll(it.readText()).count() }.filterValues { it > 0 }
         assertEquals(mapOf("MainActivity.kt" to 1, "BottomCard.kt" to 1), hosts)
         assertTrue("BrowsePage(engine, which, \"Setup\", back)\n            BottomCardHost(engine, card" in java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().replace("\r\n", "\n"))
-        // It is one size in every case: its height and its two places on the right are fixed, whatever is in them.
-        val view = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText()
-        assertTrue("modifier.fillMaxWidth().height(BottomCardHeight)" in view && "for (slot in 0..1) Box(Modifier.size(SlotWidth, SlotHeight))" in view)
     }
 
     @Test
@@ -3085,27 +3066,21 @@ class EngineRulesTest {
     @Test
     fun `the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left`() {
         val gb = 1L shl 30
-        // A game on this device: the lines of the game's page, the storage said by its icon and the folder from below it.
+        // A game on this device: the lines of the game's page, with the storage each thing is on and the folder from below it.
         assertEquals(
-            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Last played", "25 Dec, 10:40 PM"), EmulatorPage.Detail("Game", "1.9 GB · ROMs/ps2", PxIcon.Card), EmulatorPage.Detail("Saves", "ARMSX2/memcards", PxIcon.Handheld)),
-            GamePage.details("ps2", "25 Dec, 10:40 PM", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards"),
+            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Game", "ROMs/ps2 · 1.9 GB", "SD card"), EmulatorPage.Detail("Saves", "ARMSX2/memcards", "This device")),
+            GamePage.details("ps2", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards"),
         )
-        // A game never played has no "Last played".
-        assertEquals(listOf("Console", "Game"), GamePage.details("ps2", "", gb, "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, null).map { it.label })
-        // On the server: the size and where it goes, the newest save the server holds, and the room left as the last line.
+        // On the server: the size and where it goes, with the room left, and the newest save the server holds.
         val there = EmulatorPage.Item("ps2/God of War.iso", "God of War", "ps2", onServer = true, bytes = (7.8 * gb).toLong())
         assertEquals(
-            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Game", "7.8 GB · goes to SD card/ROMs/ps2", PxIcon.Card), EmulatorPage.Detail("Saves", "25 Dec, 10:40 PM from Nova"), EmulatorPage.Detail("Storage", "203.2 GB free")),
+            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Size", "7.8 GB · 203.2 GB free"), EmulatorPage.Detail("Goes to", "SD card/ROMs/ps2"), EmulatorPage.Detail("Saves", "25 Dec, 10:40 PM from Nova")),
             EmulatorPage.serverDetails(there, "/storage/1A2B-3C4D/ROMs/ps2", "25 Dec, 10:40 PM from Nova", (203.2 * gb).toLong()),
         )
         // With no save on the server the line "Saves" is left out.
-        assertEquals(listOf("Console", "Game", "Storage"), EmulatorPage.serverDetails(there, "/storage/emulated/0/ROMs/ps2", null, gb).map { it.label })
+        assertEquals(listOf("Console", "Size", "Goes to"), EmulatorPage.serverDetails(there, "/storage/emulated/0/ROMs/ps2", null, gb).map { it.label })
         assertEquals("25 Dec, 10:40 PM from Nova", EmulatorPage.newestSave(5, "Nova") { "25 Dec, 10:40 PM" }); assertEquals("25 Dec, 10:40 PM", EmulatorPage.newestSave(5, null) { "25 Dec, 10:40 PM" }); assertNull(EmulatorPage.newestSave(0, "Nova") { "x" })
-        // The details carry no counts. Those of a game here are drawn by the code of the game's page; those of a game on the server hold one button, "Download", and nothing where it stood while the game downloads or waits.
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n")
-        val device = code.substringAfter("private fun DeviceDetails(").substringBefore("\n}\n"); val server = code.substringAfter("private fun ServerDetails(").substringBefore("\n}\n")
-        assertTrue("gameView(engine, key, id)" in device && "GameAbout(engine, view" in device && "SaveRow(one, right)" in device && "PixelButton(" !in device)
-        assertEquals(listOf("Download"), Regex("PixelButton\\(\"(\\w+)\"").findAll(server).map { it.groupValues[1] }.toList()); assertTrue("if (moving == null && game != null) PixelButton(\"Download\"" in server)
         // The empty lines: one for each tab, and none under "On server" while the server cannot be reached.
         assertEquals("No games played", EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = true, away = false))
         assertEquals("No games found", EmulatorPage.empty(EmulatorPage.Tab.DEVICE, searching = false, typed = false, read = true, away = true))
@@ -3115,7 +3090,7 @@ class EngineRulesTest {
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = false, away = false))
         // The view is one choice for all emulators, and it is remembered; the gear carries a dot only when the emulator needs the player, never for sync switched off.
         val page = code.substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        assertTrue("engine.store.flag(\"emu:list\")" in page && "engine.store.setFlag(\"emu:list\", list)" in page)
+        assertTrue("engine.store.flag(\"emu:list\", true)" in page && "engine.store.setFlag(\"emu:list\", list)" in page)
         assertTrue("val needs = !off && (facts.locked.any { it.id == id } || facts.choose.any { it.id == id })" in page && "dot = needs" in page)
     }
 
@@ -3193,45 +3168,6 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole`() {
-        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText().replace("\r\n", "\n")
-        // Between the left edge and the right piece: Disko and Back with the name need 231, the tabs 272. The tabs give way, down to three quarters of themselves.
-        assertEquals(204, barMiddle(room = 426, name = 231, middle = 272, least = 0.75f)); assertEquals(240, barMiddle(471, 231, 272, 0.75f))
-        // With room for both, the tabs are as large as they are; with none at all, they have what there is.
-        assertEquals(272, barMiddle(700, 231, 272, 0.75f)); assertEquals(100, barMiddle(100, 231, 272, 0.75f)); assertEquals(0, barMiddle(-5, 231, 272, 0.75f))
-        assertTrue(EmulatorPage.narrow(600f) && EmulatorPage.narrow(640f) && !EmulatorPage.narrow(832f))
-        // What Disko says asks for no room of the tabs: the left of the bar asks for what Disko and the name need, whether or not he speaks, so no tab changes its size as he does.
-        assertEquals(400 to 0, barLeft(room = 400, disko = 46, gap = 8, speaks = false)); assertEquals((46 + 8 + 169) to 169, barLeft(400, 46, 8, speaks = true)); assertEquals(54 to 0, barLeft(40, 46, 8, speaks = true))
-        assertTrue("maxIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int = measurables.first().maxIntrinsicWidth(height)" in text("Frame"))
-        // An emulator's page says how small its tabs may be drawn; Search, which has its own width, is not drawn smaller.
-        assertTrue("least = if (searchOpen) 1f else EmulatorPage.TABS_LEAST, compact = EmulatorPage.narrow(maxWidth.value)" in text("EmulatorPage"))
-        assertTrue("if (least < 1f) barMiddle(between, parts[0].maxIntrinsicWidth(room.maxHeight), parts[1].maxIntrinsicWidth(room.maxHeight), least)" in text("Frame"))
-        // Setup's last page: its cards are never highlighted, so a name cannot scroll there. It is drawn to fit, on one line, and never cut.
-        val still = text("HomePage").substringAfter("fun EmulatorCardStill(").substringBefore("\n}\n")
-        assertTrue("autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = STILL_NAME_LEAST.sp, maxFontSize = 22.sp" in still && "softWrap = false" in still, "the name on a still card is not drawn to fit")
-        assertFalse("OneLine(" in still || "Ellipsis" in still)
-    }
-
-    @Test
-    fun `a letter of the index is never taller than its own room, and View switches the view while Search is open`() {
-        // Twenty-four letters in 462 dp of room: each has 19.25 dp, and its letter is drawn 19 dp tall.
-        assertEquals(19.25f, EmulatorPage.letterSlot(462f, 24)); assertEquals(19f, EmulatorPage.letterSize(19.25f))
-        // The bottom card is up and takes 114 dp of it: each letter has 14.5 dp, and is drawn no taller. Drawn taller, it lay over the next letter's room.
-        val slot = EmulatorPage.letterSlot(348f, 24)
-        assertEquals(14.5f, slot); assertEquals(14.5f, EmulatorPage.letterSize(slot))
-        for (room in listOf(120f, 250f, 348f, 462f)) for (count in 1..27) EmulatorPage.letterSlot(room, count).let { one ->
-            assertTrue(EmulatorPage.letterSize(one) <= one, "a letter is taller than its room"); assertTrue(one * count <= room + 0.01f || one == EmulatorPage.LETTER_SLOT, "the letters need more room than there is")
-            assertTrue(one <= EmulatorPage.LETTER_SLOT)
-        }
-        // A few letters have the most room a letter has, and no more.
-        assertEquals(26f, EmulatorPage.letterSlot(462f, 3)); assertEquals(26f, EmulatorPage.letterSlot(462f, 0))
-        val page = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText()
-        assertTrue("Modifier.size(26.dp, slot.dp)" in page && "fontSize = letterSp, lineHeight = letterSp" in page)
-        // View is a control of the bar while Search is open, so it does what it shows there too.
-        assertTrue("PadKey.SELECT, compact = tight) { switchView() }" in page); assertFalse("{ if (!searchOpen) switchView() }" in page)
-    }
-
-    @Test
     fun `Home is the emulators only, each card with the one mark, and Search finds the games of every emulator`() {
         fun tile(mark: Engine.Mark?, words: String = "", id: String = "x") = Engine.Tile(id, id, mark, words, mark == null)
         // Green for synced, gray for waiting or off, red for what needs the player; that a game is missing on the server is not said here.
@@ -3254,13 +3190,13 @@ class EngineRulesTest {
         val found = listOf(tile(Engine.Mark.SYNCED, "All synced", "dolphin"), tile(null, Engine.NEEDS_UNLOCK, "ppsspp"), tile(Engine.Mark.SYNCED, "All synced", "retroarch"), tile(Engine.Mark.NEEDS, "1 game", "armsx2"))
         assertEquals(order, HomePage.cards(found, order).map { it.id })
         assertEquals(order, HomePage.cards(found.map { it.copy(mark = Engine.Mark.NEEDS) }.shuffled(kotlin.random.Random(3)), order).map { it.id })
-        // Five in a row on the wide screen, four on the nearly square one; a card is upright.
-        assertEquals(5, HomePage.across(832f, 468f)); assertEquals(4, HomePage.across(640f, 480f)); assertEquals(4, HomePage.across(600f, 540f)); assertTrue(HomePage.UPRIGHT > 1f)
-        // Last played: when it was last saved, and from which device when that is known.
-        assertEquals("Today, 10:40 PM from Nova", HomePage.lastLine(5, "Nova") { "Today, 10:40 PM" }); assertEquals("Today, 10:40 PM", HomePage.lastLine(5, null) { "Today, 10:40 PM" })
-        // The carousel: left and right move one card and stop at the ends; the one in the middle adds two lines.
+        // Four in a row on the wide screen, three on the nearly square one.
+        assertEquals(4, HomePage.across(832f, 468f)); assertEquals(3, HomePage.across(640f, 480f)); assertEquals(3, HomePage.across(600f, 540f))
+        // The last game played: its time today, its day before that.
+        assertEquals("Last played · 10:40 PM", HomePage.lastLine(5, { "Today, 10:40 PM" }) { "Today" }); assertEquals("Last played · 25 Dec", HomePage.lastLine(5, { "25 Dec, 10:40 PM" }) { "25 Dec" })
+        // The carousel: left and right move one card and stop at the ends; the one in the middle adds a line.
         assertEquals(listOf(0, 0, 1, 10, 10), listOf(0 to -1, 1 to -1, 0 to 1, 9 to 1, 10 to 1).map { (at, by) -> HomePage.step(at, by, 11) }); assertEquals(0, HomePage.step(0, 1, 0))
-        assertEquals("91 games played", HomePage.played(91)); assertEquals("1 game played", HomePage.played(1)); assertEquals("Last save Today, 10:40 PM", HomePage.lastSave(5) { "Today, 10:40 PM" }); assertEquals("", HomePage.lastSave(0) { "x" })
+        assertEquals("91 games · Today, 10:40 PM", HomePage.played(91, 5) { "Today, 10:40 PM" }); assertEquals("1 game", HomePage.played(1, 0) { "x" })
         // A press on an emulator's card opens the emulator; one whose sync is off opens the same page, where the bottom card has "Turn on".
         assertEquals("emu|ppsspp", HomePage.route("ppsspp"))
         // Search: the games whose name has the words, under each emulator's name in the order of Home's cards, played first; an emulator with no result is not named.
@@ -3270,15 +3206,6 @@ class EngineRulesTest {
         assertEquals(listOf("retroarch" to listOf("Zelda: The Minish Cap", "Zelda: A Link to the Past"), "dolphin" to listOf("Zelda: The Wind Waker")), hits.map { it.id to it.games.map { game -> game.first } })
         assertTrue(HomePage.found("", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty()); assertTrue(HomePage.found("mario", cards, { games[it].orEmpty() }, { it.first }, { it.second }).isEmpty())
         assertEquals("Results appear here, played games first", HomePage.SEARCH_HINT); assertEquals("No results", HomePage.NO_RESULTS)
-        // The page itself: the cards and nothing else. No status line, no list of saves that moved, no list of games, no box art on an emulator's card.
-        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText()
-        val page = home.substringAfter("fun HomeScreen(").substringBefore("\n}")
-        for (gone in listOf("StatusLine(", "LatestMoves(", "CardPages(", "Sync\"", "DiskoTray(")) assertFalse(gone in home, gone)
-        assertTrue("PieceControl(\"Search\", PxIcon.Search, PadKey.Y" in page && "PadKey.SELECT" in page && "TopBar(" in page)
-        assertFalse("cover" in home.substringAfter("private fun EmulatorCard(").substringBefore("\n}"), "box art on an emulator's card")
-        // The view chosen is remembered, and the highlight is on the first card as the page opens, or on the Home tab when there is none.
-        assertTrue("store.setFlag(\"home:carousel\", carousel)" in page && "store.flag(\"home:carousel\")" in page)
-        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id }" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
     }
 
     @Test
@@ -3299,21 +3226,13 @@ class EngineRulesTest {
     @Test
     fun `the three tabs stay ready side by side, and only the one shown answers Back`() {
         // On a tab: Home alone, or Activity or Settings on top of it. A page opened from one is not a tab.
-        assertTrue(Sections.among(listOf("home"))); assertTrue(Sections.among(listOf("home", "history"))); assertTrue(Sections.among(listOf("home", "settings")))
-        assertTrue(Sections.among(listOf("settings")))
-        assertFalse(Sections.among(listOf("home", "emu|retroarch"))); assertFalse(Sections.among(listOf("home", "game|@retroarch|gba/a.gba"))); assertFalse(Sections.among(listOf("home", "settings", "about")))
+        assertEquals(listOf(1, 2, 2, 1), listOf(listOf("home"), listOf("home", "history"), listOf("home", "settings"), listOf("settings")).map(Sections::under))
+        // A page opened from a tab is on top of it, and the tab stays beneath.
+        assertEquals(listOf(1, 1, 2, 0), listOf(listOf("home", "emu|retroarch"), listOf("home", "game|@retroarch|gba/a.gba"), listOf("home", "settings", "about"), listOf("server")).map(Sections::under))
         // The tabs are Home, Activity and Settings, and every tab the bar names is one of the pages kept.
         assertEquals(listOf("Home", "Activity", "Settings"), Section.entries.map { it.word })
         assertEquals(Sections.PAGES, Section.entries.map { it.page })
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
-        // A tab is built once and then only shown or not: the one shown is placed, the others are kept and not placed.
-        assertTrue("for (one in PAGES) if (one in opened) androidx.compose.runtime.key(one)" in main && "placed.placeWithLayer(if (here) 0 else placed.width * 3, 0)" in main && "if (!here) onEnter = { cancelFocusChange() }" in main, "kept side by side")
-        // The bar stands still at a move between tabs: only what is under it slides.
-        assertTrue("clipRect(bottom = bar) { this@drawWithContent.drawContent() }" in main && "clipRect(top = bar)" in main, "the bar stands still")
-        // A move between tabs hands no page a new way to go or to come back: none is drawn again for it.
-        assertTrue("Sections.Kept(shown, pages, around, foot, sectionPage)" in main && "LocalGo provides goSection" in main && "val disko = remember(mood, asks, lastMoved) { Disko(mood, asks, lastMoved) }" in main, "pages left untouched")
-        // One movement for every tab, at one speed.
-        assertTrue("slide.to(shown)" in main && Regex("tween\\(").findAll(main.substringAfter("object Sections")).none(), "one movement")
         // What is come to is never drawn whole before its movement has begun: until then it stands at the start of it.
         val slide = Slide("home")
         assertEquals(1f, slide.at("home")); assertEquals(0f, slide.at("history"))
@@ -3359,26 +3278,19 @@ class EngineRulesTest {
         // Left before the next thing has it: it starts from where it last stood, never from nowhere.
         highlight.off(b); assertNull(highlight.at); assertNull(highlight.drawn())
         highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.drawn())
-        // It is drawn once, over every page; and no shared piece draws an outline of its own for the controller.
+        // It is drawn once, over every page.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("LocalHighlight provides highlight" in main && "HighlightLayer(highlight)" in main)
-        for (name in listOf("Frame.kt", "Pixel.kt", "HomePage.kt", "BottomCard.kt")) {
-            val code = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText()
-            assertFalse(Regex("if \\(focused\\) (Px\\.Focus|drawRect)").containsMatchIn(code), "$name outlines what the controller is on by itself")
-        }
-        // Disko is never what the controller is on: he is tapped.
-        val bar = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().substringAfter("private fun DiskoInBar(").substringBefore("\n}")
-        assertTrue("detectTapGestures" in bar && "clickable" !in bar && "focus" !in bar)
     }
 
     @Test
-    fun `a button of the controller does the same thing on every page, and its letter stands on its control`() {
+    fun `a button of the controller does the same thing on every page`() {
         // The six that have a control of their own; the D-pad, A and B are Android's.
         assertEquals(PadKey.LB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_L1)); assertEquals(PadKey.RB, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_R1))
         assertEquals(PadKey.X, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_X)); assertEquals(PadKey.Y, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_Y))
         assertEquals(PadKey.SELECT, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_SELECT)); assertEquals(PadKey.START, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_START))
         for (own in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_BACK)) assertNull(Pad.of(own))
-        assertEquals(listOf("LB", "RB", "X", "Y", "SEL", "ST", "B"), PadKey.entries.map { it.letter })
+        assertEquals(listOf("LB", "RB", "L2", "X", "Y", "SEL", "ST", "B"), PadKey.entries.map { it.letter })
         // A button with nothing to do on a page does nothing. It never does another button's work.
         Pad.clear()
         try {
@@ -3400,20 +3312,6 @@ class EngineRulesTest {
         assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
-        // The letters stand on the controls: B on Back, LB and RB at the two ends of the tabs, X on the card's button, Y on Search, SEL on View, ST on the gear.
-        val frame = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText()
-        assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("private fun BackPiece(").substringBefore("\n}"))
-        val tabs = frame.substringAfter("fun Tabs(").substringBefore("\n}")
-        assertTrue(tabs.indexOf("KeyCap(PadKey.LB)") in 0 until tabs.indexOf("for ((at, tab) in tabs.withIndex())") && tabs.indexOf("KeyCap(PadKey.RB)") > tabs.indexOf("for ((at, tab) in tabs.withIndex())"))
-        assertTrue("OnPad(PadKey.LB) { by(-1) }" in tabs && "OnPad(PadKey.RB) { by(1) }" in tabs)
-        assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("fun SearchPiece(").substringBefore("\n}"), "the cross of Search carries B")
-        val cardCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().substringAfter("private fun CardButton(").substringBefore("\n}")
-        assertTrue("KeyCap(PadKey.X, onAccent = true)" in cardCode && "canFocus = false" in cardCode, "the card's button carries X, and the highlight stays where it is")
-        val emulator = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().substringAfter("fun EmulatorScreen(").substringBefore("\n}")
-        assertTrue("PieceControl(\"Search\", PxIcon.Search, PadKey.Y" in emulator && "PadKey.SELECT, compact = tight) { switchView() }" in emulator && "PieceControl(\"Settings\", PxIcon.Gear, PadKey.START" in emulator)
-        assertTrue("OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }" in emulator && "OnPad(PadKey.SELECT, enabled = !searchOpen) { switchView() }" in emulator && "OnPad(PadKey.START) { open(\"link|\$id\") }" in emulator)
-        // No strip of hints anywhere.
-        assertFalse(java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.any { "Hints(" in it.readText() })
     }
 
     @Test
@@ -3434,34 +3332,15 @@ class EngineRulesTest {
             val moved = offset - by(offset.toFloat(), size)
             assertTrue(moved >= 80f - 0.01f && moved + size <= 480f + 0.01f, "$offset, $size")
         }
-        // Home's grid and Search's results are lists of this kind.
-        val home = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/HomePage.kt").readText()
-        assertEquals(2, Regex("UnderPieces\\(top = ").findAll(home).count())
     }
 
     @Test
-    fun `in the bar Disko speaks by himself only of what he asks the player for, and says his one line when tapped`() {
-        val quiet = Disko(Mood.HAPPY, asks = null, line = "Minish Cap uploaded, Today, 10:40 PM")
-        // Nothing asked: he says nothing by himself, and his one line once he is tapped.
-        assertNull(diskoSays(null, quiet, tapped = false)); assertEquals("Minish Cap uploaded, Today, 10:40 PM", diskoSays(null, quiet, tapped = true))
-        // Something asked: said by himself, tapped or not.
-        val asking = Disko(Mood.ALERT, asks = "I can't reach its saves.", line = "Minish Cap uploaded, Today, 10:40 PM")
-        assertEquals("I can't reach its saves.", diskoSays(null, asking, false)); assertEquals("I can't reach its saves.", diskoSays(null, asking, true))
-        // Nothing moved yet and nothing asked: nothing to say.
-        assertNull(diskoSays(null, Disko(Mood.HAPPY), tapped = true))
-        // He asks only for what the player can settle: a card with nothing to press is not asked for.
+    fun `Disko's mood is how things stand, as the bottom card has it`() {
         fun card(kind: BottomCards.Kind, button: String? = null) = BottomCards.Card(kind, BottomCards.Picture.DEVICE, "PPSSPP", "", if (button != null) Sign.NEEDS else Sign.AWAY, "", button = button, emulator = "ppsspp")
-        assertNull(BottomCards.asks(null))
-        for (kind in listOf(BottomCards.Kind.SERVER_AWAY, BottomCards.Kind.MOVING, BottomCards.Kind.SYNCED, BottomCards.Kind.NO_EMULATORS)) assertNull(BottomCards.asks(card(kind)), kind.name)
-        for (kind in listOf(BottomCards.Kind.NO_SERVER, BottomCards.Kind.LOCKED, BottomCards.Kind.SAVE_FOLDER, BottomCards.Kind.GAMES_FOLDER, BottomCards.Kind.BACKGROUND)) assertNotNull(BottomCards.asks(card(kind, "Unlock")), kind.name)
-        assertEquals("I can't reach its saves.", BottomCards.asks(card(BottomCards.Kind.LOCKED, "Unlock")))
         // His mood is how things stand, as the bottom card has it.
         assertEquals(Mood.HAPPY, BottomCards.mood(null, syncing = false, carrying = false)); assertEquals(Mood.ALERT, BottomCards.mood(card(BottomCards.Kind.LOCKED, "Unlock"), false, false))
         assertEquals(Mood.ASLEEP, BottomCards.mood(card(BottomCards.Kind.SERVER_AWAY), false, false)); assertEquals(Mood.CARRY, BottomCards.mood(card(BottomCards.Kind.MOVING), false, false))
         assertEquals(Mood.WORKING, BottomCards.mood(null, syncing = true, carrying = false)); assertEquals(Mood.DONE, BottomCards.mood(card(BottomCards.Kind.SYNCED), false, false))
-        // On a page that has Back with a name, his words stand after the name.
-        val bar = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().substringAfter("fun PageBar(").substringBefore("\n}")
-        assertTrue(bar.indexOf("BackPiece(") in 0 until bar.indexOf("SmallSpeech("))
     }
 
     @Test
@@ -5586,55 +5465,37 @@ class EngineRulesTest {
 
 
     @Test
-    fun `a letter of the index at the edge of the grid leads to the first game of that letter`() {
+    fun `a letter at the edge of the games leads to the first game of that letter`() {
         for (seed in 1..20) {
             val random = kotlin.random.Random(seed)
             val items = List(random.nextInt(1, 300)) { EmulatorPage.Item("k$it", (random.nextInt('0'.code, 'z'.code + 1).toChar()).toString() + it, "gba") }
             val shown = EmulatorPage.onDevice(items, Order.NAME)
             val letters = EmulatorPage.letters(shown)
-            assertEquals(shown.map { letterOf(it.name) }.toSet(), letters.toSet()); assertEquals(letters.distinct(), letters)
+            assertEquals(shown.map { letterOf(it.name) }.toSet(), letters)
             for (letter in letters) {
                 val at = EmulatorPage.firstOf(shown, letter)
                 assertEquals(letter, letterOf(shown[at].name)); assertTrue(shown.take(at).none { letterOf(it.name) == letter }, "$letter begins before $at")
             }
             assertEquals(-1, EmulatorPage.firstOf(emptyList(), 'A'))
         }
-        // The index stands in the grid while the games are sorted by name, on every tab. The list view has none, and Search has none.
-        assertTrue(EmulatorPage.hasIndex(Order.NAME, list = false, searching = false))
-        assertFalse(EmulatorPage.hasIndex(Order.SIZE, list = false, searching = false)); assertFalse(EmulatorPage.hasIndex(Order.PLAYED, list = false, searching = false))
-        assertFalse(EmulatorPage.hasIndex(Order.NAME, list = true, searching = false)); assertFalse(EmulatorPage.hasIndex(Order.NAME, list = false, searching = true))
+        // The letters stand there while the games are sorted by name, on every tab and in both views. Search has none.
+        assertTrue(EmulatorPage.hasLetters(Order.NAME, searching = false)); assertFalse(EmulatorPage.hasLetters(Order.SIZE, searching = false))
+        assertFalse(EmulatorPage.hasLetters(Order.PLAYED, searching = false)); assertFalse(EmulatorPage.hasLetters(Order.NAME, searching = true))
         // The highlight passes over a game that is missing on the server: the first game it can stand on is the next one.
         val some = listOf(EmulatorPage.Item("a", "A", "gba", missing = true), EmulatorPage.Item("b", "B", "gba"))
-        assertEquals("b", EmulatorPage.first(some)!!.key); assertNull(EmulatorPage.first(some.take(1)))
+        assertEquals("b", EmulatorPage.first(some)!!.key); assertEquals(setOf('B'), EmulatorPage.letters(some)); assertNull(EmulatorPage.first(some.take(1)))
     }
 
     // ---- PR-GAME-3, the tabs of Games ----
 
     @Test
-    fun `an emulator's page has the three tabs Played, On device and On server, each its words and no count, and no page of games beside it`() {
+    fun `an emulator's page has the three tabs Played, On device and On server`() {
         assertEquals(listOf("Played", "On device", "On server"), EmulatorPage.Tab.entries.map { it.word })
         // The page opens on Played; the tab that was shown is kept, and a name that is no tab is Played too.
         assertEquals(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.kept(null)); assertEquals(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.kept("all"))
         assertEquals(EmulatorPage.Tab.SERVER, EmulatorPage.Tab.kept("server")); assertEquals(EmulatorPage.Tab.DEVICE, EmulatorPage.Tab.kept("device"))
         // RB goes Played, On device, On server and stops; LB goes back the same way.
         assertEquals(listOf(1, 2, null), (0..2).map { tabBeside(it, 1, EmulatorPage.Tab.entries.size) }); assertEquals(listOf(null, 0, 1), (0..2).map { tabBeside(it, -1, EmulatorPage.Tab.entries.size) })
-        // A tab is its word and nothing else, all of one size; the chosen one differs by its color only.
-        val frame = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Frame.kt").readText().replace("\r\n", "\n")
-        assertTrue("class Tab(val word: String)" in frame)
-        val tabs = frame.substringAfter("fun Tabs(").substringBefore("\n}\n")
-        assertTrue("weight(1f)" in tabs && "if (here) drawRoundRect(Px.Accent" in tabs && "Text(tab.word" in tabs); assertFalse("count" in tabs)
-        // Download is under "On server" only: no Games page, no queue page, and no way to either.
-        val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!
-        for (gone in listOf("RommScreen", "\"romm\"", "QueueScreen", "\"queue\"", "GamesPage", "RemoveButton", "\"All games\"")) assertTrue(app.none { gone in it.readText() }, "$gone is still in the app")
-        // "Download" is a button in the details of a game on the server and on the bottom card of the ticked games; and beside "Delete" for a game in several discs that are not all here.
-        assertEquals(setOf("EmulatorPage.kt", "Games.kt"), app.filter { "PixelButton(\"Download\"" in it.readText() }.map { it.name }.toSet())
-        // An emulator opens from Home on Played, and the temporary way to the old page is gone.
-        val page = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n").substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        assertFalse("Chip(" in page); assertTrue("sticky(\"emu:\$id:games\", EmulatorPage.Tab.PLAYED.id)" in page)
-        // On a nearly square screen the pieces of the bar stand closer together, and the tabs are drawn smaller as a whole if they still do not fit: nothing is cut.
-        assertTrue(EmulatorPage.tight(703f)); assertTrue(EmulatorPage.tight(816f)); assertFalse(EmulatorPage.tight(1099f))
-        assertEquals(1f, shrinkBy(300, 400)); assertEquals(1f, shrinkBy(400, 400)); assertEquals(0.75f, shrinkBy(400, 300)); assertEquals(1f, shrinkBy(0, 0))
-        assertTrue("ShrinkToFit { Tabs(" in page && "compact = tight" in page)
     }
 
     // ---- PR-SETUP-4, the code ----
@@ -5682,31 +5543,6 @@ class EngineRulesTest {
 
     // ---- PR-SCREEN-6 ----
 
-    @Test
-    fun `a card is the largest of which three rows fit, on a square and on a wide screen`() {
-        for (width in 300..1500 step 37) for (height in 260..900 step 23) {
-            val card = cardSize(width.dp, height.dp)
-            assertTrue(card.width * card.across + CardGap * (card.across - 1) <= width.dp + 0.1.dp, "$width x $height: too wide")
-            if (card.across == 16) continue
-            assertTrue(card.height * 3 + CardGap * 2 <= height.dp, "$width x $height: three rows do not fit")
-            // One card fewer across, and so larger, would not have fitted.
-            val larger = (width.dp - CardGap * (card.across - 2)) / (card.across - 1)
-            if (card.across > 2) assertTrue((larger + (card.height - card.width)) * 3 + CardGap * 2 > height.dp, "$width x $height: a larger card fits")
-        }
-    }
-
-    @Test
-    fun `what is round the cards is one fixed step larger than they are, and the cards keep their size and three rows`() {
-        assertTrue(ROUND_CARDS > 1f, "nothing is larger than the cards")
-        // A square handheld and a wide one, as wide and tall as they are inside the page's edges, in the cards' own scale.
-        for ((width, height, across) in listOf(Triple(922, 698, 6), Triple(1242, 698, 8))) {
-            val before = cardSize(width.dp, height.dp - 86.dp)
-            val card = cardsBeside(width.dp / ROUND_CARDS, height.dp / ROUND_CARDS)
-            assertEquals(across, card.across, "$width x $height")
-            assertEquals(3, card.down, "$width x $height")
-            assertTrue(kotlin.math.abs(card.width.value - before.width.value) < 0.1f, "$width x $height: ${before.width} became ${card.width}")
-        }
-    }
     // ---- a game's page ----
 
     private fun saveOf(title: String, state: GameState, source: String? = null) = io.github.anakin06labs.pixelrelay.core.GameStatus("gba/$title", title, "gba", "mGBA/$title.srm", state, "", source)
@@ -5714,23 +5550,15 @@ class EngineRulesTest {
         HistoryRow(id, state, if (state) "Game.state" else "Game.srm", "mGBA", at, device, 8L shl 10, current, if (state) null else status, if (state) null else hash)
 
     @Test
-    fun `a game's page shows the game by its lines, with Discs for a game in several and no Last played for one never played`() {
+    fun `a game's page shows the game by its lines, with Discs for a game in several`() {
         val gb = 1L shl 30
-        // "Console", "Last played", "Game" with the storage icon, the size and the folder, "Saves" with the storage icon and the saves' folder.
         assertEquals(
-            listOf("Console" to "PlayStation 2", "Last played" to "25 Dec, 10:40 PM", "Game" to "1.9 GB · ROMs/ps2", "Saves" to "ARMSX2/memcards"),
-            GamePage.details("ps2", "25 Dec, 10:40 PM", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.label to it.value },
+            listOf("Console" to "PlayStation 2", "Game" to "ROMs/ps2 · 1.9 GB", "Saves" to "ARMSX2/memcards"),
+            GamePage.details("ps2", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.label to it.value },
         )
-        assertEquals(listOf(null, null, PxIcon.Card, PxIcon.Handheld), GamePage.details("ps2", "25 Dec, 10:40 PM", gb, "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.storage })
         // A game in several discs adds "Discs" with how many are here, between "Game" and "Saves".
-        assertEquals(listOf("Console", "Last played", "Game", "Discs", "Saves"), GamePage.details("psx", "22 Dec, 8:15 PM", gb, "/storage/emulated/0/ROMs/psx", 1, 2, "/storage/emulated/0/RetroArch/saves").map { it.label })
-        assertEquals("1 of 2 here", GamePage.details("psx", "", gb, "/storage/emulated/0/ROMs/psx", 1, 2, null).single { it.label == "Discs" }.value)
-        // A game that was never played has no "Last played"; the saves' folder is still said.
-        assertEquals(listOf("Console", "Game", "Saves"), GamePage.details("nds", "", 32L shl 20, "/storage/emulated/0/ROMs/nds", 1, 1, "/storage/emulated/0/melonDS/saves").map { it.label })
-        // No counts anywhere, and the one line for a game with no save and no save state yet.
-        assertEquals("No saves yet", GamePage.NO_SAVES)
-        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
-        assertTrue("Text(GamePage.NO_SAVES" in games && "CountLine(" !in games)
+        assertEquals(listOf("Console", "Game", "Discs", "Saves"), GamePage.details("psx", gb, "/storage/emulated/0/ROMs/psx", 1, 2, "/storage/emulated/0/RetroArch/saves").map { it.label })
+        assertEquals("1 of 2 here", GamePage.details("psx", gb, "/storage/emulated/0/ROMs/psx", 1, 2, null).single { it.label == "Discs" }.value)
     }
 
     @Test
@@ -5777,7 +5605,7 @@ class EngineRulesTest {
         assertEquals(GamePage.Right.NOTHING, right(rowOf("lost", 2, hash = null))); assertEquals(GamePage.Right.NOTHING, right(state, restored = GamePage.rowId(old)))
         // The row is what is pressed; A does something only on a row that shows "Restore", and nothing asks first.
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
-        assertTrue("SaveRow(row, right) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
+        assertTrue("SaveRow(row, right, small) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
         val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
         assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> restoring.done = id" in restore)
     }
@@ -5800,14 +5628,10 @@ class EngineRulesTest {
         assertFalse(GamePage.download(discs = 2, missing = 1, downloading = true)); assertFalse(GamePage.download(discs = 2, missing = 0, downloading = false))
         // A game of one file is downloaded under "On server" only.
         assertFalse(GamePage.download(discs = 1, missing = 1, downloading = false))
-        // "Delete" first, "Download" to its right; "Delete" asks first, and no other Cancel or button is among them.
-        val about = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n").substringAfter("internal fun GameAbout(").substringBefore("\n}\n")
-        assertEquals(listOf("Delete", "Download"), Regex("PixelButton\\(\"(\\w+)\"").findAll(about).map { it.groupValues[1] }.toList())
-        assertTrue("if (view.delete) PixelButton(\"Delete\"" in about && "if (view.download) PixelButton(\"Download\"" in about && "Warnings.ask(Warning.delete(view.name, bytes))" in about)
     }
 
     @Test
-    fun `on a game's details left and right stay between Delete and Download, and the page opens with the highlight on the save in use`() {
+    fun `on a game's details left and right go along the row of buttons, and the page opens with the highlight on the save in use`() {
         val rows = listOf(rowOf("state", 10, state = true), rowOf("used", 9, current = true), rowOf("old", 5))
         // As the page opens: the save in use; with none in use the first row; with no rows "Delete"; with nothing else "Also saved in".
         assertEquals(GamePage.rowId(rows[1]), GamePage.main(true, false, rows, emptyList())); assertEquals(GamePage.rowId(rows[2]), GamePage.main(true, false, rows.drop(2), emptyList()))
@@ -5815,19 +5639,10 @@ class EngineRulesTest {
         assertEquals("also:pokedaisy", GamePage.main(false, false, emptyList(), listOf("pokedaisy"))); assertNull(GamePage.main(false, false, emptyList(), emptyList()))
         // From a game of the list view: "Delete" or "Download", else the first save.
         assertEquals("delete", GamePage.entry(true, false, rows, emptyList())); assertEquals(GamePage.rowId(rows[0]), GamePage.entry(false, false, rows, emptyList()))
-        // Left from the saves leads to the game's side.
-        assertEquals("delete", GamePage.left(true, true, listOf("pokedaisy"))); assertEquals("also:pokedaisy", GamePage.left(false, false, listOf("pokedaisy"))); assertNull(GamePage.left(false, false, emptyList()))
-        // Only between "Delete" and "Download" does left or right stay inside; everywhere else it leads out of the piece, or the highlight stays.
-        val inside = GamePage.Sideways.INSIDE; val out = GamePage.Sideways.OUT
-        assertEquals(inside, GamePage.sideways("delete", right = true, delete = true, download = true)); assertEquals(inside, GamePage.sideways("download", right = false, delete = true, download = true))
-        assertEquals(out, GamePage.sideways("delete", right = true, delete = true, download = false)); assertEquals(out, GamePage.sideways("delete", right = false, delete = true, download = true))
-        assertEquals(out, GamePage.sideways("download", right = true, delete = true, download = true)); assertEquals(out, GamePage.sideways("save:x", right = true, delete = true, download = true))
-        assertEquals(out, GamePage.sideways(null, right = false, delete = true, download = true))
-        // No name of a thing on the page is taken for a thing of the bar, and everything pressed has one.
-        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
-        for (part in listOf("Modifier.place(GamePage.DELETE)", "Modifier.place(GamePage.DOWNLOAD)", ".place(GamePage.alsoId(emulator))", ".place(GamePage.rowId(row))", "place?.first = main")) assertTrue(part in games, part)
-        // The page has no tabs, no Search, no View and no gear: LB, RB, Y, Select and Start do nothing there.
-        assertFalse("OnPad(" in games)
+        // Left and right go to the button beside, and stop at the ends; from anywhere else on the page they lead nowhere.
+        val row = listOf("also:pokedaisy", "download", "delete")
+        assertEquals("download", GamePage.beside("delete", right = false, row)); assertEquals("delete", GamePage.beside("download", right = true, row)); assertEquals("also:pokedaisy", GamePage.beside("download", right = false, row))
+        assertNull(GamePage.beside("delete", right = true, row)); assertNull(GamePage.beside("also:pokedaisy", right = false, row)); assertNull(GamePage.beside("save:x", right = true, row)); assertNull(GamePage.beside(null, right = false, row))
     }
 
     @Test

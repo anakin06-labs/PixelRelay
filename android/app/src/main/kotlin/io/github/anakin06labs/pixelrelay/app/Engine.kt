@@ -144,6 +144,9 @@ class Store(context: Context) {
 
     fun flag(name: String): Boolean = prefs.getBoolean(name, false)
 
+    /** A choice that stands at [from] until the player has made it. */
+    fun flag(name: String, from: Boolean): Boolean = prefs.getBoolean(name, from)
+
     /** Clears every flag whose name starts with [prefix]. */
     fun clearFlags(prefix: String) { val edit = prefs.edit(); prefs.all.keys.filter { it.startsWith(prefix) }.forEach { edit.remove(it) }; edit.apply() }
 

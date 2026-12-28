@@ -104,6 +104,7 @@ class HighlightPathTest {
             File(stage.games, "gba/Game $at.gba").writeBytes(ByteArray(64) { (at * 7 + it).toByte() })
         }
         stage.engine.library.refreshNow()
+        stage.engine.store.setFlag("emu:list", false)
         stage.open("emu|retroarch", size)
         // The app opens on the tab that was shown last.
         stage.press(Key.LB, 2); stage.press(Key.RB)

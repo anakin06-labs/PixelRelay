@@ -1243,7 +1243,7 @@ cover, the words "Last played" and the time; it is two cards wide in the grid. T
 are in the order of the list of supported emulators, and a card never changes its place.
 Home opens as the carousel: one card at a time in the middle, large, which adds how many
 games were played in it and its last save, with the next cards smaller at its sides. View
-switches to the grid, five cards across on a wide screen and four on a nearly square one,
+switches to the grid, four cards across on a wide screen and three on a nearly square one,
 which scrolls. The view the player chose is kept. A card opens the emulator's page.
 
 **An emulator's page** (`EmulatorPage`) is that emulator's games under three tabs:

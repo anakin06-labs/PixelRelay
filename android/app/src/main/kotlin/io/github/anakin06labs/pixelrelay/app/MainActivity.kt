@@ -3,35 +3,39 @@ package io.github.anakin06labs.pixelrelay.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
@@ -136,10 +140,28 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             // Pressed after a finger: the player holds the controller again, and the highlight comes back with this press.
             if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()
-            Pad.press(key)
+            if (key == PadKey.L2) l2(event.eventTime) else Pad.press(key)
         }
         return true
     }
+
+    /** The left trigger of a controller that tells how far it is pressed, and says no key of its own: past half way it is L2. */
+    private var trigger = false
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) && event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+            val far = maxOf(event.getAxisValue(android.view.MotionEvent.AXIS_LTRIGGER), event.getAxisValue(android.view.MotionEvent.AXIS_BRAKE))
+            val now = if (trigger) far > 0.3f else far > 0.6f
+            if (now != trigger) {
+                trigger = now
+                // One that says the key as well is heard by the key: the two come together, and only the first counts.
+                if (now && Pad.framed) l2(android.os.SystemClock.uptimeMillis())
+            }
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private var l2At = 0L
+    private fun l2(now: Long) { if (now - l2At > 120) { l2At = now; PageCards.pressed(); Pad.press(PadKey.L2) } }
 
     // And with any tap.
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
@@ -246,12 +268,9 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     }
     OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }
 
-    // Disko on the app's pages (PR-DISKO-3): his mood is how things stand, as the bottom card has it. By himself he speaks
-    // only of what he asks the player for; tapped, he says the last save that moved.
+    // Disko on the app's pages (PR-DISKO-3): his mood is how things stand, as the bottom card has it. He says nothing there.
     val mood = BottomCards.mood(card, snapshot.syncing, carrying)
-    val asks = BottomCards.asks(card)
-    val lastMoved = remember(snapshot.lastRunMillis) { engine.store.lastMoved?.let { it.line() + ", " + savedLong(it.atMillis) } }
-    val disko = remember(mood, asks, lastMoved) { Disko(mood, asks, lastMoved) }
+    val disko = remember(mood) { Disko(mood) }
     // The ways from a tab to another page and back: handed to the tabs' pages once, and read when used, so that a page
     // that is shown is not drawn again because the user moved (PR-SCREEN-5).
     val goNow = androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> { go(it) }
@@ -270,28 +289,18 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
 
     // No side rail: every section carries the same bar, and every other page has Back.
     FitToScreen { _ ->
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(PagePadding)) {
-            val room = maxWidth to wholeHeight(maxWidth, maxHeight)
-            val cardSize = remember(room) { cardsBeside(room.first, room.second) }
-            // Each page fades in, so a change of page is not a jolt. The one place on screen is shared by every page:
-            // a page drawn in another place on its return (as a crossfade does) would have forgotten where it was.
-            val shown = screen
+        Box(Modifier.fillMaxSize()) {
             // While the card is up, a page keeps as much room at its foot, so that nothing of it is covered.
-            val foot = if (card != null) BottomCardHeight + CardGap else 0.dp
-            val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalCard provides cardSize, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying), LocalFoot provides foot, LocalCardFacts provides facts)
+            val foot = if (card != null) BottomCardFoot else 0.dp
+            val around: List<androidx.compose.runtime.ProvidedValue<*>> = listOf(LocalFramed provides true, LocalGo provides goSection, LocalDisko provides disko, LocalMoving provides (snapshot.syncing || carrying), LocalFoot provides foot, LocalCardFacts provides facts)
             // The three tabs stay ready once opened: going from one to another shows a page that is already there, and builds
-            // nothing (PR-SCREEN-5). Any other page is one page on top.
-            if (Sections.among(stack)) Sections.Kept(shown, pages, around, foot, sectionPage) else {
-            val fade = remember(stack) { androidx.compose.animation.core.Animatable(0f) }
-            androidx.compose.runtime.LaunchedEffect(fade) { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
-            val parts = shown.split('|', limit = 3)
-            // An emulator's page keeps room for the bottom card itself, and lets its games pass under it.
-            Box(Modifier.fillMaxSize().padding(bottom = if (parts[0] in Sections.UNDER_CARD) 0.dp else foot).graphicsLayer { alpha = fade.value }) {
-                pages.SaveableStateProvider(stack.size.toString() + ":" + shown) {
-                val stood = rememberSaveable { mutableStateOf<String?>(null) }
-                val place = remember { Place(stood) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, *around.toTypedArray()) {
-                KeepHighlight(place)
+            // nothing (PR-SCREEN-5). Any other page is on top of them, and the page it was opened from stays ready beneath it:
+            // Back shows that one at once, as it was left.
+            val tabs = Sections.under(stack)
+            val over = remember(stack) { stack.withIndex().drop(tabs).map { (at, page) -> (at + 1).toString() + ":" + page } }
+            Sections.Kept(if (tabs == 0) "home" else stack[tabs - 1], over.isNotEmpty(), pages, around, foot, sectionPage)
+            PagesOver.Kept(over, pages, around, foot) { shown ->
+                val parts = shown.split('|', limit = 3)
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
@@ -310,9 +319,6 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                     "mascots" -> MascotsScreen(engine) { up() }
                     else -> HomeScreen(engine) { go(it) }
                 }
-                }
-                }
-            }
             }
             // Nothing is fixed at the bottom but this, and only while it has something to show (PR-SCREEN-5).
             BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { pressCard.value() }, other = { FolderCards.remove?.invoke() }) { choice ->
@@ -334,11 +340,21 @@ object Sections {
     /** The pages that keep room for the bottom card themselves, and let what scrolls pass under it. */
     val UNDER_CARD = setOf("home", "emu", "game", "link", "browse", "history", "settings", "about", "developer")
 
-    /** Whether the user is on one of the sections, and not on a page opened from one. */
-    fun among(stack: List<String>): Boolean = stack.size <= 2 && stack.last() in PAGES && stack.dropLast(1).all { it == "home" }
+    /** How many of the pages the user came through are tabs: Home, and Activity or Settings after it. What follows are pages on top of them. */
+    fun under(stack: List<String>): Int = when {
+        stack.firstOrNull() !in PAGES -> 0
+        stack[0] == "home" && stack.getOrNull(1) in PAGES -> 2
+        else -> 1
+    }
+
+    /** A page that waits: laid out and kept, but neither drawn, nor pressed, nor read out. */
+    fun Modifier.waits(waiting: Boolean): Modifier = if (!waiting) this else then(Modifier.clearAndSetSemantics { }.layout { what, room ->
+        val placed = what.measure(room)
+        layout(placed.width, placed.height) { placed.placeWithLayer(placed.width * 3, 0) { alpha = 0f } }
+    })
 
     @Composable
-    fun Kept(shown: String, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
+    fun Kept(shown: String, /** A page opened from the tab is on top of it. */ covered: Boolean, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
         // Those opened so far, in the order of the bar: a section is built the first time it is gone to.
         var opened by remember { mutableStateOf(setOf(shown)) }
         if (shown !in opened) opened = opened + shown
@@ -349,47 +365,46 @@ object Sections {
         val slide = remember { Slide(shown) }
         var from by remember { mutableStateOf(shown) }
         var side by remember { mutableIntStateOf(1) }
-        androidx.compose.runtime.LaunchedEffect(shown) {
-            if (from != shown) { side = if (PAGES.indexOf(shown) < PAGES.indexOf(from)) -1 else 1; from = shown }
+        androidx.compose.runtime.LaunchedEffect(shown, covered) {
+            if (covered) return@LaunchedEffect
+            val moved = from != shown
+            if (moved) { side = if (PAGES.indexOf(shown) < PAGES.indexOf(from)) -1 else 1; from = shown }
             visits[shown] = (visits[shown] ?: 0) + 1
-            if (visits.values.sum() > 1) slide.to(shown)
+            if (moved) slide.to(shown)
         }
-        // Back belongs to the page that is shown: the others answer to a dispatcher nothing ever presses.
         val real = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
-        val idle = remember(real) {
-            object : androidx.activity.OnBackPressedDispatcherOwner {
-                override val lifecycle get() = real!!.lifecycle
-                override val onBackPressedDispatcher = androidx.activity.OnBackPressedDispatcher()
-            }
-        }
-        Box(Modifier.fillMaxSize()) {
+        val idle = idleBack(real)
+        // It comes back as the page over it goes.
+        val veil = androidx.compose.animation.core.animateFloatAsState(if (covered) 0f else 1f, androidx.compose.animation.core.tween(PagesOver.MILLIS), label = "tabs")
+        Box(Modifier.fillMaxSize().waits(covered && veil.value == 0f).graphicsLayer { alpha = veil.value }) {
             for (one in PAGES) if (one in opened) androidx.compose.runtime.key(one) {
-                val here = one == shown
+                val here = one == shown && !covered
+                val drawn = one == shown
                 // A page that waits is parked beside the screen, whole and in a layer of its own: taken off altogether it would let
                 // go of its cards and what it drew, and build and draw them again at every return. The controller cannot wander
                 // onto it there: nothing enters a page that is not shown.
                 Box(Modifier.fillMaxSize().layout { what, room ->
                     val placed = what.measure(room)
                     layout(placed.width, placed.height) {
-                        placed.placeWithLayer(if (here) 0 else placed.width * 3, 0) { }
+                        placed.placeWithLayer(if (drawn) 0 else placed.width * 3, 0) { }
                     }
                 }.drawWithContent {
                     // The bar stands still: only what is under it slides in.
-                    val t = if (here) slide.at(one) else 1f
+                    val t = if (drawn) slide.at(one) else 1f
                     if (t >= 1f) drawContent() else {
-                        val bar = BarHeight.toPx()
+                        val bar = (4.dp + BarHeight).toPx()
                         clipRect(bottom = bar) { this@drawWithContent.drawContent() }
                         val paint = androidx.compose.ui.graphics.Paint().apply { alpha = Slide.alpha(t) }
                         clipRect(top = bar) {
                             drawIntoCanvas { canvas ->
                                 canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, bar, size.width, size.height), paint)
-                                canvas.translate(Slide.aside(t, 40.dp.toPx()) * side, 0f)
+                                canvas.translate(Slide.aside(t, 30.dp.toPx()) * side, 0f)
                                 this@drawWithContent.drawContent()
                                 canvas.restore()
                             }
                         }
                     }
-                }.focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup().padding(bottom = if (one in UNDER_CARD) 0.dp else foot)) {
+                }.focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup().padding(PagePadding).padding(bottom = if (one in UNDER_CARD) 0.dp else foot)) {
                     pages.SaveableStateProvider("section:$one") {
                         val stood = rememberSaveable { mutableStateOf<String?>(null) }
                         val place = remember { Place(stood) }
@@ -403,6 +418,73 @@ object Sections {
                             androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides back, *around.toTypedArray(),
                         ) { KeepHighlight(place); page(one) }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Back belongs to the page that is shown: the others answer to a dispatcher nothing ever presses. */
+@Composable
+private fun idleBack(real: androidx.activity.OnBackPressedDispatcherOwner?): androidx.activity.OnBackPressedDispatcherOwner = remember(real) {
+    object : androidx.activity.OnBackPressedDispatcherOwner {
+        override val lifecycle get() = real!!.lifecycle
+        override val onBackPressedDispatcher = androidx.activity.OnBackPressedDispatcher()
+    }
+}
+
+/**
+ * The pages opened from a tab, one on top of the other. The page on top is shown; those beneath it stay as they were left,
+ * so that Back shows them at once. A page comes and goes by fading over the one beneath it (PR-SCREEN-5).
+ */
+object PagesOver {
+    const val MILLIS = 160
+
+    /** How many pages stay ready beneath the one that is shown. One further down is made again as it is come back to. */
+    private const val READY = 2
+
+    /** How far the page on top has come. Nothing of a page is shown before its own movement began. */
+    private class Coming(first: String?) {
+        private val by = androidx.compose.animation.core.Animatable(if (first == null) 1f else 0f)
+        private var of by mutableStateOf<String?>(null)
+        fun at(what: String?): Float = if (of == what) by.value else 0f
+        suspend fun to(what: String?) { by.snapTo(0f); of = what; by.animateTo(1f, androidx.compose.animation.core.tween(MILLIS)) }
+    }
+
+    @Composable
+    fun Kept(over: List<String>, pages: androidx.compose.runtime.saveable.SaveableStateHolder, around: List<androidx.compose.runtime.ProvidedValue<*>>, foot: androidx.compose.ui.unit.Dp, page: @Composable (String) -> Unit) {
+        val top = over.lastOrNull()
+        val coming = remember { Coming(top) }
+        // The page that was on top: it goes as the new one comes, also when it was left with Back.
+        var before by remember { mutableStateOf<String?>(null) }
+        val seen = remember { arrayOf(top) }
+        if (seen[0] != top) { before = seen[0]; seen[0] = top }
+        LaunchedEffect(top) { coming.to(top); before = null }
+        val visits = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+        LaunchedEffect(top) { visits.keys.filter { it !in over }.forEach(visits::remove); if (top != null) visits[top] = (visits[top] ?: 0) + 1 }
+        val real = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+        val idle = idleBack(real)
+        val ready = over.takeLast(READY + 1).let { list -> before?.takeIf { it !in list }?.let { list + it } ?: list }
+        for (one in ready) key(one) {
+            val here = one == top
+            Box(
+                Modifier.fillMaxSize().then(with(Sections) { Modifier.waits(!here && one != before) })
+                    .graphicsLayer { alpha = if (here) coming.at(one) else if (one == before) coming.at(top).let { 1f - it * it } else 1f }
+                    // Nothing of the page beneath is pressed through this one.
+                    .then(if (here) Modifier.pointerInput(Unit) { } else Modifier)
+                    .focusProperties { if (!here) onEnter = { cancelFocusChange() } }.focusGroup()
+                    // An emulator's page keeps room for the bottom card itself, and lets its games pass under it.
+                    .padding(PagePadding).padding(bottom = if (one.substringAfter(':').substringBefore('|') in Sections.UNDER_CARD) 0.dp else foot),
+            ) {
+                pages.SaveableStateProvider(one) {
+                    val stood = rememberSaveable { mutableStateOf<String?>(null) }
+                    val place = remember { Place(stood) }
+                    val visit = visits[one] ?: 0
+                    LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalPlace provides place, LocalShown provides here, LocalVisit provides visit,
+                        androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides (if (here && real != null) real else idle), *around.toTypedArray(),
+                    ) { KeepHighlight(place); page(one.substringAfter(':')) }
                 }
             }
         }

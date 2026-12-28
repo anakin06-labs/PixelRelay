@@ -30,23 +30,29 @@ class HomeScreenTest {
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun onHome(): Boolean = stage.begins("Last played") != null || stage.begins("RetroArch: ") != null
     /** Opens Home and stands on its first card, wherever the highlight was as it opened. */
-    private fun home() { stage.open("home"); if (on() == "Home") stage.press(Key.DOWN); assertTrue(on().startsWith("Last played: Game"), "down from the Home tab leads to '${on()}'") }
+    private fun home() { stage.engine.store.setFlag("home:carousel", false); stage.open("home"); if (on() == "Home") stage.press(Key.DOWN); assertTrue(on().startsWith("Last played: Game"), "down from the Home tab leads to '${on()}'") }
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
 
     @Test
-    fun `Home is walked with the d-pad, in the grid, and every card and control is reached and left again`() {
+    fun `Home is walked with the d-pad, in the grid, and every card is reached and left again`() {
         stage.library(); home()
         val walked = stage.walk()
-        val wanted = listOf("Last played: Game") + emulators.map { "$it: " } + listOf("Search", "View")
+        val wanted = listOf("Last played: Game") + emulators.map { "$it: " }
         none(walked.faults + wanted.filter { one -> walked.stood.none { it.startsWith(one) } }.map { "'$it' is never reached: " + walked.stood })
     }
 
     @Test
     fun `opened by a player who holds the controller, Home has its highlight on its first card, in the grid and in the carousel`() {
         stage.library(); stage.open("home")
-        val grid = on(); stage.picture("opened")
-        stage.engine.store.setFlag("home:carousel", true); stage.open("home")
-        assertEquals("Last played: Game and Card 1 of 5", grid.substringBefore(": Synced") + " and " + on())
+        val carousel = on(); stage.picture("opened")
+        stage.engine.store.setFlag("home:carousel", false); stage.open("home")
+        assertEquals("Card 1 of 5 and Last played: Game", carousel + " and " + on().substringBefore(": Synced"))
+    }
+
+    @Test
+    fun `opened for the first time as the grid, Home has its highlight on Last played and not on the emulator beside it`() {
+        stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.open("home")
+        assertTrue(on().startsWith("Last played: Game"), "it is on '${on()}'")
     }
 
     @Test
@@ -76,15 +82,16 @@ class HomeScreenTest {
             val card = on(); val name = card.substringBefore(":")
             assertTrue(name in emulators, "the highlight is on '$card'")
             stage.press(Key.A)
-            if (stage.begins("Played")?.selected != true || name !in stage.thing("Back").words) wrong += "'$name' did not open that emulator on Played"
-            stage.lost()?.let { wrong += "on the page of $name: $it" }
+            if (stage.begins("Played")?.selected != true || name !in stage.begins("Back")!!.name) wrong += "'$name' did not open that emulator on Played"
+            // An emulator without a game has nothing the highlight could stand on.
+            if (stage.has("Games listed: 0")) Unit else stage.lost()?.let { wrong += "on the page of $name: $it" }
             stage.press(Key.B)
             if (on() != card) wrong += "back from $name the highlight is on '${on()}'"
         }
         // By a finger.
         stage.tap(stage.begins("PokeDaisy: ")!!)
-        if ("PokeDaisy" !in stage.thing("Back").words || !stage.has("On server")) wrong += "a tap on PokeDaisy's card did not open it"
-        stage.tap("Back")
+        if ("PokeDaisy" !in stage.begins("Back")!!.name || !stage.has("On server")) wrong += "a tap on PokeDaisy's card did not open it"
+        stage.tap(stage.begins("Back")!!)
         if (!onHome()) wrong += "a tap on Back did not lead to Home"
         stage.press(Key.DOWN)
         stage.lost()?.let { wrong += "the first press after a finger's Back: $it" }
@@ -106,9 +113,8 @@ class HomeScreenTest {
         if (!stage.has("On server")) wrong += "A on the third card opened no emulator:\n" + stage.describe()
         stage.press(Key.B)
         if (on() != "Card 3 of 5") wrong += "back from the emulator the highlight is on '${on()}'"
-        // The controls of the bar are reached from here too, and lead back down.
-        stage.press(Key.UP); if (stage.highlighted()?.bounds?.bottom ?: 999f > stage.screen.height / 3) wrong += "up from the carousel does not lead to the bar: '${on()}'"
-        stage.press(Key.DOWN); if (on() != "Card 3 of 5") wrong += "down from the bar leads to '${on()}'"
+        // Up and down lead nowhere from here: every control of the bar has its own button.
+        for (way in listOf(Key.UP, Key.DOWN)) { stage.press(way); if (on() != "Card 3 of 5") wrong += "$way from the carousel leads to '${on()}'" }
         // Closed and opened again, as on the next day.
         stage.open("home")
         if (stage.begins("Card ") == null) wrong += "opened again, Home shows the grid"

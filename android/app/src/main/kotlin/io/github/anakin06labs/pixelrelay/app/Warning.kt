@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -77,20 +78,20 @@ fun WarningHost() {
     val asked = Warnings.up ?: return
     androidx.activity.compose.BackHandler { Warnings.cancel() }
     // While it is up, no button of the controller does what it does on the page under it.
-    for (key in listOf(PadKey.LB, PadKey.RB, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
+    for (key in listOf(PadKey.LB, PadKey.RB, PadKey.L2, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
     Box(
         Modifier.fillMaxSize().drawBehind { drawRect(Color(0x8C000000)) }.pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth(0.62f).pixelPanel(Px.Card, corner = 16.dp)
+            Modifier.widthIn(max = 421.5.dp).fillMaxWidth(0.62f).pixelPanel(Px.Card, corner = 12.dp)
                 .focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
-                .semantics { contentDescription = asked.warning.heading }.padding(horizontal = 22.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .semantics { contentDescription = asked.warning.heading }.padding(horizontal = 16.5.dp, vertical = 13.5.dp),
+            verticalArrangement = Arrangement.spacedBy(7.5.dp),
         ) {
-            Text(asked.warning.heading, color = Px.Ink, fontFamily = BodyFont, fontSize = 24.sp, lineHeight = 26.sp)
-            Text(asked.warning.text, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 21.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            Text(asked.warning.heading, color = Px.Ink, fontFamily = AppFont, fontSize = 16.sp, lineHeight = 21.sp)
+            Text(asked.warning.text, color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 4.5.dp), horizontalArrangement = Arrangement.spacedBy(7.5.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // Cancel is what the highlight stands on as the warning comes up.
                 // And what it comes back to when the controller is used again after a finger.
                 val touched = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Touch
@@ -107,9 +108,9 @@ private fun DangerButton(word: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
-        Modifier.padding(end = 4.dp, bottom = 4.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
+        Modifier.padding(end = 3.dp, bottom = 3.dp).highlight(focused, ChipCorner, onAccent = true).pixelPanel(Px.Need, border = Color.Transparent, shadow = false, corner = ChipCorner)
             .semantics { contentDescription = word }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(word, color = Color.White, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1) }
+    ) { Text(word, color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1) }
 }

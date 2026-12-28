@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -424,20 +425,20 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         if (event.key != Key.DirectionDown || !removable || seen == null || place?.last?.value != last) false
         else { if (event.type == KeyEventType.KeyDown) runCatching { FolderCards.other.requestFocus() }; true }
     }) {
-        UnderPieces(top = BarHeight + CardGap + if (stood == null) 0.dp else wayHeight + 6.dp, bottom = LocalFoot.current) { padding ->
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        UnderPieces(top = ContentTop + if (stood == null) 0.dp else wayHeight + 4.5.dp, bottom = LocalFoot.current) { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(5.5.dp)) {
                 // A place shows its icon, its name and the arrow, and nothing on its right.
                 if (stood == null) items(allPlaces, key = { "place:" + it.root }) { one -> BrowserRow("place:" + one.root, one.spot.icon, one.spot.title, "", holds = false, dimmed = false) { shut = false; FolderCards.card = null; left = null; at = one.root } }
                 else items(folders, key = { "folder:" + it.name }) { one -> BrowserRow("folder:" + one.name, PxIcon.Folder, one.name, FolderBrowser.said(one.count, one.files, word), holds = one.count > 0, dimmed = one.count == 0) { left = null; at = "$stood/${one.name}" } }
             }
         }
         // The way walked stays in place while the rows scroll under it. One longer than the line wraps onto a second line.
-        if (way.isNotEmpty()) Way(way, Modifier.padding(top = BarHeight + 2.dp).onSizeChanged { wayHeight = with(density) { it.height.toDp() } }) { step -> left = null; at = way[step].path }
+        if (way.isNotEmpty()) Way(way, Modifier.padding(top = ContentTop).onSizeChanged { wayHeight = with(density) { it.height.toDp() } }) { step -> left = null; at = way[step].path }
         PageBar(shortTitle(name), up, found?.icon, right = {
             // The folder that is being chosen: nothing is pressed on it.
             BarPiece {
-                PixelIcon(PxIcon.Folder, 20.dp, Px.Dim)
-                Text(target.what.piece, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 4.dp))
+                PixelIcon(PxIcon.Folder, 15.dp, Px.Dim)
+                Text(target.what.piece, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 3.dp))
             }
         })
     }
@@ -452,14 +453,14 @@ private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, hol
         Modifier.fillMaxWidth().place(id).highlight(focused).pixelPanel(Px.Card)
             .semantics(mergeDescendants = true) { contentDescription = listOf(name, said).filter { it.isNotEmpty() }.joinToString(": ") }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = open)
-            .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            .defaultMinSize(minHeight = 37.5.dp).padding(horizontal = 10.5.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(icon, 22.dp, Px.Dim)
-        Text(name, color = if (dimmed) Px.Dim else Px.Ink, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
+        PixelIcon(icon, 16.5.dp, Px.Dim)
+        Text(name, color = if (dimmed) Px.Dim else Px.Ink, fontFamily = AppFont, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
         // The count on a row that holds saves is set off from the dimmed counts of the others.
-        if (said.isNotEmpty()) Text(said, color = if (holds) MarkLook.SYNCED.color() else Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, maxLines = 1, softWrap = false)
-        PixelIcon(PxIcon.Right, 14.dp, Px.Dim)
+        if (said.isNotEmpty()) Text(said, color = if (holds) MarkLook.SYNCED.color() else Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
+        PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
     }
 }
 
@@ -467,21 +468,21 @@ private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, hol
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Way(steps: List<FolderBrowser.Step>, modifier: Modifier, go: (Int) -> Unit) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         steps.forEachIndexed { index, step ->
             androidx.compose.runtime.key(index) {
                 val here = index == steps.lastIndex
                 val source = remember { MutableInteractionSource() }
                 val focused by source.collectIsFocusedAsState()
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (index > 0) PixelIcon(PxIcon.Right, 10.dp, Px.Dim)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (index > 0) PixelIcon(PxIcon.Right, 7.5.dp, Px.Dim)
                     Box(
                         Modifier.place("step:$index").highlight(focused, PillCorner, onAccent = here)
                             .pixelPanel(if (here) Px.Accent else Px.Card, border = if (here) Color.Transparent else Px.Rim, shadow = false, corner = PillCorner)
                             .semantics { contentDescription = step.word }
                             .clickable(interactionSource = source, indication = null, role = Role.Button) { go(index) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) { Text(step.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                            .padding(horizontal = 9.dp, vertical = 4.5.dp),
+                    ) { Text(step.word, color = if (here) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 }
             }
         }

@@ -95,9 +95,9 @@ object OpenDisko {
     private const val COVER_WIDE = 34
     private const val COVER_HIGH = 46
     /** The sizes of text, the same few as on the app's pages: a name and his line, a line under a name, a button. */
-    private const val NAME = 19f
-    private const val LINE = 16f
-    private const val LABEL = 13f
+    private const val NAME = 16f
+    private const val LINE = 13.5f
+    private const val LABEL = 13.5f
     /** The foot of a status bubble is as high whatever stands in it: Sync, the moving bar or his line. */
     private const val FOOT = 52
 
@@ -382,7 +382,7 @@ object OpenDisko {
     private fun paper() = Px.Card.toArgb() or 0xFF000000.toInt()
 
     private fun text(app: Context, words: CharSequence, size: Float, color: Int, head: Boolean = false) = TextView(app).apply {
-        text = words; typeface = app.resources.getFont(if (head) R.font.silkscreen_regular else R.font.vt323)
+        text = words; typeface = if (head) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false) else android.graphics.Typeface.DEFAULT
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, size); setTextColor(color); includeFontPadding = false
     }
 
@@ -395,6 +395,8 @@ object OpenDisko {
         clipToOutline = true
         val found = key?.let(covers::get)
         if (found != null) addView(ImageView(app).apply { setImageBitmap(found); scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // Most games have no cover: the console's own face stands there, as on the app's pages.
+        else if (none == PxIcon.Cart && key != null && '/' in key) addView(object : View(app) { override fun onDraw(canvas: android.graphics.Canvas) = drawConsoleFace(canvas, key.substringBefore('/'), width, height) }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         else addView(IconView(app, none, dim()), FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER))
         layoutParams = LinearLayout.LayoutParams(dp(wide), dp(high))
     }
@@ -418,7 +420,7 @@ object OpenDisko {
         })
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(app, card.name, NAME, ink()))
+            addView(text(app, card.name, NAME, ink(), head = true))
             for (one in card.lines) addView(text(app, android.text.SpannableStringBuilder(one.bold + one.text).apply {
                 if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, one.bold.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }, LINE, dim()))
@@ -441,7 +443,7 @@ object OpenDisko {
         }, LinearLayout.LayoutParams(dp(28), dp(28)))
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            if (tile.time.isNotEmpty()) addView(text(app, tile.time, LINE, ink()))
+            if (tile.time.isNotEmpty()) addView(text(app, tile.time, LINE, ink(), head = true))
             if (tile.second.isNotEmpty()) addView(text(app, tile.second, LINE, dim()))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
         tile.button?.let { word -> addView(button(app, word, filled = true) { restart(app) }) }
@@ -454,7 +456,7 @@ object OpenDisko {
     private fun button(app: Context, word: String, filled: Boolean, icon: PxIcon? = null, press: () -> Unit): View = LinearLayout(app).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         setPadding(dp(12), dp(6), dp(12), dp(6))
-        background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); if (filled) setColor(ink()) else { setColor(0); setStroke(dp(1), rim()) } }
+        background = GradientDrawable().apply { cornerRadius = dp(9).toFloat(); if (filled) setColor(ink()) else { setColor(0); setStroke(dp(1), rim()) } }
         val color = if (filled) Px.Edge.toArgb() else ink()
         if (icon != null) addView(IconView(app, icon, color), LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginEnd = dp(5) })
         addView(text(app, word, LABEL, color, head = true))
@@ -465,7 +467,7 @@ object OpenDisko {
     /** His bubble: the whole of it is his speech. He stands beside it and is never drawn inside it. */
     private fun bubbleView(app: Context, bubble: DiskoBubbles.Bubble): View = LinearLayout(app).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(paper()); setStroke(maxOf(1, dp(1) / 2), rim()) }
+        background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(paper()); setStroke(maxOf(1, dp(1) / 2), rim()) }
         // A tap on the bubble itself is not a tap anywhere else.
         isClickable = true
         val match = LinearLayout.LayoutParams.MATCH_PARENT; val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
@@ -482,7 +484,7 @@ object OpenDisko {
                     setOnClickListener { choiceOf = null; draw() }
                 }, LinearLayout.LayoutParams(dp(28), dp(28)))
                 else addView(picture(app, id?.let { "emulator:$it" }, 28, 28, PxIcon.Pad))
-                addView(text(app, name, NAME, ink()), LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = dp(10) })
+                addView(text(app, name, NAME, ink(), head = true), LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = dp(10) })
             })
             ruled()
         }
@@ -497,7 +499,7 @@ object OpenDisko {
         if (missing) { ruled(); addView(foot(app, text(app, bubble.note!!, LINE, ink()), wrap)) }
         else if (bubble.say != null || bubble.note != null) {
             if (bubble.cards.isNotEmpty()) ruled()
-            val says = text(app, bubble.say ?: bubble.note!!, NAME, ink())
+            val says = text(app, bubble.say ?: bubble.note!!, NAME, ink(), head = true)
             if (bubble.button != null || bubble.note != null) addView(LinearLayout(app).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), dp(8), dp(8), dp(8))

@@ -109,8 +109,8 @@ class CableMover(private val engine: Engine, private val folder: () -> File, pri
 /** A tick box at the head of a line. It is ticked with its line. */
 @Composable
 private fun TickBox(on: Boolean) {
-    Box(Modifier.size(24.dp).pixelPanel(if (on) Px.Accent else Px.PanelLow, shadow = false, borderWidth = 2.dp), contentAlignment = Alignment.Center) {
-        if (on) PixelIcon(PxIcon.Check, 14.dp, Px.OnAccent)
+    Box(Modifier.size(18.dp).pixelPanel(if (on) Px.Accent else Px.PanelLow, shadow = false, borderWidth = 2.dp), contentAlignment = Alignment.Center) {
+        if (on) PixelIcon(PxIcon.Check, 10.5.dp, Px.OnAccent)
     }
 }
 
@@ -138,9 +138,9 @@ internal fun ChoosePage(engine: Engine, session: SetupSession, step: Int?, uploa
         for ((at, line) in lines.withIndex()) {
             val on = line.system in ticked
             SetupRow(
-                null, line.name, LibraryStep.games(line.games), Modifier.semantics { selected = on }, nameWidth = 210.dp,
+                null, line.name, LibraryStep.games(line.games), Modifier.semantics { selected = on }, nameWidth = 158.dp,
                 lead = { TickBox(on) }, focus = if (at == 0) Unit else null,
-                trail = { Text(MoveChoice.size(line.bytes), color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1) },
+                trail = { Text(MoveChoice.size(line.bytes), color = Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, maxLines = 1) },
                 onClick = { ticked = if (on) ticked - line.system else ticked + line.system },
             )
         }
@@ -157,7 +157,7 @@ internal fun ConsolePage(engine: Engine, session: SetupSession, step: Int?, fold
     BackHandler { leave() }
     SetupPage(Mood.ALERT to LibraryStep.WHICH_CONSOLE, Prop.BOOKS, LibraryStep.HEADING, LibraryStep.LINE, step, leave, null, null, onMain = {}) {
         SetupStrip(Strip(LibraryStep.unknownName(folder), count = LibraryStep.games(games)))
-        for ((at, console) in consoles.withIndex()) SetupRow(PxIcon.Pad, console.second, "", nameWidth = 330.dp, focus = if (at == 0) Unit else null) {
+        for ((at, console) in consoles.withIndex()) SetupRow(PxIcon.Pad, console.second, "", nameWidth = 248.5.dp, focus = if (at == 0) Unit else null) {
             // The folder's games are that console's: they are read and compared again, with the rest.
             engine.library.chooseConsole(folder, console.first)
             leave(); session.compare()

@@ -4,33 +4,31 @@ import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.Systems
 
 /*
- * A game's page (PR-SCREEN-5, PR-SAFE-5): one game in one emulator. On the left the game: its cover, its name with its
- * mark, "Console", "Last played", "Game" and "Saves", and under them "Delete". On the right one list of its saves and
- * save states in this emulator, the newest first. The same details stand on the right side of an emulator's list view.
- * What they say, and what a press does, is worked out here in plain Kotlin; the Composables in Games.kt only draw it.
+ * A game's page (PR-SCREEN-5, PR-SAFE-5): one game in one emulator, top down. On top the game: its cover, its name, its mark
+ * with the time of its last save, "Console", "Game" and "Saves", and "Delete". Under it one list of its saves and save
+ * states in this emulator, the newest first. The same stands on the right side of an emulator's list view. What it
+ * says, and what a press does, is worked out here in plain Kotlin; the Composables in Games.kt only draw it.
  */
 object GamePage {
-    /** The one line of the right side for a game with no save and no save state yet. */
+    /** The one line in the place of the saves for a game with no save and no save state yet. */
     const val NO_SAVES = "No saves yet"
 
-    /** A folder as it is said beside its storage icon: the icon says which storage, so the words begin below it. */
+    /** A folder as it is said after its storage: the storage is said already, so the words begin below it. */
     fun folder(path: String): String = shortPlace(path).removePrefix("SD card/")
 
     /**
-     * The lines of the left side under the game's name (PR-SCREEN-3): "Console", "Last played", "Game" with its storage
-     * icon, its size and its folder, "Discs" for a game in several, and "Saves" with its storage icon and the saves'
-     * folder. "Last played" is left out for a game that was never played. No counts.
+     * The lines under the game's name (PR-SCREEN-3): "Console", "Game" with its folder and its size, "Discs" for a game in
+     * several, and "Saves" with the saves' folder. The storage each is on is said in words. No counts.
      */
-    fun details(system: String, lastPlayed: String, bytes: Long, gameFolder: String?, discsHere: Int, discs: Int, savesFolder: String?): List<EmulatorPage.Detail> = listOfNotNull(
+    fun details(system: String, bytes: Long, gameFolder: String?, discsHere: Int, discs: Int, savesFolder: String?): List<EmulatorPage.Detail> = listOfNotNull(
         EmulatorPage.Detail("Console", if (system == Library.OTHER_SAVES) "Other" else Systems.fullName(system)),
-        lastPlayed.takeIf { it.isNotEmpty() }?.let { EmulatorPage.Detail("Last played", it) },
-        EmulatorPage.Detail("Game", listOfNotNull(size(bytes).ifEmpty { null }, gameFolder?.let(::folder)).joinToString(" · "), gameFolder?.let(TilePlace::icon)).takeIf { it.value.isNotEmpty() },
+        EmulatorPage.Detail("Game", listOfNotNull(gameFolder?.let(::folder), size(bytes).ifEmpty { null }).joinToString(" · "), gameFolder?.let(TilePlace::words)).takeIf { it.value.isNotEmpty() },
         if (discs > 1) EmulatorPage.Detail("Discs", "$discsHere of $discs here") else null,
-        savesFolder?.let { EmulatorPage.Detail("Saves", folder(it), TilePlace.icon(it)) },
+        savesFolder?.let { EmulatorPage.Detail("Saves", folder(it), TilePlace.words(it)) },
     )
 
     /**
-     * The game's one mark, beside its name (PR-SCREEN-3): the arrow down while a disc of it downloads, else how its
+     * The game's one mark, under its name (PR-SCREEN-3): the arrow down while a disc of it downloads, else how its
      * saves stand; gray for a game with no save yet. None while the emulator's sync is switched off (PR-FIND-6).
      */
     fun sign(off: Boolean, played: Boolean, mark: Engine.Mark?, downloading: Boolean): Sign? = when {
@@ -55,6 +53,9 @@ object GamePage {
         device == THIS_DEVICE -> "from this device"
         else -> "from $device"
     }
+
+    /** The one small line of a row in an emulator's list view: "from" its device, and its size. */
+    fun rowFrom(row: HistoryRow): String = listOf(from(row.device).ifEmpty { row.by }, size(row.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
 
     /** A row's second line: the file's real name, what made it, and its size, such as "Mcd001.ps2 · ARMSX2 · 8 MB". */
     fun rowFile(row: HistoryRow): String = listOf(row.name, row.by, size(row.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -92,23 +93,19 @@ object GamePage {
         else -> also.firstOrNull()?.let(::alsoId)
     }
 
-    /** What the highlight stands on as the page opens: the save in use, else the first row, else the first thing of the left side. */
+    /** What the highlight stands on as the page opens: the save in use, else the first row, else the first thing of the top part. */
     fun main(delete: Boolean, download: Boolean, rows: List<HistoryRow>, also: List<String>): String? =
         (rows.firstOrNull { it.current } ?: rows.firstOrNull())?.let(::rowId) ?: entry(delete, download, emptyList(), also)
-
-    /** The first thing of the left side: where left from the saves goes. Null when nothing there can be pressed. */
-    fun left(delete: Boolean, download: Boolean, also: List<String>): String? = entry(delete, download, emptyList(), also)
 
     const val DELETE = "delete"
     const val DOWNLOAD = "download"
     fun alsoId(emulator: String): String = "also:$emulator"
 
-    /** Where left or right leads from a thing of the details: to the button beside it, or out of the piece it is in. */
-    enum class Sideways { INSIDE, OUT }
-
-    /** "Download" stands to the right of "Delete": only between those two does left or right stay inside (PR-SCREEN-7). */
-    fun sideways(at: String?, right: Boolean, delete: Boolean, download: Boolean): Sideways =
-        if (delete && download && (at == DELETE && right || at == DOWNLOAD && !right)) Sideways.INSIDE else Sideways.OUT
+    /**
+     * What left or right goes to from [at], one of the things that stand side by side ([row], from the left). Null at both
+     * ends, and for anything that stands alone.
+     */
+    fun beside(at: String?, right: Boolean, row: List<String>): String? = row.indexOf(at).let { if (it < 0) null else row.getOrNull(if (right) it + 1 else it - 1) }
 
     /** How a save is told apart from every other of the app's saves: by its own key and the line it is on. */
     fun saveId(status: GameStatus): String = status.source.orEmpty() + "|" + status.key

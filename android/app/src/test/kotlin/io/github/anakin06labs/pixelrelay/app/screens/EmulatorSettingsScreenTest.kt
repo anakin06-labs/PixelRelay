@@ -46,7 +46,7 @@ class EmulatorSettingsScreenTest {
         val rows = listOf("Sync", "Saves", "Save states", "Access")
         val wrong = (walked.faults + rows.filter { one -> walked.stood.none { it.startsWith("$one. ") } }.map { "'$it' is never reached: " + walked.stood }).toMutableList()
         stage.press(Key.B)
-        assertTrue(stage.has("Played") && "PPSSPP" in stage.thing("Back").words, "B did not lead to the emulator's page")
+        assertTrue(stage.has("Played") && "PPSSPP" in stage.begins("Back")!!.name, "B did not lead to the emulator's page")
         // Opened by a finger, the first press of the controller stands on the page's own things.
         stage.tap("Settings"); stage.press(Key.DOWN)
         stage.lost()?.let { wrong += "the first press after a finger opened the settings: $it" }
@@ -55,7 +55,7 @@ class EmulatorSettingsScreenTest {
 
     @Test
     fun `sync switched off in the settings is said the same on Home, on the emulator's page and in the settings, and Turn on ends it everywhere`() {
-        stage.library(); stage.open("emu|retroarch"); stage.press(Key.START)
+        stage.library(); stage.engine.store.setFlag("home:carousel", false); stage.open("emu|retroarch"); stage.press(Key.START)
         stage.press(Key.A); stage.settle(2_500)
         val wrong = mutableListOf<String>()
         assertTrue(row("Sync").name.endsWith("Off"), row("Sync").name); assertTrue(stage.engine.skipped("retroarch"))

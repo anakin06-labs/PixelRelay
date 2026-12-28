@@ -7,6 +7,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed: the look
+
+- **Everything is larger.** Every page is laid out for a shorter screen, so words, cards
+  and pictures grow together, on wide and on nearly square handhelds alike.
+- **One clean look.** The handheld's own typeface, rounded cards, and plates tinted from
+  the picture on them. Pixel type is kept for the app's name, and pixel pictures for
+  Disko and the consoles.
+- **Home shows its cards as a carousel** or as a grid; Select changes the view.
+- **An emulator's page opens as a list** with the game's details beside it, or as a grid.
+  The letters at the edge lead to the games under them in both.
+- **A game's page runs from the top down:** the game with its details, and its saves below.
+- **A game without a cover shows its console's picture** instead of an empty field.
+- **L2 sorts** an emulator's games.
+
 ### Added: the game library over the cable
 
 - **Games move over a USB cable, in both directions, in one run.** Setup's step "Set up

@@ -132,7 +132,7 @@ fun Engine.linkOf(context: Context, found: InstalledEmulator): Link = when (Save
 @Composable
 private fun CardArt(picture: ImageBitmap?, system: String) {
     if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-    else Box(Modifier.fillMaxSize().background(Px.Panel), contentAlignment = Alignment.Center) { PixelIcon(if (Systems.of(system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 56.dp, Px.Dim) }
+    else Box(Modifier.fillMaxSize().background(Px.Panel), contentAlignment = Alignment.Center) { PixelIcon(if (Systems.of(system)?.disc == true) PxIcon.Disc else PxIcon.Cart, 42.dp, Px.Dim) }
 }
 
 @Composable
@@ -284,6 +284,8 @@ private fun List<Game>.playedFirst(): List<Game> = filter { it.played && !it.orp
 internal object TilePlace {
     /** A card that can be taken out, or the device's own storage. */
     fun icon(place: String): PxIcon = if (place.startsWith("/storage/") && !place.startsWith("/storage/emulated/")) PxIcon.Card else PxIcon.Handheld
+    /** The same in words. */
+    fun words(place: String): String = if (icon(place) == PxIcon.Card) "SD card" else "This device"
 }
 
 /** What a list of games can be sorted by (PR-SCREEN-5). */

@@ -1,9 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -13,22 +11,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,9 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,7 +47,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,22 +59,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /*
- * Home (PR-SCREEN-5): emulator folders only. The wide "Last played" card first, then one upright card for each emulator:
- * its logo, its name and its mark. No status line, no list of saves that moved and no list of games: how things stand is
+ * Home (PR-SCREEN-5): emulators only. The "Last played" card first, then one card for each emulator: its icon on a plate,
+ * its name, and its mark with its words. No status line, no list of saves that moved and no list of games: how things stand is
  * on the cards' marks and in the bottom card, and games are inside their emulators.
  */
 object HomePage {
-    /** One emulator's card: nothing but its name and its mark beside its logo, so every card is the same. */
+    /** One emulator's card: its icon, its name and its mark with its words, so every card is the same. */
     data class Card(val id: String, val name: String, val sign: Sign, /** When it was last saved in. */ val at: Long = 0)
 
     /** The game played last, on the one card with box art. */
-    data class Last(val key: String, val route: String, val title: String, val emulator: String, val line: String, /** None while its emulator's sync is off. */ val sign: Sign?)
+    data class Last(val key: String, val route: String, val title: String, val system: String, val line: String, /** None while its emulator's sync is off. */ val sign: Sign?)
 
-    /** How many emulator cards stand in a row: five on a wide screen, four on a nearly square one. */
-    fun across(width: Float, height: Float): Int = if (height > 0f && width / height < 1.5f) 4 else 5
+    /** How many emulator cards stand in a row: four on a wide screen, three on a nearly square one. */
+    fun across(width: Float, height: Float): Int = if (height > 0f && width / height < 1.5f) 3 else 4
 
-    /** An emulator card is upright, in the proportion it is drawn in. */
-    const val UPRIGHT = 150f / 123f
+    /** The height of a card in the grid, and of the plate its picture stands on: the same on every screen. */
+    val CARD = 198.dp
+    val PLATE = 133.dp
 
     /**
      * An emulator's mark on Home (PR-SCREEN-3), from how the last check left it. Gray: it waits for its first save, its
@@ -109,12 +105,11 @@ object HomePage {
         tiles.withIndex().sortedWith(compareBy({ (_, tile) -> order.indexOf(Emulators.familyOf(tile.id)).let { if (it < 0) Int.MAX_VALUE else it } }, { it.index }))
             .map { (_, tile) -> Card(tile.id, tile.name, sign(tile, choose), tile.at) }
 
-    /** When the game was last saved, and from which device when that is known. */
-    fun lastLine(at: Long, device: String?, time: (Long) -> String): String = time(at) + if (device.isNullOrEmpty()) "" else " from $device"
+    /** The line of "Last played": the time of day for today, else the day. */
+    fun lastLine(at: Long, long: (Long) -> String, day: (Long) -> String): String = "Last played · " + if (day(at) == "Today") long(at).removePrefix("Today, ") else day(at)
 
     /** What the large card of the carousel adds: how many games were played in the emulator, and its last save. */
-    fun played(games: Int): String = if (games == 1) "1 game played" else "$games games played"
-    fun lastSave(at: Long, time: (Long) -> String): String = if (at <= 0) "" else "Last save " + time(at)
+    fun played(games: Int, at: Long, time: (Long) -> String): String = listOf(if (games == 0) "" else if (games == 1) "1 game" else "$games games", if (at > 0) time(at) else "").filter { it.isNotEmpty() }.joinToString(" · ")
 
     /** The page an emulator's card opens: the emulator, on its Played tab. One whose sync is off opens the same, where the bottom card has "Turn on". */
     fun route(id: String): String = "emu|$id"
@@ -184,32 +179,37 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     val choose = LocalCardFacts.current.choose.map { it.id }.toSet()
     val cards = remember(tiles, choose) { tiles?.let { HomePage.cards(it, Emulators.known.map { one -> one.id }, choose) } }
     val icons = remember(installed) { installed.associate { it.emulator.id to it.icon } }
-    val last by produceState<HomePage.Last?>(null, games, snapshot) {
-        value = withContext(Dispatchers.IO) {
+    val last by produceState(keptLast, games, snapshot) {
+        // Read again only once the games are known: until then the card shown last stays.
+        if (games != null) value = withContext(Dispatchers.IO) {
             games.orEmpty().filter { it.at > 0 }.maxByOrNull { it.at }?.let { game ->
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
-                    game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), emulator?.let(Emulators::nameOf).orEmpty(),
-                    HomePage.lastLine(game.at, engine.savedFrom(game), ::savedLong), if (emulator != null && engine.skipped(emulator)) null else engine.markOf(game)?.let(Sign::of),
+                    game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
+                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.markOf(game)?.let(Sign::of),
                 ) to game
             }
-        }?.also { lastGame = it.second }?.first
+        }?.also { lastGame = it.second }?.first.also { keptLast = it }
     }
     // How many games were played in each emulator: what the carousel's large card adds.
     val counts by produceState(keptCounts, entries, cards?.map { it.id }, stateStatuses) {
         value = withContext(Dispatchers.IO) { cards.orEmpty().associate { card -> card.id to engine.games(entries, card.id, playedOnly = true).count { !it.orphan } } }.also { keptCounts = it }
     }
 
-    var carousel by remember { mutableStateOf(store.flag("home:carousel")) }
+    var carousel by remember { mutableStateOf(store.flag("home:carousel", true)) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     // The highlight is always on something: the first card as the page opens, and on nothing while there is none.
     val place = LocalPlace.current
     val first = if (cards == null) null else if (last != null) "last" else cards.firstOrNull()?.let { "tile:" + it.id }
-    val firstBelow = if (carousel && first != null) "carousel" else first
+    // While Search is open its first result is the page's first thing.
+    var firstFound by remember { mutableStateOf<String?>(null) }
+    val firstBelow = if (searchOpen) firstFound else if (carousel && first != null) "carousel" else first
     androidx.compose.runtime.SideEffect { place?.first = firstBelow }
-    fun stand() { place?.ask = firstBelow }
-    fun closeSearch() { searchOpen = false; query = ""; stand() }
+    // The card the highlight was put on as the page opened, while the player has not moved it.
+    var cameOn by remember { mutableStateOf<String?>(null) }
+    fun stand() { place?.ask = if (carousel && first != null) "carousel" else first }
+    fun closeSearch() { searchOpen = false; query = ""; firstFound = null; stand() }
     // One control switches between the grid and the carousel, and the choice is remembered.
     fun switchView() { carousel = !carousel; store.setFlag("home:carousel", carousel); stand() }
     androidx.activity.compose.BackHandler(enabled = searchOpen && shownNow) { closeSearch() }
@@ -222,16 +222,20 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         open(HomePage.route(card.id))
     }
 
-    LaunchedEffect(first, shownNow) { if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand() }
+    LaunchedEffect(first, shownNow) {
+        // Read a moment after the emulators, the last game takes the first place, and the highlight that the page itself put on the first card goes with it.
+        val opened = place?.last?.value.let { it == null || it == cameOn }
+        if (shownNow && !searchOpen && first != null && opened) { cameOn = if (cameOn == null) first else ""; stand() }
+    }
 
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        if (searchOpen) HomeSearch(engine, entries, cards.orEmpty(), query, foot, open)
+        if (searchOpen) HomeSearch(engine, entries, cards.orEmpty(), query, foot, { firstFound = it }, open)
         else if (cards != null && carousel) HomeCarousel(engine, last, cards, icons, counts, foot, { last?.let { open(it.route) } }, openCard)
         else if (cards != null) HomeGrid(engine, last, cards, icons, foot, { last?.let { open(it.route) } }, openCard)
         TopBar(
             { Section.HOME },
-            middle = if (searchOpen) ({ SearchPiece(query, { query = it }) { closeSearch() } }) else null,
+            middle = if (searchOpen) ({ SearchPiece(query, { query = it }, down = { firstFound?.let { place?.ask = it } }) { closeSearch() } }) else null,
         ) {
             BarPiece {
                 PieceControl("Search", PxIcon.Search, PadKey.Y, on = searchOpen) { if (searchOpen) closeSearch() else searchOpen = true }
@@ -244,57 +248,53 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
 
 /** The game "Last played" stands for, kept for its cover. */
 private var lastGame: Game? = null
+private var keptLast: HomePage.Last? = null
 
-/** The grid (PR-SCREEN-5): "Last played", as wide as two cards, then the emulators. It scrolls up and down, under the floating pieces and the bottom card. */
+/** The grid (PR-SCREEN-5): "Last played", as wide as two cards, then the emulators. It scrolls up and down, below the bar and under the bottom card. */
 @Composable
 private fun HomeGrid(engine: Engine, last: HomePage.Last?, cards: List<HomePage.Card>, icons: Map<String, ImageBitmap?>, foot: Dp, openLast: () -> Unit, openCard: (HomePage.Card) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
         val gap = 12.dp
-        val height = (maxWidth - gap * (across - 1)) / across * HomePage.UPRIGHT
-        UnderPieces(top = BarHeight + CardGap, bottom = foot) { padding ->
+        UnderPieces(top = ContentTop, bottom = foot) { padding ->
             LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-                if (last != null) item(key = "last", span = { GridItemSpan(2) }) { LastPlayedCard(engine, last, Modifier.place("last").height(height), openLast) }
-                items(cards, key = { it.id }) { card -> EmulatorCard(card, icons[card.id], Modifier.place("tile:" + card.id).height(height)) { openCard(card) } }
+                if (last != null) item(key = "last", span = { GridItemSpan(2) }) { LastPlayedCard(engine, last, Modifier.place("last"), openLast) }
+                items(cards, key = { it.id }) { card -> EmulatorCard(card, icons[card.id], Modifier.place("tile:" + card.id)) { openCard(card) } }
             }
         }
     }
 }
 
-/** An emulator's logo: the installed app's own picture, rounded. */
+/** The mark with its words, in the middle of a card. */
 @Composable
-private fun Logo(icon: ImageBitmap?, modifier: Modifier) {
-    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(22)).drawBehind { if (icon == null) drawRect(Px.PanelHi) }, contentAlignment = Alignment.Center) {
-        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
-        else PixelIcon(PxIcon.Pad, 40.dp, Px.Accent)
+private fun MarkWords(sign: Sign?, words: String, size: androidx.compose.ui.unit.TextUnit = 12.sp, mark: Dp = 16.dp, modifier: Modifier = Modifier) {
+    Row(modifier.height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (sign != null) SignMark(sign, mark)
+        Words(words, size, color = Px.Dim, lines = 1)
     }
 }
 
-/** The smallest an emulator's name is drawn on a card that cannot be highlighted, so it is never cut. */
-const val STILL_NAME_LEAST = 10
-
-/** A name on one line: one that is too long scrolls sideways while its card is highlighted, and is never cut with dots. */
+/** What every card of the grid is made of: a picture on its plate, a name, and one line under it, all in the middle. */
 @Composable
-private fun OneLine(text: String, focused: Boolean, modifier: Modifier = Modifier, size: Int = 22) {
-    Text(text, color = Px.Ink, fontFamily = BodyFont, fontSize = size.sp, lineHeight = size.sp, maxLines = 1, softWrap = false, modifier = modifier.basicMarquee(iterations = if (focused) Int.MAX_VALUE else 0))
+private fun CardParts(plate: Color, name: String, moving: Boolean, modifier: Modifier, picture: @Composable () -> Unit, line: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth().height(HomePage.CARD).pixelPanel(Px.Card).padding(start = 7.dp, end = 7.dp, top = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(HomePage.PLATE).drawBehind { drawRoundRect(plate, cornerRadius = androidx.compose.ui.geometry.CornerRadius(Look.Plate.toPx())) }, contentAlignment = Alignment.Center) { picture() }
+        OneLine(name, moving, Modifier.padding(top = 8.dp, start = 3.dp, end = 3.dp), Look.Name)
+        Box(Modifier.padding(top = 3.dp)) { line() }
+    }
 }
 
-/** The emulator card (PR-SCREEN-6): upright, its logo in the middle, its name and its mark under it. No box art. */
+/** The emulator card (PR-SCREEN-6): its icon on a plate in a soft tint of the icon's own color, its name, and its mark with its words. No box art. */
 @Composable
 private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    Column(
-        modifier.fillMaxWidth().highlight(focused).pixelPanel(Px.Card)
-            .semantics { contentDescription = card.name + ": " + card.sign.spoken }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(12.dp),
-    ) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(icon, Modifier.fillMaxWidth(0.52f)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OneLine(card.name, focused, Modifier.weight(1f))
-            SignMark(card.sign, 26.dp)
-        }
-    }
+    CardParts(
+        Look.plate(rememberTint("icon:" + card.id, icon)), card.name, focused,
+        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.sign.spoken }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        { EmulatorIcon(icon, 66.dp) },
+    ) { MarkWords(card.sign, card.sign.word) }
 }
 
 /**
@@ -303,59 +303,48 @@ private fun EmulatorCard(card: HomePage.Card, icon: ImageBitmap?, modifier: Modi
  */
 @Composable
 fun EmulatorCardStill(name: String, sign: Sign?, icon: ImageBitmap?, dim: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().graphicsLayer { alpha = if (dim) 0.45f else 1f }.pixelPanel(Px.Card).semantics { contentDescription = name + (sign?.let { ": " + it.spoken } ?: "") }.padding(12.dp)) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(icon, Modifier.fillMaxWidth(0.52f)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Nothing here is ever highlighted, so a long name cannot scroll: it is drawn as large as the card has room for, and is whole (PR-SCREEN-6).
-            Text(
-                name, color = Px.Ink, fontFamily = BodyFont, lineHeight = 22.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f),
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = STILL_NAME_LEAST.sp, maxFontSize = 22.sp, stepSize = 1.sp),
-            )
-            if (sign != null) SignMark(sign, 26.dp) else androidx.compose.foundation.layout.Spacer(Modifier.size(26.dp))
-        }
-    }
+    CardParts(
+        Look.plate(rememberTint("icon:$name", icon)), name, false,
+        modifier.graphicsLayer { alpha = if (dim) 0.45f else 1f }.semantics(mergeDescendants = true) { contentDescription = name + (sign?.let { ": " + it.spoken } ?: "") },
+        { EmulatorIcon(icon, 66.dp) },
+    ) { if (sign != null) MarkWords(sign, sign.word) else androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp)) }
 }
 
-/** "Last played" (PR-SCREEN-5): the one wide card, and the one card with box art. The game's cover, its name, its emulator, when it was last saved and from which device, and its mark. */
+/** "Last played" (PR-SCREEN-5): as wide as two cards, and the one card with box art: the game's cover, its name, its mark, and when it was played. */
 @Composable
 private fun LastPlayedCard(engine: Engine, last: HomePage.Last, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val cover by produceState<ImageBitmap?>(null, last.key) { value = withContext(Dispatchers.IO) { runCatching { lastGame?.takeIf { it.key == last.key }?.let { engine.library.cover(it.face) } }.getOrNull() } }
-    Row(
-        modifier.fillMaxWidth().highlight(focused).pixelPanel(Px.Card)
-            .semantics(mergeDescendants = true) { contentDescription = "Last played: " + last.title + (last.sign?.let { ": " + it.spoken } ?: "") }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.fillMaxHeight().aspectRatio(0.72f).clip(RoundedCornerShape(9.dp)).drawBehind { drawRect(Px.PanelHi) }, contentAlignment = Alignment.Center) {
-            val shown = cover
-            if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-            else PixelIcon(PxIcon.Cart, 44.dp, Px.Dim)
-        }
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Last played", color = Px.Dim, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1)
-                Text(last.title, color = Px.Ink, fontFamily = BodyFont, fontSize = 24.sp, lineHeight = 22.sp, maxLines = 4)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (last.emulator.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PixelIcon(PxIcon.Pad, 16.dp, Px.Dim)
-                    Text(last.emulator, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, maxLines = 1)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(last.line, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
-                    if (last.sign != null) SignMark(last.sign, 26.dp)
-                }
-            }
-        }
-    }
+    val picture = rememberPicture(engine, lastGame?.takeIf { it.key == last.key }?.face, last.system)
+    CardParts(
+        picture.plate(), last.title, focused,
+        modifier.highlight(focused).semantics(mergeDescendants = true) { contentDescription = "Last played: " + last.title + (last.sign?.let { ": " + it.spoken } ?: "") }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        { GamePicture(picture, 100.dp, 117.dp) },
+    ) { MarkWords(last.sign, last.line) }
+}
+
+/** The sizes of the carousel: a card at the side, the large one in the middle, and how far apart they stand. */
+private object Turn {
+    val Wide = 200.dp; val High = 276.dp
+    val SideWide = 160.dp; val SideHigh = 204.dp
+    /** From the middle card to the first at its side, and from there to each next. */
+    val First = 191.dp; val Next = 170.dp
+    /** How much lower the middle of a card at the side is than that of the large one. */
+    val Rise = 5.dp
+    /** What stands below the cards: the dots, or the bottom card. */
+    val Below = 76.dp
+
+    /** Where a card stands that is [far] stops from the middle, in dp. */
+    fun x(far: Float): Float { val a = kotlin.math.abs(far); return (if (a <= 1f) First.value * a else First.value + Next.value * (a - 1f)) * if (far < 0) -1f else 1f }
+    fun between(side: Float, middle: Float, near: Float) = side + (middle - side) * near
 }
 
 /**
  * The carousel (PR-SCREEN-5): the same cards, one at a time. The first stop is "Last played", then the emulators. The
  * card in the middle is large and adds how many games were played in it and its last save. Left and right move one
- * card; dots under the cards show the place. This is the one place in the app where content moves sideways.
+ * card; dots under the cards show the place. This is the one place in the app where content moves sideways. Every card is
+ * made once; a move only draws them elsewhere.
  */
 @Composable
 private fun HomeCarousel(
@@ -366,90 +355,95 @@ private fun HomeCarousel(
     if (stops == 0) return
     var at by rememberSaveable { mutableIntStateOf(0) }
     val here = at.coerceIn(0, stops - 1)
-    val slid by animateFloatAsState(here.toFloat(), tween(180), label = "carousel")
+    // The highlight's own spring: a press that comes while the cards are on their way bends the movement and never starts it anew.
+    val slid = animateFloatAsState(here.toFloat(), androidx.compose.animation.core.spring(stiffness = GLIDE_STIFFNESS, visibilityThreshold = 0.001f), label = "carousel")
     fun open() { if (last != null && here == 0) openLast() else openCard(cards[here - if (last != null) 1 else 0]) }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(top = BarHeight + CardGap, bottom = foot)) {
-        val dots = 30.dp
-        val tall = (maxHeight - dots).coerceAtMost(390.dp)
-        val wide = tall * (190f / 232f)
-        // A card to the side is the size of a card of the grid, as against the large one: 150 to 232.
-        val small = 150f / 232f
-        val apart = wide * (0.5f + small / 2) + 26.dp
+    Box(Modifier.fillMaxSize().padding(top = ContentTop)) {
         Box(
-            Modifier.fillMaxWidth().height(maxHeight - dots).pointerInput(stops) {
+            Modifier.fillMaxSize().padding(bottom = Turn.Below).pointerInput(stops) {
                 var dragged = 0f
                 detectHorizontalDragGestures(onDragStart = { dragged = 0f }, onDragEnd = { if (dragged < -40f) at = HomePage.step(at, 1, stops) else if (dragged > 40f) at = HomePage.step(at, -1, stops) }) { _, by -> dragged += by }
             },
             contentAlignment = Alignment.Center,
         ) {
-            for (stop in (here - 2).coerceAtLeast(0)..(here + 2).coerceAtMost(stops - 1)) androidx.compose.runtime.key(stop) {
-                val far = stop - slid
-                val near = (1f - kotlin.math.abs(far)).coerceIn(0f, 1f)
-                Box(
-                    Modifier.size(wide, tall).graphicsLayer {
-                        translationX = far * apart.toPx()
-                        val grown = small + (1f - small) * near
-                        scaleX = grown; scaleY = grown
-                        alpha = 0.55f + 0.45f * near
-                    }.pixelPanel(Px.Card, corner = 16.dp)
-                        // A card to the side is tapped to come to the middle.
-                        .then(if (stop == here) Modifier else Modifier.pointerInput(stop) { detectTapGestures { at = stop } })
-                        .padding(16.dp),
-                ) {
-                    if (last != null && stop == 0) CarouselLast(engine, last)
-                    else cards[stop - if (last != null) 1 else 0].let { card -> CarouselEmulator(card, icons[card.id], HomePage.played(counts[card.id] ?: 0), HomePage.lastSave(card.at, ::savedLong), near) }
+            for (stop in 0 until stops) androidx.compose.runtime.key(if (last != null && stop == 0) "last" else cards[stop - if (last != null) 1 else 0].id) {
+                val far = { stop - slid.value }
+                // A card to the side is tapped to come to the middle.
+                val tap = if (stop == here) Modifier else Modifier.pointerInput(stop) { detectTapGestures { at = stop } }
+                if (last != null && stop == 0) {
+                    val picture = rememberPicture(engine, lastGame?.takeIf { it.key == last.key }?.face, last.system)
+                    TurnCard(far, tap, picture.plate(), last.title, stop == here, last.sign, last.line, "", "Last played: " + last.title) { GamePicture(picture, 126.dp, 160.dp) }
+                } else cards[stop - if (last != null) 1 else 0].let { card ->
+                    val icon = icons[card.id]
+                    TurnCard(far, tap, Look.plate(rememberTint("icon:" + card.id, icon)), card.name, stop == here, card.sign, card.sign.word, HomePage.played(counts[card.id] ?: 0, card.at, ::savedLong), card.name + ": " + card.sign.spoken) { EmulatorIcon(icon, 116.dp) }
                 }
             }
             // What the controller is on: the card in the middle. Left and right move one card, A opens it.
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
             Box(
-                Modifier.place("carousel").size(wide, tall).highlight(focused, 16.dp)
+                Modifier.size(Turn.Wide, Turn.High).place("carousel").highlight(focused, 20.dp)
                     .onPreviewKeyEvent { event ->
                         val by = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> return@onPreviewKeyEvent false }
-                        if (event.type == KeyEventType.KeyDown) at = HomePage.step(here, by, stops)
+                        if (event.type == KeyEventType.KeyDown) at = HomePage.step(at.coerceIn(0, stops - 1), by, stops)
                         true
                     }
                     .semantics { contentDescription = "Card ${here + 1} of $stops" }
                     .clickable(interactionSource = source, indication = null, role = Role.Button) { open() },
             )
         }
-        Row(Modifier.align(Alignment.BottomCenter).height(dots), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(stops) { stop -> Box(Modifier.size(8.dp).drawBehind { drawCircle(if (stop == here) Px.Accent else Px.PanelHi) }) }
+        // The bottom card stands where the dots do, so they are not shown while it is up.
+        if (foot == 0.dp) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).height(7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(stops) { stop -> Box(Modifier.size(if (stop == here) 18.dp else 7.dp, 7.dp).drawBehind { drawRoundRect(if (stop == here) Px.Accent else if (Px.dark) Color(0xFF4A453F) else Color(0xFFCFCCC4), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }) }
         }
     }
 }
 
+/**
+ * One card of the carousel. It is laid out once, as the large card, and drawn anywhere between that and a card at the side
+ * by how [far] it is from the middle: its edge, its plate, its picture and its words each go from one place to the other.
+ */
 @Composable
-private fun CarouselEmulator(card: HomePage.Card, icon: ImageBitmap?, played: String, lastSave: String, near: Float) {
-    Column(Modifier.fillMaxSize().semantics(mergeDescendants = true) { contentDescription = card.name + ": " + card.sign.spoken }) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Logo(icon, Modifier.fillMaxWidth(0.56f)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OneLine(card.name, near > 0.9f, Modifier.weight(1f), 28)
-            SignMark(card.sign, 30.dp)
-        }
+private fun TurnCard(far: () -> Float, tap: Modifier, plate: Color, name: String, middle: Boolean, sign: Sign?, words: String, more: String, spoken: String, picture: @Composable () -> Unit) {
+    fun near() = (1f - kotlin.math.abs(far())).coerceIn(0f, 1f)
+    /** How far below the middle of the large card something stands: [side] from the top of a card at the side, [large] from the top of the large one. */
+    fun down(side: Float, large: Float, near: Float) = Turn.between(side - Turn.SideHigh.value / 2, large - Turn.High.value / 2, near)
+    fun Modifier.part(side: Float, large: Float, small: Float): Modifier = graphicsLayer {
+        val near = near(); translationY = down(side, large, near) * density
+        scaleX = Turn.between(small, 1f, near); scaleY = scaleX
+    }
+    Box(
+        Modifier.size(Turn.Wide, Turn.High).graphicsLayer {
+            val by = far(); val near = near()
+            translationX = Turn.x(by) * density; translationY = -Turn.Rise.toPx() * (1f - near)
+        }.drawBehind {
+            val near = near()
+            val w = Turn.between(Turn.SideWide.toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
+            val round = Turn.between(16.dp.toPx(), 20.dp.toPx(), near); val pad = 7.dp.toPx(); val plateHigh = Turn.between(138.dp.toPx(), 176.dp.toPx(), near)
+            translate((size.width - w) / 2, (size.height - h) / 2) {
+                inset(0f, 0f, size.width - w, size.height - h) {
+                    softShadow(round); drawRoundRect(Px.Card, cornerRadius = androidx.compose.ui.geometry.CornerRadius(round))
+                    val line = Hairline.toPx()
+                    drawRoundRect(Px.Rim, androidx.compose.ui.geometry.Offset(line / 2, line / 2), androidx.compose.ui.geometry.Size(size.width - line, size.height - line), androidx.compose.ui.geometry.CornerRadius(round), androidx.compose.ui.graphics.drawscope.Stroke(line))
+                    drawRoundRect(plate, androidx.compose.ui.geometry.Offset(pad, pad), androidx.compose.ui.geometry.Size(size.width - pad * 2, plateHigh), androidx.compose.ui.geometry.CornerRadius(Turn.between(11.dp.toPx(), 14.dp.toPx(), near)))
+                }
+            }
+        }.drawWithContent {
+            drawContent()
+            // A card at the side stands back: a veil of the page's own color over it. No layer has to be blended for it.
+            val near = near()
+            if (near < 1f) {
+                val w = Turn.between(Turn.SideWide.toPx(), size.width, near); val h = Turn.between(Turn.SideHigh.toPx(), size.height, near)
+                drawRoundRect(Px.Bg.copy(alpha = 0.22f * (1f - near)), androidx.compose.ui.geometry.Offset((size.width - w) / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()))
+            }
+        }.then(tap).semantics(mergeDescendants = true) { contentDescription = spoken },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.part(76f, 95f, 0.62f)) { picture() }
+        OneLine(name, middle, Modifier.widthIn(max = 178.dp).part(162f, 206f, 0.74f), Look.Large)
+        MarkWords(sign, words, 14.sp, 18.dp, Modifier.part(183f, 231f, 0.857f))
         // Only the one in the middle says more.
-        Column(Modifier.graphicsLayer { alpha = near }) {
-            Text(played, color = Px.Dim, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 22.sp, maxLines = 1)
-            Text(lastSave, color = Px.Dim, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 22.sp, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun CarouselLast(engine: Engine, last: HomePage.Last) {
-    val cover by produceState<ImageBitmap?>(null, last.key) { value = withContext(Dispatchers.IO) { runCatching { lastGame?.takeIf { it.key == last.key }?.let { engine.library.cover(it.face) } }.getOrNull() } }
-    Column(Modifier.fillMaxSize().semantics(mergeDescendants = true) { contentDescription = "Last played: " + last.title }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(9.dp)).drawBehind { drawRect(Px.PanelHi) }, contentAlignment = Alignment.Center) {
-            val shown = cover
-            if (shown != null) Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-            else PixelIcon(PxIcon.Cart, 56.dp, Px.Dim)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OneLine(last.title, true, Modifier.weight(1f), 28)
-            if (last.sign != null) SignMark(last.sign, 30.dp)
-        }
-        Text("Last played", color = Px.Dim, fontFamily = BodyFont, fontSize = 22.sp, lineHeight = 22.sp, maxLines = 1)
+        if (more.isNotEmpty()) Words(more, 12.sp, Modifier.graphicsLayer { translationY = down(200f, 253f, near()) * density; alpha = ((near() - 0.5f) * 2).coerceIn(0f, 1f) }, color = Px.Quiet, lines = 1)
     }
 }
 
@@ -462,7 +456,7 @@ private var keptSearch: Pair<List<Entry>, Map<String, List<Game>>>? = null
  * emulator. A game that is missing on the server is grayed, and nothing of it can be pressed.
  */
 @Composable
-private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePage.Card>, query: String, foot: Dp, open: (String) -> Unit) {
+private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePage.Card>, query: String, foot: Dp, first: (String?) -> Unit, open: (String) -> Unit) {
     val ids = cards.map { it.id }
     val all by produceState(keptSearch?.takeIf { it.first === entries }?.second, entries, ids) {
         value = withContext(Dispatchers.IO) { ids.associateWith { engine.pageGames(entries, it) } }.also { keptSearch = entries to it }
@@ -471,21 +465,27 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
     // While an emulator's sync is off its games carry no mark, here as on its page.
     val off = LocalCardFacts.current.off.map { it.id }.toSet()
     val groups = remember(found, off) { found?.map { group -> group to group.games.take(120).map { it to engine.itemOf(it, group.id in off) } } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Where down from the field leads: the first result that can be pressed.
+    val firstId = groups?.firstNotNullOfOrNull { (group, games) -> games.firstOrNull { !it.second.missing }?.let { foundId(group.id, it.first.key) } }
+    androidx.compose.runtime.SideEffect { first(firstId) }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
-        if (query.isBlank()) Text(HomePage.SEARCH_HINT, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
+        if (query.isBlank()) Words(HomePage.SEARCH_HINT, Look.Body, Modifier.align(Alignment.Center), Px.Dim)
         // Said only once the games have been read.
-        else if (groups != null && groups.isEmpty()) Text(HomePage.NO_RESULTS, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
-        else if (groups != null) UnderPieces(top = BarHeight + CardGap, bottom = foot) { padding ->
-            LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        else if (groups != null && groups.isEmpty()) Words(HomePage.NO_RESULTS, Look.Body, Modifier.align(Alignment.Center), Px.Dim)
+        else if (groups != null) UnderPieces(top = ContentTop, bottom = foot) { padding ->
+            LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {
                 for ((group, games) in groups) {
                     val twins = EmulatorPage.twins(games.map { it.second })
-                    item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Text(group.name, color = Px.Dim, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
+                    item(key = "name:" + group.id, span = { GridItemSpan(maxLineSpan) }) { Words(group.name, Look.Name, Modifier.padding(start = 2.dp, top = 4.dp), Px.Dim, bold = true, lines = 1) }
                     items(games, key = { group.id + ":" + it.first.key }) { (game, item) ->
-                        GameCard(engine, game.face, item, EmulatorPage.line(item, item.name in twins, null, ::savedDay), null) { open(gamePage(game.key, group.id)) }
+                        GameCard(engine, game.face, item, EmulatorPage.line(item, item.name in twins, null, ::savedDay), null, id = foundId(group.id, game.key)) { open(gamePage(game.key, group.id)) }
                     }
                 }
             }
         }
     }
 }
+
+/** What a result is known by: one game can be found under two emulators. */
+private fun foundId(emulator: String, game: String): String = "found:$emulator:$game"

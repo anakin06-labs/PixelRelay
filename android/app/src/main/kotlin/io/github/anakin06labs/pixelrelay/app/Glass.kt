@@ -113,39 +113,39 @@ fun MascotAtHome(mood: Mood, cover: ImageBitmap?, fraction: Float?, modifier: Mo
     val along = if (!working) 0 else if (back) leg - walk % leg else walk % leg
     val line = Color.White.copy(alpha = if (Px.dark) 0.55f else 1f)
     val edge = if (Px.dark) line else Px.Ink
-    Box(modifier.size(width = 196.dp, height = 112.dp)) {
+    Box(modifier.size(width = 147.5.dp, height = 84.5.dp)) {
         // The floor it all stands on.
-        Box(Modifier.align(Alignment.BottomStart).width(196.dp).height(3.dp).drawBehind { drawRect(Px.PanelHi) })
+        Box(Modifier.align(Alignment.BottomStart).width(147.5.dp).height(2.5.dp).drawBehind { drawRect(Px.PanelHi) })
         // The television, its legs, and the game on its screen.
-        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).size(width = 92.dp, height = 68.dp).drawBehind {
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 7.5.dp, bottom = 9.dp).size(width = 69.5.dp, height = 51.dp).drawBehind {
             // The screen's light, falling toward the player.
             if (!working && mood != Mood.ASLEEP) glow(Px.Accent.copy(alpha = 0.28f), Offset(-size.width * 0.1f, size.height * 0.6f), size.width * 0.9f)
-            val leg = 6.dp.toPx()
+            val leg = 4.5.dp.toPx()
             drawRect(edge, Offset(leg * 1.6f, size.height), Size(leg, leg * 1.6f))
             drawRect(edge, Offset(size.width - leg * 2.6f, size.height), Size(leg, leg * 1.6f))
             drawRect(Color(0xFF26262B))
-            val b = 3.dp.toPx()
+            val b = 2.5.dp.toPx()
             drawRect(edge, Offset(b / 2, b / 2), Size(size.width - b, size.height - b), style = androidx.compose.ui.graphics.drawscope.Stroke(b))
-            val knob = 7.dp.toPx()
+            val knob = 5.5.dp.toPx()
             drawRect(line, Offset(size.width - knob * 2f, knob * 1.2f), Size(knob, knob))
             drawRect(line, Offset(size.width - knob * 2f, knob * 3f), Size(knob, knob))
         }) {
-            Box(Modifier.padding(start = 7.dp, top = 7.dp).size(width = 62.dp, height = 54.dp).drawBehind { drawRect(Color.Black) }.padding(2.dp)) {
+            Box(Modifier.padding(start = 5.5.dp, top = 5.5.dp).size(width = 46.5.dp, height = 40.5.dp).drawBehind { drawRect(Color.Black) }.padding(2.dp)) {
                 if (cover != null && mood != Mood.ASLEEP) Image(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
                 // A game with no picture still gives it something to play.
-                else if (mood != Mood.ASLEEP) PixelIcon(PxIcon.Pad, 30.dp, Px.Accent, Modifier.align(Alignment.Center))
+                else if (mood != Mood.ASLEEP) PixelIcon(PxIcon.Pad, 22.5.dp, Px.Accent, Modifier.align(Alignment.Center))
             }
         }
         // The controller and its lead, only while it plays. A thumb goes down now and then.
-        if (playing) Box(Modifier.align(Alignment.BottomStart).offset(x = 62.dp, y = if (tick % 3 == 0) (-13).dp else (-14).dp).size(width = 30.dp, height = 12.dp).drawBehind {
+        if (playing) Box(Modifier.align(Alignment.BottomStart).offset(x = 46.5.dp, y = if (tick % 3 == 0) (-13).dp else (-14).dp).size(width = 22.5.dp, height = 9.dp).drawBehind {
             drawRect(Color.Black, Offset(size.width * 0.7f, size.height * 0.35f), Size(size.width * 0.5f, size.height * 0.25f))
             drawRect(Color.Black, size = Size(size.width * 0.72f, size.height))
             val i = size.height * 0.2f
             drawRect(Color(0xFFD9D9E0), Offset(i, i), Size(size.width * 0.72f - i * 2, size.height - i * 2))
         })
-        Box(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (playing) 0.dp else 3.dp).offset(x = (along * 3).dp)) {
-            Mascot(mood, 54.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
-            if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 46.dp) }
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 7.5.dp, bottom = if (playing) 0.dp else 2.5.dp).offset(x = (along * 3).dp)) {
+            Mascot(mood, 40.5.dp, Modifier.graphicsLayer { scaleX = if (back) -1f else 1f })
+            if (working) Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp)) { MascotBar(fraction, 34.5.dp) }
         }
     }
 }

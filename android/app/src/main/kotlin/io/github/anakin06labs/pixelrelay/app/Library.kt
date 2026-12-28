@@ -711,6 +711,9 @@ class Library(private val context: Context, private val engine: Engine) {
     /** The cover when it is in memory already: a card that comes up again has it from its first moment. */
     fun coverHere(entry: Entry): ImageBitmap? = covers[entry.key]
 
+    /** Whether the server has a cover for the game that has not been read yet. */
+    fun coverToCome(entry: Entry): Boolean = !covers.containsKey(entry.key) && entry.key !in noCover && gameOf(entry)?.rom?.cover != null
+
     /**
      * A game's cover, the server's. Null when it has none; nothing is shown in its place. No front end's
      * pictures are looked for: none is treated apart from another (PR-GAME-1).

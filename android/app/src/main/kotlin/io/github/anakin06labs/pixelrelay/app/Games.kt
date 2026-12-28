@@ -2,14 +2,12 @@ package io.github.anakin06labs.pixelrelay.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,20 +30,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,7 +48,6 @@ import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -96,7 +86,7 @@ internal class GameView(
     val key: String, val emulator: String, val entry: Entry,
     /** The name as a person says it, and the name its files go by. */
     val name: String, val title: String, val system: String,
-    val sign: Sign?, val lines: List<EmulatorPage.Detail>,
+    val sign: Sign?, /** When it was last saved in this emulator, or nothing. */ val at: String, val lines: List<EmulatorPage.Detail>,
     val delete: Boolean, val download: Boolean,
     /** The other emulators on this device that have saved the game. */
     val also: List<String>,
@@ -109,7 +99,10 @@ internal class GameView(
     val discs: List<LibraryGame>,
     /** The server lacks the game: it has no page (PR-GAME-3). */
     val missing: Boolean,
-)
+) {
+    /** What stands beside the mark: its words, and the time of the last save. The time alone while the emulator's sync is off. */
+    fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
+}
 
 /** Which save of a game is being restored, and which was restored since its details were opened. */
 internal class Restoring {
@@ -179,9 +172,9 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val title = if (several) entry.gameName else entry.title
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
-        GamePage.sign(off, game?.played == true, mark, downloading),
+        GamePage.sign(off, game?.played == true, mark, downloading), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
         GamePage.details(
-            entry.system, game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(), (here.ifEmpty { discs }).sumOf { it.sizeBytes },
+            entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes },
             (here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, here.size, discs.size, savesFolder,
         ),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
@@ -213,71 +206,85 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
     }
 }
 
+/** A mark with its words beside it, under a game's name. Without a mark the words stand alone. */
+@Composable
+internal fun SaidLine(sign: Sign?, said: String) {
+    Row(Modifier.padding(top = 2.dp).height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (sign != null) SignMark(sign, 16.dp)
+        Words(said, 12.sp, color = Px.Dim, lines = 1)
+    }
+}
+
+/** Asks before a game is deleted from this device, and does it (PR-GAME-6). A "Delete" that is refused is said in the bottom card. */
+private fun askDelete(engine: Engine, view: GameView, gone: () -> Unit) {
+    val here = view.discs.filter { it.here }
+    val bytes = here.sumOf { it.sizeBytes }
+    if (here.isNotEmpty()) Warnings.ask(Warning.delete(view.name, bytes)) {
+        engine.library.removeHere(here) { went, stayed ->
+            stayed.firstOrNull()?.let { (_, why) -> PageCards.refused(BottomCards.GameFile(here.first().key, view.title, view.system, bytes, why)) }
+            if (went > 0 && stayed.isEmpty()) gone()
+        }
+    }
+}
+
 /**
- * The game itself, as its details show it (PR-SCREEN-5): the cover, the name with the game's one mark, the lines
- * "Console", "Last played", "Game", "Discs" and "Saves", then "Delete" with "Download" to its right while discs are
- * missing, and one line "Also saved in" for each other emulator that has a save of it. [beside] puts the buttons under
- * the lines, beside the cover, as the list view has them. [gone] is told when "Delete" has taken the game from this device.
+ * What can be pressed in a game's details (PR-SCREEN-5): "Delete"; "Download" while discs are missing; and "Also saved in" with
+ * the other emulator's name. In the list view ([fill]) they share the width under the details, "Delete" first; on the
+ * game's page "Download" stands to the left of "Delete", which keeps its place.
  */
 @Composable
-internal fun GameAbout(engine: Engine, view: GameView, cover: Dp, beside: Boolean, open: (String) -> Unit, gone: () -> Unit = {}) {
+internal fun androidx.compose.foundation.layout.RowScope.GameButtons(engine: Engine, view: GameView, fill: Boolean, open: (String) -> Unit, gone: () -> Unit = {}) {
     val place = LocalPlace.current
-    val buttons: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // "Delete" brings up the warning first; a "Delete" that is refused is said in the bottom card (PR-GAME-6).
-            if (view.delete) PixelButton("Delete", {
-                val here = view.discs.filter { it.here }
-                val bytes = here.sumOf { it.sizeBytes }
-                if (here.isNotEmpty()) Warnings.ask(Warning.delete(view.name, bytes)) {
-                    engine.library.removeHere(here) { went, stayed ->
-                        stayed.firstOrNull()?.let { (_, why) -> PageCards.refused(BottomCards.GameFile(here.first().key, view.title, view.system, bytes, why)) }
-                        if (went > 0 && stayed.isEmpty()) gone()
-                    }
-                }
-            }, Modifier.place(GamePage.DELETE), primary = false, compact = true)
-            // The missing discs are downloaded one after another; the bottom card carries the bar and "Cancel" (PR-GAME-4).
-            if (view.download) PixelButton("Download", {
-                engine.library.download(view.discs.filter { it.canFetch })
-                // "Download" is not shown while it runs: the highlight goes to "Delete", which keeps its place.
-                place?.ask = GamePage.entry(view.delete, false, view.rows.orEmpty(), view.also)
-            }, Modifier.place(GamePage.DOWNLOAD), compact = true)
-        }
+    val wide = if (fill) Modifier.weight(1f) else Modifier
+    val delete: @Composable () -> Unit = { if (view.delete) PixelButton("Delete", { askDelete(engine, view, gone) }, wide.place(GamePage.DELETE), primary = false, compact = true) }
+    // The missing discs are downloaded one after another; the bottom card carries the bar and "Cancel" (PR-GAME-4).
+    val download: @Composable () -> Unit = {
+        if (view.download) PixelButton("Download", {
+            engine.library.download(view.discs.filter { it.canFetch })
+            // "Download" is not shown while it runs: the highlight goes to "Delete", which keeps its place.
+            place?.ask = GamePage.entry(view.delete, false, view.rows.orEmpty(), view.also)
+        }, wide.place(GamePage.DOWNLOAD), compact = true)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            GameCover(engine, view.entry, view.system, dimmed = false, modifier = Modifier.width(cover).aspectRatio(92f / 124f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                    Text(view.name, color = Px.Ink, fontFamily = BodyFont, fontSize = 24.sp, lineHeight = 25.sp, modifier = Modifier.weight(1f))
-                    if (view.sign != null) SignMark(view.sign, 24.dp)
-                }
-                DetailLines(view.lines)
-                if (beside) buttons()
-            }
-        }
-        if (!beside) buttons()
-        for (other in view.also) AlsoLine(other) { open(gamePage(view.key, other)) }
-    }
+    if (fill) { delete(); download(); view.also.take(1).forEach { AlsoButton(it, Modifier.weight(1.4f)) { open(gamePage(view.key, it)) } } }
+    else { download(); delete() }
 }
 
 /** "Also saved in" with the other emulator's name and an arrow: one press opens the same game's page in that emulator. */
 @Composable
-private fun AlsoLine(emulator: String, onClick: () -> Unit) {
+internal fun AlsoButton(emulator: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.fillMaxWidth().place(GamePage.alsoId(emulator)).highlight(focused, ChipCorner)
-            // A thin line parts it from what is above.
-            .drawBehind { drawRect(Px.Rim, Offset.Zero, Size(size.width, Hairline.toPx())) }
+        modifier.place(GamePage.alsoId(emulator)).height(30.dp).highlight(focused, ChipCorner)
             .semantics(mergeDescendants = true) { contentDescription = alsoSavedIn(emulator) }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            buildAnnotatedString { append("Also saved in "); withStyle(SpanStyle(color = Px.Ink)) { append(Emulators.nameOf(emulator)) } },
-            color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f),
+            buildAnnotatedString { append("Also saved in "); withStyle(SpanStyle(color = Px.Ink, fontWeight = FontWeight.SemiBold)) { append(Emulators.nameOf(emulator)) } },
+            color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1, softWrap = false,
         )
-        PixelIcon(PxIcon.Right, 16.dp, Px.Dim)
+        PixelIcon(PxIcon.Right, 11.dp, Px.Dim)
+    }
+}
+
+/**
+ * A game's saves and save states, the newest first: the one part of its details that scrolls. For another game it begins at
+ * its top.
+ */
+@Composable
+internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restoring, view: GameView, rows: List<HistoryRow>, foot: Dp, small: Boolean, modifier: Modifier = Modifier) {
+    val list = androidx.compose.runtime.key(view.key) { rememberLazyListState() }
+    val ids = remember(rows) { rows.map(GamePage::rowId).toSet() }
+    Box(modifier.fillMaxWidth().padding(top = 2.dp)) {
+        UnderPieces(top = CardGap - 2.dp, bottom = foot) { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
+                items(rows, key = { GamePage.rowId(it) }) { row ->
+                    val right = GamePage.right(row, restoring.running, restoring.done, ids, view.reached)
+                    SaveRow(row, right, small) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }
+                }
+            }
+        }
     }
 }
 
@@ -285,35 +292,36 @@ private fun AlsoLine(emulator: String, onClick: () -> Unit) {
  * One save or save state of a game: an icon that tells the two apart; its time first, then "from" and the device; under
  * it the file's real name, what made it, and its size. Its right side holds one of four things and nothing else: "In
  * use", "Restore", a bar while it is being restored, or "Restored". The row is what the highlight stands on, and A or a
- * tap on a row that shows "Restore" restores it.
+ * tap on a row that shows "Restore" restores it. In an emulator's list view ([small]) the file's name is left to the page.
  */
 @Composable
-internal fun SaveRow(row: HistoryRow, right: GamePage.Right, modifier: Modifier = Modifier, press: () -> Unit) {
+internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = false, press: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val time = GamePage.rowTime(row, ::savedLong)
     val file = GamePage.rowFile(row)
     Row(
-        modifier.fillMaxWidth().place(GamePage.rowId(row)).highlight(focused, ChipCorner).pixelPanel(Px.Card, shadow = false, corner = ChipCorner)
+        Modifier.fillMaxWidth().height(if (small) Look.RowHeight else Look.SaveHeight).place(GamePage.rowId(row)).highlight(focused, Look.RowCorner).pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner)
             .semantics(mergeDescendants = true) { contentDescription = listOf(if (row.state) "Save state" else "Save", time, file, right.word).filter { it.isNotEmpty() }.joinToString(". ") }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 11.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = press).padding(horizontal = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 22.dp, Px.Dim)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        PixelIcon(if (row.state) PxIcon.State else PxIcon.Save, 18.dp, Px.Dim)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             val at = savedLong(row.at)
-            Text(
-                buildAnnotatedString { withStyle(SpanStyle(color = Px.Ink)) { append(at) }; append(time.removePrefix(at)) },
-                color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 19.sp,
+            if (small) Words(at, Look.Line, bold = true, lines = 1)
+            else Text(
+                buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(at) }; append(time.removePrefix(at)) },
+                color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1, softWrap = false,
             )
-            Text(file, color = Px.Dim, fontFamily = BodyFont, fontSize = 16.sp, lineHeight = 16.sp)
+            OneLine(if (small) GamePage.rowFrom(row) else file, focused, size = Look.Small, color = Px.Quiet, bold = false)
         }
         when (right) {
-            GamePage.Right.IN_USE, GamePage.Right.RESTORED -> Text(right.word, color = MarkLook.SYNCED.color(), fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1, softWrap = false)
+            GamePage.Right.IN_USE, GamePage.Right.RESTORED -> Text(right.word, color = MarkLook.SYNCED.color(), fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Line, maxLines = 1, softWrap = false)
             // The work shows where the button was, so nothing on the row moves.
-            GamePage.Right.BAR -> Box(Modifier.width(96.dp)) { WorkingBar() }
-            GamePage.Right.RESTORE -> Box(Modifier.pixelPanel(Px.PanelHi, shadow = false, corner = ChipCorner).padding(horizontal = 12.dp, vertical = 7.dp)) {
-                Text(right.word, color = Px.Ink, fontFamily = HeadFont, fontSize = 13.sp, maxLines = 1, softWrap = false)
+            GamePage.Right.BAR -> Box(Modifier.width(76.dp)) { WorkingBar() }
+            GamePage.Right.RESTORE -> Box(Modifier.width(76.dp).height(30.dp).pixelPanel(Px.Card, border = Px.Border, shadow = false, corner = ChipCorner), contentAlignment = Alignment.Center) {
+                Text(right.word, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = Look.Body, maxLines = 1, softWrap = false)
             }
             GamePage.Right.NOTHING -> Unit
         }
@@ -322,9 +330,9 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, modifier: Modifier 
 
 /**
  * A game's page, drawn (PR-SCREEN-5). It is one emulator's, the one it was opened from: the bar holds Disko and Back with
- * that emulator's logo and name, and nothing else. One layout for every game: the game on the left, its saves and save
- * states on the right, the newest first. Only the list scrolls, under the floating pieces and the bottom card. A choice,
- * a running download and every stop are shown by the bottom card, which the frame draws; no block stands above the list.
+ * that emulator's icon and name, and nothing else. One layout for every game, top down: the game with its details, which
+ * stays, and under it its saves and save states, which scroll. A choice, a running download and every stop are shown by the
+ * bottom card, which the frame draws.
  */
 @Composable
 fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) -> Unit, back: () -> Unit) {
@@ -342,9 +350,11 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     val ids = remember(rows) { rows.orEmpty().map(GamePage::rowId) }
 
     // The bottom card is kept to this game and its emulator while its page is shown.
+    val shownNow = LocalShown.current
     val about = view?.let { GamePage.scope(it.emulator, it.discs.firstOrNull()?.key ?: it.key, it.title, it.saves, rows.orEmpty(), it.discs) }
-    LaunchedEffect(about) { PageCards.game = about }
-    DisposableEffect(key) { onDispose { PageCards.game = null } }
+    val mine = remember(key) { arrayOfNulls<BottomCards.OneGame>(1) }
+    LaunchedEffect(about, shownNow) { if (shownNow) { mine[0] = about; PageCards.game = about } }
+    DisposableEffect(key) { onDispose { if (PageCards.game === mine[0]) PageCards.game = null } }
 
     // A game that is missing on the server has no page, and neither has one that is nowhere to be found (PR-GAME-3).
     var deleted by remember(key) { mutableStateOf(false) }
@@ -354,7 +364,6 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     // The highlight is always on something: the save in use as the page opens. Come back to, it stands where it stood.
     val place = LocalPlace.current
     val main = if (view == null || rows == null) null else GamePage.main(view.delete, view.download, rows, view.also)
-    val left = view?.let { GamePage.left(it.delete, it.download, it.also) }
     var stood by remember { mutableStateOf(false) }
     LaunchedEffect(main, ids) {
         place?.first = main
@@ -366,62 +375,38 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         // A row the highlight stood on that is no longer listed: the highlight is not left on nothing.
         if (first && !cameBack || last != null && last.startsWith("save:") && last !in ids) { place?.ask = main }
     }
-    val list = rememberLazyListState()
-    // The save the highlight stood on last: where right from the left side goes back to.
-    var lastRow by remember { mutableStateOf<String?>(null) }
-    val on = place?.last?.value
-    SideEffect { if (on != null && on.startsWith("save:")) lastRow = on }
-    fun toRow() {
-        val to = lastRow?.takeIf { it in ids } ?: ids.firstOrNull() ?: return
-        scope.launch {
-            if (list.layoutInfo.visibleItemsInfo.none { it.key == to }) list.scrollToItem(ids.indexOf(to).coerceAtLeast(0))
-            place?.ask = to
-        }
-    }
 
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        if (view != null && !leave) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // The left side stays where it is. On a nearly square screen the two sides keep their proportions, and their text wraps.
-            Column(
-                Modifier.weight(0.46f).padding(top = BarHeight + CardGap).pixelPanel(Px.Card)
-                    .onPreviewKeyEvent { event ->
-                        val right = when (event.key) { Key.DirectionRight -> true; Key.DirectionLeft -> false; else -> return@onPreviewKeyEvent false }
-                        if (GamePage.sideways(place?.last?.value, right, view.delete, view.download) == GamePage.Sideways.INSIDE) false
-                        else {
-                            // Right leads to the saves. Nothing stands to the left: the highlight stays.
-                            if (right && event.type == KeyEventType.KeyDown) toRow()
-                            true
-                        }
-                    }
-                    .focusGroup().padding(14.dp),
-            ) { GameAbout(engine, view, cover = 132.dp, beside = false, open = open) { deleted = true } }
-            Box(
-                Modifier.weight(0.54f).fillMaxHeight()
-                    .onPreviewKeyEvent { event ->
-                        when (event.key) {
-                            // Left leads to the game's side. Nothing stands to the right of the saves: the highlight stays.
-                            Key.DirectionLeft -> { if (event.type == KeyEventType.KeyDown && left != null) place?.ask = left; true }
-                            Key.DirectionRight -> true
-                            else -> false
-                        }
-                    }
-                    .focusGroup(),
-            ) {
-                if (rows != null && rows.isEmpty()) Text(GamePage.NO_SAVES, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
-                // While the bottom card is up, the list has room at its foot for it.
-                else UnderPieces(top = BarHeight + CardGap, bottom = foot) { padding ->
-                    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        items(rows.orEmpty(), key = { GamePage.rowId(it) }) { row ->
-                            val right = GamePage.right(row, restoring.running, restoring.done, ids.toSet(), view.reached)
-                            SaveRow(row, right) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }
-                        }
-                    }
-                }
-            }
+        if (view != null && !leave) Column(Modifier.fillMaxSize().padding(top = ContentTop, start = 2.dp, end = 2.dp)) {
+            GameTop(engine, view, open) { deleted = true }
+            if (rows != null && rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { Words(GamePage.NO_SAVES, Look.Body, color = Px.Dim) }
+            // While the bottom card is up, the list has room at its foot for it.
+            else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
         // No tabs, no Search, no View and no gear: Disko and Back only. The game's name is not in the bar.
         PageBar(shortTitle(found?.label ?: Emulators.nameOf(owner)), back, found?.icon)
+    }
+}
+
+/** The game at the top of its page: its cover, its name, its mark with the time of its last save, and its lines; at the right "Also saved in" and, below it, "Delete". */
+@Composable
+private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(156.dp).pixelPanel(Px.Card, corner = Look.Card).padding(13.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        GameFace(engine, view.entry, view.system, 96.dp, 128.dp)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Column {
+                // The highlight never stands on the name, so one too long for its line scrolls by itself.
+                OneLine(view.name, true, Modifier.fillMaxWidth(), Look.Title)
+                SaidLine(view.sign, view.said())
+                Box(Modifier.padding(top = 8.dp, end = if (view.download || view.also.size > 1) 190.dp else 100.dp)) { DetailLines(view.lines, storage = true, Look.Body, 19.dp) }
+            }
+            // Beside the line with the mark, where there is room for it.
+            Column(Modifier.align(Alignment.TopEnd).padding(top = 20.dp), horizontalAlignment = Alignment.End) {
+                for (other in view.also.take(2)) AlsoButton(other) { open(gamePage(view.key, other)) }
+            }
+            Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GameButtons(engine, view, fill = false, open = open, gone = gone) }
+        }
     }
 }
 

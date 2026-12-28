@@ -355,10 +355,11 @@ s_emulator_page() {
 # A game ticked under "On server": the bottom card says "1 game chosen", with Download as its one button. The tick is
 # taken away again and nothing is downloaded: Download is not pressed. The grid has the boxes to tick, so a device that
 # shows the list is switched to the grid for this, and back. s_chosen [emulator id]
+# The list is the view until another is chosen: only a stored "false" is the grid.
 s_chosen() {
     local emu=${1:-retroarch} list game name from card
     q_begin "A game ticked under On server: the bottom card says 1 game chosen ($emu)"
-    list=$(q_pref 'name="emu:list"' | grep -c 'value="true"'); from=$(q_now)
+    list=$(q_pref 'name="emu:list"' | grep -c 'value="false"' | tr 01 10); from=$(q_now)
     q_open "emu|$emu" 10; q_grid "$list"
     q_expect "On server is gone to" "$(q_tab "On server" 4 && echo there)" "^there$"
     game=$(q_read games | grep ' | pressable | ' | grep -vE ': (Downloading|.* · Waiting) \|' | head -1); name=${game##* | }
@@ -371,7 +372,7 @@ s_chosen() {
     q_expect "the tick taken away, the card goes" "$(q_bottom | grep -c 'chosen')" "^0$"
     q_expect "nothing was downloaded" "$(q_since "$from" | grep -c 'game downloaded')" "^0$"
     q_grid "$list"
-    q_expect "the view is the one it was" "$(q_pref 'name="emu:list"' | grep -c 'value="true"')" "^$list$"
+    q_expect "the view is the one it was" "$(q_pref 'name="emu:list"' | grep -c 'value="false"' | tr 01 10)" "^$list$"
     q_done
 }
 
@@ -690,7 +691,7 @@ s_games() {
     # Its own page is asked for. The app reads the games again as it opens one, finds the file, and has no page for it.
     q_open "game|@$emu|gba/$name.gba" 14; q_shot games-no-page
     q_expect "it has no page: the app is on Home" "$(q_heading)" "^Home$"
-    list=$(q_pref 'name="emu:list"' | grep -c 'value="true"')
+    list=$(q_pref 'name="emu:list"' | grep -c 'value="false"' | tr 01 10)
     q_open "emu|$emu" 10; q_grid "$list"; q_tab "On device" 3
     q_expect "it stands in its place among the games on the device" "$(q_to_game "$name" && echo found)" "^found$"
     q_shot games-missing; card=$(q_read games | grep -F -- "$name")
@@ -716,7 +717,7 @@ s_games() {
 s_fetch() {
     local emu=${1:-${QA_FETCH:-retroarch}} list from game name took
     q_begin "A test game is downloaded, and deleted again after the warning ($emu)"
-    list=$(q_pref 'name="emu:list"' | grep -c 'value="true"'); from=$(q_now)
+    list=$(q_pref 'name="emu:list"' | grep -c 'value="false"' | tr 01 10); from=$(q_now)
     q_open "emu|$emu" 10; q_grid "$list"; q_tab "On server" 4 >/dev/null; q_to_game "PixelRelay test game"
     game=$(q_read games | awk -F' [|] ' '$5 ~ /^PixelRelay test game/ && $4 == "pressable" && $1 !~ /Missing on server|Downloading|Waiting/' | head -1); name=${game##* | }
     # Without its last line this counts as not run: there was nothing it may download.
@@ -741,7 +742,7 @@ s_fetch() {
     q_open "emu|$emu" 10; q_tab "On server" 4 >/dev/null
     q_expect "and it is under On server again" "$(q_to_game "$name" && echo there)" "^there$"
     q_grid "$list"
-    q_expect "the view is the one it was" "$(q_pref 'name="emu:list"' | grep -c 'value="true"')" "^$list$"
+    q_expect "the view is the one it was" "$(q_pref 'name="emu:list"' | grep -c 'value="false"' | tr 01 10)" "^$list$"
     q_expect "no crash" "$(q_crashes)" "^0$"
     q_done
 }

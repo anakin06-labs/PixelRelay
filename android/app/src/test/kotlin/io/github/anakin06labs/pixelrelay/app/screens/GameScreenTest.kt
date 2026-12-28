@@ -40,7 +40,10 @@ class GameScreenTest {
     private val EARLIER = listOf("In use", "Restore", "Restore", "Restore")
     /** The warning that is up, or null. */
     private fun warning(): Thing? = stage.things().firstOrNull { it.says("Delete Game?") }
-    private fun fromPlayed() { stage.open("emu|retroarch"); assertTrue(on().startsWith("Game: "), on()); stage.press(Key.A) }
+    private fun fromPlayed() { stage.engine.store.setFlag("emu:list", false); stage.open("emu|retroarch"); assertTrue(on().startsWith("Game: "), on()); stage.press(Key.A) }
+
+    /** Up from the saves to the buttons beside the game. */
+    private fun toDelete() { repeat(12) { if (on() != "Delete") stage.press(Key.UP) }; assertEquals("Delete", on(), "up from the saves") }
 
     /** Another handheld and this one both went on from the same save: two different saves. */
     private fun conflict() {
@@ -77,7 +80,7 @@ class GameScreenTest {
     fun `Delete asks first, and A pressed at once, B and a tap beside the warning all delete nothing`() {
         stage.library()
         for (way in listOf("A", "B", "a tap beside it")) {
-            fromPlayed(); stage.press(Key.LEFT); assertEquals("Delete", on()); stage.press(Key.A)
+            fromPlayed(); toDelete(); stage.press(Key.A)
             assertTrue((warning() != null), "$way: no warning:\n" + stage.describe())
             assertEquals("B Cancel", on(), "what is highlighted as the warning comes up")
             when (way) {
@@ -97,7 +100,7 @@ class GameScreenTest {
     fun `Delete takes the game and nothing else, its save stays, and the player is led to the game under On server`() {
         stage.library(); fromPlayed()
         val others = stage.games.walkTopDown().filter { it.isFile && it != game() }.map { it.path }.toSet()
-        stage.press(Key.LEFT); stage.press(Key.A); stage.press(Key.RIGHT)
+        toDelete(); stage.press(Key.A); stage.press(Key.RIGHT)
         assertEquals("Delete", on(), "right of Cancel")
         stage.press(Key.A)
         stage.until("the game is gone from the handheld") { !game().exists() }
@@ -115,7 +118,7 @@ class GameScreenTest {
     fun `a Delete the server cannot be asked about leaves the game where it is and says so`() {
         stage.library(); fromPlayed()
         stage.server.down = true
-        stage.press(Key.LEFT); stage.press(Key.A); stage.press(Key.RIGHT); stage.press(Key.A)
+        toDelete(); stage.press(Key.A); stage.press(Key.RIGHT); stage.press(Key.A)
         stage.until("the answer is on the card") { stage.settle(300); "Not deleted" in stage.card()?.name.orEmpty() }
         stage.picture("not-deleted")
         assertTrue(game().isFile, "the only copy that can be reached was deleted")
@@ -161,7 +164,7 @@ class GameScreenTest {
         assertEquals(4, rows().size)
         val line = "Also saved in PokeDaisy"
         assertTrue(stage.has(line), stage.describe())
-        stage.press(Key.LEFT); stage.press(Key.DOWN); assertEquals(line, on())
+        toDelete(); stage.press(Key.UP); assertEquals(line, on())
         stage.press(Key.A)
         stage.until("the other emulator's page is read") { stage.settle(300); stage.has("Also saved in RetroArch") }
         assertEquals(listOf("In use"), sides()); assertTrue("PokeDaisy" in rows().single().name, rows().single().name)
@@ -189,7 +192,7 @@ class GameScreenTest {
         for (size in Size.entries) {
             stage.open(gamePage("gba/Game.gba", "retroarch"), size)
             look(size, "many-saves"); stage.press(Key.DOWN, 9); look(size, "many-saves-foot")
-            stage.press(Key.LEFT); stage.press(Key.A); look(size, "delete-warning", warning()); stage.press(Key.B)
+            toDelete(); stage.press(Key.A); look(size, "delete-warning", warning()); stage.press(Key.B)
         }
         conflict()
         for (size in Size.entries) { stage.open(gamePage("gba/Game.gba", "retroarch"), size); stage.settle(1_500); assertNotNull(stage.card()); look(size, "two-saves"); stage.press(Key.DOWN, 10); look(size, "two-saves-foot") }

@@ -191,8 +191,22 @@ class DiskoBubblesTest {
         // Red only where the bubble he opens has the button: with a game in hand, another game's matter is not said over it.
         assertEquals(Look.RESTING, DiskoBubbles.look(Facts(retroArch, game(Stand.SYNCED), needs = listOf(game(Stand.TWO, "Other")))))
         assertFalse(bubble(Facts(retroArch, game(Stand.SYNCED), needs = listOf(game(Stand.TWO, "Other")))).action)
-        // The tick is shown for three seconds, and he stays three seconds once the emulator is left.
-        assertEquals(3_000L, DiskoBubbles.DONE_MILLIS); assertEquals(3_000L, DiskoBubbles.STAYS_MILLIS)
+        // The tick is shown for three seconds, and he stays five seconds once the emulator is left.
+        assertEquals(3_000L, DiskoBubbles.DONE_MILLIS); assertEquals(5_000L, DiskoBubbles.STAYS_MILLIS)
+    }
+
+    @Test
+    fun `at the edge Disko stands clear of the menu a handheld pulls in from the middle, on every screen`() {
+        // The two handhelds, with where their own menu takes the touch: from, to, and the height of the screen. Both have two pixels to a dp or a little more.
+        for ((screen, menu) in listOf(960 to 360..600, 1080 to 402..678)) for (area in listOf(200, 240)) for (at in -screen..screen step 7) {
+            val middle = screen / 2 + DiskoEdge.place(at, screen, area); val his = middle - area / 2..middle + area / 2
+            assertTrue(his.last <= menu.first || his.first >= menu.last, "$screen, put at $at: $his lies on $menu"); assertTrue(his.first >= 0 && his.last <= screen, "$screen, put at $at: $his")
+        }
+        // Put in the middle he stands just above it, below the middle just below, and anywhere else where he was put.
+        assertTrue(DiskoEdge.place(0, 960, 200) in -240..-220); assertEquals(-DiskoEdge.place(0, 960, 200), DiskoEdge.place(5, 960, 200)); assertEquals(-300, DiskoEdge.place(-300, 960, 200))
+        // On a very low screen he still stands whole on it.
+        assertEquals(-60, DiskoEdge.place(0, 320, 200))
+        assertTrue(DiskoEdge.moves(0f, 60f, 2f)); assertFalse(DiskoEdge.moves(0f, 40f, 2f)); assertFalse(DiskoEdge.moves(40f, 60f, 2f)); assertTrue(DiskoEdge.moves(-20f, -60f, 2f))
     }
 
     @Test

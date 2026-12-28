@@ -206,7 +206,7 @@ class SyncService : Service() {
                     } else if (!game) {
                         if (opened != null) {
                             // He stays to say what came of the save, but never over PixelRelay itself (PR-DISKO-1).
-                            OpenDisko.left(this@SyncService, stay = front != packageName, lookFollows = true)
+                            OpenDisko.left(this@SyncService, stay = front != packageName)
                             // What it wrote while it was open is looked for, where its saves are not known yet (PR-FIND-2, PR-FIND-1).
                             val left = opened!!; val since = openedAt
                             scope.launch(Dispatchers.IO) { usedApp(left, since) }

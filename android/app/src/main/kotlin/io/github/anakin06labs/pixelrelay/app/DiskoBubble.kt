@@ -267,8 +267,8 @@ object DiskoBubbles {
 
     /** How long the tick is shown, and how long he stays once the emulator is left. */
     const val DONE_MILLIS = 3_000L
-    const val STAYS_MILLIS = 3_000L
-    /** With a server that does not answer nothing comes of it: he does not stay for ever. */
+    const val STAYS_MILLIS = 5_000L
+    /** With a save on its way he stays until it is there. With a server that does not answer nothing comes of it: he does not stay for ever. */
     const val STAYS_AT_MOST_MILLIS = 20_000L
 
     /** How the save of the game in hand stands, from what the engine says of it. */
@@ -385,4 +385,27 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)
     return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.missing != true, found = light?.line == Engine.Light.FOUND)
+}
+
+/**
+ * The strip that stays of Disko at the edge (PR-DISKO-1.8): what of it takes a touch, where it may stand, and what a touch on it means.
+ * Many handhelds have a menu of their own that is pulled in from the middle of the edge, over whatever stands there. It is left alone, and
+ * so is Android's own gesture: he stands clear of the middle.
+ */
+internal object DiskoEdge {
+    /** In dp: a finger's width and more, though what is drawn in it is thin. */
+    const val WIDE = 56
+    const val HIGH = 100
+    /** Half of the part of the edge that is kept free: a quarter of the screen's height, and a little more. */
+    private const val MIDDLE = 0.13f
+
+    /** Where he stands, measured from the middle of the screen: as he was put, and just above the middle, or below it, when that is on it. [area] is as high as what takes the touch. */
+    fun place(at: Int, screen: Int, area: Int): Int {
+        val most = ((screen - area) / 2).coerceAtLeast(0)
+        val clear = ((screen * MIDDLE).toInt() + area / 2).coerceAtMost(most)
+        return if (kotlin.math.abs(at) >= clear) at.coerceIn(-most, most) else if (at > 0) clear else -clear
+    }
+
+    /** Whether a slide moves him along the edge. Any other touch, however unsteady, brings him out. [dp] is one dp in pixels. */
+    fun moves(inward: Float, along: Float, dp: Float): Boolean = kotlin.math.abs(along) > 24 * dp && kotlin.math.abs(along) > 2 * kotlin.math.abs(inward)
 }

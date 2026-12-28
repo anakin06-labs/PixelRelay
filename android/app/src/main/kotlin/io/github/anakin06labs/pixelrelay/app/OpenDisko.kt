@@ -89,9 +89,6 @@ object OpenDisko {
     private const val FAINT = 0x46FFFFFF
     /** The gray of a game that is missing on the server, over any game and in both themes. */
     private val MISSING_MARK = 0xFFC8C8C8.toInt() to 0xFF505050.toInt()
-    /** The strip at the edge that takes a touch: a finger's width and more, though what is drawn in it is thin. */
-    internal const val EDGE_WIDE = 40
-    internal const val EDGE_HIGH = 96
     /** Every bubble has the one width, and every card in it the one cover size. */
     internal const val BUBBLE_WIDE = 320
     private const val COVER_WIDE = 34
@@ -128,11 +125,11 @@ object OpenDisko {
     }
 
     /**
-     * The emulator was left. He stays for three seconds, and as long as its save is on its way and the tick is shown, and then he goes; his
-     * bubble closes at once. He never stays over PixelRelay itself, nor while the screen is off ([stay] false).
+     * The emulator was left. He stays for five seconds, in which most saves written at that moment are found, and as long as a save is
+     * on its way and the tick is shown, and then he goes, whatever else is being looked at; his bubble closes at once. He never stays
+     * over PixelRelay itself, nor while the screen is off ([stay] false).
      */
-    fun left(context: Context, stay: Boolean = true, lookFollows: Boolean = false) {
-        val at = System.currentTimeMillis()
+    fun left(context: Context, stay: Boolean = true) {
         main.post {
             if (restarting || rehearsing) return@post
             if (!stay || window == null) return@post leave()
@@ -140,7 +137,6 @@ object OpenDisko {
             if (open) show(false)
             // What still needs the player is a notification from now on (PR-DISKO-2).
             shownOver = null; tell()
-            leftAt = if (lookFollows) at else 0L
             goAfter(DiskoBubbles.STAYS_MILLIS, android.os.SystemClock.uptimeMillis() + DiskoBubbles.STAYS_AT_MOST_MILLIS)
         }
     }
@@ -152,11 +148,8 @@ object OpenDisko {
         }.also { main.postDelayed(it, millis) }
     }
 
-    /** When the emulator he stands for was left, where a look at its saves follows. What it wrote in its last moment is known only after that look. */
-    private var leftAt = 0L
-
-    /** Whether a save of the emulator he stands for is found, being looked at or moving, or may still be found. */
-    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line.let { it == Light.FOUND || it == Engine.CHECKING } || over?.let { engine?.let { e -> e.writePending(it.emulator.id) || leftAt > 0 && e.lookOwed(it.emulator.id, leftAt) } } == true
+    /** Whether a save of the emulator he stands for is found or moving, or was written and not seen to yet. A look alone does not keep him. */
+    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line == Light.FOUND || over?.let { engine?.writePending(it.emulator.id) } == true
 
     /** He goes in a moment: the emulator he stands for was left. */
     private var going: Runnable? = null
@@ -239,9 +232,29 @@ object OpenDisko {
         }
     }
 
+    /**
+     * Once the emulator is left he goes on speaking of what he spoke of: the emulator is not there any more, and neither its menu nor
+     * another game comes up over the next app. Only what became of the save he had in hand is taken from an answer about anything else.
+     */
+    private fun held(now: Light, known: DiskoBubbles.Facts, answered: Boolean): Pair<Light, DiskoBubbles.Facts> {
+        val was = light; val had = facts
+        if (going == null || was == null || had == null || now.game == was.game && now.title == was.title) return now to known
+        val atWork = arrowIs != null || was.line == Light.FOUND || answered
+        val stand = when {
+            now.line == Light.FOUND -> DiskoBubbles.Stand.FOUND
+            !atWork -> return was to had
+            now.kind == Light.Kind.SAFE && now.line == "Synced" -> DiskoBubbles.Stand.SYNCED
+            else -> DiskoBubbles.Stand.CHECKING
+        }
+        val line = when (stand) { DiskoBubbles.Stand.FOUND -> Light.FOUND; DiskoBubbles.Stand.SYNCED -> "Synced"; else -> Engine.CHECKING }
+        return was.copy(kind = if (stand == DiskoBubbles.Stand.SYNCED) Light.Kind.SAFE else Light.Kind.WAITING, line = line, press = null) to
+            had.copy(game = had.game?.let { if (it.needs) it else it.copy(stand = stand) }, found = stand == DiskoBubbles.Stand.FOUND, moving = false)
+    }
+
     /** [answered] is the end of the look that was asked for with "Sync". */
-    private fun put(app: Context, now: Light?, known: DiskoBubbles.Facts?, answered: Boolean = false) {
-        if (now == null || known == null) return leave()
+    private fun put(app: Context, told: Light?, facts: DiskoBubbles.Facts?, answered: Boolean = false) {
+        if (told == null || facts == null) return leave()
+        val (now, known) = held(told, facts, answered)
         val arrived = arrowIs != null && later == null
         if (arrived) arrowIs = null
         val wasFound = light?.let { it.line == Light.FOUND && it.game == now.game } == true
@@ -250,8 +263,8 @@ object OpenDisko {
         val ticks = arrowIs == null && !syncing && now.kind == Light.Kind.SAFE && (arrived || now.line == "Synced" && (wasFound || answered))
         if (ticks) tick()
         if (now.kind != Light.Kind.SAFE) done = false
-        val same = light == now && facts == known && drawnWith == pictured && !answered
-        light = now; facts = known
+        val same = light == now && this.facts == known && drawnWith == pictured && !answered
+        light = now; this.facts = known
         if (choiceOf != null && known.needs.none { it.key == choiceOf }) choiceOf = null
         if (!Feedback.canShowPill(app)) {
             // Where the app may not appear over others, what needs the player is a notification (PR-DISKO-2).
@@ -360,7 +373,7 @@ object OpenDisko {
         at.height = if (open) WindowManager.LayoutParams.MATCH_PARENT else wrap
         at.gravity = side or Gravity.CENTER_VERTICAL
         at.x = if (away || open) 0 else dp(6)
-        at.y = if (open) 0 else height
+        at.y = if (open) 0 else if (away) DiskoEdge.place(height, app.resources.displayMetrics.heightPixels, dp(DiskoEdge.HIGH)) else height
         runCatching {
             val windows = app.getSystemService(WindowManager::class.java)
             if (fresh) windows.addView(frame, at) else windows.updateViewLayout(frame, at)
@@ -397,7 +410,7 @@ object OpenDisko {
     private fun sliver(app: Context, look: Look): View = FrameLayout(app).apply {
         addView(Strip(app, look, onLeft), FrameLayout.LayoutParams(dp(if (look == Look.NEEDS) 9 else 7), dp(44), Gravity.CENTER_VERTICAL or if (onLeft) Gravity.LEFT else Gravity.RIGHT))
         contentDescription = if (look == Look.FOUND) Light.FOUND else badge(look)?.spoken
-        layoutParams = LinearLayout.LayoutParams(dp(EDGE_WIDE), dp(EDGE_HIGH))
+        layoutParams = LinearLayout.LayoutParams(dp(DiskoEdge.WIDE), dp(DiskoEdge.HIGH))
     }
 
     // ---- his bubble ----
@@ -660,7 +673,7 @@ object OpenDisko {
 
     /** Dragging moves him along the side, or to the other one; pushed against the edge he is the strip there; a tap opens his bubble. */
     private class Drag(private val app: Context) : View.OnTouchListener {
-        private var downX = 0f; private var downY = 0f; private var fromX = 0; private var fromY = 0; private var dragged = false
+        private var downX = 0f; private var downY = 0f; private var fromX = 0; private var fromY = 0; private var dragged = false; private var fromEdge = false; private var pulled = 0f
         override fun onTouch(view: View, event: MotionEvent): Boolean {
             val at = params ?: return false
             val frame = window ?: return false
@@ -669,8 +682,9 @@ object OpenDisko {
             // Read now: the event is used again for another touch once this returns.
             val pressed = event.actionMasked == MotionEvent.ACTION_UP
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downX = event.rawX; downY = event.rawY; fromX = at.x; fromY = at.y; dragged = false; touched = true }
+                MotionEvent.ACTION_DOWN -> { downX = event.rawX; downY = event.rawY; fromX = at.x; fromY = at.y; dragged = false; touched = true; fromEdge = tucked && !open; pulled = 0f }
                 MotionEvent.ACTION_MOVE -> {
+                    pulled = inward
                     // With his bubble open he is not moved: a touch on him then only closes it.
                     if (!dragged && !open && kotlin.math.hypot(event.rawX - downX, event.rawY - downY) > dp(10)) dragged = true
                     if (dragged) {
@@ -679,16 +693,22 @@ object OpenDisko {
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (touched) main.post { touched = false; when {
+                    // At the edge a touch brings him out, also one that slid. Only a slide along the edge moves the strip there. A pull that
+                    // Android takes for a gesture of its own is that gesture, and brings him out all the same.
+                    fromEdge -> {
+                        val along = at.y - fromY
+                        if (pressed && DiskoEdge.moves(pulled, along.toFloat(), dp(1).toFloat())) height = at.y
+                        else if (pressed || pulled > dp(4)) { if (pulled > screen.widthPixels / 2f) onLeft = !onLeft; tucked = false }
+                        draw()
+                    }
                     dragged -> {
                         val most = screen.heightPixels / 2 - dp(40)
                         height = at.y.coerceIn(-most, most)
-                        val was = tucked
-                        // Pulled from the edge he is back; pushed at it he goes there; carried past the middle he changes sides.
-                        if (was) tucked = inward < dp(16) else if (inward < -dp(14)) tucked = true
+                        // Pushed at the edge he goes there; carried past the middle he changes sides.
+                        if (inward < -dp(14)) tucked = true
                         else if (inward > screen.widthPixels / 2f) onLeft = !onLeft
                         draw()
                     }
-                    // Touched at the edge he comes out and stays out: he goes back there only when he is pushed (PR-DISKO-1).
                     pressed -> tapped()
                     else -> draw()
                 } }

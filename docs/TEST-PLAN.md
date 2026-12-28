@@ -1964,7 +1964,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1610 | app | PR-SYNC-5 | over its own list an emulator with a save that waits for the player is not called synced |
 | TC-DISKO-1611 | pc | PR-SAFE-2 | an app that was closed by this one is off the screen at once, until it comes up again |
 | TC-SCREEN-1214 | app | PR-SCREEN-5 | a save that waits for the server is the one in use on its game's page, and not one to restore |
-| TC-DISKO-1612 | app | PR-DISKO-1.9 | after an emulator is left Disko stays until its saves have been looked at, since the last one may not be known yet |
+| TC-DISKO-1612 | app | PR-DISKO-1.9 | after an emulator is left Disko goes in five seconds, also when the look at its saves is not over, and shows a save that is found meanwhile |
 | TC-SYNC-1216 | app | PR-SYNC-2 | a look at one emulator goes before a look at everything, whether both are due or one waits for the other |
 | TC-SYNC-1217 | app | PR-SYNC-2 | a memory card comes whole through its packed form, and one that is cut short, damaged or of another size does not |
 | TC-SAFE-1218 | pc | PR-SAFE-3 | a save cut short that still holds data is smaller, and one that holds nothing is blank |
@@ -3615,7 +3615,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-010 | app | PR-DISKO-1.1 | a game of a file type its emulator's saves cannot be told by is never called safe |
 | TC-DISKO-011 | app | PR-DISKO-1 | the game being played is still the one after going away and coming back, until its emulator was closed |
 | TC-DISKO-012 | app | PR-DISKO-1 | a folder is the emulator's own only once it has been seen to save there |
-| TC-DISKO-013 | app | PR-DISKO-1.2 | Disko is there while an emulator is open, never opens by himself, and goes three seconds after it is left |
+| TC-DISKO-013 | app | PR-DISKO-1.2 | Disko is there while an emulator is open, never opens by himself, and goes five seconds after it is left |
 | TC-DISKO-014 | app | PR-DISKO-1.1 | Disko says a save is synced the moment it is on the server, before the rest of the look is over |
 | TC-DISKO-015 | app | PR-DISKO-1 | Disko's button for an emulator opens the page that settles it, also when the app is already running |
 | TC-DISKO-016 | app | PR-DISKO-1.8 | pushed to the edge a sliver of Disko stays, and he is there again when pulled |
@@ -3657,6 +3657,10 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1701 | app | PR-DISKO-1.7 | a save state made in a game that was started unseen says which game it is, and one that came from the server does not |
 | TC-DISKO-1704 | app | PR-DISKO-1 | Disko's first answer has the emulator's logo, before the server is asked |
 | TC-DISKO-1721 | app | PR-DISKO-1.1 | Started in the middle of a game Disko is back by himself, though Android tells of no app being opened |
+| TC-DISKO-1723 | app | PR-DISKO-1.6 | Once an emulator is left Disko goes on speaking of the game he spoke of, and never of the emulator's menu |
+| TC-DISKO-1724 | app | PR-DISKO-1.8 | At the edge an unsteady touch brings Disko out, a slide along the edge moves the strip, and it never stands in the middle |
+| TC-DISKO-1725 | app | PR-DISKO-1.8 | At the edge Disko stands clear of the menu a handheld pulls in from the middle, on every screen |
+| TC-DISKO-1726 | app | PR-DISKO-1.7 | A game handed to an emulator that opens its game screen itself is named, and never one of an earlier start |
 | TC-DISKO-1722 | app | PR-DISKO-1.7 | The game being played is known again when this app was stopped in the middle of it and started anew |
 | TC-DISKO-1702 | app | PR-DISKO-1.7 | in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown |
 | TC-DISKO-1703 | app | PR-DISKO-1.7 | Android's record of how an app was opened tells its menu from a game a front end started, and names the file |

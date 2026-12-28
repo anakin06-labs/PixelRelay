@@ -2425,10 +2425,6 @@ class Engine private constructor(private val context: Context) {
     /** When the last look that saw to an emulator began. */
     private val lookedAtFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** Whether an emulator's saves are still to be looked at since a moment, and can be. */
-    fun lookOwed(emulatorId: String, since: Long): Boolean = store.paired && store.firstSyncDone && !store.pausedAll && !away && chosen(emulatorId) && !skipped(emulatorId) &&
-        (lookedAtFor[Emulators.familyOf(emulatorId)] ?: 0L) < since
-
     /** Whether an emulator was seen to write a save that no look has seen to yet: nothing of its is called synced meanwhile (PR-SYNC-5). */
     fun writePending(emulatorId: String): Boolean = Emulators.familyOf(emulatorId).let { (wroteIn[it] ?: 0L) > (lookedAtFor[it] ?: 0L) }
 

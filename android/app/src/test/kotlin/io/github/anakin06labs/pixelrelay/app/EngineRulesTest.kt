@@ -4593,36 +4593,55 @@ class EngineRulesTest {
         assertEquals(Engine.Light.Kind.WAITING to "Checking the server", shows()); assertEquals(1, overScreen())
         go.countDown(); opening.join(20_000); pass(100)
         assertEquals(Engine.Light.Kind.SAFE, shows()?.first, shows().toString())
-        // Left: he stays three seconds, and then he goes.
-        OpenDisko.left(app); pass(300); assertEquals(1, overScreen()); pass(3_000); assertEquals(0, overScreen())
+        // Left: he stays five seconds, and then he goes.
+        OpenDisko.left(app); pass(4_500); assertEquals(1, overScreen()); pass(1_000); assertEquals(0, overScreen())
     }
 
     @Test
-    fun `after an emulator is left Disko stays until its saves have been looked at, since the last one may not be known yet`() {
+    fun `after an emulator is left Disko goes in five seconds, also when the look at its saves is not over, and shows a save that is found meanwhile`() {
         val file = synced(onTop = true); inPlay(); val sent = server.uploads
-        // Written in the last moment before it is left: nobody has told the app of it.
-        play(file); OpenDisko.left(app, lookFollows = true); pass(6_000); assertEquals(1, overScreen(), "he went before the save was looked for")
+        // Written in the last moment before it is left: nobody has told the app of it, and the look finds it.
+        play(file); OpenDisko.left(app); Foreground.frontForTest = { "home" }; pass(2_000); assertEquals(1, overScreen(), "he went before the save was looked for")
         Thread.sleep(1_200); engine.closedAt = System.currentTimeMillis(); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(300); assertEquals(sent + 1, server.uploads)
         until("the tick") { again(); shows()?.second == "Synced" && OpenDisko.look?.name == "DONE" }; pass(7_000); assertEquals(0, overScreen(), "he stays for ever")
-        // Nothing was written: he goes as soon as the look is over.
-        inPlay(); OpenDisko.left(app, lookFollows = true); pass(200); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(4_000); assertEquals(0, overScreen())
+        // Nothing was written, and no look has come to an end: he does not wait for one.
+        inPlay(); OpenDisko.left(app); pass(4_000); assertEquals(1, overScreen()); pass(1_500); assertEquals(0, overScreen(), "he waits for a look")
+    }
+
+    @Test
+    fun `once an emulator is left Disko goes on speaking of the game he spoke of, and never of the emulator's menu`() {
+        val file = synced(onTop = true); inPlay(); val sent = server.uploads
+        val screenBefore = Foreground.screenForTest
+        try {
+            assertEquals("Game", OpenDisko.shows?.title); OpenDisko.left(app); pass(100)
+            // Closed: for the app it is at its menu now.
+            engine.play.closed(engine.library.flow.value.games.first { it.title == "Game" }.key, System.currentTimeMillis()); Foreground.screenForTest = { "x.MainActivity" }
+            again(); assertEquals("Game", OpenDisko.shows?.title, "he shows the emulator's menu over the next app"); pass(5_500); assertEquals(0, overScreen())
+            // With a save written as it was closed: its way is shown, and the tick, still under the game's name.
+            Foreground.screenForTest = null; inPlay(); play(file); file.setLastModified(System.currentTimeMillis()); engine.wrote(Engine.RETROARCH); engine.found(Engine.RETROARCH, file); again()
+            assertEquals(Engine.Light.FOUND, shows()?.second); OpenDisko.left(app); Foreground.frontForTest = { "home" }; pass(100); Foreground.screenForTest = { "x.MainActivity" }; again()
+            assertEquals("Game" to Engine.Light.FOUND, OpenDisko.shows?.let { it.title to it.line })
+            Thread.sleep(1_200); engine.closedAt = System.currentTimeMillis(); engine.ask(Engine.RETROARCH); engine.syncAsked(); assertEquals(sent + 1, server.uploads)
+            until("the tick") { again(); OpenDisko.look == DiskoBubbles.Look.DONE }; assertEquals("Game" to "Synced", OpenDisko.shows?.let { it.title to it.line })
+            pass(9_000); assertEquals(0, overScreen(), "he stays for ever")
+        } finally { Foreground.screenForTest = screenBefore }
     }
 
     @Test
     fun `a save written as its emulator is left goes up while Disko is there, and he says synced only then`() {
         val file = synced(onTop = true); inPlay(); val sent = server.uploads
         // Written as it is left, and not left alone yet: the look passes the emulator by, and that is no answer.
-        play(file); file.setLastModified(System.currentTimeMillis()); engine.wrote(Engine.RETROARCH); engine.found(Engine.RETROARCH, file); OpenDisko.left(app); pass(100)
+        play(file); file.setLastModified(System.currentTimeMillis()); engine.wrote(Engine.RETROARCH); engine.found(Engine.RETROARCH, file); OpenDisko.left(app); Foreground.frontForTest = { "home" }; pass(100)
         engine.closedAt = System.currentTimeMillis(); engine.ask(Engine.RETROARCH); engine.syncAsked(); again()
         assertEquals(sent, server.uploads); assertTrue(shows()?.second != "Synced", "called synced before it went up: ${shows()}")
-        pass(4_000); assertEquals(1, overScreen(), "he went before the save was up")
+        pass(6_000); assertEquals(1, overScreen(), "he went before the save was up")
         Thread.sleep(1_200); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(200); assertEquals(sent + 1, server.uploads)
         until("he says so") { again(); shows()?.second == "Synced" }; assertEquals(1, overScreen(), "he went without saying so")
         pass(7_000); assertEquals(0, overScreen(), "he stays for ever")
     }
 
     @Test
-    fun `Disko is there while an emulator is open, never opens by himself, and goes three seconds after it is left`() {
+    fun `Disko is there while an emulator is open, never opens by himself, and goes five seconds after it is left`() {
         val file = synced(onTop = true); inPlay()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows()); assertEquals(1, overScreen()); assertFalse(OpenDisko.isOpen)
         assertEquals(DiskoBubbles.Look.RESTING, OpenDisko.look)
@@ -4642,10 +4661,10 @@ class EngineRulesTest {
         pass(60_000); assertTrue(OpenDisko.isOpen)
         OpenDisko.pressElsewhere(); assertFalse(OpenDisko.isOpen); assertEquals(1, overScreen()); assertEquals(DiskoBubbles.Look.NEEDS, OpenDisko.look)
         assertEquals(android.view.WindowManager.LayoutParams.WRAP_CONTENT, OpenDisko.windowParams!!.width)
-        // Left: his bubble closes at once, he stays three seconds, and then he goes. Nothing is said over the screen (PR-DISKO-1).
+        // Left: his bubble closes at once, he stays five seconds, and then he goes. Nothing is said over the screen (PR-DISKO-1).
         OpenDisko.press(); OpenDisko.left(app); pass(300)
         assertEquals(1, overScreen(), "he went at once"); assertFalse(OpenDisko.isOpen); assertNull(OpenDisko.shownOver)
-        pass(3_000)
+        pass(5_000)
         assertEquals(0, overScreen(), "he stayed after the emulator was left"); assertNull(OpenDisko.said); assertEquals(0, toasts())
         // Left as the screen goes off, or for PixelRelay itself, he goes with it.
         inPlay(); assertEquals(1, overScreen()); OpenDisko.left(app, stay = false); pass(100); assertEquals(0, overScreen())
@@ -4705,14 +4724,14 @@ class EngineRulesTest {
     }
 
     /** A finger on Disko, from one place to another. [during] happens before it is lifted. */
-    private fun drag(byX: Float, byY: Float, during: () -> Unit = {}) {
+    private fun drag(byX: Float, byY: Float, end: Int = android.view.MotionEvent.ACTION_UP, during: () -> Unit = {}) {
         val row = OpenDisko.row!!; val face = row.getChildAt(row.childCount - 1)
         fun touch(action: Int, x: Float, y: Float) { val event = android.view.MotionEvent.obtain(0, 0, action, x, y, 0); row.dispatchTouchEvent(event); event.recycle() }
         val x = face.left + face.width / 2f; val y = face.top + face.height / 2f
         touch(android.view.MotionEvent.ACTION_DOWN, x, y)
         for (part in 1..4) touch(android.view.MotionEvent.ACTION_MOVE, x + byX * part / 4, y + byY * part / 4)
         during()
-        touch(android.view.MotionEvent.ACTION_UP, x + byX, y + byY)
+        touch(end, x + byX, y + byY)
         pass(100)
         // Android lays out and passes on what it knows to every view in the window: none of them may be gone.
         assertTrue((0 until row.childCount).all { row.getChildAt(it) != null }, "a view was lost while he was dragged")
@@ -4747,10 +4766,25 @@ class EngineRulesTest {
         OpenDisko.pressElsewhere(); pass(10_000)
         assertFalse(OpenDisko.isOpen); assertFalse("edge" in OpenDisko.said!!, "he slipped back to the edge by himself: " + OpenDisko.said)
         OpenDisko.tuck(true); pass(300); assertTrue(OpenDisko.said!!.endsWith("|edge"))
-        // A see-through strip is drawn there, in a strip that a finger finds at the first try: 40 by 96.
-        assertTrue(OpenDisko.EDGE_WIDE == 40 && OpenDisko.EDGE_HIGH == 96, "the strip at the edge is not a finger's size")
+        // A see-through strip is drawn there, in a strip that a finger finds at the first try: 56 by 100.
         val strip = OpenDisko.row!!.getChildAt(0); strip.measure(0, 0)
-        assertEquals(40 to 96, strip.layoutParams.width to strip.layoutParams.height)
+        assertEquals(56 to 100, strip.layoutParams.width to strip.layoutParams.height)
+        OpenDisko.tuck(false)
+    }
+
+    @Test
+    fun `at the edge an unsteady touch brings Disko out, a slide along the edge moves the strip, and it never stands in the middle`() {
+        synced(onTop = true); inPlay()
+        fun edge() { OpenDisko.tuck(true); pass(100); val row = OpenDisko.row!!; row.measure(0, 0); row.layout(0, 0, row.measuredWidth, row.measuredHeight); assertTrue(OpenDisko.said!!.endsWith("|edge")) }
+        fun out() = !OpenDisko.said!!.endsWith("|edge")
+        val high = app.resources.displayMetrics.heightPixels
+        edge(); assertTrue(OpenDisko.windowParams!!.y < 0, "he stands where the handheld's own menu is pulled in")
+        // A finger is never still: a little inward, a little along, outward, and straight inward.
+        for ((x, y) in listOf(-12f to 0f, -14f to 8f, 8f to 6f, 0f to 18f, -100f to 40f)) { edge(); drag(x, y); assertTrue(out(), "$x, $y") }
+        // Android takes a pull for its own gesture and calls the touch off: he comes out all the same. A touch called off that did not pull changes nothing.
+        edge(); drag(-20f, 0f, android.view.MotionEvent.ACTION_CANCEL); assertTrue(out()); edge(); drag(0f, 0f, android.view.MotionEvent.ACTION_CANCEL); assertFalse(out())
+        // Along the edge the strip goes with the finger, and stays a strip.
+        edge(); val from = OpenDisko.windowParams!!.y; drag(0f, -40f); assertFalse(out()); assertEquals((from - 40).coerceAtLeast(-(high - 100) / 2), OpenDisko.windowParams!!.y)
         OpenDisko.tuck(false)
     }
 
@@ -5152,6 +5186,25 @@ class EngineRulesTest {
             assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fourth" }); assertEquals(1, engine.library.flow.value.games.count { it.here && it.title == "Fifth" })
             assertTrue(File(root, "Launcher/gba/Apart.gba").isFile && File(root, "Launcher/gba/Known.gba").isFile, "something in the folder was changed")
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
+    }
+
+    @Test
+    fun `a game handed to an emulator that opens its game screen itself is named, and never one of an earlier start`() {
+        val own = "com.pokedaisy.app"
+        fun task(at: Int, id: Int, by: String, intent: String, active: Long) = "  * Recent #$at: Task{a$id #$id type=standard}\n    userId=0 mCallingUid=1 mUserSetupComplete=true mCallingPackage=$by mCallingFeatureId=null\n    intent={$intent}\n    lastActiveTime=$active (inactive for 3s)\n"
+        fun handed(at: Int, active: Long) = task(at, 912, "app.front", "act=android.intent.action.VIEW dat=content://com.android.externalstorage.documents/tree/1A2B-3C4D%3AROMs/document/1A2B-3C4D%3AROMs%2Fgba%2FApart%20(USA)%20(En%2CFr).zip typ=application/zip flg=0x10800083 cmp=$own/.LaunchActivity clip={text/uri-list}", active)
+        fun screen(at: Int, active: Long, by: String = own) = task(at, 913, by, "flg=0x10000000 cmp=$own/.PokeDaisyActivity", active)
+        val file = "/storage/1A2B-3C4D/ROMs/gba/Apart (USA) (En,Fr).zip"
+        // Handed the game by a front end, it opens a screen of its own for it, on the second display.
+        assertEquals(Opened.How(true, file), Opened.how(screen(0, 100_900) + task(1, 5, "x", "cmp=app.front/.MainActivity", 90_000) + handed(2, 100_000), own))
+        assertEquals(Opened.How(true, file), Opened.how(handed(0, 100_000), own))
+        // Opened at its menu since: the older one says nothing.
+        val menu = task(0, 914, "com.android.launcher", "act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=$own/.MainActivity", 200_000)
+        assertEquals(Opened.How(false, null), Opened.how(menu + handed(1, 100_000), own)); assertEquals(null, Opened.how(screen(0, 201_000) + menu + handed(2, 200_500), own)!!.file)
+        // A game picked in the emulator itself much later, with the older task still in the list; one whose times are not told; one another app opened.
+        assertEquals(null, Opened.how(screen(0, 400_000) + handed(1, 100_000), own)!!.file)
+        assertEquals(null, Opened.how((screen(0, 100_900) + handed(1, 100_000)).lines().filter { "lastActive" !in it }.joinToString("\n"), own)!!.file)
+        assertEquals(null, Opened.how(screen(0, 100_900, by = "app.other") + handed(1, 100_000), own)!!.file)
     }
 
     @Test

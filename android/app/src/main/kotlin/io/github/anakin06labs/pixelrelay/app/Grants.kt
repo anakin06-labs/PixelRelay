@@ -32,12 +32,35 @@ object Opened {
     /** [byAnother]: another app started it, and not at its menu. [file]: the game's file as a path on this device, where the record has it. */
     data class How(val byAnother: Boolean, val file: String?)
 
-    /** Of the app's newest task. Null when the record has none. */
+    /** One task of the record: what it was opened with, who opened it, and when it was last in use, in the device's own count. */
+    private class Task(val intent: String, val calledBy: String?, val activeAt: Long?)
+
+    /** How long an app takes at most from being handed a game to opening its game screen itself. */
+    private const val HANDED_ON = 10_000L
+
+    /**
+     * Of the app's newest task. Null when the record has none. Some are handed the game on one screen and then open another themselves,
+     * for a second display: that one has no file, and the task before it names the game, when it was in use just before. One that is older
+     * says nothing: the game may have been picked in the app itself since.
+     */
     fun how(record: String, packageName: String): How? {
-        val said = record.replace("\r", "").lineSequence().map { it.trim() }.firstOrNull { it.startsWith("intent={") && " cmp=$packageName/" in it } ?: return null
-        val data = Regex(" dat=(\\S+)").find(said)?.groupValues?.get(1)
-        return How("android.intent.category.LAUNCHER" !in said && "android.intent.category.HOME" !in said, data?.let(::path))
+        val tasks = mutableListOf<Task>(); var intent: String? = null; var by: String? = null; var at: Long? = null
+        fun done() { intent?.let { tasks += Task(it, by, at) }; intent = null; by = null; at = null }
+        for (line in record.replace("\r", "").lineSequence().map { it.trim() }) when {
+            line.startsWith("* Recent #") -> done()
+            line.startsWith("intent={") -> { if (intent != null) done(); intent = line }
+            line.startsWith("lastActiveTime=") -> at = line.removePrefix("lastActiveTime=").substringBefore(' ').toLongOrNull()
+            else -> CALLED.find(line)?.let { by = it.groupValues[1] }
+        }
+        done()
+        val own = tasks.filter { " cmp=$packageName/" in it.intent }; val newest = own.firstOrNull() ?: return null
+        val file = fileOf(newest.intent)
+        val handed = own.getOrNull(1)?.takeIf { before -> file == null && !atMenu(newest.intent) && newest.calledBy == packageName && newest.activeAt != null && before.activeAt != null && newest.activeAt - before.activeAt in 0..HANDED_ON }
+        return How(!atMenu(newest.intent), file ?: handed?.takeIf { !atMenu(it.intent) }?.let { fileOf(it.intent) })
     }
+    private val CALLED = Regex("mCallingPackage=(\\S+)")
+    private fun atMenu(intent: String) = "android.intent.category.LAUNCHER" in intent || "android.intent.category.HOME" in intent
+    private fun fileOf(intent: String): String? = Regex(" dat=(\\S+)").find(intent)?.groupValues?.get(1)?.let(::path)
 
     /** The file an address means: a plain one, or one of Android's own file picker. Null for any other, which says nothing of where the file is. */
     private fun path(address: String): String? = runCatching {

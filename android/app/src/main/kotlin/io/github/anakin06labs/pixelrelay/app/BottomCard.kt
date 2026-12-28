@@ -548,7 +548,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         val left = card.saves.getOrNull(0); val right = card.saves.getOrNull(1)
         if (left != null) SaveSlot(left, Modifier.focusRequester(saves)) { pick(left.choice) }
         // A save that is only shown: the newer one that waits. Nothing is pressed on it.
-        else if (card.shown != null) SaveSlot(card.shown, Modifier, null, SlotWidth + 16.dp)
+        else if (card.shown != null) SaveSlot(card.shown, Modifier, SlotWidth + 16.dp, null)
         else if (card.other != null) OtherButton(card.other, other)
         if (right != null) SaveSlot(right, Modifier) { pick(right.choice) }
         else if (card.button != null) CardButton(card.button, press)
@@ -557,7 +557,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
 
 /** One of the two saves to pick from: its time, "from" its device, its size. Pressing it keeps that save. */
 @Composable
-private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, pick: (() -> Unit)?, width: androidx.compose.ui.unit.Dp = SlotWidth) {
+private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, width: androidx.compose.ui.unit.Dp = SlotWidth, pick: (() -> Unit)?) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(

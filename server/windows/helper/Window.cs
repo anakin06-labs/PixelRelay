@@ -323,7 +323,7 @@ namespace PixelRelayHelper
                     if (v.NoRoom) { to.Name = "Too full"; to.Asks = true; }
                     if (s.Page == Page.Check) { int n = s.Asks.Sum(a => a.Files.Count) + s.Stays.Sum(x => Math.Max(1, x.Files.Count)); count = Words.Number(n) + " to check"; break; }
                     far = v.Stage == Stage.Done ? 1 : v.Stage == Stage.Copying || v.Stage == Stage.Stopped ? v.Far : 0; parcel = v.Stage == Stage.Copying;
-                    count = v.Stage == Stage.Looking ? (v.Files > 0 ? Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? Words.Copied(v.Arrived, v.Games)
+                    count = v.Stage == Stage.Looking ? "Looking" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? Words.Copied(v.Arrived, v.Games)
                         : (s.Way == Way.ServerToHandheld || v.NoRoom) && v.Games > 0 ? Words.Games(v.Games) + " \u00B7 " + Words.Size(v.Size) : Words.Games(v.Games);
                     SayTiles(Tiles(s), v.Stage, s.Way == Way.ServerToHandheld && v.Stage == Stage.Ready); SayNow(v.Now ?? "");
                     if (main != null && v.Stage != Stage.Done) main.Enabled = v.CanCopy;

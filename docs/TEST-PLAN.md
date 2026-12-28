@@ -1989,6 +1989,8 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1313 | app | PR-SYNC-5.1 | a save state that never goes up does not keep the gray card, and nothing says that everything is on the server |
 | TC-MATCH-1314 | app | PR-SYNC-5.1 | the saves of an installed emulator are not called synced once its folder in app storage is gone |
 | TC-MATCH-1315 | app | PR-MATCH-4.5 | the gray card and its question say where the saves are when sync was off or when some may not have reached the server |
+| TC-MATCH-1316 | app | PR-MATCH-2 | two games of one name that one core plays keep a save each, whichever was played last, and each save arrives with its own game |
+| TC-MATCH-1317 | pc | PR-MATCH-2 | a line of RetroArch's list is about the file at its path, and is told by its name only while that file is not here |
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |

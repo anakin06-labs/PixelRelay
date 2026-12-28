@@ -822,6 +822,41 @@ class EngineRulesTest {
         finally { engine.grantsForTest = null; engine.installedAtForTest = null }
     }
 
+    // ---- PR-MATCH-2: which game a line of RetroArch's list is about ----
+
+    /** RetroArch's own list, the newest first, as it writes it: the whole path of each game's file, and the core. */
+    private fun retroArchPlayed(vararg lines: Pair<File, String>) {
+        RetroArchRecord.listForTest = File(Files.createTempDirectory("ra-list").toFile(), "content_history.lpl").apply {
+            writeText("{\"items\":[" + lines.joinToString(",") { (file, core) -> "{\"path\":\"${file.invariantSeparatorsPath}\",\"label\":\"\",\"core_path\":\"/cores/x.so\",\"core_name\":\"System ($core)\"}" } + "]}")
+        }
+    }
+
+    @Test
+    fun `two games of one name that one core plays keep a save each, whichever was played last, and each save arrives with its own game`() {
+        val old = 61L; val advance = 62L
+        for ((id, system) in listOf(old to "gb", advance to "gba")) server.games += FakeServer.Game(id, system, "Tetris")
+        val here = listOf("gb/Tetris.gb" to 11, "gba/Tetris.gba" to 12).map { (path, byte) -> File(roms, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(64) { byte.toByte() }) } }
+        server.sameHere = { system, name -> here.firstOrNull { it.parentFile.name == system && it.nameWithoutExtension == name }?.readBytes() }
+        addGames(roms.path); engine.library.refreshNow(); assertEquals(2, engine.library.flow.value.games.count { it.title == "Tetris" && it.here && it.onServer }, "the games are not both known")
+        val settings = File(folder("ra"), "retroarch.cfg").apply { writeText("savefile_directory = \"${saves.invariantSeparatorsPath}\"\nsort_savefiles_enable = \"false\"\nsort_savefiles_by_content_enable = \"true\"") }; RetroArchRecord.settingsForTest = settings
+        try {
+            engine.give(Engine.RETROARCH, saves.path, "RetroArch", byHand = false)
+            val mine = save(saves, "gb/Tetris.srm", 3); val other = save(saves, "gba/Tetris.srm", 5); val before = listOf(mine.readBytes(), other.readBytes())
+            // The one for the Advance was played last. RetroArch sorts by the folder a game is in, and runs both with one core.
+            retroArchPlayed(here[1] to "mGBA", here[0] to "mGBA"); repeat(3) { engine.sync() }
+            fun there(id: Long) = server.saves.last { it.romId == id }.data
+            assertTrue(there(old).contentEquals(before[0]) && there(advance).contentEquals(before[1]), "a save went to the other game: " + soFar())
+            assertTrue(mine.readBytes().contentEquals(before[0]) && other.readBytes().contentEquals(before[1]), "a save was copied into the other game's folder")
+            // Each goes on, whichever stands on top of the list, and nothing of the other changes.
+            for ((file, id) in listOf(mine to old, other to advance)) { play(file); retroArchPlayed(here[0] to "mGBA", here[1] to "mGBA"); repeat(2) { engine.sync() }; assertTrue(there(id).contentEquals(file.readBytes()), soFar()) }
+            // Gone here, each comes back into its own folder.
+            val now = listOf(mine.readBytes(), other.readBytes()); for (order in listOf(here, here.reversed())) {
+                mine.delete(); other.delete(); retroArchPlayed(order[0] to "mGBA", order[1] to "mGBA"); repeat(2) { engine.sync() }
+                assertTrue(mine.isFile && other.isFile, "a save did not come back: " + soFar()); assertTrue(mine.readBytes().contentEquals(now[0]) && other.readBytes().contentEquals(now[1]), "a save came back into the other game's folder")
+            }
+        } finally { RetroArchRecord.settingsForTest = null }
+    }
+
     // ---- PR-MATCH-5: an emulator that is not installed ----
 
     /** What Android says of each app in these tests; what is not named is not installed. */

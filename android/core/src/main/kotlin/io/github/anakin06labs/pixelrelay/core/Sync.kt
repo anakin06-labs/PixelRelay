@@ -162,6 +162,7 @@ class SyncRunner(
     /** Where a game is on this device. Told once a pass. */
     private fun where(rom: RemoteRom): Where = places.getOrPut(rom.id) { games.here(rom) }
     private fun stemHere(rom: RemoteRom): String? = (where(rom) as? Where.Here)?.game?.stem
+    private fun fileHere(rom: RemoteRom): String? = (where(rom) as? Where.Here)?.game?.path
 
     @Volatile private var planning = false
 
@@ -354,7 +355,7 @@ class SyncRunner(
     private val playedFolders = mutableMapOf<Long, String?>()
 
     private fun playedIn(rom: RemoteRom): String? = playedFolders.getOrPut(rom.id) {
-        val found = playsFrom?.game(rom, stemHere(rom)).orEmpty()
+        val found = playsFrom?.game(rom, stemHere(rom), fileHere(rom)).orEmpty()
         if (found.size <= 1 || root == null) return@getOrPut found.firstOrNull()
         // A file this app has never seen is one the emulator wrote; one it knows, it may have put there itself.
         val key = keyOf(rom)
@@ -441,7 +442,7 @@ class SyncRunner(
         for ((id, keys) in old.keys.groupBy { it.removePrefix(keyPrefix).substringBefore('@').toLongOrNull() }) {
             val rom = romsById[id ?: continue] ?: continue
             if (ledger.record(keyOf(rom)) != null) continue
-            val played = playsFrom?.game(rom, stemHere(rom))?.firstOrNull()
+            val played = playsFrom?.game(rom, stemHere(rom), fileHere(rom))?.firstOrNull()
             val chosen = keys.firstOrNull { played != null && it.substringAfter('@').equals(played, ignoreCase = true) }
                 ?: keys.filter { old.getValue(it).sourcePath?.let { path -> File(savesRoot, path).isFile } == true }.maxByOrNull { old.getValue(it).versions.maxOfOrNull(SaveVersion::seenAtMillis) ?: 0 }
                 ?: keys.first()

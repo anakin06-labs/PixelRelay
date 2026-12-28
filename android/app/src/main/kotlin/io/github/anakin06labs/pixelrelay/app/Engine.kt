@@ -493,9 +493,10 @@ class Engine private constructor(private val context: Context) {
     private fun retroArchGames(played: List<Played> = RetroArchRecord.played(context), withGames: Boolean = besideGames, systems: (String) -> Boolean = { true }): GamesHere {
         val archives by lazy { codesOn("inside", null, library.onDevice.orEmpty().filter { it.fileName.endsWith(".zip", ignoreCase = true) }, ::namesInside).mapKeys { it.key.path } }
         val tree = besideTree()
+        val files = io.github.anakin06labs.pixelrelay.core.PlayedFiles(library.onDevice.orEmpty().map { it.path })
         return byName(systems,
             choose = io.github.anakin06labs.pixelrelay.core.RetroArchChoice(played, if (withGames) { game -> tree.nameOf(File(game.path))?.substringBeforeLast('/', "") } else null).let { choice -> { games, save -> choice(games, save) } },
-            inside = { game -> played.filter { it.inside != null && it.fileName.equals(game.fileName, ignoreCase = true) }.map { it.inside!! } + archives[game.path].orEmpty() },
+            inside = { game -> played.filter { it.inside != null && (if (files.knows(it)) io.github.anakin06labs.pixelrelay.core.PlayedFiles.same(it, game.path) else it.fileName.equals(game.fileName, ignoreCase = true)) }.map { it.inside!! } + archives[game.path].orEmpty() },
         )
     }
 
@@ -593,7 +594,8 @@ class Engine private constructor(private val context: Context) {
             log = ::note, moved = movedOf(RETROARCH),
             playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, played, RetroArchRecord.sorting(context, closedAt),
                 library.onDevice.orEmpty().filter { it.system !in cores }.flatMap { game -> (listOf(game) + game.discs).map { it.stem to it.system } },
-                beside = if (besideGames) besideWhere(games) else null),
+                beside = if (besideGames) besideWhere(games) else null,
+                files = library.onDevice.orEmpty().filter { it.system !in cores }.flatMap { game -> (listOf(game) + game.discs).map { it.path to it.system } }.toMap()),
             pausedNow = { store.pausedAll },
             // A folder below RetroArch's that is known to be another emulator's is that one's: not read as RetroArch's, and not written in (PR-FIND-1).
             anothers = { folder -> ownerOf(folder.path).let { it != null && it != RETROARCH } },

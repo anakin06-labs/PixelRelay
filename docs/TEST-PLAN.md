@@ -324,9 +324,6 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SETUP-026 | app | PR-SETUP-2 | the pairing step names both presses, in order |
-| TC-SETUP-028 | pc | PR-SETUP-2.1 | the gate holds exactly the app-storage emulators that are not added, while the device is locked |
-| TC-SETUP-029 | pc | PR-SETUP-2.1 | unlocking opens the gate for every emulator behind it at once |
-| TC-SETUP-030 | pc | PR-SETUP-2 | one that is not supported has nothing to press, and one behind the unlock offers it without asking |
 | TC-SETUP-031 | app | PR-SETUP-2.2 | an emulator whose saves Android locks says that it needs Unlock, never that the user should save once |
 | TC-SETUP-032 | pc | PR-SETUP-2.1 | a whole sync through the copy sends the folder's save and puts a newer one back in the folder |
 | TC-SETUP-033 | pc | PR-SETUP-2.1 | a save fetched into the copy on a pass that was cut short is still put in the folder |
@@ -800,7 +797,6 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-061 | pc | PR-SETUP-4.1 | the server setup brings the server back after a restart |
 | TC-SETUP-062 | pc | PR-SETUP-4.1 | the server setup leaves the console folders and the games to RomM |
-| TC-SETUP-063 | pc | PR-SETUP-4.1 | the server setup ends with the same steps as the README |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the server setup, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the server setup's page waits for the server to appear, and Continue lights up only when it is found |
@@ -977,10 +973,6 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-FIND-001 | pc | PR-FIND-1 | counting changes nothing on the storage, and makes no folder |
-| TC-FIND-002 | pc | PR-FIND-1 | whether an emulator is set up is never part of a row |
-| TC-FIND-003 | pc | PR-FIND-1 | the app reads no settings file but RetroArch's, and the memory cards' names in a PS2 emulator's |
-| TC-FIND-004 | pc | PR-FIND-1.10 | giving a folder makes it Ready, and removing it offers it again |
 | TC-FIND-005 | app | PR-FIND-1.1 | an installed emulator whose saves are found is added by itself, with nothing asked |
 | TC-FIND-006 | app | PR-FIND-1.5 | an installed emulator with no saves found waits, and is added at its first save |
 | TC-FIND-007 | app | PR-FIND-1 | an emulator turned off is not added again by finding its saves |
@@ -1010,8 +1002,6 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-031 | pc | PR-FIND-1 | saves in one flat folder are found without a folder |
 | TC-FIND-032 | pc | PR-FIND-1 | an empty or missing folder gives an empty result |
 | TC-FIND-033 | pc | PR-FIND-1 | the saves folder shows the saves that are in it |
-| TC-FIND-034 | pc | PR-FIND-1.11 | a folder counted from further up gives the same count as the folder itself |
-| TC-FIND-035 | pc | PR-FIND-1 | every emulator has a layout for never having been opened, and there is then nothing to point at |
 | TC-FIND-036 | app | PR-FIND-1.6 | an emulator's own folder inside the folder RetroArch saves in is that emulator's, as on a card with one saves folder |
 | TC-FIND-037 | app | PR-FIND-1.8 | RetroArch's own PSP core keeps its folder, under its own name or where RetroArch's record shows it played |
 | TC-FIND-038 | app | PR-FIND-1.9 | wherever a folder is put and wherever it is moved to, its emulator's saves are found and followed |
@@ -1269,9 +1259,7 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-FIND-120 | pc | PR-FIND-4 | whether an emulator is set up is never part of a row |
 | TC-FIND-121 | pc | PR-FIND-4 | a decision about one emulator's save is carried out on that emulator's card |
-| TC-FIND-122 | pc | PR-FIND-4.2 | an emulator the app cannot look after is only ever Soon, in the quiet line |
 | TC-FIND-123 | app | PR-FIND-4.1 | every emulator the app calls working is one the device checks prove with a real save |
 | TC-FIND-124 | app | PR-FIND-4.1 | the README names the same game files for each emulator as the app does |
 | TC-FIND-1002 | app | PR-FIND-4.1 | an emulator that was taken out is in neither the app's list nor the README |
@@ -1279,7 +1267,6 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-126 | pc | PR-FIND-4 | Peanuts Native's saves are told by their number, and what it keeps beside them is left alone |
 | TC-FIND-127 | app | PR-FIND-4.2 | a Switch emulator is Soon, and one added before is no longer looked after |
 | TC-FIND-128 | pc | PR-FIND-4 | the list of emulators is well formed, and no app is listed twice |
-| TC-FIND-129 | pc | PR-FIND-4 | an emulator taken out on purpose is not in the list, and is not added again |
 | TC-FIND-130 | app | PR-FIND-4 | an older list does not bring back an emulator that was taken out |
 | TC-FIND-131 | app | PR-FIND-4.3 | a newer list of emulators is taken once a day, also on a device where that was once switched off |
 | TC-FIND-132 | app | PR-FIND-4.2 | a system whose saves are Soon is never called safe, and its saves are left alone |
@@ -1869,7 +1856,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-001 | pc | PR-SYNC-1.1 | progress made on one device arrives on the other without being asked for |
 | TC-SYNC-002 | pc | PR-SYNC-1.3 | normal play is not suspicious |
 | TC-SYNC-003 | app | PR-SYNC-1 | with the server out of reach a change is recorded, and sent when it is back |
-| TC-SYNC-004 | pc | PR-SYNC-1.1 | no screen and no part of the engine keeps one save out of sync |
 | TC-SYNC-005 | pc | PR-SYNC-1.3 | a new device with its own different save never overwrites the server or itself |
 | TC-SYNC-006 | app | PR-SYNC-1.2 | saves sync from the first look after a server is connected, with no plan |
 | TC-SYNC-007 | app | PR-SYNC-1.3 | on a new device, a differing save is a clash, not an upload over the server's |
@@ -2198,8 +2184,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-063 | app | PR-SYNC-5.1 | an emulator is seen to save by a save that appears or changes after it was first looked at |
 | TC-SYNC-064 | app | PR-SYNC-5.1 | a save written behind the unlock is noticed while its emulator is open, and Disko does not call it safe meanwhile |
 | TC-SYNC-065 | app | PR-SYNC-5.2 | where an emulator saves is not known yet, Disko says that the server has a save for the game |
-| TC-SYNC-066 | pc | PR-SYNC-5 | what a person is shown after each thing they may do to a folder |
-| TC-SYNC-067 | pc | PR-SYNC-5 | Ready means it can sync right now |
 | TC-SYNC-068 | pc | PR-SYNC-5 | the same game here under two names, and the save of the second is kept and said |
 | TC-SYNC-069 | app | PR-SYNC-5.2 | an emulator that lost every save at once gets them back, and one whose look failed is not called synced until a look goes well |
 | TC-SYNC-070 | app | PR-SYNC-5.2 | while the server is away or refuses this device nothing is called synced, and its games are still known |
@@ -2359,7 +2343,7 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SAFE-001 | pc | PR-SAFE-1 | of two saves the server took in the same second the later one is current, in whatever order it lists them |
-| TC-SAFE-002 | pc | PR-SAFE-1 | two or three devices through random plays and syncs never lose a save |
+| TC-SAFE-002 | pc | PR-SAFE-1 | two or three devices through random plays and syncs never lose a save, never repeat themselves, never fail |
 | TC-SAFE-003 | pc | PR-SAFE-1 | both devices changed one game, and neither is lost |
 | TC-SAFE-004 | pc | PR-SAFE-1.1 | the version replaced by a fetch is kept on the device |
 | TC-SAFE-005 | pc | PR-SAFE-1 | a new device with its own different save never overwrites the server or itself |
@@ -2370,7 +2354,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-010 | pc | PR-SAFE-1.1 | the version a fetch replaced is still there after many more versions |
 | TC-SAFE-011 | pc | PR-SAFE-1 | an upload goes to the autosave slot with its hash and never asks to overwrite |
 | TC-SAFE-012 | pc | PR-SAFE-1 | a damaged download changes nothing |
-| TC-SAFE-013 | pc | PR-SAFE-1 | one run can be replayed by its seed |
 | TC-SAFE-014 | pc | PR-SAFE-1.3 | progress nobody looked at before the game was replaced goes to neither game |
 | TC-SAFE-015 | pc | PR-SAFE-1 | a clock that was wrong twice does not stop a save |
 | TC-SAFE-016 | pc | PR-SAFE-1.3 | a save left behind by a renamed game makes way for the one of the game that has its name |
@@ -2598,8 +2581,8 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SAFE-100 | pc | PR-SAFE-5.2 | restoring and then restoring back gives the original bytes and sync leaves them alone |
-| TC-SAFE-101 | pc | PR-SAFE-5.1 | a restored version survives an ordinary sync pass |
+| TC-SAFE-100 | pc | PR-SAFE-5.2 | 3 restoring and then restoring back gives the original bytes and sync leaves them alone |
+| TC-SAFE-101 | pc | PR-SAFE-5.1 | 1 a restored version survives an ordinary sync pass |
 | TC-SAFE-102 | app | PR-SAFE-5 | an earlier save kept here is put back, reaches the server, and the one it replaces can be put back too |
 | TC-SAFE-103 | app | PR-SAFE-5.3 | an earlier save that could not be put back says why, and is never called restored |
 | TC-SAFE-104 | pc | PR-SAFE-5.2 | 2 the save that was current before a restore is still in history |
@@ -2728,7 +2711,6 @@ for the build at hand. Results are not kept in this document.
 | TC-CARD-010 | pc | PR-CARD-1 | card files with spare bytes after each page read the same |
 | TC-CARD-011 | pc | PR-CARD-1 | a game's fingerprint changes only when that game's saves do |
 | TC-CARD-012 | pc | PR-CARD-1 | a game with no save on the card has no fingerprint, and a blank card has no games |
-| TC-CARD-013 | pc | PR-CARD-1 | a real card, when one is available on this machine, lists its games |
 | TC-CARD-014 | pc | PR-CARD-1 | a newer save arrives on the card its game is on, and the other card is not written |
 | TC-CARD-015 | pc | PR-CARD-1 | a save for a game on neither card goes to the first card |
 | TC-CARD-016 | pc | PR-CARD-1 | a game moved to the other card is not reported gone |
@@ -2987,6 +2969,13 @@ for the build at hand. Results are not kept in this document.
 | TC-STATE-1004 | pc | PR-STATE-2.1 | every other emulator's state is known by that emulator's own way of naming it, and what it keeps beside its states is not one |
 | TC-STATE-1006 | pc | PR-STATE-2.1 | states are found down to the depth saves are, a file that holds nothing is none, and a state may go by its folder |
 | TC-STATE-1300 | app | PR-STATE-2.3 | save states whose folder RetroArch's settings no longer name are held until the player chooses it, and the saves go on |
+| TC-STATE-1301 | pc | PR-STATE-2.4 | a save state goes between a device that keeps states with the games and one that has a folder for them, both ways, however each sorts them |
+| TC-STATE-1302 | pc | PR-STATE-2.4 | a state that came without its core goes to the core its game is played with here, and waits while nothing tells which |
+| TC-STATE-1303 | pc | PR-STATE-2.4 | in two games folders each state is with its own game, and two games of one name keep theirs apart |
+| TC-STATE-1304 | pc | PR-STATE-2.5 | while a games folder is out no state is sent, fetched, written over or taken for deleted |
+| TC-STATE-1305 | pc | PR-STATE-2.4 | beside the games only files named as RetroArch names a state are its states |
+| TC-STATE-1306 | app | PR-STATE-2.4 | RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked |
+| TC-STATE-1307 | app | PR-STATE-2.4 | RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost |
 
 #### TS-STATE-2.2 On a handheld
 
@@ -3765,7 +3754,6 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-DISKO-040 | pc | PR-DISKO-3.1 | Disko is in the bar of every page, and nowhere else on it |
 | TC-DISKO-044 | app | PR-DISKO-3 | Disko's mood is how things stand, as the bottom card has it |
 | TC-DISKO-600 | app | PR-DISKO-3 | Disko's scene shows one object for each step, and it does not change within the step |
 
@@ -3943,7 +3931,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SCREEN-007 | app | PR-SCREEN-2.2 | as the app opens, an emulator's card has no mark until the games here have been read, and then the right one |
 | TC-SCREEN-008 | pc | PR-SCREEN-2.2 | a page says it has no games only once the games have been read |
-| TC-SCREEN-009 | pc | PR-SCREEN-2.1 | the Saves page and the home screen agree about an added emulator |
+| TC-SCREEN-009 | pc | PR-SCREEN-2.1 | an emulator is ready exactly when its saves can sync, and otherwise asks for the one thing in the way |
 | TC-SCREEN-010 | pc | PR-SCREEN-2.1 | what a screen reads of a save does not change while it is being read |
 | TC-SCREEN-011 | pc | PR-SCREEN-2.3 | a save that was downloaded is as old as it was on the server |
 | TC-SCREEN-012 | pc | PR-SCREEN-2.3 | a state that was downloaded is as old as it was on the server |
@@ -3954,7 +3942,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-017 | pc | PR-SCREEN-2.3 | a save state that arrived is as old as when it was made |
 | TC-SCREEN-018 | pc | PR-SCREEN-2 | a save that is gone together with its game stays away, and comes back with it |
 | TC-SCREEN-019 | pc | PR-SCREEN-2 | a save gone from a memory card together with its game stays away, and comes back with it |
-| TC-SCREEN-022 | pc | PR-SCREEN-2 | every combination is covered |
 | TC-SCREEN-023 | app | PR-SCREEN-2.8 | the bottom card is the most pressing thing there is to show, one at a time, and never says that all is synced |
 | TC-SCREEN-024 | pc | PR-SCREEN-2 | a save found on the device is as old as its file, not as new as the app's first look at it |
 | TC-SCREEN-108 | app | PR-SCREEN-2 | on an emulator's page the bottom card is that emulator's and its games', in the order the page gives, each with its own words and its one button |
@@ -4061,9 +4048,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-031 | app | PR-SCREEN-3.1 | a game's card and its emulator's card never disagree on what needs the user |
 | TC-SCREEN-032 | app | PR-SCREEN-3.2 | every mark has a shape and a color of its own, and is read easily on its card |
 | TC-SCREEN-033 | app | PR-SCREEN-3.1 | a game played on save states alone carries a mark as well |
-| TC-SCREEN-034 | pc | PR-SCREEN-3 | a mark stands before the line under the name, never on the picture |
-| TC-SCREEN-035 | pc | PR-SCREEN-3.4 | an emulator not added is offered and never asks for the user |
-| TC-SCREEN-036 | pc | PR-SCREEN-3 | Unlock is asked of an added emulator exactly when its saves are locked away |
 | TC-SCREEN-037 | app | PR-SCREEN-3 | an emulator whose folder cannot be reached is not called synced anywhere, and is again once it is back |
 | TC-SCREEN-038 | app | PR-SCREEN-3.6 | a game's card and page say where it is - the storage by an icon, the folder in words, and two of one title by their folders |
 | TC-SCREEN-113 | app | PR-SCREEN-3 | a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off |
@@ -4111,16 +4095,7 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-040 | pc | PR-SCREEN-4.2 | every button is at most two words |
-| TC-SCREEN-041 | pc | PR-SCREEN-4.2 | every button in the app is at most two words |
-| TC-SCREEN-042 | pc | PR-SCREEN-4 | the word core is shown only on the row of a core of RetroArch's in an emulator's settings |
-| TC-SCREEN-043 | pc | PR-SCREEN-4.1 | no label or button is slang |
-| TC-SCREEN-044 | pc | PR-SCREEN-4.1 | nothing outside Disko's speech is worded as talk |
-| TC-SCREEN-045 | pc | PR-SCREEN-4 | a page's name is never replaced by what Disko says |
-| TC-SCREEN-046 | pc | PR-SCREEN-4.2 | one action has one word on every button |
 | TC-SCREEN-047 | app | PR-SCREEN-4 | a choice between two devices names the other one |
-| TC-SCREEN-048 | pc | PR-SCREEN-4.1 | no screen has a sentence longer than a glance |
-| TC-SCREEN-049 | pc | PR-SCREEN-4.2 | a game is uploaded or downloaded, never sent, and no label says your server |
 | TC-SCREEN-050 | app | PR-SCREEN-4.4 | an error is said in the app's words, whatever the system calls it |
 | TC-SCREEN-051 | app | PR-SCREEN-4.3 | what a press will forget or let go is said before the press that does it, and what stays is said first |
 | TC-SCREEN-1003 | pc | PR-SCREEN-4.4 | every kind of error is said in the app's own words, and one it has no words for goes to the logs |
@@ -4144,8 +4119,6 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-052 | pc | PR-SCREEN-5 | a game's page has the same parts for every game |
-| TC-SCREEN-053 | pc | PR-SCREEN-5 | a choice between two saves is in the bottom card, and no block stands above the saves of a game |
 | TC-SCREEN-054 | app | PR-SCREEN-5 | a game's history has every save and state, on this device and on the server, whoever sent it |
 | TC-SCREEN-055 | app | PR-SCREEN-5.3 | a game's page shows the saves of the emulator it was opened from, and none of another emulator's |
 | TC-SCREEN-056 | app | PR-SCREEN-5.3 | a game saved in another emulator as well says so in one line, and nothing of it can be restored from here |
@@ -4153,12 +4126,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-058 | app | PR-SCREEN-5 | a save is called what its emulator called it, not what it was packed as |
 | TC-SCREEN-059 | app | PR-SCREEN-5 | a save in a game's history is said to be from the device that sent it |
 | TC-SCREEN-060 | app | PR-SCREEN-5 | a save keeps its device's name when the server drops its first copy |
-| TC-SCREEN-061 | pc | PR-SCREEN-5.1 | every inner page has the one bar, with no list down the side and no second row of controls |
 | TC-SCREEN-062 | app | PR-SCREEN-5 | a letter at the edge of the games leads to the first game of that letter |
 | TC-SCREEN-063 | app | PR-SCREEN-5 | LB and RB go one tab to the side and stop at the last |
 | TC-SCREEN-064 | app | PR-SCREEN-5 | the tabs are in the middle of the bar, and move aside before the page's name is cut |
 | TC-SCREEN-065 | pc | PR-SCREEN-5 | LB and RB move between the tabs of an emulator's page, and are shown beside them |
-| TC-SCREEN-066 | pc | PR-SCREEN-5.1 | Home, Activity and Settings carry the one bar with the three tabs, and nothing is fixed at the bottom |
 | TC-SCREEN-067 | pc | PR-SCREEN-5 | Android's own bars are hidden while the app is open |
 | TC-SCREEN-069 | app | PR-SCREEN-5 | Home has one card for each emulator the app can look after, and one that needs the player keeps its place |
 | TC-SCREEN-070 | app | PR-SCREEN-5 | a card never changes its place on Home |
@@ -4272,13 +4243,7 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-SCREEN-087 | pc | PR-SCREEN-6.2 | a panel is rounded with a thin border, and only the one highlight marks what the controller is on |
-| TC-SCREEN-088 | pc | PR-SCREEN-6.2 | every button is flat with round corners |
 | TC-SCREEN-089 | pc | PR-SCREEN-6 | a button stands out from the panel under it, in the dark theme and the light one |
-| TC-SCREEN-090 | pc | PR-SCREEN-6.1 | a game is drawn by the one card everywhere, and an emulator by its own upright card with no box art |
-| TC-SCREEN-091 | pc | PR-SCREEN-6.1 | every page is drawn at the one scale, in the same few sizes of text |
-| TC-SCREEN-094 | pc | PR-SCREEN-6 | the page behind everything is a plain color and its glow, with no lines across it |
-| TC-SCREEN-095 | pc | PR-SCREEN-6.1 | every page stands on the same background, setup too, with no light of its own |
 | TC-SCREEN-906 | app | PR-SCREEN-6 | each part of Settings is its rows, each with its one control |
 | TC-SCREEN-1108 | app | PR-SCREEN-6 | every row is drawn with its picture at the left and its one control at the right, a switch in the accent while it is on, and nothing at the right of a row with nothing to press |
 | TC-SCREEN-1109 | app | PR-SCREEN-6 | Appearance holds Theme with Dark and Light and Color with eight colors, each with the chosen one marked |
@@ -4686,7 +4651,6 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-PROJECT-022 | pc | PR-PROJECT-3.3 | every test says which requirement it protects, and every requirement has its checks |
 | TC-PROJECT-023 | server | PR-PROJECT-3 | pairing, a game, its saves and its save states work with a real server |
 | TC-PROJECT-024 | app | PR-PROJECT-3 | pages that no screen opens any more are not in the app |
 

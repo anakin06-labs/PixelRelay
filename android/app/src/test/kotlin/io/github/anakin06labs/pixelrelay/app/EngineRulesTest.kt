@@ -3573,6 +3573,58 @@ class EngineRulesTest {
         assertEquals(sent, server.uploads); assertEquals(7, File(other, "gba/Second.srm").readBytes().first().toInt())
     }
 
+    /** Two games folders with a game in each, both on the server, and RetroArch saving in a folder of its own. */
+    private fun twoGamesFolders(): Pair<File, File> {
+        val card = folder("card"); val other = folder("other")
+        for ((id, root, name) in listOf(Triple(21L, card, "Here"), Triple(23L, other, "Second"))) { server.games += FakeServer.Game(id, "gba", name); File(root, "gba/$name.gba").apply { parentFile.mkdirs(); writeBytes(contents(name)) } }
+        addGames(card.path); addGames(other.path); engine.library.refreshNow()
+        engine.give(Engine.RETROARCH, saves.path, "RetroArch"); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }
+        return card to other
+    }
+    private fun statesSaid(beside: Boolean, states: File, byCore: Boolean = false) {
+        settings.writeText("savefile_directory = \"${saves.path}\"\nsavestate_directory = \"${states.path}\"\nsavestates_in_content_dir = \"$beside\"\nsort_savestates_enable = \"$byCore\""); RetroArchRecord.settingsForTest = settings
+    }
+    private fun filled(file: File) = file.takeIf { it.isFile }?.readBytes()?.get(1)?.toInt()
+
+    @Test
+    fun `RetroArch's save states kept beside the games are synced there, in every games folder, and nothing is asked`() {
+        val (card, other) = twoGamesFolders(); statesSaid(true, folder("states"))
+        val here = save(card, "gba/Here.state", 3); save(other, "gba/Second.state1", 4); save(card, "gba/Here.ml1", 9)
+        engine.sync(); until("both states go up") { server.states.size == 2 }
+        assertTrue(server.states.values.none { "\"core\":\"gba\"" in it }, "the console's folder went as a core's")
+        assertFalse(engine.statesLost(Engine.RETROARCH)); assertEquals(emptyList(), engine.cardFacts(RuntimeEnvironment.getApplication()).choose.map { it.id })
+        // A newer one from another device comes beside its game, and one of a slot that is empty here does too.
+        server.holdState(23, "Second.state1", ByteArray(900) { 6 }); server.holdState(21, "Here.state.auto", ByteArray(900) { 7 }, core = "mGBA")
+        engine.syncStatesSoon(); until("they come down") { filled(File(other, "gba/Second.state1")) == 6 && filled(File(card, "gba/Here.state.auto")) == 7 }
+        // A state written there is known for one at once, and both games' folders are watched.
+        assertTrue(engine.statesWatched().map { it.path }.containsAll(listOf(File(card, "gba").path, File(other, "gba").path)))
+        assertTrue(engine.found(Engine.RETROARCH, here)); assertTrue(engine.found(Engine.RETROARCH, File(other, "gba/Second.state1"))); assertFalse(engine.found(Engine.RETROARCH, File(card, "gba/Here.gba")))
+        // A card that is out is not a device without states.
+        until("quiet") { !engine.busy }; Thread.sleep(300)
+        val asked = server.asked.count { it.startsWith("POST /api/states") }; val away = File(other.path + "-out"); assertTrue(other.renameTo(away))
+        repeat(2) { engine.sync(); engine.syncStatesSoon(); Thread.sleep(300) }
+        assertFalse(other.exists()); assertTrue(away.renameTo(other))
+        engine.syncStatesSoon(); Thread.sleep(500)
+        assertEquals(asked, server.asked.count { it.startsWith("POST /api/states") }); assertEquals(6, filled(File(other, "gba/Second.state1"))); assertEquals(7, filled(File(card, "gba/Here.state.auto")))
+    }
+
+    @Test
+    fun `RetroArch switched to keep states beside the games and back is followed, and no state is taken for deleted or lost`() {
+        val (card, other) = twoGamesFolders(); val states = folder("states"); statesSaid(false, states, byCore = true)
+        server.began = System.currentTimeMillis() / 1000 // Its clock agrees with this device's: which state is the newer one is told by it.
+        val first = save(states, "mGBA/Here.state", 3); save(states, "mGBA/Second.state", 4)
+        engine.sync(); until("both go up") { server.states.size == 2 }
+        statesSaid(true, states, byCore = true); engine.sync()
+        until("both come beside their games") { File(card, "gba/mGBA/Here.state").isFile && File(other, "gba/mGBA/Second.state").isFile }
+        assertTrue(first.isFile)
+        File(card, "gba/mGBA/Here.state").apply { writeBytes(ByteArray(900) { 8 }); setLastModified(System.currentTimeMillis() + 60_000) }
+        until("the new one goes up") { engine.syncStatesSoon(); Thread.sleep(100); server.asked.count { it.startsWith("POST /api/states") } == 3 }
+        statesSaid(false, states, byCore = true); engine.sync()
+        until("the newer one is in the folder again") { filled(first) == 8 }
+        assertEquals(states.canonicalPath, engine.statesRoot()?.canonicalPath); assertEquals(8, filled(File(card, "gba/mGBA/Here.state")), "what is beside the game was touched")
+        assertEquals(3, server.asked.count { it.startsWith("POST /api/states") }, "an older state went up")
+    }
+
     @Test
     fun `kept with the games and sorted by core, a save is in the core's folder there, and another emulator's folder there stays its own`() {
         val card = folder("card")

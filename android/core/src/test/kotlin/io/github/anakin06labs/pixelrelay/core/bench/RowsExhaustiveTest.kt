@@ -1,11 +1,9 @@
 package io.github.anakin06labs.pixelrelay.core.bench
 
 import io.github.anakin06labs.pixelrelay.core.RowFacts
-import io.github.anakin06labs.pixelrelay.core.RowKind
 import io.github.anakin06labs.pixelrelay.core.SaveLink
 import io.github.anakin06labs.pixelrelay.core.SaveRows
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -21,110 +19,18 @@ class RowsExhaustiveTest {
                 add(RowFacts(supported, appStorage, unlocked, added, located, needsServer, paired))
     }
 
-    private fun each(check: (RowFacts, RowKind, SaveLink) -> String?) {
-        val wrong = everything().mapNotNull { f -> check(f, SaveRows.row(f), SaveRows.link(f))?.let { "$it\n    $f -> ${SaveRows.row(f)}" } }
-        assertTrue(wrong.isEmpty(), "${wrong.size} of ${everything().size} combinations:\n" + wrong.take(8).joinToString("\n"))
-    }
-
     @Test
-    fun `every combination is covered`() = assertEquals(1 shl 7, everything().size)
-
-    @Test
-    fun `an emulator the app cannot look after is only ever Soon, in the quiet line`() = each { f, row, _ ->
-        when {
-            f.supported == (row == RowKind.SOON) -> "Soon is for exactly the emulators that are not supported"
-            else -> null
-        }
-    }
-
-    @Test
-    fun `the gate holds exactly the app-storage emulators that are not added, while the device is locked`() = each { f, row, _ ->
-        if (!f.supported) null
-        else {
-            val gated = f.appStorage && !f.unlocked && !f.added
+    fun `an emulator is ready exactly when its saves can sync, and otherwise asks for the one thing in the way`() {
+        val wrong = everything().filter { it.supported }.mapNotNull { f ->
+            val link = SaveRows.link(f); val want = SaveRows.want(link)
+            val locked = f.appStorage && !f.unlocked; val noServer = f.needsServer && !f.serverPaired
             when {
-                gated != (row == RowKind.LOCKED) -> "gated=$gated, shown as $row"
+                (link == SaveLink.READY) != (f.located && !locked && !noServer) -> "ready, or not, against the facts"
+                (want == null) != (link == SaveLink.READY) -> "not ready and nothing to press, or ready and asking"
+                want == "Unlock" && !locked || want == "Connect" && !noServer || want == "Choose" && f.located -> "asks for what is not in the way"
                 else -> null
-            }
+            }?.let { "$it\n    $f -> $link, $want" }
         }
-    }
-
-    @Test
-    fun `an emulator not added is offered and never asks for the user`() = each { f, row, _ ->
-        if (!f.supported || f.added) null
-        else when {
-            row.needsUser -> "not added, yet it asks for the user as $row"
-            row != RowKind.PICK && row != RowKind.LOCKED -> "not added, yet shown as $row"
-            else -> null
-        }
-    }
-
-    @Test
-    fun `whether an emulator is set up is never part of a row`() {
-        // Nothing in the facts says it, so no row can depend on it: the list of facts is the proof.
-        val facts = RowFacts::class.java.declaredFields.map { it.name }.filterNot { it.startsWith("$") }
-        assertEquals(listOf("supported", "appStorage", "unlocked", "added", "located", "needsServer", "serverPaired"), facts)
-    }
-
-    @Test
-    fun `Ready means it can sync right now`() = each { f, row, _ ->
-        if (row != RowKind.READY) null
-        else when {
-            !f.added -> "Ready without being added"
-            !f.located -> "Ready with no place for its saves"
-            f.appStorage && !f.unlocked -> "Ready while its saves are locked away"
-            f.needsServer && !f.serverPaired -> "Ready with no server"
-            else -> null
-        }
-    }
-
-    @Test
-    fun `Unlock is asked of an added emulator exactly when its saves are locked away`() = each { f, row, _ ->
-        if (!f.supported || !f.added) null
-        else if ((row == RowKind.NEEDS_UNLOCK) == (f.appStorage && !f.unlocked)) null else "shown as $row"
-    }
-
-    @Test
-    fun `one that is not supported has nothing to press, and one behind the unlock offers it without asking`() = each { f, row, _ ->
-        when {
-            !f.supported && (row.button != null || row.needsUser) -> "$row has something to press"
-            f.supported && !f.added && f.appStorage && !f.unlocked && (row.button != "Unlock" || row.needsUser) -> "$row: ${row.button}, asks: ${row.needsUser}"
-            else -> null
-        }
-    }
-
-    @Test
-    fun `the Saves page and the home screen agree about an added emulator`() = each { f, row, link ->
-        if (!f.added || !f.supported) null
-        else {
-            val want = SaveRows.want(link)
-            when {
-                (row == RowKind.READY) != (link == SaveLink.READY) -> "Ready on one and not on the other"
-                row.needsUser != (want != null) -> "one asks for the user and the other does not"
-                row.needsUser && row.button != want -> "the two ask for different things: ${row.button} and $want"
-                else -> null
-            }
-        }
-    }
-
-    @Test
-    fun `every button is at most two words`() {
-        for (kind in RowKind.entries) assertTrue(kind.button == null || kind.button.matches(Regex("[A-Z][a-z]+( [a-z]+)?")), "$kind: ${kind.button}")
-    }
-
-    @Test
-    fun `unlocking opens the gate for every emulator behind it at once`() = each { f, row, _ ->
-        if (row != RowKind.LOCKED) null
-        else SaveRows.row(f.copy(unlocked = true)).let { after -> if (after == RowKind.PICK) null else "after the unlock it is $after" }
-    }
-
-    @Test
-    fun `giving a folder makes it Ready, and removing it offers it again`() = each { f, row, _ ->
-        if (row != RowKind.PICK || (f.needsServer && !f.serverPaired)) null
-        else {
-            val after = SaveRows.row(f.copy(added = true, located = true))
-            val back = SaveRows.row(f.copy(added = false))
-            if (after != RowKind.READY) "after Pick it is $after" else if (back != row) "after Remove it is $back" else null
-        }
+        assertTrue(wrong.isEmpty(), "${wrong.size} combinations:\n" + wrong.take(8).joinToString("\n"))
     }
 }

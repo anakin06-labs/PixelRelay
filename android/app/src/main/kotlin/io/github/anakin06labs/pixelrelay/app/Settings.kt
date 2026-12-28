@@ -285,7 +285,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val appStorage = remember(tick / 4, unlocked) { unlocked || installed.any { engine.appStorage(it.emulator.id) } }
 
     // The part that is open, or none on the first page.
-    var part by rememberSaveable { mutableStateOf<String?>(null) }
+    var part by rememberSaveable { mutableStateOf(SettingsParts.MORE.takeIf { engine.store.flag(Engine.OPEN_MORE) }) }
+    LaunchedEffect(Unit) { engine.store.setFlag(Engine.OPEN_MORE, false) }
     // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
     val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
         value = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {

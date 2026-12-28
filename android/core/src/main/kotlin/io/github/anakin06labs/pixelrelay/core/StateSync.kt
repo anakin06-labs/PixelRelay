@@ -43,12 +43,13 @@ class PlainStateFolder(private val root: File, private val reading: (File) -> By
     else root.walkTopDown().maxDepth(StateScanner.MAX_DEPTH + 1).filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to StateStamp(it.length(), it.lastModified()) }
     override fun read(path: String): ByteArray = reading(File(root, path))
     override fun stamp(path: String): StateStamp? = File(root, path).takeIf { it.isFile }?.let { StateStamp(it.length(), it.lastModified()) }
-    override fun write(path: String, data: ByteArray, atMillis: Long): StateStamp {
-        val file = File(root, path)
-        SyncRunner.writeSafely(file, data)
-        if (atMillis > 0) file.setLastModified(atMillis)
-        return StateStamp(file.length(), file.lastModified())
-    }
+    override fun write(path: String, data: ByteArray, atMillis: Long): StateStamp = writeState(File(root, path), data, atMillis)
+}
+
+internal fun writeState(file: File, data: ByteArray, atMillis: Long): StateStamp {
+    SyncRunner.writeSafely(file, data)
+    if (atMillis > 0) file.setLastModified(atMillis)
+    return StateStamp(file.length(), file.lastModified())
 }
 
 /** Finds save states by their names: `Game.state` is slot 0, `Game.state3` slot 3, `Game.state.auto` the automatic one. */
@@ -280,6 +281,8 @@ class StateSyncRunner(
     private val pausedNow: () -> Boolean = { false },
     /** The one game this look is for, by its number on the server (PR-DISKO-1.3): no other game's state is compared, sent or fetched. Null for every game. */
     private val only: Long? = null,
+    /** For states kept with the games: where each one's place is. Null for states in a folder of their own. */
+    private val places: StatePlaces? = null,
 ) {
     private val romsById = roms.associateBy { it.id }
 
@@ -299,7 +302,7 @@ class StateSyncRunner(
         val madeFor = local.associateWith { this.games.fileOf(it.asSave()) }
         // A state that is new or was written since the last look: its game's file is read once more before anything is recorded under it (PR-MATCH-2).
         for ((state, path) in madeFor) if (path != null && ledger.madeIn(state.slot, state.relativePath, StateStamp(state.sizeBytes, state.modifiedMillis)).isEmpty()) this.games.still(path)
-        val owners = local.associateWith { games.owner(it.asSave()) }
+        val owners = local.associateWith { state -> games.owner(state.asSave()).let { if (it is Owner.Of && places?.holds(it.game.path, state.relativePath) == false) Owner.Nobody else it } }
         val signatures = mutableMapOf<Long, String?>()
         val games = local.associateWith { state ->
             val here = (owners.getValue(state) as? Owner.Of)?.also { signatures[it.rom.id] = it.game.signature }
@@ -312,20 +315,22 @@ class StateSyncRunner(
         // Two files can stand for one slot of one game: two cores' states of it, or one left under an older name. The
         // server keeps one, so the one made last is the slot's. The other is left as it is.
         val newest = local.filter { games[it] != null }.groupBy { key(games.getValue(it)!!.id, it.slot) }.mapValues { (_, list) -> list.maxBy { it.modifiedMillis } }
-        for (state in local) {
-            val rom = games[state]
+        for (found in local) {
+            val rom = games[found]
+            // Kept with its game, only the core's folder says something to another device.
+            val state = if (places == null || rom == null) found else found.copy(folder = places.core((owners.getValue(found) as? Owner.Of)?.game?.path, found.relativePath))
             if (only != null && rom?.id != only) continue
             fun status(outcome: StateOutcome, detail: String, onServer: Boolean) =
-                StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[state])
+                StateStatus(rom?.id, rom?.nameNoExtension ?: state.gameStem, rom?.platform, state.slot, state.relativePath, outcome, detail, state.sizeBytes, state.modifiedMillis, onServer, game = madeFor[found])
             // A state whose game is not here is left where it is, and nothing is said of it (PR-MATCH-4).
-            if (rom == null && owners.getValue(state) == Owner.Nobody) continue
+            if (rom == null && owners.getValue(found) == Owner.Nobody) continue
             // A state of a game that is here and that the server lacks is not looked after, and nothing is said of it (PR-GAME-3).
-            if (rom == null && owners.getValue(state) is Owner.Local) continue
-            if (rom == null) { statuses += if (owners.getValue(state) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
+            if (rom == null && owners.getValue(found) is Owner.Local) continue
+            if (rom == null) { statuses += if (owners.getValue(found) is Owner.Unsure) status(StateOutcome.WAITING, "Its game is still to be compared with the server's.", false) else status(StateOutcome.LOCAL_ONLY, "Its game is not on the server.", false); continue }
             val key = key(rom.id, state.slot)
             seen += key
             signatures[rom.id]?.let { ledger.of(key, it) }
-            if (newest.getValue(key) !== state) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false); continue }
+            if (newest.getValue(key) !== found) { statuses += status(StateOutcome.LOCAL_ONLY, "An older state of this slot. Left as it is.", false); continue }
             if (pausedNow()) { statuses += status(StateOutcome.WAITING, "Paused.", remote.any { it.romId == rom.id && parse(it.fileName)?.second == state.slot }); continue }
             // Only the core that made a state can open it: each core's is a state of its own, on the server too (PR-STATE-1).
             val (own, others) = remote.filter { it.romId == rom.id && parse(it.fileName)?.second == state.slot }.partition { it.folder == null || state.folder == null || it.folder.equals(state.folder, ignoreCase = true) }
@@ -363,10 +368,12 @@ class StateSyncRunner(
             // A folder name that could point anywhere but below the states folder is never used.
             if (theirs.folder != null && !safeFolderName(theirs.folder)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the folder it came from has a name that cannot be used here."); continue }
             val sent = theirs.folder
-            val into: String? = sent?.let { name -> paths.firstOrNull { '/' in it && it.substringBefore('/').equals(name, ignoreCase = true) }?.substringBefore('/') ?: name }
+            val into: String? = if (places != null) places.folder(rom, here, sent) ?: run {
+                statuses += status(StateOutcome.WAITING, "It will arrive after this game is opened once here, which shows where its states go."); continue
+            } else sent?.let { name -> paths.firstOrNull { '/' in it && it.substringBefore('/').equals(name, ignoreCase = true) }?.substringBefore('/') ?: name }
             val name = named(here.stem, slot, theirs.fileName) ?: continue
             if (!safeFileName(name)) { statuses += status(StateOutcome.WAITING, "It cannot be put in place: the game's name on the server cannot be used as a file name here."); continue }
-            val relative = if (into == null) name else "$into/$name"
+            val relative = if (into.isNullOrEmpty()) name else "$into/$name"
             statuses += try {
                 if (relative in paths) continue
                 if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.")

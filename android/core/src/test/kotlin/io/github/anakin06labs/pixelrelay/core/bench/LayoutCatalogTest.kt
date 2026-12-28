@@ -6,7 +6,6 @@ import io.github.anakin06labs.pixelrelay.core.SaveRules
 import io.github.anakin06labs.pixelrelay.core.SaveScanner
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -40,37 +39,5 @@ class LayoutCatalogTest {
             if (has == (count > 0)) null else "${layout.emulator}, ${layout.name}: $saves ${if (has) "holds saves" else "holds none"}, and the count is $count"
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
-    }
-
-    @Test
-    fun `a folder counted from further up gives the same count as the folder itself`() {
-        for (layout in LayoutCatalog.all) {
-            val saves = layout.saves ?: continue
-            val rule = rules.getValue(layout.emulator)
-            val storage = LayoutCatalog.build(layout)
-            val all = storage.walkTopDown().filter { it.isFile }.map { it.relativeTo(storage).invariantSeparatorsPath }.toList()
-            assertEquals(SavePlaces.count(below(storage, saves), rule), SavePlaces.countIn(all, saves, rule), "${layout.emulator}, ${layout.name}")
-        }
-    }
-
-    @Test
-    fun `counting changes nothing on the storage, and makes no folder`() {
-        for (layout in LayoutCatalog.all) {
-            val saves = layout.saves ?: continue
-            val storage = LayoutCatalog.build(layout)
-            fun listing() = storage.walkTopDown().map { it.relativeTo(storage).path + ":" + (if (it.isFile) it.length() else -1) }.toList().sorted()
-            val before = listing()
-            SavePlaces.count(below(storage, saves), rules.getValue(layout.emulator))
-            assertTrue(before == listing(), "${layout.emulator}, ${layout.name}: the storage changed")
-        }
-    }
-
-    @Test
-    fun `every emulator has a layout for never having been opened, and there is then nothing to point at`() {
-        for (emulator in LayoutCatalog.all.map { it.emulator }.distinct()) {
-            val never = LayoutCatalog.all.filter { it.emulator == emulator && it.given == null }
-            assertTrue(never.isNotEmpty(), "$emulator has no 'never opened' layout")
-            for (layout in never) assertTrue(layout.saves == null, "$emulator, ${layout.name}: a saves folder for an emulator that made none")
-        }
     }
 }

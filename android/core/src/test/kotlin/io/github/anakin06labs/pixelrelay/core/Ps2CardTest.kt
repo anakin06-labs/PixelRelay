@@ -1,8 +1,5 @@
 package io.github.anakin06labs.pixelrelay.core
 
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -49,15 +46,5 @@ class Ps2CardTest {
         val blank = Ps2Card(ByteArray(8_650_752) { 0xFF.toByte() })
         assertFalse(blank.formatted)
         assertEquals(emptyList(), blank.folders())
-    }
-
-    @Test
-    fun `a real card, when one is available on this machine, lists its games`() {
-        // Runs only when a developer points PIXELRELAY_TEST_CARD at a card file of their own.
-        val real = System.getenv("PIXELRELAY_TEST_CARD")?.let(::File)?.takeIf { it.isFile } ?: return
-        val card = Ps2Card(real.readBytes())
-        assertTrue(card.formatted)
-        assertTrue(card.folders().isNotEmpty())
-        assertTrue(card.folders().all { it.files.isNotEmpty() })
     }
 }

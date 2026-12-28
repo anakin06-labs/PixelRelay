@@ -62,4 +62,6 @@ fi
 [ -n "${running:-}" ] && rm -f "$running"
 $python "$here/page.py" | tail -1
 echo
+# The report is believed only while it says READY for nothing but a full set of results.
+$python "$here/report-test.py" || { echo "The ship report itself is wrong: nothing it says counts."; exit 1; }
 $python "$here/report.py" $([ "$mode" = "--device" ] || [ "$mode" = "--walked" ] && echo --strict)

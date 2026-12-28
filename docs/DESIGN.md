@@ -364,13 +364,26 @@ an empty folder is filled. When the folder it names is not there, or settings th
 read before cannot be read any more, RetroArch alone waits, keeps the folder it had, and
 that is said. No usual folder is ever tried in its place. Settings that were never
 readable here, or that name no folder for the saves, leave the folder that is held. Settings
-that put the save states' folder at "default", or keep the states with the games, hold the
-states alone until the player chooses their folder (PR-STATE-2.3). Where they say
+that put the save states' folder at "default" hold the states alone until the player chooses
+their folder (PR-STATE-2.3). Where they say
 that each save is kept beside its game, the games folders are the place, and only files
 of RetroArch's own ending (`.srm`) are its saves there. RetroArch sorts them there as it
 does anywhere, by the games folder's name and by the core, starting from the game's own
 folder. A folder another emulator saves in is that emulator's, beside the games too.
-Save states kept beside the games are not found yet.
+
+**Save states beside the games** are a setting of their own in RetroArch, apart from the one
+for saves, with a sorting of their own. The games folders are then one tree, named and
+walked as for saves, and only a file named as RetroArch names a state is one (PR-STATE-2.4).
+The console's folder a game is in says nothing to another device, so a state is sent with
+its core's folder, or with none where RetroArch does not sort by core. One that arrives goes
+into its game's own folder, and where RetroArch sorts by core into the folder of the core that
+made it. If it came without a core, it goes to the core the game was last played with here,
+and stays on the server, shown as waiting, while nothing tells which that is. A state is of
+the game in whose folder it is, and never of one that only has the same name. When the
+setting is changed, what was recorded of the states in the former place is let go of, so none
+is taken for deleted. The folders of the games on the device are watched, and those a state
+was found in; no folder is walked for that. With a games folder out of reach the look at
+states ends before anything is compared (PR-STATE-2.5).
 
 **A save is followed where its emulator writes it, game by game.** An emulator does not
 have one saves folder: some choose a place for each game, and may choose another for the

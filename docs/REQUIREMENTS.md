@@ -709,6 +709,12 @@ has them, with nothing to set.
 - **PR-STATE-2.3** While RetroArch's settings do not say where its save states are, the app
   does not guess: they are held, RetroArch is "Not synced" with "Choose", and its saves go on.
   The folder the player chooses stands until the settings name one.
+- **PR-STATE-2.4** Where RetroArch's settings say that it keeps save states beside the
+  games, they are synced there, in every games folder, sorted as RetroArch sorts them, and
+  nothing is asked. A state goes between a device that keeps them so and one that has a
+  folder for them, both ways.
+- **PR-STATE-2.5** While a games folder is out of reach, no state beside the games is sent,
+  fetched, written over or taken for deleted.
 
 **Exceptions.**
 - **PR-STATE-2.2** see section 3, and the size limit in section 4.
@@ -1102,7 +1108,7 @@ otherwise.
 
 | Emulator | A save says its game by | Kinds of game file | Save states | Where it differs |
 | --- | --- | --- | --- | --- |
-| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. States kept beside the games, and folders set for one core or one game, are not found yet. Arcade games are "Soon": their saves are not synced |
+| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. Folders set for one core or one game are not found yet. Arcade games are "Soon": their saves are not synced |
 | ARMSX2 | The disc's code, on the memory card | .iso .chd .cso | Yes | Memory card rules (CARD). One PS2 emulator of a kind is looked after |
 | NetherSX2 | The disc's code, on the memory card | .iso .chd | Yes | As ARMSX2 |
 | PPSSPP | The game's code | .iso .chd .cso | Yes | A game may keep several save folders; together they are one save |

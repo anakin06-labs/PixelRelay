@@ -1199,8 +1199,8 @@ anywhere.
   folder is called. A save is never touched.
 - **PR-PROJECT-2.12** When games were copied to the server, the app asks the server to look
   through its library, and the saves of those games start to sync (PR-GAME-3.4).
-- **PR-PROJECT-2.13** Before it copies, it checks the room where the games go, and says where
-  there is not enough.
+- **PR-PROJECT-2.13** Before it copies, it checks the room where the games go. Where there is
+  not enough it says so, with the free room and the size of the games, and copies nothing.
 - **PR-PROJECT-2.14** Files that belong together stay together: the discs of a game with their
   list, and a game with its updates and add-ons.
 - **PR-PROJECT-2.15** When it is stopped, the games that arrived whole stay, none is left half
@@ -1208,12 +1208,15 @@ anywhere.
 - **PR-PROJECT-2.16** A handheld is also reached by cable, in Android's "File transfer" mode,
   with no developer setting. Without PixelRelay on it that is the way, and the player chooses
   its games folder. While none is connected, the helper says how to connect one and goes on
-  by itself when it is there.
+  by itself when it is there. With several connected, the player picks one.
 - **PR-PROJECT-2.17** It is used with the mouse and the keyboard, and everything in it can be
   done with the keyboard alone. It answers to no controller.
 - **PR-PROJECT-2.18** To a handheld without PixelRelay the player chooses what is copied, by
   whole consoles. Nothing is chosen to start with, and how many games and how much that is
   stands there before anything is copied.
+- **PR-PROJECT-2.19** It looks for the server's games folder by itself. When it does not find it,
+  it asks for that folder before anything else, and the player can choose another at any time
+  before games are copied.
 
 #### PR-PROJECT-3 What is promised was tested
 **Requirement.** The README and the app promise only what was seen to work, by

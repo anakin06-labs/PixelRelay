@@ -435,7 +435,8 @@ for its console. You open it, use it and close it.
 1. On the PC that holds your server's games, download
    [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
    and open it. It is not signed, so Windows may show **Windows protected your
-   PC**: choose **More info**, then **Run anyway**.
+   PC**: choose **More info**, then **Run anyway**. If it does not find your
+   server's games folder, it asks for it first.
 2. Choose where your games are. For games on the PC, choose their folder. The
    folders inside it are searched too, and **Add folder** adds another.
 3. Look at what was found, by console. The files it cannot place are counted, as

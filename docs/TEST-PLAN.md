@@ -4897,23 +4897,22 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-PROJECT-004 | pc | PR-PROJECT-2.1 | the game organizer sorts a mixed pile by what is in the files |
-| TC-PROJECT-005 | pc | PR-PROJECT-2.1 | the game organizer is not misled by a file's name |
-| TC-PROJECT-006 | pc | PR-PROJECT-2 | the game organizer keeps the files of one game together |
-| TC-PROJECT-007 | pc | PR-PROJECT-2.2 | the game organizer leaves and lists what it cannot tell or already has |
-| TC-PROJECT-008 | pc | PR-PROJECT-2.4 | the game organizer knows a game that is there by its files, never by its name |
-| TC-PROJECT-009 | pc | PR-PROJECT-2.3 | the game organizer asks for a yes in a few lines, however many games there are |
-| TC-PROJECT-010 | pc | PR-PROJECT-2 | the game organizer says what to put right before anything moves |
-| TC-PROJECT-011 | pc | PR-PROJECT-2 | the game organizer keeps a 3DS game's updates and DLC with it |
-| TC-PROJECT-012 | pc | PR-PROJECT-2 | the game organizer says where RomM is once the games are there |
-| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | the game organizer moves nothing in a preview, and undoes a run |
-| TC-PROJECT-014 | pc | PR-PROJECT-2.5 | the game organizer never undoes a copy that is the last there is |
-| TC-PROJECT-015 | pc | PR-PROJECT-2 | the game organizer goes on after a copy that was cut off |
-| TC-PROJECT-016 | pc | PR-PROJECT-2 | the game organizer looks through every folder that was chosen |
-| TC-PROJECT-017 | pc | PR-PROJECT-2.5 | the game organizer keeps the way back when a later run moves nothing |
-| TC-PROJECT-018 | pc | PR-PROJECT-2.4 | the game organizer knows a game that RomM has with its update, and one it has only some of |
+| TC-PROJECT-004 | pc | PR-PROJECT-2.1 | PixelRelay Helper sorts a mixed pile by what is in the files |
+| TC-PROJECT-005 | pc | PR-PROJECT-2.1 | PixelRelay Helper is not misled by a file's name |
+| TC-PROJECT-006 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps the files of one game together |
+| TC-PROJECT-007 | pc | PR-PROJECT-2.2 | PixelRelay Helper asks what it cannot tell, and passes over what is there |
+| TC-PROJECT-008 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that is there by its files, never by its name |
+| TC-PROJECT-009 | pc | PR-PROJECT-2.3 | PixelRelay Helper tells what it found by console, however many games there are |
+| TC-PROJECT-010 | pc | PR-PROJECT-2.3 | PixelRelay Helper says what is wrong with a file, and the file stays |
+| TC-PROJECT-011 | pc | PR-PROJECT-2.14 | PixelRelay Helper keeps a 3DS game's updates and DLC with it |
+| TC-PROJECT-013 | pc | PR-PROJECT-2.5 | PixelRelay Helper copies nothing before Copy games, and leaves the player's files as they were |
+| TC-PROJECT-015 | pc | PR-PROJECT-2.15 | PixelRelay Helper goes on after a copy that was cut off |
+| TC-PROJECT-016 | pc | PR-PROJECT-2.8 | PixelRelay Helper looks through every folder that was chosen |
+| TC-PROJECT-018 | pc | PR-PROJECT-2.4 | PixelRelay Helper knows a game that RomM has with its update, and one it has only some of |
 | TC-PROJECT-027 | app | PR-PROJECT-2.2 | a folder whose console the app cannot tell has a row of its own with Choose, and one press on the list of consoles answers it |
 | TC-PROJECT-028 | pc | PR-PROJECT-2.2 | a folder whose console cannot be told is named with its count, and its games are listed once the console is chosen |
+| TC-PROJECT-2006 | pc | PR-PROJECT-2.17 | PixelRelay Helper is used with the keyboard alone |
+| TC-PROJECT-2007 | pc | PR-PROJECT-2.18 | PixelRelay Helper copies whole consoles to a handheld without PixelRelay, and none is ticked to start with |
 
 #### TS-PROJECT-2.2 By hand
 
@@ -4931,6 +4930,8 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2003 | manual | PR-PROJECT-2.15 | A run that was stopped leaves whole games only, and the next one copies the rest |
 | TC-PROJECT-2004 | manual | PR-PROJECT-2.17 | The helper is used with the keyboard alone, and with the mouse alone |
 | TC-PROJECT-2005 | manual | PR-PROJECT-2.18 | The player ticks which consoles go to a handheld without PixelRelay |
+| TC-PROJECT-2008 | manual | PR-PROJECT-2.16 | With two handhelds on the cable the player picks one, and only that one is touched |
+| TC-PROJECT-2009 | manual | PR-PROJECT-2.19 | When the server's folder is not found, the helper asks for it first |
 
 **TC-PROJECT-019.** Before it copies, the helper says how many games it will copy, and passes over those the server has.
 
@@ -4994,14 +4995,15 @@ for the build at hand. Results are not kept in this document.
 
 **TC-PROJECT-1302.** The helper says where there is not enough room.
 
-**Precondition.** The drive with the server's games has less room than the games need.
+**Precondition.** The drive with the server's games has less room than the games on the PC need. A handheld with PixelRelay has less room than the games that are to go to it.
 
 **Steps.**
 
-1. Open the helper and choose a folder on the PC with more games than fit.
-2. Read the server's part of the bar, where its free room stands.
+1. Open the helper and choose the folder on the PC. Read the bar and look at "Copy games".
+2. Press "Back". Press "Use helper" on the handheld and read its page in the helper.
+3. Take the tick off the row that leads to the handheld.
 
-**Expected result.** It is said there that the room is not enough, and "Copy games" is dim. Nothing was copied.
+**Expected result.** On the first page the server's part of the bar says "Too full" with its free room, the count has the number of games and their size, and "Copy games" is dim. On the second it is the handheld's part that says so. Once that row has no tick, "Copy games" can be pressed for the other. Nothing was copied.
 
 **TC-PROJECT-2002.** A handheld without PixelRelay gives and gets games by cable, by the consoles the player ticks.
 
@@ -5011,11 +5013,11 @@ for the build at hand. Results are not kept in this document.
 
 1. Open the helper, choose "Handheld" and read the page.
 2. Connect the handheld by cable with its USB set to charging only, and wait. Then choose "File transfer" on it.
-3. Press "Choose folder", choose its games folder, and press "Copy games".
+3. Press "Choose folder", choose its games folder, read the page, and press "Copy games".
 4. Press "Copy more", choose "Server" and the handheld's folder, and read the page. Tick Game Boy Advance and one more console, read the count, and press "Copy games".
 5. Compare the handheld and the server with the record.
 
-**Expected result.** With none connected, and with the USB set to charging only, the page says "Connect it" and names both ways. With "File transfer" chosen it goes on by itself. The two games reach the server, each in its console's folder. For the way back no console is ticked at first and "Copy games" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made. Every copy is equal by checksum, and nothing that was there changed.
+**Expected result.** With none connected, and with the USB set to charging only, the page says "Connect it" and names both ways. With "File transfer" chosen it goes on by itself. The handheld's games stand there by console, with the two as the count, before anything is copied. The two reach the server, each in its console's folder. For the way back no console is ticked at first and "Copy games" is dim; the count and the size are those of the two ticked consoles. Only their games are on the handheld, those of the Game Boy Advance in the folder "GBA", with no second folder made. Every copy is equal by checksum, and nothing that was there changed.
 
 **TC-PROJECT-2003.** A run that was stopped leaves whole games only, and the next one copies the rest.
 
@@ -5027,7 +5029,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Copy games" again and wait until it is done.
 3. In the run to the handheld, pull the cable out in the middle of a game. Look at the handheld's folder, connect it again and go on.
 
-**Expected result.** Disko stops where the games are, and the count says "Stopped" with how many were copied. No file that was cut short stands under a game's name, on the PC or on the handheld. The next run copies what is left, and no game is there twice.
+**Expected result.** Disko stops where the games are, the count says "Stopped" with how many were copied, and only consoles with a copied game have their color. No file that was cut short stands under a game's name, on the PC or on the handheld. The next run copies what is left, and no game is there twice.
 
 **TC-PROJECT-2004.** The helper is used with the keyboard alone, and with the mouse alone.
 
@@ -5053,7 +5055,33 @@ for the build at hand. Results are not kept in this document.
 4. Tick the console that does not fit, read the bar, and take its tick off.
 5. Press "Change folder", cancel, and press "Copy games".
 
-**Expected result.** No console is ticked at first, and "Copy games" is dim. The count and the size follow each tick at once and are those of the ticked consoles. What does not fit is said in the bar, and "Copy games" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged.
+**Expected result.** No console is ticked at first, and "Copy games" is dim. The count and the size follow each tick at once and are those of the ticked consoles. With the console that does not fit the handheld's part of the bar says "Too full", and "Copy games" is dim until the tick is off. Only the games of the Game Boy Advance are copied; the three that were there are passed over and unchanged.
+
+**TC-PROJECT-2008.** With two handhelds on the cable the player picks one, and only that one is touched.
+
+**Precondition.** Two handhelds without PixelRelay, each with a games folder, and with files that are recorded by checksum. Both are connected by cable, with "File transfer" chosen.
+
+**Steps.**
+
+1. Open the helper, choose "Handheld" and read the page.
+2. Pick the second one, choose its games folder and press "Copy games".
+3. Press "Copy more", choose "Server", and pick the second one again. Choose its folder, tick a console and copy its games.
+4. Compare both handhelds with the record.
+
+**Expected result.** The bar says "Pick one", and each handheld has a row with its own name. After the pick the bar has the name of that one, on the left for the way to the server and on the right for the way from it. Its games went where they should, and nothing on the other was read into the count or changed.
+
+**TC-PROJECT-2009.** When the server's folder is not found, the helper asks for it first.
+
+**Precondition.** A PC on which the helper does not find the server's games folder, such as one with the folder on another drive. A folder with games on that PC.
+
+**Steps.**
+
+1. Open the helper and read the page.
+2. Press "Choose folder" and cancel. Press it again and choose a folder that is not the server's.
+3. Press it once more and choose the server's games folder.
+4. Choose "This PC", choose the folder with games and press "Copy games".
+
+**Expected result.** The window opens with "Not found" in the server's part of the bar and the one button "Choose folder". It stays there until the server's folder is chosen. Then the three cards come, with that folder at the foot, and the games are copied into it.
 
 ### PR-PROJECT-3 What is promised was tested
 
@@ -5628,16 +5656,18 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-01 | manual | UX-HELP-01 to UX-HELP-06 | What it is |
 | TC-UX-HELP-02 | manual | UX-HELP-41 to UX-HELP-44 | The bar on every page |
 | TC-UX-HELP-03 | manual | UX-HELP-07 to UX-HELP-10 | Start |
-| TC-UX-HELP-04 | manual | UX-HELP-11 to UX-HELP-15 | A folder on the PC, sorted |
-| TC-UX-HELP-05 | manual | UX-HELP-16 to UX-HELP-19 | The files to check |
-| TC-UX-HELP-06 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-40 | No handheld connected |
-| TC-UX-HELP-07 | manual | UX-HELP-20 to UX-HELP-25 | A handheld with PixelRelay |
-| TC-UX-HELP-08 | manual | UX-HELP-26 to UX-HELP-27 | A handheld without PixelRelay, by cable |
-| TC-UX-HELP-09 | manual | UX-HELP-47 to UX-HELP-49 | From the server to a handheld without PixelRelay |
-| TC-UX-HELP-10 | manual | UX-HELP-28 to UX-HELP-32 | Copying |
-| TC-UX-HELP-11 | manual | UX-HELP-33 to UX-HELP-34 | Done |
-| TC-UX-HELP-12 | manual | UX-HELP-50 to UX-HELP-53 | Mouse and keyboard |
-| TC-UX-HELP-13 | manual | UX-HELP-35 to UX-HELP-39 | The look of the window |
+| TC-UX-HELP-04 | manual | UX-HELP-54 to UX-HELP-55 | The server's folder is not found |
+| TC-UX-HELP-05 | manual | UX-HELP-11 to UX-HELP-15 | A folder on the PC, sorted |
+| TC-UX-HELP-06 | manual | UX-HELP-16 to UX-HELP-19 | The files to check |
+| TC-UX-HELP-07 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-40 | No handheld connected |
+| TC-UX-HELP-08 | manual | UX-HELP-56 | Several handhelds connected by cable |
+| TC-UX-HELP-09 | manual | UX-HELP-20 to UX-HELP-25 | A handheld with PixelRelay |
+| TC-UX-HELP-10 | manual | UX-HELP-26 to UX-HELP-27, UX-HELP-57 to UX-HELP-58 | A handheld without PixelRelay, by cable |
+| TC-UX-HELP-11 | manual | UX-HELP-47 to UX-HELP-49 | From the server to a handheld without PixelRelay |
+| TC-UX-HELP-12 | manual | UX-HELP-28 to UX-HELP-32 | Copying |
+| TC-UX-HELP-13 | manual | UX-HELP-33 to UX-HELP-34 | Done |
+| TC-UX-HELP-14 | manual | UX-HELP-50 to UX-HELP-53 | Mouse and keyboard |
+| TC-UX-HELP-15 | manual | UX-HELP-35 to UX-HELP-39 | The look of the window |
 
 ### Setup: Appearance
 
@@ -5805,14 +5835,20 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-053 | manual | setup 4.24 | The helper's page: games on the PC |
 | TC-FLOW-SETUP-054 | manual | setup 4.25 | The helper's page: the server has the games |
 | TC-FLOW-SETUP-055 | manual | helper 1 | PixelRelay Helper: start |
-| TC-FLOW-SETUP-056 | manual | helper 2 | PixelRelay Helper: a folder on the PC, sorted |
-| TC-FLOW-SETUP-057 | manual | helper 7 | PixelRelay Helper: the files to check |
-| TC-FLOW-SETUP-058 | manual | helper 8 | PixelRelay Helper: no handheld connected |
-| TC-FLOW-SETUP-059 | manual | helper 3 | PixelRelay Helper: a handheld with PixelRelay |
-| TC-FLOW-SETUP-060 | manual | helper 4 | PixelRelay Helper: without PixelRelay |
-| TC-FLOW-SETUP-061 | manual | helper 9 | PixelRelay Helper: from the server, consoles |
-| TC-FLOW-SETUP-062 | manual | helper 5 | PixelRelay Helper: copying |
-| TC-FLOW-SETUP-063 | manual | helper 6 | PixelRelay Helper: done |
+| TC-FLOW-SETUP-056 | manual | helper 15 | PixelRelay Helper: server folder not found |
+| TC-FLOW-SETUP-057 | manual | helper 2 | PixelRelay Helper: a folder on the PC, sorted |
+| TC-FLOW-SETUP-058 | manual | helper 11 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-059 | manual | helper 7 | PixelRelay Helper: the files to check |
+| TC-FLOW-SETUP-060 | manual | helper 8 | PixelRelay Helper: no handheld connected |
+| TC-FLOW-SETUP-061 | manual | helper 12 | PixelRelay Helper: several handhelds |
+| TC-FLOW-SETUP-062 | manual | helper 3 | PixelRelay Helper: a handheld with PixelRelay |
+| TC-FLOW-SETUP-063 | manual | helper 4 | PixelRelay Helper: without PixelRelay |
+| TC-FLOW-SETUP-064 | manual | helper 14 | PixelRelay Helper: a handheld's games |
+| TC-FLOW-SETUP-065 | manual | helper 13 | PixelRelay Helper: from the server, folder first |
+| TC-FLOW-SETUP-066 | manual | helper 9 | PixelRelay Helper: from the server, consoles |
+| TC-FLOW-SETUP-067 | manual | helper 5 | PixelRelay Helper: copying |
+| TC-FLOW-SETUP-068 | manual | helper 10 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-069 | manual | helper 6 | PixelRelay Helper: done |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -6400,11 +6436,25 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks the card Server, with none connected: The same page, with the handheld on the right of the bar. The screen is then "PixelRelay Helper: no handheld connected".
 4. Clicks Change: Windows' own window for choosing the server's folder opens.
 5. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
-6. When "Is a handheld connected?" is answered "yes, with PixelRelay": Its page opens by itself, without a click. The screen is then "PixelRelay Helper: a handheld with PixelRelay".
-7. When "Is a handheld connected?" is answered "yes, without it, by cable": Handheld and Server lead to its page, where its folder is chosen. The screen is then "PixelRelay Helper: without PixelRelay".
-8. When "Is a handheld connected?" is answered "no": The page stays.
+6. When "Is the server's folder found?" is answered "yes": It stands at the foot of the page.
+7. When "Is the server's folder found?" is answered "no": The window opens with a page that asks for it. The screen is then "PixelRelay Helper: server folder not found".
+8. When "Is a handheld connected?" is answered "yes, with PixelRelay": Its page opens by itself, without a click. The screen is then "PixelRelay Helper: a handheld with PixelRelay".
+9. When "Is a handheld connected?" is answered "one by cable, Handheld clicked": Handheld leads to its page, where its folder is chosen. The screen is then "PixelRelay Helper: without PixelRelay".
+10. When "Is a handheld connected?" is answered "one by cable, Server clicked": Server leads to the same page, with the handheld on the right. The screen is then "PixelRelay Helper: from the server, folder first".
+11. When "Is a handheld connected?" is answered "several by cable": Handheld and Server lead to a page with a row for each. The screen is then "PixelRelay Helper: several handhelds".
+12. When "Is a handheld connected?" is answered "no": The page stays.
 
-**TC-FLOW-SETUP-056.** PixelRelay Helper: a folder on the PC, sorted.
+**TC-FLOW-SETUP-056.** PixelRelay Helper: server folder not found.
+
+**Precondition.** The screen of drawing helper 15 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Choose folder, or presses Enter: Windows' own window for choosing a folder opens.
+2. When "Is the server's folder chosen?" is answered "yes": The first page. The screen is then "PixelRelay Helper: start".
+3. When "Is the server's folder chosen?" is answered "no": The page stays.
+
+**TC-FLOW-SETUP-057.** PixelRelay Helper: a folder on the PC, sorted.
 
 **Precondition.** The screen of drawing helper 2 is shown.
 
@@ -6415,11 +6465,21 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Copy games, or presses Enter: The games are copied, each into its console's folder. The files in the player's folder stay. The screen is then "PixelRelay Helper: copying".
 4. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
 5. When "Room for the games?" is answered "yes": Copy games is lit.
-6. When "Room for the games?" is answered "no": It is said in the bar, where the free room stands, and Copy games is dim.
+6. When "Room for the games?" is answered "no": The side they go to says "Too full" with its free room, the count has the size, and Copy games is dim. The screen is then "PixelRelay Helper: not enough room".
 7. When "Is a game on the server already?" is answered "yes": It is passed over, and is not among the files to check.
 8. When "Is a game on the server already?" is answered "no": It is copied.
 
-**TC-FLOW-SETUP-057.** PixelRelay Helper: the files to check.
+**TC-FLOW-SETUP-058.** PixelRelay Helper: not enough room.
+
+**Precondition.** The screen of drawing helper 11 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Add folder: Another folder is looked through as well. The games still do not fit.
+2. Clicks Copy games: Nothing. It is dim.
+3. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-059.** PixelRelay Helper: the files to check.
 
 **Precondition.** The screen of drawing helper 7 is shown.
 
@@ -6427,9 +6487,9 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks the choice of a folder: A list of consoles opens. One answer is for the whole folder.
 2. Reads the reason of a file: Nothing to press. The file stays where it is.
-3. Clicks Back, or presses Esc: The sorted folder. The screen is then "PixelRelay Helper: a folder on the PC, sorted".
+3. Clicks Back, or presses Esc: The page with the games by console. The screen is then "PixelRelay Helper: a folder on the PC, sorted".
 
-**TC-FLOW-SETUP-058.** PixelRelay Helper: no handheld connected.
+**TC-FLOW-SETUP-060.** PixelRelay Helper: no handheld connected.
 
 **Precondition.** The screen of drawing helper 8 is shown.
 
@@ -6438,12 +6498,21 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Connects a cable and chooses File transfer on the handheld: Windows shows its storage, and the page goes on by itself. The screen is then "PixelRelay Helper: without PixelRelay".
 2. Presses Use helper in the app: The two find each other over Wi-Fi, and the page of that handheld opens by itself. The screen is then "PixelRelay Helper: a handheld with PixelRelay".
 3. Clicks Back, or presses Esc: The first page. The screen is then "PixelRelay Helper: start".
-4. When "Are several connected by cable?" is answered "yes": They stand there by name, and the player picks one.
+4. When "Are several connected by cable?" is answered "yes": They stand there by name, and the player picks one. The screen is then "PixelRelay Helper: several handhelds".
 5. When "Are several connected by cable?" is answered "no": The page goes on with the one that is there.
 6. When "Is its USB set to charging only?" is answered "yes": Windows shows none of its storage. The page stays, and its first row says what to choose.
 7. When "Is its USB set to charging only?" is answered "no": The page goes on.
 
-**TC-FLOW-SETUP-059.** PixelRelay Helper: a handheld with PixelRelay.
+**TC-FLOW-SETUP-061.** PixelRelay Helper: several handhelds.
+
+**Precondition.** The screen of drawing helper 12 is shown.
+
+**Steps and expected results.**
+
+1. Clicks the row of a handheld: The page of that handheld, where its folder is chosen. The screen is then "PixelRelay Helper: without PixelRelay".
+2. Clicks Back, or presses Esc: The first page. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-062.** PixelRelay Helper: a handheld with PixelRelay.
 
 **Precondition.** The screen of drawing helper 3 is shown.
 
@@ -6453,7 +6522,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Copy games, or presses Enter: Both ways are copied in one run. The press is also the permission for the handheld the window names. The screen is then "PixelRelay Helper: copying".
 3. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-060.** PixelRelay Helper: without PixelRelay.
+**TC-FLOW-SETUP-063.** PixelRelay Helper: without PixelRelay.
 
 **Precondition.** The screen of drawing helper 4 is shown.
 
@@ -6461,11 +6530,32 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Choose folder: The folders of the handheld are shown, and the player picks the one with its games.
 2. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
-3. When "Is a folder chosen?" is answered "yes, games go to the server": Its games are read and stand there by console, as a folder on the PC does.
-4. When "Is a folder chosen?" is answered "yes, games come from the server": The server's consoles stand there, to be ticked. The screen is then "PixelRelay Helper: from the server, consoles".
-5. When "Is a folder chosen?" is answered "no": Copy games is dim. The helper does not guess the folder.
+3. When "Is a folder chosen?" is answered "yes": Its games are read and stand there by console. The screen is then "PixelRelay Helper: a handheld's games".
+4. When "Is a folder chosen?" is answered "no": Copy games is dim. The helper does not guess the folder.
 
-**TC-FLOW-SETUP-061.** PixelRelay Helper: from the server, consoles.
+**TC-FLOW-SETUP-064.** PixelRelay Helper: a handheld's games.
+
+**Precondition.** The screen of drawing helper 14 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Change folder: The folders of the handheld are shown, and the player picks another.
+2. Clicks Show: The files to check. The screen is then "PixelRelay Helper: the files to check".
+3. Clicks Copy games, or presses Enter: The games are copied to the server, each into its console's folder. Those on the handheld stay. The screen is then "PixelRelay Helper: copying".
+4. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-065.** PixelRelay Helper: from the server, folder first.
+
+**Precondition.** The screen of drawing helper 13 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Choose folder: The folders of the handheld are shown, and the player picks the one with its games.
+2. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
+3. When "Is a folder chosen?" is answered "yes": The server's consoles stand there, to be ticked. The screen is then "PixelRelay Helper: from the server, consoles".
+4. When "Is a folder chosen?" is answered "no": Copy games is dim. The helper does not guess the folder.
+
+**TC-FLOW-SETUP-066.** PixelRelay Helper: from the server, consoles.
 
 **Precondition.** The screen of drawing helper 9 is shown.
 
@@ -6474,23 +6564,32 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks a console: Its tick is set, or taken off. The count and the size change with it.
 2. Clicks Change folder: The folders of the handheld are shown, and the player picks another.
 3. Clicks Copy games, or presses Enter: The games of the ticked consoles are copied, each into the folder the handheld has for its console. The screen is then "PixelRelay Helper: copying".
-4. Clicks Back, or presses Esc: The page before. Nothing was copied. The screen is then "PixelRelay Helper: without PixelRelay".
+4. Clicks Back, or presses Esc: The first page. Nothing was copied. The screen is then "PixelRelay Helper: start".
 5. When "Is a console ticked, and does it fit?" is answered "yes": Copy games is lit.
 6. When "Is a console ticked, and does it fit?" is answered "none is ticked": Copy games is dim.
-7. When "Is a console ticked, and does it fit?" is answered "it does not fit": It is said in the bar, where the free room stands, and Copy games is dim.
+7. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full" with its free room, and Copy games is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-062.** PixelRelay Helper: copying.
+**TC-FLOW-SETUP-067.** PixelRelay Helper: copying.
 
 **Precondition.** The screen of drawing helper 5 is shown.
 
 **Steps and expected results.**
 
-1. Clicks Stop: The count says how many were copied, as in "Stopped · 88 of 412". What arrived whole stays, and Copy games goes on with what is left.
+1. Clicks Stop: Disko stands still, and the count says how many were copied. What arrived whole stays. The screen is then "PixelRelay Helper: stopped".
 2. Presses Esc: Nothing. Only Stop ends the copying.
 3. When "Is every game copied?" is answered "yes": Disko has arrived at the end of the line. The screen is then "PixelRelay Helper: done".
 4. When "Is every game copied?" is answered "not yet": He goes on along the line with the count, and each console gets its color with its first game.
 
-**TC-FLOW-SETUP-063.** PixelRelay Helper: done.
+**TC-FLOW-SETUP-068.** PixelRelay Helper: stopped.
+
+**Precondition.** The screen of drawing helper 10 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Copy games, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: copying".
+2. Clicks Back, or presses Esc: The first page. The games that were copied stay. The screen is then "PixelRelay Helper: start".
+
+**TC-FLOW-SETUP-069.** PixelRelay Helper: done.
 
 **Precondition.** The screen of drawing helper 6 is shown.
 

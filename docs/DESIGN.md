@@ -1563,18 +1563,20 @@ check. A file on its way has a name of its own until it is whole.
 
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
 layouts, `roms/<console>` and `<console>/roms`. The helper finds the games folder where it can,
-and the player can choose it. On a handheld into the folder that is there for the console,
-whatever it is called.
+and asks for it on opening where it cannot. The player can choose another. On a handheld into
+the folder that is there for the console, whatever it is called.
 
 **Two ways to a handheld.** Over Wi-Fi the app calls the helper (PR-SETUP-3). By cable the helper
 reads and writes the handheld through Windows' own way to a device in Android's "File transfer"
 mode, with no developer setting. The storage of the device and its SD card are both there. While
 the handheld's USB is set to charging only, Windows lists no storage, and the window says what to
-choose. With PixelRelay on the handheld the consoles and folders come from the app either way.
-Without it the player chooses the games folder and, for games from the server, the consoles.
+choose. With several connected, the player picks one. With PixelRelay on the handheld the
+consoles and folders come from the app either way. Without it the player chooses the games
+folder and, for games from the server, the consoles.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
-name leads out of the games folder. Room is checked where the games go before the first copy.
+name leads out of the games folder. Room is checked where the games go before the first copy;
+when the games do not all fit, none is copied.
 
 **The window** has the look of the app's dark theme, with one set of measures (the guide's page on
 the helper). It carries Roboto and its license. Every page has the same bar: from where, to

@@ -70,7 +70,7 @@ object SettingsParts {
         /** The devices of the server; null while they are not known. */
         val devices: List<Device>? = null,
         val version: String = "",
-        /** Whether the page that moves games over the cable can be opened by itself. */
+        /** Whether the page Set up game library can be opened by itself. */
         val library: Boolean = false,
         /** Every emulator that is synced, with the game files it was checked with. */
     ) {
@@ -155,7 +155,7 @@ object SettingsParts {
         }) +
             // A folder is added here and taken away in the folder browser: no row has a button that removes.
             (if (facts.folders.isEmpty()) emptyList() else listOf(Row("Add folder", PxIcon.Plus, "Add folder", null, Control.Button("Choose")))) +
-            (if (facts.library) listOf(Row("Set up game library", PxIcon.Download, "Set up game library", Said("", "Move games over the cable"), Control.Button("Open"))) else emptyList())
+            (if (facts.library) listOf(Row("Set up game library", PxIcon.Download, "Set up game library", Said("", "Your games, by console"), Control.Button("Open"))) else emptyList())
 
     /** The next number of earlier saves kept, one step down or up; the same number at either end. */
     fun keptAfter(now: Int, up: Boolean): Int = if (up) KEPT.firstOrNull { it > now } ?: now else KEPT.lastOrNull { it < now } ?: now
@@ -226,6 +226,6 @@ object SettingsParts {
 
     const val LIBRARY_PAGE = "library"
 
-    /** The page of setup that moves games over the cable, opened by itself. Null if the app had no such page: the row would then not be shown. */
+    /** Set up game library, opened by itself. Null if the app had no such page: the row would then not be shown. */
     fun libraryPage(): String? = LIBRARY_PAGE
 }

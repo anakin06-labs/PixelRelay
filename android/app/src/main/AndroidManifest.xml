@@ -87,6 +87,15 @@
         </service>
 
         <service
+            android:name=".GamesService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Brings the games the user chose to the device, or moves them to and from the user's own PC, while the user goes on with setup" />
+        </service>
+
+        <service
             android:name=".PairingService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

@@ -196,7 +196,7 @@ class ActivitySettingsTest {
         assertEquals(listOf("Games folder", "No games folder", "Choose"), listOf(noFolder.name, said(noFolder), button(noFolder)))
         // "Set up game library" stands last, once the page it opens is there to be opened by itself: no row pretends.
         val library = rows(SettingsParts.GAMES, facts.copy(library = true)).last()
-        assertEquals(listOf("Set up game library", "Move games over the cable", "Open"), listOf(library.name, said(library), button(library)))
+        assertEquals(listOf("Set up game library", "Your games, by console", "Open"), listOf(library.name, said(library), button(library)))
         assertEquals(SettingsParts.libraryPage() != null, rows(SettingsParts.GAMES, facts.copy(library = SettingsParts.libraryPage() != null)).any { it.name == "Set up game library" })
         // Appearance: two choices side by side, and eight colors.
         val look = rows(SettingsParts.APPEARANCE, facts.copy(dark = false, color = 3))

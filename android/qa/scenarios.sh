@@ -464,19 +464,17 @@ s_unlock() {
     q_done
 }
 
-# Set up game library, opened by itself (PR-SETUP-3): the games on this device against the server, as rows. It reads the
-# games and asks the server what it holds; nothing is chosen and nothing is moved.
+# Set up game library, opened by itself (PR-SETUP-3): the games on this device against the server, by console. It reads the
+# games and asks the server what it holds; nothing is ticked and nothing is moved.
 s_library() {
-    q_begin "Set up game library: where the games stand, as rows"
+    q_begin "Set up game library: where the games stand, by console"
     local words
     q_open library 10
     q_expect "it is the page called SET UP GAME LIBRARY" "$(q_heading)" "^SET UP GAME LIBRARY$"
-    q_expect "it comes to its rows (after $(q_until 180 '^(To move|Moved|No games folder found|Server not reached) ' q_ui)s)" "$(q_ui | grep -cE '^(To move|Moved|No games folder found|Server not reached) ')" "^[1-9]"
+    q_expect "it comes to its tiles (after $(q_until 180 '^(On your server|Server not reached) ' q_ui)s)" "$(q_ui | grep -cE '^(On your server|Server not reached) ')" "^[1-9]"
     q_shot library; words=$(q_words 75)
-    q_expect "its rows stand in their order" "$(l_in_order "On this handheld" "In order" "On both" "To move" Upload Download <<< "$words")$(l_in_order "On this handheld" "In order" "On both" Moved <<< "$words")" "yes"
-    q_expect "Upload and Download each say their number" "$(grep -cE '^(Nothing to upload|[0-9,]+ missing on server|Nothing to download|[0-9,]+ on server only|[0-9,]+ of [0-9,]+ · [0-9]+ systems?)$' <<< "$words")" "^2$|^0$"
+    q_expect "its two groups stand in their order" "$(l_in_order "On your server" "Missing on server" <<< "$words")" "^yes$"
     q_expect "opened by itself it has no Next and no step counter" "$(grep -cxE 'Next|[1-6] of 6' <<< "$words")" "^0$"
-    q_expect "Move games is not pressed: the kit refuses" "$(q_press "Move games" 2>&1 | grep -c refused)" "^1$"
     q_open home 5
     q_done
 }

@@ -34,39 +34,7 @@ class SetupLinesTest {
         when (random.nextInt(3)) { 0 -> both(system, "Game $at"); 1 -> here(system, "Game $at", 1L + random.nextInt(1 shl 24)); else -> there(system, "Game $at", 1L + random.nextInt(1 shl 24)) }
     }
 
-    /** Every state the game library page can come to rest in once it has looked: by what was found and compared. */
-    private fun rested(): List<LibraryStep.Phase> = (0..2).flatMap { folders -> either.flatMap { compared -> either.flatMap { tried -> either.map { unknown -> Triple(folders, compared to tried, unknown) } } } }
-        .filter { it.second.first || it.second.second }.map { (folders, done, unknown) -> LibraryStep.phase(asked = false, read = null, folders = folders, compared = done.first, tried = done.second, unknown = unknown) }
-
     // ---- PR-SETUP-1 ----
-
-    @Test
-    fun `the games folder is asked for only when none was found, and a folder that was found is stated with its count`() {
-        for (asked in either) for (read in listOf(null, 0, 40)) for (folders in 0..2) for (compared in either) for (tried in either) for (unknown in either) {
-            val phase = LibraryStep.phase(asked, read, folders, compared, tried, unknown)
-            val none = !asked && folders == 0 && (tried || compared)
-            assertEquals(none, phase == LibraryStep.Phase.NO_FOLDER, "asked $asked, read $read, folders $folders, compared $compared, tried $tried, unknown $unknown")
-            // Only there is the highlight on the row that picks a folder, and only there does Disko ask.
-            for (mover in either) for (inSetup in either) assertEquals(none, LibraryStep.highlight(phase, null, chosen = false, mover = mover, inSetup = inSetup) == LibraryStep.At.FOLDER)
-            assertEquals(none, LibraryStep.disko(phase).second == "Where are your games?")
-        }
-        assertEquals(Strip("No games folder found"), LibraryStep.strip(LibraryStep.Phase.NO_FOLDER, here = 0, read = null))
-        // Found: where it is, and how many games of how many consoles are in it.
-        assertEquals("Internal storage/ROMs · 396 games, 12 consoles", LibraryStep.folderLine("/storage/emulated/0/ROMs", 396, 12))
-        assertEquals("SD card/Games · 1 game, 1 console", LibraryStep.folderLine("/storage/1A2B-3C4D/Games", 1, 1))
-        assertEquals(Strip("1,204 games on this handheld"), LibraryStep.strip(LibraryStep.Phase.ROWS, here = 1_204, read = null))
-    }
-
-    @Test
-    fun `the game library step moves games only when the player chose some, and with nothing chosen it never offers to`() {
-        for (phase in libraryPhases) for (mover in either) for (inSetup in either) {
-            assertTrue(LibraryStep.main(phase, chosen = false, mover = mover, inSetup = inSetup)?.text != "Move games", "$phase, nothing chosen")
-            val chosen = LibraryStep.main(phase, chosen = true, mover = mover, inSetup = inSetup)
-            assertEquals(phase == LibraryStep.Phase.ROWS && mover, chosen == Main("Move games", true), "$phase, mover $mover")
-        }
-        // Nothing is chosen to start with: a row with games to move has "Choose", and "Change" only once something is.
-        assertEquals("Choose", LibraryStep.button(12, chosen = false, mover = true)); assertEquals("Change", LibraryStep.button(12, chosen = true, mover = true))
-    }
 
     @Test
     fun `the last step shows nothing to settle there but Unlock, and a save that needs a decision is left for the home page`() {
@@ -98,54 +66,22 @@ class SetupLinesTest {
     // ---- PR-SETUP-3 ----
 
     @Test
-    fun `games that are on both sides are counted and have nothing to press`() {
-        val all = (1..9).map { both(if (it % 2 == 0) "gba" else "snes", "Game $it") }
-        val numbers = LibraryStep.numbers(all)
-        assertEquals(listOf(9, 9, 0, 0), listOf(numbers.here, numbers.both, numbers.upload, numbers.download))
-        assertTrue(MoveChoice.lines(all, upload = true).isEmpty()); assertTrue(MoveChoice.lines(all, upload = false).isEmpty())
-        assertEquals("9 games", LibraryStep.both(9)); assertEquals("Nothing to upload", LibraryStep.upload(0)); assertEquals("Nothing to download", LibraryStep.download(0))
-        for (chosen in either) for (mover in either) assertNull(LibraryStep.button(0, chosen, mover))
-        // With nothing to move, the highlight is on "Next" in setup: there is no other thing to do.
-        assertEquals(LibraryStep.At.MAIN, LibraryStep.highlight(LibraryStep.Phase.ROWS, numbers, chosen = false, mover = true, inSetup = true))
-        // In any library, a game on both sides is on neither list of what can move.
-        val random = java.util.Random(11)
-        repeat(200) {
-            val games = library(random)
-            for (game in games.filter { it.here && it.onServer }) { assertFalse(GamePackage.offered(game, upload = true)); assertFalse(GamePackage.offered(game, upload = false)) }
-        }
-    }
-
-    @Test
     fun `nothing the game library step or the helper's page says names a time`() {
-        val lines = listOf(MoveChoice.Line("gba", "Game Boy Advance", 120, 900L shl 20), MoveChoice.Line("psx", "PlayStation", 14, 9L shl 30))
         val said = mutableListOf<String>()
         fun strip(strip: Strip?) { if (strip != null) said += listOfNotNull(strip.text, strip.count, strip.button) }
-        for (phase in libraryPhases) for (here in listOf(0, 1, 396)) for (read in listOf(null, 0, 12, 4_000)) { strip(LibraryStep.strip(phase, here, read)); for (chosen in either) said += LibraryStep.disko(phase, chosen).second }
-        for (n in listOf(0, 1, 2, 4_000)) {
-            said += listOf(LibraryStep.both(n), LibraryStep.upload(n), LibraryStep.download(n), LibraryStep.chosen(n, 4_000, 3), LibraryStep.unknownLine(n), LibraryStep.moved(n).second, MoveChoice.head(true, n), MoveChoice.head(false, n))
-            strip(LibraryStep.found(n, 2)); said += LibraryStep.folderLine("/storage/emulated/0/ROMs", n, 3)
-        }
-        for (ticked in listOf(emptySet(), setOf("gba"), setOf("gba", "psx"))) for (free in listOf(null, 1L shl 30, 64L shl 30)) { strip(MoveChoice.footStrip(lines, ticked, free)); said += MoveChoice.main(lines, ticked, free).text }
+        for (phase in libraryPhases) for (here in listOf(0, 1, 396)) for (read in listOf(null, 0, 12, 4_000)) { strip(LibraryStep.strip(phase, here, read)); said += LibraryStep.disko(phase).second }
+        for (n in listOf(0, 1, 2, 4_000)) { said += LibraryStep.unknownLine(n); strip(LibraryStep.found(n, 2)); said += LibraryStep.folderLine("/storage/emulated/0/ROMs", n, 3) }
+        for (stage in MoveState.Stage.entries) MoveState(stage, arrived = 88, total = 396).let { strip(MovePage.strip(it)); said += MovePage.disko(it).second }
         for (state in fetches) for (found in either) {
             HelperPage.card(state).let { said += listOfNotNull(it.line, it.button, it.address) }
             strip(HelperPage.strip(state, found)); said += HelperPage.steps(state); said += HelperPage.disko(state, found).second; said += HelperPage.main(found).text
         }
-        assertTrue(said.size > 150)
+        assertTrue(said.size > 80)
         // No count of seconds, minutes or hours, and no word that promises when.
         val time = Regex("(?i)\\b(\\d+ ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|seconds?|minutes?|hours?|remaining|eta|soon|shortly|left|until|by \\d)\\b")
         assertEquals(emptyList(), said.filter { time.containsMatchIn(it) }.distinct())
         // The check itself tells a time when it sees one.
         for (timed in listOf("About 5 min left", "2 minutes remaining", "Ready in 30 s", "Done soon")) assertTrue(time.containsMatchIn(timed), timed)
-    }
-
-    @Test
-    fun `the game library step is passed with nothing moved, whatever it found`() {
-        // While it reads and compares, "Next" waits; once it rests, in any state, it is lit with nothing chosen.
-        for (phase in libraryPhases) for (mover in either)
-            assertEquals(Main("Next", phase != LibraryStep.Phase.READING && phase != LibraryStep.Phase.COMPARING), LibraryStep.main(phase, chosen = false, mover = mover, inSetup = true), "$phase")
-        val rested = rested()
-        assertEquals(setOf(LibraryStep.Phase.NO_FOLDER, LibraryStep.Phase.UNKNOWN, LibraryStep.Phase.ROWS, LibraryStep.Phase.NOT_REACHED), rested.toSet())
-        for (phase in rested) assertEquals(Main("Next", true), LibraryStep.main(phase, chosen = false, mover = true, inSetup = true), "$phase")
     }
 
     @Test
@@ -202,41 +138,36 @@ class SetupLinesTest {
         val random = java.util.Random(23)
         repeat(300) {
             val games = library(random)
-            val numbers = LibraryStep.numbers(games)
-            assertEquals(games.count { it.here }, numbers.here); assertEquals(numbers.here, numbers.both + numbers.upload)
-            assertEquals(games.size, numbers.both + numbers.upload + numbers.download)
-            // The lists opened from the two rows hold exactly the games their numbers counted, by system and by size.
-            for (upload in either) {
-                val lines = MoveChoice.lines(games, upload)
-                assertEquals(if (upload) numbers.upload else numbers.download, lines.sumOf { it.games })
-                val all = lines.map { it.system }.toSet()
-                assertEquals(lines.sumOf { it.games }, MoveChoice.games(lines, all)); assertEquals(0, MoveChoice.games(lines, emptySet()))
-                val bytes = games.filter { if (upload) it.here && !it.onServer else !it.here && it.onServer }.sumOf { (if (upload) it.local?.sizeBytes else it.rom?.sizeBytes) ?: 0L }
-                assertEquals(bytes, MoveChoice.bytes(lines, all))
-                for (line in lines) assertEquals(games.count { it.system == line.system && GamePackage.offered(it, upload) }, line.games)
+            // A tile counts what a tick downloads, a missing console every game of it that the server lacks.
+            val tiles = LibraryTiles.tiles(games, { true }, emptyMap(), MoveState())
+            assertEquals(games.filter { it.onServer }.map { it.system }.toSet(), tiles.map { it.system }.toSet())
+            for (tile in tiles) {
+                val lacks = games.filter { it.system == tile.system && !it.here }
+                if (lacks.isEmpty()) assertEquals(LibraryTiles.Kind.HERE to games.count { it.system == tile.system && it.here && it.onServer }, tile.kind to tile.games)
+                else assertEquals(Triple(LibraryTiles.Kind.OPEN, lacks.size, lacks.sumOf { it.sizeBytes }), Triple(tile.kind, tile.games, tile.bytes))
             }
+            for (line in LibraryTiles.missing(games)) assertEquals(games.count { it.system == line.system && it.here && !it.onServer }, line.games)
         }
     }
 
     @Test
     fun `a button that would do nothing is not on the page`() {
-        // A permission already given, a server with no account to connect to, a row with no games, a row nothing can move.
+        // A permission already given, a server with no account to connect to.
         assertNull(AccessStep.button(given = true)); assertEquals("Allow", AccessStep.button(given = false))
         assertNull(ServerStep.button(FoundServer("http://192.0.2.5:8080", "5.5.2", fresh = true))); assertEquals("Connect", ServerStep.button(FoundServer("http://192.0.2.5:8080", "5.5.2")))
-        for (chosen in either) { assertNull(LibraryStep.button(0, chosen, mover = true)); assertNull(LibraryStep.button(40, chosen, mover = false)) }
         // A step of Unlock that is done has its tick and no button, in every state of the five.
         for (unlocked in either) for (developer in either) for (wireless in either) for (wifi in either) for (notifications in either)
             for (row in UnlockRows.rows(unlocked, developer, wireless, wifi, notifications)) if (row.ticked) { assertNull(row.button, "row ${row.number}"); assertEquals("", row.line) }
         // Opened from Settings with nothing chosen, the game library page has no main button at all.
-        for (phase in libraryPhases) for (mover in either) assertNull(LibraryStep.main(phase, chosen = false, mover = mover, inSetup = false))
+        for (phase in libraryPhases) assertNull(LibraryStep.main(phase, ticked = false, fits = true, inSetup = false))
         // The strip of a page has a button only where pressing it does something: retry a server not reached, Unlock.
-        assertEquals("Retry", LibraryStep.strip(LibraryStep.Phase.NOT_REACHED, 0, null).button)
-        for (phase in libraryPhases - LibraryStep.Phase.NOT_REACHED) assertNull(LibraryStep.strip(phase, 12, 12).button)
+        assertEquals("Retry", LibraryStep.strip(LibraryStep.Phase.NOT_REACHED, 0, null)!!.button)
+        for (phase in libraryPhases - LibraryStep.Phase.NOT_REACHED) assertNull(LibraryStep.strip(phase, 12, 12)?.button)
     }
 
     @Test
     fun `while a page works its strip shows the bar, and at rest it does not`() {
-        for (phase in libraryPhases) assertEquals(phase == LibraryStep.Phase.READING || phase == LibraryStep.Phase.COMPARING, LibraryStep.strip(phase, 12, 12).bar, "$phase")
+        for (phase in libraryPhases) assertEquals(phase == LibraryStep.Phase.READING || phase == LibraryStep.Phase.COMPARING, LibraryStep.strip(phase, 12, 12)?.bar == true, "$phase")
         for (phase in savesPhases) for (inHand in listOf(null, "RetroArch")) assertEquals(phase == SavesStep.Phase.SYNCING, SavesStep.strip(phase, 4, inHand, 1, 4, synced = 3, locked = 0, needs = 0).bar, "$phase")
         for (found in 0..3) { assertTrue(ServerStep.strip(searching = true, found = found).bar); assertFalse(ServerStep.strip(searching = false, found = found).bar) }
         assertEquals(listOf(false, true, false, false, false), fetches.map { HelperPage.card(it).bar })
@@ -244,6 +175,6 @@ class SetupLinesTest {
         assertTrue(HelperPage.strip(HelperFetch.State.Fetched, found = false)!!.bar); assertFalse(HelperPage.strip(HelperFetch.State.Fetched, found = true)!!.bar)
         // And the main button is not lit while the work it waits for goes on.
         assertFalse(SavesStep.main(SavesStep.Phase.SYNCING, 4).lit); assertFalse(SavesStep.backLit(SavesStep.Phase.SYNCING))
-        for (phase in listOf(LibraryStep.Phase.READING, LibraryStep.Phase.COMPARING)) assertFalse(LibraryStep.main(phase, chosen = false, mover = true, inSetup = true)!!.lit)
+        for (phase in listOf(LibraryStep.Phase.READING, LibraryStep.Phase.COMPARING)) assertFalse(LibraryStep.main(phase, ticked = false, fits = true, inSetup = true)!!.lit)
     }
 }

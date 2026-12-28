@@ -122,51 +122,71 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** Reads the games on this handheld and compares them with the server. Once at a time. */
     fun compare() {
         if (asked) return
-        asked = true; reading = true; notWritten = false
+        asked = true; reading = true; notPrepared = false
         scope.launch {
             val watch = launch { engine.library.flow.dropWhile { !(it.loading && it.hereRead == null) }.first { it.hereRead != null }; reading = false }
             withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() } }
             watch.cancel()
             val folders = engine.library.romsRoots.map { it.path }
-            // Another games folder: what was chosen to move is dropped, and nothing is ticked.
-            if (comparedFolders != null && comparedFolders != folders) { upload = emptySet(); download = emptySet(); moved = null; passedUnknown = false }
+            // Another games folder: nothing is ticked.
+            if (comparedFolders != null && comparedFolders != folders) { ticked = emptySet(); passedUnknown = false }
             comparedFolders = folders
             reading = false; tried = true; asked = false
         }
     }
 
-    // ---- Moving games (PR-SETUP-3.5 to 3.9) ----
-    /** The systems ticked to upload, and to download. Nothing is ticked to start with. */
-    var upload by mutableStateOf(setOf<String>())
-    var download by mutableStateOf(setOf<String>())
-    /** The list of systems that is open: Upload's (true), Download's (false), or none. */
-    var choosing by mutableStateOf<Boolean?>(null)
+    /** The consoles ticked. Nothing is ticked to start with. */
+    var ticked by mutableStateOf(setOf<String>())
+    /** The console whose games missing on the server are listed, or none. */
+    var missing by mutableStateOf<String?>(null)
     /** The folder whose list of consoles is open, or none. */
     var console by mutableStateOf<String?>(null)
     /** The folders whose console is not known were left as they are, with "Next". */
     var passedUnknown by mutableStateOf(false)
-    /** The package is being written. */
-    var writing by mutableStateOf(false)
-    /** The package could not be written: the server did not say what it holds. */
-    var notWritten by mutableStateOf(false)
-    /** The helper's page is open, for this package. */
-    var run by mutableStateOf<GamePackage.Run?>(null)
-    /** How the run on show has ended, once the games were read again: until then the page still counts. */
-    var ended by mutableStateOf(MovePage.End.NONE)
-    var progress by mutableStateOf(MovePage.Progress(0, 0, 0, 0))
-    /** What a finished run moved: how many up, how many down. */
-    var moved by mutableStateOf<Pair<Int, Int>?>(null)
+    /** The consoles seen downloading, each with its number of games, and the number of the one that came whole last. */
+    var watched = mapOf<String, Int>()
+    var arrived by mutableStateOf<Int?>(null)
 
-    /** "Move games": everything is written into one package, and the helper's page opens. */
-    fun move() {
-        val mover = LibraryStep.mover ?: return
-        if (writing) return
-        writing = true
+    /** "Download" (PR-SETUP-3.4): the games of these consoles go the way every download goes. */
+    fun download(systems: Set<String>) {
+        val games = engine.library.flow.value.games.filter { it.system in systems && GamePackage.offered(it, false) }
+        ticked = ticked - systems; arrived = null
+        engine.library.download(games)
+    }
+
+    /** The downloads of one console are stopped, and no other's (PR-SETUP-3.18). */
+    fun stop(system: String) {
+        watched = watched - system
+        val asked = engine.library.comingDown().keys + engine.library.flow.value.active.map { it.key }
+        val games = engine.library.flow.value.games.filter { it.system == system && it.key in asked }
+        // The last first: the one on its way is stopped when nothing of this console can come after it.
+        scope.launch { withContext(Dispatchers.IO) { games.asReversed().forEach { engine.library.cancel(it.key) } } }
+    }
+
+    /** "Create" (PR-SETUP-3.20): a folder named ROMs on the SD card, or on internal storage when there is no card. The games are then read and compared again. */
+    fun create() {
         scope.launch {
-            val written = withContext(Dispatchers.IO) { runCatching { mover.move(upload, download) }.getOrNull() }
-            writing = false
-            if (written == null) notWritten = true
-            else { ended = MovePage.End.NONE; progress = MovePage.Progress(written.content.down, 0, written.content.up, 0); moved = null; run = written }
+            if (withContext(Dispatchers.IO) { engine.library.newFolders().any(engine.library::createFolder) }) compare()
+        }
+    }
+
+    /** The helper's page is open. */
+    var helping by mutableStateOf(false)
+    /** What the helper is to move is being worked out. */
+    var preparing by mutableStateOf(false)
+    /** It could not be: the server did not say what it holds. */
+    var notPrepared by mutableStateOf(false)
+
+    /** "Use helper": its page opens, and nothing moves yet. While the helper is at work the page opens as the move stands. */
+    fun useHelper(down: Set<String>) {
+        val mover = LibraryStep.mover ?: return
+        if (mover.state.value.moving) { helping = true; return }
+        if (preparing) return
+        preparing = true
+        scope.launch {
+            val run = withContext(Dispatchers.IO) { mover.prepare(down) }
+            preparing = false
+            if (run == null) notPrepared = true else { mover.open(run); helping = true }
         }
     }
 
@@ -237,6 +257,8 @@ fun Onboarding(engine: Engine, refresh: Int, startPage: Int? = null, changed: ()
     var index by rememberSaveable {
         mutableIntStateOf(startPage?.coerceIn(SetupSteps.WELCOME, SetupSteps.SAVES) ?: SetupSteps.opensAt(store.setupDone, Engine.hasAllFilesAccess(), backgroundAllowed(context), store.paired))
     }
+    // Games that were on their way when the app was closed go on (PR-SETUP-3.18).
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { GamesService.goOn(context.applicationContext, engine) } } }
     // A page opened from a step: the Unlock page, or the games folders.
     var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val finish = {
@@ -333,21 +355,21 @@ private fun LetterCap(letter: String, onAccent: Boolean) {
  * while the highlight is on it; a dim one cannot be pressed and shows no letter.
  */
 @Composable
-private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, focus: Any? = null) {
+private fun FootButton(text: String, onClick: () -> Unit, enabled: Boolean = true, main: Boolean = true, focus: Any? = null, back: Boolean = !main, onFocus: ((Boolean) -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val fill = if (!enabled) Px.Panel else if (main) Px.Accent else Px.PanelHi
     val ink = if (!enabled) Px.Dim.copy(alpha = 0.5f) else if (main) Px.OnAccent else Px.Ink
     Row(
-        Modifier.padding(end = 4.dp, bottom = 4.dp).takesHighlight(focus.takeIf { enabled })
+        Modifier.padding(end = 4.dp, bottom = 4.dp).takesHighlight(focus.takeIf { enabled }).onFocusChanged { onFocus?.invoke(it.isFocused) }
             .highlight(focused, ChipCorner, onAccent = fill == Px.Accent)
             .pixelPanel(fill, border = if (fill == Px.Accent) Color.Transparent else Px.Rim, shadow = false, corner = ChipCorner)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = ChipSize).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!main) { if (enabled) KeyCap(PadKey.B); PixelIcon(PxIcon.Left, 18.dp, ink) }
-        if (main && enabled && focused) LetterCap("A", onAccent = true)
+        if (back) { if (enabled) KeyCap(PadKey.B); PixelIcon(PxIcon.Left, 18.dp, ink) }
+        if (!back && enabled && focused) LetterCap("A", onAccent = main)
         Text(text, color = ink, fontFamily = HeadFont, fontSize = 16.sp)
     }
 }
@@ -365,6 +387,8 @@ internal fun SetupPage(
     under: (@Composable () -> Unit)? = null,
     /** The page has a field the keyboard types into: the highlight is never taken from it. */
     field: Boolean = false,
+    /** A second button beside the main one. [onHelperFocus] is told when the highlight comes onto it, and leaves it. */
+    helper: Main? = null, helperFocus: Any? = null, onHelperFocus: ((Boolean) -> Unit)? = null, onHelper: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The highlight is always on one thing (PR-SCREEN-7.1): where no row and no main button has it, as while a page searches,
@@ -381,7 +405,10 @@ internal fun SetupPage(
             disko.first, disko.second, prop, heading, line, step = step?.plus(1), of = SetupSteps.COUNT, setup = true, under = under,
             footer = {
                 if (back != null) FootButton("Back", back, enabled = backLit, main = false, focus = toBack) else Spacer(Modifier.width(1.dp))
-                if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else Spacer(Modifier.width(1.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (helper != null) FootButton(helper.text, onHelper, enabled = helper.lit, main = false, focus = helperFocus, back = false, onFocus = onHelperFocus)
+                    if (main != null) FootButton(main.text, onMain, enabled = main.lit, focus = mainFocus) else if (helper == null) Spacer(Modifier.width(1.dp))
+                }
             },
             content = content,
         )
@@ -845,31 +872,14 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     }
 }
 
-/**
- * The helper's four numbered steps (PR-SETUP-4.4): words only. Under the first, where moving games needs it, stands what
- * is still off on this handheld, with the one button that opens it: [note], [button], pressed as a whole.
- */
+/** The set-up helper's four numbered steps (PR-SETUP-4.4): words only. */
 @Composable
-internal fun HelperSteps(steps: List<String>, note: String? = null, button: String? = null, focus: Any? = null, onClick: () -> Unit = {}) {
+internal fun HelperSteps(steps: List<String>) {
     if (steps.isEmpty()) return
     Column(Modifier.fillMaxWidth().pixelPanel(Px.Panel).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((at, words) in steps.withIndex()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${at + 1}", color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
-                Text(words, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            }
-            if (at == 0 && note != null && button != null) {
-                val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp).takesHighlight(focus).highlight(focused, ChipCorner)
-                        .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(note, color = Px.Need, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-                    ButtonLook(button)
-                }
-            }
+        for ((at, words) in steps.withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("${at + 1}", color = Px.Accent, fontFamily = ArcadeFont, fontSize = 13.sp)
+            Text(words, color = Px.Ink, fontFamily = BodyFont, fontSize = 19.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -878,19 +888,18 @@ internal fun HelperSteps(steps: List<String>, note: String? = null, button: Stri
 
 /**
  * Set up game library (PR-SETUP-3): it reads the games on this handheld by itself, compares them with the server, and
- * states where the games stand. Opened again it shows what is known at once, and reads and compares only when a games
- * folder or the server has changed. The step can be passed with nothing moved. "Choose" on a row under "To move" opens
- * its games by system, and with something chosen "Move games" writes the package and opens the helper's page. [folders]
- * opens the folder browser, for a games folder to add or, given one, to change.
+ * shows a tile for each console: those the server has games for, to tick and download, and those with games the server
+ * lacks. Opened again it shows what is known at once, and reads and compares only when a games folder or the server has
+ * changed. The step can be passed with nothing ticked. [folders] opens the folder browser, for a games folder to add or,
+ * given one, to change.
  */
 @Composable
 private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back: () -> Unit, next: (() -> Unit)?, folders: (String?) -> Unit) {
-    // The pages opened from the rows: a row's games by system, a folder's consoles, the helper's page.
-    session.run?.let { return MoveHelperPage(engine, session, step) }
-    session.choosing?.let { return ChoosePage(engine, session, step, it) }
+    // The pages opened from this one: the helper's, and a folder's consoles.
+    if (session.helping) return MoveHelperPage(session, step)
     session.console?.let { return ConsolePage(engine, session, step, it) }
-    BackHandler(enabled = step != null) { back() }
     val library by engine.library.flow.collectAsState()
+    val move = LibraryStep.mover?.state?.collectAsState()?.value ?: MoveState()
     val server = engine.store.serverUrl
     val roots = remember(library) { engine.library.romsRoots.map { it.path } }
     val compared = library.read && server != null && library.comparedWith == server
@@ -901,47 +910,71 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     }
     val inSetup = next != null
     val read = if (session.reading) null else library.hereRead
-    // In setup a folder whose console is not known is asked about before the rows, and can be left as it is with "Next".
+    // In setup a folder whose console is not known is asked about before the tiles, and can be left as it is with "Next".
     val unknown = library.unknown
-    val first = LibraryStep.phase(session.asked, read, roots.size, compared, session.tried, unknown = inSetup && unknown.isNotEmpty() && !session.passedUnknown)
-    // The package could not be written, because the server did not say what it holds: said as it is when comparing.
-    val phase = if (session.notWritten && first == LibraryStep.Phase.ROWS) LibraryStep.Phase.NOT_REACHED else first
-    val numbers = remember(library.games) { LibraryStep.numbers(library.games) }
-    val up = remember(library.games) { MoveChoice.lines(library.games, upload = true) }
-    val down = remember(library.games) { MoveChoice.lines(library.games, upload = false) }
-    // A system whose games have all moved is no longer chosen.
-    val upTicks = MoveChoice.still(up, session.upload); val downTicks = MoveChoice.still(down, session.download)
-    val moved = session.moved
-    val chosen = upTicks.isNotEmpty() || downTicks.isNotEmpty()
-    // Once games were moved, what was not chosen is not listed again as something to do.
-    val mover = LibraryStep.mover != null && moved == null
-    val at = LibraryStep.highlight(phase, numbers, chosen, mover, inSetup)
-    val main = LibraryStep.main(phase, chosen, mover, inSetup)?.let { if (it.text == "Move games") it.copy(lit = !session.writing) else it }
-    val disko = if (phase == LibraryStep.Phase.ROWS && moved != null) LibraryStep.moved(moved.first + moved.second) else LibraryStep.disko(phase, chosen)
-    val unknownRows: @Composable () -> Unit = {
-        for ((n, one) in unknown.withIndex()) SetupRow(
-            PxIcon.Folder, LibraryStep.unknownName(one.first), LibraryStep.unknownLine(one.second), sign = Sign.NEEDS, button = LibraryStep.CHOOSE,
-            focus = if (at == LibraryStep.At.UNKNOWN && n == 0) phase else null, onClick = { session.console = one.first },
-        )
+    val first = LibraryStep.phase(session.asked, read, compared, session.tried, unknown = inSetup && unknown.isNotEmpty() && !session.passedUnknown)
+    // The server did not say what the helper is to move: said as it is when comparing.
+    val phase = if (session.notPrepared && first == LibraryStep.Phase.TILES) LibraryStep.Phase.NOT_REACHED else first
+
+    // Worked out once for a list of games, which can be thousands; what is on its way changes many times a second.
+    val byKey = remember(library.games) { library.games.associateBy { it.key } }
+    val missing = remember(library.games) { LibraryTiles.missing(library.games) }
+    val up = remember(library.games) { library.games.count { GamePackage.offered(it, true) } }
+    val asked = remember(library.games, library.active.size, library.transfers.size) { engine.library.comingDown().keys }
+    val going = remember(library.transfers, asked, byKey) { LibraryTiles.going(byKey, library.transfers, asked) }
+    val counts = going.mapValues { (_, one) -> one.copy(left = 0) }
+    val tiles = remember(library.games, counts, move) { LibraryTiles.tiles(library.games, { engine.library.owner(it) != Library.OTHER }, counts, move) }
+    val free = remember(library.games, roots, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
+    val whole = remember(roots) { engine.library.romsRoot?.totalSpace?.takeIf { it > 0 } }
+    val page = LibraryTiles.Page(tiles, missing, roots.isNotEmpty(), session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), up, move)
+
+    // A console that came whole while the page is open is said once, until something else is ticked.
+    LaunchedEffect(tiles) {
+        for (tile in tiles) when (tile.kind) {
+            LibraryTiles.Kind.DOWNLOADING -> session.watched = session.watched + (tile.system to tile.games)
+            LibraryTiles.Kind.HERE -> session.watched[tile.system]?.let { session.arrived = it; session.watched = session.watched - tile.system }
+            else -> session.watched = session.watched - tile.system
+        }
     }
+    val helper = Main(LibraryStep.HELPER, phase == LibraryStep.Phase.TILES && page.helper && LibraryStep.mover != null && !session.preparing)
+    session.missing?.takeIf { system -> phase == LibraryStep.Phase.TILES && missing.any { it.system == system } }?.let { return MissingPage(engine, session, step, it, helper.lit) { session.useHelper(page.ticked) } }
+    BackHandler(enabled = step != null) { back() }
+
+    val at = LibraryStep.highlight(phase, page, inSetup)
+    val main = LibraryStep.main(phase, page.ticked.isNotEmpty(), page.fits, inSetup)
+    var onHelper by remember { mutableStateOf(false) }
+    val disko = if (onHelper && helper.lit) Mood.HAPPY to LibraryStep.HELPER_SAYS else LibraryStep.disko(phase, page, inSetup, session.arrived)
+    val firstTile = remember(tiles) { tiles.indexOfFirst { it.pressable } }
+    // The highlight goes where [at] says as the page opens, when "Create" has made the folder, and when a download begins. While tiles are ticked it stays with the player.
+    var began by remember { mutableIntStateOf(0) }
+    val key = phase.name + page.folder + began
+    val start = remember(key) { at }
     SetupPage(
-        disko, Prop.BOOKS, LibraryStep.HEADING, LibraryStep.LINE, step,
-        back, main, if (at == LibraryStep.At.MAIN && main?.lit == true) phase.name + chosen else null,
+        disko, Prop.BOOKS, LibraryStep.HEADING, if (inSetup) LibraryStep.LINE else LibraryStep.LINE_ALONE, step,
+        back, main, if (start == LibraryStep.At.MAIN && main?.lit == true) key else null,
         onMain = {
             when {
-                main?.text == "Move games" -> session.move()
+                main?.text == LibraryStep.DOWNLOAD -> { session.download(page.ticked); began++ }
                 phase == LibraryStep.Phase.UNKNOWN -> session.passedUnknown = true
                 else -> next?.invoke()
             }
         },
+        helper = helper.takeIf { phase == LibraryStep.Phase.TILES }, helperFocus = if (start == LibraryStep.At.HELPER) key else null,
+        onHelperFocus = { onHelper = it }, onHelper = { session.useHelper(page.ticked) },
     ) {
-        val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(numbers.here, unknown.size)
-            else LibraryStep.strip(phase, numbers.here, if (session.reading) library.readSoFar?.takeIf { it > 0 } else read)
-        SetupStrip(strip, focus = if (at == LibraryStep.At.RETRY) phase else null, onClick = { session.compare() })
+        val here = remember(library.games) { library.games.count { it.here } }
+        val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)
+            else LibraryStep.strip(phase, here, if (session.reading) library.readSoFar?.takeIf { it > 0 } else read)
+        if (strip != null) SetupStrip(strip, focus = if (at == LibraryStep.At.RETRY) phase else null, onClick = { session.compare() })
+        val unknownRows: @Composable () -> Unit = {
+            for ((n, one) in unknown.withIndex()) SetupRow(
+                PxIcon.Folder, LibraryStep.unknownName(one.first), LibraryStep.unknownLine(one.second), sign = Sign.NEEDS, button = LibraryStep.CHOOSE,
+                focus = if (at == LibraryStep.At.UNKNOWN && n == 0) phase else null, onClick = { session.console = one.first },
+            )
+        }
         when (phase) {
             // The folder that is read is the row under the strip.
             LibraryStep.Phase.READING -> for (root in roots) SetupRow(PxIcon.Folder, LibraryStep.folderName(root), LibraryStep.place(root))
-            LibraryStep.Phase.NO_FOLDER -> SetupRow(PxIcon.Folder, LibraryStep.FOLDER, LibraryStep.NOT_CHOSEN, sign = Sign.NEEDS, button = LibraryStep.CHOOSE, focus = phase, onClick = { folders(null) })
             LibraryStep.Phase.UNKNOWN -> {
                 for (root in roots) {
                     val games = library.games.filter { it.here && it.local?.path?.startsWith("$root/") == true }
@@ -949,31 +982,27 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                 }
                 unknownRows()
             }
-            LibraryStep.Phase.ROWS -> {
-                StageLabel(LibraryStep.HERE)
-                for (root in roots) SetupRow(PxIcon.Folder, LibraryStep.folderName(root), LibraryStep.place(root), button = LibraryStep.CHANGE, onClick = { folders(root) })
+            LibraryStep.Phase.TILES -> {
+                val root = roots.firstOrNull()
+                GroupLabel(LibraryStep.ON_SERVER) {
+                    val used = if (whole == null || free == null) 0f else 1f - free.toFloat() / whole
+                    RoomLine(
+                        page.room(LibraryStep.storage(root.orEmpty())), used, if (whole == null) 0f else page.bytes.toFloat() / whole, !page.fits, page.folder,
+                        if (root == null) LibraryStep.CREATE else LibraryStep.CHANGE, focus = if (start == LibraryStep.At.CREATE) key else null,
+                    ) { if (root == null) session.create() else folders(root) }
+                }
+                if (tiles.isEmpty()) OutlinedLine(LibraryStep.EMPTY_SERVER)
+                else TileRows(tiles) { n, tile, place ->
+                    ConsoleTile(tile, tile.system in page.ticked, dim = !page.folder, place, focus = if (start == LibraryStep.At.TILE && n == firstTile) key else null) {
+                        session.arrived = null
+                        if (tile.kind == LibraryTiles.Kind.DOWNLOADING) session.stop(tile.system)
+                        else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
+                    }
+                }
+                GroupLabel(LibraryStep.MISSING) { MissingMark(missing.isEmpty()) }
+                TileRows(missing) { _, line, place -> MissingConsole(line, place) { session.missing = line.system } }
                 // A folder that was left as it is can still be answered here.
                 unknownRows()
-                StageLabel(LibraryStep.IN_ORDER)
-                SetupRow(PxIcon.Link, LibraryStep.BOTH, LibraryStep.both(numbers.both), sign = Sign.SYNCED)
-                if (moved != null) {
-                    // What was asked for is done: each row has its number and its tick, and nothing to press.
-                    StageLabel(LibraryStep.MOVED)
-                    if (moved.first > 0) SetupRow(PxIcon.Upload, LibraryStep.UPLOADED, LibraryStep.games(moved.first), sign = Sign.SYNCED)
-                    if (moved.second > 0) SetupRow(PxIcon.Download, LibraryStep.DOWNLOADED, LibraryStep.games(moved.second), sign = Sign.SYNCED)
-                } else {
-                    StageLabel(LibraryStep.TO_MOVE)
-                    val upButton = LibraryStep.button(up.sumOf { it.games }, upTicks.isNotEmpty(), mover)
-                    SetupRow(
-                        PxIcon.Upload, LibraryStep.UPLOAD, if (upTicks.isEmpty()) LibraryStep.upload(numbers.upload) else LibraryStep.chosen(MoveChoice.games(up, upTicks), numbers.upload, upTicks.size),
-                        button = upButton, focus = if (at == LibraryStep.At.UPLOAD) phase else null, onClick = if (upButton != null) ({ session.choosing = true }) else null,
-                    )
-                    val downButton = LibraryStep.button(down.sumOf { it.games }, downTicks.isNotEmpty(), mover)
-                    SetupRow(
-                        PxIcon.Download, LibraryStep.DOWNLOAD, if (downTicks.isEmpty()) LibraryStep.download(numbers.download) else LibraryStep.chosen(MoveChoice.games(down, downTicks), numbers.download, downTicks.size),
-                        button = downButton, focus = if (at == LibraryStep.At.DOWNLOAD) phase else null, onClick = if (downButton != null) ({ session.choosing = false }) else null,
-                    )
-                }
             }
             else -> Unit
         }

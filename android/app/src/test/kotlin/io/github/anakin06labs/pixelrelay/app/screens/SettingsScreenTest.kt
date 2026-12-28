@@ -831,7 +831,7 @@ class SettingsScreenTest {
             assertTrue(onRow(name), "back on Games the highlight is on '${on()}'")
         }
         moveTo("Set up game library"); stage.press(Key.A)
-        assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open the page that moves games over the cable:\n" + stage.describe())
+        assertTrue(stage.has("SET UP GAME LIBRARY"), "Open did not open Set up game library:\n" + stage.describe())
         stage.press(Key.B)
         assertEquals(listOf("Disko", "Back", "Games"), bar(), "leaving that page did not lead back to Games")
         assertTrue(onRow("Set up game library"), "back on Games the highlight is on '${on()}'")

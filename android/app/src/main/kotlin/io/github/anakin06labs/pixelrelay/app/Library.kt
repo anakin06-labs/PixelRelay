@@ -591,6 +591,8 @@ class Library(private val context: Context, private val engine: Engine) {
         if (wanted.isEmpty()) return
         // Remembered from here on: closing the app, a restart or a lost connection does not lose it (PR-GAME-4).
         synchronized(this) { val before = comingDown(); writeDown(before + wanted.associate { it.key to before[it.key].orEmpty() }) }
+        // In setup nothing else keeps the app running yet (PR-SETUP-3.18).
+        if (!store.setupDone) GamesService.start(context)
         mover.execute {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
             val client = runCatching { engine.client() }.getOrNull()
@@ -658,7 +660,8 @@ class Library(private val context: Context, private val engine: Engine) {
             }
             if (got.isNotEmpty()) moved(got, "downloaded")
             // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
-            if (got.isNotEmpty()) { runCatching { refreshNow() }; engine.sync() }
+            // In setup nothing syncs before the player presses Sync (PR-SETUP-3.14).
+            if (got.isNotEmpty()) { runCatching { refreshNow() }; if (store.setupDone) engine.sync() }
             finish()
         }
     }
@@ -684,16 +687,50 @@ class Library(private val context: Context, private val engine: Engine) {
             check(ties.arrivedWhole(to, rom, file)) { "a file that arrived is not the one the server lists" }
             before += file.sizeBytes
         }
+        addPlaylist(game.system, rom, part)
+        check(part.renameTo(home)) { "the game could not be put in place" }
+        return home
+    }
+
+    private fun addPlaylist(system: String, rom: RemoteRom, part: File) {
         // What starts a game of several discs: its playlist. A server that keeps the discs without one is given one here,
         // naming each disc at the top of the folder and nothing else that is there (PR-GAME-1).
         val top = part.listFiles().orEmpty().filter { it.isFile }
-        if (Systems.of(game.system)?.disc == true && top.none { it.extension.equals("m3u", ignoreCase = true) }) {
+        if (Systems.of(system)?.disc == true && top.none { it.extension.equals("m3u", ignoreCase = true) }) {
             val tracks = top.filter { it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }.flatMap { io.github.anakin06labs.pixelrelay.core.GameFiles.named(it) }.map { it.path }.toSet()
-            val starts = top.filter { it.path !in tracks && RomFolders.playable(game.system, it.name) }.sortedBy { it.name.lowercase() }
+            val starts = top.filter { it.path !in tracks && RomFolders.playable(system, it.name) }.sortedBy { it.name.lowercase() }
             if (starts.size > 1) File(part, rom.nameNoExtension + ".m3u").writeText(starts.joinToString("\n", postfix = "\n") { it.name })
         }
-        check(part.renameTo(home)) { "the game could not be put in place" }
-        return home
+    }
+
+    // ---- games PixelRelay Helper brings (PR-SETUP-3.8) ----
+
+    /** Where a game of this system goes, or null without a games folder. */
+    fun placeOf(system: String): File? = romsRoots.takeIf { it.isNotEmpty() }?.let { RomFolders.folderFor(it, system) }
+
+    /** It may be here already, under another name (PR-MATCH-1). */
+    fun hasAlready(rom: RemoteRom): Boolean = ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here
+
+    /** Takes away what a move that was cut off left half written. */
+    fun dropPartials() {
+        for (root in romsRoots) for (folder in listOf(root) + root.listFiles().orEmpty().filter { it.isDirectory })
+            folder.listFiles().orEmpty().filter { it.name.endsWith(GamePackage.PARTIAL) }.forEach { it.deleteRecursively() }
+    }
+
+    /**
+     * A game that has come whole from the helper: held against the server's list as a download is, put in its place under a
+     * name nothing there has, and here from that moment. [md5]: of each file as it came, by its path. False when it is not that game.
+     */
+    fun takeIn(game: GamePackage.Down, folder: File, part: File, md5: Map<String, String>): Boolean {
+        val rom = game.rom
+        val whole = runCatching { if (game.parts.isEmpty()) ties.arrivedWhole(part, rom, md5 = md5[""]) else game.parts.all { ties.arrivedWhole(File(part, it.path), rom, it, md5 = md5[it.path]) } }.getOrDefault(false)
+        if (!whole) return false
+        if (game.parts.isNotEmpty()) addPlaylist(game.system, rom, part)
+        val home = freeHere(folder, rom.fileName)
+        if (!part.renameTo(home)) return false
+        nowHere(game.key, folder, home, rom)
+        moved(listOf(ActivityRows.gameMoved(rom.nameNoExtension, deleted = false, bytes = game.bytes, folder = folder.path)), "downloaded")
+        return true
     }
 
     private fun finish() {

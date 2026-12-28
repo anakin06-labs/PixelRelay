@@ -61,7 +61,7 @@ object SetupSteps {
     fun again(finishedOnce: Boolean, done: Boolean, paired: Boolean, files: Boolean): Boolean = finishedOnce && !done && paired && files
 
     /** The words on the main buttons of setup: none is more than two words. */
-    val BUTTONS = listOf("Start", "Next", "Connect", "Continue", "Done", "Move games", "Retry", "Sync", "Syncing")
+    val BUTTONS = listOf("Start", "Next", "Connect", "Continue", "Done", "Download", "Retry", "Sync", "Syncing")
 }
 
 /** Welcome (PR-SETUP-1): one state, one button. */
@@ -262,53 +262,41 @@ object HelperPage {
     }
 }
 
-/**
- * What moves the chosen games over the cable (PR-SETUP-3.8): it writes the one package, which the helper on the PC reads.
- * While the app has none, the rows under "To move" state their numbers and have nothing to press.
- */
-interface GameMover {
-    /**
-     * Writes everything into one package: what is on the handheld, on the server, on both, and what was chosen, by
-     * system. Null when it could not be written: the server did not say what it holds. Not for the main thread.
-     */
-    fun move(upload: Set<String>, download: Set<String>): GamePackage.Run?
-}
-
-/** Set up game library (PR-SETUP-3): the games on this handheld against the server, and the two things that can be moved. */
+/** Set up game library (PR-SETUP-3): the games on this handheld against the server, by console. */
 object LibraryStep {
     const val HEADING = "SET UP GAME LIBRARY"
-    const val LINE = "This handheld's games, against your server"
-    const val HERE = "On this handheld"
-    const val IN_ORDER = "In order"
-    const val TO_MOVE = "To move"
-    const val BOTH = "On both"
-    const val UPLOAD = "Upload"
-    const val DOWNLOAD = "Download"
-    const val FOLDER = "Games folder"
-    const val NOT_CHOSEN = "Not chosen"
+    const val LINE = "Optional. You can also do this later."
+    /** Under the heading when the page is opened from Settings. */
+    const val LINE_ALONE = "Your games, by console"
+    const val ON_SERVER = "On your server"
+    const val MISSING = "Missing on server"
+    const val NOT_SYNCED = "Saves not synced"
+    const val NONE = "None"
+    const val NO_FOLDER = "No games folder"
+    const val EMPTY_SERVER = "No games on your server yet"
+    const val CREATE = "Create"
     const val CHOOSE = "Choose"
     const val CHANGE = "Change"
     const val RETRY = "Retry"
-    const val MOVED = "Moved"
-    const val UPLOADED = "Uploaded"
-    const val DOWNLOADED = "Downloaded"
+    const val DOWNLOAD = "Download"
+    const val HELPER = "Use helper"
+    const val HELPER_SAYS = "My helper moves games over Wi-Fi."
 
-    /** What moves games: given when the app starts. */
+    /** What moves games with the helper: given when the app starts. */
     @Volatile var mover: GameMover? = null
 
-    enum class Phase { READING, NO_FOLDER, COMPARING, NOT_REACHED, ROWS, UNKNOWN }
+    enum class Phase { READING, COMPARING, NOT_REACHED, TILES, UNKNOWN }
 
     /**
      * Where the page stands. [asked]: the page itself has asked for the games to be read and compared, and that is not
      * over; [read]: how many games were read so far in that, or null while they are being read; [compared]: what is
      * known was compared with the server that is connected; [tried]: the page has asked once and it is over.
      */
-    fun phase(asked: Boolean, read: Int?, folders: Int, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
+    fun phase(asked: Boolean, read: Int?, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING
-        folders == 0 && (tried || compared) -> Phase.NO_FOLDER
-        // A folder whose console is not known is asked about before the rows, in setup, and can be left as it is.
+        // A folder whose console is not known is asked about before the tiles, in setup, and can be left as it is.
         unknown && (compared || tried) -> Phase.UNKNOWN
-        compared -> Phase.ROWS
+        compared -> Phase.TILES
         tried -> Phase.NOT_REACHED
         else -> Phase.READING
     }
@@ -316,20 +304,15 @@ object LibraryStep {
     /** Whether the page has to read and compare as it opens: only what has changed since is looked at again (PR-SETUP-1.15). */
     fun looksAgain(compared: Boolean, folders: List<String>, comparedFolders: List<String>?): Boolean = !compared || (comparedFolders != null && comparedFolders != folders)
 
-    class Numbers(val here: Int, val both: Int, val upload: Int, val download: Int)
-
-    /** The three numbers (PR-SETUP-3.2): the games on both, the games missing on the server, the games on the server only. */
-    fun numbers(games: List<LibraryGame>): Numbers = Numbers(games.count { it.here }, games.count { it.here && it.onServer }, games.count { it.here && !it.onServer }, games.count { !it.here && it.onServer })
-
     fun games(n: Int): String = if (n == 1) "1 game" else "%,d games".format(n)
 
-    fun strip(phase: Phase, here: Int, read: Int?): Strip = when (phase) {
+    /** The strip while the page reads, compares or cannot. The tiles have none. */
+    fun strip(phase: Phase, here: Int, read: Int?): Strip? = when (phase) {
         Phase.READING -> Strip("Reading", count = read?.let(::games).orEmpty(), bar = true)
-        Phase.NO_FOLDER -> Strip("No games folder found")
         Phase.COMPARING -> Strip(games(read ?: here) + " on this handheld", bar = true)
         Phase.NOT_REACHED -> Strip("Server not reached", button = RETRY)
-        Phase.ROWS -> Strip(games(here) + " on this handheld")
         Phase.UNKNOWN -> Strip(games(here) + " found")
+        Phase.TILES -> null
     }
 
     /** The strip while a folder's console is not known: how many games were found, and how many folders need their console. */
@@ -348,9 +331,6 @@ object LibraryStep {
 
     const val WHICH_CONSOLE = "Which console are these for?"
 
-    /** What Disko says once games were moved, as in "396 games moved. Nice." */
-    fun moved(games: Int): Pair<Mood, String> = Mood.DONE to games(games) + " moved. Nice."
-
     /** A folder by its name. */
     fun folderName(path: String): String = path.trimEnd('/').substringAfterLast('/')
 
@@ -361,98 +341,154 @@ object LibraryStep {
         else -> path
     }
 
-    fun both(n: Int): String = games(n)
-    fun upload(n: Int): String = if (n == 0) "Nothing to upload" else "%,d missing on server".format(n)
-    fun download(n: Int): String = if (n == 0) "Nothing to download" else "%,d on server only".format(n)
-
-    /** What a row under "To move" says once something of it is chosen. */
-    fun chosen(games: Int, of: Int, systems: Int): String = "%,d of %,d · ".format(games, of) + if (systems == 1) "1 system" else "$systems systems"
-
-    /** The button of a row under "To move": none where there is nothing to move, and none while nothing can move games. */
-    fun button(count: Int, chosen: Boolean, mover: Boolean): String? = if (count == 0 || !mover) null else if (chosen) CHANGE else CHOOSE
+    /** The storage a games folder is on, without the folder. */
+    fun storage(path: String): String = if (path.startsWith("/storage/") && !path.startsWith("/storage/emulated/")) "SD card" else "Internal storage"
 
     /**
-     * The main button. In setup it is "Next", dim while the page reads and compares; with something chosen it is
-     * "Move games". Opened from Settings the page has no "Next": with nothing chosen it has no main button.
+     * The main button. With consoles ticked it is "Download", dim while they do not fit. Else in setup it is "Next", dim
+     * while the page reads and compares. Opened from Settings the page has no "Next".
      */
-    fun main(phase: Phase, chosen: Boolean, mover: Boolean, inSetup: Boolean): Main? = when {
-        phase == Phase.ROWS && chosen && mover -> Main("Move games", true)
+    fun main(phase: Phase, ticked: Boolean, fits: Boolean, inSetup: Boolean): Main? = when {
+        phase == Phase.TILES && ticked -> Main(DOWNLOAD, fits)
         !inSetup -> null
         else -> Main("Next", phase != Phase.READING && phase != Phase.COMPARING)
     }
 
-    /** What the highlight is on. */
-    enum class At { FOLDER, UPLOAD, DOWNLOAD, RETRY, MAIN, BACK, UNKNOWN }
+    /** What the highlight starts on, and goes to when the page changes under it. */
+    enum class At { CREATE, TILE, HELPER, RETRY, MAIN, BACK, UNKNOWN }
 
-    fun highlight(phase: Phase, numbers: Numbers?, chosen: Boolean, mover: Boolean, inSetup: Boolean): At = when (phase) {
-        Phase.NO_FOLDER -> At.FOLDER
+    fun highlight(phase: Phase, page: LibraryTiles.Page?, inSetup: Boolean): At = when (phase) {
         Phase.NOT_REACHED -> if (inSetup) At.MAIN else At.RETRY
         Phase.READING, Phase.COMPARING -> At.BACK
         Phase.UNKNOWN -> At.UNKNOWN
-        Phase.ROWS -> when {
-            chosen && mover -> At.MAIN
-            mover && (numbers?.upload ?: 0) > 0 -> At.UPLOAD
-            mover && (numbers?.download ?: 0) > 0 -> At.DOWNLOAD
+        Phase.TILES -> when {
+            page == null -> At.BACK
+            !page.folder -> At.CREATE
+            page.goingDown -> if (inSetup) At.MAIN else At.TILE
+            page.open.isNotEmpty() -> At.TILE
+            page.up > 0 -> At.HELPER
             inSetup -> At.MAIN
             else -> At.BACK
         }
     }
 
-    fun disko(phase: Phase, chosen: Boolean = false): Pair<Mood, String> = when (phase) {
+    fun disko(phase: Phase, page: LibraryTiles.Page? = null, inSetup: Boolean = true, arrived: Int? = null): Pair<Mood, String> = when (phase) {
         Phase.READING -> Mood.WORKING to "Reading your games."
-        Phase.NO_FOLDER -> Mood.ALERT to "Where are your games?"
         Phase.COMPARING -> Mood.WORKING to "Comparing with your server."
         Phase.NOT_REACHED -> Mood.ALERT to "I can't reach your server."
-        Phase.ROWS -> if (chosen) Mood.CARRY to "Ready when you are." else Mood.HAPPY to "Here's where your games stand."
         Phase.UNKNOWN -> Mood.ALERT to WHICH_CONSOLE
+        Phase.TILES -> when {
+            page == null -> Mood.WORKING to "Reading your games."
+            !page.folder -> Mood.ALERT to "Where should games go?"
+            page.ticked.isNotEmpty() -> if (page.fits) Mood.HAPPY to "Good picks." else Mood.ALERT to "That won't fit."
+            arrived != null -> Mood.DONE to games(arrived) + " in. Nice."
+            page.goingDown -> Mood.CARRY to "On their way. Carry on."
+            page.open.isNotEmpty() -> Mood.HAPPY to if (inSetup) "Pick what you want here." else "Your server has more games."
+            page.missing.isNotEmpty() -> Mood.HAPPY to "Your server needs these."
+            page.allHere -> Mood.DONE to "All in place."
+            else -> Mood.HAPPY to "Here's where your games stand."
+        }
     }
 }
 
-/** Choosing what moves, by whole systems (PR-SETUP-3.5, PR-SETUP-3.6): the lines of a list, and what is chosen by count and size. */
+/** The tiles of the page (drawings 4.5 to 4.18): each console the server has games for, and each that has games the server lacks. */
+object LibraryTiles {
+    enum class Kind {
+        /** It has games this handheld lacks, and can be ticked. */
+        OPEN,
+        /** Every game of it is here. */
+        HERE,
+        /** No emulator on this handheld plays it (PR-SETUP-3.19). */
+        NO_EMULATOR,
+        /** Its games are being downloaded. */
+        DOWNLOADING,
+        /** The helper is bringing its games: they are stopped in the helper's window alone. */
+        HELPER,
+    }
+
+    /** [games]: this handheld lacks for [Kind.OPEN], are here for [Kind.HERE], and come in all while they are on their way, [arrived] of them already. */
+    data class Tile(val system: String, val name: String, val kind: Kind, val games: Int, val bytes: Long = 0, val arrived: Int = 0, val waiting: Boolean = false) {
+        val pressable: Boolean get() = kind == Kind.OPEN || kind == Kind.DOWNLOADING
+        val line: String get() = when (kind) {
+            Kind.OPEN -> LibraryStep.games(games) + " · " + MoveChoice.size(bytes)
+            Kind.HERE -> LibraryStep.games(games)
+            Kind.NO_EMULATOR -> "No emulator"
+            else -> if (waiting) "Waiting" else "%,d of %,d".format(arrived, games)
+        }
+    }
+
+    /** The games on their way down of one console, as the queue has them. */
+    data class Going(val games: Int, val arrived: Int, val begun: Boolean, val left: Long)
+
+    /** What is on its way, by console. [asked]: the games the queue keeps over a restart; [transfers]: those of the batch at work. */
+    fun going(games: Map<String, LibraryGame>, transfers: List<Transfer>, asked: Set<String>): Map<String, Going> {
+        val batch = transfers.filter { it.error == null || it.error == WAITING }.associateBy { it.key }
+        return (batch.keys + asked).mapNotNull(games::get).groupBy { it.system }.mapValues { (_, all) ->
+            val ones = all.map { it to batch[it.key] }
+            Going(all.size, ones.count { it.second?.done == true }, ones.any { (_, one) -> one != null && (one.done || one.doneBytes > 0) }, ones.sumOf { (game, one) -> if (one?.done == true) 0L else (game.rom?.sizeBytes ?: 0L) - (one?.doneBytes ?: 0L) })
+        }.filterValues { it.arrived < it.games }
+    }
+
+    fun tiles(games: List<LibraryGame>, plays: (String) -> Boolean, going: Map<String, Going>, move: MoveState): List<Tile> = games.filter { it.onServer }.groupBy { it.system }.map { (system, all) ->
+        val name = Systems.fullName(system)
+        val lacks = all.filter { GamePackage.offered(it, false) }
+        val down = going[system]; val helped = move.takeIf { it.moving }?.run?.content?.download?.count { it.system == system } ?: 0
+        when {
+            helped > 0 -> Tile(system, name, Kind.HELPER, helped, arrived = move.here[system] ?: 0, waiting = (move.here[system] ?: 0) == 0)
+            down != null -> Tile(system, name, Kind.DOWNLOADING, down.games, arrived = down.arrived, waiting = !down.begun)
+            !plays(system) -> Tile(system, name, Kind.NO_EMULATOR, lacks.size)
+            lacks.isEmpty() -> Tile(system, name, Kind.HERE, all.count { it.here })
+            else -> Tile(system, name, Kind.OPEN, lacks.size, lacks.sumOf { it.rom?.sizeBytes ?: 0L })
+        }
+    }.sortedBy { it.name.lowercase() }
+
+    /** The consoles with games the server lacks: every such game counts, also one the helper cannot take. */
+    fun missing(games: List<LibraryGame>): List<MoveChoice.Line> = MoveChoice.lines(games.filter { it.here && !it.onServer })
+
+    /** Everything the page shows, worked out at once. [free]: the room now, null when it is not known; [left]: what is still to come of what is on its way. */
+    data class Page(val tiles: List<Tile>, val missing: List<MoveChoice.Line>, val folder: Boolean, val picked: Set<String>, val free: Long?, val left: Long, /** Games the helper would take to the server. */ val up: Int, val move: MoveState) {
+        val open: List<Tile> get() = tiles.filter { it.kind == Kind.OPEN }
+        /** A console that came whole, or is on its way, is ticked no longer. */
+        val ticked: Set<String> = if (!folder) emptySet() else open.map { it.system }.toSet().intersect(picked)
+        val bytes: Long = open.filter { it.system in ticked }.sumOf { it.bytes }
+        /** What is already on its way needs its room too. Unknown room is not called too little. */
+        val fits: Boolean = free == null || bytes <= free - left
+        val goingDown: Boolean get() = tiles.any { it.kind == Kind.DOWNLOADING || it.kind == Kind.HELPER }
+        val allHere: Boolean get() = tiles.isNotEmpty() && missing.isEmpty() && tiles.all { it.kind == Kind.HERE }
+        /** "Use helper" (UX-SLIB-96, UX-SLIB-105): while the helper moves games it opens its page again. */
+        val helper: Boolean get() = move.moving || ((ticked.isNotEmpty() || up > 0) && fits)
+
+        /** The place of the room: what is free, or with consoles ticked what they take of it. */
+        fun room(storage: String): String = when {
+            !folder -> LibraryStep.NO_FOLDER
+            !fits -> "Not enough room"
+            free == null -> storage
+            ticked.isEmpty() -> storage + " · " + MoveChoice.size(free) + " free"
+            else -> storage + " · " + MoveChoice.size(bytes) + " of " + MoveChoice.size(free)
+        }
+    }
+
+    /** As many games as a list shows by name; the last line says how many more there are. */
+    const val NAMED = 5
+}
+
+/** Games counted by console, and a size as every page and the helper's window say it. */
 object MoveChoice {
-    /** One system on a list: its name, its number of games and their size. */
+    /** One console: its name, its number of games and their size. */
     data class Line(val system: String, val name: String, val games: Int, val bytes: Long)
 
-    /** The systems of one row: of the games the server lacks ([upload]), or of the games the server alone has. By name. */
-    fun lines(games: List<LibraryGame>, upload: Boolean): List<Line> = games.filter { GamePackage.offered(it, upload) }
-        .groupBy { it.system }
-        .map { (system, all) -> Line(system, Systems.fullName(system), all.size, all.sumOf { (if (upload) it.local?.sizeBytes else it.rom?.sizeBytes) ?: 0L }) }
+    fun lines(games: List<LibraryGame>): List<Line> = games.groupBy { it.system }
+        .map { (system, all) -> Line(system, Systems.fullName(system), all.size, all.sumOf { it.sizeBytes }) }
         .sortedBy { it.name.lowercase() }
 
-    /** The strip on top of a list names the row and its number. */
-    fun head(upload: Boolean, games: Int): String = if (upload) "Upload · " + LibraryStep.games(games) + " missing on server" else "Download · " + LibraryStep.games(games) + " on server only"
-
-    /** A size as a list says it. */
     fun size(bytes: Long): String = when {
-        bytes >= 10L shl 30 -> "${bytes shr 30} GB"
+        bytes >= 100L shl 30 -> "${bytes shr 30} GB"
+        bytes >= 10L shl 30 -> "%.1f GB".format(java.util.Locale.US, bytes / (1L shl 30).toDouble()).replace(".0 GB", " GB")
         bytes >= 1L shl 30 -> "%.1f GB".format(java.util.Locale.US, bytes / (1L shl 30).toDouble())
         bytes >= 1L shl 20 -> "${bytes shr 20} MB"
         bytes > 0 -> "${maxOf(1, bytes shr 10)} KB"
         else -> "0 MB"
     }
-
-    fun games(lines: List<Line>, ticked: Set<String>): Int = lines.filter { it.system in ticked }.sumOf { it.games }
-    fun bytes(lines: List<Line>, ticked: Set<String>): Long = lines.filter { it.system in ticked }.sumOf { it.bytes }
-
-    /** For Download: whether what is ticked has room on this handheld. Unknown room is not called too little. */
-    fun fits(lines: List<Line>, ticked: Set<String>, free: Long?): Boolean = free == null || bytes(lines, ticked) <= free
-
-    /** The strip at the foot of a list: what is chosen by count and size, and for Download the free space beside it. No time is promised. */
-    fun foot(lines: List<Line>, ticked: Set<String>, free: Long?): String =
-        LibraryStep.games(games(lines, ticked)) + " · " + size(bytes(lines, ticked)) + (free?.let { " · " + size(it) + " free" } ?: "")
-
-    const val NO_ROOM = "Not enough room"
-    val DISKO = Mood.HAPPY to "Which systems?"
-
-    /** The strip at the foot of a list, whole: what is ticked, and before it "Not enough room" when a Download does not fit. */
-    fun footStrip(lines: List<Line>, ticked: Set<String>, free: Long?): Strip =
-        if (fits(lines, ticked, free)) Strip(foot(lines, ticked, free)) else Strip(NO_ROOM, count = foot(lines, ticked, free), sign = Sign.NEEDS)
-
-    /** The systems still ticked that have games to move: a system whose games have all moved is no longer chosen. */
-    fun still(lines: List<Line>, ticked: Set<String>): Set<String> = ticked.intersect(lines.map { it.system }.toSet())
-
-    /** "Done" is lit, but for a Download that has no room. */
-    fun main(lines: List<Line>, ticked: Set<String>, free: Long?): Main = Main("Done", fits(lines, ticked, free))
 }
 
 /** Appearance (PR-SETUP-1.10): the theme and the color. The step asks for nothing. */

@@ -86,8 +86,6 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1024 | app | PR-SETUP-1.2 | one search of the network lists every server once, and a second is not started while the first goes on |
 | TC-SETUP-1025 | app | PR-SETUP-1.2 | a search that finds nothing ends, and the page knows it was looked |
 | TC-SETUP-1028 | app | PR-SETUP-1.2 | while a code is shown or an address is being asked, the search stands still |
-| TC-SETUP-1030 | app | PR-SETUP-1.4 | the games folder is asked for only when none was found, and a folder that was found is stated with its count |
-| TC-SETUP-1031 | app | PR-SETUP-1.9 | the game library step moves games only when the player chose some, and with nothing chosen it never offers to |
 | TC-SETUP-1032 | app | PR-SETUP-1.12 | the last step shows nothing to settle there but Unlock, and a save that needs a decision is left for the home page |
 | TC-SETUP-1033 | app | PR-SETUP-1.16 | setup is finished whether or not Unlock was done |
 | TC-SETUP-1100 | app | PR-SETUP-1.8 | Permissions lists the five that can be to allow, each with what it is for, the red mark and Allow |
@@ -426,30 +424,26 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-042 | pc | PR-SETUP-3.13 | the server's own pages open in the browser, never inside the app |
 | TC-SETUP-043 | app | PR-SETUP-3 | two new devices with different games need no first sync between them |
 | TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
-| TC-SETUP-614 | app | PR-SETUP-3.2 | the game library step reads, compares and states three numbers, and can be passed with nothing moved |
-| TC-SETUP-615 | app | PR-SETUP-3.4 | the rows under To move have Choose, then Change and Move games, and nothing to press where nothing can move games |
-| TC-SETUP-616 | app | PR-SETUP-3.5 | games are chosen by whole systems, with their count and size, and Download against the free space |
 | TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
-| TC-SETUP-901 | app | PR-SETUP-3.8 | the package names every game missing on the server and every game the server alone has, each with whether it was chosen, field by field |
-| TC-SETUP-902 | app | PR-SETUP-3.8 | a game that is several files on the handheld is not offered for upload, and a chosen game the server keeps as a folder lists its files |
-| TC-SETUP-903 | app | PR-SETUP-3.8 | writing the package replaces the old one, takes the app's old result file away, and hands both to Android's index |
-| TC-SETUP-904 | app | PR-SETUP-3.9 | games arriving are counted in the handheld's own games folders, and a name ending in pixelrelay-partial is not a game |
-| TC-SETUP-905 | app | PR-SETUP-3.9 | the uploaded games are counted as the server reports them, after the app asks it to look through its games |
-| TC-SETUP-906 | app | PR-SETUP-3.9 | the helper's page for games says what moves, asks for USB debugging while it is off, and counts the games arriving |
-| TC-SETUP-907 | app | PR-SETUP-3.2 | while the games are read the strip says how many were found so far |
-| TC-SETUP-908 | app | PR-SETUP-3.6 | what was chosen stays on its row, a finished move shows Moved with its numbers, and after a stop what did not move is still chosen |
-| TC-SETUP-909 | app | PR-SETUP-3.11 | for the game library the app sends no game over the network, moves and deletes no game or save, and draws no PC, cable or server |
+| TC-SETUP-902 | app | PR-SETUP-3.8 | every game the server lacks goes to the server, only the ticked consoles' games come here, and a game that is several files here stays |
 | TC-SETUP-910 | app | PR-SETUP-3.12 | Set up game library and the server step open from Settings by themselves, and a games folder is chosen in the folder browser |
-| TC-SETUP-911 | app | PR-SETUP-3.8 | Move games writes one package for what was chosen and sends no game, and the uploaded games are counted once the server has looked through its games |
-| TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving over the cable is not a game - a name ending in pixelrelay-partial is never listed |
+| TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed |
 | TC-SETUP-1003 | pc | PR-SETUP-3 | the server is asked to look at its games folder again for the systems named, and the job is over when it ended either way |
-| TC-SETUP-1034 | app | PR-SETUP-3.3 | games that are on both sides are counted and have nothing to press |
 | TC-SETUP-1035 | app | PR-SETUP-3.7 | nothing the game library step or the helper's page says names a time |
-| TC-SETUP-1036 | app | PR-SETUP-3.10 | the game library step is passed with nothing moved, whatever it found |
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
 | TC-SETUP-1038 | app | PR-SETUP-3.16 | the cards of the last step are Home's own cards, each with the mark Home gives it |
 | TC-SETUP-1107 | app | PR-SETUP-3.12 | with no games folder, Games folder says so and has Choose, and Set up game library stands under it |
 | TC-SETUP-1108 | app | PR-SETUP-3.13 | Change on Address opens the server step showing the connected server and leads back to Server, and Open on Website opens the browser |
+| TC-SETUP-1700 | app | PR-SETUP-3.8 | with Start pressed on the PC the games go both ways in one run, and before it nothing moves |
+| TC-SETUP-1701 | app | PR-SETUP-3.23 | stopped in the middle, the games that arrived stay, half ones go, and the next run moves only what is left |
+| TC-SETUP-1702 | app | PR-SETUP-3.8 | a game that arrives damaged or is cut off is not kept, and the others are |
+| TC-SETUP-1703 | app | PR-SETUP-3.8 | a file of the same name that is another game is never replaced by one that comes |
+| TC-SETUP-1704 | app | PR-SETUP-3.22 | leaving the page before Start ends the looking, and once games move they go on without it |
+| TC-SETUP-1705 | app | PR-SETUP-3.18 | downloads begun in setup arrive and sync no save, and unticking a console stops its games and no others |
+| TC-SETUP-1706 | app | PR-SETUP-3.18 | games on their way when the app was closed in setup go on when setup is opened again |
+| TC-SETUP-1707 | app | PR-SETUP-3.6 | consoles that do not fit cannot be downloaded, with what is already on its way counted, and one no emulator here plays cannot be ticked |
+| TC-SETUP-1708 | app | PR-SETUP-3.4 | on the page itself a console is ticked and downloaded, and the page says what is missing on the server |
+| TC-SETUP-1709 | app | PR-SETUP-3.20 | with no games folder Create makes one on the card and the consoles can be ticked |
 
 #### TS-SETUP-3.2 By hand
 

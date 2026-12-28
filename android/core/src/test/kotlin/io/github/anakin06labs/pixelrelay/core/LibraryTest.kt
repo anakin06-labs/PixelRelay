@@ -93,7 +93,7 @@ class LibraryTest {
     }
 
     @Test
-    fun `a game that is still arriving over the cable is not a game - a name ending in pixelrelay-partial is never listed`() {
+    fun `a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed`() {
         val roms = temp()
         roms.game("gba/Whole (USA).gba"); roms.game("gba/Arriving (USA).gba.pixelrelay-partial"); roms.game("psx/Disc (Europe)/Disc (Europe).chd.pixelrelay-partial")
         roms.game("misc/Loose.sfc.pixelrelay-partial")

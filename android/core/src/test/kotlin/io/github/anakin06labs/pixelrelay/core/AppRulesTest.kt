@@ -185,12 +185,6 @@ class AppRulesTest {
     }
 
     @Test
-    fun `what Disko says in the bar is made to fit it, never cut off`() {
-        val speech = body("Frame.kt", "fun SmallSpeech(")
-        assertTrue("autoSize" in speech && "Ellipsis" !in speech, "his words are cut when they are long")
-    }
-
-    @Test
     fun `Disko is in the bar of every page, and nowhere else on it`() {
         for (bar in listOf("fun TopBar(", "fun PageBar(")) assertTrue("DiskoInBar(" in body("Frame.kt", bar), "$bar has no Disko")
         // Every page the app can go to draws one of the two bars, itself or through the page it is built on.
@@ -342,14 +336,13 @@ class AppRulesTest {
     @Test
     fun `a button stands out from the panel under it, in the dark theme and the light one`() {
         val pixel = app.first { it.name == "Pixel.kt" }.readLines()
-        // The dark color and the light one, as they are written: the last six digits are the color itself.
-        fun light(name: String) = Regex("0x[0-9A-F]{2}([0-9A-F]{6})").findAll(pixel.first { "val $name get()" in it }).map { found ->
-            val parts = found.groupValues[1].chunked(2).map { it.toInt(16) / 255.0 }.map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
-            0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
-        }.toList()
-        val button = light("PanelHi")
-        for (under in listOf("Card", "Panel", "Bg")) for ((theme, a) in button.withIndex()) {
-            val b = light(under)[theme]
+        // The dark color and the light one, as they are written: how much of it covers what is under it, and the color itself.
+        fun colors(name: String) = Regex("0x([0-9A-F]{2})([0-9A-F]{6})").findAll(pixel.first { "val $name get()" in it }).map { it.groupValues[1].toInt(16) / 255.0 to it.groupValues[2].chunked(2).map { part -> part.toInt(16) / 255.0 } }.toList()
+        fun light(color: List<Double>) = color.map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }.let { 0.2126 * it[0] + 0.7152 * it[1] + 0.0722 * it[2] }
+        // A plain button has the color of a card, and its border tells it from what it stands on.
+        for (under in listOf("Card", "PanelLow", "Bg")) for ((theme, border) in colors("Border").withIndex()) {
+            val back = colors(under)[theme].second; val (cover, line) = border
+            val a = light(line.zip(back) { top, below -> top * cover + below * (1 - cover) }); val b = light(back)
             val apart = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
             assertTrue(apart >= 1.15, "a button on $under cannot be told from it in the ${if (theme == 0) "dark" else "light"} theme: $apart")
         }

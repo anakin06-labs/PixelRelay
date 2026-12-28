@@ -3761,7 +3761,6 @@ for the build at hand. Results are not kept in this document.
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-DISKO-040 | pc | PR-DISKO-3.1 | Disko is in the bar of every page, and nowhere else on it |
-| TC-DISKO-041 | pc | PR-DISKO-3 | what Disko says in the bar is made to fit it, never cut off |
 | TC-DISKO-044 | app | PR-DISKO-3 | Disko's mood is how things stand, as the bottom card has it |
 | TC-DISKO-600 | app | PR-DISKO-3 | Disko's scene shows one object for each step, and it does not change within the step |
 

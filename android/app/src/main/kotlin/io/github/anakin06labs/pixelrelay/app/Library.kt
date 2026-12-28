@@ -585,10 +585,10 @@ class Library(private val context: Context, private val engine: Engine) {
     /** What a game on its way is stopped with when it may not go on for now: it is kept, with what has gone of it (PR-GAME-4). */
     private class Held : java.io.IOException("held")
 
-    /** A game that may not go on for now is off the way and still in its queue, which goes on with it. */
     /** Two versions of one game in one folder have what tells them apart beside their name, wherever it stands (PR-SCREEN-3). */
     private fun namesOf(games: List<LibraryGame>) = SameName.learn(games.map { one -> SameName.One(listOfNotNull(one.title, one.rom?.nameNoExtension).distinct(), one.system, one.local?.path?.let { File(it).parentFile?.invariantSeparatorsPath }) })
 
+    /** A game that may not go on for now is off the way and still in its queue, which goes on with it. */
     private fun setAside(key: String) { state.update { now -> now.copy(transfers = now.transfers.filter { it.key != key || it.done }) } }
 
     /** `Zelda.gba`, `Zelda (2).gba`, `Zelda (3).gba`. */

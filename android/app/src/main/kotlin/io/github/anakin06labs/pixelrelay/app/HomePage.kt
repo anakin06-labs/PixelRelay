@@ -229,10 +229,10 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
     OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }
     OnPad(PadKey.SELECT, enabled = !searchOpen) { switchView() }
     val openCard: (HomePage.Card) -> Unit = { card ->
-        // Not installed: no page of it opens. It can be taken off Home, once everything of it is on the server.
+        // Not installed: no page of it opens. It can be taken off Home, once nothing of it is on its way to the server any more.
         if (card.gone) {
-            if (engine.safeThere(card.id)) Warnings.ask(Warning.hide(card.name)) { engine.hide(card.id); place?.last?.value = null; tick++ }
-            else Warnings.ask(Warning.notInstalled(card.name, safe = false)) { }
+            if (engine.canHide(card.id)) Warnings.ask(Warning.hide(card.name, engine.left(card.id))) { engine.hide(card.id); place?.last?.value = null; tick++ }
+            else Warnings.ask(Warning.notInstalled(card.name, engine.left(card.id))) { }
         } else {
         // An emulator opens on its Played tab.
         sticky("emu:${card.id}:games", "played").value = "played"

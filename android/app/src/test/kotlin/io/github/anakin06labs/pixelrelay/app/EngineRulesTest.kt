@@ -906,6 +906,92 @@ class EngineRulesTest {
         }
     }
 
+    private fun note(id: String = "pokedaisy") = engine.tiles().single { it.id == id }.also { assertEquals(Engine.NOT_INSTALLED, it.words); assertNull(it.mark) }.note
+    /** Nothing of it is said to be on the server, and it can be hidden. */
+    private fun mayBeHidden(why: String) { val said = note(); assertFalse("on your server" in said, "$why: $said"); assertFalse(Warning.hide("x", engine.left("pokedaisy")).text.startsWith("Its saves stay on your server")); engine.hide("pokedaisy"); assertEquals(Engine.Presence.HIDDEN, engine.presence("pokedaisy"), "$why: its card can never be hidden: $said") }
+    /** PokeDaisy's folder moved into its own app storage: [there] is what stands for it, or null while it cannot be reached. */
+    private fun inAppStorage(there: () -> File?) {
+        val path = "/storage/emulated/0/Android/data/${packagesOf("pokedaisy").first()}/files/saves"
+        engine.treeForTest = { if (it.startsWith(path)) there()?.let { folder -> io.github.anakin06labs.pixelrelay.core.FileTree(folder) } else null }
+        engine.give("pokedaisy", path, "PokeDaisy", byHand = false); engine.store.setFlag("live:pokedaisy", true)
+    }
+
+    @Test
+    fun `an emulator whose sync was off when it was taken off keeps its gray card, says that its saves are on this device, and sends nothing`() {
+        for (kept in listOf(true, false)) {
+            server.saves.clear(); twoEmulators(); engine.remove("pokedaisy", "PokeDaisy"); lookNow()
+            pokeFile.writeBytes(ByteArray(400) { 81 }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); val sent = server.uploads
+            if (!kept) pokeFile.parentFile.deleteRecursively()
+            uninstall("pokedaisy"); repeat(2) { lookNow() }; assertEquals(sent, server.uploads, "a save went up although its sync was off")
+            if (kept) { assertEquals("1 game · saves on this device", note()); assertEquals(81, pokeFile.readBytes()[0].toInt()) } else assertFalse("on this device" in note(), note())
+            engine.hide("pokedaisy"); assertEquals(Engine.Presence.HIDDEN, engine.presence("pokedaisy")); assertTrue(engine.tiles().none { it.id == "pokedaisy" })
+            // Installed again its card is back as it was: its sync is still off.
+            install("pokedaisy", true); lookNow(); assertEquals(Engine.Presence.HERE, engine.presence("pokedaisy")); assertEquals("Off", engine.tiles().single { it.id == "pokedaisy" }.words); assertEquals(sent, server.uploads)
+            engine.turnOn("pokedaisy", "PokeDaisy"); Thread.sleep(300); until("it is looked at") { !engine.busy }
+        }
+    }
+
+    @Test
+    fun `a last save that went with its emulator is never said to be on the server, and its card can be hidden all the same`() {
+        // Its own storage was deleted with it; its storage is there and Unlock was never done; the folder picked for it was deleted.
+        for ((at, way) in listOf("storage deleted", "locked", "folder deleted").withIndex()) {
+            server.saves.clear(); server.down = false; twoEmulators(); var there: File? = pokeFile.parentFile
+            if (way != "folder deleted") { inAppStorage { there }; engine.pairedForTest = true; lookNow(); lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), "$way: " + soFar()) }
+            pokeFile.writeBytes(ByteArray(400) { (100 + at).toByte() }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); server.down = true; lookNow()
+            if (way == "locked") { there = null; engine.pairedForTest = false } else pokeFile.parentFile.deleteRecursively()
+            uninstall("pokedaisy"); assertFalse("on your server" in note(), "$way: ${note()}"); server.down = false; repeat(3) { lookNow() }
+            if (way == "locked") {
+                // Unlocked in the end, before it is hidden or after: what was saved last goes up after all, and that is said.
+                assertFalse("on your server" in note(), note()); there = pokeFile.parentFile; engine.pairedForTest = true; until("it goes up") { lookNow(); engine.safeThere("pokedaisy") }; assertEquals("1 game · saves on your server", note())
+            } else { mayBeHidden(way); assertFalse(pokeFile.exists(), "$way: something was written for it") }
+            install("pokedaisy", true); lookNow(); engine.treeForTest = null; engine.pairedForTest = null
+        }
+        // Everything was on the server before its storage went: that is said, though nothing can be read any more.
+        server.saves.clear(); twoEmulators(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy"); repeat(2) { lookNow() }; assertEquals("1 game · saves on your server", note())
+    }
+
+    @Test
+    fun `a locked last save that cannot be read does not keep the gray card for good`() {
+        twoEmulators(); inAppStorage { null }; engine.pairedForTest = false; lookNow(); uninstall("pokedaisy"); repeat(2) { lookNow() }; mayBeHidden("locked")
+    }
+
+    @Test
+    fun `a save that waits for a choice, or fails at every look, is not said to be on the server when its emulator is gone, and does not keep its card`() {
+        twoEmulators(); val slot = server.saves.last { it.romId == 5L && "pokedaisy" in it.slot }.let { it.slot to it.fileName }
+        server.hold(5, slot.first, slot.second, ByteArray(400) { 90 }); pokeFile.writeBytes(ByteArray(400) { 91 }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); lookNow()
+        assertTrue(ofPoke().single().needsUser, soFar()); val sent = server.uploads; uninstall("pokedaisy"); repeat(2) { lookNow() }; mayBeHidden("two different saves"); assertEquals(sent, server.uploads)
+        // Back again it is asked about as before: nothing was settled for the player.
+        install("pokedaisy", true); repeat(2) { lookNow() }; assertTrue(ofPoke().single().needsUser, "the choice was lost: " + soFar())
+        // One that fails each time.
+        server.saves.clear(); engine.store.setFlag("gone:pokedaisy", false); pokeFile.delete(); twoEmulators()
+        val failing = engine.snapshot.value.statuses.single { it.source == "pokedaisy" }.copy(state = GameState.FAILED); uninstall("pokedaisy")
+        repeat(3) { engine.lastSavesOf(listOf(failing), setOf("pokedaisy")) }; engine.lastStatesOf(emptyList()) { true }; mayBeHidden("a save that fails")
+    }
+
+    @Test
+    fun `a save state that never goes up does not keep the gray card, and nothing says that everything is on the server`() {
+        fun state(detail: String, outcome: io.github.anakin06labs.pixelrelay.core.StateOutcome) = io.github.anakin06labs.pixelrelay.core.StateStatus(5, "Game", "gba", "1", "Game.st1", outcome, detail, 1, 1, false, source = "pokedaisy")
+        val outcome = io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING
+        for ((detail, waits) in listOf("Too large to upload." to false, "Still being written." to true)) {
+            twoEmulators(); val saves = engine.snapshot.value.statuses; uninstall("pokedaisy"); engine.lastSavesOf(saves, setOf("pokedaisy")); engine.lastStatesOf(listOf(state(detail, outcome))) { true }
+            if (waits) { engine.hide("pokedaisy"); assertEquals(Engine.Presence.GONE, engine.presence("pokedaisy"), "hidden while a state is on its way") } else mayBeHidden(detail)
+            install("pokedaisy", true); lookNow()
+        }
+    }
+
+    @Test
+    fun `the saves of an installed emulator are not called synced once its folder in app storage is gone`() {
+        twoEmulators(); val own = pokeFile.parentFile; var writable = true
+        val path = "/storage/emulated/0/Android/data/${packagesOf("pokedaisy").first()}/files/saves"; inAppStorage { own }; engine.pairedForTest = true
+        engine.treeForTest = { if (it.startsWith(path)) object : io.github.anakin06labs.pixelrelay.core.SaveTree by io.github.anakin06labs.pixelrelay.core.FileTree(own) { override fun write(path: String, data: ByteArray) { check(writable) { "no folder" }; File(own, path).apply { parentFile.mkdirs(); writeBytes(data) } } } else null }
+        repeat(2) { lookNow() }; assertTrue(engine.calledSynced(ofPoke().single()), soFar())
+        // Its folder is gone and nothing can be put there: that is no "Synced".
+        own.deleteRecursively(); writable = false; repeat(2) { lookNow() }; assertTrue(ofPoke().none(engine::calledSynced), soFar()); assertTrue(engine.tiles().single { it.id == "pokedaisy" }.mark != Engine.Mark.SYNCED, engine.tiles().toString())
+        // Once it can be written in, the save is back, and only then it is synced.
+        writable = true; until("its save is back") { lookNow(); pokeFile.isFile }; lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), soFar())
+        engine.treeForTest = null; engine.pairedForTest = null
+    }
+
     @Test
     fun `RetroArch that is not installed is left alone in the same way`() {
         twoEmulators(); val folder = File(saves, "mGBA"); uninstall(Engine.RETROARCH); assertTrue(ofRetroArch().isEmpty()); until("nothing of it is left to go") { lookNow(); engine.safeThere(Engine.RETROARCH) }

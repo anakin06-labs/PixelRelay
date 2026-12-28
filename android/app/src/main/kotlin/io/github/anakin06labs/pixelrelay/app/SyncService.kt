@@ -81,7 +81,6 @@ class SyncService : Service() {
             if (news) request(0)
         }
     }
-    /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (PR-DISKO-1). */
     /** An app was installed or taken off this device. One that is only updated is neither. */
     private val apps = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -93,6 +92,7 @@ class SyncService : Service() {
         }
     }
 
+    /** The screen went off, and it came on again: an emulator that is open is left by the one and opened by the other (PR-DISKO-1). */
     @Volatile private var slept = false
     /** Which app is in front has to be asked: Android tells only of what is opened from now on. So too as this service starts, in the middle of a game. */
     @Volatile private var woke = true

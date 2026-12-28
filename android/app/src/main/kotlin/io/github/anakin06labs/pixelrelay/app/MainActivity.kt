@@ -195,7 +195,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     fun go(to: String) {
         if (to == ONE_UP) return up()
         // No way leads to a page of an emulator that is not installed: it is said, and the player stays where they are.
-        routeEmulator(to)?.takeIf(engine::gone)?.let { id -> AlsoIn.taken(); return Warnings.ask(Warning.notInstalled(engine.nameHere(id), engine.safeThere(id))) { } }
+        routeEmulator(to)?.takeIf(engine::gone)?.let { id -> AlsoIn.taken(); return Warnings.ask(Warning.notInstalled(engine.nameHere(id), engine.left(id))) { } }
         if (to == "home") stack.forEachIndexed { index, page -> if (index > 0) pages.removeState((index + 1).toString() + ":" + page) }
         // "Also in" goes back to an emulator's page that is open already: pages do not pile up.
         val next = if (to == "home") listOf(to) else if (AlsoIn.wanted != null) AlsoIn.stack(stack, to) else stack + to

@@ -48,10 +48,19 @@ data class Warning(val heading: String, val text: String, val act: String, val m
         const val CANCEL = "Cancel"
         const val CLOSE = "Close"
 
-        /** Asked on the gray card of an emulator that is not installed, once everything of it is on the server. */
-        fun hide(name: String): Warning = Warning("Hide $name?", "Its saves stay on your server. Installed again, it is back by itself.", "Hide", mild = true)
+        /** Asked on the gray card of an emulator that is not installed: where its saves are, as far as it is known. Nothing is deleted. */
+        fun hide(name: String, left: Engine.Left = Engine.Left.SERVER): Warning = Warning("Hide $name?", when (left) {
+            Engine.Left.DEVICE -> "Its saves stay on this device."
+            Engine.Left.SERVER -> "Its saves stay on your server."
+            else -> "Some of its saves may not be on your server. Nothing is deleted."
+        } + " Installed again, it is back by itself.", "Hide", mild = true)
         /** Said where something of such an emulator is pressed: no way leads to a page of it. */
-        fun notInstalled(name: String, safe: Boolean): Warning = Warning("$name is not installed", if (safe) "Its saves are on your server. They come back when it is installed again." else "Its last saves are not on your server yet. They go up by themselves.", "", mild = true)
+        fun notInstalled(name: String, left: Engine.Left): Warning = Warning("$name is not installed", when (left) {
+            Engine.Left.GOING -> "Its last saves are not on your server yet. They go up by themselves."
+            Engine.Left.SERVER -> "Its saves are on your server. They come back when it is installed again."
+            Engine.Left.DEVICE -> "Its saves are on this device. It goes on with them when it is installed again."
+            Engine.Left.PART -> "Some of its saves may not be on your server. What is on this device stays there."
+        }, "", mild = true)
 
         /** Before a game is deleted from this device (PR-GAME-6): the game's name, its size, and what stays. */
         fun delete(title: String, bytes: Long): Warning = Warning(

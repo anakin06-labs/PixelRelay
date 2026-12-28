@@ -255,6 +255,22 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `the gray card and its question say where the saves are when sync was off or when some may not have reached the server`() {
+        stage.library(); poke(there = true)
+        for ((left, words, asked) in listOf(Triple("DEVICE", "1 game · saves on this device", "Its saves stay on this device."), Triple("PART", "Some saves may not be on server", "Some of its saves may not be on your server."))) for (size in listOf(Size.NOVA, Size.DUO)) {
+            if (left == "DEVICE") { stage.engine.remove("pokedaisy", "PokeDaisy"); stage.engine.sync() }
+            val all = listOf("retroarch" to "RetroArch", "ppsspp" to "PPSSPP", "nethersx2" to "NetherSX2").map { stage.emulator(it.first, it.second) }; stage.engine.presentForTest = { name -> all.any { it.packageName == name } }
+            assertTrue(stage.engine.removed(stage.emulator("pokedaisy", "PokeDaisy").packageName)); if (left == "PART") stage.engine.store.setText("left:pokedaisy", left)
+            assertEquals(left, stage.engine.left("pokedaisy").name)
+            stage.engine.store.setFlag("home:carousel", true); stage.open("home", size); stage.settle(1_500)
+            var most = 14; while (stage.things().none { it.described == "Hide PokeDaisy" } && most-- > 0) stage.press(Key.RIGHT)
+            assertTrue(stage.words().any { it.text == words }, stage.describe()); stage.picture("gray-$left")
+            stage.press(Key.A); assertTrue(stage.words().any { it.text.startsWith(asked) }, stage.describe()); stage.picture("hide-question-$left"); stage.press(Key.B)
+            stage.engine.turnOn("pokedaisy", "PokeDaisy"); poke(there = true)
+        }
+    }
+
+    @Test
     fun `a page of an emulator that is open as it is taken off the device leads home`() {
         stage.library(); poke(there = true)
         for (route in listOf("emu|pokedaisy", "link|pokedaisy", "game|@pokedaisy|gba/Game.gba")) {

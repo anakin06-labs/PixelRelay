@@ -1982,6 +1982,13 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1306 | app | PR-MATCH-4.6 | what was last saved in an emulator still reaches the server after it was taken off, and before that it cannot be hidden |
 | TC-MATCH-1307 | app | PR-MATCH-4.7 | installed again an emulator is back by itself, hidden or not, with its missing save, and a new empty one never goes over the server's |
 | TC-MATCH-1308 | app | PR-MATCH-4.3 | RetroArch that is not installed is left alone in the same way |
+| TC-MATCH-1309 | app | PR-MATCH-4.5 | an emulator whose sync was off when it was taken off keeps its gray card, says that its saves are on this device, and sends nothing |
+| TC-MATCH-1310 | app | PR-MATCH-4.6 | a last save that went with its emulator is never said to be on the server, and its card can be hidden all the same |
+| TC-MATCH-1311 | app | PR-MATCH-4.6 | a locked last save that cannot be read does not keep the gray card for good |
+| TC-MATCH-1312 | app | PR-SYNC-5.1 | a save that waits for a choice, or fails at every look, is not said to be on the server when its emulator is gone, and does not keep its card |
+| TC-MATCH-1313 | app | PR-SYNC-5.1 | a save state that never goes up does not keep the gray card, and nothing says that everything is on the server |
+| TC-MATCH-1314 | app | PR-SYNC-5.1 | the saves of an installed emulator are not called synced once its folder in app storage is gone |
+| TC-MATCH-1315 | app | PR-MATCH-4.5 | the gray card and its question say where the saves are when sync was off or when some may not have reached the server |
 | TC-SCREEN-1223 | app | PR-SCREEN-7 | on another page the highlight does not glide, but is on its thing from the start, goes with it, and fades in |
 | TC-SCREEN-1224 | app | PR-SCREEN-7 | from one tab or page to another the highlight is never seen on its way, only where it stood and on its new thing |
 | TC-SCREEN-1225 | app | PR-SCREEN-5 | in the carousel Last played is a wide card among the emulators, and no card ever lies on another |

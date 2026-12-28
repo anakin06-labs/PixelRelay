@@ -126,7 +126,7 @@ object OpenDisko {
     }
 
     /**
-     * The emulator was left. He stays for three seconds, to show the save going up and the tick, and then he goes; his
+     * The emulator was left. He stays for three seconds, and as long as its save is on its way and the tick is shown, and then he goes; his
      * bubble closes at once. He never stays over PixelRelay itself, nor while the screen is off ([stay] false).
      */
     fun left(context: Context, stay: Boolean = true) {
@@ -137,9 +137,19 @@ object OpenDisko {
             if (open) show(false)
             // What still needs the player is a notification from now on (PR-DISKO-2).
             shownOver = null; tell()
-            going = Runnable { going = null; leave() }.also { main.postDelayed(it, DiskoBubbles.STAYS_MILLIS) }
+            goAfter(DiskoBubbles.STAYS_MILLIS, android.os.SystemClock.uptimeMillis() + DiskoBubbles.STAYS_AT_MOST_MILLIS)
         }
     }
+
+    /** He goes when his time is over and nothing is on its way any more: a save written as the emulator was left goes up in front of the player. */
+    private fun goAfter(millis: Long, atMost: Long) {
+        going = Runnable {
+            if ((atWork() || done) && android.os.SystemClock.uptimeMillis() < atMost) goAfter(300, atMost) else { going = null; leave() }
+        }.also { main.postDelayed(it, millis) }
+    }
+
+    /** Whether a save of the emulator he stands for is found, being looked at or moving. */
+    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line.let { it == Light.FOUND || it == Engine.CHECKING } || over?.let { engine?.writePending(it.emulator.id) } == true
 
     /** He goes in a moment: the emulator he stands for was left. */
     private var going: Runnable? = null

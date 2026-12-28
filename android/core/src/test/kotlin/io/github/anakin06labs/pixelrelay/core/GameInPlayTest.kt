@@ -78,6 +78,9 @@ class GameInPlayTest {
         play.opened("psp/Plus", 1_000); for ((n, one) in list.withIndex()) play.opened(one, 1_020 + n * 10L)
         for (n in 0..5) { play.closed("psp/Plus", 1_080 + n * 20L); play.opened("psp/Plus", 1_090 + n * 20L) }
         assertNull(play.current(1_400, 0), "told before it is sure"); assertEquals("psp/Plus", play.current(3_000, 0)); assertEquals("psp/Plus", play.current(60_000, 0))
+        // Another is started without leaving the emulator: the one before is let go of in the same moment.
+        play.opened("psp/Hunter", 70_000); play.closed("psp/Plus", 70_010); for (n in 0..3) { play.opened("psp/Hunter", 70_020 + n * 20L); play.closed("psp/Hunter", 70_030 + n * 20L) }
+        assertEquals("psp/Hunter", play.current(73_000, 0))
         // The list alone, as the emulator is opened: no game is being played.
         val shown = GameInPlay(); for ((n, one) in list.withIndex()) shown.opened(one, 1_000 + n * 10L); assertNull(shown.current(9_000, 0))
         // A list whose files are looked into says nothing either.

@@ -265,6 +265,8 @@ object DiskoBubbles {
     /** How long the tick is shown, and how long he stays once the emulator is left. */
     const val DONE_MILLIS = 3_000L
     const val STAYS_MILLIS = 3_000L
+    /** With a server that does not answer nothing comes of it: he does not stay for ever. */
+    const val STAYS_AT_MOST_MILLIS = 20_000L
 
     /** How the save of the game in hand stands, from what the engine says of it. */
     fun stand(light: Engine.Light, state: GameState?, conflict: Boolean, away: Boolean): Pair<Stand, String> = when (light.kind) {

@@ -49,7 +49,7 @@ CHAPTERS = [
  ('When a thing appears and when it goes', [
   ('UX-DGAME-26', 'A save that is found, then uploading, then synced, comes when the emulator writes a save or when the emulator is left. Disko is the first place it is seen.', 'PR-SYNC-2', ''),
   ('UX-DGAME-27', 'After a game is left, its save is on the server and Disko says so in under five seconds.', 'PR-SYNC-2.1', ''),
-  ('UX-DGAME-28', 'After the emulator is left Disko stays for three seconds, to show the save going up and the tick. Then he goes.', 'PR-SYNC-2', ''),
+  ('UX-DGAME-28', 'After the emulator is left Disko stays for three seconds. When a save is on its way he stays until it is synced and the tick was shown, for twenty seconds at most. Then he goes.', 'PR-SYNC-2', ''),
   ('UX-DGAME-29', 'A newer save comes when another handheld\'s save arrives while this emulator is open. It is not put in place while the emulator is on the screen. If the game writes a save before "Restart", the two are two different saves and the player picks (UX-DGAME-16). If the emulator is left without "Restart", the newer save is put in place then, and the red badge goes.', 'PR-DISKO-1.5', ''),
   ('UX-DGAME-30', 'Two different saves come at the first check after a handheld that was offline is back. The player meets them at Disko, on opening the game.', 'PR-SAFE-2', ''),
   ('UX-DGAME-31', 'A choice that is found while no emulator is open does not wait for Disko. It is a notification (UX-NOTE-03) and stands in the bottom card of the app\'s pages. At Disko it is met when that emulator is opened.', '', ''),

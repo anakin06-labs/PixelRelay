@@ -288,6 +288,22 @@ class KeptAndSaidTest {
     }
 
     @Test
+    fun `a save of another game is never put into the folder that was picked for one game`() {
+        val root = Files.createTempDirectory("homes").toFile(); val own = File(root, "saves").apply { mkdirs() }; val picked = File(root, "Peanuts/Mina").apply { mkdirs() }
+        File(picked, "saveData.yc").writeBytes(ByteArray(50) { 7 }); val book = HomeBook(null); val key: (String) -> String? = { it.substringBefore('/', "").ifEmpty { null } }
+        fun homes() = HomesTree(listOf(own.path to FileTree(own), picked.path to OneGameTree("0100MINA", FileTree(picked))), key, book)
+        // The emulator saved there last, in the one game the folder is for.
+        book.use("0100MINA", picked.path); assertEquals(picked.path, book.latest)
+        homes().write("0100OTHER/save.dat", ByteArray(20) { 3 })
+        assertEquals(listOf("saveData.yc"), picked.walkTopDown().filter { it.isFile }.map { it.relativeTo(picked).invariantSeparatorsPath }.toList(), "another game's save is in Mina's folder")
+        assertTrue(File(own, "0100OTHER/save.dat").isFile)
+        // Its own still goes there, and one that was noted there for another game by mistake does not.
+        homes().write("0100MINA/saveData.yc", ByteArray(50) { 8 }); assertEquals(8, File(picked, "saveData.yc").readBytes()[0].toInt())
+        book.use("0100OTHER", picked.path); homes().write("0100OTHER/save.dat", ByteArray(20) { 4 }); assertEquals(1, picked.walkTopDown().count { it.isFile })
+        assertTrue(runCatching { OneGameTree("0100MINA", FileTree(picked)).write("0100OTHER/save.dat", ByteArray(3)) }.isFailure)
+    }
+
+    @Test
     fun `a folder picked for one game is shown under the game's own name, and what is written to that name lands in the folder`() {
         val picked = folder()
         File(picked, "slot0.sav").writeBytes(byteArrayOf(1)); File(picked, "extra/data.bin").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(2, 2)) }

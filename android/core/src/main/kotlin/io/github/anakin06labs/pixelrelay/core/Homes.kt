@@ -84,9 +84,13 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
      */
     private fun homeOf(key: String): String {
         val having = homes.map { it.first }.filter { filesOf(key, it).isNotEmpty() }
-        val main = book.mainOf(key)?.takeIf { main -> homes.any { it.first == main } } ?: return having.firstOrNull() ?: book.latest?.takeIf { last -> homes.any { it.first == last } } ?: first.first
+        fun may(home: String) = homes.any { (name, tree) -> name == home && takes(tree, key) }
+        val main = book.mainOf(key)?.takeIf(::may) ?: return having.firstOrNull() ?: book.latest?.takeIf(::may) ?: first.first
         return if (main in having) main else having.firstOrNull { book.levelOf(key, it) == null } ?: main
     }
+
+    /** Whether a game's save may be put in a folder: one that was picked for one game is no other's, wherever the emulator saved last (PR-FIND-2). */
+    private fun takes(tree: SaveTree, key: String) = tree !is OneGameTree || tree.name == key
 
     override fun files(): Map<String, Long> {
         list()
@@ -274,10 +278,11 @@ object OwnWrites {
  * emulator, under a name of their own (PR-FIND-2). Its files are shown as the game's are everywhere else, under the name the
  * game's save has on every device, so that it is one save wherever it lies.
  */
-class OneGameTree(private val name: String, private val inner: SaveTree) : SaveTree {
+class OneGameTree(internal val name: String, private val inner: SaveTree) : SaveTree {
     override val path: String get() = inner.path
     override fun files(): Map<String, Long> = inner.files().mapKeys { "$name/${it.key}" }
-    private fun within(path: String) = path.removePrefix("$name/")
+    /** Another game's file is refused: there is nothing in the folder that would tell it from this game's own. */
+    private fun within(path: String): String { require(path.startsWith("$name/")) { "that folder is one game's own" }; return path.removePrefix("$name/") }
     override fun read(path: String): ByteArray = inner.read(within(path))
     override fun write(path: String, data: ByteArray) = inner.write(within(path), data)
     override fun delete(path: String) = inner.delete(within(path))

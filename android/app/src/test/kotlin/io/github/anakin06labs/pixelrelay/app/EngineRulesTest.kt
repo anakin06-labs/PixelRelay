@@ -1200,8 +1200,10 @@ class EngineRulesTest {
     fun `the few seconds a save waits count from its writing, not from its being noticed`() {
         engine.closedAt = 0; val now = 1_800_000_000_000L
         assertEquals(2_300, engine.afterWriteMillis(now, "nethersx2"))
-        assertEquals(800, engine.afterWriteMillis(now + 10_000, "nethersx2", written = now + 8_500))
+        assertEquals(600, engine.afterWriteMillis(now + 10_000, "nethersx2", written = now + 8_500))
         assertEquals(0, engine.afterWriteMillis(now + 20_000, "nethersx2", written = now + 17_000))
+        // And the look that comes then does not take the save for one still being written.
+        assertTrue("engine.wrote(id, engine.noticedWrite)" in File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/SyncService.kt").readText())
         assertEquals(2_300, engine.afterWriteMillis(now + 30_000, "nethersx2", written = now + 90_000), "a file's time ahead of the clock")
     }
 
@@ -2659,6 +2661,9 @@ class EngineRulesTest {
         // Asked in this one way wherever it matters: a process alone is never taken for an open emulator.
         val asking = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().substringAfter("override fun emulatorRunning(): Boolean =").substringBefore("}\n")
         assertTrue("Running.hasScreen(" in asking)
+        // The game played before is not taken over into a process that was started after the emulator was closed.
+        fun run(vararg lines: String) = Running.run(name, lines.joinToString("\n"))
+        assertNull(run("17972", "screens", home)); assertNull(run("", "screens", home)); assertEquals("17721", run("17721", "screens", home, "ProcessRecord{77af 17721:$name/u0a114}"))
         // Android's answer is not understood: a running process is taken for an open emulator.
         assertTrue(open("17972", "screens")); assertTrue(open("17972"))
     }
@@ -4485,6 +4490,19 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a save written as its emulator is left goes up while Disko is there, and he says synced only then`() {
+        val file = synced(onTop = true); inPlay(); val sent = server.uploads
+        // Written as it is left, and not left alone yet: the look passes the emulator by, and that is no answer.
+        play(file); file.setLastModified(System.currentTimeMillis()); engine.wrote(Engine.RETROARCH); engine.found(Engine.RETROARCH, file); OpenDisko.left(app); pass(100)
+        engine.closedAt = System.currentTimeMillis(); engine.ask(Engine.RETROARCH); engine.syncAsked(); again()
+        assertEquals(sent, server.uploads); assertTrue(shows()?.second != "Synced", "called synced before it went up: ${shows()}")
+        pass(4_000); assertEquals(1, overScreen(), "he went before the save was up")
+        Thread.sleep(1_200); engine.ask(Engine.RETROARCH); engine.syncAsked(); pass(200); assertEquals(sent + 1, server.uploads)
+        until("he says so") { again(); shows()?.second == "Synced" }; assertEquals(1, overScreen(), "he went without saying so")
+        pass(7_000); assertEquals(0, overScreen(), "he stays for ever")
+    }
+
+    @Test
     fun `Disko is there while an emulator is open, never opens by himself, and goes three seconds after it is left`() {
         val file = synced(onTop = true); inPlay()
         assertEquals(Engine.Light.Kind.SAFE to "Synced", shows()); assertEquals(1, overScreen()); assertFalse(OpenDisko.isOpen)
@@ -5004,6 +5022,18 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a DS game that melonDS starts from its own copy is told by its save being opened, and not by the app's own reading of it`() {
+        save(games, "nds/Fourth.sav", 9); addGames(games.path); engine.library.refreshNow(); melonDsHere(); engine.store.setText("src:melonds", "${games.path}/nds"); engine.store.setChosen("melonds", true)
+        val told = engine.savesThatTell().entries.single { File(it.key).name == "Fourth.sav" }; assertEquals("nds/Fourth.nds", told.value)
+        val at = System.currentTimeMillis() - 5_000; engine.atOpen(app("melonds", "melonDS"), at - 1_000); engine.play.clear(); assertNull(engine.playing("melonds"))
+        io.github.anakin06labs.pixelrelay.core.FileTree(File(told.key).parentFile).read("Fourth.sav"); engine.gameFile(told.value, told.key, opened = true); engine.gameFile(told.value, told.key, opened = false); assertNull(engine.playing("melonds"))
+        // Equal events in a row are told once: a second letting go of what the app itself had open is its own as well.
+        engine.gameFile(told.value, told.key, opened = false); assertNull(engine.playing("melonds"))
+        engine.gameFile(told.value, told.key, opened = true, at = at + 2_500); engine.gameFile(told.value, told.key, opened = false, at = at + 2_540)
+        assertEquals("nds/Fourth.nds", engine.playing("melonds"))
+    }
+
+    @Test
     fun `a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of`() {
         server.games += FakeServer.Game(31, "gba", "Leaf"); File(games, "gba").mkdirs(); File(games, "gba/Leaf.gba").writeBytes(contents("Leaf")); File(games, "3ds").mkdirs(); File(games, "3ds/Other.3ds").writeBytes(ByteArray(900) { 5 })
         addGames(games.path); engine.library.refreshNow(); engine.sync()
@@ -5013,6 +5043,10 @@ class EngineRulesTest {
         assertNull(engine.playing("pokedaisy")); assertFalse(engine.atItsMenu("pokedaisy"), "other games' saves are listed while one may be played")
         engine.play.opened("gba/Leaf.gba", at + 2_000); engine.play.closed("gba/Leaf.gba", at + 2_100)
         assertEquals("gba/Leaf.gba", engine.playing("pokedaisy"))
+        // Its library goes on being looked through while the game runs, one file after another: the game stands all the same.
+        engine.play.clear(); engine.play.opened("gba/Leaf.gba", at + 1_000); engine.play.closed("gba/Leaf.gba", at + 1_050)
+        for (n in 0..8) { engine.play.opened("3ds/Other.3ds", at + 500 + n * 400); engine.play.closed("3ds/Other.3ds", at + 600 + n * 400) }
+        assertEquals("gba/Leaf.gba", engine.playing("pokedaisy")); assertFalse(engine.atItsMenu("pokedaisy"))
     }
 
     @Test

@@ -1123,6 +1123,7 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-083 | app | PR-FIND-2 | the copies an emulator makes of its saves under other names are not a place it saves in |
 | TC-FIND-801 | app | PR-FIND-2.4 | RetroArch's folder rows have no button, and its cores that keep their own folder stand under Save states |
 | TC-FIND-1001 | pc | PR-FIND-2.6 | a folder picked for one game is shown under the game's own name, and what is written to that name lands in the folder |
+| TC-FIND-1301 | pc | PR-FIND-2 | a save of another game is never put into the folder that was picked for one game |
 | TC-FIND-1300 | pc | PR-FIND-2.8 | the cards in the emulator's slots are followed, and no other card in its folder |
 | TC-FIND-1301 | app | PR-FIND-2.9 | a card the player named is left alone, and an older save on the standard card never goes over the one that was synced from it |
 
@@ -3608,6 +3609,8 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1605 | app | PR-DISKO-1.7 | a game file the app reads in a look is not taken for the game being played |
 | TC-DISKO-1606 | app | PR-DISKO-1.7 | a file of a system PokeDaisy only looks through is not called the game being played, and no other game is spoken of |
 | TC-DISKO-1607 | pc | PR-DISKO-1.7 | a game started while its emulator opens every other game of its list is the one that was read |
+| TC-DISKO-1608 | app | PR-DISKO-1.7 | a DS game that melonDS starts from its own copy is told by its save being opened, and not by the app's own reading of it |
+| TC-DISKO-1609 | app | PR-DISKO-1.9 | a save written as its emulator is left goes up while Disko is there, and he says synced only then |
 | TC-DISKO-1402 | app | PR-DISKO-1.4 | a running game that is missing on the server is said on Disko, and is the usual one once the server has it |
 | TC-DISKO-1403 | app | PR-DISKO-1.4 | a game is not called missing while the server's games are not known |
 | TC-DISKO-1404 | app | PR-DISKO-1.4 | the bubble of a game that is missing on the server has that game alone, and nothing of a save |

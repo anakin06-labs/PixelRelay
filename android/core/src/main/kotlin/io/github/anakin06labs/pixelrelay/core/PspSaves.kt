@@ -198,7 +198,7 @@ class FileTree(private val root: File) : SaveTree {
     override val path: String get() = root.path
     override fun files(): Map<String, Long> = if (!root.isDirectory) emptyMap()
     else root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.lastModified() }
-    override fun read(path: String): ByteArray = File(root, path).readBytes()
+    override fun read(path: String): ByteArray = OwnReads.of(File(root, path)).readBytes()
     override fun write(path: String, data: ByteArray) = SyncRunner.writeSafely(File(root, path), data)
     override fun delete(path: String) {
         val file = File(root, path)

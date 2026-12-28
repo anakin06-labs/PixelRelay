@@ -171,7 +171,7 @@ class SyncService : Service() {
                         val id = Emulators.installed(this@SyncService).firstOrNull { it.packageName == open }?.emulator?.id ?: return@launch
                         if (!engine.peeks(id)) return@launch
                         if (engine.madeItsFolders(id)) request(0)
-                        else if (engine.peek(id)) { engine.wrote(id); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
+                        else if (engine.peek(id)) { engine.wrote(id, engine.noticedWrite); sleep.wrote(); OpenDisko.refresh(this@SyncService, engine); request(engine.afterWriteMillis(emulatorId = id, written = engine.noticedWrite), setOf(id)) }
                     } catch (error: Exception) { Diag.error("an open emulator's saves", error) } finally { peeking.set(false) }
                 }
             }
@@ -294,12 +294,14 @@ class SyncService : Service() {
      */
     private fun watchGames() {
         val games = engine.library.flow.value.games.filter { it.here }
-        val signature = games.map { it.local!!.path }
+        val told = engine.savesThatTell()
+        val signature = games.map { it.local!!.path } + told.keys.sorted()
         if (signature == gameWatchOf) return
         gameWatchOf = signature
         // Every file of a game stands for it, by its folder and name.
         val keys = HashMap<String, String>()
         for (game in games) { val main = File(game.local!!.path); for (file in listOf(main) + game.local!!.members.map { File(main.parentFile, it) }) keys.putIfAbsent(file.path, game.key) }
+        for ((file, game) in told) keys.putIfAbsent(file, game)
         gameWatch.forEach { it.stopWatching() }
         gameWatch = keys.keys.mapNotNull { File(it).parentFile }.distinct().take(600).map { folder ->
             object : FileObserver(folder, OPEN or CLOSE_NOWRITE) {
@@ -347,6 +349,8 @@ class SyncService : Service() {
                 override fun onEvent(event: Int, path: String?) {
                     // A save the app itself has just put in place is not news: looking at it again would only repeat the look.
                     if (path != null && io.github.anakin06labs.pixelrelay.core.OwnWrites.named(path)) return
+                    // melonDS opens each game's save for writing as the game starts, and writes nothing: a file as old as before is no save made now.
+                    if (path != null && event and CLOSE_WRITE != 0 && File(folder, path).let { it.isFile && System.currentTimeMillis() - it.lastModified() !in -60_000..15_000 }) return
                     // Disko says that a save was found the moment it is written, and the look comes after.
                     if (path != null && event and (CLOSE_WRITE or MOVED_TO) != 0 && engine.found(id, File(folder, path))) OpenDisko.found(this@SyncService, engine, id)
                     Diag.detail("written by $id: $path ($event)"); engine.wrote(id); sleep.wrote(); request(engine.afterWriteMillis(emulatorId = id), setOf(id))

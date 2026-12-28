@@ -310,7 +310,8 @@ class StateSyncRunner(
         ledger.letGo { key, there -> romOf(key)?.let(romsById::get)?.isStill(there) != false }
         val madeFor = local.associateWith { this.games.fileOf(it.asSave()) }
         // A state that is new or was written since the last look: its game's file is read once more before anything is recorded under it (PR-MATCH-2).
-        for ((state, path) in madeFor) if (path != null && ledger.madeIn(state.slot, state.relativePath, StateStamp(state.sizeBytes, state.modifiedMillis)).isEmpty()) this.games.still(path)
+        // Of a game the server lacks nothing is recorded: its file is left alone, or it would be read at every look.
+        for ((state, path) in madeFor) if (path != null && ledger.madeIn(state.slot, state.relativePath, StateStamp(state.sizeBytes, state.modifiedMillis)).isEmpty() && this.games.owner(state.asSave()) is Owner.Of) this.games.still(path)
         val owners = local.associateWith { state -> games.owner(state.asSave()).let { if (it is Owner.Of && places?.holds(it.game.path, state.relativePath) == false) Owner.Nobody else it } }
         val signatures = mutableMapOf<Long, String?>()
         val games = local.associateWith { state ->

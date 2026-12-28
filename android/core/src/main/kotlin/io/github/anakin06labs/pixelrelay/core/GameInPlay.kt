@@ -75,11 +75,11 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
 
     /**
      * The game among several files in use at once: the only one that was opened and let go of, where the others were opened and
-     * nothing more. PPSSPP opens each game of its list so as one is started. Null when there is none, or more than one: a list
+     * nothing more. PPSSPP opens each game of its list so as one is started. One only let go of is the game before, not this one. Null when there is none, or more than one: a list
      * whose files are looked into.
      */
     private fun played(together: List<Use>, since: Long): String? =
-        together.filter { it.closed }.map { it.key }.distinct().singleOrNull()?.takeIf { key -> together.any { it.key == key && it.openedAt >= since && it.openedAt > 0 } }
+        together.filter { it.closed && it.openedAt > 0 && it.openedAt >= since }.map { it.key }.distinct().singleOrNull()
 
     @Synchronized
     fun clear() = uses.clear()

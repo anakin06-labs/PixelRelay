@@ -1971,6 +1971,7 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1219 | pc | PR-MATCH-1 | an archive renamed on the device takes its save along, though what is in it still has the old name |
 | TC-MATCH-1220 | pc | PR-MATCH-1 | an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place |
 | TC-MATCH-1221 | pc | PR-MATCH-1 | a game in an archive that is opened the other way is followed where it is written, and gets its saves there |
+| TC-MATCH-1222 | pc | PR-MATCH-1 | a game renamed and named back again opens with its newest save, and nothing is asked |
 | TC-SYNC-1204 | app | PR-SYNC-2.9 | with Disko switched off a save another device sent is noticed while a game is open |
 
 #### TS-SYNC-2.2 On a handheld

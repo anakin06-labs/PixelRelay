@@ -429,9 +429,12 @@ class BackupLedger(
         record.there = null
     }
 
-    /** True when exactly these bytes are a version of this save this device has seen, or the server has confirmed. */
+    /**
+     * True when these are a version of this save this device has seen, or the server has confirmed. Empty space at its end, which
+     * an emulator writes one time and not the next, makes it no other save.
+     */
     @Synchronized
-    fun knows(key: String, data: ByteArray): Boolean = state.saves[key]?.let { record -> sha256(data).let { hash -> record.versions.any { it.hash == hash } || hash in record.uploadedHashes } } == true
+    fun knows(key: String, data: ByteArray): Boolean = state.saves[key]?.let { record -> sha256(data).let { hash -> record.versions.any { it.hash == hash } || hash in record.uploadedHashes } || !Suspicion.hasNoData(data) && dataHash(data) in record.uploadedData } == true
 
     /** Where the save recorded under [key] was last found. */
     @Synchronized

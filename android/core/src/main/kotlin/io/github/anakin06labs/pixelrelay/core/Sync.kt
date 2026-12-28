@@ -1095,6 +1095,8 @@ class SyncRunner(
         if (copies.any { it.relativePath.equals(source, ignoreCase = true) }) return null
         if (followed != null && playedIn(rom)?.equals(followed.folders.joinToString("/"), ignoreCase = true) == true) return null
         val agreed = runCatching { ledger.readVersion(key, record.uploadedHash!!) }.getOrNull() ?: return null
+        // Its game was given another name, and the save is still there under the one before: it is taken along, not fetched (PR-MATCH-1).
+        if (root?.let { runCatching { File(it, source).takeIf(File::isFile)?.readBytes() }.getOrNull() }?.let { Suspicion.sameSave(it, agreed) } == true) return null
         val left = copies.map { runCatching { it.file.readBytes() }.getOrNull() ?: return null }
         if (left.any { Suspicion.sameSave(it, agreed) }) return null
         return record.takeIf { followed == null || left.all { ledger.knows(key, it) } }

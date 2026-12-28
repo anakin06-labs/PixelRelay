@@ -298,6 +298,17 @@ class SaveByContentsTest {
         now += 600_000; assertEquals(GameState.IN_SYNC, a.state(rom)); assertContentEquals(further(v(1)), a.saved("My copy.srm"))
     }
 
+    @Test fun `a game renamed and named back again opens with its newest save, and nothing is asked`() {
+        val packed = zipOf("Zelda.gba" to zelda); val rom = server.put("gba", "Zelda.zip", packed)
+        // The emulator writes empty space behind the save; the server's copy has none.
+        val file = a.game("gba/Zelda.zip", packed); a.save("Zelda.srm", v(1)); a.sync(); now += 600_000; a.save("Zelda.srm", v(1) + ByteArray(60_000)); a.sync()
+        val other = File(a.games, "gba/My copy.zip"); file.renameTo(other); now += 600_000; a.sync(); assertContentEquals(v(1), a.saved("My copy.srm")!!.copyOf(4096))
+        // Played on for a good while: what is kept of the earliest saves on this device is long gone.
+        var last = v(1); repeat(40) { now += 600_000; last = further(last); a.save("My copy.srm", last + ByteArray(60_000)); a.sync() }
+        other.renameTo(file); now += 600_000
+        assertEquals(GameState.IN_SYNC, a.state(rom)); assertContentEquals(last, a.saved("Zelda.srm")!!.copyOf(4096)); assertContentEquals(last, server.save(rom)!!.copyOf(4096))
+    }
+
     @Test fun `an archive renamed and opened before the app saw it has its save back, and an empty start never takes its place`() {
         val packed = zipOf("Zelda.gba" to zelda); val rom = server.put("gba", "Zelda.zip", packed)
         val file = a.game("gba/Zelda.zip", packed); a.save("Zelda.srm", v(1)); a.sync(); now += 600_000; a.sync()

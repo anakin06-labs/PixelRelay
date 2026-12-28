@@ -1024,6 +1024,7 @@ class Engine private constructor(private val context: Context) {
             /** A game runs, and which one it is has not been told by anything yet. */
             const val UNKNOWN_GAME = "Unknown game"
             const val NO_SAVE_SEEN = "No save seen yet"
+            const val LAST_SAVE = "Last save: "
             const val NOT_KNOWN = "Game not recognized"
         }
         enum class Press(val word: String) { LOAD("Restart"), REVIEW("Review"), OPEN("Open"), RESUME("Resume") }
@@ -1548,7 +1549,7 @@ class Engine private constructor(private val context: Context) {
     /** The decision a save still waits for, whatever its file is doing now. Null when there is none. */
     private fun undecided(status: GameStatus): GameState? = runCatching { ledger.look(status.key) }.getOrNull()?.let { if (it.conflict != null) GameState.CONFLICT else if (it.held != null) GameState.HELD else null }
 
-    private val LAST_SAVE = "Last save: "
+    private val LAST_SAVE = Light.LAST_SAVE
     private val NO_SAVE_SEEN = Light.NO_SAVE_SEEN
     private val STATE_NOT_SYNCED = "Save state not synced"
     private val SYNC_FAILED = "Sync failed"

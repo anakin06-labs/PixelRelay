@@ -5046,7 +5046,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-04 | manual | UX-DGAME-47 | The status form, not synced |
 | TC-UX-DGAME-05 | manual | UX-DGAME-12 to UX-DGAME-22 | The action form |
 | TC-UX-DGAME-06 | manual | UX-DGAME-48 to UX-DGAME-50 | A game that is missing on the server |
-| TC-UX-DGAME-07 | manual | UX-DGAME-52 to UX-DGAME-54 | A game he cannot place |
+| TC-UX-DGAME-07 | manual | UX-DGAME-52 to UX-DGAME-55 | A game he cannot place |
 | TC-UX-DGAME-08 | manual | UX-DGAME-23 to UX-DGAME-25 | The Sync button |
 | TC-UX-DGAME-09 | manual | UX-DGAME-26 to UX-DGAME-33 | When a thing appears and when it goes |
 | TC-UX-DGAME-10 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |

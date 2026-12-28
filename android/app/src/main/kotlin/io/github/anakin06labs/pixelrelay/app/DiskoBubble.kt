@@ -134,6 +134,7 @@ object DiskoBubbles {
     const val SAY_TWO = "Saved on two devices. Pick one to keep."
     const val SAY_HELD = "Pick one to keep."
     const val SAY_MISSING = Engine.Light.MISSING + ". Saves won't sync."
+    const val SAVE_ONCE = "Save once in the game"
     const val SAY_NOT_KNOWN = "I can't tell which game this is."
     const val SAY_NOT_IN_GAMES = Engine.Light.NOT_IN_GAMES + ". Saves won't sync."
     /** How many cards a list holds. */
@@ -286,6 +287,8 @@ object DiskoBubbles {
             light.line == Engine.Light.FOUND -> Stand.FOUND to ""
             light.line.startsWith("Checking") -> Stand.CHECKING to ""
             away -> Stand.AWAY to ""
+            // Its save is the server's, and the emulator was not seen to write it: one save in the game settles it (PR-SYNC-5).
+            light.line.startsWith(Engine.Light.LAST_SAVE) && state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) -> Stand.NOT_SYNCED to SAVE_ONCE
             // A game that was not saved in yet, in an emulator that was not seen to save yet: that is all there is to say.
             light.line == Engine.Light.NO_SAVE_SEEN -> Stand.NO_SAVE to ""
             light.press == Engine.Light.Press.RESUME -> Stand.NOT_SYNCED to "Paused"

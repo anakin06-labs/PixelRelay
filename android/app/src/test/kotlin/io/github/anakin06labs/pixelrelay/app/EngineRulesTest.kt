@@ -395,6 +395,8 @@ class EngineRulesTest {
         assertFalse(engine.live(Engine.RETROARCH))
         roms("Game"); engine.atOpen(app); started("Game")
         engine.light(app)!!.let { assertEquals(Engine.Light.Kind.WAITING, it.kind); assertTrue(it.line.startsWith("Last save: Today"), it.line) }
+        // Disko says what settles it, not only that it is not synced.
+        assertEquals("Not synced · Save once in the game", DiskoBubbles.bubble(engine.diskoFacts(app, engine.light(app))).cards.single().lines.joinToString { it.text })
         save(saves, "mGBA/Game.srm", 4); engine.sync()
         until("the save made in the emulator is sent") { server.uploads == 2 && !engine.snapshot.value.running }
         assertTrue(engine.live(Engine.RETROARCH))

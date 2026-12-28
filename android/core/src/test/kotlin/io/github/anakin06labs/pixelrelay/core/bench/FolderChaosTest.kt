@@ -1,7 +1,6 @@
 package io.github.anakin06labs.pixelrelay.core.bench
 
 import io.github.anakin06labs.pixelrelay.core.BackupLedger
-import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.GameStatus
 import io.github.anakin06labs.pixelrelay.core.RommClient
 import io.github.anakin06labs.pixelrelay.core.SavesFolderUnavailable
@@ -97,32 +96,5 @@ class FolderChaosTest {
         val bad = (1..runs).map { run(it, 30) }.filter { it.isNotEmpty() }
         File("build/chaos.txt").writeText("$runs runs, ${bad.size} bad\n" + bad.flatten().filter { it.startsWith("seed") }.groupingBy { it.substringAfter(": ").replace(Regex("[\\w /-]*\\.srm"), " X.srm") }.eachCount().entries.joinToString("\n") + "\n\n" + bad.take(12).joinToString("\n\n") { it.joinToString("\n") })
         assertTrue(bad.isEmpty(), "${bad.size} of $runs runs:\n" + bad.take(3).joinToString("\n\n") { it.joinToString("\n") })
-    }
-
-    /** Not a pass or fail: one thing done once, and what the person then sees. Read it in build/chaos-seen.txt. */
-    @Test
-    fun `what a person is shown after each thing they may do to a folder`() {
-        val out = StringBuilder()
-        for (habit in listOf(Habits.BY_CORE, Habits.FLAT)) for (what in Meddling.entries) {
-            val clock = SimClock(); val server = SimServer(); val bad = mutableListOf<String>()
-            val a = SimDevice("A", server, BENCH_ROMS, habit, clock); val b = SimDevice("B", server, BENCH_ROMS, habit, clock)
-            BENCH_ROMS.forEachIndexed { i, rom -> a.play(rom, unlike(i + 1)) }
-            a.pass(bad); clock.pass(); b.pass(bad); clock.pass()
-            val was = a.saves
-            if (what == Meddling.UNPLUG) a.saves = File(was, "not-there") else a.meddle(what, Random(3))
-            if (what == Meddling.OTHER_CORE) a.habit = Habits.BY_OTHER_CORE
-            fun shown(d: SimDevice) = try { d.syncChecked(bad).groupingBy { it.state }.eachCount().toString() } catch (e: SavesFolderUnavailable) { "STOPPED: " + e.message?.substringBefore(':') }
-            val first = shown(a); clock.pass(); val other = shown(b); clock.pass()
-            if (what == Meddling.UNPLUG) a.saves = was
-            out.append("${habit.name} | ${what.words} | A: $first | B then: $other | A's emulator finds ${BENCH_ROMS.count(a::emulatorSees)}/6, B's ${BENCH_ROMS.count(b::emulatorSees)}/6 | broken: ${bad.distinct()}\n")
-        }
-        for (one in Habits.all) for (two in Habits.all) {
-            val clock = SimClock(); val server = SimServer(); val bad = mutableListOf<String>()
-            val a = SimDevice("A", server, BENCH_ROMS, one, clock); val b = SimDevice("B", server, BENCH_ROMS, two, clock)
-            BENCH_ROMS.forEachIndexed { i, rom -> a.play(rom, unlike(i + 1)) }
-            a.pass(bad); clock.pass(); val s = b.pass(bad)
-            out.append("layouts ${one.name} -> ${two.name}: B says ${s.groupingBy { it.state }.eachCount()}, its emulator finds ${BENCH_ROMS.count(b::emulatorSees)}/6\n")
-        }
-        File("build/chaos-seen.txt").writeText(out.toString())
     }
 }

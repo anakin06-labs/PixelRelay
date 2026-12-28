@@ -2534,6 +2534,20 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a look at one emulator goes before a look at everything, whether both are due or one waits for the other`() {
+        val (gba, other, ds) = three(); fun went(from: Int) = server.asked.drop(from).filter { it.startsWith("POST /api/saves?") }.map { it.substringAfter("rom_id=").substringBefore('&') }
+        engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }
+        // Both are due at the same moment.
+        play(gba); play(ds); var from = server.asked.size
+        engine.ask(null); engine.ask("melonds"); engine.syncAsked(); assertEquals(listOf("8", "5"), went(from), "the save just written waited for the whole look"); assertNull(engine.lastOnly)
+        // Everything is being looked at, by another part of the app, when the service begins the look at one: it waits, and is let past.
+        play(gba); play(other); play(ds); from = server.asked.size; var service: Thread? = null
+        server.trouble = { asked -> if (service == null && asked.startsWith("POST /api/saves?rom_id=5&")) { service = kotlin.concurrent.thread { engine.ask("melonds"); engine.syncAsked() }; Thread.sleep(500) }; null }
+        engine.sync(); service!!.join(); server.trouble = { null }
+        assertEquals(listOf("5", "8", "6"), went(from), "the save just written waited for the whole look")
+    }
+
+    @Test
     fun `a save written while everything is being looked at is seen to before the rest, and the rest still is`() {
         val (gba, other, ds) = three()
         engine.syncAsked(); Thread.sleep(300); until("the whole look") { !engine.snapshot.value.running && !engine.statesGoing }

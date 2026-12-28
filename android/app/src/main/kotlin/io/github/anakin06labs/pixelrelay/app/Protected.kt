@@ -268,6 +268,14 @@ object ProtectedAccess {
     }
 }
 
+/** A memory card as it goes between the app and a protected folder. */
+internal object Packed {
+    fun of(data: ByteArray): ByteArray = java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(data) } }.toByteArray()
+
+    /** What is in it, when it is whole and [size] long; else null, and the card is read as it is. */
+    fun open(packed: ByteArray, size: Int): ByteArray? = runCatching { java.util.zip.GZIPInputStream(packed.inputStream()).use { it.readBytes() } }.getOrNull()?.takeIf { it.size == size }
+}
+
 /** A memory card inside a protected emulator folder, reached through [ProtectedAccess]. */
 class ProtectedCard(
     private val context: Context, private val packageName: String, override val path: String,
@@ -277,6 +285,9 @@ class ProtectedCard(
     private fun locate(adb: Kadb): String? = path
 
     companion object {
+        /** Where a packed card lies for the moment it is on its way: a place of the unlock's own, where no emulator looks. */
+        private const val ON_THE_WAY = "/data/local/tmp/pixelrelay-card"
+
         /**
          * The memory cards in the folder the user pointed at for an emulator: every card file directly in it, by name, and what
          * the emulator's own settings beside that folder say of its slots, asked for in one go. No card when the folder holds
@@ -297,14 +308,36 @@ class ProtectedCard(
 
     override fun read(): ByteArray = ProtectedAccess.withDevice(context) { adb ->
         val card = locate(adb) ?: error("the memory card cannot be found")
-        val copy = File(context.cacheDir, "card-read.tmp")
+        val copy = File.createTempFile("card-read", ".tmp", context.cacheDir)
         try {
-            adb.pull(copy, card)
-            copy.readBytes()
+            packed(adb, card, copy) ?: run { adb.pull(copy, card); copy.readBytes() }
         } finally {
             copy.delete()
         }
     } ?: error("the emulator's folder cannot be reached right now")
+
+    /** The card, packed on its way here: most of one is empty, and reading it whole takes seconds (PR-SYNC-2.1). Null when that did not work out. */
+    private fun packed(adb: Kadb, card: String, copy: File): ByteArray? {
+        val there = "$ON_THE_WAY-${java.util.UUID.randomUUID()}"
+        return try {
+            val size = adb.shell("gzip -1 -c ${ProtectedAccess.quoted(card)} > $there && stat -c '%s' ${ProtectedAccess.quoted(card)}").takeIf { it.exitCode == 0 }?.output?.trim()?.toIntOrNull() ?: return null
+            adb.pull(copy, there)
+            Packed.open(copy.readBytes(), size)
+        } catch (error: Exception) {
+            Diag.error("a card read packed", error); null
+        } finally { runCatching { adb.shell("rm -f $there") } }
+    }
+
+    /** Puts the card's new contents at [staged], packed on the way. Whoever calls checks what arrived. False when that did not work out. */
+    private fun pushedPacked(adb: Kadb, data: ByteArray, local: File, staged: String): Boolean {
+        val there = "$ON_THE_WAY-${java.util.UUID.randomUUID()}"
+        return try {
+            local.writeBytes(Packed.of(data)); adb.push(local, there)
+            adb.shell("gzip -dc < $there > ${ProtectedAccess.quoted(staged)}").exitCode == 0
+        } catch (error: Exception) {
+            Diag.error("a card written packed", error); false
+        } finally { runCatching { adb.shell("rm -f $there") } }
+    }
 
     override fun write(data: ByteArray) {
         ProtectedAccess.withDevice(context) { adb ->
@@ -312,10 +345,9 @@ class ProtectedCard(
             val staged = "$card.pixelrelay-new"
             val local = File(context.cacheDir, "card-write.tmp")
             try {
-                local.writeBytes(data)
                 // The cards folder itself may not be there yet, on an emulator that has never made a card.
                 adb.shell("mkdir -p ${ProtectedAccess.quoted(card.substringBeforeLast('/'))}")
-                adb.push(local, staged)
+                if (!pushedPacked(adb, data, local, staged)) { local.writeBytes(data); adb.push(local, staged) }
                 // The copy on the device is checked before it replaces the card.
                 val size = adb.shell("stat -c '%s' ${ProtectedAccess.quoted(staged)}").output.trim().toLongOrNull()
                 val sum = adb.shell("md5sum ${ProtectedAccess.quoted(staged)}").output.substringBefore(' ').trim()

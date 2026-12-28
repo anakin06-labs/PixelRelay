@@ -458,7 +458,7 @@ class Engine private constructor(private val context: Context) {
             timed = { Diag.detail("retroarch: $it") },
             // RetroArch's many saves are not gone through to the end while another emulator's save waits (PR-SYNC-2).
             // RetroArch's part of a look at everything makes room for a save just written, and for what a person pressed.
-            giveWay = { wholeLook && (presses.get() > 0 || stepsAside && askedFor.isNotEmpty()) },
+            giveWay = { wholeLook && makesWay() },
             only = onlyGame,
         )
     }
@@ -2143,22 +2143,28 @@ class Engine private constructor(private val context: Context) {
         val few = few(only)
         lastOnly = few
         var stepped = 0
+        // Whether this look was cut short, noted before the next one may begin: that one starts with a mark of its own.
+        var cut = false
         do {
             // What a person pressed is let past first. Not from inside it: there it would wait for itself.
             while (presses.get() > 0 && !Thread.holdsLock(lock)) Thread.sleep(20)
+            // So is a look at some emulators alone that waits, by a whole one that made way for it.
+            if (few == null && cut && stepped <= 3) while (fewWaiting.get() > 0 && !Thread.holdsLock(lock)) Thread.sleep(20)
             stepsAside = stepped < 3
-            inOneLook { look(reason, few) }
+            if (few != null) fewWaiting.incrementAndGet()
+            var began = false
+            try { inOneLook { synchronized(lock) { if (few != null) { began = true; fewWaiting.decrementAndGet() }; look(reason, few); cut = cutShort; if (few == null && cut && fewWaiting.get() > 0) stepped++ } } } finally { if (few != null && !began) fewWaiting.decrementAndGet() }
             // A save written while everything was being looked at does not wait for the rest: its emulator is seen to now, and the
             // whole look begins again after it (PR-SYNC-2). A game that writes without end does not hold the whole look up for ever.
-            if (few == null && cutShort && presses.get() == 0 && stepped < 3) few(askedFor.toSet().also(askedFor::removeAll))?.let { named ->
+            if (few == null && cut && presses.get() == 0 && stepped < 3) few(askedFor.toSet().also(askedFor::removeAll))?.let { named ->
                 stepped++; lastOnly = named
                 inOneLook { look("meanwhile", named) }
-                lastOnly = null; cutShort = true
+                lastOnly = null
                 // Asked for by the service: the whole look is made again later, and this one ends here.
-                if (mayPutOff) { cutShort = false; wholeOwed.set(true); wholeLater = true; return }
+                if (mayPutOff) { wholeOwed.set(true); wholeLater = true; return }
             }
-            val found = if (cutShort) false else searchOwed.keys.toList().mapNotNull(searchOwed::remove).map { it() }.any { it }
-        } while (cutShort || found)
+            val found = if (cut) false else searchOwed.keys.toList().mapNotNull(searchOwed::remove).map { it() }.any { it }
+        } while (cut || found)
     }
 
     /** Where a look at everything stands: the emulator in hand, which one it is of how many. Null when none is under way (PR-SCREEN-2). */
@@ -2188,9 +2194,14 @@ class Engine private constructor(private val context: Context) {
         if (whole && wholeLater && askedFor.isNotEmpty()) wholeOwed.set(true)
         val named = if (whole && !(wholeLater && askedFor.isNotEmpty())) null else askedFor.toSet().also(askedFor::removeAll).takeIf { it.isNotEmpty() }
         // A whole look sees to everything that was named before it began.
+        val first = if (named == null && gamesSeen != null) askedFor.toSet().takeIf { it.isNotEmpty() } else null
         if (named == null) { wholeLater = false; askedFor.clear() }
         mayPutOff = true
-        try { sync("", named) } finally { mayPutOff = false }
+        try {
+            // Everything was asked for as well as some alone: those first, and everything right after them (PR-SYNC-2).
+            if (named == null && first != null) sync("", first)
+            sync("", named)
+        } finally { mayPutOff = false }
     }
 
     /** The emulators the last look was for alone; null when it was a whole one. A save still being written is looked at again the same way. */
@@ -2231,10 +2242,11 @@ class Engine private constructor(private val context: Context) {
     /** When the last look that saw to an emulator began. */
     private val lookedAtFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** Whether an emulator was seen to write a save that no look has seen to yet: nothing of its is called synced meanwhile (PR-SYNC-5). */
     /** Whether an emulator's saves are still to be looked at since a moment, and can be. */
     fun lookOwed(emulatorId: String, since: Long): Boolean = store.paired && store.firstSyncDone && !store.pausedAll && !away && chosen(emulatorId) && !skipped(emulatorId) &&
         (lookedAtFor[Emulators.familyOf(emulatorId)] ?: 0L) < since
+
+    /** Whether an emulator was seen to write a save that no look has seen to yet: nothing of its is called synced meanwhile (PR-SYNC-5). */
     fun writePending(emulatorId: String): Boolean = Emulators.familyOf(emulatorId).let { (wroteIn[it] ?: 0L) > (lookedAtFor[it] ?: 0L) }
 
     /** Whether an emulator wrote too short a while ago for its saves to be read: they may still be being written. */
@@ -2247,6 +2259,9 @@ class Engine private constructor(private val context: Context) {
 
     /** Whether a whole look under way makes room for a save that was just written. */
     @Volatile private var stepsAside = true
+    /** Looks at some emulators alone that wait for the one under way: what they are for is off the list by then. */
+    private val fewWaiting = java.util.concurrent.atomic.AtomicInteger()
+    private fun makesWay() = presses.get() > 0 || stepsAside && (askedFor.isNotEmpty() || fewWaiting.get() > 0)
     @Volatile private var wholeLook = true
 
     /** A whole look made way and is owed again: the service makes it in a while, not at once, so the next save does not wait for it either. */
@@ -2463,7 +2478,7 @@ class Engine private constructor(private val context: Context) {
                 // What is kept inside RetroArch's folder waits with it: the last of it stands.
                 if (held != null && source.emulator == RETROARCH) continue
                 if (!wanted(source.emulator)) continue
-                if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) { cutShort = true; break }
+                if (presses.get() > 0 || only == null && makesWay()) { cutShort = true; break }
                 inHand(source.emulator)
                 val began = android.os.SystemClock.elapsedRealtime()
                 runCatching { syncSource(source, roms) }
@@ -2499,7 +2514,7 @@ class Engine private constructor(private val context: Context) {
             activity.add("Could not sync: ${plainly(error)}")
             Diag.error("sync pass", error)
         }
-        if (presses.get() > 0 || only == null && stepsAside && askedFor.isNotEmpty()) cutShort = true
+        if (presses.get() > 0 || only == null && makesWay()) cutShort = true
         // The emulators not reached keep what was last known of them, cards as well.
         if (!cutShort && only == null) cardEmulators().firstOrNull()?.let { inHand(it.emulator.id) }
         if (!cutShort && (only == null || CARD_EMULATORS.any(::wanted))) runCatching { syncCard(::wanted) }.onSuccess { (cards, cardProblem) ->

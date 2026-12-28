@@ -243,7 +243,7 @@ private val ButtonWidth = 104.dp
 @Composable
 fun EmulatorLinkPage(engine: Engine, id: String, open: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val found = remember(id) { Emulators.installed(context).firstOrNull { it.emulator.id == id } }
+    val found = remember(id) { engine.installedHere().firstOrNull { it.emulator.id == id } }
     val name = found?.label ?: Emulators.nameOf(id)
     val snapshot by engine.snapshot.collectAsState()
     var tick by remember { mutableIntStateOf(0) }

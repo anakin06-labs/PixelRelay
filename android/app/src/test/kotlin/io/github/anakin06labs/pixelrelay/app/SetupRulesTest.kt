@@ -489,7 +489,7 @@ class SetupRulesTest {
         // Taken before Android reads one of them as A or B, and with nothing done while the app's frame is not shown.
         assertTrue("val key = Pad.of(event.keyCode) ?: return false" in keys && "if (!Pad.framed) return true" in keys)
         assertTrue(keys.indexOf("if (!Pad.framed) return true") < keys.indexOf("Pad.press(key)"))
-        assertTrue("Pad.framed = !needsSetup" in main)
+        assertTrue("Pad.frame(me, !needsSetup)" in main)
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START)) assertTrue(Pad.of(code) != null)
         // A and B, and the D-pad, stay Android's own.
         for (code in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_DOWN)) assertNull(Pad.of(code))

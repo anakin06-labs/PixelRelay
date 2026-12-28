@@ -103,6 +103,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The display's highest rate, where Android did not choose it by itself: a glide is as smooth as the display can show it. */
+    override fun onResume() {
+        super.onResume()
+        val display = androidx.core.content.ContextCompat.getDisplayOrDefault(this); val now = display.mode
+        val best = display.supportedModes.filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }.maxByOrNull { it.refreshRate } ?: return
+        if (best.refreshRate > now.refreshRate + 1 && window.attributes.preferredDisplayModeId != best.modeId) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+    }
+
     // Android's own bars are put away, so the whole screen is the app's (PR-SCREEN-5): a swipe from the edge shows them for a
     // moment. Android brings them back with the keyboard or another app, so they are put away again on every return.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -125,7 +133,11 @@ class MainActivity : ComponentActivity() {
         val key = Pad.of(event.keyCode) ?: return false
         // In setup these buttons do nothing (PR-SCREEN-7): none of them is read as A or B there either.
         if (!Pad.framed) return true
-        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) Pad.press(key)
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            // Pressed after a finger: the player holds the controller again, and the highlight comes back with this press.
+            if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()
+            Pad.press(key)
+        }
         return true
     }
 
@@ -162,7 +174,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     // server is connected, and its one button connects one (PR-SETUP-5).
     val needsSetup = remember(refresh) { !skipSetup && (!store.setupDone || !Engine.hasAllFilesAccess()) }
     // Setup has no frame: there a button of the controller means what Android takes it for.
-    androidx.compose.runtime.DisposableEffect(needsSetup) { Pad.framed = !needsSetup; onDispose { Pad.framed = false } }
+    androidx.compose.runtime.DisposableEffect(needsSetup) { val me = Any(); Pad.frame(me, !needsSetup); onDispose { Pad.unframe(me) } }
     if (needsSetup) {
         Onboarding(engine, refresh, startPage) { refresh++ }
         return
@@ -279,6 +291,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
                 val stood = rememberSaveable { mutableStateOf<String?>(null) }
                 val place = remember { Place(stood) }
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides place, *around.toTypedArray()) {
+                KeepHighlight(place)
                 when (parts[0]) {
                     "emu" -> EmulatorScreen(engine, parts[1], { go(it) }) { up() }
                     "link" -> EmulatorLinkPage(engine, parts[1], { go(it.replace("unlock:", "pairing|").replace("browse:", "browse|").replace("server:", "server")) }) { up() }
@@ -381,14 +394,14 @@ object Sections {
                         val stood = rememberSaveable { mutableStateOf<String?>(null) }
                         val place = remember { Place(stood) }
                         val visit = visits[one] ?: 0
-                        // Shown again: the controller leaves the page that went and stands where it stood on this one, or on this
-                        // section's own mark in the bar. It is never left on a page that is not on the screen.
-                        androidx.compose.runtime.LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value ?: ("section:" + Section.entries.first { it.page == one }.name) }
+                        // Shown again: the controller leaves the page that went and stands where it stood on this one, or on
+                        // its first thing. It is never left on a page that is not on the screen.
+                        androidx.compose.runtime.LaunchedEffect(visit) { if (visit > 1) place.owed = stood.value }
                         val back = if (here && real != null) real else idle
                         androidx.compose.runtime.CompositionLocalProvider(
                             LocalPlace provides place, LocalShown provides here, LocalVisit provides visit,
                             androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides back, *around.toTypedArray(),
-                        ) { page(one) }
+                        ) { KeepHighlight(place); page(one) }
                     }
                 }
             }

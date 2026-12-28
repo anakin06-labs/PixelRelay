@@ -64,8 +64,11 @@ import kotlinx.coroutines.withContext
  * A game's name as a person would say it: without the bracketed region and version, and with an article
  * a file name put at the back ("Legend of Zelda, The - The Minish Cap") moved to the front again.
  */
-fun shortTitle(title: String): String = title.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").trim().ifEmpty { title }
-    .replace(Regex("^(.+?), (The|A|An)(?= - |$)")) { it.groupValues[2] + " " + it.groupValues[1] }
+fun shortTitle(title: String): String = title.replace(Bracketed, "").trim().ifEmpty { title }
+    .replace(ArticleLast) { it.groupValues[2] + " " + it.groupValues[1] }
+
+private val Bracketed = Regex("\\s*[(\\[][^)\\]]*[)\\]]")
+private val ArticleLast = Regex("^(.+?), (The|A|An)(?= - |$)")
 
 /** The route of a game's page as one emulator's (PR-SCREEN-5): from an emulator's page or its search, that emulator. */
 fun gamePage(key: String, emulator: String?): String = if (emulator.isNullOrEmpty()) "game|$key" else "game|@$emulator|$key"
@@ -361,7 +364,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         stood = true
         val last = place?.last?.value
         // A row the highlight stood on that is no longer listed: the highlight is not left on nothing.
-        if (first && !cameBack || last != null && last.startsWith("save:") && last !in ids) { place?.body = null; place?.ask = main }
+        if (first && !cameBack || last != null && last.startsWith("save:") && last !in ids) { place?.ask = main }
     }
     val list = rememberLazyListState()
     // The save the highlight stood on last: where right from the left side goes back to.

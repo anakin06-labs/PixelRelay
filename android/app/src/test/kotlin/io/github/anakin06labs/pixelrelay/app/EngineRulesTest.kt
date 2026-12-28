@@ -3058,7 +3058,7 @@ class EngineRulesTest {
         } finally { Warnings.cancel() }
         // Cancel is what the highlight stands on first, B is Cancel, and the highlight cannot leave the warning.
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Warning.kt").readText()
-        assertTrue("PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
+        assertTrue("PixelButton(Warning.CANCEL, { Warnings.cancel() }, primary = false, autoFocus = asked to touched, key = PadKey.B)" in code && "BackHandler { Warnings.cancel() }" in code && "onExit = { cancelFocusChange() }" in code)
         assertTrue(code.indexOf("PixelButton(Warning.CANCEL") < code.indexOf("DangerButton(asked.warning.act)"))
         // It is the one pop-up there is: drawn once by the frame, and nothing else covers a page.
         val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!
@@ -3195,7 +3195,7 @@ class EngineRulesTest {
 
     @Test
     fun `on a nearly square screen the tabs are drawn smaller before the name beside Back is cut, and a card that is never highlighted draws its name whole`() {
-        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText()
+        fun text(name: String) = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name.kt").readText().replace("\r\n", "\n")
         // Between the left edge and the right piece: Disko and Back with the name need 231, the tabs 272. The tabs give way, down to three quarters of themselves.
         assertEquals(204, barMiddle(room = 426, name = 231, middle = 272, least = 0.75f)); assertEquals(240, barMiddle(471, 231, 272, 0.75f))
         // With room for both, the tabs are as large as they are; with none at all, they have what there is.
@@ -3279,7 +3279,7 @@ class EngineRulesTest {
         assertFalse("cover" in home.substringAfter("private fun EmulatorCard(").substringBefore("\n}"), "box art on an emulator's card")
         // The view chosen is remembered, and the highlight is on the first card as the page opens, or on the Home tab when there is none.
         assertTrue("store.setFlag(\"home:carousel\", carousel)" in page && "store.flag(\"home:carousel\")" in page)
-        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id } ?: \"section:HOME\"" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
+        assertTrue("cards.firstOrNull()?.let { \"tile:\" + it.id }" in page && "if (shownNow && !searchOpen && first != null && place?.last?.value == null) stand()" in page)
     }
 
     @Test
@@ -3321,7 +3321,7 @@ class EngineRulesTest {
         assertEquals(0.25f, Slide.alpha(0f)); assertEquals(1f, Slide.alpha(1f)); assertEquals(40f, Slide.aside(0f, 40f)); assertEquals(0f, Slide.aside(1f, 40f))
         // Back is the shown page's alone, and the controller returns to where it stood there.
         assertTrue("val back = if (here && real != null) real else idle" in main, "Back")
-        assertTrue("if (visit > 1) place.owed = stood.value ?: (\"section:\" + Section.entries.first { it.page == one }.name)" in main, "the controller's place")
+        assertTrue("if (visit > 1) place.owed = stood.value" in main, "the controller's place")
         // The same games and the same saves are handed to the pages as the same list, so no page goes through thousands of them.
         val library = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Library.kt").readText()
         val engineCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Engine.kt").readText()
@@ -3339,21 +3339,27 @@ class EngineRulesTest {
         // The controller is on nothing that shows it: no highlight.
         assertNull(highlight.at)
         highlight.on(a, first, 14f, false)
-        assertEquals(first, highlight.at); assertNull(highlight.from); assertEquals(1, highlight.moves)
+        assertEquals(first, highlight.drawn()); assertFalse(highlight.going); assertEquals(1, highlight.moves)
         // It goes to the next thing: it is on that one alone, and starts from where it stood.
         highlight.on(b, second, 14f, false)
-        assertEquals(second, highlight.at); assertEquals(first, highlight.from); assertEquals(2, highlight.moves)
+        assertEquals(second, highlight.at); assertEquals(first, highlight.drawn()); assertTrue(highlight.going); assertEquals(2, highlight.moves)
         // The thing it left cannot take it away, in whatever order the two hear of it.
         highlight.off(a); assertEquals(second, highlight.at)
+        // Half way after about 70 ms, there soon after 200, and the same at every rate of the display.
+        fun glide(rate: Int, millis: Int) { repeat(rate * millis / 1000) { highlight.advance(1f / rate) } }
+        glide(100, 70); val half = highlight.drawn()!!; assertTrue(half.left in 90f..115f, "after 70 ms: $half")
+        glide(100, 180); assertTrue(highlight.drawn()!!.left in 195f..200f, "after 250 ms: ${highlight.drawn()}")
+        glide(100, 500); assertEquals(second, highlight.drawn()); assertFalse(highlight.going)
+        highlight.on(a, first, 14f, false); glide(50, 100); val slow = highlight.drawn()!!.left
+        highlight.arrive(); highlight.on(b, second, 14f, false); highlight.arrive(); highlight.on(a, first, 14f, false); glide(200, 100); assertEquals(slow, highlight.drawn()!!.left, 0.5f)
+        highlight.arrive(); highlight.on(b, second, 14f, false); highlight.arrive()
+        val moves = highlight.moves
         // A list scrolls under it: it follows the thing it is on, and that is no move to another thing.
         val scrolled = second.translate(0f, -40f)
-        highlight.on(b, scrolled, 14f, false); assertEquals(scrolled, highlight.at); assertEquals(2, highlight.moves)
+        highlight.on(b, scrolled, 14f, false); assertEquals(scrolled, highlight.drawn()); assertEquals(moves, highlight.moves)
         // Left before the next thing has it: it starts from where it last stood, never from nowhere.
-        highlight.off(b); assertNull(highlight.at)
-        highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.from)
-        // The glide: from where it stood to where it is, and nothing it is on changes its size for it.
-        assertEquals(first, Highlight.between(first, second, 0f)); assertEquals(second, Highlight.between(first, second, 1f)); assertEquals(second, Highlight.between(null, second, 0.3f))
-        assertEquals(androidx.compose.ui.geometry.Rect(100f, 0f, 200f, 100f), Highlight.between(first, second, 0.5f))
+        highlight.off(b); assertNull(highlight.at); assertNull(highlight.drawn())
+        highlight.on(a, first, 14f, false); assertEquals(scrolled, highlight.drawn())
         // It is drawn once, over every page; and no shared piece draws an outline of its own for the controller.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText()
         assertTrue("LocalHighlight provides highlight" in main && "HighlightLayer(highlight)" in main)
@@ -3392,7 +3398,7 @@ class EngineRulesTest {
         } finally { Pad.clear() }
         // The activity takes these keys whatever the page, so that none of them is ever read as A or B; in setup they do nothing.
         val main = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/MainActivity.kt").readText().replace("\r\n", "\n")
-        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        return true" in main)
+        assertTrue("val key = Pad.of(event.keyCode) ?: return false" in main && "if (!Pad.framed) return true" in main && "Pad.press(key)\n        }\n        return true" in main)
         // X presses the bottom card's button from anywhere, and with two saves to pick from it moves the highlight onto them.
         assertTrue("OnPad(PadKey.X, enabled = card?.pressable == true) { pressCard.value() }" in main && "runCatching { saveTiles.requestFocus() }" in main)
         // The letters stand on the controls: B on Back, LB and RB at the two ends of the tabs, X on the card's button, Y on Search, SEL on View, ST on the gear.
@@ -3400,7 +3406,7 @@ class EngineRulesTest {
         assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("private fun BackPiece(").substringBefore("\n}"))
         val tabs = frame.substringAfter("fun Tabs(").substringBefore("\n}")
         assertTrue(tabs.indexOf("KeyCap(PadKey.LB)") in 0 until tabs.indexOf("for ((at, tab) in tabs.withIndex())") && tabs.indexOf("KeyCap(PadKey.RB)") > tabs.indexOf("for ((at, tab) in tabs.withIndex())"))
-        assertTrue("OnPad(PadKey.LB) { tabBeside(on, -1, tabs.size)?.let(pick) }" in tabs && "OnPad(PadKey.RB) { tabBeside(on, 1, tabs.size)?.let(pick) }" in tabs)
+        assertTrue("OnPad(PadKey.LB) { by(-1) }" in tabs && "OnPad(PadKey.RB) { by(1) }" in tabs)
         assertTrue("KeyCap(PadKey.B)" in frame.substringAfter("fun SearchPiece(").substringBefore("\n}"), "the cross of Search carries B")
         val cardCode = java.io.File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/BottomCard.kt").readText().substringAfter("private fun CardButton(").substringBefore("\n}")
         assertTrue("KeyCap(PadKey.X, onAccent = true)" in cardCode && "canFocus = false" in cardCode, "the card's button carries X, and the highlight stays where it is")
@@ -5648,7 +5654,7 @@ class EngineRulesTest {
         assertTrue(rows.size >= 2 && rows.count { it.current } == 1); assertEquals(rows.map { it.at }.sortedDescending(), rows.map { it.at })
         // A row keeps its name on the page while the game's history is read again: by the copy kept here, else by the server's.
         assertEquals(GamePage.rowId(rowOf("first name", 5, hash = "abc")), GamePage.rowId(rowOf("second name", 5, hash = "abc")))
-        assertEquals("save:s1", GamePage.rowId(rowOf("s1", 5, hash = null))); assertTrue(rows.map(GamePage::rowId).all { it.startsWith("save:") && !inBar(it) })
+        assertEquals("save:s1", GamePage.rowId(rowOf("s1", 5, hash = null))); assertTrue(rows.map(GamePage::rowId).all { it.startsWith("save:") })
     }
 
     @Test
@@ -5676,7 +5682,7 @@ class EngineRulesTest {
         // A save with no copy here and none on the server cannot be restored, and a save state never.
         assertEquals(GamePage.Right.NOTHING, right(rowOf("lost", 2, hash = null))); assertEquals(GamePage.Right.NOTHING, right(state, restored = GamePage.rowId(old)))
         // The row is what is pressed; A does something only on a row that shows "Restore", and nothing asks first.
-        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
+        val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText().replace("\r\n", "\n")
         assertTrue("SaveRow(row, right) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }" in games)
         val restore = games.substringAfter("internal fun restoreNow(").substringBefore("\n}\n")
         assertTrue("Warnings.ask" !in restore && "RestoreEnd.Done -> restoring.done = id" in restore)
@@ -5724,7 +5730,6 @@ class EngineRulesTest {
         assertEquals(out, GamePage.sideways("download", right = true, delete = true, download = true)); assertEquals(out, GamePage.sideways("save:x", right = true, delete = true, download = true))
         assertEquals(out, GamePage.sideways(null, right = false, delete = true, download = true))
         // No name of a thing on the page is taken for a thing of the bar, and everything pressed has one.
-        for (id in listOf("delete", "download", "also:pokedaisy", GamePage.rowId(rows[0]))) assertFalse(inBar(id), id)
         val games = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Games.kt").readText()
         for (part in listOf("Modifier.place(GamePage.DELETE)", "Modifier.place(GamePage.DOWNLOAD)", ".place(GamePage.alsoId(emulator))", ".place(GamePage.rowId(row))", "place?.first = main")) assertTrue(part in games, part)
         // The page has no tabs, no Search, no View and no gear: LB, RB, Y, Select and Start do nothing there.

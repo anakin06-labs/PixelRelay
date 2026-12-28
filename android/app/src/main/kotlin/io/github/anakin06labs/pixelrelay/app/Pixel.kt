@@ -54,6 +54,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /**
  * The app's palette. Two themes, dark and light, and one accent color the user picks; everything on
@@ -196,7 +197,7 @@ fun FitToScreen(content: @Composable (wide: Boolean) -> Unit) {
 val CardCorner = 14.dp
 /** A pill is as round as it is tall. */
 val PillCorner = 999.dp
-/** The thin border everything has at rest, and the width of the highlight. */
+/** The thin border everything has at rest, and the widest border a panel may have. */
 val Hairline = 1.dp
 val HighlightWidth = 2.dp
 
@@ -230,15 +231,43 @@ class Place(val last: androidx.compose.runtime.MutableState<String?>) {
     var owed: String? = last.value
     /** The thing the page asks the controller to stand on now: its first card as it opens, so the highlight is always on something (PR-SCREEN-7). */
     var ask by mutableStateOf<String?>(null)
-    /** The thing below the bar the controller stood on last, and the page's first one: where down from the bar goes. */
-    var body: String? = null
+    /** The page's first thing: where the highlight goes when it has no other place. */
     var first: String? = null
-    /** Where down from the bar leads: back to where the controller stood on the page, or to the page's first thing. */
-    fun below(): String? = body ?: first
 }
 
-/** True for a thing of the bar: a control, a tab, Back. */
-fun inBar(id: String): Boolean = id.startsWith("icon:") || id.startsWith("choice:") || id.startsWith("section:") || id.startsWith("tab:")
+/**
+ * The highlight always has a place on the page (PR-SCREEN-7.1). When what it stood on is gone (a letter of another tab, a
+ * game that was deleted), it goes to where it stood last if that is there, else to the page's first thing. Nothing is done
+ * while the screen is used by touch, which shows no highlight, or while a name is typed.
+ */
+@Composable
+fun KeepHighlight(place: Place) {
+    val highlight = LocalHighlight.current ?: return
+    val shown = LocalShown.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Not the place itself: the page is not made anew each time the highlight moves.
+    val lost by remember(highlight) { androidx.compose.runtime.derivedStateOf { highlight.at == null } }
+    val input = androidx.compose.ui.platform.LocalInputModeManager.current
+    val touched = input.inputMode == androidx.compose.ui.input.InputMode.Touch
+    // A warning over the page takes the highlight; as it closes, the highlight is where it was before.
+    val warned = Warnings.up != null
+    val before = remember(place) { arrayOfNulls<String>(1) }
+    LaunchedEffect(place, warned) {
+        if (warned) before[0] = place.last.value
+        else before[0]?.let { was -> before[0] = null; if (shown) { delay(50); place.ask = was } }
+    }
+    LaunchedEffect(place, shown, lost, touched, warned) {
+        if (!shown || !lost || touched || warned) return@LaunchedEffect
+        // Between two things it is on none for a frame or two, and a page that opens asks for its own first.
+        delay(150)
+        for (n in 1..20) for (to in listOf(place.last.value, place.first)) {
+            if (view.findFocus() is android.widget.EditText) return@LaunchedEffect
+            if (to != null) { place.ask = to; delay(100); if (place.ask == to) place.ask = null }
+            else if (n > 3) { runCatching { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) }; delay(100) }
+        }
+    }
+}
 
 val LocalPlace = androidx.compose.runtime.staticCompositionLocalOf<Place?> { null }
 
@@ -267,7 +296,7 @@ fun Modifier.place(id: String): Modifier {
     LaunchedEffect(asked) {
         if (asked) { androidx.compose.runtime.withFrameNanos { }; place.ask = null; runCatching { requester.requestFocus() } }
     }
-    return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null; if (!inBar(id)) place.body = id } }
+    return focusRequester(requester).onFocusChanged { if (it.hasFocus) { place.last.value = id; place.owed = null } }
 }
 
 /**

@@ -17,6 +17,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -117,26 +119,11 @@ val LocalGo = staticCompositionLocalOf<(Section) -> Unit> { {} }
  */
 @Composable
 private fun BarPlaces(left: @Composable () -> Unit, middle: (@Composable () -> Unit)?, right: @Composable () -> Unit, /** How small the middle may be drawn so that the name on the left is whole: 1 for a middle that is never drawn smaller. */ least: Float = 1f) {
-    val place = LocalPlace.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.ui.layout.Layout({
         Box { left() }
         Box { middle?.invoke() }
         Box { right() }
-    }, Modifier.fillMaxWidth().height(BarHeight).onPreviewKeyEvent { event ->
-        // Down from the bar goes to the page: to where the controller stood there, or to its first thing. The page lies
-        // under the bar as well, so the nearest thing below is not always the page's own.
-        val to = place?.below()
-        if (event.key != Key.DirectionDown || to == null) false
-        else {
-            if (event.type == KeyEventType.KeyDown) {
-                place.ask = to
-                // A thing that has scrolled away cannot take the highlight: then the page's first thing does.
-                scope.launch { kotlinx.coroutines.delay(120); if (place.ask == to) { place.body = null; place.ask = place.first } }
-            }
-            true
-        }
-    }) { parts, room ->
+    }, Modifier.fillMaxWidth().height(BarHeight)) { parts, room ->
         val gap = 12.dp.roundToPx()
         val free = room.copy(minWidth = 0, minHeight = 0)
         val end = parts[2].measure(free)
@@ -170,7 +157,7 @@ fun TopBar(on: () -> Section, middle: (@Composable () -> Unit)? = null, right: @
             }
         },
         // Read here and not by the page, so moving between tabs redraws the bar and not the page.
-        middle = middle ?: { Tabs(Section.entries.map { Tab(it.word) }, on().ordinal, keys = true, prefix = "section:", ids = Section.entries.map { it.name }) { go(Section.entries[it]) } },
+        middle = middle ?: { Tabs(Section.entries.map { Tab(it.word) }, on().ordinal, keys = true) { go(Section.entries[it]) } },
         right = { Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { right() } },
     )
 }
@@ -258,13 +245,18 @@ fun ShrinkToFit(content: @Composable () -> Unit) {
 /** How much smaller something [wide] is drawn to fit [room]: 1 when it fits. */
 fun shrinkBy(wide: Int, room: Int): Float = if (wide <= room || wide <= 0) 1f else room / wide.toFloat()
 
+/**
+ * Something of the bar (PR-SCREEN-7): pressed by its own button of the controller or by a tap. The highlight never goes
+ * there: it moves among the page's own things only.
+ */
+fun Modifier.byButton(): Modifier = focusProperties { canFocus = false }
+
 /** A control inside a piece: its picture, and the letter of the controller's button that presses it (PR-SCREEN-7). */
 @Composable
 fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false, /** Something behind it needs the player: a red dot. */ dot: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.place("icon:$label").height(ChipSize - 10.dp).highlight(focused, PillCorner, onAccent = on).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+        Modifier.byButton().height(ChipSize - 10.dp).drawBehind { if (on) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
             .semantics { contentDescription = label }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = if (compact) 4.dp else 7.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp), verticalAlignment = Alignment.CenterVertically,
@@ -300,9 +292,9 @@ fun PageBar(
                 name = {
                     Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                         DiskoInBar(mood, words) { tapped = !tapped }
-                        BackPiece(back, Modifier.weight(1f, fill = false), compact) { focused ->
+                        BackPiece(back, Modifier.weight(1f, fill = false), compact) {
                             icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.size(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) }
-                            Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = if (focused) Int.MAX_VALUE else 0))
+                            Text(title, color = Px.Ink, fontFamily = HeadFont, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = 1))
                             if (note.isNotEmpty()) Text(note, color = Px.Dim, fontFamily = BodyFont, fontSize = 19.sp, maxLines = 1)
                         }
                     }
@@ -357,18 +349,17 @@ private fun NameThenSpeech(gap: Dp, name: @Composable () -> Unit, speech: (@Comp
 
 /** Back, as one piece with what it leads away from (PR-SCREEN-7): the letter B, the arrow, and the name. */
 @Composable
-private fun BackPiece(back: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, /** The name, told whether the highlight is on the piece: one too long for its line scrolls sideways then, and is never cut with dots. */ name: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit) {
+private fun BackPiece(back: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, /** The name: one too long for its line scrolls past once as the page opens, and is never cut with dots. */ name: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
     Row(
-        modifier.place("icon:Back").height(ChipSize).highlight(focused, PillCorner).pixelPanel(Px.Card, corner = PillCorner)
+        modifier.byButton().height(ChipSize).pixelPanel(Px.Card, corner = PillCorner)
             .semantics { contentDescription = "Back" }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = back).padding(start = if (compact) 6.dp else 10.dp, end = if (compact) 9.dp else 14.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         KeyCap(PadKey.B)
         PixelIcon(PxIcon.Left, 18.dp, Px.Dim)
-        name(focused)
+        name()
     }
 }
 
@@ -415,22 +406,35 @@ fun scrollToClear(offset: Float, size: Float, container: Float, top: Float, bott
     }
 }
 
+/** Where a list lies on the screen, from its top edge down. */
+private class ListRoom { var top = 0f; var height = 0f }
+
 /**
- * A list that scrolls under the floating pieces and under the bottom card (PR-SCREEN-5): it begins [top] down and keeps
- * [bottom] at its foot, so its first and last rows can always be brought clear; and when the highlight goes to a row that
+ * A list under the bar (PR-SCREEN-5): it ends [top] down, below the bar, and nothing of it is ever seen behind the bar. It
+ * passes under the bottom card and keeps [bottom] at its foot, so its last row can always be brought clear; and when the highlight goes to a row that
  * is partly covered, the list scrolls until the row is clear, as one movement with the highlight.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun UnderPieces(top: Dp, bottom: Dp, content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val spec = remember(top, bottom, density) {
-        val (above, below) = with(density) { top.toPx() to bottom.toPx() }
+    val spec = remember(bottom, density) {
+        val below = with(density) { bottom.toPx() }
         object : androidx.compose.foundation.gestures.BringIntoViewSpec {
-            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = scrollToClear(offset, size, containerSize, above, below)
+            // The same spring as the highlight, so that the two are one movement. A spring, because the list asks for it anew at every frame.
+            @Deprecated("Still read by the list.")
+            override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = androidx.compose.animation.core.spring(stiffness = GLIDE_STIFFNESS)
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = scrollToClear(offset, size, containerSize, 0f, below)
         }
     }
-    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) { content(androidx.compose.foundation.layout.PaddingValues(top = top, bottom = bottom + 4.dp)) }
+    val room = remember { ListRoom() }
+    // What the list has still to go for a thing that lies there, so that the highlight goes straight to where the thing comes to lie.
+    val toScroll: (androidx.compose.ui.geometry.Rect) -> Float = remember(spec, room) { { thing -> if (room.height <= 0f) 0f else spec.calculateScrollDistance(thing.top - room.top, thing.height, room.height) } }
+    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, LocalToScroll provides toScroll) {
+        Box(Modifier.fillMaxSize().padding(top = top).onGloballyPositioned { room.top = it.positionInRoot().y; room.height = it.size.height.toFloat() }) {
+            content(androidx.compose.foundation.layout.PaddingValues(bottom = bottom + 4.dp))
+        }
+    }
 }
 
 /**
@@ -455,10 +459,15 @@ class Tab(val word: String)
  * and none moves. With [keys], LB and RB go to the tab on the left or right, and their letters stand at the two ends.
  */
 @Composable
-fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, prefix: String = "tab:", ids: List<String> = tabs.map { it.word }, /** On a screen with little room across: the same tabs, with less room round their words. */ compact: Boolean = false, pick: (Int) -> Unit) {
+fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false, /** On a screen with little room across: the same tabs, with less room round their words. */ compact: Boolean = false, pick: (Int) -> Unit) {
     if (keys) {
-        OnPad(PadKey.LB) { tabBeside(on, -1, tabs.size)?.let(pick) }
-        OnPad(PadKey.RB) { tabBeside(on, 1, tabs.size)?.let(pick) }
+        // The tab gone to last, known at the press itself: a second press comes before the screen has shown the first.
+        // Taken afresh when the page is shown again: the bar of a page kept ready does not hear where the player went from it.
+        val gone = remember(LocalShown.current) { intArrayOf(on) }
+        androidx.compose.runtime.SideEffect { gone[0] = on }
+        fun by(step: Int) { tabBeside(gone[0], step, tabs.size)?.let { gone[0] = it; pick(it) } }
+        OnPad(PadKey.LB) { by(-1) }
+        OnPad(PadKey.RB) { by(1) }
     }
     Row(Modifier.height(ChipSize).pixelPanel(Px.Card, corner = PillCorner).padding(horizontal = if (compact) 5.dp else 7.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (keys) KeyCap(PadKey.LB)
@@ -467,9 +476,8 @@ fun Tabs(tabs: List<Tab>, on: Int, named: Boolean = true, keys: Boolean = false,
             for ((at, tab) in tabs.withIndex()) {
                 val here = at == on
                 val source = remember { MutableInteractionSource() }
-                val focused by source.collectIsFocusedAsState()
                 Box(
-                    Modifier.place(prefix + ids[at]).weight(1f).height(ChipSize - 10.dp).highlight(focused, PillCorner, onAccent = here)
+                    Modifier.byButton().weight(1f).height(ChipSize - 10.dp)
                         .drawBehind { if (here) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
                         .semantics { contentDescription = tab.word; selected = here }
                         .clickable(interactionSource = source, indication = null, role = Role.Tab) { pick(at) }

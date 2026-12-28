@@ -319,8 +319,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     val rows = if (now == null) SettingsParts.first(facts) else SettingsParts.part(now, facts)
     fun id(row: SettingsParts.Row) = if (now == null) row.id else now + "/" + row.id
     // A part opens with the highlight on its first row; B goes back to the six rows, with the highlight on the row that was opened.
-    fun openPart(name: String) { place?.body = null; place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
-    fun closePart() { place?.body = null; place?.ask = "row:$now"; part = null }
+    fun openPart(name: String) { place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
+    fun closePart() { place?.ask = "row:$now"; part = null }
     BackHandler(enabled = now != null && shownNow) { closePart() }
     // A smaller number of earlier saves asks once, at the first press of minus, and not again while the player stays in the part.
     var askedFewer by remember(now) { mutableStateOf(false) }

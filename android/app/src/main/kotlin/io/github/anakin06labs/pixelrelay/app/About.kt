@@ -341,7 +341,7 @@ fun MascotsScreen(engine: Engine, back: () -> Unit) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
         val gap = 12.dp
         val wide = (maxWidth - gap * (across - 1)) / across
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = BarHeight + CardGap), verticalArrangement = Arrangement.spacedBy(gap)) {
+        Column(Modifier.fillMaxSize().padding(top = BarHeight + CardGap).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (line in SettingsParts.LOOKS.chunked(across)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for ((mood, name) in line) Column(Modifier.width(wide).pixelPanel(Px.Card).padding(start = 10.dp, end = 10.dp, top = 24.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // His scene is drawn at its own size, and made smaller as a whole where a card is narrower than it.

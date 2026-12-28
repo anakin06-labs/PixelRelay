@@ -162,7 +162,7 @@ class ActivitySettingsTest {
         assertEquals("3 found", said(SettingsParts.first(facts.copy(found = 3, appStorage = false))[1]))
         // A part opens with its first row highlighted, and B goes back to the row that was opened.
         val page = source("Settings.kt").substringAfter("fun SettingsScreen(").substringBefore("\n}\n")
-        assertTrue("fun closePart() { place?.body = null; place?.ask = \"row:\$now\"; part = null }" in page && "BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
+        assertTrue("fun closePart() { place?.ask = \"row:\$now\"; part = null }" in page && "BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
         // Inside a part the bar has no tabs: Back with "Settings", and the part's name on the right.
         assertTrue("if (now == null) TopBar({ Section.SETTINGS }) else PageBar(\"Settings\", { closePart() }, right = { NamePiece(now) })" in page)
     }
@@ -295,10 +295,8 @@ class ActivitySettingsTest {
             assertTrue(id in body, "$name has no place")
             assertFalse(".then(if" in body, "$name adds or drops a modifier with its state: the highlight is lost")
         }
-        // No id is one of the bar's: the frame leads "down" from the bar to the page's first thing.
-        for (id in listOf("row:Server", ActivityRows.choiceId(ActivityRows.Show.ALL), ActivityRows.Row(ActivityRows.Told(1, ActivityRows.Kind.UPLOADED, "Game"), 1).id)) assertFalse(inBar(id) || id.startsWith("tab:"), id)
         assertTrue("place?.first = first?.let { \"row:\$it\" }" in settings && "place?.first = first" in settings.substringAfter("fun HistoryScreen("))
-        // The rows scroll under the floating pieces and keep room for the bottom card.
+        // The rows end under the bar and keep room for the bottom card.
         assertTrue("UnderPieces(top = BarHeight + CardGap, bottom = foot)" in settings.substringAfter("internal fun RowsUnderBar(") && "UnderPieces(top = BarHeight + ChoiceHeight + CardGap, bottom = foot)" in settings)
         assertTrue(Sections.UNDER_CARD.containsAll(listOf("history", "settings")))
     }

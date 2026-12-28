@@ -293,11 +293,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }.getOrNull()
         }
     }
-    val facts = remember(tick, snapshot, library.games, toAllow, unlocked, appStorage, devices, Px.dark, Px.Accent) {
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, appStorage, devices, Px.dark, Px.Accent) {
         val roots = engine.library.shownRoots
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked,
-            folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) },
+            folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
             dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             devices = devices, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,

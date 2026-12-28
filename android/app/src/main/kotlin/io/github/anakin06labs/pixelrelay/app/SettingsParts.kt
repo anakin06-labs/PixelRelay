@@ -64,6 +64,8 @@ object SettingsParts {
         /** One of them keeps its saves in app storage, so Unlock means something here. */
         val appStorage: Boolean = false, val unlocked: Boolean = false,
         val folders: List<Folder> = emptyList(),
+        /** The folders linked now have been read: before that, that a folder has no games is not known. */
+        val gamesKnown: Boolean = true,
         val dark: Boolean = true, val color: Int = 0,
         val toAllow: List<Permission> = emptyList(),
         val statesOn: Boolean = true, val diskoOn: Boolean = true, val kept: Int = 10,
@@ -95,7 +97,7 @@ object SettingsParts {
             else -> Row(EMULATORS, PxIcon.Pad, EMULATORS, Said("${facts.found} found", " · App storage locked"), Control.Arrow, Sign.LOCKED)
         },
         if (facts.folders.isEmpty()) Row(GAMES, PxIcon.Folder, GAMES, Said("No games folder"), Control.Arrow)
-        else Row(GAMES, PxIcon.Folder, GAMES, Said(count(facts.folders.size, "folder", "folders"), " · " + count(facts.folders.sumOf { it.games }, "game", "games")), Control.Arrow),
+        else Row(GAMES, PxIcon.Folder, GAMES, Said(count(facts.folders.size, "folder", "folders"), " · " + games(facts, facts.folders.sumOf { it.games })), Control.Arrow),
         Row(APPEARANCE, PxIcon.Palette, APPEARANCE, Said(if (facts.dark) "Dark" else "Light"), Control.Arrow),
         if (facts.toAllow.isEmpty()) Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("All allowed"), Control.Arrow)
         else Row(PERMISSIONS, PxIcon.Key, PERMISSIONS, Said("${facts.toAllow.size} to allow"), Control.Arrow, Sign.NEEDS),
@@ -147,10 +149,13 @@ object SettingsParts {
         Row("Earlier saves", PxIcon.Restore, "Earlier saves", Said("${facts.kept} kept", " for each game"), Control.Steps(facts.kept > KEPT.first(), facts.kept < KEPT.last())),
     )
 
+    /** How many games there are, or that they are being read: never "0 games" before it is known. */
+    private fun games(facts: Facts, games: Int): String = if (games == 0 && !facts.gamesKnown) "reading" else count(games, "game", "games")
+
     private fun games(facts: Facts): List<Row> =
         (if (facts.folders.isEmpty()) listOf(Row("folder:0", PxIcon.Folder, "Games folder", Said("No games folder"), Control.Button("Choose")))
         else facts.folders.mapIndexed { at, folder ->
-            Row("folder:$at", PxIcon.Folder, "Games folder", Said(folder.name, " · " + count(folder.games, "game", "games"), if (folder.removable) PxIcon.Card else PxIcon.Handheld), Control.Button("Change"))
+            Row("folder:$at", PxIcon.Folder, "Games folder", Said(folder.name, " · " + games(facts, folder.games), if (folder.removable) PxIcon.Card else PxIcon.Handheld), Control.Button("Change"))
         }) +
             // A folder is added here and taken away in the folder browser: no row has a button that removes.
             (if (facts.folders.isEmpty()) emptyList() else listOf(Row("Add folder", PxIcon.Plus, "Add folder", null, Control.Button("Choose")))) +

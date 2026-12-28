@@ -349,6 +349,24 @@ class EmulatorSettingsTest {
     }
 
     @Test
+    fun `a folder's names are there before its counts, and counting moves nothing under a player who has moved`() {
+        val names = B.uncounted(listOf("Music", "alarms", "ROMs"))
+        assertEquals(listOf("alarms", "Music", "ROMs"), names.map { it.name }); assertTrue(names.none { it.known })
+        // Nothing is said of a folder that is not counted yet, and never "empty".
+        assertTrue(names.all { B.said(it.count, it.files, B.word(B.What.GAMES, false)).isEmpty() })
+        val counted = listOf(B.Folder("ROMs", 4017), B.Folder("alarms", 0, 3), B.Folder("Music", 0, 0))
+        assertEquals(listOf("ROMs", "alarms", "Music"), B.settled(names, counted, moved = false).map { it.name })
+        val stayed = B.settled(names, counted, moved = true)
+        assertEquals(listOf("alarms", "Music", "ROMs"), stayed.map { it.name }); assertEquals(4017, stayed.last().count); assertTrue(stayed.all { it.known })
+        // The card is the folder stood in from the first moment, and says that it counts, not that nothing is here.
+        val word = B.word(B.What.GAMES, false)
+        val soon = B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = false, remove = false, counting = true)
+        assertEquals("Counting", soon.first); assertNull(soon.button); assertEquals("ROMs", soon.name)
+        assertEquals("Select", B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = true, remove = false, counting = true).button)
+        assertEquals("", B.card("ROMs", "SD card/ROMs", B.What.GAMES, word, null, select = true, remove = false).first)
+    }
+
+    @Test
     fun `inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing`() {
         val folder = B.card("PSP", "This device/PSP", B.What.SAVES, B.word(B.What.SAVES, false), B.Held(0, 12), select = true, remove = false)
         val other = BottomCards.first(BottomCards.Facts(away = true))!!

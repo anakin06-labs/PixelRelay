@@ -3083,11 +3083,19 @@ class EngineRulesTest {
         assertEquals(listOf("Console", "Size", "Goes to"), EmulatorPage.serverDetails(there, "/storage/emulated/0/ROMs/ps2", null, gb).map { it.label })
         assertEquals("25 Dec, 10:40 PM from Nova", EmulatorPage.newestSave(5, "Nova") { "25 Dec, 10:40 PM" }); assertEquals("25 Dec, 10:40 PM", EmulatorPage.newestSave(5, null) { "25 Dec, 10:40 PM" }); assertNull(EmulatorPage.newestSave(0, "Nova") { "x" })
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n")
-        // The empty lines: one for each tab, and none under "On server" while the server cannot be reached.
+        // The empty lines: one for each tab, and under "On server" that the server is not reached, while it is not.
         assertEquals("No games played", EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = true, away = false))
         assertEquals("No games found", EmulatorPage.empty(EmulatorPage.Tab.DEVICE, searching = false, typed = false, read = true, away = true))
         assertEquals("No games found", EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = false, typed = false, read = true, away = false))
-        assertNull(EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = false, typed = false, read = true, away = true))
+        assertEquals("Server not reached", EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = false, typed = false, read = true, away = true))
+        // Nor is a search without a result, or an empty server list, known before that.
+        assertNull(EmulatorPage.empty(EmulatorPage.Tab.DEVICE, searching = true, typed = true, read = false, away = false)); assertNull(EmulatorPage.empty(EmulatorPage.Tab.SERVER, searching = false, typed = false, read = false, away = true))
+        // A game's saves: "none" is said only when they are known, and not while the server could not be asked.
+        assertNull(GamePage.none(known = false, reached = true)); assertEquals("No saves yet", GamePage.none(known = true, reached = true)); assertEquals("Server not reached", GamePage.none(known = true, reached = false))
+        // Settings: a folder that was just added has no number of games yet, and one that is read again keeps the number it had.
+        fun folder(games: Int, known: Boolean) = SettingsParts.Facts(folders = listOf(SettingsParts.Folder("ROMs", true, games)), gamesKnown = known).let { facts -> (SettingsParts.first(facts) + SettingsParts.part(SettingsParts.GAMES, facts)).toString() }
+        assertFalse("0 games" in folder(0, false)); assertTrue("reading" in folder(0, false)); assertTrue("0 games" in folder(0, true)); assertTrue("12 games" in folder(12, false))
+        assertFalse(LibraryState().known); assertFalse(LibraryState(read = true, folderNew = true).known); assertTrue(LibraryState(read = true).known)
         // Nothing is said before the games have been read.
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = false, away = false))
         // The view is one choice for all emulators, and it is remembered; the gear carries a dot only when the emulator needs the player, never for sync switched off.
@@ -5853,7 +5861,7 @@ class EngineRulesTest {
     fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
         assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false))
         // In the list view the mark is on the row alone; the details beside it say the time, and in words what is not as it should be.
-        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, emptyList(), false, false, emptyList(), null, true, emptyList(), emptyList(), false)
+        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, emptyList(), false, false, emptyList(), null, true, false, emptyList(), emptyList(), false)
         assertEquals("Synced · Today", view(Sign.SYNCED, "Today").said()); assertEquals("Last played · Today", view(Sign.SYNCED, "Today").saidBeside()); assertEquals("Not synced · Today", view(Sign.NEEDS, "Today").saidBeside())
         assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Sign.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
         assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = true))

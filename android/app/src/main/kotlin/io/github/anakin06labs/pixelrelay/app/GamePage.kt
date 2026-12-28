@@ -13,6 +13,9 @@ object GamePage {
     /** The one line in the place of the saves for a game with no save and no save state yet. */
     const val NO_SAVES = "No saves yet"
 
+    /** The line where no save is listed: none before they are [known], and never "none" while the server could not be asked. */
+    fun none(known: Boolean, reached: Boolean): String? = if (!known) null else if (reached) NO_SAVES else EmulatorPage.AWAY
+
     /** A folder as it is said after its storage: the storage is said already, so the words begin below it. */
     fun folder(path: String): String = shortPlace(path).removePrefix("SD card/")
 

@@ -484,6 +484,7 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
     val all by produceState(keptSearch?.takeIf { it.first === entries }?.second, entries, ids) {
         value = withContext(Dispatchers.IO) { ids.associateWith { engine.pageGames(entries, it) } }.also { keptSearch = entries to it }
     }
+    val library by engine.library.flow.collectAsState()
     val found = remember(query, all, cards) { all?.let { games -> HomePage.found(query, cards, { games[it].orEmpty() }, { it.title }, { it.played }) } }
     // While an emulator's sync is off its games carry no mark, here as on its page.
     val facts = LocalCardFacts.current
@@ -495,7 +496,8 @@ private fun HomeSearch(engine: Engine, entries: List<Entry>, cards: List<HomePag
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
         val across = HomePage.across(maxWidth.value, maxHeight.value)
         if (query.isBlank()) Words(HomePage.SEARCH_HINT, Look.Body, Modifier.align(Alignment.Center), Px.Dim)
-        // Said only once the games have been read.
+        // That nothing is found is said only once the games have been read.
+        else if (groups.isNullOrEmpty() && !(groups != null && library.known)) Reading("Reading your games", Modifier.align(Alignment.Center))
         else if (groups != null && groups.isEmpty()) Words(HomePage.NO_RESULTS, Look.Body, Modifier.align(Alignment.Center), Px.Dim)
         else if (groups != null) UnderPieces(top = ContentTop, bottom = foot) { padding ->
             LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(CardGap), verticalArrangement = Arrangement.spacedBy(CardGap)) {

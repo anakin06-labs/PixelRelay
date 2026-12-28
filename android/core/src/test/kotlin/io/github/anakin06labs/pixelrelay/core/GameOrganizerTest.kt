@@ -275,7 +275,7 @@ class GameOrganizerTest {
     /** Another program has the file open, and lets it be read and not moved. */
     private fun <T> held(file: File, work: () -> T): T = java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.READ, com.sun.nio.file.ExtendedOpenOption.NOSHARE_DELETE).use { work() }
 
-    @Test
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     fun `the game organizer never undoes a copy that is the last there is`() {
         copies = true
         val one = put("a/One.gba", gba); put("a/Two.gba", gba + 3); organize(); assertEquals(setOf("gba/One.gba", "gba/Two.gba"), tree(roms))
@@ -286,28 +286,28 @@ class GameOrganizerTest {
         one.writeBytes(gba); run("-Undo", "-Yes"); assertEquals(emptySet(), tree(roms)); assertEquals(setOf("a/One.gba", "a/Two.gba"), tree(pile))
     }
 
-    @Test
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     fun `the game organizer goes on after a copy that was cut off`() {
         copies = true
         put("a/One.gba", gba); File(roms, "gba").mkdirs(); File(roms, "gba/One.gba.pixelrelay-partial").writeBytes(gba.copyOf(100))
         organize(); assertEquals(setOf("gba/One.gba"), tree(roms)); assertContentEquals(gba, File(roms, "gba/One.gba").readBytes())
     }
 
-    @Test
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     fun `the game organizer looks through every folder that was chosen`() {
         put("PS1/One.gba", gba); put("PS2/Two.gba", gba + 3)
         run("-Source", File(pile, "PS1").path, "-Source", File(pile, "PS2").path, "-Source", File(pile, "ps1").path, "-Library", roms.path, "-Yes")
         assertEquals(setOf("gba/One.gba", "gba/Two.gba"), tree(roms))
     }
 
-    @Test
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     fun `the game organizer keeps the way back when a later run moves nothing`() {
         put("a/One.gba", gba); organize(); val stuck = put("nds2/deep/Two.gba", gba + 3)
         val said = held(stuck) { organize() }; assertTrue("nds2/deep/Two.gba" in tree(pile), said)
         run("-Undo", "-Yes"); assertEquals(setOf("a/One.gba", "nds2/deep/Two.gba"), tree(pile)); assertEquals(emptySet(), tree(roms))
     }
 
-    @Test
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     fun `the game organizer knows a game that RomM has with its update, and one it has only some of`() {
         fun nsp(tag: Int) = "PFS0".toByteArray() + ByteArray(12) + ByteArray(4080) { (it * 5 + tag).toByte() }
         File(roms, "switch/Game/update").mkdirs(); File(roms, "switch/Game/Game.nsp").writeBytes(nsp(1)); File(roms, "switch/Game/update/U.nsp").writeBytes(nsp(2))

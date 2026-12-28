@@ -95,6 +95,8 @@ internal class GameView(
     val rows: List<HistoryRow>?,
     /** Whether the server could be asked for them. */
     val reached: Boolean,
+    /** Its saves are still being asked for: that there are none is not known yet. */
+    val asking: Boolean,
     val saves: List<GameStatus>,
     /** Its files: one, or one for each disc. */
     val discs: List<LibraryGame>,
@@ -142,11 +144,12 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         value = withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }
     }
     var reached by remember(key) { mutableStateOf(true) }
+    var asking by remember(key) { mutableStateOf(true) }
     val history by produceState<GameHistory?>(null, saves, states, discs.map { it.rom?.id }, snapshot.lastRunMillis, owner) {
         if (entry == null) return@produceState
         value = withContext(Dispatchers.IO) { runCatching { historyFor(engine, owner, saves, states, engine.historySeen[key]) }.getOrNull() }
         val ids = discs.mapNotNull { it.rom?.id } + saves.mapNotNull { engine.romIdOf(it) }
-        if (ids.isEmpty() && saves.none { Engine.onCard(it.platform) }) return@produceState
+        if (ids.isEmpty() && saves.none { Engine.onCard(it.platform) }) { asking = false; return@produceState }
         // Asked once the highlight has rested on the game: in the list view it passes over many.
         delay(250)
         val read = withContext(Dispatchers.IO) { engine.serverHistory(ids, saves) }
@@ -155,6 +158,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
             engine.historySeen[key] = read
             value = withContext(Dispatchers.IO) { runCatching { historyFor(engine, owner, saves, states, read) }.getOrNull() } ?: value
         }
+        asking = false
     }
     // A restore that could not start because the game is running: its card goes when the game is closed, and when these details are left.
     val open = PageCards.gameOpen
@@ -181,7 +185,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
             (here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, here.size, discs.size, savesFolder,
         ),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
-        history?.also.orEmpty(), history?.rows?.distinctBy(GamePage::rowId), reached, mine, discs,
+        history?.also.orEmpty(), history?.rows?.distinctBy(GamePage::rowId), reached, asking, mine, discs,
         missing = discs.isNotEmpty() && discs.none { it.onServer },
     )
 }
@@ -384,7 +388,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
         val foot = LocalFoot.current
         if (view != null && !leave) Column(Modifier.fillMaxSize().padding(top = ContentTop, start = 2.dp, end = 2.dp)) {
             GameTop(engine, view, open) { deleted = true }
-            if (rows != null && rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { Words(GamePage.NO_SAVES, Look.Body, color = Px.Dim) }
+            if (rows.isNullOrEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
             // While the bottom card is up, the list has room at its foot for it.
             else SavesList(engine, scope, restoring, view, rows.orEmpty(), foot, small = false, Modifier.weight(1f))
         }
@@ -413,6 +417,27 @@ private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone
             Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GameButtons(engine, view, fill = false, open = open, gone = gone) }
         }
     }
+}
+
+/**
+ * The one sign of a page that is still reading (PR-SCREEN-2): what is read, and a bar that moves. It comes up only after a
+ * moment, so that a page read quickly does not flicker, and it stands where the line would stand that nothing is there.
+ */
+@Composable
+internal fun Reading(what: String, modifier: Modifier = Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(SOON); shown = true }
+    if (shown) Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Words(what, Look.Body, color = Px.Dim)
+        WorkingBar(Modifier.width(110.dp))
+    }
+}
+
+/** The place of a game's saves while none are listed: still reading, the server away, or none there. */
+@Composable
+internal fun NoSaves(view: GameView) {
+    val line = GamePage.none(view.rows != null && !view.asking, view.reached)
+    if (line == null) Reading("Reading the saves") else Words(line, Look.Body, color = Px.Dim)
 }
 
 /** Work going on somewhere else, with no known end: a block that keeps crossing a track, one cell at a time. */

@@ -222,17 +222,18 @@ object EmulatorPage {
     const val NO_RESULTS = "No results"
     const val SEARCH_HINT = HomePage.SEARCH_HINT
 
+    const val AWAY = "Server not reached"
+
     /**
-     * The one line in the place of the games when there are none. Nothing while the games have not been read, and nothing
-     * under "On server" while the server cannot be reached: then nothing is known to be missing.
+     * The one line in the place of the games when there are none. Null while the games have not been read: the page then
+     * says that it is reading. Under "On server" an empty list says that the server is not reached, when it is not.
      */
     fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, away: Boolean): String? = when {
         searching && !typed -> SEARCH_HINT
         !read -> null
         searching -> NO_RESULTS
-        tab == Tab.SERVER && away -> null
-        // Said only once the games have been read: before that, an empty list says nothing.
-        else -> if (!read) null else if (tab == Tab.PLAYED) "No games played" else "No games found"
+        tab == Tab.SERVER && away -> AWAY
+        else -> if (tab == Tab.PLAYED) "No games played" else "No games found"
     }
 
     /** One line of a game's details: its word, what is so, and the storage it is on where the game's page says it. */
@@ -419,10 +420,10 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null, facts.away)
+        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.away)
         // A chosen letter is told to the list or the grid that is shown.
         val jump = remember { mutableStateOf<String?>(null) }
-        if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) }
+        if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) else Reading("Reading your games", Modifier.align(Alignment.Center)) }
         else Box(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
             androidx.compose.runtime.key(tab, searchOpen, list, order) {
                 if (list) GamesList(engine, id, model!!, shown, twins, moves, selected, foot, free, roots, day, jump, toLetter, { selected = it; standing.value = it }, download, open)
@@ -836,7 +837,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, foot: Dp, open: (Strin
         SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.lines) {
             GameButtons(engine, view, fill = true, open = open)
         }
-        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { Words(GamePage.NO_SAVES, Look.Body, color = Px.Dim) }
+        if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
         else SavesList(engine, scope, restoring, view, rows, foot, small = true, Modifier.weight(1f))
     }
 }

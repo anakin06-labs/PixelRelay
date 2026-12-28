@@ -48,6 +48,8 @@ data class LibraryState(
     val loading: Boolean = false,
     /** The games on the device have been read since the app opened: until then an empty list says nothing (PR-SCREEN-2). */
     val read: Boolean = false,
+    /** A games folder was added and has not been read yet: what is counted in it so far says nothing. */
+    val folderNew: Boolean = false,
     val transfers: List<Transfer> = emptyList(),
     /** A few words when the last transfer batch could not start or finish. */
     val message: String? = null,
@@ -60,6 +62,9 @@ data class LibraryState(
     /** The folders in the games folders whose console the app cannot tell, each with how many games it holds (PR-PROJECT-2.2). */
     val unknown: List<Pair<String, Int>> = emptyList(),
 ) {
+    /** What there is in the folders linked now is known: only then may a page say that there is nothing. */
+    val known: Boolean get() = read && !folderNew
+
     val active: List<Transfer> get() = transfers.filter { !it.done && it.error == null }
     fun transfer(key: String): Transfer? = transfers.lastOrNull { it.key == key }
     /** The batch on its way, without what failed in it or before it. */
@@ -204,6 +209,7 @@ class Library(private val context: Context, private val engine: Engine) {
             if (store.romsFolder == null) store.romsFolder = path else if (path != store.romsFolder) store.moreRoms = store.moreRoms + path
             store.romsAsked = true
         }
+        state.update { it.copy(folderNew = true) }
         refresh()
     }
 
@@ -340,7 +346,7 @@ class Library(private val context: Context, private val engine: Engine) {
             state.update { now ->
                 // What failed before and is done by now, or is not there to be done any more, is not said again.
                 fun open(one: Transfer) = one.error == null || one.error == WAITING || games.any { it.key == one.key && it.canFetch }
-                now.copy(games = games, loading = false, read = true, romsFolder = store.romsFolder, comparedWith = store.serverUrl.takeIf { reached }, transfers = if (reached && readWhole) now.transfers.filter(::open) else now.transfers)
+                now.copy(games = games, loading = false, read = true, folderNew = false, romsFolder = store.romsFolder, comparedWith = store.serverUrl.takeIf { reached }, transfers = if (reached && readWhole) now.transfers.filter(::open) else now.transfers)
             }
             keepFailed()
         }

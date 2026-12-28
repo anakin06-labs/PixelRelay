@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -48,6 +50,12 @@ import io.github.anakin06labs.pixelrelay.core.SaveScanner
 import io.github.anakin06labs.pixelrelay.core.StateScanner
 import io.github.anakin06labs.pixelrelay.core.Systems
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -101,10 +109,20 @@ object FolderBrowser {
     }
 
     /** One folder in the folder stood in. [files] is null where they could not be counted. */
-    data class Folder(val name: String, val count: Int, val files: Int? = null)
+    data class Folder(val name: String, val count: Int, val files: Int? = null, /** False while it is still being counted: nothing is said of it then. */ val known: Boolean = true)
 
     /** Folders that hold saves come first; the others follow, dimmed. Among each the order is by name, A to Z. */
     fun order(folders: List<Folder>): List<Folder> = folders.sortedWith(compareBy<Folder>({ it.count == 0 }, { it.name.lowercase() }, { it.name }))
+
+    /** The folders before anything in them was counted: by name, A to Z. */
+    fun uncounted(names: List<String>): List<Folder> = names.sortedWith(compareBy<String>({ it.lowercase() }, { it })).map { Folder(it, 0, known = false) }
+
+    /** The folders once all are counted: in their order, or, when the player has [moved] among them, where they stand, so nothing slips away under the highlight. */
+    fun settled(shown: List<Folder>, counted: List<Folder>, moved: Boolean): List<Folder> {
+        if (!moved) return order(counted)
+        val by = counted.associateBy { it.name }; val stood = shown.map { it.name }.toSet()
+        return shown.mapNotNull { by[it.name] } + order(counted.filter { it.name !in stood })
+    }
 
     /** A place to start from. [short] is how it begins a folder's path on the card. */
     enum class Spot(val title: String, val short: String, val icon: PxIcon, val app: Boolean) {
@@ -173,9 +191,9 @@ object FolderBrowser {
      * tick when it holds them itself, or "in the folders below" with the folder mark, or that none are here. To press:
      * "Select", and beside it "Remove" for a folder that is in use and can be taken away.
      */
-    fun card(name: String, path: String, what: What, word: Word, held: Held?, select: Boolean, remove: Boolean): BottomCards.Card {
+    fun card(name: String, path: String, what: What, word: Word, held: Held?, select: Boolean, remove: Boolean, counting: Boolean = false): BottomCards.Card {
         val (first, second, sign) = when {
-            held == null -> Triple("", "", Sign.FOLDER)
+            held == null -> Triple(if (counting) "Counting" else "", "", Sign.FOLDER)
             held.own > 0 -> Triple(counted(held.own, word), "in this folder", Sign.FOUND)
             held.below > 0 -> Triple(counted(held.below, word), "in the folders below", Sign.FOLDER)
             else -> Triple(what.none, "", Sign.FOLDER)
@@ -234,6 +252,9 @@ private class Listing(
 /** The most files the browser reads through below one folder. */
 private const val LIMIT = 30_000
 
+/** How long a page stays as it is before it says that it is reading, in milliseconds: anything quicker would only flicker. */
+internal const val SOON = 250L
+
 /** A folder as the page shows it: the folders in it, in their order, and what the folder itself holds. */
 private class Seen(val folders: List<FolderBrowser.Folder>, val held: FolderBrowser.Held?)
 
@@ -267,22 +288,24 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     // A rule that takes any name at all for a game's cannot lead anywhere: for it a folder says only what is in itself.
     val leads = cards || (!states && source != null && source.keyOf("any folder/any file") == null)
 
+    var places by remember { mutableStateOf<List<FolderBrowser.Place>?>(null) }
+
     // Other apps' own storage cannot be opened as files; everything else in the storage can.
     fun closed(it: File) = it.parentFile?.name == "Android" && it.name in setOf("data", "obb") && Storage.roots().any { root -> root == it.parentFile?.parentFile }
 
     // Everything in a folder, wherever it is: through the unlock inside app storage, as plain files anywhere else.
-    fun read(folder: String): Listing? =
+    fun read(folder: String, names: (List<String>) -> Unit): Listing? =
         if (engine.locked(folder)) ProtectedAccess.withDevice(context) { adb ->
             val at = ProtectedAccess.quoted(folder)
             Listing(
-                adb.shell("find $at -mindepth 1 -maxdepth 1 -type d 2>/dev/null").output.lines().filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") },
+                adb.shell("find $at -mindepth 1 -maxdepth 1 -type d 2>/dev/null").output.lines().filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }.also(names),
                 adb.shell("find $at -type f 2>/dev/null | head -n ${LIMIT + 1}").output.lines().filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") },
             ).let { all -> if (all.files.size <= LIMIT) all else Listing(all.folders, all.files.take(LIMIT), whole = false, parts = emptyMap()) }
         } else File(folder).takeIf { it.isDirectory }?.let { top ->
             // Far enough down for any emulator's layout, and no further than can be read in a moment.
             fun under(from: File, depth: Int) = from.walkTopDown().maxDepth(depth).onEnter { !closed(it) }
                 .filter { it.isFile }.take(LIMIT + 1).map { it.relativeTo(from).invariantSeparatorsPath }.toList()
-            val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.map { it.name }
+            val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.map { it.name }.also(names)
             val files = under(top, SavePlaces.DEEPEST)
             if (files.size <= LIMIT) Listing(folders, files)
             // Too much to read as one: each folder in it is read by itself, so the small ones are still counted.
@@ -290,33 +313,42 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         }
 
     // A folder as the page shows it. It reads through folders, so never on the screen's own thread.
-    fun look(folder: String): Seen? {
+    // The names are told as soon as they are read, and each folder as it is counted.
+    fun look(folder: String, names: (List<String>) -> Unit, each: (FolderBrowser.Folder) -> Unit): Seen? {
         if (target.what == FolderBrowser.What.GAMES) {
             val top = File(folder).takeIf { it.isDirectory } ?: return null
             // Counted as the app finds games: by the games folders' own layout.
             fun games(dir: File) = runCatching { RomFolders.shown(dir) }.getOrDefault(emptyList())
             fun files(dir: File): Int? = dir.walkTopDown().maxDepth(4).onEnter { !closed(it) }.filter { it.isFile }.take(1_001).count().takeIf { it <= 1_000 }
-            val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.map { sub -> games(sub).size.let { count -> FolderBrowser.Folder(sub.name, count, if (count > 0) null else files(sub)) } }
+            val folders = top.listFiles().orEmpty().filter { it.isDirectory && !closed(it) }.also { subs -> names(subs.map { it.name }) }
+                .map { sub -> games(sub).size.let { count -> FolderBrowser.Folder(sub.name, count, if (count > 0) null else files(sub)) }.also(each) }
+            // The top of a place is not to be taken and has no card, so it is not counted as a whole.
+            if (!FolderBrowser.selectable(places.orEmpty(), folder)) return Seen(FolderBrowser.order(folders), null)
             val all = games(top)
             val own = if (Systems.of(top.name) != null && RomFolders.score(top) == 0) all.size else all.count { File(it.path).parentFile == top }
             return Seen(FolderBrowser.order(folders), FolderBrowser.Held(if (own == all.size) own else 0, all.size))
         }
-        val listing = read(folder) ?: return null
+        val listing = read(folder, names) ?: return null
         val folders = listing.folders.map { sub -> listing.below(sub).let { below -> FolderBrowser.Folder(sub, below?.let { if (leads) SavePlaces.within(it) { some -> savesIn(some) } else savesIn(it) } ?: 0, below?.size) } }
         return Seen(FolderBrowser.order(folders), if (listing.whole) FolderBrowser.held(listing.files, leads, ::savesIn) else null)
     }
 
-    var places by remember { mutableStateOf<List<FolderBrowser.Place>?>(null) }
     // The folder the player is standing in. Null on the places to start from: the browser opens there every time.
     var at by remember { mutableStateOf<String?>(null) }
     var seen by remember { mutableStateOf<Seen?>(null) }
+    // Nothing of the folder is known yet, and it has taken longer than a moment.
+    var waiting by remember { mutableStateOf(false) }
+    // Where the page last put the highlight and the list: the player has moved once they are elsewhere.
+    var put by remember { mutableStateOf<Pair<String?, Int>?>(null) }
+    // Goes up when the counted folders took their order, so the highlight is put again.
+    var ordered by remember { mutableStateOf(0) }
     // The folder just come out of, so going back up stands on it again.
     var left by remember { mutableStateOf<String?>(null) }
     // A place that could not be opened just now: said on the card, not left out in silence.
     var shut by remember { mutableStateOf(false) }
 
     LaunchedEffect(id) {
-        places = withContext(Dispatchers.IO) {
+        val all = withContext(Dispatchers.IO) {
             val home = android.os.Environment.getExternalStorageDirectory().path
             val roots = Storage.roots().filter { it.isDirectory }.map { it.path }
             val pkg = found?.packageName.orEmpty()
@@ -325,6 +357,8 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             // The emulator's own storage on this device and on each card that has anything in it, opened at the one folder
             // Android gives an app for its files. It is reached only once the handheld was unlocked.
             if (pkg.isNotEmpty() && ProtectedAccess.paired(context)) {
+                // The rest is on the page at once; the emulator's own storage is asked for through the unlock, which takes a moment.
+                places = FolderBrowser.places(roots.firstOrNull { it == home }, roots.filter { it != home }, "$home/Android/data/$pkg", emptyList(), appFirst = id != null && engine.keepsInAppStorage(id))
                 val asked = runCatching {
                     ProtectedAccess.withDevice(context) { adb ->
                         adb.shell("for r in /storage/emulated/0 /storage/*; do d=\"\$r\"/Android/data/${ProtectedAccess.quoted(pkg)}; [ -d \"\$d\"/files ] && d=\"\$d\"/files; [ -d \"\$d\" ] && [ -n \"\$(ls -A \"\$d\" 2>/dev/null)\" ] && echo \"\$d\"; done 2>/dev/null").output.lines().filter { it.startsWith("/storage/") }.distinct()
@@ -335,6 +369,9 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             }
             FolderBrowser.places(roots.firstOrNull { it == home }, roots.filter { it != home }, appDevice, appCards, appFirst = id != null && engine.keepsInAppStorage(id))
         }
+        // Not under the player's feet: the way walked starts from a place, so the places change only on their own page.
+        snapshotFlow { at }.first { it == null }
+        places = all
     }
 
     val allPlaces = places.orEmpty()
@@ -347,10 +384,33 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
     val place = LocalPlace.current
     val list = remember(stood) { LazyListState() }
     LaunchedEffect(stood) {
-        seen = null
+        seen = null; waiting = false; put = null
         val now = stood
         if (now == null) { FolderCards.card = if (shut) FolderBrowser.shut(name) else null; return@LaunchedEffect }
-        val read = withContext(Dispatchers.IO) { runCatching { look(now) }.getOrNull() }
+        // The card is the folder stood in from the first moment; "Select" is on it once the folder is known to open.
+        fun say(held: FolderBrowser.Held?, opened: Boolean, counting: Boolean) {
+            FolderCards.card = if (!FolderBrowser.selectable(allPlaces, now)) null
+            else FolderBrowser.card(FolderBrowser.name(allPlaces, now), FolderBrowser.path(allPlaces, now), target.what, word, held, select = opened, remove = removable, counting = counting)
+        }
+        say(null, opened = false, counting = true)
+        val rows = java.util.concurrent.atomic.AtomicReference<List<FolderBrowser.Folder>?>(null)
+        val job = currentCoroutineContext().job
+        // What is known is shown after a moment, and more as it comes; a folder read within that moment is shown whole.
+        val showing = launch {
+            delay(SOON)
+            while (true) {
+                val known = rows.get()
+                waiting = known == null
+                if (known != null && seen?.folders != known) { if (seen == null) say(null, opened = true, counting = true); seen = Seen(known, null) }
+                delay(150)
+            }
+        }
+        val read = withContext(Dispatchers.IO) {
+            runCatching {
+                look(now, names = { job.ensureActive(); rows.set(FolderBrowser.uncounted(it)) }) { one -> job.ensureActive(); rows.updateAndGet { all -> all?.map { if (it.name == one.name) one else it } } }
+            }.getOrNull()
+        }
+        showing.cancel(); waiting = false
         if (at != now) return@LaunchedEffect
         if (read == null) {
             // It cannot be opened: the player is on the places again, and for app storage the card says what opens it.
@@ -359,23 +419,27 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
             return@LaunchedEffect
         }
         shut = false
-        seen = read
-        FolderCards.card = if (!FolderBrowser.selectable(allPlaces, now)) null
-        else FolderBrowser.card(FolderBrowser.name(allPlaces, now), FolderBrowser.path(allPlaces, now), target.what, word, read.held, select = true, remove = removable)
+        val shown = seen?.folders
+        val moved = shown != null && put != null && put != (place?.last?.value to list.firstVisibleItemIndex)
+        seen = Seen(if (shown == null) read.folders else FolderBrowser.settled(shown, read.folders, moved), read.held)
+        if (shown != null && !moved) ordered++
+        say(read.held, opened = true, counting = false)
     }
     // The highlight is always on something: the first place or folder, or the one just come out of; in a folder that holds
     // no folders, the last step of the way walked.
-    LaunchedEffect(stood, seen, places) {
+    LaunchedEffect(stood, seen != null, ordered, places) {
         if (stood == null) {
             val first = allPlaces.firstOrNull() ?: return@LaunchedEffect
             place?.first = "place:" + first.root
-            place?.ask = "place:" + (allPlaces.firstOrNull { it.root == left } ?: first).root
+            // Places that came in later leave the highlight where the player has it.
+            val held = allPlaces.firstOrNull { left == null && "place:" + it.root == place?.last?.value }
+            place?.ask = "place:" + (held ?: allPlaces.firstOrNull { it.root == left } ?: first).root
         } else if (seen != null) {
             val to = folders.indexOfFirst { "$stood/${it.name}" == left }.takeIf { it >= 0 } ?: 0
             val first = folders.getOrNull(to)
             place?.first = folders.firstOrNull()?.let { "folder:" + it.name } ?: ("step:" + way.lastIndex)
             if (first == null) place?.ask = "step:" + way.lastIndex
-            else { runCatching { list.scrollToItem(to) }; place?.ask = "folder:" + first.name }
+            else { runCatching { list.scrollToItem(to) }; place?.ask = "folder:" + first.name; put = ("folder:" + first.name) to list.firstVisibleItemIndex }
         }
     }
 
@@ -428,8 +492,9 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
         UnderPieces(top = ContentTop + if (stood == null) 0.dp else wayHeight + 8.dp, bottom = LocalFoot.current) { padding ->
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                 // A place shows its icon, its name and the arrow, and nothing on its right.
+                if (stood != null && waiting) item(key = "waiting") { SetupStrip(Strip("Reading the folder", bar = true)) }
                 if (stood == null) items(allPlaces, key = { "place:" + it.root }) { one -> BrowserRow("place:" + one.root, one.spot.icon, one.spot.title, "", holds = false, dimmed = false) { shut = false; FolderCards.card = null; left = null; at = one.root } }
-                else items(folders, key = { "folder:" + it.name }) { one -> BrowserRow("folder:" + one.name, PxIcon.Folder, one.name, FolderBrowser.said(one.count, one.files, word), holds = one.count > 0, dimmed = one.count == 0) { left = null; at = "$stood/${one.name}" } }
+                else items(folders, key = { "folder:" + it.name }) { one -> BrowserRow("folder:" + one.name, PxIcon.Folder, one.name, FolderBrowser.said(one.count, one.files, word), holds = one.count > 0, dimmed = one.known && one.count == 0, counting = !one.known) { left = null; at = "$stood/${one.name}" } }
             }
         }
         // The way walked stays in place while the rows scroll under it. One longer than the line wraps onto a second line.
@@ -446,7 +511,7 @@ fun BrowsePage(engine: Engine, which: String, from: String = "Settings", back: (
 
 /** One row of the browser: an icon, the name, on its right what the app finds in it, and an arrow. Pressing the row opens it; it has no button of its own. */
 @Composable
-private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, holds: Boolean, dimmed: Boolean, open: () -> Unit) {
+private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, holds: Boolean, dimmed: Boolean, counting: Boolean = false, open: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
@@ -458,6 +523,7 @@ private fun BrowserRow(id: String, icon: PxIcon, name: String, said: String, hol
     ) {
         PixelIcon(icon, 16.5.dp, Px.Dim)
         RowName(name, Modifier.weight(1f), if (dimmed) Px.Dim else Px.Ink)
+        if (counting) WorkingBar(Modifier.width(36.dp))
         // The count on a row that holds saves is set off from the dimmed counts of the others.
         if (said.isNotEmpty()) Text(said, color = if (holds) MarkLook.SYNCED.color() else Px.Dim, fontFamily = AppFont, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
         PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)

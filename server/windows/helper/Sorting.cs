@@ -170,13 +170,12 @@ namespace PixelRelayHelper
         public bool Claim(string console, string name) { Open(console); return taken[console].Add(name); }
         public void Add(string console, string name, List<Entry> files, string key) { Keep(console, name, files, true); if (key != null) { keys[key] = name; newKeys.Add(key); } }
 
-        /// <summary>What an earlier run began and did not finish is taken away.</summary>
-        public void DropPartials()
+        /// <summary>What an earlier run began and did not finish is taken away: from every console on the server, on a handheld from these folders alone, for each has to be asked for what is in it.</summary>
+        public void DropPartials(IEnumerable<string> these)
         {
-            foreach (Entry console in folders)
+            foreach (string at in handheld ? these : folders.Select(f => inside ? Path.Combine(f.Path, "roms") : f.Path))
             {
-                string at = inside ? Path.Combine(console.Path, "roms") : console.Path;
-                try { if (!inside || Place.There(at)) foreach (Entry one in Place.List(at)) if (IsPartial(one.Name)) Place.DropPartial(one.Path); }
+                try { if (Place.There(at)) foreach (Entry one in Place.List(at)) if (IsPartial(one.Name)) Place.DropPartial(one.Path); }
                 catch (GoneException) { throw; }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
@@ -208,6 +207,8 @@ namespace PixelRelayHelper
                     it.all.Add(PixelRelay.Look.File(one.Path, root, one.Size));
                 }
             step(it.all.Count);
+            // What went away meanwhile was not damaged: it is asked for once more.
+            foreach (string root in roots) Places.Of(root).List(root);
             it.games = PixelRelay.Sort.Games(it.all);
             foreach (Sorted g in it.games) it.told[g] = new[] { g.Console, g.Why };
             return it;

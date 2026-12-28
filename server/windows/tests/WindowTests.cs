@@ -1,5 +1,5 @@
 // Tests for what the window does: the real window, on no display's place, pressed by its parts and its keys. Folders are chosen by
-// the test in the place of Windows' own windows.
+// the test in the place of Windows' own windows. The cable is tried through Windows' real Shell, on folders of this PC.
 //   WindowTests.exe <work folder>     runs the tests; the exit code is the number that failed
 using System;
 using System.Collections.Generic;
@@ -110,6 +110,35 @@ static class WindowTests
             pocket.Room = 10L << 30; Press("Back"); Press("Server"); Soon(() => window.Here == Page.Folder); Press("Choose folder"); Soon(() => window.Part("console gba") != null); Press("console gba"); pocket.GoneAfter = 1000000; cable.There.Clear(); Press("Copy games");
             Check("the cable is pulled", Soon(() => desk.View.Stage == Stage.Stopped && desk.View.Gone) && !Can("Copy games") && window.Told.Contains("Stopped")); pocket.Gone = false; pocket.GoneAfter = long.MaxValue; cable.There.Add(pocket); Check("back again it can go on", Soon(() => Can("Copy games")) && Press("Copy games") && Soon(() => window.Told.Contains("4 copied")));
             Check("only what was ticked is there, whole", Tree(sd).SequenceEqual(new[] { "GBA/G0.gba", "GBA/G1.gba", "GBA/G2.gba", "GBA/G3.gba" }));
+        });
+
+        // ---- the cable itself, through Windows' Shell, with a folder of this PC for the handheld ----
+
+        Case("Windows' Shell reads, writes and names as it should", delegate
+        {
+            Directory.CreateDirectory(Path.Combine(home, "second", "roms")); string pocket = Path.Combine(home, "pocket"), sd = Path.Combine(pocket, "SD card", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "GBA")); Directory.CreateDirectory(Path.Combine(sd, "PS1")); Put(sd, "GBA/Old [\u30bc\u30eb\u30c0] & Pok\u00e9mon.gba", Game(3000000, 1)); Put(sd, "GBA/There.gba", Game(5000, 2));
+            Dictionary<string, string> connected = new Dictionary<string, string> { { "Pocket", pocket } }; using (Cable real = new Cable(connected))
+            {
+                Places.Set(real.Of); string root = Places.Handheld + "Pocket", at = root + "\\SD card\\ROMs"; IPlace place = Places.Of(at);
+                Check("the handheld is seen", real.Look().Single().Root == root); Check("its files, with their sizes", place.List(at + "\\GBA").Select(e => e.Name + " " + e.Size).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "Old [\u30bc\u30eb\u30c0] & Pok\u00e9mon.gba 3000000", "There.gba 5000" }) && place.List(at).All(e => e.Folder));
+                byte[] back = new byte[3000000]; using (Stream read = place.Read(at + "\\GBA\\Old [\u30bc\u30eb\u30c0] & Pok\u00e9mon.gba")) { int n = 0, got; while ((got = read.Read(back, n, back.Length - n)) > 0) n += got; Check("read whole", n == back.Length && back.SequenceEqual(Game(3000000, 1))); read.Position = 2000000; read.Read(back, 0, 100); Check("and from any place", back.Take(100).SequenceEqual(Game(3000000, 1).Skip(2000000).Take(100))); }
+                string one = Put(home, "One.gba", Game(2000000, 3)), partial = at + "\\GBA\\One.gba" + Names.Partial; double last = -1; place.Take(ThisPc.Itself, one, partial, done => last = done); Check("written under a name for what is not finished", Tree(sd).Contains("GBA/One.gba" + Names.Partial) && Places.Sum(place, partial, delegate { }).SequenceEqual(Places.Sum(ThisPc.Itself, one, delegate { })));
+                place.Name(partial, at + "\\GBA\\One.gba"); Check("then named", Tree(sd).Contains("GBA/One.gba") && !Tree(sd).Contains("GBA/One.gba" + Names.Partial)); place.Take(ThisPc.Itself, one, partial, delegate { });
+                bool refused = false; try { place.Name(partial, at + "\\GBA\\There.gba"); } catch (IOException) { refused = true; } Check("never over a file that is there", refused && File.ReadAllBytes(Path.Combine(sd, "GBA", "There.gba")).SequenceEqual(Game(5000, 2)));
+                place.DropPartial(at + "\\GBA\\There.gba"); Check("nothing but its own is dropped", Tree(sd).Contains("GBA/There.gba")); place.DropPartial(partial); Check("its own is", !Tree(sd).Contains("GBA/One.gba" + Names.Partial));
+                bool stopped = false; try { place.Take(ThisPc.Itself, one, partial, delegate { throw new StoppedException(); }); } catch (StoppedException) { stopped = true; } Check("it can be stopped", stopped); place.DropPartial(partial);
+                Check("what is not there", !place.There(at + "\\GBA\\No.gba") && !place.There(at + "\\Nowhere\\No.gba") && place.There(at + "\\GBA\\There.gba"));
+
+                for (int n = 0; n < 3; n++) Put(roms, "gba/New " + n + ".gba", Game(70000 + n, 10 + n)); Put(roms, "psx/Set/a.chd", Game(9000, 20)); Put(roms, "psx/Set/sub/b.chd", Game(9001, 21)); Put(roms, "gba/There.gba", Game(5000, 2));
+                Shelf shelf = Shelf.OfHandheld(at); Plan plan = FromServer.Plan(GamesFolder.Of(roms), shelf, delegate { }); End end = new Copying(plan.Go, shelf).Run();
+                Check("a whole plan goes: " + end + " " + string.Join("; ", plan.Go.Where(m => m.Failed != null).Select(m => m.Title + " " + m.Failed)), end == End.Done && plan.Go.Count == 4 && plan.Go.All(m => m.Arrived) && plan.Have == 1 && Tree(sd).Contains("PS1/Set/sub/b.chd") && !Tree(sd).Any(p => p.Contains(Names.Partial)));
+                real.NoStreams = true; Put(roms, "gba/Large.gba", Game(9 << 20, 40)); Put(roms, "gba/Small.gba", Game(6000, 41)); Shelf again = Shelf.OfHandheld(at); plan = FromServer.Plan(GamesFolder.Of(roms), again, delegate { }); end = new Copying(plan.Go, again).Run();
+                Check("where files cannot be opened as they lie, they are fetched to be compared", end == End.Done && plan.Go.Count == 2 && plan.Go.All(m => m.Arrived)); Check("and nothing of that is left on the PC", Directory.GetDirectories(Path.GetTempPath(), "PixelRelay-Helper-????????").Length == 0);
+                Sorting looked = Sorting.Look(new[] { at }, null, delegate { }); Shelf empty = Shelf.OfServer(GamesFolder.Of(Path.Combine(home, "second"))); Plan asks = looked.Plan(empty); Check("a large one is then asked, a small one told", asks.Asks.Count == 1 && asks.Asks[0].Files.Contains("Large.gba") && asks.Go.Any(m => m.Title == "Small")); real.NoStreams = false;
+                Directory.CreateDirectory(Path.Combine(sd, "GBA", "Came.gba")); place.Take(ThisPc.Itself, one, at + "\\GBA\\Came.gba" + Names.Partial, delegate { }); refused = false; try { place.Name(at + "\\GBA\\Came.gba" + Names.Partial, at + "\\GBA\\Came.gba"); } catch (IOException) { refused = true; } place.DropPartial(at + "\\GBA\\Came.gba" + Names.Partial); Check("a name taken meanwhile is found out, and nothing stays", refused && !Directory.GetFiles(Path.Combine(sd, "GBA"), "Came*").Any());
+                string deep = Put(home, new string('d', 120) + "/" + new string('e', 120) + ".gba", Game(9000, 31)); place.Take(ThisPc.Itself, deep, at + "\\GBA\\D.gba" + Names.Partial, delegate { }); place.Name(at + "\\GBA\\D.gba" + Names.Partial, at + "\\GBA\\D.gba"); Check("a file whose path is long goes too", File.ReadAllBytes(Path.Combine(sd, "GBA", "D.gba")).SequenceEqual(Game(9000, 31)));
+                string away = pocket + " away"; GC.Collect(); GC.WaitForPendingFinalizers(); Directory.Move(pocket, away); bool gone = false; try { place.List(at + "\\GBA"); } catch (GoneException) { gone = true; } Check("pulled, it is gone", gone && real.Look().Count == 0); Directory.Move(away, pocket); Check("and there again", place.List(at + "\\GBA").Count > 0);
+            }
         });
 
         System.Console.WriteLine(); System.Console.WriteLine(passed + " passed, " + failed + " failed");

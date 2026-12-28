@@ -24,8 +24,12 @@ namespace PixelRelayHelper
         /// <summary>What is in a folder. Throws when it cannot be read.</summary>
         List<Entry> List(string folder);
         bool There(string path);
+        /// <summary>How long a file is, asked of the place itself. Throws when it is not there.</summary>
+        long Size(string file);
         /// <summary>Opens a file to be read. A place that cannot go to a far part of it throws NotSupportedException there.</summary>
         Stream Read(string file);
+        /// <summary>Opens a file to be read once, from its start to its end.</summary>
+        Stream Whole(string file);
         /// <summary>Writes a file of another place here, under a name for what is not finished. The step is told the bytes so far, and throws to stop it.
         /// Returns the SHA-256 of what was read, or null where that is not known.</summary>
         byte[] Take(IPlace from, string file, string partial, Action<long> step);
@@ -59,6 +63,8 @@ namespace PixelRelayHelper
         }
 
         public virtual bool There(string path) { return Files.There(path); }
+        public virtual long Size(string file) { return Files.Size(file); }
+        public virtual Stream Whole(string file) { return Read(file); }
         public virtual Stream Read(string file) { return new FileStream(Files.Long(file), FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16); }
 
         public virtual byte[] Take(IPlace from, string file, string partial, Action<long> step)
@@ -84,7 +90,7 @@ namespace PixelRelayHelper
 
         static Stream Opened(IPlace from, string file)
         {
-            try { return from.Read(file); }
+            try { return from.Whole(file); }
             catch (GoneException) { throw; }
             catch (IOException error) { throw new ReadException(error); }
             catch (UnauthorizedAccessException error) { throw new ReadException(error); }
@@ -198,7 +204,7 @@ namespace PixelRelayHelper
 
         public static byte[] Sum(IPlace at, string file, Action step)
         {
-            using (Stream read = at.Read(file)) using (SHA256 sha = new SHA256CryptoServiceProvider())
+            using (Stream read = at.Whole(file)) using (SHA256 sha = new SHA256CryptoServiceProvider())
             {
                 byte[] block = new byte[1 << 20];
                 for (int n; (n = read.Read(block, 0, block.Length)) > 0;) { step(); sha.TransformBlock(block, 0, n, null, 0); }

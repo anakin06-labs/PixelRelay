@@ -25,6 +25,8 @@ public sealed class StandIn : IPlace
 
     public List<Entry> List(string at) { return ThisPc.Itself.List(At(at)).Select(e => new Entry { Name = e.Name, Folder = e.Folder, Size = e.Size, Path = at.TrimEnd('\\') + "\\" + e.Name }).ToList(); }
     public bool There(string path) { return ThisPc.Itself.There(At(path)); }
+    public long Size(string file) { return Files.Size(At(file)); }
+    public Stream Whole(string file) { return Read(file); }
     public Stream Read(string file) { string at = At(file); return new Onward(() => new Slow(this, ThisPc.Itself.Read(at)), Files.Size(at)); }
     public byte[] Take(IPlace from, string file, string partial, Action<long> step)
     {

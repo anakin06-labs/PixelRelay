@@ -48,7 +48,7 @@ namespace PixelRelayHelper
                 MessageBox.Show("PixelRelay Helper is open already, or another program uses port " + port + ".", Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            Desk desk = new Desk(null);
+            Desk desk = new Desk(new Cable());
             if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
             Application.AddMessageFilter(new Clicks());
             Application.Run(new Window(desk, helper, library == null));

@@ -37,7 +37,7 @@ namespace PixelRelayHelper
             SetThreadExecutionState(0x80000001u);
             try
             {
-                to.DropPartials();
+                to.DropPartials(moves.Where(m => !m.Arrived).Select(m => Path.GetDirectoryName(m.To)).Distinct(StringComparer.OrdinalIgnoreCase));
                 foreach (Move one in moves)
                 {
                     if (one.Arrived || one.Failed != null) continue;
@@ -49,6 +49,8 @@ namespace PixelRelayHelper
                     catch (ReadException) { if (IsGone(one)) return End.Gone; one.Failed = "Could not be read"; }
                     catch (IOException) { if (IsGone(one)) return End.Gone; one.Failed = one.Failed ?? "Could not be copied"; }
                     catch (UnauthorizedAccessException) { one.Failed = "Could not be copied"; }
+                    catch (NotSupportedException) { one.Failed = "Could not be copied"; }
+                    catch (COMException) { if (IsGone(one)) return End.Gone; one.Failed = "Could not be copied"; }
                 }
                 return End.Done;
             }
@@ -99,8 +101,7 @@ namespace PixelRelayHelper
             byte[] read = place.Take(from, piece.From, at, delegate(long done) { Go(); System.Threading.Interlocked.Exchange(ref part, before + done); });
             System.Threading.Interlocked.Exchange(ref part, before + piece.Size);
             // It has to be as long as it was when the games were looked at, and the same to the last byte as what was read.
-            Entry there = place.List(Path.GetDirectoryName(at)).FirstOrDefault(e => e.Path.Equals(at, StringComparison.OrdinalIgnoreCase));
-            if (there == null) throw new IOException("not there"); if (there.Size != piece.Size) throw new ReadException(null);
+            if (place.Size(at) != piece.Size) throw new ReadException(null);
             if (read == null) try { read = Places.Sum(from, piece.From, Go); } catch (IOException error) { throw new ReadException(error); }
             if (!read.SequenceEqual(Places.Sum(place, at, Go))) throw new IOException("not the same");
         }

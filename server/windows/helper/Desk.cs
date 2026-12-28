@@ -146,6 +146,7 @@ namespace PixelRelayHelper
                 catch (StoppedException) { return; }
                 catch (IOException) { lost = true; }
                 catch (UnauthorizedAccessException) { lost = true; }
+                catch (System.Runtime.InteropServices.COMException) { lost = true; }
                 lock (gate) { if (turn != mine) return; sorting = now; shelf = to; plan = made ?? new Plan(); free = room; gone = lost; stage = lost ? Stage.Stopped : Stage.Ready; }
             });
         }

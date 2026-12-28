@@ -323,7 +323,7 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
             }
             // Nothing is fixed at the bottom but this, and only while it has something to show (PR-SCREEN-5).
             BottomCardHost(engine, card, saveTiles, Modifier.align(androidx.compose.ui.Alignment.BottomCenter), press = { pressCard.value() }, other = { FolderCards.remove?.invoke() }) { choice ->
-                card?.status?.let { status -> scope.background { engine.choose(status, choice) } }
+                card?.status?.let { status -> PageCards.picks++; scope.background { engine.choose(status, choice) } }
             }
         }
         // The one pop-up there is (PR-SCREEN-4): a warning before something that cannot be undone, over the whole page.

@@ -476,7 +476,10 @@ object OpenDisko {
         })
         addView(LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(app, card.name, NAME, ink(), head = true).cut(names))
+            // What tells two versions of a game apart is never what is cut away: where the name is too long for its lines, that has one of them.
+            val end = SameName.endOf(card.name); val whole = text(app, card.name, NAME, ink(), head = true)
+            if (end.isEmpty() || whole.paint.measureText(card.name) < dp(BUBBLE_WIDE - COVER_WIDE - 76) * names * 0.85f) addView(whole.cut(names))
+            else { addView(text(app, card.name.removeSuffix(end), NAME, ink(), head = true).cut(1)); addView(text(app, end.trim(), NAME, ink(), head = true).cut(1)) }
             for (one in card.lines) addView(text(app, android.text.SpannableStringBuilder(one.bold + one.text).apply {
                 if (one.bold.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(ink()), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }, LINE, dim()).cut(1))

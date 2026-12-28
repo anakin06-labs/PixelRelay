@@ -67,7 +67,20 @@ internal object SameName {
     /** What stands after the short name of this game: nothing, unless another one beside it has the same short name. */
     fun of(title: String): String = parts[title]?.let { " $it" }.orEmpty()
 
-    fun learn(games: List<One>) { parts = told(games) }
+    /** Every short name that has such a part after it, as it is shown, by itself: the part is what a line has to keep in sight. */
+    @Volatile private var ends: Map<String, String> = emptyMap()
+
+    /** The end of a line that has to stay in sight where the line is too long: what tells this game from another of its name. Empty for any other line. */
+    fun endOf(shown: String): String = ends[shown].orEmpty()
+
+    /** The least of that end which no other game of its name has, for a line too narrow for all of it: "(Virtual Console)" of "(USA) (Virtual Console)". */
+    fun leastOf(shown: String): String {
+        val end = endOf(shown); if (end.isEmpty()) return ""
+        val name = shown.removeSuffix(end); val others = ends.keys.filter { it != shown && it.removeSuffix(ends.getValue(it)) == name }.map { ends.getValue(it) }
+        return Bracketed.findAll(end).map { it.value.trim() }.toList().lastOrNull { one -> others.none { one in it } }?.let { " $it" } ?: end
+    }
+
+    fun learn(games: List<One>) { val told = told(games); parts = told; ends = told.entries.associate { (title, part) -> plainTitle(title) + " " + part to " $part" } }
 
     /**
      * Games of one short name and one console in the same folder are told apart by what stands in brackets in their names and is not
@@ -310,10 +323,28 @@ internal fun AlsoButton(others: List<String>, modifier: Modifier = Modifier, onC
  * A game's saves and save states, the newest first: the one part of its details that scrolls. For another game it begins at
  * its top.
  */
+/** How long the save in use is followed after a pick. */
+private const val FOLLOWED_MILLIS = 6_000L
+
 @Composable
 internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restoring, view: GameView, rows: List<HistoryRow>, foot: Dp, small: Boolean, modifier: Modifier = Modifier) {
     val list = androidx.compose.runtime.key(view.key) { rememberLazyListState() }
     val ids = remember(rows) { rows.map(GamePage::rowId).toSet() }
+    // One of two saves was just picked on the bottom card: the row of the one in use is brought into view, with the highlight
+    // on it, wherever the list was scrolled to. It may change its place as the server answers, and is followed for that long.
+    val now by androidx.compose.runtime.rememberUpdatedState(rows); val place = LocalPlace.current; val picks = PageCards.picks; val first = remember(view.key) { picks }
+    LaunchedEffect(view.key, picks) {
+        if (picks == first) return@LaunchedEffect
+        var asked: String? = null
+        kotlinx.coroutines.withTimeoutOrNull(FOLLOWED_MILLIS) {
+            androidx.compose.runtime.snapshotFlow { now.indexOfFirst { it.current } to now.size }.collect { (at, _) ->
+                if (at < 0 || asked != null && place?.last?.value != asked) return@collect
+                val room = list.layoutInfo; val there = room.visibleItemsInfo.firstOrNull { it.index == at }
+                if (there == null || there.offset < 0 || there.offset + there.size > room.viewportEndOffset - room.afterContentPadding) list.scrollToItem(at)
+                GamePage.rowId(now[at]).let { asked = it; place?.ask = it }
+            }
+        }
+    }
     Box(modifier.fillMaxWidth().padding(top = 2.dp)) {
         UnderPieces(top = CardGap - 2.dp, bottom = foot) { padding ->
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
@@ -351,7 +382,7 @@ internal fun SaveRow(row: HistoryRow, right: GamePage.Right, small: Boolean = fa
                 buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(kind) }; append(time.removePrefix(kind)) },
                 color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1, softWrap = false,
             )
-            OneLine(GamePage.rowFrom(row), focused, size = Look.Small, color = Px.Quiet, bold = false)
+            OneLine(GamePage.rowFrom(row), focused, size = Look.Small, color = Px.Quiet, bold = false, keeps = SaveWords.end(size(row.sizeBytes)))
             if (!small) OneLine(file, focused, size = Look.Small, color = Px.Quiet, bold = false)
         }
         when (right) {

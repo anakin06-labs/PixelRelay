@@ -6504,6 +6504,8 @@ class EngineRulesTest {
         for (name in three) { server.games += FakeServer.Game(90L + three.indexOf(name), "gba", name); rom("gba/$name.gba") }; rom("gba/Zelda (USA).gba"); addGames(roms.path); engine.library.refreshNow()
         val listed = engine.library.flow.value.games.filter { castle in it.title && it.here }.map { EmulatorPage.Item(it.key, it.title, "gba", place = File(it.local!!.path).parent).name }
         assertEquals(setOf("$castle (USA)", "$castle (USA) (Virtual Console)", "$castle (Europe)"), listed.toSet()); assertEquals("Zelda", shortTitle("Zelda (USA)"))
+        // On a line that is too narrow the least that tells it apart is kept in sight.
+        SameName.learn(three.map { one(it) }); assertEquals(listOf("(USA)", "(Virtual Console)", "(Europe)"), three.map { SameName.leastOf(shortTitle(it)).trim() }); assertEquals("", SameName.leastOf("Zelda"))
         assertEquals("$castle (Europe)", Notes.decision(saveOf(three[2], GameState.CONFLICT), "retroarch", "x").title); assertEquals("Delete $castle (Europe)?", Warning.delete(shortTitle(three[2]), 1).heading)
         // One of them alone again: its name alone says which it is.
         for (name in three.drop(1)) File(roms, "gba/$name.gba").delete(); server.games.removeAll { it.name in three.drop(1) }; engine.library.refreshNow(); assertEquals(castle, shortTitle(three[0]))

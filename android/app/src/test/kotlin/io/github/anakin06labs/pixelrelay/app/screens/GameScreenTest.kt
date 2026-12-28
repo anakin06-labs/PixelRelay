@@ -46,10 +46,10 @@ class GameScreenTest {
     private fun toDelete() { repeat(12) { if (on() != "Delete") stage.press(Key.UP) }; assertEquals("Delete", on(), "up from the saves") }
 
     /** Another handheld and this one both went on from the same save: two different saves. */
-    private fun conflict() {
+    private fun conflict(theirs: Int = 9, ours: Int = 8) {
         val slot = stage.server.saves.last { it.romId == 5L && it.fileName.endsWith(".srm") }.slot
-        stage.server.hold(5, slot, "Game.srm", ByteArray(400) { 9 })
-        stage.saveFile("Game").apply { writeBytes(ByteArray(400) { 8 }); setLastModified(System.currentTimeMillis() - 90_000) }
+        stage.server.hold(5, slot, "Game.srm", ByteArray(400) { theirs.toByte() })
+        stage.saveFile("Game").apply { writeBytes(ByteArray(400) { ours.toByte() }); setLastModified(System.currentTimeMillis() - 90_000) }
         stage.until("the two saves are found to differ") { stage.engine.sync(); stage.engine.snapshot.value.statuses.any { it.title == "Game" && it.state == io.github.anakin06labs.pixelrelay.core.GameState.CONFLICT } && !stage.engine.snapshot.value.running }
     }
 
@@ -145,6 +145,17 @@ class GameScreenTest {
     }
 
     @Test
+    fun `of two different saves from a device with a long name both sizes stay in sight, on both screens`() {
+        stage.server.names["another"] = "The handheld that lives in the living room"; stage.library(); conflict(); val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            stage.open("home", size); stage.settle(1_500); stage.picture("two-saves-long-device"); val card = assertNotNull(stage.card())
+            val tiles = stage.inside(card).filter { it.pressable }; assertEquals(2, tiles.size)
+            for (tile in tiles) if (stage.words().none { tile.id in it.within && it.text.endsWith("· " + tile.name.substringAfterLast(", ")) && it.seen.width >= it.layout!!.getLineRight(0) - 1.5f }) wrong += "$size: the size is not to be seen in '${tile.name}': " + stage.words().filter { tile.id in it.within }.map { it.text }
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `of two different saves the one that is pressed is the one in use, the other stays in the list, and the card goes`() {
         stage.library(); conflict()
         stage.open(gamePage("gba/Game.gba", "retroarch")); stage.settle(1_500)
@@ -156,6 +167,26 @@ class GameScreenTest {
         assertTrue(rows().first { it.name.endsWith("In use") }.name.contains("Second handheld"), rows().joinToString("\n") { it.name })
         assertTrue(rows().count { it.name.endsWith("Restore") } >= 3, "the save that was not chosen is not in the list:\n" + rows().joinToString("\n") { it.name })
         stage.press(Key.DOWN); assertNull(stage.lost(), stage.lost())
+    }
+
+    @Test
+    fun `after a pick on the bottom card the save in use is in view with the highlight on it, and without the server it is not said to be checked`() {
+        val wrong = mutableListOf<String>()
+        stage.library(); for (byte in 44..51) stage.play("Game", 5, byte, ago = 190_000L - (byte - 44) * 12_000)
+        for ((size, theirs) in listOf(Size.NOVA to true, Size.DUO to false)) {
+            if (theirs) conflict() else conflict(19, 18); stage.open(gamePage("gba/Game.gba", "retroarch"), size); stage.settle(1_500); stage.press(Key.DOWN, 12)
+            stage.press(Key.X); val card = assertNotNull(stage.card()); val tiles = stage.inside(card).filter { it.pressable }
+            val pick = tiles.first { ("Second handheld" in it.name) == theirs }; stage.tap(pick)
+            stage.until("the choice is settled") { stage.settle(500); "Two different saves" !in stage.card()?.name.orEmpty() && sides().count { it == "In use" } == 1 }; stage.settle(1_000)
+            stage.picture("in-view-after-the-choice"); val use = rows().single { it.name.endsWith("In use") }
+            if (use.seen.height < use.bounds.height - 2 || use.bounds.top < 0) wrong += "$size: the save in use is not in view: ${use.bounds}"
+        }
+        // Saved in with the server away: it waits, and nothing is being checked.
+        stage.server.down = true; stage.saveFile("Game").apply { writeBytes(ByteArray(400) { 60 }); setLastModified(System.currentTimeMillis() - 30_000) }; stage.engine.sync()
+        stage.open(gamePage("gba/Game.gba", "retroarch")); stage.settle(2_000); stage.picture("saved-while-away")
+        if (stage.words().any { "Checking" in it.text }) wrong += "it says that it is checking while the server is away"
+        if (stage.words().none { it.text.startsWith("Not synced") }) wrong += "it does not say that the save is not synced: " + stage.words().take(12).map { it.text }
+        none(wrong)
     }
 
     @Test

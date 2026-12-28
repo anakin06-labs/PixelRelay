@@ -516,6 +516,8 @@ private fun CardPicture(engine: Engine, card: BottomCards.Card) {
 fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester, modifier: Modifier = Modifier, press: () -> Unit, other: () -> Unit = {}, pick: (Choice) -> Unit) {
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
     // With a save beside it on a narrow screen, one that is shown or two to pick from, what is said stands under the name.
+    // With nothing at the right the name has that room as well: what is said beside it then is short (PR-SCREEN-5).
+    val bare = card.button == null && card.other == null && card.shown == null && card.saves.isEmpty()
     val stacked = narrow && (card.saves.isNotEmpty() || card.shown != null)
     Row(
         modifier.fillMaxWidth().height(BottomCardHeight).shadow(8.dp, RoundedCornerShape(Look.Card)).pixelPanel(Px.Card, shadow = false, corner = Look.Card)
@@ -534,7 +536,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
                 if (card.file.isNotEmpty()) OneLine(card.file, false, size = 12.sp, color = Px.Dim, bold = false)
             }
             // Its mark, and what is said of it.
-            Row(Modifier.weight(if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(if (bare) 0.62f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SignMark(card.sign, 18.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OneLine(card.first, false)
@@ -567,7 +569,7 @@ private fun SaveSlot(tile: BottomCards.SaveTile, modifier: Modifier, width: andr
         verticalArrangement = Arrangement.Center,
     ) {
         OneLine(SaveWords.first(false, DiskoBubbles.day(tile.time)).let { it.bold + it.text }, focused, size = 12.sp)
-        OneLine(SaveWords.second(tile.from, tile.size), focused, size = Look.Small, color = Px.Dim, bold = false)
+        OneLine(SaveWords.second(tile.from, tile.size), focused, size = Look.Small, color = Px.Dim, bold = false, keeps = SaveWords.end(tile.size))
     }
 }
 

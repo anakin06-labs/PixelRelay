@@ -260,6 +260,8 @@ object PageCards {
     var gameOpen by mutableStateOf<BottomCards.GameSave?>(null)
     /** The game whose page is shown. */
     var game by mutableStateOf<BottomCards.OneGame?>(null)
+    /** How often one of two saves was picked on the bottom card: the page then shows the one in use. */
+    var picks by androidx.compose.runtime.mutableIntStateOf(0)
     private var saidAt = 0L
     @Volatile var download: (() -> Unit)? = null
 

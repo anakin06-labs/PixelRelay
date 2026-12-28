@@ -6,6 +6,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -162,7 +163,30 @@ fun Words(text: String, size: TextUnit = Look.Body, modifier: Modifier = Modifie
  * card or row is highlighted. Its height is the same whatever it says.
  */
 @Composable
-fun OneLine(text: String, moving: Boolean, modifier: Modifier = Modifier, size: TextUnit = Look.Line, color: Color = Px.Ink, bold: Boolean = true) {
+fun OneLine(
+    text: String, moving: Boolean, modifier: Modifier = Modifier, size: TextUnit = Look.Line, color: Color = Px.Ink, bold: Boolean = true,
+    /** How the line ends where that end always stays in sight, and what is before it gives way: what tells two versions of a game apart, or a save's size. */
+    keeps: String = SameName.endOf(text),
+) {
+    if (keeps.isEmpty() || keeps.length >= text.length || !text.endsWith(keeps)) { Line(text, moving, modifier, size, color, bold); return }
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size)
+        fun wide(words: String) = measure.measure(words, style, softWrap = false, maxLines = 1).size.width
+        if (remember(text, room, size) { wide(text) <= room }) Line(text, moving, Modifier, size, color, bold)
+        else androidx.compose.foundation.layout.Row {
+            // Some of what is before it always shows. An end that is too long for that is cut down to what no other has.
+            val said = remember(text, room, size) { if (wide(keeps) <= room * 7 / 10) keeps else SameName.leastOf(text).ifEmpty { keeps } }
+            val end = remember(said, room, size) { minOf(wide(said) + 2, room * 85 / 100) }
+            Line(text.removeSuffix(keeps), moving, Modifier.weight(1f), size, color, bold)
+            Line(said, moving, with(androidx.compose.ui.platform.LocalDensity.current) { Modifier.width(end.toDp()) }, size, color, bold)
+        }
+    }
+}
+
+@Composable
+private fun Line(text: String, moving: Boolean, modifier: Modifier, size: TextUnit, color: Color, bold: Boolean) {
     var room by remember { mutableIntStateOf(0) }
     var wide by remember(text) { mutableIntStateOf(0) }
     val cut = room in 1 until wide
@@ -197,7 +221,11 @@ private fun Modifier.fadeAtEnd(): Modifier = graphicsLayer { compositingStrategy
 fun TwoLines(text: String, moving: Boolean, modifier: Modifier = Modifier, size: TextUnit = Look.Name, color: Color = Px.Ink) {
     var cut by remember(text) { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (cut && moving) OneLine(text, true, size = size, color = color)
+        val keeps = SameName.endOf(text)
+        // What tells it from another version has the second line for itself.
+        if (cut && keeps.isNotEmpty()) androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            OneLine(text.removeSuffix(keeps), moving, size = size, color = color); OneLine(keeps.trim(), moving, size = size, color = color)
+        } else if (cut && moving) OneLine(text, true, size = size, color = color)
         else Text(
             text, color = color, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = size, lineHeight = size * 1.28f, maxLines = 2, textAlign = TextAlign.Center,
             onTextLayout = { cut = it.hasVisualOverflow },

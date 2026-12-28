@@ -13,5 +13,7 @@ internal object SaveWords {
     /** What it is, in the heavier ink, and when. The time is left out where it is not known. */
     fun first(state: Boolean, time: String): DiskoBubbles.Line = DiskoBubbles.Line(if (time.isEmpty()) "" else " · $time", kind(state))
     /** Where it came from, and its size. What is not known is left out. */
+    /** The end of that line that stays in sight where the device has a long name: the size (PR-SCREEN-5). */
+    fun end(size: String): String = if (size.isEmpty()) "" else " · $size"
     fun second(device: String?, size: String = ""): String = listOf(device.orEmpty(), size).filter { it.isNotEmpty() }.joinToString(" · ")
 }

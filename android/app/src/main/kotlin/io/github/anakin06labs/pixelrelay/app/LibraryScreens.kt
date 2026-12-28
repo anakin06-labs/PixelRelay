@@ -165,7 +165,9 @@ internal fun Engine.markOf(game: Game): Engine.Mark? {
 
 /** The sign of a game's mark: a newer save that waits for its emulator to be closed says so, as Disko and the bottom card do (PR-FIND-7.2). */
 internal fun Engine.signOf(game: Game): Sign? = markOf(game)?.let { mark ->
-    if (mark == Engine.Mark.GOING && game.saves.any { (entry, _) -> entry.status?.state == GameState.WAITING_FOR_EMULATOR }) Sign.NEWER else Sign.of(mark)
+    if (mark == Engine.Mark.GOING && game.saves.any { (entry, _) -> entry.status?.state == GameState.WAITING_FOR_EMULATOR }) Sign.NEWER
+    // Nothing is being checked while the server is not reached: the save waits for it (PR-SYNC-5.2).
+    else if (mark == Engine.Mark.GOING && away) Sign.AWAY else Sign.of(mark)
 }
 
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */

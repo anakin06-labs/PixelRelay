@@ -295,6 +295,21 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `three versions of a game with a long name are told apart at a glance in the list, the grid and the details, on both screens`() {
+        val long = "The Extraordinary Journeys of Captain Bartholomew"; val parts = listOf("(Europe)", "(USA) (Rev 1)", "(USA) (Virtual Console)"); val wrong = mutableListOf<String>()
+        stage.setUp { for ((at, part) in parts.withIndex()) { stage.server.games += FakeServer.Game(60L + at, "gba", "$long $part"); File(stage.games, "gba/$long $part.gba").writeBytes(ByteArray(64) { (at * 7 + it).toByte() }) } }
+        for (size in Size.entries) for (list in listOf(true, false)) {
+            asList(list, size); if (tab() != "On device") stage.press(Key.RB); stage.settle(600); stage.picture(if (list) "versions-list" else "versions-grid")
+            for (part in parts) {
+                val row = stage.things().firstOrNull { it.name.startsWith("$long $part: ") }; if (row == null) { wrong += "$size, $list: no row for $part"; continue }
+                val end = stage.words().filter { row.id in it.within && it.text.trim().endsWith("(" + part.substringAfterLast("(")) }
+                if (end.none { (it.seen.height <= 0f || it.seen.width >= it.bounds.width - 1) && it.layout!!.getLineRight(it.layout.lineCount - 1) <= it.layout.size.width + 1.5f }) wrong += "$size, ${if (list) "list" else "grid"}: '$part' is not to be seen whole: " + stage.words().filter { row.id in it.within }.map { it.text }
+            }
+        }
+        none(wrong)
+    }
+
+    @Test
     fun `on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up`() {
         val wrong = mutableListOf<String>()
         library()

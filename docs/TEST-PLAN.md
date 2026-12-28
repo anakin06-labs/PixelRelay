@@ -4545,6 +4545,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-103 | manual | PR-SCREEN-7.4 | Disko over an emulator answers to touch only, and the controller stays with the game |
 | TC-SCREEN-1721 | app | PR-SYNC-5.1 | an emulator's card says nothing is synced from the moment a save is written until the look that saw to it, nor while a save is on its way |
 | TC-SCREEN-1722 | app | PR-SYNC-5.1 | Home in view on a second screen follows a save from the moment it is written |
+| TC-SCREEN-1723 | app | PR-SCREEN-3.6 | three versions of a game with a long name are told apart at a glance in the list, the grid and the details, on both screens |
+| TC-SCREEN-1724 | app | PR-SCREEN-5.1 | of two different saves from a device with a long name both sizes stay in sight, on both screens |
+| TC-SCREEN-1725 | app | PR-SCREEN-5.1 | after a pick on the bottom card the save in use is in view with the highlight on it, and without the server it is not said to be checked |
 
 **TC-SCREEN-100.** Everything in the app is reached and pressed with the controller alone, and the highlight is always visible.
 

@@ -5155,9 +5155,9 @@ class EngineRulesTest {
     fun `a game is not called missing while the server's games are not known`() {
         val app = retroArchOpen(); roms("Game", "Only here"); Foreground.frontForTest = { retroArchApp }; engine.atOpen(app); started("Only here")
         assertEquals("gba/Only here.gba", engine.light(app)!!.game)
-        // The server was never asked for its games, and is out of reach: he speaks of the emulator.
+        // The server was never asked for its games, and is out of reach: he speaks of this game all the same, and does not call it missing or synced.
         File(this.app.filesDir, "roms.json").delete(); server.down = true; engine.library.refreshNow()
-        assertNull(engine.light(app)!!.game)
+        val light = engine.light(app)!!; assertEquals("gba/Only here.gba", light.game); assertFalse(light.missing); assertTrue(light.kind != Engine.Light.Kind.SAFE, light.line)
     }
 
     private fun png() = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(30, 40, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()

@@ -74,7 +74,7 @@ CHAPTERS = [
  ], [('setup', '4.12', 'The games of one console that the server lacks')]),
  ('Use helper: both directions over Wi-Fi (drawing 4.13)', [
   ('UX-SLIB-88', '"Use helper" stands at the foot of the page, between Back and the main button. It is for the whole page: neither group of tiles has a button of its own for the helper.', 'PR-SETUP-3.4', ''),
-  ('UX-SLIB-91', 'In one run, over Wi-Fi, the helper brings the ticked consoles to this handheld and copies the games under "Missing on server" to the server. Every game missing on the server goes, of every console there, and none is chosen.', 'PR-SETUP-3.4, PR-SETUP-3.8', ''),
+  ('UX-SLIB-91', 'In one run, over Wi-Fi, the helper brings the ticked consoles to this handheld and copies the games under "Missing on server" to the server. The games missing on the server go for every console there, and none is chosen. A game that is several files on this handheld is not taken: the player copies it to the server.', 'PR-SETUP-3.4, PR-SETUP-3.8', ''),
   ('UX-SLIB-94', 'A ticked console can come either way: "Download" fetches it in the app, and "Use helper" has the helper on the PC move it, together with the games that go the other way.', 'PR-SETUP-3.4, PR-GAME-5.3', ''),
   ('UX-SLIB-95', 'When the highlight is on "Use helper", Disko says "My helper moves games over Wi-Fi." Nothing else on the page changes.', 'PR-DISKO-3', ''),
   ('UX-SLIB-96', '"Use helper" is lit when a console is ticked or games are missing on the server. When there is nothing to move either way, it is dim. It is dim too while more is ticked than fits. A console that is already downloading is not moved by the helper as well.', 'PR-SCREEN-2', ''),

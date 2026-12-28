@@ -14,13 +14,10 @@ All notable changes to this project are documented here. The format follows
 - **One clean look.** The handheld's own typeface, rounded cards, and plates tinted from
   the picture on them. Pixel type is kept for the app's name, and pixel pictures for
   Disko and the consoles.
-- **Home shows its cards as a carousel** or as a grid; Select changes the view.
 - **An emulator's page opens as a list** with the game's details beside it, or as a grid.
   View switches between them, for every emulator at once.
 - **A game's details say where everything is:** the game, its saves and its save states,
   each with its storage and every folder on the way. When one is moved, the page follows.
-  The letters at the edge lead to the games under them in both.
-- **A game's page runs from the top down:** the game with its details, and its saves below.
 - **A game without a cover shows its console's picture** instead of an empty field.
 - **Played is in the order you played,** the other two tabs are in the order of the names.
 - **One B closes Search,** also while the keyboard is up.
@@ -80,8 +77,7 @@ All notable changes to this project are documented here. The format follows
 - **Every page has the same frame:** a slim bar of floating pieces on top, with Disko,
   the tabs Home, Activity and Settings, and the page's few controls. Nothing is fixed at
   the bottom.
-- **A new look:** rounded cards and buttons with thin borders, one round mark for how a
-  save stands, and a warm glow in the accent color.
+- **One round mark** says how a save stands, the same on a game and on its emulator.
 - **One highlight** marks what the controller is on, and glides from one thing to the
   next. A control that has a button of its own shows the button's letter.
 - **One warning** comes up before something that cannot be undone, with Cancel first.
@@ -91,7 +87,7 @@ All notable changes to this project are documented here. The format follows
 - **Home is the emulators.** One wide card, Last played, with the game's cover; then one
   upright card for each emulator with its logo, its name and its mark. A card keeps its
   place whatever its saves are doing.
-- **A grid or a carousel,** switched with View.
+- **A carousel or a grid,** switched with View. It opens as the carousel.
 - **Search on Home** looks through the games of every emulator, played games first.
 
 ### Changed: an emulator's page
@@ -110,8 +106,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed: a game's page
 
-- **One game in one emulator.** Its details are on the left; on the right is one list of
-  its saves and save states, the newest first, each with its time, device, size and file
+- **One game in one emulator.** Its details are on top; below is one list of its saves and
+  save states, the newest first, each with its time, device, size and file
   name.
 - **The save in use says "In use";** an earlier one has Restore. A restore that cannot
   start because the game is running says "Game still open".
@@ -128,9 +124,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed: Disko over an emulator
 
-- **Four looks at rest:** gray and see-through, an arrow while a save moves, a check once
-  it has arrived, and red when something needs you. At the edge he is a see-through
-  strip, red when something needs you.
+- **He is gray and see-through at rest,** with one small mark at most: turning when a save
+  is found, an arrow while it moves, a check once it has arrived, gray for a game that
+  cannot be synced, and red when something needs you. At the edge he is a see-through strip
+  that shows the same.
 - **One bubble, opened by a tap.** While a game is known it shows that game's save.
   Otherwise it shows up to three cards for the emulator: what needs you on top, then the
   saves synced last.
@@ -163,13 +160,13 @@ All notable changes to this project are documented here. The format follows
   sync begins with Sync.
 - **"I need a server"** fetches the server setup and waits until the new server is found on
   the network.
-- **The Unlock page has five numbered steps,** each ticked as Android reports it, and
+- **The Unlock page has four numbered steps,** each ticked as Android reports it, and
   says what Unlock is used for.
 
 ### Changed: Activity and Settings
 
 - **Activity is rows, by day:** one row for each save uploaded, downloaded or restored,
-  each game downloaded or deleted, each folder chosen or followed, and each problem. It
+  each game downloaded or deleted, each folder chosen, followed or added, and each problem. It
   is narrowed to Saves or Games, and keeps thirty days. A press on a row opens what it is
   about, and B leads back to it.
 - **Games folders are found by themselves,** also those you did not name. Each is added once

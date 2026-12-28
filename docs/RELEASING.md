@@ -25,8 +25,7 @@ later version.
 2. Plug in the test device by USB, back up its saves, and run
    `bash android/qa/check.sh --device`. About an hour. It changes the saves
    named in your private configuration and puts them back.
-3. Run every test case of the [Master Test Plan](TEST-PLAN.md) on this build, whatever its
-   priority.
+3. Run every test case of the [Master Test Plan](TEST-PLAN.md) on this build.
 4. Look at every screen of this build as somebody who was told nothing. If it is
    right, `bash android/qa/check.sh --walked` with the names of the screens; without
    them it says which are left.

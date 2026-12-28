@@ -32,7 +32,7 @@ unique; the three together are.
   it sits (PR-FIND-1, PR-FIND-2, PR-FIND-3).
 - One game's entry on a shared memory card is a unit of its own (PR-CARD-1).
 
-**How each variable is filled in today.**
+**How each variable is filled in.**
 
 | Variable | Filled in by |
 | --- | --- |
@@ -93,7 +93,7 @@ frame of the app's: it keeps Disko's scene (`Stage.kt`).
 | Welcome | Nothing | Start |
 | Access | Files and Background are required; Notifications, Over other apps and Usage access are recommended | Next, lit when both required rows are ticked |
 | Server | A server found on the network, an address typed, or "I need a server" | Next, lit when a server is connected |
-| Set up game library | Nothing has to be chosen (PR-SETUP-3) | Next, or Move games when something is chosen |
+| Set up game library | Nothing has to be ticked (PR-SETUP-3) | Next, or Download when a console is ticked |
 | Appearance | Nothing: the theme and the accent color | Next |
 | Your saves | A press of Sync | Sync, then Done |
 
@@ -102,8 +102,8 @@ is allowed has its tick and nothing to press. The highlight opens on the first r
 still open and moves to the next open row as one ticks itself.
 
 **Server.** The page is one of five (`ServerStep.Page`): the first page with the servers
-found on the network, typing an address, the code to approve, connected, or the
-helper's page. A code that was refused or ran out is said on its row, and a new one is
+found on the network, typing an address, the code to approve, connected, or the page of
+the server setup. A code that was refused or ran out is said on its row, and a new one is
 asked for only by its button. The code's button opens RomM's own page in the browser.
 
 **A page never moves on by itself.** When what the player waited for has happened, a
@@ -339,7 +339,7 @@ folder than the one held for it, that folder is that game's from then on; its ot
 games stay where they are. A folder counts as the emulator's once it was seen to save
 there. Nothing recorded about the old folder is held against the new one, a different
 save there is a conflict (PR-SAFE-2), and no other emulator is touched. A place pointed at
-by hand (PR-FIND-1) is taken the same way. Nothing waits for a plan.
+by hand (PR-FIND-1) is taken the same way.
 
 **An emulator that was installed again knows nothing of its old folder.** Android keeps when an
 app was installed, and an update does not change that (`Engine.noteInstall`). After a new
@@ -363,19 +363,19 @@ asked about, never sent as progress (PR-FIND-2.8, PR-FIND-2.9).
 
 **RetroArch's folders are the ones in its own settings.** RetroArch writes down where it
 saves, and that is read on every pass, for its saves and its save states. When it names
-another folder that is there, the app moves to it by itself, without a plan or a
-question, and says so afterward: from where, to where, and why. Nothing recorded about
-the old folder is held against the new one, so a different save there is asked about and
-an empty folder is filled. When the folder it names is not there, or settings that were
-read before cannot be read any more, RetroArch alone waits, keeps the folder it had, and
-that is said. No usual folder is ever tried in its place. Settings that were never
-readable here, or that name no folder for the saves, leave the folder that is held. Settings
-that put the save states' folder at "default" hold the states alone until the player chooses
-their folder (PR-STATE-2.3). Where they say
-that each save is kept beside its game, the games folders are the place, and only files
-of RetroArch's own ending (`.srm`) are its saves there. RetroArch sorts them there as it
-does anywhere, by the games folder's name and by the core, starting from the game's own
-folder. A folder another emulator saves in is that emulator's, beside the games too.
+another folder that is there, the app moves to it by itself, without a question, and says
+so afterward: from where, to where, and why. Nothing recorded about the old folder is held
+against the new one, so a different save there is asked about and an empty folder is
+filled. When the folder it names is not there, or settings that were read before cannot be
+read any more, RetroArch alone waits, keeps the folder it had, and that is said. No usual
+folder is ever tried in its place. Settings that were never readable here, or that name no
+folder for the saves, leave the folder that is held. Settings that put the save states'
+folder at "default" hold the states alone until the player chooses their folder
+(PR-STATE-2.3). Where they say that each save is kept beside its game, the games folders
+are the place, and only files of RetroArch's own ending (`.srm`) are its saves there.
+RetroArch sorts them there as it does anywhere, by the games folder's name and by the
+core, starting from the game's own folder. A folder another emulator saves in is that
+emulator's, beside the games too.
 
 **Save states beside the games** are a setting of their own in RetroArch, apart from the one
 for saves, with a sorting of their own. The games folders are then one tree, named and
@@ -442,16 +442,14 @@ them. One emulator without a path holds the change back, unless the project's ow
 accepts the gap for that emulator; it is then written in the table of emulators.
 
 **Each emulator says which game files it is checked with.** An emulator is never called
-supported as a whole. Its page in the app and its line in the README name the kinds of
-game file a save can be tied to its game from: "Any" where a save is named after its
-game, else the kinds the game's code can be read out of. The two are one list, kept in
-the app.
+supported as a whole. Its line in the README names the kinds of game file a save can be
+tied to its game from: "Any" where a save is named after its game, else the kinds the
+game's code can be read out of. The app holds the same list (`SaveSources`).
 
 **Switch is "Soon".** A Switch save is filed under its game's title number, and most
 Switch game files give that number only with console keys, which the app does not carry.
 An emulator works for every game file of its system or it is "Soon", so Eden and its
-family are "Soon". One that was added before is no longer looked after; its saves and
-what the server holds stay as they are. Peanuts Native is held to the same rule and
+family are "Soon". Peanuts Native is held to the same rule and
 meets it: the only game file it plays from is the `.nup` it makes itself, and every
 `.nup` gives the number.
 
@@ -460,9 +458,8 @@ every emulator in the [Obtainium Emulation
 Pack](https://github.com/RJNY/Obtainium-Emulation-Pack). `python
 android/qa/emulator-list.py` says what the pack has that the list does not, and
 `--write` adds it. Recognizing is not supporting: a new one is "Soon" until a real save
-has been through it. One that was taken out on purpose is named in that script and is
-not added again: Flycast. The app takes a list from outside only when it is
-newer than its own, so an older one does not bring back what was taken out.
+has been through it. The script names what of the pack is left out: Flycast. The app takes a
+list from outside only when it is newer than its own.
 
 ## PR-FIND-5 Two versions of one emulator share a save
 
@@ -577,7 +574,7 @@ PR-FIND-1 covers every one of them, known or not. A core that is a whole emulato
 inside RetroArch keeps that emulator's own folders instead. Its saves are handled by the
 same rule as the standalone emulator, in the folder the core made inside RetroArch's
 saves folder. Like any emulator, such a core is supported only after a real save has
-been through it (PR-FIND-4). Today that is the PSP and the GameCube cores.
+been through it (PR-FIND-4). The PSP and the GameCube cores are.
 
 ## PR-MATCH-3 A game has one save in each emulator
 
@@ -637,7 +634,7 @@ a device, or kept off the server. An emulator that is not to be synced is turned
 (PR-FIND-6). Pause, in the notification, stops everything for a while; it does not set
 anything apart. A save missing on a device comes back by itself (PR-SAFE-4).
 
-**There is no plan: saves move from the first look.** Once a server is connected, saves
+**Saves move from the first look.** Once a server is connected, saves
 sync from the first look, with nothing to look over first. A game whose save here and on
 the server differ, and neither came from the other, is a conflict for the user (PR-SAFE-2),
 asked about on its own; nothing is overwritten. So a save made on a new device, in a
@@ -662,16 +659,17 @@ that emulator's saves and no other's, and every other emulator keeps what was la
 of it. A save needs one second of quiet once its emulator has left the screen, two while
 it is still on it, counted from the writing. The device that sent it tells the others on the network, each by its
 address once they have greeted each other, which
-emulator's save went, and they look at that one alone, at once. A whole look is still
-made at the start, when the screen comes on, when the network or the server's list
-changes, and on the slow timer. Measured on two handhelds: see docs/TEST-PLAN.md, PR-SYNC-2.
+emulator's save went, and they look at that one alone, at once. A whole look is made when
+the app's service starts and every fifteen minutes. When the screen comes on or the network
+comes back, the server is first asked whether its saves changed, and a look follows only
+when they did, when the server had been away, or when a save here waits to be read.
 Not counted: the time a newer save waits for its emulator to leave the screen there, or,
 for a memory card, for its emulator to close. Devices on the same network tell each other at
 once. One that was not told, because it is on another network or the message was lost,
 sees it by looking at the server's list while its screen is on. A save written as its
 emulator closes is a moment old when it is first looked at: it is looked at again in
-seconds, not after the wait for a save whose emulator is still open. A save written
-while its emulator stays open goes in seconds too: a player may never close it. Each
+seconds. A save written while its emulator stays open goes in seconds too: a player may
+never close it. Each
 change after it is treated the same. When old versions are cleared, those that were
 followed by another within ten minutes go first, so a game that writes all the time does
 not push out the saves of other days. Disko's Sync, pressed while a save is being written,
@@ -691,14 +689,14 @@ itself, or another save on it waits for the player's choice.
 sleep with the game open, often right after saving. The device is kept awake for the
 seconds it takes to look and to send, then let go: at most two minutes, and not at all
 when no emulator is open and nothing is waiting. While the screen is off an emulator
-left open counts as left, so no save waits the minute it would wait in play (PR-SYNC-2).
+left open counts as left (PR-SYNC-2).
 Save states go the same way. Without the server or a network the save goes on waking.
 
 ## PR-SYNC-4 Away from the server, nothing is lost and it is said
 
 **Away from the server, the app says so in seconds.** A server that cannot be reached is
-found out in seconds, once, and the pass ends saying "Offline". It does not wait on each
-thing it would have asked.
+found out in seconds, once, and the look ends there: it does not wait on each thing it
+would have asked. The pages say "Server not reached".
 
 ## PR-SYNC-5 "Synced" is only said when it is true
 
@@ -708,15 +706,15 @@ by looking (PR-FIND-1), when it saw the emulator write a save there, or, for Ret
 when its own settings name it (PR-FIND-2). A place pointed at by hand (PR-FIND-1), and a
 folder among several, is trusted only once a save is seen written there. Nothing is
 called synced, on a card, a game or in Disko's words, while its emulator's folder is not
-trusted and its emulator was not seen to write that save (PR-FIND-2). What is known is said
-instead: when the save was last written.
+trusted and its emulator was not seen to write that save (PR-FIND-2). Until then the
+emulator's card has the gray mark, and Disko says "Not synced · Save once in the game".
 
 **Disko calls a save safe only when it was looked for.** Android tells the app at once
 of a save in an ordinary folder. It cannot for one in an emulator's own app storage, so
 the emulator that is open is asked about every few seconds whether it has written a save
 or a save state: it alone, and only for the times of its files. A new save turns Disko
-to on its way at once, until a look has sent it. Where the folder cannot be reached, he
-says that the saves cannot be checked, and calls nothing safe.
+to "Save found" at once, until a look has sent it. Where the folder cannot be asked about,
+he says "Not synced", and calls nothing safe.
 
 ## PR-SYNC-6 The app is light, and the user goes first
 
@@ -859,12 +857,11 @@ Native has no save states, so there are none to sync.
 
 ## PR-GAME-1 Games are the files in the games folders
 
-**Games folders are looked for, and the user can add or scan again.** A folder the user
-adds always counts, also while the app is still looking. Scan looks for new folders and
-reads the ones there are again, so a game put in or taken out since is seen at once, and
-the page says "Updated" beside the button. It says "Nothing new" only when that is so.
+**Games folders are looked for, and the user can add one.** A folder the user adds always
+counts, also while the app is still looking. The folders are read again as a page of games
+is opened, so a game put in or taken out since is seen without a press.
 
-**Folders nobody named are found too** (`Engine.findGamesFolders`). Android's record of the
+**Folders nobody named are found** (`Engine.findGamesFolders`). Android's record of the
 folders given to apps names those any app was given, a front end as well as an emulator; it
 is read through the unlock. A look through the storage, two folders deep, finds those that
 hold folders of consoles with games in them. RetroArch's list names the folder a game was
@@ -875,7 +872,7 @@ one the user takes out is remembered and not added again. Nothing in it is moved
 **The same file in two folders is one game** in the lists: both are the server's same game
 and of one size (`Library.entries`).
 
-**A downloaded game goes where games of its system are.** The user names one main
+**A downloaded game goes where games of its system are.** Downloads go to one main games
 folder, and the app finds the system's folder in it: the same for every front end and
 emulator, and none is asked for. It is the folder that holds this system's games,
 however its name is written: short (`gba`), in full (`Game Boy Advance`), with its maker
@@ -944,7 +941,7 @@ being sent as another game's when a game of the same name takes its place. The m
 the server is found to have the game, the save is looked after like any other, and its
 history begins then.
 
-**In the app.** Such a game has no mark (`Engine.markOf`), is not counted on its
+**In the app.** Such a game has no mark (`Engine.markOf`) and is not counted on its
 emulator's card. Disko says that it is not on the server while it is played (PR-DISKO-1).
 On an emulator's page
 it stands in its place under "On device", gray, with the badge "Missing on server"
@@ -996,7 +993,8 @@ stays free, so nothing moves. The bottom card stands beside them, never over the
 
 **Covers.** A game's picture is the cover the server has for it. The app looks for
 artwork nowhere else. On a card the cover is shown whole, on a plate in a soft tint of
-the cover's own color; under On server the plate is gray.
+the cover's own color; under On server the plate is gray. A game without a cover shows its
+console's small pixel picture on the console's own color.
 
 ## PR-GAME-6 A game is deleted only when the server holds the same one
 
@@ -1009,7 +1007,7 @@ says "Not deleted" with why (`BottomCards.deleteReason`), until the next press.
 
 **What stays.** Only this device's copy goes. Its save stays here and goes on being
 synced (PR-MATCH-4), nothing on the server is touched, and a file another game here
-also needs is left. Afterward the page offers Download for the game.
+also needs is left. A game's page closes with the game, which is then under "On server".
 
 ## PR-DISKO-1 Disko is the save's status light
 
@@ -1033,8 +1031,8 @@ while he works.
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the
 player. A light runs along the strip while he works, and it is green for as long as the
-tick would be shown. It is broken into pieces while a game that is missing on the server
-is played. The part that takes a touch is larger than what is drawn.
+tick would be shown. It is broken into pieces while he would carry the gray mark. The part
+that takes a touch is larger than what is drawn.
 
 **The strip leaves the middle of the edge free** (`DiskoEdge`). Many handhelds have a menu of
 their own that is pulled in from there, over whatever stands there. He is placed just above or
@@ -1078,15 +1076,15 @@ names the file then. Which game runs is noted with the run of its emulator
 in the middle of the game.
 
 While no game is known, the screen the emulator shows tells whether one runs
-(`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
-"Unknown game", from four seconds after the emulator was opened. ARMSX2, PPSSPP and RetroArch
-have one screen for their menu and for a game: with them a game that nothing has named yet
-cannot be told from the menu. Other games' saves are listed only over a menu
-(`Engine.atItsMenu`). A game RetroArch started from a folder the player took out is named by
-its file, with "Not in your games folders". Only
-the open emulator's own games are among his facts. Of a game that is missing on the
-server (PR-GAME-3) he knows only that: he says so while it is played, and it is never
-among the cards of the list.
+(`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he
+says "Unknown game", from four seconds after the emulator was opened. ARMSX2, PPSSPP and
+RetroArch have one screen for their menu and for a game. With them a game is taken to run
+when another app opened the emulator with one; a game picked in the emulator itself that
+nothing has named is not told from the menu. Other games' saves are listed only over a
+menu (`Engine.atItsMenu`). A game RetroArch started from a folder the player took out is
+named by its file, with "Not in your games folders". Only the open emulator's own games
+are among his facts. Of a game that is missing on the server (PR-GAME-3) he knows only
+that: he says so while it is played, and it is never among the cards of the list.
 
 **One bubble, of two forms** (`DiskoBubbles.bubble`). A tap opens one bubble, of one
 width and one card size. A status bubble has nothing to press but Sync, which is as wide as the bubble. While he
@@ -1100,7 +1098,7 @@ bubble has his one line and what is to be pressed.
 | The game's, not recognized or not in the games folders | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
 | The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
 | The game's, action | The game's save needs the player | The card, his line, and the save tiles |
-| The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
+| The list | No game runs | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
 
 **The list is whole on every screen** (`DiskoBubbles.fit`). Its cards share the height that the
 header and Sync leave, up to a limit, and are all as high as each other. On a low screen a
@@ -1136,7 +1134,8 @@ on either way. It works the same for every emulator.
 ## PR-DISKO-2 Nothing else is put over other apps
 
 **Nothing is shown over other apps.** Outside the app and an open emulator, the app
-shows notifications and nothing else: no pop-up, and no Disko. What each notification
+shows notifications and nothing else: no pop-up, and no Disko once he has gone
+(PR-DISKO-1). What each notification
 says, and when there is one, is worked out in `Notes.kt`; Android only shows it. Every
 one has the same form: the app's small icon, a title line and a text line. All are
 silent, on three quiet channels.
@@ -1200,7 +1199,8 @@ The order is the order of `BottomCards.Kind`:
 5. No server connected: Connect.
 6. Saves locked by Android: Unlock. One card for one emulator, one for several.
 7. A save folder to choose: Choose.
-8. No games folder; the app may not run in the background; no emulators found.
+8. No games folder: Choose. The app may not run in the background: Allow. Sync that stops
+   when the app is closed: Unlock. No emulators found.
 9. A restore that cannot start because the game is still open.
 10. A download that failed: Retry.
 11. The server is not reached.
@@ -1228,7 +1228,7 @@ does the thing itself.
 
 **What is not known yet is not said.** As the app opens it has yet to read the games and
 the saves on the device. Until it has, an emulator's card shows that it is being
-checked, and a page of games is empty without a word.
+checked, and a page of games says that it is being read (PR-SCREEN-5).
 
 **A page says what is so now.** A game's page reads the device and the server as it
 opens. A save or a save state that arrived is as old as when it was made. A setup page
@@ -1242,26 +1242,27 @@ its emulator, on the bottom card and at Disko. Each differs from the others by i
 shape and by its color, and a screen reader says it in words. It has four tones: fine
 (green), moving (the accent), quiet (gray) and needs the player (red).
 
-**On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows
-while it is checked or a save moves; the hourglass for an emulator that waits for its
-first save; the pause sign when its sync is off; the gray cloud when the server is not
-reached or a sync is tried again by itself; the lock when its saves are locked by
-Android; the red exclamation when something needs the player. An emulator carries the
-worst of its games. That a game is missing on the server is said on that game, never on
-its emulator.
+**On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows while
+it is checked or a save moves; the hourglass for an emulator that waits for its first
+save; the pause sign when its sync is off; the gray cloud when the server is not reached
+or a sync is tried again by itself; the lock when its saves are locked by Android; the red
+exclamation when something needs the player; a gray struck-through mark when the emulator
+is not installed. An emulator carries the worst of its games. That a game is missing on
+the server is said on that game, never on its emulator.
 
 **The mark and its words** stand together in two places: on an emulator's card, and under
 the name in a game's details. The words are "Synced", "Checking", "Uploading",
-"Downloading", "No save yet", "Sync off" and "Not synced"; the mark's shape and color say
-which kind of "Not synced" it is. In a game's details the time of the last save follows
-them. Everywhere else the mark stands alone.
+"Downloading", "Newer save found", "No save yet", "Sync off", "Not installed" and "Not
+synced"; the mark's shape and color say which kind of "Not synced" it is. In a game's
+details the time of the last save follows them. Everywhere else the mark stands alone.
 
 **What the player can do nothing about is never red.**
 
 **Where a game is.** A game's card also has a small icon for the storage its file is on:
 a card that can be taken out, or the device itself (`EmulatorPage.storage`). Where two
-cards of one list carry the same title, each says the folder it is in
-(`EmulatorPage.twins`).
+games of one list carry the same name, each says the folder it is in
+(`EmulatorPage.twins`). In one folder, what differs in the brackets of their file names
+stands after the name, wherever the name stands (`SameName`).
 
 ## PR-SCREEN-4 Plain words, few of them
 
@@ -1282,7 +1283,9 @@ in the logs that can be shared.
 **The one warning.** What cannot be undone is said before it is done, in the one pop-up
 the app has (`Warning.kt`): a heading, what will go, Cancel and the act. Cancel is
 highlighted first, and B is Cancel. Delete, Sign out, Erase everything and keeping
-fewer earlier saves use it. Nothing else ever covers a page.
+fewer earlier saves use it, each with a red button for the act. Hiding the card of an
+emulator that is not installed uses it too, with a plain button, since it can be undone.
+Nothing else ever covers a page.
 
 **Errors.** A reason on a card is in the app's own few words
 (`BottomCards.downloadReason`, `deleteReason`, `restoreReason`, `heldReason`). The
@@ -1379,18 +1382,19 @@ which opens the game's page for it. In the list view it opens the other emulator
 With several, it says how many and opens the next one
 (`GamePage.others`).
 
-**Activity** (`ActivityRows`). The record of what the app did, as rows by day, the
-newest first. A row is about a game, an emulator or the server, and is one of a fixed
-set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
-downloaded, Folder chosen, Folder followed, Folder added, Sync off, Sync on, Connected, Not synced.
-Nothing else the app does makes a row. The same thing several times on end is one row
-with how often. Filter, in the bar, opens a menu of three choices that narrow it: All,
-Saves, Games; what failed stands with what it is about. The log keeps,
-beside each sentence, the server's number of the game and the emulator it was about
+**Activity** (`ActivityRows`). The record of what the app did, as rows by day, the newest
+first. A row is about a game, an emulator, a games folder or the server, and is one of a
+fixed set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
+downloaded, Folder chosen, Folder followed, Folder added, Sync off, Sync on, Connected,
+Not synced. Nothing else the app does makes a row. The same thing several times on end is
+one row with how often. Filter, in the bar, opens a menu of three choices that narrow it:
+All, Saves, Games; what failed stands with what it is about. The log keeps, beside each
+sentence, the server's number of the game and the emulator it was about
 (`ActivityRows.About`): a sentence about a game or an emulator without them makes no row,
-and nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`): the game's page in that emulator,
-or, for a game that is not here, the emulator's "On server"; the emulator; or a part of
-Settings, for the server and for a games folder. B leads back to it. Thirty days are kept.
+and nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`):
+the game's page in that emulator, or, for a game that is not here, the emulator's "On
+server"; the emulator; or a part of Settings, for the server and for a games folder. B
+leads back to it. Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has six rows, one for each part: Server,
 Emulators, Games, Appearance, Permissions, More. Every row is the same row: its icon,
@@ -1414,7 +1418,8 @@ emulator's grid, and in Search on Home. The card's size is worked out from the s
 alone (`cardSize` in `Frame.kt`), and everything round the cards (bars, buttons, text)
 is drawn to one scale, so it has the same proportion to a card on every device. There
 is one set of sizes for text, key caps, corners and gaps, the same on every page, and
-nothing is scaled down to fit its room. A name
+nothing is scaled down to fit its room: the name PixelRelay in the bar has one size for each
+of the two shapes of screen. A name
 that is too long scrolls sideways while its card is highlighted.
 
 **Text** is in the handheld's own typeface, in a few sizes and two weights. Icons are the
@@ -1496,8 +1501,8 @@ folder.
 
 ## PR-PROJECT-2 The game organizer never guesses
 
-**The game organizer never guesses.** A helper for Windows puts games the user already
-has into RomM's folders. The user names the folders to look in, sorted or not. What
+**The game organizer never guesses.** `PixelRelay-Game-Organizer.cmd` moves games the user
+already has into RomM's folders. The user names the folders to look in, sorted or not. What
 console a game is for is read from what is in the file. Where that says nothing, an
 ending that only one console's games have decides; the rest of the name never does. What
 cannot be told is asked, once for each folder, and the folder's name is only a
@@ -1515,9 +1520,9 @@ and DLC are with it, and RomM has no such game. The user is told that these are 
 move, and that a faulty copy is not found this way. What has to be put right is said
 after the scan, with what to do about each kind; then the folders are scanned again. The
 user may also go on without it, and what did not pass stays. When the games are in place
-the helper finds the RomM of that library, says its address and opens it; when it is not
+the organizer finds the RomM of that library, says its address and opens it; when it is not
 running, it says how to start it. A RomM shortcut on the Desktop is the way back once
-the window is closed; one that is there already is not replaced. The helper stands
+the window is closed; one that is there already is not replaced. The organizer stands
 alone: it is only about RomM, says nothing of what PixelRelay syncs, and no change to
 the app or its list of emulators asks for a change to it.
 

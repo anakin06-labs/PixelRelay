@@ -53,8 +53,8 @@ saves stand, so the player starts from what is true.
 - **PR-SETUP-1.1** Setup asks, in this order, for access (Android's permissions), for the
   server, and for the game library.
 - **PR-SETUP-1.2** A player who has a server connects to it over the network.
-- **PR-SETUP-1.3** A player who needs one sets it up with the handheld plugged into the PC:
-  that is the one way a server is set up.
+- **PR-SETUP-1.3** A player who needs one gets the server setup from the app, and copies it to
+  the PC with the handheld plugged in (PR-SETUP-4).
 - **PR-SETUP-1.4** The game library page finds the games on the handheld by itself, states
   the folder it found with its count, and asks only when it found none.
 - **PR-SETUP-1.5** A page never moves on by itself: when what the player waited for has
@@ -150,6 +150,10 @@ unless the player asked for it.
   and go on with setup, and the page shows how the move stands when it is opened again.
 - **PR-SETUP-3.23** When a move stops early, both sides keep the games that arrived whole, no
   game is left half written under its own name, and the next run moves what is left.
+
+**Exceptions.**
+- **PR-SETUP-3.24** A game that is several files on the handheld is not taken to the server by
+  the helper. The player copies it there.
 
 #### PR-SETUP-4 A server can be set up without knowing how
 **Requirement.** The server setup, one file for Windows, installs the server, and the app
@@ -494,16 +498,16 @@ others.
 - **PR-SYNC-2.4** Waking the device, its network coming back, or opening the app starts no
   look through every emulator: the server is asked whether a save changed, and a look
   follows only when one did.
+- **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
+  follows the one before.
+- **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
+  screen is on.
 
 **Exceptions.**
 - **PR-SYNC-2.5** a save that is still being written is left until it is finished.
 - **PR-SYNC-2.6** A save that arrives waits while its emulator is on the screen.
 - **PR-SYNC-2.7** A PS2 save goes up while its emulator is open. A newer save is put on the
   memory card once the emulator is closed (PR-CARD-3).
-- **PR-SYNC-2.8** Every save goes a few seconds after it was written, however soon it
-  follows the one before.
-- **PR-SYNC-2.9** A device that could not be told of a new save looks for one while its
-  screen is on.
 
 #### PR-SYNC-3 A save made just before sleep still goes
 **Requirement.** The app keeps a device that is put to sleep right after a save awake
@@ -738,7 +742,6 @@ has them, with nothing to set.
 **Details.**
 - **PR-STATE-2.1** Where a supported emulator has save states, they are found and synced
   without anything being set.
-
 - **PR-STATE-2.3** While RetroArch's settings do not say where its save states are, the app
   does not guess: they are held, RetroArch is "Not synced" with "Choose", and its saves go on.
   The folder the player chooses stands until the settings name one.
@@ -847,8 +850,8 @@ or takes a whole console at once, and sees the room left on the device.
   looks through that emulator's games, played games first; search on the home page looks
   through the games of every emulator.
 - **PR-GAME-5.2** A game's picture is the cover the server has for it, and no other: the app
-  looks for artwork nowhere else, and a game the server has no cover for is shown without
-  one.
+  looks for artwork nowhere else. A game the server has no cover for shows the app's own
+  picture of its console.
 - **PR-GAME-5.3** Whole consoles are brought to the device on the game library page, in
   setup and from Settings afterward (PR-SETUP-3): downloaded in the app, or moved
   over Wi-Fi by PixelRelay Helper on the server's PC. Single games are downloaded on an emulator's
@@ -895,8 +898,8 @@ pressed.
   place by restarting the emulator unasked: he says so and offers to restart the emulator,
   and the user decides.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
-  an emulator, but for the moment after it is left (PR-DISKO-1.12): what he has to tell is
-  kept until he is pressed, and a small mark on him says that there is something.
+  an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
+  that there is something.
 - **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. He
   names it and says how its save stands before any save is made, whichever way the game was
   started: from the emulator's list, by any front end, or from a folder the app was not told
@@ -933,6 +936,9 @@ needs the user still reaches them, as a notification.
   emulator that it now syncs.
 - **PR-DISKO-2.2** Where Disko may not appear over an emulator, what needs the user is a
   notification.
+
+**Exceptions.**
+- **PR-DISKO-2.3** Disko stays for a moment after an emulator is left (PR-DISKO-1.12).
 
 #### PR-DISKO-3 Inside the app he helps, and is not needed
 **Requirement.** Disko is in the same corner of every page, and every page is
@@ -985,7 +991,7 @@ without showing that work is going on. How things stand is always one of four th
   checked; a save is moving, by game; synced; or the one reason the app cannot go on, with
   one button when there is something to press.
 - **PR-SCREEN-2.9** What is true of a game only, such as that the server does not have it,
-  is said on that game and nowhere else.
+  is said of that game alone: on the game, and by Disko while it is played (PR-DISKO-1.4).
 - **PR-SCREEN-2.10** Every page loads in one way: what is known is shown at once, what is
   still being read says that it is being read, and that there is nothing is said only once
   it is known. When the server cannot be asked, that is said instead.
@@ -1119,10 +1125,10 @@ or a log that is shared. The README names what the app connects to.
 files, never by the rest of the name.
 
 **Description.** Games reach the server in the right folders without a guess. The
-organizer copies nothing before a yes, and the last run can be undone.
+organizer moves nothing before a yes, and the last run can be undone.
 
 **Details.**
-- **PR-PROJECT-2.1** A helper for Windows sorts games into RomM's folders by what is in the
+- **PR-PROJECT-2.1** A program for Windows moves games into RomM's folders by what is in the
   files; where that says nothing, by an ending that only one console has; never by the rest
   of the name.
 - **PR-PROJECT-2.2** What it cannot tell, it asks once for each folder or leaves.
@@ -1131,7 +1137,7 @@ organizer copies nothing before a yes, and the last run can be undone.
   another game whose name is taken there is left for the user to rename.
 - **PR-PROJECT-2.5** It renames, replaces and deletes nothing, and the last run can be
   undone.
-- **PR-PROJECT-2.6** Before it copies it says how many of the games it was pointed at the
+- **PR-PROJECT-2.6** Before it moves them it says how many of the games it was pointed at the
   server already has and how many it will add.
 - **PR-PROJECT-2.7** PixelRelay Helper is a small Windows program with one window. It moves
   games between the handheld and the server's games folder over Wi-Fi, in both directions
@@ -1172,6 +1178,7 @@ every test and named check passed on that exact build.
   between pages is looked at on a handheld by a reviewer who did not build it: against the
   guide, as a newcomer meets it, and for missing steps and poor design. Third, a person's
   final test.
+
 ## 3. The emulators
 
 Every requirement above holds for each of these, except where this table says
@@ -1179,7 +1186,7 @@ otherwise.
 
 | Emulator | A save says its game by | Kinds of game file | Save states | Where it differs |
 | --- | --- | --- | --- | --- |
-| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. Folders set for one core or one game are not found yet. Arcade games are "Soon": their saves are not synced |
+| RetroArch | The game file's name on this device; for the PSP and GameCube cores, the game's code | Any; PSP .iso .chd .cso; GameCube .iso .gcm .rvz .wia | Yes, by core | One installed RetroArch is looked after. Folders set for one core or one game are not found. Arcade games are "Soon": their saves are not synced |
 | ARMSX2 | The disc's code, on the memory card | .iso .chd .cso | Yes | Memory card rules (CARD). One PS2 emulator of a kind is looked after |
 | NetherSX2 | The disc's code, on the memory card | .iso .chd | Yes | As ARMSX2 |
 | PPSSPP | The game's code | .iso .chd .cso | Yes | A game may keep several save folders; together they are one save |
@@ -1193,13 +1200,13 @@ otherwise.
 Recognized versions of these (forks and builds under another name) are treated as
 the emulator they come from.
 
-Soon: Eden and its family, ARMSX1, ARMSX3, hakuX. Not planned: Play!, and Flycast
-outside RetroArch.
+Every other emulator the app recognizes is "Soon" (PR-FIND-4.2): it has no card, and its
+saves are not synced. The README lists them. Play!, and Flycast outside RetroArch, are not
+supported and not recognized.
 
 ## 4. Accepted limits
 
-Settled; they are not faults. The README names those a user has to know before setting
-up.
+What the app does not do. The README names what a user has to know before setting up.
 
 - **Memory shared by all games**: Dreamcast, Sega CD and Saturn in RetroArch,
   Dolphin's single memory card file, folder cards on PS2.
@@ -1211,7 +1218,7 @@ up.
 - **Save states** over 128 MB are not sent. A state made by another version of an
   emulator may not open.
 - **An older save state** opened after a newer save takes the game back; the app
-  cannot stop that. Said nowhere.
+  cannot stop that.
 - **Files that do not say which game they are**: encrypted Nintendo files, and the
   other kinds missing from the table (.gcz and .ciso in Dolphin; .cia, .cxi and .zcci
   in Azahar).

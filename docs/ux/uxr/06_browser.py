@@ -52,14 +52,14 @@ CHAPTERS = [
   ('UX-BROW-31', 'LB, RB, Y, Select and Start do nothing on this page, which has no tabs, no Search and no View.', 'PR-SCREEN-7', ''),
  ]),
  ('The bottom card on this page', [
-  ('UX-BROW-32', 'Inside a folder the bottom card is the folder stood in: a folder icon, its name, its path such as "This device/PSP", a mark, two lines, and "Select". It is the same card and the same size as on every page (UX-ALL-35). The one exception is the top of a storage, "This device" or "SD card": a storage is not a folder to take, so it has no card of its own and no "Select". The card of another matter can come up there, as on the places (UX-BROW-10).', 'PR-SCREEN-5', ''),
+  ('UX-BROW-32', 'Inside a folder the bottom card is the folder stood in: a folder icon, its name, its path such as "This device/PSP", a mark, two lines, and "Select". It is the same card and the same size as on every page (UX-ALL-35). The top of a storage, "This device" or "SD card", is not a folder to take: it has no card of its own and no "Select", and the card of another matter can come up there, as on the places (UX-BROW-10).', 'PR-SCREEN-5', ''),
   ('UX-BROW-59', 'The card is the folder stood in from the moment the folder is opened, and never the folder before it. At the top of a storage the card of the folder before goes at once (UX-BROW-32). Until its count is known the card says "Counting". "Select" is on it as soon as the folder is known to open.', 'PR-SCREEN-2.10', ''),
   ('UX-BROW-33', 'Saves are in folders below this one. The card shows the count and "in the folders below", such as "12 saves", with the folder mark. To press: "Select".', 'PR-FIND-1', ''),
   ('UX-BROW-34', 'Saves are in this folder. The card shows the count and "in this folder", with the tick. To press: "Select", and nothing else.', 'PR-FIND-1', ''),
   ('UX-BROW-35', 'No saves are found here or below. The card shows "No saves here". Opened for save states, it shows "No save states here". To press: "Select".', '', ''),
   ('UX-BROW-36', 'The folder is an added save states folder. The card shows the count and "in this folder", such as "3 save states". To press: "Remove" and "Select".', 'PR-STATE-2', ''),
   ('UX-BROW-37', 'A place cannot be opened. The card shows the place and the emulator, such as "App storage" and "PPSSPP", then "Cannot be opened" and "Connect to Wi-Fi once". Nothing to press.', 'PR-SETUP-2', ''),
-  ('UX-BROW-38', 'Inside a folder the card is always the folder\'s card. The card of another matter does not take its place, save at the top of a storage, which has none (UX-BROW-32), and comes up on the page the player goes back to.', 'PR-SCREEN-2', ''),
+  ('UX-BROW-38', 'The card of another matter does not take the place of the folder\'s card. It comes up on the page the player goes back to.', 'PR-SCREEN-2', ''),
  ], [('browser', '5a', 'No saves in this folder'), ('browser', '5b', 'An added save states folder, with Remove'), ('browser', '5c', 'A place that cannot be opened'), ('browser', '8', 'No save states in this folder')]),
  ('States and marks', [
   ('UX-BROW-39', 'The right side of a folder\'s row holds one of five things: a count of saves, of save states or of memory cards, a count of files, or "empty". Until the folder is counted, the small moving bar stands there (UX-BROW-56).', '', ''),

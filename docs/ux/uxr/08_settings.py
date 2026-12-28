@@ -65,7 +65,7 @@ CHAPTERS = [
   ('UX-SET-31', '"Sign out" says "Saves, games and earlier saves stay" and has the button "Sign out".', 'PR-SCREEN-4', ''),
   ('UX-SET-32', '"Erase everything" says "Saves and games stay" and has the button "Erase".', 'PR-SCREEN-4', ''),
   ('UX-SET-33', '"About" shows the app\'s name and version with "logs, developer tools", and has the button "Open".', '', ''),
-  ('UX-SET-34', 'About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app\'s name with its version, as in "PixelRelay" and "Version 0.9"; "License" with "GNU GPL version 3"; "Logs" with the button "Share"; "Developer tools" with the button "Open".', '', ''),
+  ('UX-SET-34', 'About opens as a part like the others, with Back and "Settings", and "About" on the right. It holds four rows: the app\'s name with its version, as in "PixelRelay" and "Version 0.2.1"; "License" with "GNU GPL version 3"; "Logs" with the button "Share"; "Developer tools" with the button "Open".', '', ''),
   ('UX-SET-59', '"Share" on "Logs" hands the logs, as one file, to Android\'s own page for sharing. The rows of the name and of the license have nothing to press.', '', ''),
   ('UX-SET-60', '"Open" on "Developer tools" opens the tools that are used to test the app (UX-SET-64). They are no part of the pages a player uses.', '', ''),
   ('UX-SET-61', 'B on About goes back to "More", with the highlight on "About" (UX-ALL-16, UX-ALL-23).', 'PR-SCREEN-7', ''),

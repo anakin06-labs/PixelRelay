@@ -126,8 +126,8 @@ There is a dark and a light theme, and the accent color is yours to pick.
 
 ### Home
 
-- **Last played**: one wide card with the cover of the game you played last,
-  its emulator, and when it was last saved.
+- **Last played**: one wide card with the cover and the name of the game you
+  played last, its mark, and when that was.
 - **One card for each emulator**: its logo, its name and one mark.
 - **View** switches between a grid and a carousel.
 - **Search** looks through the games of every emulator, played games first.
@@ -238,7 +238,7 @@ with.
 
 ### Synced
 
-| System | Synced | Planned |
+| System | Synced | Recognized, not synced |
 | --- | --- | --- |
 | **NES, SNES, Game Boy, GBA, Mega Drive and other classics** | RetroArch |  |
 | **Nintendo 64** | RetroArch<br>Gopher64 | Joey64<br>Mupen64Plus FZ |
@@ -284,16 +284,16 @@ matter.
 PokeDaisy plays more than Pokémon games: any Game Boy, Game Boy Color, Game Boy
 Advance or DS game played in it is synced, and is listed under PokeDaisy.
 
-Save states moved by PixelRelay on real devices so far: RetroArch, Azahar,
+Save states were moved by PixelRelay on real devices for RetroArch, Azahar,
 ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Gopher64 and PokeDaisy. Peanuts
 Native has no save states.
 
 New forks of these are recognized without an app update.
 
-### Planned
+### Recognized, not synced
 
-The emulators in the **Planned** column are recognized by the app and not
-synced. Missing yours?
+The app knows the emulators in the last column and leaves their saves alone.
+Missing yours?
 [Open an issue](https://github.com/anakin06-labs/PixelRelay/issues).
 
 ### Not synced
@@ -447,7 +447,7 @@ steps:
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code, and **Open** opens RomM's page in the
    browser, where you sign in and approve the code. With no server yet, **I need a server** fetches the
-   [helper](#set-up-the-server) and waits until the new server is found.
+   [server setup](#set-up-the-server) and waits until the new server is found.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows [your consoles](#the-game-library). Tick
    the ones you want here. The step is optional, and can be done later.
@@ -576,7 +576,7 @@ replaces is kept first.
 while its game is here is put back.
 
 **It looks after the games as well.** It finds your games folders and compares
-it with RomM. A game moves only when you ask: downloaded under an emulator's
+them with RomM. A game moves only when you ask: downloaded under an emulator's
 **On server** tab, deleted on its own page, or brought over by
 console in **Set up game library**. No game
 is ever downloaded by itself.
@@ -590,8 +590,10 @@ pops up over your game.
 | What you see | What it means | What you do |
 | --- | --- | --- |
 | Disko, gray and see-through | Nothing needs you | Play |
+| Disko with a turning mark | A save was found, and goes in a moment | Nothing |
 | Disko with an arrow | A save of this emulator is uploading or downloading | Nothing |
 | Disko with a check | A save has just arrived | Nothing |
+| Disko with a gray mark | The game you are playing cannot be synced | Tap him to read why |
 | Disko with a red mark | A newer save, two different saves, a save held back, or an emulator whose saves cannot be reached | Tap him |
 
 **Tap him** and one bubble opens.
@@ -605,11 +607,11 @@ pops up over your game.
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
 - **A newer save** is shown with **Restart**.
-- **Two different saves** are shown side by side: tap the one to keep.
+- **Two different saves** are shown as two tiles: tap the one to keep.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
 A tap anywhere else closes the bubble. It is the same whether you start a game
-in the emulator or from a front end.
+in the emulator or from a launcher.
 
 **Restart.** A newer save cannot go in while the emulator is open, because the
 emulator would write its own copy back over it. With one press of **Restart**,
@@ -674,8 +676,9 @@ Disko is the save disk with a face and two feet.
 **Whatever Disko is doing, the app is doing.**
 
 He stands at the top left of every page, and at the edge of the screen while
-an emulator is open. In the app he says by himself what he needs from you;
-tapped, he says which save moved last. Every page is understood without him.
+an emulator is open. In the app his mood shows how things stand, and he says
+nothing: what is asked of you is on the bottom card. Every page is understood
+without him.
 
 <table>
   <tr>

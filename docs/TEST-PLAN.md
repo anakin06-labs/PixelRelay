@@ -109,7 +109,7 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-013 | person | PR-SETUP-1 | walk |
 | TC-SETUP-014 | manual | PR-SETUP-1.1 | Setup asks for access, then the server, then the game library, in that order |
-| TC-SETUP-015 | manual | PR-SETUP-1.3 | A player who needs a server sets it up with the handheld plugged into the PC, and no other way is offered |
+| TC-SETUP-015 | manual | PR-SETUP-1.3 | A player who needs a server gets the server setup from the app and copies it to the PC |
 | TC-SETUP-016 | manual | PR-SETUP-1.5 | No setup page moves on by itself: a button lights up and the player presses it |
 | TC-SETUP-017 | manual | PR-SETUP-1.7 | Setup does not finish without a server |
 | TC-SETUP-018 | manual | PR-SETUP-1.9 | The game library step states where the games stand and moves only what the player chooses |
@@ -130,18 +130,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SETUP-014.** Setup asks for access, then the server, then the game library, in that order.
 
@@ -159,7 +160,7 @@ for the build at hand. Results are not kept in this document.
 
 **Expected result.** The steps open in this order: ACCESS (2 of 6), ROMM SERVER (3 of 6), SET UP GAME LIBRARY (4 of 6). No step asks for the server before access or for the games before the server.
 
-**TC-SETUP-015.** A player who needs a server sets it up with the handheld plugged into the PC, and no other way is offered.
+**TC-SETUP-015.** A player who needs a server gets the server setup from the app and copies it to the PC.
 
 **Precondition.** PixelRelay is newly installed. No RomM server exists. A Windows PC and a USB cable are at hand. The handheld has internet.
 
@@ -486,18 +487,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SETUP-046.** What a player needs in order to start, setup does itself.
 
@@ -1036,18 +1038,14 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open the home page, wait up to ten seconds for its heading, take a picture, and read the heading.
-2. Do the same for the Games page.
-3. Do the same for the Activity page.
-4. Do the same for the Settings page.
-5. Do the same for the Queue page.
-6. Do the same for the Server page.
-7. Do the same for the game folders page.
-8. Do the same for the About page.
-9. Do the same for the three RetroArch pages: its settings, its own page, and its list of games.
-10. Read the handheld's log for crashes of the app.
+1. Open Home, wait up to ten seconds for its heading, take a picture, and read the heading.
+2. Do the same for Activity and Settings.
+3. Do the same for About and Developer tools.
+4. Do the same for the Server step, the game library page and the Unlock page.
+5. Do the same for RetroArch's page, its settings and its folder browser.
+6. Read the handheld's log for crashes of the app.
 
-**Expected result.** Each page's heading begins with its name: home with Emulators, Games with Games, Activity with Activity, Settings with Settings, Queue with Queue, Server with Server, game folders with Games, About with About, and each of the three RetroArch pages with RetroArch. The log has no crash of the app. Eleven pictures are kept for a person to look over.
+**Expected result.** Each page stands under its own name, and a page opened from Settings has its name at the right of the bar. RetroArch's three pages begin with RetroArch and say "Played", "Settings" and "Saves folder". The log has no crash of the app. The pictures are kept for a person to look over.
 
 #### TS-FIND-1.3 By hand
 
@@ -1698,8 +1696,8 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Open PixelRelay and press Sync.
-2. Look at the emulator's card and page.
+1. Open the emulator, tap Disko, press "Sync" and wait until it has ended.
+2. Look at the emulator's card and page in PixelRelay.
 3. Look for any question or list that asks which game the save belongs to.
 4. Look at the server's saves.
 
@@ -1829,7 +1827,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Press Sync and wait until it has ended.
+1. Open each emulator, tap Disko, press "Sync" and wait until it has ended.
 2. Count the saves the app shows, on Home and on each emulator's page.
 3. Look in each emulator's saves folder.
 4. Read Activity.
@@ -2271,16 +2269,16 @@ for the build at hand. Results are not kept in this document.
 2. Switch the handheld's Wi-Fi off and wait four seconds.
 3. Change the test save on the handheld.
 4. Stop the app and start it again.
-5. Wait up to 20 seconds for the home page to say 'out of reach' or 'Offline', and take a picture.
+5. Wait up to 20 seconds for the bottom card on Home to say "Server not reached", and take a picture.
 6. Wait ten seconds and read the state the app records for the test save.
-7. Open the test game's page, scroll until it says 'Server cannot be reached', and take a picture.
+7. Open the test game's page, read its bottom card, and take a picture.
 8. Switch the Wi-Fi on again and press Home.
 9. Wait up to 90 seconds for the save's state to change.
 10. Run one sync pass on the stand-in device and read the last four bytes of its test save.
 11. Stop the app, start it again, and wait until it finishes a pass; then read the Wi-Fi setting and the activity list since that moment.
 12. Open the Activity page and count the lines about being offline or the server not being reached.
 
-**Expected result.** The home page says the server is out of reach within 20 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and says 'Server cannot be reached'. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
+**Expected result.** The bottom card on Home says "Server not reached" and "Saves sync when it is back" within 20 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and its bottom card says the same. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
 
 ### PR-SYNC-5 "Synced" is only said when it is true
 
@@ -2416,18 +2414,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SYNC-091.** After "Force stop" in Android's settings the app stays stopped until the user opens it.
 
@@ -2515,8 +2514,9 @@ for the build at hand. Results are not kept in this document.
 6. Read the state the app records for the test save.
 7. Read the last four bytes of the test save on the handheld.
 8. Open the app's home page and take a picture of it.
+9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 ### PR-SAFE-2 In a conflict the user chooses
 
@@ -2577,8 +2577,9 @@ for the build at hand. Results are not kept in this document.
 6. Read the state the app records for the test save.
 7. Read the last four bytes of the test save on the handheld.
 8. Open the app's home page and take a picture of it.
+9. Open the test game's page and read its bottom card.
 
-**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. A picture of the home page is kept for a person to look at.
+**Expected result.** The app is off before the other device sends. After the pass the app records the save as CONFLICT. The save on the handheld still ends with the handheld's own mark. The bottom card on the game's page says "Two different saves" and "Pick the one to keep", with this device's save and the other one as tiles. A picture of the home page is kept for a person to look at.
 
 **TC-SAFE-043.** Keeping this device's save in a clash sends it, and the other device takes it.
 
@@ -2589,7 +2590,7 @@ for the build at hand. Results are not kept in this document.
 1. Read the last four bytes of the test save on the handheld.
 2. Open the test game's page in the app.
 3. Take a picture of the page.
-4. Without scrolling, press Continue in the row headed 'This device' (or Keep in the column headed so).
+4. On the bottom card, press the tile that says "This device".
 5. Read the state the app records for the test save.
 6. Run one sync pass on the stand-in device.
 7. Read the last four bytes of the test save on the stand-in device.
@@ -2769,7 +2770,7 @@ for the build at hand. Results are not kept in this document.
 2. Change the test save again, restart the app, wait for a pass, and note the save's checksum (version two).
 3. Open the test game's page and scroll until a Restore button is on screen.
 4. Press the first Restore button.
-5. Wait up to 15 seconds for the page to say 'Restored', and take a picture.
+5. Wait up to 15 seconds for the row to say "Restored", and take a picture.
 6. Wait up to 20 seconds for the save on the handheld to have the checksum of version one.
 7. Run one sync pass on the stand-in device and read its save's checksum.
 8. Restart the app, wait for a pass, and read the save's checksum and state on the handheld.
@@ -3223,25 +3224,21 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-GAME-024 | device | PR-GAME-1 | s_games |
 
-**TC-GAME-024.** A game found by a scan that the server lacks is listed as not on the server, with nothing to press, and is never sent.
+**TC-GAME-024.** A game the server lacks is grayed, has no page, and is never sent.
 
 **Precondition.** A handheld with the debug build is connected, signed in and unlocked. The games folder named in the test configuration is given in the app and has a 'gba' folder.
 
 **Steps.**
 
 1. Make a made-up game on the handheld: a file of 4,096 random bytes named 'PixelRelay test game' with a fresh mark and the ending .gba, in the 'gba' folder.
-2. Open the app's game folders page and press Scan.
-3. Wait up to 60 seconds for the page to say 'Nothing new' or 'Updated', and take a picture.
-4. Stop the app, start it again, and wait until it finishes a pass.
-5. Read the activity list from the moment the file was made.
-6. Open the app's Games page and read it.
-7. Open the made-up game's own page, take a picture, and read its controls.
-8. Stop the app, start it again, and wait until it finishes a pass.
-9. Read the activity list from the moment the file was made.
-10. Delete the made-up game from the handheld.
-11. Open the game folders page and press Scan again.
+2. Ask the app for that game's own page, and take a picture.
+3. Open the page of the emulator that plays it, in the grid, on "On device", and go to the game.
+4. Press the game, and read which page is shown.
+5. Open "Played" and read its games.
+6. Wait until the app finishes a look, and read the activity list from the moment the file was made.
+7. Delete the made-up game from the handheld.
 
-**Expected result.** The scan ends and says what it found. The activity list reports no game uploaded or downloaded since the file was made. The Games page has a part that says 'not on server'. The made-up game's page has no control that begins with Sync, Upload, Send or Later. After its page was opened and another pass ran, the activity list still reports no game uploaded.
+**Expected result.** The game has no page: the app is on Home. It stands in its place among the games on the device with the badge "Missing on server" and no mark. It cannot be pressed, and a press on it opens nothing. It is not under "Played". No game was uploaded or downloaded, and the app keeps no state of it.
 
 #### TS-GAME-1.3 By hand
 
@@ -3383,25 +3380,21 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-GAME-043 | device | PR-GAME-3 | s_games |
 
-**TC-GAME-043.** A game found by a scan that the server lacks is listed as not on the server, with nothing to press, and is never sent.
+**TC-GAME-043.** A game the server lacks is grayed, has no page, and is never sent.
 
 **Precondition.** A handheld with the debug build is connected, signed in and unlocked. The games folder named in the test configuration is given in the app and has a 'gba' folder.
 
 **Steps.**
 
 1. Make a made-up game on the handheld: a file of 4,096 random bytes named 'PixelRelay test game' with a fresh mark and the ending .gba, in the 'gba' folder.
-2. Open the app's game folders page and press Scan.
-3. Wait up to 60 seconds for the page to say 'Nothing new' or 'Updated', and take a picture.
-4. Stop the app, start it again, and wait until it finishes a pass.
-5. Read the activity list from the moment the file was made.
-6. Open the app's Games page and read it.
-7. Open the made-up game's own page, take a picture, and read its controls.
-8. Stop the app, start it again, and wait until it finishes a pass.
-9. Read the activity list from the moment the file was made.
-10. Delete the made-up game from the handheld.
-11. Open the game folders page and press Scan again.
+2. Ask the app for that game's own page, and take a picture.
+3. Open the page of the emulator that plays it, in the grid, on "On device", and go to the game.
+4. Press the game, and read which page is shown.
+5. Open "Played" and read its games.
+6. Wait until the app finishes a look, and read the activity list from the moment the file was made.
+7. Delete the made-up game from the handheld.
 
-**Expected result.** The scan ends and says what it found. The activity list reports no game uploaded or downloaded since the file was made. The Games page has a part that says 'not on server'. The made-up game's page has no control that begins with Sync, Upload, Send or Later. After its page was opened and another pass ran, the activity list still reports no game uploaded.
+**Expected result.** The game has no page: the app is on Home. It stands in its place among the games on the device with the badge "Missing on server" and no mark. It cannot be pressed, and a press on it opens nothing. It is not under "Played". No game was uploaded or downloaded, and the app keeps no state of it.
 
 #### TS-GAME-3.3 By hand
 
@@ -3559,18 +3552,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-GAME-1103.** Whole consoles are brought over on the game library page, and single games are downloaded on an emulator's page.
 
@@ -4023,18 +4017,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-DISKO-043.** Every page says how things stand without Disko.
 
@@ -4096,18 +4091,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-003.** A person who was told nothing says what each page is for.
 
@@ -4217,7 +4213,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-025 | manual | PR-SCREEN-2.5 | A page shows that work is going on whenever what it shows changes |
 | TC-SCREEN-026 | manual | PR-SCREEN-2.6 | A page waits for the player's press and never moves on by itself |
 | TC-SCREEN-027 | manual | PR-SCREEN-2.7 | No page shows a time the app cannot know |
-| TC-SCREEN-028 | manual | PR-SCREEN-2.9 | That the server lacks a game is said on that game and nowhere else |
+| TC-SCREEN-028 | manual | PR-SCREEN-2.9 | That the server lacks a game is said of that game alone |
 | TC-SCREEN-1591 | manual | PR-SCREEN-2.10 | A page that is still reading says so, and says that there is nothing only once it is known |
 | TC-SCREEN-1720 | manual | PR-SCREEN-2.11 | Every row of Activity opens what it is about, and B leads back to it |
 
@@ -4229,7 +4225,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Open the emulator's tab "On server", tick a game and press "Download".
 2. Watch the game's row and the bottom card until it is done.
-3. Open Home and press Sync so that the newer save comes down.
+3. Open Home, and send the newer save from a second handheld.
 4. Watch the emulator's card and the bottom card.
 5. Open a game's page and watch it as it opens.
 
@@ -4257,12 +4253,12 @@ for the build at hand. Results are not kept in this document.
 
 1. Download the large game and read the row and the bottom card while it runs.
 2. Open "Set up game library" and read the page before and during a download.
-3. Press Sync on Home and read the line while saves are checked.
+3. Read the cards on Home and Disko's bubble while saves are checked.
 4. Open a game's page whose saves came from another device and read the times in the list.
 
 **Expected result.** No page shows time left, an estimated end or a duration for a download, a move or a check. The only times shown are when a save was made or last saved.
 
-**TC-SCREEN-028.** That the server lacks a game is said on that game and nowhere else.
+**TC-SCREEN-028.** That the server lacks a game is said of that game alone.
 
 **Precondition.** An emulator with several synced games and one game the server lacks.
 
@@ -4493,18 +4489,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-086.** A game is in every emulator that opens it, and a game no installed emulator opens is not shown.
 
@@ -4592,18 +4589,19 @@ for the build at hand. Results are not kept in this document.
 1. Look at the home screen as somebody who was told nothing about the app.
 2. Look at an emulator's screen.
 3. Look at a game's screen.
-4. Look at the games screen.
-5. Look at the queue screen.
-6. Look at the add screen.
-7. Look at the settings screen.
-8. Look at the folders screen.
-9. Look at the about screen.
-10. Look at the setup screens.
-11. Look at Disko.
-12. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
-13. If all are right, record the walk with the check command's 'walked' option, naming all eleven screens: home, emulator, game, games, queue, add, settings, folders, about, setup, disko.
+4. Look at an emulator's settings.
+5. Look at the folder browser.
+6. Look at Activity.
+7. Look at Settings and each of its parts.
+8. Look at About.
+9. Look at the setup screens.
+10. Look at the Unlock page.
+11. Look at the game library page, opened from Settings.
+12. Look at Disko.
+13. See each of them in the light theme and in the dark theme, on the wide screen and on the square screen.
+14. If all are right, record the walk with the check command's 'walked' option, naming all twelve screens: home, emulator, game, emulator-settings, folders, activity, settings, about, setup, unlock, library, disko.
 
-**Expected result.** Every one of the eleven screens is right in both themes and on both screen shapes. The record is written only when all eleven are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
+**Expected result.** Every one of the twelve screens is right in both themes and on both screen shapes. The record is written only when all twelve are named; otherwise the command lists the screens not looked at yet and records nothing. The record holds the build it was made on, the date and time, and the screens, and counts only for that build.
 
 **TC-SCREEN-097.** The app is laid out for a handheld held sideways.
 
@@ -4872,14 +4870,14 @@ for the build at hand. Results are not kept in this document.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-PROJECT-019 | manual | PR-PROJECT-2.6 | Before it copies, the organizer says how many games the server already has and how many it will add |
+| TC-PROJECT-019 | manual | PR-PROJECT-2.6 | Before it moves games, the organizer says how many games the server already has and how many it will add |
 | TC-PROJECT-020 | manual | PR-PROJECT-2.7 | PixelRelay Helper moves the games the app named and nothing else |
 | TC-PROJECT-021 | manual | PR-PROJECT-2.8 | The organizer asks for the folders it is to sort, and needs no handheld |
 | TC-PROJECT-1300 | manual | PR-PROJECT-2.10 | The helper's window says what will move, and nothing moves before Start |
 | TC-PROJECT-1301 | manual | PR-PROJECT-2.11 | Games land in the right folder in both layouts, nothing there is replaced, and their saves start to sync |
 | TC-PROJECT-1302 | manual | PR-PROJECT-2.13 | The helper says which side has no room |
 
-**TC-PROJECT-019.** Before it copies, the organizer says how many games the server already has and how many it will add.
+**TC-PROJECT-019.** Before it moves games, the organizer says how many games the server already has and how many it will add.
 
 **Precondition.** A Windows PC with RomM and the game organizer. A folder with twenty games, eight of which the server has already.
 
@@ -4889,7 +4887,7 @@ for the build at hand. Results are not kept in this document.
 2. Read the plan it shows.
 3. Answer no.
 
-**Expected result.** Before anything is copied the plan says that the server already has 8 of the 20 games and that 12 will be added. After no, nothing was copied.
+**Expected result.** Before anything is moved the plan says that the server already has 8 of the 20 games and that 12 will be added. After no, nothing was moved.
 
 **TC-PROJECT-020.** PixelRelay Helper moves the games the app named and nothing else.
 
@@ -5060,12 +5058,12 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18 to UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24 to UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
 | TC-UX-HOME-07 | manual | UX-HOME-31 to UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
-| TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-49 | An emulator that is not installed |
+| TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
 
 ### An emulator's page
 
@@ -5323,7 +5321,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | --- | --- | --- | --- |
 | TC-UX-NOTE-01 | manual | UX-NOTE-01 to UX-NOTE-06, UX-NOTE-17 | What the app shows outside itself |
 | TC-UX-NOTE-02 | manual | UX-NOTE-07 to UX-NOTE-09, UX-NOTE-18 | What a press does |
-| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
+| TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-14, UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
 
 ### Setup: every step
 
@@ -6311,25 +6309,27 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "What does the bottom card show?" is answered "nothing to say": No card. The card never comes up to say that all is synced.
 9. When "What does the bottom card show?" is answered "two different saves": The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save. The screen is then "A game: two different saves".
 10. When "What does the bottom card show?" is answered "a save held back": The same card with the same two tiles. Its first line is the reason, such as "Smaller save". The screen is then "A game: a save held back".
-11. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
-12. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
-13. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
-14. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
-15. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
-16. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
-17. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
-18. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-19. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
-20. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
-21. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
-22. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-23. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
-24. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
-25. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
-26. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
-27. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
-28. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-29. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
+11. When "What does the bottom card show?" is answered "a newer save": The game, "Newer save found" and "Restart to load it", with Restart.
+12. When "What does the bottom card show?" is answered "no server": "Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself.
+13. When "What does the bottom card show?" is answered "emulators locked": The emulators, "Not synced", with one Unlock for all of them. The screen is then "Home: emulators are locked".
+14. When "What does the bottom card show?" is answered "save folder to choose": The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator's save folder. The screen is then "The folder browser: places to start from".
+15. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
+16. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
+17. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
+18. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
+19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
+20. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
+21. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
+22. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
+23. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
+24. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
+25. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
+26. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
+27. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
+28. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+29. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+30. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+31. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -6708,7 +6708,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 14. When "What stops the page?" is answered "a save looks wrong": The save is held back. The card has the same two tiles. The screen is then "A game: a save held back".
 15. When "What stops the page?" is answered "server not reached": The card says "Server not reached". The screen is then "A game: the server is not reached".
 16. When "What stops the page?" is answered "sync failed": The card says "Sync failed". The screen is then "A game: a sync failed".
-17. When "What stops the page?" is answered "several at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator. "Game still open" comes before a download that failed.
+17. When "What stops the page?" is answered "several at once": One card at a time, the most pressing first, kept to this game and its emulator.
 18. When "Any save or save state yet?" is answered "yes": One list, the newest first. Only the list scrolls.
 19. When "Any save or save state yet?" is answered "no": The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet". The screen is then "A game: no save yet".
 20. When "Any save or save state yet?" is answered "not known yet": The place of the saves shows "Reading the saves" with the moving bar. The screen is then "A game: the saves are being read".
@@ -6815,13 +6815,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Presses X, Retry: The download starts again. The card shows the bar and Cancel. The screen is then "An emulator: On server, downloads running".
-2. Presses B, Back: Back one level. The card stays up inside this emulator. It goes when the emulator is left.
+2. Presses B, Back: Back one level. The card stays up.
 3. When "Does the retry go through?" is answered "yes, a game from "On server"": The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel. The screen is then "An emulator: On server, downloads running".
 4. When "Does the retry go through?" is answered "yes, a disc of this game": The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel. The screen is then "A game: several discs".
 5. When "Does the retry go through?" is answered "no": The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry.
-6. When "Is the card left alone?" is answered "yes": It stays up on this emulator's page and on the game's page until Retry is pressed or the emulator is left. It does not come up on Home.
-7. When "Is the card left alone?" is answered "the emulator is left": The card is gone. The row "Not downloaded" in Activity stays, with the same reason. The screen is then "Activity: Saves".
-8. When "Several cards at once?" is answered "yes": One card at a time, in the order of the emulator's page. "Game still open" comes before this one.
+6. When "Is the card left alone?" is answered "yes": It stays up on every page until Retry is pressed, also after the app was closed.
+7. When "Is the card left alone?" is answered "a more pressing matter": That card comes first. The row "Not downloaded" in Activity has the same reason. The screen is then "Activity: Saves".
+8. When "Several cards at once?" is answered "yes": One card at a time, the most pressing first.
 9. When "Several cards at once?" is answered "no": This card is up. Its red mark shows that a download failed.
 
 **TC-FLOW-APP-029.** A game: a restore failed.
@@ -6836,7 +6836,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Did the next try work?" is answered "yes": The row shows a bar, then "Restored". Activity has a row "Restored". The screen is then "A game: its page".
 5. When "Did the next try work?" is answered "no": The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored".
 6. When "Was a save replaced?" is answered "no": The save in use stays as it was.
-7. When "Was a save replaced?" is answered "several cards at once": One card at a time, in the order of the emulator's page, kept to this game and its emulator.
+7. When "Was a save replaced?" is answered "several cards at once": One card at a time, the most pressing first, kept to this game and its emulator.
 
 **TC-FLOW-APP-030.** A game: a Delete was refused.
 
@@ -7518,7 +7518,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Presses A on All: The menu closes. Every row is shown, with the highlight on the first. The screen is then "Activity".
 2. Presses A on Saves: The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves". The screen is then "Activity: Saves".
-3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games".
+3. Presses A on Games: The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games".
 4. Presses up or down: The highlight moves among the three and stops at both ends. It does not leave the menu.
 5. Presses B or Y, or taps beside the menu: The menu closes and nothing is changed. The highlight is back on the row it was on. The screen is then "Activity".
 6. When "Has the picked choice any rows?" is answered "yes": The highlight is on the first row.
@@ -7536,7 +7536,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps the minus on its corner: The same question. The screen is then "Home: hide the card?".
 3. Presses left, or taps the card at the side: That emulator comes to the middle. The minus is gone from the other card. The screen is then "Home: carousel view, an emulator in the middle".
 4. Presses Select, View, top right: The cards as a grid. The screen is then "Home: not installed, grid view".
-5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server.
+5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator before it was sent is gone.
 6. When "What becomes of its saves?" is answered "all of them": Nothing is deleted, on this device or on the server. No save arrives for it.
 7. When "Is it installed again?" is answered "yes": Its card is as before, by itself, with its history. The saves it is missing come from the server. The screen is then "Home: carousel view, as Home opens".
 8. When "Is it installed again?" is answered "no": The card stays until it is hidden.
@@ -7650,13 +7650,13 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Disko. The emulator is open and no game is known: His bubble opens with the last three saves synced in this emulator. The screen is then "Emulator open, no game: the last three saves".
+1. Taps Disko. The emulator is open and no game runs: His bubble opens with the last three saves synced in this emulator. The screen is then "Emulator open, no game: the last three saves".
 2. Taps Disko. A game is running: His bubble opens and is about that game. The screen is then "A game: synced".
 3. Taps Disko while a save of the game is moving: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
 4. Taps Disko. The game is missing on the server: His bubble opens with the game's name, its console and the line that it is not on the server. The screen is then "A game: missing on the server".
 5. Taps Disko. A game runs that he cannot name: His bubble opens with "Unknown game" and the line that he cannot tell which game it is. The screen is then "A game: he cannot tell which".
-6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put. Syncing goes on.
-7. Drags Disko against the edge of the screen: He becomes the see-through strip there. Syncing goes on. The screen is then "At the edge: nothing needs you".
+6. Moves Disko to another place: He is moved by dragging, along the left or the right side of the screen. He stays where he is put, also the next time. Syncing goes on.
+7. Drags Disko against the edge of the screen: He becomes the see-through strip there until the emulator is left. Syncing goes on. The screen is then "At the edge: nothing needs you".
 8. When "Game played missing on the server?" is answered "yes": His badge is the gray mark. He stays gray and does not open by himself. The screen is then "Disko at rest: the game is missing on the server".
 9. When "Game played missing on the server?" is answered "no": Nothing changes.
 10. When "Emulator wrote a save?" is answered "yes": His badge is the turning mark. He stays gray. The screen is then "Disko at rest: a save found".
@@ -7667,7 +7667,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "Save reached the server?" is answered "server not reached, or sync failed": The app tries again by itself. Disko rests, and the reason is in the app's bottom card. He shows needs you only for what the player can do something about.
 16. When "Something needs the player?" is answered "yes": His badge is red and stays. He does not open by himself. The screen is then "Disko at rest: needs you".
 17. When "Something needs the player?" is answered "no": Nothing changes.
-18. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+18. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 19. When "Game closed, emulator still open?" is answered "no": His bubble stays about that game.
 20. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 21. When "Emulator left?" is answered "no": He stays at the edge of the screen.
@@ -7682,7 +7682,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens with the line "Save found" and the moving bar in the place of Sync. The screen is then "A game: a save found".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens with the saves synced in this emulator and the moving bar at its foot. The screen is then "Emulator open, no game: Sync was pressed".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens with the saves synced in this emulator and the moving bar at its foot. The screen is then "Emulator open, no game: Sync was pressed".
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save on its way?" is answered "yes": His badge is the arrow. The screen is then "Disko at rest: moving".
 5. When "Save on its way?" is answered "not yet": The mark goes on turning.
@@ -7696,7 +7696,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync. The screen is then "A game: a save is moving".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens with the saves synced in this emulator. The moving bar stands in the place of Sync. The screen is then "Emulator open, no game: Sync was pressed".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens with the saves synced in this emulator. The moving bar stands in the place of Sync. The screen is then "Emulator open, no game: Sync was pressed".
 3. Drags Disko against the edge of the screen: He becomes the strip there, with the light running along it. The screen is then "At the edge: at work".
 4. When "Save reached the server?" is answered "yes": His badge is a tick, shown once for three seconds. The screen is then "Disko at rest: done".
 5. When "Save reached the server?" is answered "not yet": The arrow stays, up or down.
@@ -7713,7 +7713,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Taps Disko. A game is running: His bubble opens and is about that game. Its line says Synced. The screen is then "A game: synced".
-2. Taps Disko. The emulator is open and no game is known: His bubble opens, and the save that arrived is the newest card. The screen is then "Emulator open, no game: the last three saves".
+2. Taps Disko. The emulator is open and no game runs: His bubble opens, and the save that arrived is the newest card. The screen is then "Emulator open, no game: the last three saves".
 3. Drags Disko against the edge of the screen: He becomes the strip there, green until the three seconds are over. The screen is then "At the edge: done".
 4. When "Three seconds over?" is answered "yes": The tick goes. He is resting again. The screen is then "Disko at rest: resting".
 5. When "Three seconds over?" is answered "no": The tick stays.
@@ -7747,7 +7747,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Taps Disko. A game is running and a newer save is found: His bubble opens with the newer save and Restart. The screen is then "A game: a newer save found".
 2. Taps Disko. A game is running and it has two different saves: His bubble opens with the two saves as tiles. The screen is then "A game: two different saves".
-3. Taps Disko. No game is known and a save of this emulator needs the player: His bubble opens with that game's card apart on top. The screen is then "Emulator open, no game: a save needs you".
+3. Taps Disko. No game runs and a save of this emulator needs the player: His bubble opens with that game's card apart on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps Disko. The emulator is locked by Android: The emulator's bubble opens, with Unlock. The screen is then "The emulator needs you: locked by Android".
 5. Taps Disko. No new saves come from the emulator's folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: no new saves".
 6. Taps Disko. The emulator's saves are found in more than one folder: The emulator's bubble opens, with Choose. The screen is then "The emulator needs you: saves in more than one folder".
@@ -7916,7 +7916,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Unlock: PixelRelay opens on the Unlock page for this emulator. That page is not in this set.
+1. Taps Unlock: PixelRelay opens on the Unlock page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Emulator unlocked?" is answered "yes": The red badge goes. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Emulator unlocked?" is answered "no": This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -7928,7 +7928,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Why is the folder in doubt?" is answered "five openings, no new save seen": This bubble comes, with the folder under the name. The openings are at least twelve hours apart. Before that nothing is shown.
 4. When "Why is the folder in doubt?" is answered "saves found in 2 folders": The same bubble with Choose. The line under the name is "Found in 2 folders", and his line is "Its saves are in more than one folder.". The screen is then "The emulator needs you: saves in more than one folder".
@@ -7958,7 +7958,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 13. When "How does the save stand otherwise?" is answered "the sync failed": The line is "Not synced · Sync failed". The app tries again by itself. Disko rests, and the reason is in the app's bottom card. The screen is then "A game: not synced, sync failed".
 14. When "How does the save stand otherwise?" is answered "the game has no save yet": The bubble shows the game's cover and name and the line "No save yet". The screen is then "A game: no save yet".
 15. When "Way to the game's earlier saves?" is answered "from Disko": There is none. Earlier saves are on the game's page in the app.
-16. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+16. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 17. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
 18. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 19. When "Emulator left?" is answered "no": He stays.
@@ -8112,7 +8112,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -8124,7 +8124,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps Choose: PixelRelay opens on this emulator's save folder page. That page is not in this set.
+1. Taps Choose: PixelRelay opens on this emulator's save folder page.
 2. Taps anywhere else: The bubble closes. The tap is not passed to the emulator. The red badge stays. The screen is then "Disko at rest: needs you".
 3. When "Folder chosen in PixelRelay?" is answered "yes": The red badge goes when the check after the answer finds nothing left to ask. His bubble is the list of saves again. The screen is then "Emulator open, no game: the last three saves".
 4. When "Folder chosen in PixelRelay?" is answered "no": The red badge stays. This bubble is the only one, also with a game running. No games are listed, because none of them is syncing.
@@ -8200,7 +8200,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Emulator wrote the first save?" is answered "no": The line stays "No save yet".
 6. When "Save arrived from another device?" is answered "yes": It is not put in place while the emulator is on the screen. His badge is red, and the bubble asks for Restart. The screen is then "A game: a newer save found".
 7. When "Save arrived from another device?" is answered "no": Nothing changes.
-8. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+8. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 9. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
 10. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between.
 11. When "Emulator left?" is answered "no": He stays.
@@ -8221,7 +8221,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Server not reached any more?" is answered "no": The line is as drawn.
 9. When "Emulator writes a save meanwhile?" is answered "yes": The save stays on this device and goes up when a sync goes through. Nothing is lost.
 10. When "Emulator writes a save meanwhile?" is answered "no": Nothing changes.
-11. When "Game closed, emulator still open?" is answered "yes": The game is not known any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
+11. When "Game closed, emulator still open?" is answered "yes": No game runs any more, so he speaks of the emulator only. His bubble is the emulator's. The screen is then "Emulator open, no game: the last three saves".
 12. When "Game closed, emulator still open?" is answered "no": The bubble stays about this game.
 13. When "Emulator left?" is answered "yes": With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app's bottom card.
 14. When "Emulator left?" is answered "no": He stays.

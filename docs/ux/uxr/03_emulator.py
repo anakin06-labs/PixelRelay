@@ -14,9 +14,9 @@ CHAPTERS = [
  ('Grid view', [
   ('UX-EMU-09', 'One card for each game: its cover, its name, and one row with its mark, a storage icon, the console and the day it was last saved, such as "PS2 · 25 Dec". The name and the row are centered.', 'PR-SCREEN-3', ''),
   ('UX-EMU-10', 'The storage icon on a game\'s card shows where the game\'s file is: on a card that can be taken out, or on the device itself. Where the save is stands on the game\'s page.', 'PR-SCREEN-3.6', ''),
-  ('UX-EMU-11', 'Where two games of one list carry the same name, each is told apart wherever its name stands: by the folder it is in, in the place of the console. Where both are in one folder, the part of the file\'s name that differs stands there.', 'PR-SCREEN-3.6', ''),
+  ('UX-EMU-11', 'Two games of one name in one list are told apart. In different folders, each shows the folder it is in, in the place of the console. In one folder, the part of the file\'s name that differs stands after the name, as in "(Virtual Console)", wherever the name stands.', 'PR-SCREEN-3.6', ''),
   ('UX-EMU-96', 'The same file in two games folders is one game: one card and one row.', 'PR-GAME-1.7', ''),
-  ('UX-EMU-12', 'The cover is the one the server has for the game. It is shown whole, on a plate in a soft tint of its own color. A game the server has no cover for is shown without one.', 'PR-GAME-5.2', ''),
+  ('UX-EMU-12', 'The cover is the one the server has for the game. It is shown whole, on a plate in a soft tint of its own color. A game the server has no cover for shows its console\'s small picture on the console\'s own color.', 'PR-GAME-5.2', ''),
   ('UX-EMU-13', 'Four cards stand in a row on the wide screen and three on the nearly square one, as on Home.', 'PR-SCREEN-6.1', ''),
  ], [('emulator', '1', 'Grid view'), ('emulator', '14', 'Grid view on the nearly square screen, with the letters')]),
  ('List view', [
@@ -50,7 +50,7 @@ CHAPTERS = [
  ('What a press does', [
   ('UX-EMU-32', 'In the grid the highlight stands on the game cards. A on a card under "Played" or "On device" opens that game\'s page.', 'PR-SCREEN-7', ''),
   ('UX-EMU-33', 'In the list view the highlight stands on the games on the left, and the right side follows it.', 'PR-SCREEN-7', ''),
-  ('UX-EMU-34', 'In the list view, right moves the highlight from a game to its details: "Delete" or "Download", and under it the saves. Left moves it back to the game. A on a game does the same as right.', 'PR-SCREEN-7, PR-GAME-6', ''),
+  ('UX-EMU-34', 'In the list view, right moves the highlight from a game to its details: "Delete" or "Download", "Also in", and under them the saves. Left moves it back to the game. A on a game does the same as right.', 'PR-SCREEN-7, PR-GAME-6', ''),
   ('UX-EMU-35', 'B: goes back to Home (UX-ALL-16, UX-ALL-27). While Search is open, one press of B closes Search first, also while the keyboard is up.', 'PR-SCREEN-7', ''),
   ('UX-EMU-36', 'LB and RB: the tab to the left or right among "Played", "On device" and "On server".', 'PR-SCREEN-7', ''),
   ('UX-EMU-37', 'Y: opens Search. Search takes the place of the tabs, and looks through this emulator\'s games on all three tabs. While it is open the Search control is filled with the accent (UX-ALL-69), and the letter B stands in the search field, beside its cross, and not on Back.', 'PR-GAME-5.1', ''),
@@ -73,7 +73,7 @@ CHAPTERS = [
   ('UX-EMU-53', 'A download is running. The card shows the game that is downloading, how far the queue is, such as "Downloading 2 of 3", and the bar. To press: "Cancel".', 'PR-GAME-4', ''),
   ('UX-EMU-54', '"Cancel" is the card\'s one button and the only Cancel on the page. It cancels the game that is downloading, and the next one waiting begins by itself. A download that failed comes up as the card of UX-GAME-39.', 'PR-GAME-4.2', ''),
   ('UX-EMU-55', 'For the three "Choose" reasons the line under the emulator\'s name is "Saves found in 2 folders", "Saves cannot be reached" or "No new saves here". The two lines in the middle are "Not synced" and "Choose its save folder".', 'PR-FIND-7', ''),
-  ('UX-EMU-56', 'The cards of UX-ALL-34 come up on this page for this emulator and its games. When several apply, the order is: games ticked; two different saves; a save held back; no server connected; the emulator locked; a save folder to choose; no games folder; the app may not run in the background; a download that failed; the server not reached; a sync that failed; a download running; a save moving; sync switched off.', 'PR-SCREEN-2', ''),
+  ('UX-EMU-56', 'The cards of UX-ALL-34 come up on this page for this emulator and its games, in the order of UX-ALL-37.', 'PR-SCREEN-2', ''),
   ('UX-EMU-80', 'On the card of a running download the line under the game\'s name is its console and size, such as "GBA · 8 MB". The mark is the arrow pointing down.', 'PR-GAME-4', ''),
   ('UX-EMU-81', 'The emulator\'s sync is switched off. The card shows the emulator and "Saves stay on this device", the gray pause mark, then "Sync off" and "Turn on to sync its saves". To press: "Turn on", which switches the emulator\'s sync on again.', 'PR-FIND-6', ''),
   ('UX-EMU-82', 'The card "Sync off" stays up for as long as the sync is off and no other card applies. After "Turn on" it goes, and the games carry their marks again.', 'PR-FIND-6', ''),

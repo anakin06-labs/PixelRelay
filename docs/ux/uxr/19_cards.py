@@ -3,7 +3,7 @@ CHAPTERS = [
 ('uxr-cards', 'When a card is made', [('the bottom card', 'bottom-card'), ('how a state reaches the player', 'reach')], [
  ('What makes a card', [
   ('UX-CARD-01', 'A card is never made by a page. A check of the saves makes it. A page or Disko only shows what the last check left.', 'PR-SCREEN-2', ''),
-  ('UX-CARD-02', 'Opening PixelRelay starts no check. Syncing happens around the emulator: while it is open, and in the seconds after it is left.', 'PR-SYNC-2.4, PR-SYNC-1', ''),
+  ('UX-CARD-02', 'Opening PixelRelay starts no check. The server is asked whether a save changed, and a check follows only when one did. Syncing happens around the emulator: while it is open, and in the seconds after it is left.', 'PR-SYNC-2.4, PR-SYNC-1', ''),
  ]),
  ('What starts a check, and where the player is then', [
   ('UX-CARD-03', 'The emulator writes a save. The player is in the game.', 'PR-SYNC-2.3', ''),
@@ -12,7 +12,7 @@ CHAPTERS = [
   ('UX-CARD-06', 'Another handheld says it uploaded a save. The player can be anywhere, and is often not at this handheld.', 'PR-SYNC-2', ''),
   ('UX-CARD-07', 'The handheld wakes, or its network comes back, and the server says a save changed. The player has just picked it up.', 'PR-SYNC-2.4', ''),
   ('UX-CARD-08', 'The safety check, every 15 minutes. The player can be anywhere.', 'PR-SYNC-1', ''),
-  ('UX-CARD-09', 'The Sync button. The player is in PixelRelay or at Disko.', 'PR-DISKO-1.3', ''),
+  ('UX-CARD-09', 'The Sync button. The player is at Disko, or on the last step of setup.', 'PR-DISKO-1.3', ''),
  ]),
  ('Each card: when it is made, and where the player meets it first', [
   ('UX-CARD-10', '"Save found", "Uploading", then "Synced": made by a write, or by leaving the emulator. Met first at Disko.', 'PR-SYNC-5', ''),

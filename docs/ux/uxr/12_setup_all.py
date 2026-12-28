@@ -14,7 +14,7 @@ CHAPTERS = [
   ('UX-SUP-08', 'The right column holds the step\'s heading in capitals, one line under it, then the step\'s cards, rows or tiles.', 'PR-SCREEN-1', ''),
   ('UX-SUP-09', 'Bottom left stands the step counter. Bottom right stand Back and the main button.', '', ''),
   ('UX-SUP-10', 'Every page of a step carries the step\'s heading. Only the line under it changes from page to page. The helper\'s page of step 4 has the helper\'s name as its heading (UX-SLIB-43).', '', ''),
-  ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Your saves the line is empty, as drawn.', '', ''),
+  ('UX-SUP-11', 'Every page of a step has the line under the heading. On Access and Your saves the line is empty.', '', ''),
   ('UX-SUP-12', 'Where a step reads, compares or waits, one strip on the right says where things stand, with a bar while work goes on. It is the same strip on Server, Set up game library and Your saves.', 'PR-SCREEN-2.5', ''),
   ('UX-SUP-13', 'Inside a step the layout stays as it is. What changes is Disko\'s line, the line under the heading, the strip, the marks and the main button.', 'PR-SCREEN-2', ''),
   ('UX-SUP-14', 'The bar (UX-ALL-01) and the bottom card (UX-ALL-34) are not on a setup page. Nothing floats in setup.', '', ''),
@@ -23,7 +23,7 @@ CHAPTERS = [
  ], [('setup', '2.1', 'The two columns, on the Access step'), ('setup', '2.2', 'The same step on the nearly square screen')]),
  ('The buttons at the foot', [
   ('UX-SUP-17', 'Back carries the letter B on every page that has it.', 'PR-SCREEN-7.2', ''),
-  ('UX-SUP-18', 'The main button is named for what it does on that page: "Start", "Next", "Connect", "Continue", "Done", "Download", "Retry" or "Sync". While the first sync runs it reads "Syncing". It is never more than two words (UX-ALL-42).', 'PR-SCREEN-4.2', ''),
+  ('UX-SUP-18', 'The main button is named for what it does on that page: "Start", "Next", "Connect", "Continue", "Done", "Download" or "Sync". While the first sync runs it reads "Syncing". It is never more than two words (UX-ALL-42).', 'PR-SCREEN-4.2', ''),
   ('UX-SUP-19', 'A dim main button cannot be pressed and shows no letter.', '', ''),
   ('UX-SUP-20', 'A lit main button shows the letter A while the highlight is on it.', 'PR-SCREEN-7.2', ''),
   ('UX-SUP-21', 'The main button can be lit while the highlight is on a row that is still open, as in drawing 4.5. The player moves the highlight down to it, or taps it.', '', ''),

@@ -50,7 +50,7 @@ CHAPTERS = [
   ('UX-GAME-37', 'A sync did not go through. "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5', ''),
   ('UX-GAME-38', 'In the three stops the card shows the game on its left.', 'PR-SCREEN-5', ''),
   ('UX-GAME-39', 'A download that failed comes up in the card: the game with its console and size, such as "PS2 · 3.1 GB", then "Not downloaded" and the one reason, such as "Not enough room". To press: "Retry".', 'PR-GAME-4.3', ''),
-  ('UX-GAME-40', 'When several apply, the order is the one on the emulator\'s page (UX-EMU-56), kept to this game and its emulator. "Game still open" comes before a download that failed.', 'PR-SCREEN-2', ''),
+  ('UX-GAME-40', 'When several apply, they come one at a time in the order of UX-ALL-37, kept to this game and its emulator.', 'PR-SCREEN-2', ''),
  ], [('game', '3', 'A save held back'), ('game', '6b', 'The server cannot be reached'), ('game', '6c', 'A sync that did not go through'), ('game', '8a', 'A download that failed: the card with Retry')]),
  ('States and marks', [
   ('UX-GAME-41', 'The mark under the game\'s name is the game\'s one mark (UX-ALL-31): the tick with "Synced", red with "Not synced" when a choice waits, the arrow down with "Downloading" while a disc downloads.', 'PR-SCREEN-3', ''),
@@ -77,7 +77,7 @@ CHAPTERS = [
  ('Empty and first moments', [
   ('UX-GAME-53', 'For a game with no save and no save state yet, the place of the saves shows the one line "No saves yet". It is said only once the server has answered too.', 'PR-SCREEN-2.10', ''),
   ('UX-GAME-60', 'A save or a save state on this device is listed at once, and what the server holds joins it. While none is listed and the server is still being asked, the place of the saves shows "Reading the saves" with the moving bar (UX-ALL-66). When the server cannot be asked, it shows "Server not reached". The right side of the list view does the same.', 'PR-SCREEN-2.10', ''),
-  ('UX-GAME-55', 'A game the server has no cover for is shown without one.', 'PR-GAME-5.2', ''),
+  ('UX-GAME-55', 'A game the server has no cover for shows its console\'s small picture (UX-EMU-12).', 'PR-GAME-5.2', ''),
  ], [('game', '7', 'A game with no save yet'), ('game', '11', 'The saves are still being read')]),
 ]),
 ]

@@ -62,7 +62,7 @@ CHAPTERS = [
  ('When the emulator itself needs the player', [
   ('UX-DEMU-39', 'The emulator\'s bubble has the same two parts. On top: the emulator\'s logo, its name, what stands in the way, and "Not synced" with the red mark. Below: his one line and one button.', 'PR-DISKO-1', ''),
   ('UX-DEMU-40', 'Locked by Android: "Saves locked by Android", his line "I can\'t reach its saves.", and the button "Unlock".', 'PR-SETUP-2.2, PR-DISKO-1', ''),
-  ('UX-DEMU-41', '"Unlock" opens PixelRelay on the Unlock page for this emulator.', 'PR-SETUP-2', ''),
+  ('UX-DEMU-41', '"Unlock" opens PixelRelay on the Unlock page.', 'PR-SETUP-2', ''),
   ('UX-DEMU-42', 'No new saves: the save folder under the name (as in "PPSSPP/PSP/SAVEDATA"), his line "No new saves are coming from this folder.", and the button "Choose".', 'PR-FIND-7.2, PR-DISKO-1', ''),
   ('UX-DEMU-43', '"Choose" opens PixelRelay on this emulator\'s save folder page.', 'PR-FIND-7.2', ''),
   ('UX-DEMU-44', 'The bubble with "Choose" is also used when the saves are found in 2 folders and when the folder cannot be reached. The line under the name says which, and his line says the same in his words.', 'PR-FIND-7, PR-DISKO-1', ''),

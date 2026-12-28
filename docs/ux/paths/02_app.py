@@ -14,11 +14,13 @@ SET = ('The app\'s pages', [
    ('nothing to say', 'No card. The card never comes up to say that all is synced', None),
    ('two different saves', 'The game and "Two different saves", with the two saves to press. X moves the highlight onto them, and A on one keeps that save', 'g2'),
    ('a save held back', 'The same card with the same two tiles. Its first line is the reason, such as "Smaller save"', 'g3'),
+   ('a newer save', 'The game, "Newer save found" and "Restart to load it", with Restart', None),
    ('no server', '"Not synced", "Connect your server", with Connect. Connect opens the server step of setup, by itself', None),
    ('emulators locked', 'The emulators, "Not synced", with one Unlock for all of them', 'h2'),
    ('save folder to choose', 'The emulator, "Not synced", with Choose. Choose opens the folder browser at once, for that emulator\'s save folder', 'b1'),
    ('no games folder', '"Games not found", with Choose. Choose opens the folder browser for the games folder', 'b1'),
    ('background not allowed', '"Sync stops in games", with Allow. Allow opens Android\'s own screen', None),
+   ('app stopped when closed', '"Sync stops when closed", with Unlock. Unlock opens the Unlock page', None),
    ('server not reached', '"Server not reached", "Saves sync when it is back". Nothing to press', None),
    ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes', None),
    ('several at once', 'One card at a time, in the order of this list', None)]),
@@ -345,7 +347,7 @@ SET = ('The app\'s pages', [
    ('a save looks wrong', 'The save is held back. The card has the same two tiles', 'g3'),
    ('server not reached', 'The card says "Server not reached"', 'g6b'),
    ('sync failed', 'The card says "Sync failed"', 'g6c'),
-   ('several at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator. "Game still open" comes before a download that failed', None)]),
+   ('several at once', 'One card at a time, the most pressing first, kept to this game and its emulator', None)]),
   ('?', 'Any save or save state yet?', [
    ('yes', 'One list, the newest first. Only the list scrolls', None),
    ('no', 'The place of the saves shows the one line "No saves yet". The game carries the gray mark and "No save yet"', 'g7'),
@@ -417,16 +419,16 @@ SET = ('The app\'s pages', [
    ('no', 'No card', None)])]),
  ('g8a', 'A game: a download failed', 'game', '8a', [
   ('Retry', 0, 'Presses X, Retry', 'The download starts again. The card shows the bar and Cancel', 'e9'),
-  (None, 0, 'Presses B, Back', 'Back one level. The card stays up inside this emulator. It goes when the emulator is left', None),
+  (None, 0, 'Presses B, Back', 'Back one level. The card stays up', None),
   ('?', 'Does the retry go through?', [
    ('yes, a game from "On server"', 'The game shows a bar in the place of its size. The card says "Downloading" with the bar and Cancel', 'e9'),
    ('yes, a disc of this game', 'The card shows the game, the disc and its size, then "Downloading" with a bar, and Cancel', 'g4'),
    ('no', 'The card stays: the game with its console and size, "Not downloaded" and the one reason, such as "Not enough room", with Retry', None)]),
   ('?', 'Is the card left alone?', [
-   ('yes', 'It stays up on this emulator\'s page and on the game\'s page until Retry is pressed or the emulator is left. It does not come up on Home', None),
-   ('the emulator is left', 'The card is gone. The row "Not downloaded" in Activity stays, with the same reason', 'a2')]),
+   ('yes', 'It stays up on every page until Retry is pressed, also after the app was closed', None),
+   ('a more pressing matter', 'That card comes first. The row "Not downloaded" in Activity has the same reason', 'a2')]),
   ('?', 'Several cards at once?', [
-   ('yes', 'One card at a time, in the order of the emulator\'s page. "Game still open" comes before this one', None),
+   ('yes', 'One card at a time, the most pressing first', None),
    ('no', 'This card is up. Its red mark shows that a download failed', None)])]),
  ('g8b', 'A game: a restore failed', 'game', '8b', [
   (None, 0, 'Presses X', 'Nothing. The card has nothing to press', None),
@@ -437,7 +439,7 @@ SET = ('The app\'s pages', [
    ('no', 'The card comes up again: the game, "Not restored" and the one reason, such as "Save folder not reached". The row shows "Restore" and never "Restored"', None)]),
   ('?', 'Was a save replaced?', [
    ('no', 'The save in use stays as it was', None),
-   ('several cards at once', 'One card at a time, in the order of the emulator\'s page, kept to this game and its emulator', None)])]),
+   ('several cards at once', 'One card at a time, the most pressing first, kept to this game and its emulator', None)])]),
  ('g8c', 'A game: a Delete was refused', 'game', '8c', [
   (None, 0, 'Presses X', 'Nothing. The card has nothing to press', None),
   (None, 0, 'Presses any button', 'The card goes with the next press. The game stays', 'g1'),
@@ -933,7 +935,7 @@ SET = ('The app\'s pages', [
  ('a6', 'Activity: the menu of Filter', 'activity', '6', [
   ('All', 0, 'Presses A on All', 'The menu closes. Every row is shown, with the highlight on the first', 'a1'),
   ('Saves', 0, 'Presses A on Saves', 'The menu closes. The rows about saves and save states are shown: uploaded, downloaded, restored, not synced. The highlight is on the first, and the button is filled and says "Saves"', 'a2'),
-  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded. The highlight is on the first, and the button is filled and says "Games"', None),
+  ('Games', 0, 'Presses A on Games', 'The menu closes. The rows about games are shown: downloaded, deleted, not downloaded, and the games folders that were added. The highlight is on the first, and the button is filled and says "Games"', None),
   (None, 0, 'Presses up or down', 'The highlight moves among the three and stops at both ends. It does not leave the menu', None),
   (None, 0, 'Presses B or Y, or taps beside the menu', 'The menu closes and nothing is changed. The highlight is back on the row it was on', 'a1'),
   ('?', 'Has the picked choice any rows?', [
@@ -948,7 +950,7 @@ SET = ('The app\'s pages', [
   ('Azahar', 0, 'Presses left, or taps the card at the side', 'That emulator comes to the middle. The minus is gone from the other card', 'h12'),
   (None, 0, 'Presses Select, View, top right', 'The cards as a grid', 'h14'),
   ('?', 'What becomes of its saves?', [
-   ('saved in it last', 'That save still reaches the server', None),
+   ('saved in it last', 'That save still reaches the server. One that Android deleted with the emulator before it was sent is gone', None),
    ('all of them', 'Nothing is deleted, on this device or on the server. No save arrives for it', None)]),
   ('?', 'Is it installed again?', [
    ('yes', 'Its card is as before, by itself, with its history. The saves it is missing come from the server', 'h3'),

@@ -1121,6 +1121,9 @@ or a log that is shared. The README names what the app connects to.
   and to the project's page for the server setup; the README says so.
 - **PR-PROJECT-1.3** PixelRelay Helper talks only to the handheld, on the home network. It
   sends nothing to anybody else.
+- **PR-PROJECT-1.4** The very files that are published are opened and searched before they
+  are: for private data, for the name and the folders of the computer they were built on, and
+  for anything that belongs to development. A debug or test build is never published.
 
 #### PR-PROJECT-2 The game organizer never guesses
 **Requirement.** The game organizer sorts games into RomM's folders by what is in the

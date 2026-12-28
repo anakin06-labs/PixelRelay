@@ -46,9 +46,14 @@ later version.
 2. Look through what will be public for addresses, names, serial numbers and keys.
    Compare the table of emulators in the README with the app: the same emulators,
    each with the game file types that `Sources.kt` names for it.
-3. Commit, tag `vX.Y.Z`, push, and attach the signed app
+3. Build the signed app and `PixelRelay-Helper.exe`, and run
+   `python android/qa/apk-private.py --final` with the names of the very files that will be
+   attached. It opens each one and refuses private data, names and folders of the computer it
+   was built on, a debug or test build, and an app signed with the debug key. Anything but
+   "nothing private" for every file stops the release. A file that is built again is searched again.
+4. Commit, tag `vX.Y.Z`, push, and attach the signed app
    and four files for the PC to the release: the three `.cmd` files of
    `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
    makes. The README links to them by name.
-4. Install that very file on a device that has the version before it. Saves,
+5. Install that very file on a device that has the version before it. Saves,
    folders and the sign-in must still be there.

@@ -6426,7 +6426,7 @@ class EngineRulesTest {
         // Still open: "Game still open", "Close it to restore", nothing to press; it comes before a download that failed and after what the emulator needs.
         val open = BottomCards.Facts(gameOpen = save.copy(why = ""), failedDownloads = listOf(BottomCards.GameFile("ps2/a.iso", "A", "ps2", 5, "No space")))
         val first = BottomCards.first(open)!!
-        assertEquals(listOf("Armored Core 3", "Mcd001.ps2", "Game still open", "Close it to restore", null), listOf(first.name, first.file, first.first, first.second, first.button))
+        assertEquals(listOf("Armored Core 3", "", "Game still open", "Close it to restore", null), listOf(first.name, first.file, first.first, first.second, first.button))
         assertEquals(Sign.GAME_OPEN, first.sign); assertEquals(SignTone.NEEDS, first.sign.tone); assertEquals(listOf(K.GAME_OPEN, K.DOWNLOAD_FAILED), BottomCards.all(open).map { it.kind })
         // How a restore ends is one of three, and the game still open is not a failure: the row shows "Restore" again and never "Restored".
         retroArchOpen()

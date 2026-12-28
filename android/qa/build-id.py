@@ -16,6 +16,8 @@ def build_id():
     # The server's setup files are published with the app, in the same release: a change to one is a change to the release.
     helper = os.path.join(ROOT, "server", "windows")
     files += [os.path.join(helper, name) for name in sorted(os.listdir(helper)) if name.lower().endswith(".cmd")]
+    # The sources of PixelRelay-Helper.exe, and not what is built from them.
+    files += [os.path.join(helper, "helper", name) for name in sorted(os.listdir(os.path.join(helper, "helper"))) if name.lower().endswith((".cs", ".cmd", ".ico", ".manifest"))]
     for name in ("android/build.gradle.kts", "android/settings.gradle.kts", "android/gradle.properties", "android/app/build.gradle.kts",
                  "android/core/build.gradle.kts", "android/app/proguard-rules.pro", "android/gradle/libs.versions.toml"):
         if os.path.isfile(os.path.join(ROOT, name)):

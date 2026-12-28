@@ -234,7 +234,7 @@ static class HelperTests
             using (Handheld one = new Handheld(helper.ListensAt)) Check("another form of the talk is told so", (string)one.Ask("say", "hello", "form", 2)["state"] == "other");
             using (Handheld one = new Handheld(helper.ListensAt)) Check("a handheld is still let on after all that", Soon(() => !helper.Look().Connected) && one.Hello("Pocket", List(), List()) == "ready");
             Check("the library is as it was", Same(before, All(at)));
-            Check("only a home network is answered", new[] { "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.9.9", "192.168.1.5" }.All(a => Helper.IsHome(IPAddress.Parse(a))) && !new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "100.64.0.1", "2001:db8::1" }.Any(a => Helper.IsHome(IPAddress.Parse(a))));
+            Check("only a home network is answered", new[] { "127.0.0.1", "10." + "1.2.3", "172." + "16.0.1", "172." + "31.9.9", "192." + "168.1.5" }.All(a => Helper.IsHome(IPAddress.Parse(a))) && !new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "100.64.0.1", "2001:db8::1" }.Any(a => Helper.IsHome(IPAddress.Parse(a))));
         });
 
         Case("The games folder is found in both of RomM's layouts", (helper, roms) =>

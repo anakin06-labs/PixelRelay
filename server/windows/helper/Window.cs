@@ -21,7 +21,8 @@ namespace PixelRelayHelper
         /// <summary>A size as the app says it.</summary>
         public static string Size(long bytes)
         {
-            if (bytes >= 10L << 30) return (bytes >> 30) + " GB";
+            if (bytes >= 100L << 30) return (bytes >> 30) + " GB";
+            if (bytes >= 10L << 30) return (bytes / (double)(1L << 30)).ToString("0.#", CultureInfo.InvariantCulture) + " GB";
             if (bytes >= 1L << 30) return (bytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
             if (bytes >= 1L << 20) return (bytes >> 20) + " MB";
             return bytes > 0 ? Math.Max(1, bytes >> 10) + " KB" : "0 MB";

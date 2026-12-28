@@ -44,7 +44,8 @@ later version.
    `CHANGELOG.md`. This changes the build, so steps 1 to 4 are run once more.
 2. Look through what will be public for addresses, names, serial numbers and keys.
 3. Commit, tag `vX.Y.Z`, push, and attach the signed app
-   and both files of `server/windows` to the release. The README links to them
-   by name.
+   and four files for the PC to the release: the three `.cmd` files of
+   `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
+   makes. The README links to them by name.
 4. Install that very file on a device that has the version before it. Saves,
    folders and the sign-in must still be there.

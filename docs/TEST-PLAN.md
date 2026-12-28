@@ -3577,7 +3577,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-015 | app | PR-DISKO-1 | Disko's button for an emulator opens the page that settles it, also when the app is already running |
 | TC-DISKO-016 | app | PR-DISKO-1.8 | pushed to the edge a sliver of Disko stays, and he is there again when pulled |
 | TC-DISKO-017 | app | PR-DISKO-1.8 | Disko is dragged by a finger, whatever happens meanwhile |
-| TC-DISKO-018 | pc | PR-DISKO-1 | the game being played is the one read by itself, or the one that saved |
+| TC-DISKO-018 | pc | PR-DISKO-1 | the game being played is the one opened by itself, or the one that saved |
 | TC-DISKO-019 | pc | PR-DISKO-1 | only games the open emulator can play say which one it is playing |
 | TC-DISKO-020 | pc | PR-DISKO-1 | when a save last synced is when it did, not when it was first seen |
 | TC-DISKO-021 | app | PR-DISKO-1.5 | Restart fetches for its emulator alone and ahead of a look at everything, its save states too |
@@ -3607,6 +3607,12 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-1100 | app | PR-DISKO-1.8 | A, Enter or a tap flips Save states and Disko, and the row says On or Off |
 | TC-DISKO-1400 | app | PR-DISKO-1.9 | from the moment a save is found until it is synced Disko shows it, at the edge as well |
 | TC-DISKO-1401 | app | PR-DISKO-1.3 | a press on Sync is answered at once, and he is at work until the look is over |
+| TC-DISKO-1600 | pc | PR-DISKO-1 | a game its emulator keeps open is known from its start, and one let go of is no game being started |
+| TC-DISKO-1601 | pc | PR-DISKO-1 | the game being played stays known while its emulator reads its file again |
+| TC-DISKO-1602 | pc | PR-DISKO-1.7 | a game file this app opens is told apart from one an emulator opens, for that moment only |
+| TC-DISKO-1603 | app | PR-DISKO-1.7 | in a game Disko never names another game's save, also while the game is not known |
+| TC-GAME-1604 | app | PR-GAME-1.1 | a games folder the user gave an emulator is a games folder here too, once |
+| TC-DISKO-1605 | app | PR-DISKO-1.7 | a game file the app reads in a look is not taken for the game being played |
 | TC-DISKO-1402 | app | PR-DISKO-1.4 | a running game that is missing on the server is said on Disko, and is the usual one once the server has it |
 | TC-DISKO-1403 | app | PR-DISKO-1.4 | a game is not called missing while the server's games are not known |
 | TC-DISKO-1404 | app | PR-DISKO-1.4 | the bubble of a game that is missing on the server has that game alone, and nothing of a save |

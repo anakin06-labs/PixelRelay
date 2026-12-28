@@ -23,7 +23,7 @@ interface DiscImage : Closeable {
 
     companion object {
         fun open(file: File): DiscImage {
-            val disc = RandomAccessFile(file, "r")
+            val disc = RandomAccessFile(OwnReads.of(file), "r")
             try {
                 val magic = ByteArray(8).also { if (disc.length() >= 8) disc.readFully(it) }
                 return when {

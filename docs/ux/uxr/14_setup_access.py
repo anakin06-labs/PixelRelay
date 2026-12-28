@@ -45,7 +45,7 @@ CHAPTERS = [
   ('UX-SACC-31', 'A permission under "Recommended" that was left open is listed in Settings, under Permissions, with the button "Allow" (UX-SET-26). The app does not ask for it by itself. Notifications is also row 3 of the Unlock page (UX-UNL-05).', '', ''),
   ('UX-SACC-32', 'Access needs no internet and no server.', '', ''),
   ('UX-SACC-33', 'Unlock is not on this page. It is offered on Your saves (UX-SSAV-17).', 'PR-SETUP-1, PR-SETUP-2', ''),
-  ('UX-SACC-34', 'USB debugging is not on this page. It is asked for in step 4, where games move (UX-SLIB-45).', 'PR-SETUP-3', ''),
+  ('UX-SACC-34', 'USB debugging is not asked for, on this page or on any other page of setup.', 'PR-SETUP-3.8', ''),
   ('UX-SACC-35', 'The page has no strip and nothing that it looks for. No folder is chosen here.', '', ''),
  ]),
 ]),

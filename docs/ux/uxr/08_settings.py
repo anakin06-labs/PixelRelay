@@ -36,7 +36,7 @@ CHAPTERS = [
   ('UX-SET-23', 'With several games folders, "Games" holds one "Games folder" row for each: where it is, its name and how many games, each with the button "Change". The row "Games" among the six then says the number of folders and the games of all of them, as in "2 folders · 4,229 games".', 'PR-GAME-1', ''),
   ('UX-SET-57', 'Under the folders stands the row "Add folder" with the button "Choose". It opens the folder browser, and "Select" there adds the folder (UX-BROW-53).', 'PR-GAME-1.1', ''),
   ('UX-SET-58', 'A games folder is taken away in the folder browser: "Change" on its row, and then "Remove" on the card of that folder (UX-BROW-54). No row of "Games" has a button that removes.', 'PR-GAME-1', ''),
-  ('UX-SET-55', 'Under "Games folder", and under "Add folder" when it is there, stands the row "Set up game library". Its button is "Open". It opens the page of setup that moves games over the cable, by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
+  ('UX-SET-55', 'Under "Games folder", and under "Add folder" when it is there, stands the row "Set up game library". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
  ], [('settings', '3b', 'The row of Games'), ('settings', '5', 'Games with several games folders')]),
  ('Appearance', [
   ('UX-SET-24', '"Theme" is two choices side by side: "Dark" and "Light". The chosen one is marked.', 'PR-SCREEN-6', ''),

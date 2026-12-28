@@ -66,7 +66,7 @@ tested without a screen, and two pages that show the same thing use the same cod
 | Notifications | `Notes` | `Notes.kt` |
 | Setup | `SetupSteps` and one object for each step | `Setup.kt`, `Stage.kt` |
 | Unlock | `UnlockRows` | `Unlock.kt` |
-| The game library over the cable | `GamePackage`, `MovePage`, `MoveChoice` | `GameLibrary.kt` |
+| The game library and the helper's page | `LibraryStep`, `MovePage` | `GameLibrary.kt` |
 
 **Pages are routes.** `MainActivity` keeps the pages the player came through as a list of
 routes: `home`, `history`, `settings`, `emu|<id>`, `game|...`, `link|<id>` (an
@@ -152,99 +152,47 @@ is used for (`UnlockRows.USED_FOR`). Done leads back to where the player came fr
 storage is read and written through the unlock, for every emulator alike, RetroArch
 included.
 
-## PR-SETUP-3 Games move over the cable, in setup
+## PR-SETUP-3 Games are brought over by console, in setup
 
 **The step.** "Set up game library" reads the games on the handheld, compares them with
-the server, and states three numbers (`LibraryStep.numbers`): on both, missing on the
-server, on the server only. Its phases are reading, no games folder, comparing, server
-not reached, a folder whose console is not known, and the rows (`LibraryStep.Phase`).
-It asks for a games folder only when none was found. A folder whose console cannot be
-told (`RomFolders.unknown`) is asked about before the rows, with a list of consoles,
-and can be left as it is.
+the server, and shows two groups by console: what the server has and the handheld lacks,
+and what is missing on the server. A folder whose console cannot be told
+(`RomFolders.unknown`) is asked about first, with a list of consoles, and can be left as
+it is.
 
-**Choosing.** Upload and Download are each chosen by whole systems (`MoveChoice`), and
-nothing is ticked to start with. A list says each system's games and their size; its
-foot says what is ticked by count and size, and for Download the free space beside it.
-A Download that does not fit says "Not enough room" and cannot be confirmed. No time is
-shown anywhere.
+**Two ways to the handheld.** "Download" puts the games of the ticked consoles into the
+app's own download queue. "Use helper" leaves the copying to PixelRelay Helper on the
+server's PC, which takes the games missing on the server the other way in the same run.
+The app uploads no game (PR-GAME-3).
 
-**The app moves no game.** "Move games" writes one package (`CableMover`), and the
-helper on the PC copies. The app then only counts.
+**Who calls whom.** The helper runs on the PC that holds the server's games. The app has
+that PC's address from the server, so the handheld calls the helper and never the other
+way round: a PC cannot be sure to reach a handheld, and the player would have to find an
+address. Neither has to be there first. The app goes on calling while the helper's page
+is open, and the helper goes on listening while its window is open.
 
-### The package
+**What passes between them.** The app tells the helper the handheld's name and the games
+that go each way, with their consoles, names and sizes. No game's contents pass before
+Start is pressed in the helper's window. That press is the permission for the one
+handheld the window names. The helper talks to that handheld and to nobody else
+(PR-PROJECT-1).
 
-The package is the one agreement between the app (`GamePackage` in `GameMove.kt`) and
-the helper (`server/windows/PixelRelay-Helper.cmd`).
+**Counting.** The strip on the handheld and the status in the window show one count: the
+games that arrived whole, in both directions together. A game that is there already is
+passed over and counted.
 
-**Where it lies.** In the handheld's internal shared storage, in the folder
-`PixelRelay`:
+**A file on its way** is named `<name>.pixelrelay-partial` and gets its own name only
+once it is whole, on both sides. The app never lists a file with that ending as a game
+and does not count it as arrived.
 
-| File | Written by | What it is |
-| --- | --- | --- |
-| `package.json` | The app | What to move. Writing it again replaces it |
-| `PixelRelay-Helper.cmd` | The app, fetched from the project's page | The helper, to be copied to the PC |
-| `helper-result.json` | The helper | How the last games run ended |
+**The end.** The move is done when every game has arrived. It has stopped when Stop was
+pressed, when the two cannot reach each other any more, or when a side has no room. What
+arrived whole stays, and the next run compares again and moves what is left. After games
+went to the PC the app asks the server to look through its library, and the saves of
+those games are looked after from then on (PR-GAME-3).
 
-The app hands each file it writes or removes to Android's media index, so that a PC
-sees the folder as it is.
-
-**Its form.** UTF-8 JSON:
-
-```json
-{
-  "package": 1,
-  "run": "games",
-  "made": 1798350000000,
-  "handheld": "Model name as Android gives it",
-  "folders": [ { "path": "/storage/XXXX-XXXX/ROMs", "storage": "sd" } ],
-  "onBoth": 1939,
-  "upload": [
-    { "path": "/storage/XXXX-XXXX/ROMs/gba/Game (USA).zip", "bytes": 4194304, "console": "gba", "chosen": true }
-  ],
-  "download": [
-    { "file": "Game (Europe).zip", "bytes": 8388608, "console": "snes", "to": "/storage/XXXX-XXXX/ROMs/snes", "chosen": true, "parts": [] }
-  ]
-}
-```
-
-| Key | Meaning |
-| --- | --- |
-| `package` | The number of the form. The helper refuses a number it does not know, and says so |
-| `run` | `"games"` to move games, or `"server"` to set up a server. The app writes `"games"` |
-| `made` | When the package was written. The helper's result repeats it |
-| `folders` | The handheld's games folders; `storage` is `"sd"` or `"internal"` |
-| `onBoth` | How many games are on the handheld and on the server, for the helper's summary |
-| `upload` | Every game on the handheld that the server lacks. `chosen` says whether its system was ticked. `console` is the server's folder name for the system. A chosen one is copied from `path` into `<library>\roms\<console>\<file name>` |
-| `download` | Every game the server alone has, with `chosen`. `file` is its name inside `<library>\roms\<console>\`. A game the server keeps as a folder lists its files in `parts`. A chosen one is copied into the folder `to` on the handheld, under the same name |
-
-An upload is one file: a game that is several files on the handheld is never marked
-chosen (`GamePackage.offered`).
-
-**The temporary name.** A file being copied is first named `<name>.pixelrelay-partial`
-and gets its own name only once it is whole, on the PC and on the handheld. The app
-never lists a file with that ending as a game and does not count it as arrived.
-
-**The helper's result.** When a games run ends, the helper writes
-`helper-result.json`: `package`, the package's own `made`, `toServer`, `toHandheld`,
-`passedOver`, and `left`, a list of the games left as they are, each with `name` and
-`why`. It is written after the last copy, so nothing passes between the two while the
-helper works. The app removes its old result file when it writes a new package.
-
-**Counting.** The app counts the games chosen to download as they arrive in its own
-games folders (`GamePackage.arrived`): a game is here once it has its own name and
-every file of it. For the games chosen to upload it asks the server to look through its
-library (`UploadReport`, `CableLink.scan`), at most once every 20 seconds, and counts
-those the server then lists (`GamePackage.reported`). Files that were there before the
-run say nothing of the helper's work and are not counted.
-
-**The end.** The run is done when every chosen game has arrived and the server reports
-every uploaded one, or when the helper's result names this package and left nothing. It
-has stopped when that result left games as they are, or when the cable was pulled after
-games had begun to move (`MovePage.end`). "Continue" is dim until then.
-
-**USB debugging.** Moving games needs it. While it is off, the first step on the
-helper's page carries a line and the button "Open", which opens Android's developer
-options at that setting (`CableLink.openDebugging`).
+**Setup does not wait.** The move belongs to the app and not to the page: Back leaves the
+page and the games go on moving.
 
 **The same page from Settings.** Settings, Games, "Set up game library" opens the page
 by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
@@ -253,10 +201,12 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**One helper for the PC.** `server/windows/PixelRelay-Helper.cmd` is one `.cmd` file that
-carries its PowerShell. It has two jobs, as two runs of the same file: setting up a
-RomM server, and moving games over the cable. `PixelRelay-Game-Organizer.cmd` is a
-separate file and sorts a folder of games by their contents (PR-PROJECT-2).
+**The server's helper.** `server/windows/PixelRelay-Helper.cmd` is one `.cmd` file that
+carries its PowerShell. It sets up a RomM server. Moving games is the work of PixelRelay
+Helper, a program of its own with a window (PR-PROJECT-2), and
+`PixelRelay-Game-Organizer.cmd` sorts a folder of games by their contents. The server's
+helper reaches the PC by the cable, because at that moment there is no server and so no
+address the app could call.
 
 **The app fetches it.** `HelperFetcher` downloads the newest helper from the latest
 release on the project's page into the handheld's internal shared storage and says
@@ -272,12 +222,6 @@ is in storage.
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
 "Continue".
 
-**What a run is for.** The helper reads the package over the cable
-(`adb pull /sdcard/PixelRelay/package.json`) and does what it says. A `"server"`
-package, or the key S pressed while it waits for a handheld, sets up a server. With no
-handheld on the cable's debugging link it also looks for `PixelRelay\package.json` in
-the handheld's storage as Windows shows it, read only.
-
 **The server job.** It checks the PC, installs Docker Desktop when there is none (and
 carries on by itself after a restart of Windows), makes a folder for RomM with its
 settings and passwords made up on the spot, starts RomM, and ends with what is left for
@@ -289,51 +233,11 @@ asks nothing, installs nothing and needs no administrator rights. Docker Desktop
 found wherever it was installed. A RomM that is already set up is started as it is,
 with its settings kept. The server still needs someone to sign in to Windows.
 
-**The games job.** In order:
-
-1. It finds the one handheld on the cable. While it waits, its window says what it
-   waits for, such as Android's question "Allow USB debugging?". With more than one
-   handheld it asks for one to be left connected.
-2. It reads the package and says in one line how many games go to the server and how
-   many to the handheld.
-3. It finds the server's library on this PC, the folder that holds `roms`. When this PC
-   does not hold the server's games, it says so and copies nothing.
-4. It copies both directions in one run.
-5. It writes its result to the handheld.
-
-**The helper's safety rules.**
-
-- It does what the package says and nothing else. It refuses a form number it does not
-  know and a `run` other than `games` or `server`.
-- It never deletes or replaces a file. A game that is already there with the same size
-  is passed over. One with another size is left as it is and listed at the end.
-- A copy goes into `<name>.pixelrelay-partial` first. On the PC the size is checked
-  against the package, and the file is renamed with a call that fails when the name is
-  taken. On the handheld the size is checked, and the file gets its name with `mv -n`
-  only when no file has it. The only file it ever removes is its own partial.
-- The handheld's shell is asked four things only: a file's size, to make a folder, to
-  give a file its name, and to drop the helper's own partial.
-- Names from the package are checked before use. A console is one plain folder name. A
-  place on the handheld starts with `/storage/`, `/sdcard/` or `/mnt/` and has no `..`.
-  A file name must be usable on Windows.
-- Room on the PC is checked before the first copy to it: what is needed plus 1 GB. With
-  no room, none goes to the PC, and the handheld's games still go.
-- A game of several files is checked as a whole first; then only its missing files are
-  copied.
-- When a copy fails it asks whether the handheld is still there. When it is not, the
-  run stops and lists the rest.
-- It never touches a save, and never changes RomM's settings or its database. The
-  server finds the new games when it looks through its library, which the app asks it
-  to do.
-- When the PC has no connection tool (adb), it downloads Google's platform tools from
-  Google's own address into its own folder, and uses the file only when Windows says it
-  is signed by Google LLC.
-- It sends nothing about the PC anywhere.
+It never changes the settings or the database of a RomM that is there, and sends nothing
+about the PC anywhere.
 
 **Its tests.** `server/windows/tests/Run-Tests.ps1` runs the helper against made-up
-folders and a stand-in for adb. For that the helper takes the library's place, the
-connection tool and the package from the environment: `PIXELRELAY_LIBRARY`,
-`PIXELRELAY_ADB`, `PIXELRELAY_PACKAGE`. A double-click uses none of them.
+folders.
 
 ## PR-SETUP-5 Another server gets everything
 
@@ -943,8 +847,8 @@ fetched as that folder, its files under their own names.
 that sends a game, and when it pairs it does not ask the server for the right to add or
 change one. It asks to read games, to read and write saves and save states, to manage
 this device, and to have the server scan its games folder. The one way a game goes from
-a handheld to the server is over the cable, copied by the helper on the PC
-(PR-SETUP-3).
+a handheld to the server is over Wi-Fi to PixelRelay Helper, which writes it into the
+server's games folder after Start was pressed on the PC (PR-SETUP-3).
 
 **A game already on the device is not downloaded again.** A game is known by what is in
 its file (PR-MATCH-1). Once the server has the same file, under any name, the game here
@@ -1031,17 +935,21 @@ the home screen or another app. He never opens by himself: he changes. What he s
 worked out in `DiskoBubbles`, from what the last check left (`Engine.diskoFacts`), and
 only drawn in `OpenDisko`.
 
-**Four looks at rest** (`DiskoBubbles.look`). He carries one badge at most.
+**His looks at rest** (`DiskoBubbles.look`). He carries one badge at most, and stays gray
+while he works.
 
 | Look | When |
 | --- | --- |
 | Gray and see-through, no badge | Nothing needs the player. The server out of reach and a sync that failed are nothing the player can do something about: he rests |
-| An arrow, up or down | A save or save state of this emulator moves |
+| A turning mark | A save was found and has not left yet, or Sync was pressed |
+| An arrow, up or down, moving | A save or save state of this emulator moves |
 | A tick, for three seconds | A save has arrived |
+| A gray mark | The game being played is missing on the server |
 | Red | The bubble he opens has something to press |
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the
-player; moving and done are not shown there. The strip that takes a touch is wider than
+player. A light runs along the strip while he works, and it is green for as long as the
+tick would be shown. The strip that takes a touch is wider than
 what is drawn.
 
 **The game being played.** What he shows is about the game being played, and about no
@@ -1049,19 +957,22 @@ other. Which game that is comes from two things: the save the open emulator has
 written, which settles it, and before that the game's file being read by itself. Many
 files read together are a list being drawn, not a game, and only games the emulator
 can play count. As long as the game is not known he speaks of the emulator only. Only
-the open emulator's own games are among his facts, and none that is missing on the
-server (PR-GAME-3).
+the open emulator's own games are among his facts. Of a game that is missing on the
+server (PR-GAME-3) he knows only that: he says so while it is played, and it is never
+among the cards of the list.
 
 **One bubble, of two forms** (`DiskoBubbles.bubble`). A tap opens one bubble, of one
-width and one card size. A status bubble has nothing to press but Sync. An action
+width and one card size. A status bubble has nothing to press but Sync, which is as wide as the bubble. While he
+works a moving bar stands in its place. An action
 bubble has his one line and what is to be pressed.
 
 | The bubble | When | What is in it |
 | --- | --- | --- |
 | The emulator's own | The emulator needs the player (`Engine.needOf`) | The emulator's card with the reason, his line, and one button: Unlock or Choose |
-| The game's, status | A game is known and its save needs nothing | The game's card: cover, name, the save's file name, how it stands. Sync, "This game only" |
+| The game's, status | A game is known and its save needs nothing | The game's card: cover, name, the save's file name, how it stands. Sync, or the moving bar |
+| The game's, missing | The game being played is missing on the server | The game's card with the gray mark, and his line that says so. Nothing to press |
 | The game's, action | The game's save needs the player | The card, his line, and the save tiles |
-| The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, "All of" the emulator |
+| The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
 
 A card of the list that needs the player opens its choice in the same bubble. A synced
 save's card cannot be pressed. A newer save is one tile with "Restart"; two different
@@ -1074,7 +985,7 @@ it unasked. One press of "Restart" does it (`Engine.restartToLoad`): the app clo
 emulator, lets a look put the save and its save states in place, and opens the emulator
 again. The button stands only where the app can restart the emulator.
 
-**The one-game look.** Sync for "This game only" calls `Engine.syncGame(emulator,
+**The one-game look.** Sync in a game's bubble calls `Engine.syncGame(emulator,
 game)`. The look is then for that game's save and save states in that emulator and
 nothing else: the three runners of the engine library (`SyncRunner`, `CardSyncRunner`,
 `StateSyncRunner`) take the parameter `only`, the game's number on the server, and pass
@@ -1084,7 +995,7 @@ about, as in every look. The game asked for is known only to the thread that ask
 no other look is narrowed by it. A look at one game does not count as a look at its
 emulator, so a write of another game stays owed its look. While the server is out of
 reach, or before the games were listed once, the look is the one the app makes by
-itself. Sync for the whole emulator is a look at that emulator alone (PR-SYNC-2).
+itself. Sync in the emulator's own list is a look at that emulator alone (PR-SYNC-2).
 
 **Touch only.** He is opened, answered and closed by touch, is moved along either side
 by dragging, and never takes the controller. One setting turns him off, and sync goes
@@ -1407,10 +1318,18 @@ the window is closed; one that is there already is not replaced. The helper stan
 alone: it is only about RomM, says nothing of what PixelRelay syncs, and no change to
 the app or its list of emulators asks for a change to it.
 
-**Over the cable it is the helper that copies.** Reading the package the app wrote and
-copying over the cable is done by `PixelRelay-Helper.cmd` (PR-SETUP-3, PR-SETUP-4). The
-helper sorts nothing: a game goes to the console folder the package names. Sorting a
-folder of games by their contents is the organizer's work alone.
+**PixelRelay Helper moves games and sorts none.** It is a small Windows program with one
+window, separate from the organizer. A game goes into the folder of the console the app
+names. It has these rules:
+
+- It moves the games the app named, in the directions that are ticked, and nothing else.
+- It finds the server's games folder where it can, and lets the player choose it. It
+  writes in either of RomM's two layouts, `roms/<console>` and `<console>/roms`.
+- It never deletes or replaces a file. A game that is already there is passed over.
+- It never touches a save, and never changes RomM's settings or its database.
+- Room is checked on both sides before the first copy.
+- A name that came from the handheld is checked before it is used: a console is one plain
+  folder name, and no name leads out of the games folder.
 
 ## PR-PROJECT-3 What is promised was tested
 

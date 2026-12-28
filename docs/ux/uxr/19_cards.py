@@ -15,7 +15,7 @@ CHAPTERS = [
   ('UX-CARD-09', 'The Sync button. The player is in PixelRelay or at Disko.', 'PR-DISKO-1.3', ''),
  ]),
  ('Each card: when it is made, and where the player meets it first', [
-  ('UX-CARD-10', '"Uploading", then "Synced": made by a write, or by leaving the emulator. Met first at Disko.', 'PR-SYNC-5', ''),
+  ('UX-CARD-10', '"Save found", "Uploading", then "Synced": made by a write, or by leaving the emulator. Met first at Disko.', 'PR-SYNC-5', ''),
   ('UX-CARD-11', 'A newer save, with Restart: made when another handheld\'s save arrives while this emulator is open. Met first at Disko.', 'PR-DISKO-1.5', ''),
   ('UX-CARD-12', 'Two different saves: made by the first check after a handheld that was offline is back. Met first at Disko, on opening the game.', 'PR-SAFE-2', ''),
   ('UX-CARD-13', 'A save that is held back: made by a write, or by leaving the emulator. Met first at Disko.', 'PR-SAFE-3.1', ''),

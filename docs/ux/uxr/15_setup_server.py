@@ -72,7 +72,7 @@ CHAPTERS = [
   ('UX-SSRV-51', 'Opened again with a server connected, the step shows the "Connected" row at once, with the highlight on "Next" (UX-SUP-34). It does not search again.', 'PR-SETUP-1.15', ''),
   ('UX-SSRV-52', 'The page shows no time: not how long the search, the download or the server\'s installation takes (UX-SUP-24).', 'PR-SCREEN-2.7', ''),
   ('UX-SSRV-53', 'The page does not change by itself when the server appears or the code is approved. It changes a line and lights a button (UX-SUP-22).', 'PR-SCREEN-2.6', ''),
-  ('UX-SSRV-54', 'No game moves in this step and no folder is chosen. Games move in step 4.', 'PR-SETUP-3', ''),
+  ('UX-SSRV-54', 'No game is downloaded or moved in this step and no folder is chosen. That is step 4.', 'PR-SETUP-3', ''),
  ]),
 ]),
 ]

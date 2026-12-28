@@ -736,7 +736,7 @@ SET = ('The app\'s pages', [
  ('st3b', 'Settings: Games', 'settings', '3b', [
   ('Change', 0, 'Presses A on Games folder', 'The folder browser opens. Its left piece is Back with "Settings", and its right piece says "Games folder"', 'b1'),
   ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens. "Select" there adds the folder to the games folders', 'b1'),
-  ('Open', 0, 'Presses A on Set up game library', 'The page of setup that moves games over the cable opens, by itself. Leaving that page leads back to "Games"', None),
+  ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
   ('?', 'How many games folders?', [
    ('one', 'One "Games folder" row: where it is, its name and how many games are in it. Under it stand "Add folder" and "Set up game library"', None),
    ('several', 'One "Games folder" row for each: where it is, its name and how many games, each with "Change". Under them stand "Add folder" and "Set up game library". A folder is taken away in the folder browser', 'st5'),
@@ -765,7 +765,7 @@ SET = ('The app\'s pages', [
   ('Change', 0, 'Presses A on the first Games folder', 'The folder browser opens. "Select" there puts the folder stood in in the place of this row\'s folder', 'b1'),
   ('Change', 1, 'Presses A on the second Games folder', 'The folder browser opens, the same for this row', 'b1'),
   ('Choose', 0, 'Presses A on Add folder', 'The folder browser opens. "Select" there adds the folder to the games folders', 'b1'),
-  ('Open', 0, 'Presses A on Set up game library', 'The page of setup that moves games over the cable opens, by itself. Leaving that page leads back to "Games"', None),
+  ('Open', 0, 'Presses A on Set up game library', 'The game library page of setup opens, by itself. Leaving that page leads back to "Games"', None),
   ('Settings', 0, 'Presses B, Back', 'The six rows, with the highlight on "Games". The row says the number of folders and the games of all of them, such as "2 folders · 4,229 games"', 'st1'),
   (None, 0, 'Presses LB or RB', 'Nothing. Inside a part there are no tabs. B goes back to the six rows first', None),
   ('?', 'Is a folder to be taken away?', [

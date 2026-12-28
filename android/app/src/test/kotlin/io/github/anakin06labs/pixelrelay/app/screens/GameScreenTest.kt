@@ -159,14 +159,14 @@ class GameScreenTest {
     }
 
     @Test
-    fun `a game saved in two emulators shows each one's saves apart, and Also saved in leads to the other and B back`() {
+    fun `a game saved in two emulators shows each one's saves apart, and Also in leads to the other and B back`() {
         stage.library(); fromPlayed()
         assertEquals(4, rows().size)
-        val line = "Also saved in PokeDaisy"
+        val line = "Also in PokeDaisy"
         assertTrue(stage.has(line), stage.describe())
         toDelete(); stage.press(Key.UP); assertEquals(line, on())
         stage.press(Key.A)
-        stage.until("the other emulator's page is read") { stage.settle(300); stage.has("Also saved in RetroArch") }
+        stage.until("the other emulator's page is read") { stage.settle(300); stage.has("Also in RetroArch") }
         assertEquals(listOf("In use"), sides()); assertTrue("PokeDaisy" in rows().single().name, rows().single().name)
         assertNull(stage.lost(), stage.lost())
         stage.press(Key.B)
@@ -177,7 +177,7 @@ class GameScreenTest {
     fun `everything on a game's page is reached with the d-pad and left again, also after a finger opened it`() {
         stage.library(); fromPlayed()
         val walked = stage.walk()
-        val wanted = rows().map { it.name } + listOf("Delete", "Also saved in PokeDaisy")
+        val wanted = rows().map { it.name } + listOf("Delete", "Also in PokeDaisy")
         val wrong = (walked.faults + wanted.filter { it !in walked.stood }.map { "'$it' is never reached: " + walked.stood }).toMutableList()
         stage.press(Key.B); stage.tap(stage.begins("Game: ")!!); stage.press(Key.DOWN)
         stage.lost()?.let { wrong += "the first press after a finger opened the page: $it" }

@@ -141,28 +141,10 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             // Pressed after a finger: the player holds the controller again, and the highlight comes back with this press.
             if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()
-            if (key == PadKey.L2) l2(event.eventTime) else Pad.press(key)
+            Pad.press(key)
         }
         return true
     }
-
-    /** The left trigger of a controller that tells how far it is pressed, and says no key of its own: past half way it is L2. */
-    private var trigger = false
-    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
-        if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) && event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
-            val far = maxOf(event.getAxisValue(android.view.MotionEvent.AXIS_LTRIGGER), event.getAxisValue(android.view.MotionEvent.AXIS_BRAKE))
-            val now = if (trigger) far > 0.3f else far > 0.6f
-            if (now != trigger) {
-                trigger = now
-                // One that says the key as well is heard by the key: the two come together, and only the first counts.
-                if (now && Pad.framed) l2(android.os.SystemClock.uptimeMillis())
-            }
-        }
-        return super.dispatchGenericMotionEvent(event)
-    }
-
-    private var l2At = 0L
-    private fun l2(now: Long) { if (now - l2At > 120) { l2At = now; PageCards.pressed(); Pad.press(PadKey.L2) } }
 
     // And with any tap.
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
@@ -209,11 +191,12 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
 
     // What a page was showing (its search, how far it was scrolled) is kept while a page opened from it is on top.
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
     fun go(to: String) {
+        if (to == ONE_UP) return up()
         if (to == "home") stack.forEachIndexed { index, page -> if (index > 0) pages.removeState((index + 1).toString() + ":" + page) }
         stack = if (to == "home") listOf(to) else stack + to
     }
-    fun up() { pages.removeState(stack.size.toString() + ":" + stack.last()); stack = if (stack.size > 1) stack.dropLast(1) else listOf("home") }
     // On Home there is nothing to go back to: B does nothing there, and the app is not left by one press too many (PR-SCREEN-7).
     BackHandler { if (screen != "home") up() }
     // A page asked for from outside the app, while it was open or as it opens: gone to once.

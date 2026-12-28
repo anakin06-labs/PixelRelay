@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -83,11 +84,8 @@ object EmulatorPage {
         }
     }
 
-    /** The two orders Sort switches between on a tab. The first is the one the tab opens in. */
-    fun orders(tab: Tab): List<Order> = if (tab == Tab.PLAYED) listOf(Order.PLAYED, Order.NAME) else listOf(Order.NAME, Order.SIZE)
-
-    /** The order a press on Sort switches to: the other one of the tab's two. */
-    fun otherOrder(tab: Tab, now: Order): Order = orders(tab).let { it[(it.indexOf(now) + 1) % it.size] }
+    /** The one order of a tab: "Played" by when each was last played, the other two by name. */
+    fun order(tab: Tab): Order = if (tab == Tab.PLAYED) Order.PLAYED else Order.NAME
 
     /** One game as the page lists it. */
     data class Item(
@@ -113,21 +111,15 @@ object EmulatorPage {
 
     private val byName = compareBy<Item>({ it.sorted }, { it.key })
 
-    /** "Played": the games played in this emulator, the one played last first, or by name. A game missing on the server is not among them. */
-    fun played(items: List<Item>, order: Order): List<Item> =
-        items.filter { it.played && !it.onServer && !it.missing }.sortedWith(if (order == Order.NAME) byName else compareBy<Item> { -it.at }.then(byName))
-
-    /** "On device": the games on this device that this emulator opens, by name or by size. One missing on the server stands in its place in the order. */
-    fun onDevice(items: List<Item>, order: Order): List<Item> =
-        items.filter { !it.onServer }.sortedWith(if (order == Order.SIZE) compareBy<Item> { -it.bytes }.then(byName) else byName)
-
-    /** "On server": the games the server has for this emulator that are not on this device, by name or by size. */
-    fun onServer(items: List<Item>, order: Order): List<Item> =
-        items.filter { it.onServer }.sortedWith(if (order == Order.SIZE) compareBy<Item> { -it.bytes }.then(byName) else byName)
-
-    /** What a tab lists, in an order. */
-    fun listed(tab: Tab, items: List<Item>, order: Order): List<Item> = when (tab) {
-        Tab.PLAYED -> played(items, order); Tab.DEVICE -> onDevice(items, order); Tab.SERVER -> onServer(items, order)
+    /**
+     * What a tab lists, in its order (PR-SCREEN-5). "Played": the games played in this emulator, the one played last first; one
+     * missing on the server is not among them. "On device": the games on this device that this emulator opens, by name; one
+     * missing on the server stands in its place. "On server": those the server has for this emulator that are not here, by name.
+     */
+    fun listed(tab: Tab, items: List<Item>): List<Item> = when (tab) {
+        Tab.PLAYED -> items.filter { it.played && !it.onServer && !it.missing }.sortedWith(compareBy<Item> { -it.at }.then(byName))
+        Tab.DEVICE -> items.filter { !it.onServer }.sortedWith(byName)
+        Tab.SERVER -> items.filter { it.onServer }.sortedWith(byName)
     }
 
     /** What Search finds (PR-GAME-5): this emulator's games on all three tabs whose name has the words, played games first. */
@@ -236,19 +228,12 @@ object EmulatorPage {
         else -> if (tab == Tab.PLAYED) "No games played" else "No games found"
     }
 
-    /** One line of a game's details: its word, what is so, and the storage it is on where the game's page says it. */
-    data class Detail(val label: String, val value: String, val storage: String? = null)
+    /** Where a game on the server goes on this device, and the newest save the server holds, left out when it holds none. */
+    fun serverWays(goesTo: String?, newestSave: String?): List<GamePage.Way> =
+        listOfNotNull(goesTo?.let { GamePage.way("Game", it) }, newestSave?.takeIf { it.isNotEmpty() }?.let { GamePage.Way("Saves", null, listOf(it)) })
 
-    /**
-     * The details of a game on the server: "Console", "Size" with the room left on the device, "Goes to" with the
-     * folder, and "Saves" with the newest save the server holds, left out when it holds none.
-     */
-    fun serverDetails(item: Item, goesTo: String?, newestSave: String?, free: Long?): List<Detail> = listOfNotNull(
-        Detail("Console", Systems.fullName(item.system)),
-        Detail("Size", listOfNotNull(size(item.bytes).ifEmpty { null }, free?.let { size(it) + " free" }).joinToString(" · ")),
-        goesTo?.let { Detail("Goes to", shortPlace(it)) },
-        newestSave?.takeIf { it.isNotEmpty() }?.let { Detail("Saves", it) },
-    )
+    /** The room left on the device, beside "Download". */
+    fun room(free: Long?): String = free?.let { size(it) + " free" }.orEmpty()
 
     /** What stands beside the mark of a game on the server. */
     fun serverWord(moving: Moving?): String = when (moving?.how) { null -> "On server"; Move.DOWNLOADING -> "Downloading"; Move.WAITING -> WAITING_WORD }
@@ -308,7 +293,8 @@ internal fun Engine.itemOf(game: Game, off: Boolean, unread: Boolean = false): E
     val discs = game.entries.mapNotNull { it.game }.distinctBy { it.key }
     return EmulatorPage.Item(
         game.key, game.title, game.system, missing = game.missing, played = game.played && !game.missing, at = game.at,
-        bytes = discs.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
+        // The same file in two folders is one game: it counts once.
+        bytes = discs.distinctBy { one -> one.rom?.let { it.id to one.sizeBytes } ?: one.key }.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
         // The same mark as on the game's page (PR-SCREEN-3): gray for a game with no save yet; none while the emulator's sync is
         // off (PR-FIND-6), and none for a game the server lacks.
         sign = if (game.missing) null else GamePage.sign(off, game.played, signOf(game), downloading = false, unread = unread),
@@ -347,15 +333,14 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     val tabKept = remember(id) { sticky("emu:$id:games", EmulatorPage.Tab.PLAYED.id) }
     var tab by remember { mutableStateOf(EmulatorPage.Tab.kept(tabKept.value)) }
     LaunchedEffect(tab) { tabKept.value = tab.id }
-    // Each tab opens in its own order, and keeps the one Sort switched it to while the page is open.
-    var orderOf by rememberSaveable { mutableStateOf(EmulatorPage.Tab.entries.joinToString(",") { EmulatorPage.orders(it).first().name }) }
-    val order = orderOf.split(',').getOrNull(tab.ordinal)?.let { name -> Order.entries.firstOrNull { it.name == name } } ?: EmulatorPage.orders(tab).first()
-    // The view is one choice for all emulators, and it is remembered.
-    var list by remember { mutableStateOf(engine.store.flag("emu:list", true)) }
+    val order = EmulatorPage.order(tab)
+    // The view is one choice for all emulators.
+    var list by remember(LocalVisit.current) { mutableStateOf(engine.store.flag("emu:list", true)) }
+    fun switchView() { list = !list; engine.store.setFlag("emu:list", list) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val typed = query.isNotBlank()
-    val shown = remember(items, tab, order, searchOpen, query) { if (searchOpen) EmulatorPage.found(query, items) else EmulatorPage.listed(tab, items, order) }
+    val shown = remember(items, tab, order, searchOpen, query) { if (searchOpen) EmulatorPage.found(query, items) else EmulatorPage.listed(tab, items) }
     val twins = remember(shown) { EmulatorPage.twins(shown) }
     // The game the highlight is on in the list view: the right side follows it.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -372,15 +357,9 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         if (!cameBack && !searchOpen) place?.ask = "game:$first"
     }
     fun closeSearch() { searchOpen = false; query = "" }
-    fun sort() {
-        val next = EmulatorPage.otherOrder(tab, order)
-        orderOf = EmulatorPage.Tab.entries.joinToString(",") { one -> if (one == tab) next.name else orderOf.split(',').getOrNull(one.ordinal) ?: EmulatorPage.orders(one).first().name }
-    }
-    fun switchView() { list = !list; engine.store.setFlag("emu:list", list) }
     androidx.activity.compose.BackHandler(enabled = searchOpen && LocalShown.current) { closeSearch() }
-    // Y is Search, L2 is Sort, Select is View and Start is the gear, here as on every page that has them (PR-SCREEN-7).
+    // Y is Search, Select is View and Start is the gear, here as on every page that has them (PR-SCREEN-7).
     OnPad(PadKey.Y, enabled = !searchOpen) { searchOpen = true }
-    OnPad(PadKey.L2, enabled = !searchOpen) { sort() }
     OnPad(PadKey.SELECT, enabled = !searchOpen) { switchView() }
     OnPad(PadKey.START) { open("link|$id") }
 
@@ -438,19 +417,18 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         // How many games "Played" lists, said for a screen reader and for the check on a handheld that reads the page. Nothing is drawn.
         Box(Modifier.size(1.dp).semantics { contentDescription = "Games listed: " + items.count { it.played && !it.missing && !it.onServer } })
         PageBar(
-            null, back, found?.icon, spoken = shortTitle(found?.label ?: Emulators.nameOf(id)),
+            null, back, found?.icon, spoken = shortTitle(found?.label ?: Emulators.nameOf(id)), letter = !searchOpen,
             right = {
                 BarPiece {
-                    PieceControl("Search", PxIcon.Search, PadKey.Y, on = searchOpen) { if (searchOpen) closeSearch() else searchOpen = true }
-                    PieceControl("Sort", PxIcon.Sort, PadKey.L2) { if (!searchOpen) sort() }
-                    // It shows the view it switches to.
-                    PieceControl("View", if (list) PxIcon.Grid else PxIcon.Queue, PadKey.SELECT) { switchView() }
-                    PieceControl("Settings", PxIcon.Gear, PadKey.START, dot = needs) { open("link|$id") }
+                    PieceControl("Search", PxIcon.Search, PadKey.Y, on = searchOpen, close = true) { if (searchOpen) closeSearch() else searchOpen = true }
+                    // It shows what a press leads to.
+                    PieceControl("View", if (list) PxIcon.Grid else PxIcon.Queue, PadKey.SELECT, close = true) { if (!searchOpen) switchView() }
+                    PieceControl("Settings", PxIcon.Gear, PadKey.START, dot = needs, close = true) { open("link|$id") }
                 }
             },
             middle = {
                 if (searchOpen) SearchPiece(query, { query = it }, down = { first?.let { place?.ask = "game:$it" } }) { closeSearch() }
-                else Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true) { tab = EmulatorPage.Tab.entries[it] }
+                else Tabs(EmulatorPage.Tab.entries.map { Tab(it.word) }, tab.ordinal, keys = true, close = true) { tab = EmulatorPage.Tab.entries[it] }
             },
         )
     }
@@ -605,7 +583,7 @@ private const val RESTED_MILLIS = 130L
 private const val OVER_MILLIS = 180
 
 /** The height of the game at the top of the right side: the same for every game, so its button and its saves never move. */
-private val DetailsHeight = 184.dp
+private val DetailsHeight = 166.dp
 
 /** What the right side shows: the game it shows now, and the views it has read. A game's view is put in only once it is whole. */
 private class RightSide {
@@ -775,56 +753,50 @@ private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Bool
     }
 }
 
-/**
- * The lines of a game's details: each word, and what is so beside it, on one line each, so nothing under them ever moves.
- * With [storage] the storage a folder is on is said first. A line too long for its place fades at its end.
- */
-@Composable
-internal fun DetailLines(lines: List<EmulatorPage.Detail>, storage: Boolean, size: androidx.compose.ui.unit.TextUnit, high: Dp, /** The highlight is in them: a line too long goes by. */ moving: Boolean = false) {
-    Column {
-        for (one in lines) Row(Modifier.height(high), verticalAlignment = Alignment.CenterVertically) {
-            Words(one.label, size, Modifier.width(56.dp), Px.Quiet, lines = 1)
-            OneLine(listOfNotNull(one.storage.takeIf { storage }, one.value).filter { it.isNotEmpty() }.joinToString(" · "), moving, Modifier.weight(1f), size, bold = false)
-        }
-    }
-}
+/** The distance from one line of a game's details to the next, the same for all of them. */
+private val DetailLine = 13.25.dp
+
+private val DetailWords = 10.25.sp
 
 /** The game at the top of the right side: its cover, its name, its mark with its words, its lines, and under them its button. */
 @Composable
-private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, lines: List<EmulatorPage.Detail>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, about: String, ways: List<GamePage.Way>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     var moving by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(Modifier.height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)) {
+        Row(Modifier.height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GameFace(engine, entry, system, 84.dp, 112.dp, dimmed)
+            // All of it beside the cover. Every line has its own height, at one distance from the next, so going from game to game
+            // only the words change. The folders are the last: a long one goes on below, with room for two of them.
             Column(Modifier.weight(1f).height(112.dp)) {
-                OneLine(name, moving, size = 17.sp)
+                Box(Modifier.height(19.dp), contentAlignment = Alignment.CenterStart) { OneLine(name, moving, Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), size = 15.sp) }
                 // No mark: the game's row beside it has it.
-                SaidLine(null, said)
-                Box(Modifier.padding(top = 5.dp)) { DetailLines(lines, storage = false, 12.sp, 17.dp, moving) }
+                for (one in listOf(said, about)) Box(Modifier.height(DetailLine), contentAlignment = Alignment.CenterStart) { LineWords(one, Px.Dim, DetailWords) }
+                Ways(ways, DetailWords, DetailLine, 36.dp, tight = true)
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = buttons)
     }
 }
 
 /**
- * The details of a game on the server: its dimmed cover, its name, "Console", "Game" with the size and where it goes,
- * "Saves" with the newest save the server holds, the room left, and the one button "Download". While the game downloads
+ * The details of a game on the server: its dimmed cover, its name, its console and size, "Game" with where it goes,
+ * "Saves" with the newest save the server holds, and under them "Download" and the room left. While the game downloads
  * or waits, nothing stands where "Download" stood.
  */
 @Composable
 private fun ServerDetails(engine: Engine, model: EmulatorModel, facts: ServerFacts, moving: EmulatorPage.Moving?, free: Long?, download: () -> Unit) {
     val item = facts.item
-    val lines = EmulatorPage.serverDetails(item, facts.goesTo, facts.newest, free)
-    SideDetails(engine, model.entry(item), item.system, true, item.name, EmulatorPage.serverWord(moving), lines) {
-        if (moving == null && model.files[item.key] != null) PixelButton("Download", download, Modifier.weight(1f).place(GamePage.DOWNLOAD), compact = true)
+    SideDetails(engine, model.entry(item), item.system, true, item.name, EmulatorPage.serverWord(moving), GamePage.about(item.system, item.bytes, 1, 1), EmulatorPage.serverWays(facts.goesTo, facts.newest)) {
+        if (moving == null && model.files[item.key] != null) PixelButton("Download", download, Modifier.place(GamePage.DOWNLOAD), compact = true, small = true)
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        Text(EmulatorPage.room(free), color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, maxLines = 1, softWrap = false)
     }
 }
 
 /**
  * A game on this device, on the right side of the list view: the same as the game's page (PR-SCREEN-5). Its details with
- * "Delete", "Download" beside it while discs are missing, and "Also saved in"; under them its saves and save states in this
+ * "Delete", "Download" beside it while discs are missing, and "Also in"; under them its saves and save states in this
  * emulator, the newest first, which scroll. A choice between two saves, and a restore that cannot start or failed, are in
  * the bottom card.
  */
@@ -834,8 +806,8 @@ private fun DeviceDetails(engine: Engine, view: GameView, foot: Dp, open: (Strin
     val restoring = remember(view.key) { Restoring() }
     val rows = view.rows.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.lines) {
-            GameButtons(engine, view, fill = true, open = open)
+        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways) {
+            GameButtons(engine, view, small = true, open = open)
         }
         if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }
         else SavesList(engine, scope, restoring, view, rows, foot, small = true, Modifier.weight(1f))

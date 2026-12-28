@@ -274,6 +274,8 @@ class StateSyncRunner(
     private val maxBytes: Long = 128L * 1024 * 1024,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    /** The same for a save that moved, with the server's number of its game: a name says nothing certain of which game it is. */
+    private val moved: (String, Long) -> Unit = { said, _ -> log(said) },
     private val read: (File) -> ByteArray = { it.readBytes() },
     /** The game and the slot a file name stands for, by this emulator's way of naming states. RetroArch's, unless said. */
     private val parse: (String) -> Pair<String, String>? = StateScanner::parse,
@@ -395,7 +397,7 @@ class StateSyncRunner(
                     if (folder.stamp(relative) != null) status(StateOutcome.WAITING, WRITTEN_SINCE)
                     else {
                     ledger.settle(key, RommClient.md5(data), theirs.mark, putInPlace(folder, relative, data, theirs), relative, here.signature, rom.content)
-                    log("${rom.nameNoExtension}: state $slot downloaded")
+                    moved("${rom.nameNoExtension}: state $slot downloaded", rom.id)
                     status(StateOutcome.RECEIVED, "Downloaded.", relative)
                     }
                 }
@@ -423,7 +425,7 @@ class StateSyncRunner(
             if (!still()) return status(StateOutcome.WAITING, CHANGED_GAME, theirs != null)
             val stored = server.upload(rom, name, data, state.folder)
             ledger.settle(key, mine, stored.mark, file, state.relativePath, game, rom.content)
-            log("${rom.nameNoExtension}: state ${state.slot} uploaded")
+            moved("${rom.nameNoExtension}: state ${state.slot} uploaded", rom.id)
             return status(StateOutcome.SENT, "Uploaded.", stored.id > 0)
         }
         fun take(their: RemoteState): StateStatus {
@@ -435,7 +437,7 @@ class StateSyncRunner(
             // Another was made in the slot while this one was fetched: it is looked at first.
             if (folder.stamp(state.relativePath) != file) return status(StateOutcome.WAITING, WRITTEN_SINCE, true)
             ledger.settle(key, RommClient.md5(fetched), their.mark, putInPlace(folder, state.relativePath, fetched, their), state.relativePath, game, rom.content)
-            log("${rom.nameNoExtension}: state ${state.slot} downloaded")
+            moved("${rom.nameNoExtension}: state ${state.slot} downloaded", rom.id)
             return status(StateOutcome.RECEIVED, "Downloaded.", true)
         }
         if (theirs == null) return if (base?.first == mine && base.second != null) status(StateOutcome.LOCAL_ONLY, "Removed from the server; kept here.", false) else send()

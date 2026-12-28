@@ -37,6 +37,7 @@ CHAPTERS = [
   ('UX-SET-74', 'Until a games folder has been read, "reading" stands in the place of its number of games, as in "ROMs · reading", on its row and on the row "Games" among the six. "0 games" is said only once it is known. A folder that is read again keeps the number it had.', 'PR-SCREEN-2.10', ''),
   ('UX-SET-57', 'Under the folders stands the row "Add folder" with the button "Choose". It opens the folder browser, and "Select" there adds the folder (UX-BROW-53).', 'PR-GAME-1.1', ''),
   ('UX-SET-58', 'A games folder is taken away in the folder browser: "Change" on its row, and then "Remove" on the card of that folder (UX-BROW-54). No row of "Games" has a button that removes.', 'PR-GAME-1', ''),
+  ('UX-SET-76', 'A games folder the app found by itself has its row here like any other. One that was taken away is not added again by the app. Only the player can add it again.', 'PR-GAME-1.1', ''),
   ('UX-SET-55', 'Under "Games folder", and under "Add folder" when it is there, stands the row "Set up game library". Its button is "Open". It opens the game library page of setup (UX-SLIB-62), by itself, and leaving that page leads back to "Games".', 'PR-SETUP-3.12', ''),
  ], [('settings', '3b', 'The row of Games'), ('settings', '5', 'Games with several games folders')]),
  ('Appearance', [

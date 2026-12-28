@@ -50,7 +50,7 @@ enum class Key(val code: Int, val unless: Int? = null) {
     UP(KeyEvent.KEYCODE_DPAD_UP), DOWN(KeyEvent.KEYCODE_DPAD_DOWN), LEFT(KeyEvent.KEYCODE_DPAD_LEFT), RIGHT(KeyEvent.KEYCODE_DPAD_RIGHT),
     /** A is Android's "press" unless the app takes it, and B is its Back: the same as on a handheld. */
     A(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER), B(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK),
-    X(KeyEvent.KEYCODE_BUTTON_X), Y(KeyEvent.KEYCODE_BUTTON_Y), LB(KeyEvent.KEYCODE_BUTTON_L1), L2(KeyEvent.KEYCODE_BUTTON_L2), RB(KeyEvent.KEYCODE_BUTTON_R1),
+    X(KeyEvent.KEYCODE_BUTTON_X), Y(KeyEvent.KEYCODE_BUTTON_Y), LB(KeyEvent.KEYCODE_BUTTON_L1), RB(KeyEvent.KEYCODE_BUTTON_R1),
     START(KeyEvent.KEYCODE_BUTTON_START), SELECT(KeyEvent.KEYCODE_BUTTON_SELECT),
     /** A keyboard's own. */
     ENTER(KeyEvent.KEYCODE_ENTER), ESCAPE(KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BACK),

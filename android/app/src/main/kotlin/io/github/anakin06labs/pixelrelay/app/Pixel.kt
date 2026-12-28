@@ -304,6 +304,8 @@ fun PixelButton(
     autoFocus: Any? = null,
     /** A little shorter, for a button that sits inside a row of a list. */
     compact: Boolean = false,
+    /** Smaller still, for a button in a game's details, which has the same size in every one of them. */
+    small: Boolean = false,
     /** The controller's button that presses it, shown on it. */
     key: PadKey? = null,
 ) {
@@ -336,8 +338,8 @@ fun PixelButton(
             )
             .focusRequester(requester)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .defaultMinSize(minWidth = 50.dp, minHeight = if (compact) 30.dp else 34.dp)
-            .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = 5.dp),
+            .defaultMinSize(minWidth = 50.dp, minHeight = if (small) Look.SmallButton else if (compact) 30.dp else 34.dp)
+            .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (small) 2.dp else 5.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -596,15 +598,29 @@ fun sticky(key: String, default: String) = Sticky(key, default)
 fun NativeTextBox(
     value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
     address: Boolean = false, search: Boolean = false, focusNow: Boolean = false,
-    onFocus: (Boolean) -> Unit = {}, holder: (android.widget.EditText) -> Unit = {}, onAction: () -> Unit = {},
+    onFocus: (Boolean) -> Unit = {}, holder: (android.widget.EditText) -> Unit = {},
+    /** B, or Android's Back, while the field is typed in. Null leaves it to Android, which puts its keyboard away. */
+    onBack: (() -> Unit)? = null, onAction: () -> Unit = {},
 ) {
     val change = androidx.compose.runtime.rememberUpdatedState(onChange)
     val action = androidx.compose.runtime.rememberUpdatedState(onAction)
     val focus = androidx.compose.runtime.rememberUpdatedState(onFocus)
+    val back = androidx.compose.runtime.rememberUpdatedState(onBack)
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { context ->
             val keyboard = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-            android.widget.EditText(context).apply {
+            // Lint takes a plain field for one of the library's; the app has no theme of the library's to tint it with.
+            @android.annotation.SuppressLint("AppCompatCustomView")
+            val field = object : android.widget.EditText(context) {
+                // The keyboard on the screen is asked before the field, and keeps B to itself: it is taken before that.
+                override fun onKeyPreIme(code: Int, event: android.view.KeyEvent): Boolean {
+                    val go = back.value
+                    if (go == null || code != android.view.KeyEvent.KEYCODE_BUTTON_B && code != android.view.KeyEvent.KEYCODE_BACK) return super.onKeyPreIme(code, event)
+                    if (event.action == android.view.KeyEvent.ACTION_UP) go()
+                    return true
+                }
+            }
+            field.apply {
                 background = null
                 setPadding(0, 0, 0, 0)
                 setSingleLine()

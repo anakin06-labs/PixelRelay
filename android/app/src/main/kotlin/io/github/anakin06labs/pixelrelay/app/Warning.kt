@@ -79,7 +79,7 @@ fun WarningHost() {
     val asked = Warnings.up ?: return
     androidx.activity.compose.BackHandler { Warnings.cancel() }
     // While it is up, no button of the controller does what it does on the page under it.
-    for (key in listOf(PadKey.LB, PadKey.RB, PadKey.L2, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
+    for (key in listOf(PadKey.LB, PadKey.RB, PadKey.X, PadKey.Y, PadKey.SELECT, PadKey.START)) OnPad(key) { }
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides asked) { Box(
         Modifier.fillMaxSize().drawBehind { drawRect(Color(0x8C000000)) }.pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,

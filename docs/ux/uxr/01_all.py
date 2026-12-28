@@ -2,16 +2,17 @@
 CHAPTERS = [
 ('uxr-all', 'For every page', [('frame, controller', 'controller'), ('the bottom card', 'bottom-card'), ('the look', 'look')], [
  ('The frame', [
-  ('UX-ALL-01', 'A bar of pieces of one height stands at the top of every page, with Disko on the left. On Home, Activity and Settings the name PixelRelay stands beside him and the three tabs in the middle. Search and View stand on the right only on the pages that list games: Home and an emulator\'s page. On Activity Filter stands there (UX-ACT-03), and on Settings nothing. Every other page has Disko, and Back with a name: the page\'s own, or on a game\'s page the emulator\'s (UX-GAME-02).', 'PR-SCREEN-5', ''),
+  ('UX-ALL-01', 'A bar of pieces of one height stands at the top of every page, with Disko on the left. On Home, Activity and Settings the name PixelRelay stands beside him and the three tabs in the middle. On the right stand Search and View on Home, and Search, View and Settings on an emulator\'s page. On Activity Filter stands there (UX-ACT-03), and on Settings nothing. Every other page has Disko, and Back with a name: the page\'s own, or on a game\'s page the emulator\'s (UX-GAME-02).', 'PR-SCREEN-5', ''),
   ('UX-ALL-02', 'The tabs are Home, Activity and Settings. All three are the same size. The chosen tab changes its color only; no tab grows, and none moves.', 'PR-SCREEN-5', ''),
   ('UX-ALL-68', 'On Home, Activity and Settings the tabs stand in the exact middle of the screen, in the same place on all three pages, on the wide screen and on the nearly square one. Disko with the name on the left and the piece on the right are equally wide. On the nearly square screen the name is a little smaller.', 'PR-SCREEN-5.1', ''),
-  ('UX-ALL-03', 'Inside an emulator Back with the emulator\'s icon, without its name, stands beside Disko. The middle holds "Played", "On device" and "On server". The right piece holds Search, Sort, View and Settings, each with its button.', 'PR-SCREEN-5', ''),
+  ('UX-ALL-03', 'Inside an emulator Back with the emulator\'s icon, without its name, stands beside Disko. The middle holds "Played", "On device" and "On server". The right piece holds Search, View and Settings, each with its button.', 'PR-SCREEN-5', ''),
   ('UX-ALL-04', 'The bar is fixed on every page. The content begins on the same line below it on every page, and nothing is drawn under the bar.', 'PR-SCREEN-5.1', ''),
   ('UX-ALL-55', 'Nothing in the bar is cut and nothing in it overlaps, on the wide screen and on the nearly square one.', 'PR-SCREEN-5.1', ''),
   ('UX-ALL-56', 'There is one set of sizes for text, key caps, corners and gaps, the same on every page. On a handheld no word is smaller than 13.5 sp, and the name of a card or a game is at least 16 sp; only the letter on a key cap is smaller. Nothing is scaled down to fit its room, but for the name PixelRelay in the bar (UX-ALL-68).', 'PR-SCREEN-6.1', ''),
+  ('UX-ALL-70', 'Every key cap in the bar has one size and one shape, whatever it says: B, LB, RB, Y, SEL and ST. The room at the two ends of a piece, between a picture and its key cap, and between two controls is the same in every piece of every bar. Only on the nearly square screen the tabs and the three controls of an emulator\'s page stand a little closer.', 'PR-SCREEN-6.1', ''),
   ('UX-ALL-57', 'Every part of a page has a fixed place and height, whatever game is shown. A long name or a long folder does not move the button or the saves under it.', 'PR-SCREEN-5.1', ''),
   ('UX-ALL-05', 'Nothing is fixed at the bottom: no status line and no strip of button hints.', 'PR-SCREEN-5.1', ''),
- ], [('home', '3', 'Home: Disko, the name, the tabs, Search and View'), ('emulator', '1', 'Inside an emulator: Back, the tabs, and four controls with their buttons'), ('emulator', '13', 'The same bar on the nearly square screen')]),
+ ], [('home', '3', 'Home: Disko, the name, the tabs, Search and View'), ('emulator', '1', 'Inside an emulator: Back, the tabs, and three controls with their buttons'), ('emulator', '13', 'The same bar on the nearly square screen')]),
  ('Scrolling', [
   ('UX-ALL-06', 'Content scrolls up and down. It never scrolls sideways. The one exception is Home\'s carousel view (UX-HOME-08).', '', ''),
   ('UX-ALL-07', 'Scrolling content ends below the bar and passes under the bottom card. The bar does not move.', 'PR-SCREEN-5.1', ''),
@@ -31,7 +32,6 @@ CHAPTERS = [
   ('UX-ALL-17', 'LB and RB: the tab to the left or right. Their letters stand at the two ends of the tabs.', 'PR-SCREEN-7', ''),
   ('UX-ALL-18', 'X: presses the bottom card\'s button from anywhere on the page. Its letter is on that button. With two saves to pick from, X moves the highlight onto them.', 'PR-SCREEN-7', ''),
   ('UX-ALL-19', 'Y: Search, on Home and on an emulator\'s page. On Activity it is Filter.', 'PR-SCREEN-7', ''),
-  ('UX-ALL-58', 'L2: Sort, on an emulator\'s page. It switches to the other order.', 'PR-SCREEN-7', ''),
   ('UX-ALL-20', 'Select: switches the view, on Home and on an emulator\'s page.', 'PR-SCREEN-7', ''),
   ('UX-ALL-21', 'Start: inside an emulator, opens that emulator\'s settings.', 'PR-SCREEN-7', ''),
   ('UX-ALL-22', 'Everything in the bar has a button of its own and shows the button\'s letter on itself. A button does the same thing on every page, and Y does the page\'s own: Search where games are listed, Filter on Activity.', 'PR-SCREEN-7.2', ''),

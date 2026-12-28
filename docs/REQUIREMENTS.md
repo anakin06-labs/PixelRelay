@@ -729,15 +729,18 @@ files that an emulator of that system can open.
 the app. A downloaded game goes where that system's games already are.
 
 **Details.**
-- **PR-GAME-1.1** The app finds the games folders itself, and one can be added by hand. A
-  folder with games that the user gave an emulator is one too; one the user removes stays
-  removed.
+- **PR-GAME-1.1** The app finds the games folders itself, also those the user did not name:
+  one that any app on the device was given, one that lies in the storage, and the one a game
+  was started from. One can be added by hand. Each is added once, and the app says so; one
+  the user removes stays removed.
 - **PR-GAME-1.2** Only files that an emulator of that system can open are games.
 - **PR-GAME-1.3** The folder says which system a game is for; in a folder that does not, the
   file's ending does, when only one system has it.
 - **PR-GAME-1.4** A downloaded game goes to the folder that already holds that system's
   games, however its name is written; one is made only when there is none.
 - **PR-GAME-1.5** No front end is asked for or treated differently.
+- **PR-GAME-1.6** Nothing in a games folder the app found is moved or changed.
+- **PR-GAME-1.7** The same file in two folders is one game in the lists.
 
 #### PR-GAME-2 A game of several files is one game
 **Requirement.** A game of several files is listed, sent, fetched and removed as one
@@ -851,18 +854,21 @@ pressed.
 - **PR-DISKO-1.3** He has one button to sync by hand: this game only while a game is played,
   the whole emulator otherwise. It can be pressed at any moment, also while a game runs, and
   the press is answered at once.
-- **PR-DISKO-1.4** When the game being played is missing on the server he says so: a mark on
-  him shows it without a tap, and pressed he says that its saves cannot sync. He does not
-  open by himself for it. Once the server has the game he speaks of its save as usual.
+- **PR-DISKO-1.4** When the game being played cannot be synced, because it is missing on the
+  server, is in a folder the user took out, or is not recognized, he says so: a mark on him
+  shows it without a tap, and pressed he says which it is. He does not open by himself for
+  it. Once the game can be synced he speaks of its save as usual.
 - **PR-DISKO-1.5** A newer save that arrives after an emulator was opened is never put in
   place by restarting the emulator unasked: he says so and offers to restart the emulator,
   and the user decides.
 - **PR-DISKO-1.6** He never opens his words by himself and never comes up over anything but
   an emulator: what he has to tell is kept until he is pressed, and a small mark on him says
   that there is something.
-- **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. The
-  emulator's saves are listed only while no game is played in it. As long as it is not known
-  which game is played he speaks of the emulator only.
+- **PR-DISKO-1.7** In a game he speaks of that game alone: never of another game's save. He
+  names it and says how its save stands before any save is made, whichever way the game was
+  started: in the emulator itself or from any front end. He is never silent: when he cannot
+  tell which game is played, he says that. The emulator's saves are listed only while no
+  game is played in it.
 - **PR-DISKO-1.8** He can be moved, pushed aside or turned off; syncing goes on.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is
@@ -937,6 +943,9 @@ without showing that work is going on. How things stand is always one of four th
 - **PR-SCREEN-2.10** Every page loads in one way: what is known is shown at once, what is
   still being read says that it is being read, and that there is nothing is said only once
   it is known. When the server cannot be asked, that is said instead.
+- **PR-SCREEN-2.11** What the app did is kept by the game and the emulator it was about, and
+  never told by a name alone. What does not say which it was about is not shown, and each
+  entry leads to what it is about.
 
 #### PR-SCREEN-3 One mark says how a save stands
 **Requirement.** A game and an emulator carry the same mark, which says how a save
@@ -957,6 +966,9 @@ game and on an emulator. A game's card also says where the game is.
 - **PR-SCREEN-3.6** A game's card also says where it is: the storage (a card that can be
   taken out, or the device itself), and, where two cards of one list carry the same title,
   the folder each is in.
+- **PR-SCREEN-3.7** A game's details say where the game, its saves and its save states are:
+  the storage, and every folder on the way. When one of them is moved, the open page says
+  the place it moved to.
 
 #### PR-SCREEN-4 Plain words, few of them
 **Requirement.** Text in the app is formal, short and clear, and each word means one
@@ -1122,7 +1134,7 @@ otherwise.
 | Azahar | The game's number | .3ds .cci | Yes | |
 | melonDS | The game file's name on this device | Any | Yes, beside the save | |
 | Gopher64 | The game's own full signature | .z64 .n64 .v64 | Yes | |
-| PokeDaisy | The game file's name on this device | Any | Yes, for Game Boy, Advance and DS games | May keep a folder for each game, which is followed. 3DS games are "Soon" |
+| PokeDaisy | The game file's name on this device | Any | Yes, for Game Boy, Advance and DS games | Plays other Game Boy, Advance and DS games than Pokémon too. May keep a folder for each game, which is followed. 3DS games are "Soon" |
 | Peanuts Native | The game's number | .nup | It has none | The first user's saves |
 
 Recognized versions of these (forks and builds under another name) are treated as

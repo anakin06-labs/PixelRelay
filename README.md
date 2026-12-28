@@ -159,8 +159,8 @@ An emulator's page lists that emulator's games under three tabs:
   the **Download** button.
 - A download that is cut off carries on from where it stopped. One that failed
   stays, says why, and has **Retry**. The one that is running has **Cancel**.
-- **Search**, **Sort** and **View** (grid or list) are in the bar. The list
-  view shows a game's details beside the list.
+- **Search** and **View** are in the bar. View switches between a list, with the
+  game's details beside it, and a grid, for every emulator at once.
 - The gear opens the emulator's settings: the **Sync** switch, its saves
   folder, its save states folder, and **Access**.
 - A game your server lacks is gray, with the badge **Missing on server**. It
@@ -170,9 +170,10 @@ An emulator's page lists that emulator's games under three tabs:
 
 A game's page is one game in one emulator.
 
-- On the left: its cover, its name with its mark, its console, when it was
-  last played, its file with its size and folder, and where its saves are.
-- On the right: one list of its saves and save states in this emulator, the
+- On top: its cover, its name with its mark, when it was last saved, its
+  console and size, and the folders its file, its saves and its save states
+  are in, each on the SD card or on the device.
+- Under it: one list of its saves and save states in this emulator, the
   newest first. Each has its time, the device it came from, the file's own
   name and its size.
 - The save in use says **In use**. An earlier save has **Restore**. The save
@@ -184,7 +185,7 @@ A game's page is one game in one emulator.
 - A game in several discs says how many are here, and has **Download** for
   the rest.
 - When another emulator on this handheld saved the same game, one line,
-  **Also saved in**, leads to that emulator's page of the game.
+  **Also in**, leads to that emulator's page of the game.
 
 ### The bottom card
 
@@ -211,7 +212,8 @@ comes up to say that everything is synced; after a save has moved it says
 
 Activity is what the app did, by day, newest first. A row is one thing: a save
 uploaded, downloaded or restored, a game downloaded or deleted, a folder
-chosen or followed, or a problem. **Filter** narrows it to **Saves**
+chosen, followed or added, or a problem. A press on a row opens what it is
+about. **Filter** narrows it to **Saves**
 or **Games**. Rows are kept for thirty days.
 
 ### Settings
@@ -273,7 +275,7 @@ game from:
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
 | Gopher64 | Nintendo 64 | Each game's save files; save states (`.state0` to `.state9`) | .z64, .n64, .v64 |
 | Peanuts Native | Nintendo Switch | Each game's save folder, of the first user | .nup |
-| PokeDaisy | Pokémon games | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
+| PokeDaisy | Pokémon games, and other Game Boy, Advance and DS games | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
 
 "Any" means the save is named after its game, so the kind of file does not
 matter.
@@ -569,7 +571,7 @@ replaces is kept first.
 **It never deletes a save.** There is no button for it. A save that is missing
 while its game is here is put back.
 
-**It looks after the games as well.** It finds your games folder and compares
+**It looks after the games as well.** It finds your games folders and compares
 it with RomM. A game moves only when you ask: downloaded under an emulator's
 **On server** tab, deleted on its own page, or brought over by
 console in **Set up game library**. No game
@@ -593,15 +595,17 @@ pops up over your game.
 - **While a game is known**: the game's cover and name, the save's file name,
   and how the save stands, such as "Synced", the device and the time. Its
   **Sync** button is for this game only.
-- **Otherwise**: up to three cards for the emulator. What needs you is on top;
+- **A game that cannot be synced** is said to be so: it is not on your server,
+  its folder was taken out of the app, or Disko cannot tell which game it is.
+- **In the emulator's menu**: up to three cards for the emulator. What needs you is on top;
   under it are the saves synced last. Its **Sync** button is for the whole
   emulator.
 - **A newer save** is shown with **Restart**.
 - **Two different saves** are shown side by side: tap the one to keep.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
-A tap anywhere else closes the bubble. Disko says nothing about a game your
-server lacks.
+A tap anywhere else closes the bubble. It is the same whether you start a game
+in the emulator or from a front end.
 
 **Restart.** A newer save cannot go in while the emulator is open, because the
 emulator would write its own copy back over it. With one press of **Restart**,

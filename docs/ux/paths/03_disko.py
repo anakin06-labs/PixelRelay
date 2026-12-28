@@ -7,6 +7,7 @@ SET = ('Disko, over an emulator', [
   (None, 0, 'Taps Disko. A game is running', 'His bubble opens and is about that game', 'dg1'),
   (None, 0, 'Taps Disko while a save of the game is moving', 'His bubble opens with the line "Uploading" or "Downloading", and the moving bar in the place of Sync', 'dg2'),
   (None, 0, 'Taps Disko. The game is missing on the server', 'His bubble opens with the game\'s name, its console and the line that it is not on the server', 'dg6'),
+  (None, 0, 'Taps Disko. A game runs that he cannot name', 'His bubble opens with "Unknown game" and the line that he cannot tell which game it is', 'dg7'),
   (None, 0, 'Moves Disko to another place', 'He is moved by dragging, along the left or the right side of the screen. He stays where he is put. Syncing goes on', None),
   (None, 0, 'Drags Disko against the edge of the screen', 'He becomes the see-through strip there. Syncing goes on', 'd6a'),
   ('?', 'Game played missing on the server?', [
@@ -162,7 +163,9 @@ SET = ('Disko, over an emulator', [
    ('folder cannot be reached', 'The emulator\'s bubble stands alone. No games are listed', 'dn5'),
    ('no', 'The list is shown', None)]),
   ('?', 'Game started and known?', [
-   ('yes', 'His bubble is about that game', 'dg1'),
+   ('yes', 'His bubble is about that game, whichever way it was started, before it has made a save', 'dg1'),
+   ('started, and he cannot tell which', 'The bubble says so', 'dg7'),
+   ('started from a folder taken out', 'The bubble names the game and says that it is not in the games folders', 'dg8'),
    ('no', 'He speaks of the emulator only', None)]),
   ('?', 'Server reached?', [
    ('yes', 'A save that is synced is the newest card and stands first', None),
@@ -331,7 +334,9 @@ SET = ('Disko, over an emulator', [
    ('folder cannot be reached', 'The emulator\'s bubble stands alone. No games are listed', 'dn5'),
    ('no', 'The list is shown', None)]),
   ('?', 'Game started and known?', [
-   ('yes', 'His bubble is about that game', 'dg1'),
+   ('yes', 'His bubble is about that game, whichever way it was started, before it has made a save', 'dg1'),
+   ('started, and he cannot tell which', 'The bubble says so', 'dg7'),
+   ('started from a folder taken out', 'The bubble names the game and says that it is not in the games folders', 'dg8'),
    ('no', 'He speaks of the emulator only', None)]),
   ('?', 'Emulator left?', [
    ('yes', 'Disko stays for three seconds, to show the save going up and the tick. Then he goes', None),
@@ -492,4 +497,22 @@ SET = ('Disko, over an emulator', [
    ('no', 'The choice stays', None)]),
   ('?', 'Sync in the choice?', [
    ('no', 'Sync is not there. The choice is the only thing to press', None)])]),
+ ('dg7', 'A game: he cannot tell which', 'disko', '14', [
+  (None, 0, 'Taps the card or his line', 'Nothing. There is nothing to press in this bubble', None),
+  (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
+  ('?', 'Is the game known now?', [
+   ('yes', 'The bubble is the usual one for that game', 'dg1'),
+   ('no', 'The bubble says the same. No other game is named', None)]),
+  ('?', 'Game closed, emulator still open?', [
+   ('yes', 'He speaks of the emulator only', 'd1a'),
+   ('no', 'The bubble stays', None)])]),
+ ('dg8', 'A game: from a folder taken out', 'disko', '15', [
+  (None, 0, 'Taps the game or his line', 'Nothing. There is nothing to press in this bubble', None),
+  (None, 0, 'Taps anywhere else', 'The bubble closes. The tap is not passed to the emulator. The gray mark stays', 'd5f'),
+  ('?', 'Is the folder added again?', [
+   ('yes, by the player in Settings', 'The game is one of the games here, and the bubble is the usual one', 'dg1'),
+   ('no', 'The bubble says the same. The app does not add the folder by itself', None)]),
+  ('?', 'Game closed, emulator still open?', [
+   ('yes', 'He speaks of the emulator only', 'd1a'),
+   ('no', 'The bubble stays about this game', None)])]),
 ])

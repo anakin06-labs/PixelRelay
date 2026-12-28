@@ -101,6 +101,23 @@ class OnScreen {
     /** The one of [apps] that is still shown, the latest to come up; null when none is. */
     fun shown(apps: Set<String>): String? = open.entries.filter { it.key.substringBefore('/') in apps }.maxByOrNull { it.value }?.key?.substringBefore('/')
 
+    /** The screen of an app that is shown, the latest to come up; null when none is. */
+    fun screenOf(app: String): String? = open.entries.filter { it.key.substringBefore('/') == app }.maxByOrNull { it.value }?.key?.substringAfter('/')?.ifEmpty { null }
+
     /** The app in front: one of [held] that is still shown, else the last that came up. */
     fun front(held: Set<String>): String? = shown(held) ?: last
+}
+
+/**
+ * Whether the screen an emulator shows is the one it plays games on (PR-DISKO-1.7). Most have a screen of their own for that, and
+ * its name says so, in every emulator by the same few words. Null for one that shows its menu and its games on one screen.
+ */
+object GameScreen {
+    private val PLAYS = Regex("(?:Emulation|Emulator|Game|N64|PokeDaisy)Activity$")
+    private val BOTH = setOf("RetroActivityFuture", "RetroActivityPast", "PpssppActivity", "Main")
+
+    fun plays(screen: String?): Boolean? {
+        val name = screen?.substringAfterLast('.')?.ifEmpty { null } ?: return null
+        return if (name in BOTH) null else PLAYS.containsMatchIn(name)
+    }
 }

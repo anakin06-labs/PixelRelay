@@ -123,6 +123,8 @@ class CardSyncRunner(
     private val soonMillis: Long = quietMillis,
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    /** The same for a save that moved, with the server's number of its game: a name says nothing certain of which game it is. */
+    private val moved: (String, Long) -> Unit = { said, _ -> log(said) },
     /** The cards have been read: what else needs the way to them may go now. */
     private val afterRead: () -> Unit = {},
     /**
@@ -552,7 +554,7 @@ class CardSyncRunner(
             ledger.edit(key) { it.title = pull.game.rom.nameNoExtension; it.sourcePath = card.path; it.onCard = true }
             keepCard(pull.game, Ps2Card.fingerprint(folders)!!, currentCard)
             settle(key, Ps2Card.fingerprint(folders)!!, pull.save)
-            log("${pull.game.rom.nameNoExtension}: newer save downloaded to the memory card")
+            moved("${pull.game.rom.nameNoExtension}: newer save downloaded to the memory card", pull.game.rom.id)
             results[key] = status(pull.game, card, GameState.RECEIVED, "Downloaded.")
         }
         return results
@@ -572,7 +574,7 @@ class CardSyncRunner(
         val stored = server.push(game, bytes, expected)
             ?: return say(GameState.WAITING_FOR_SERVER, MOVED_ON)
         settle(key, local, stored)
-        log("${game.rom.nameNoExtension}: uploaded")
+        moved("${game.rom.nameNoExtension}: uploaded", game.rom.id)
         return say(GameState.SENT, "Uploaded.")
     }
 
@@ -583,7 +585,7 @@ class CardSyncRunner(
     private fun sendKept(game: CardGame, hash: String, expected: ChannelSave?): ChannelSave? {
         val stored = server.push(game, ledger.cardWith(keyFor(game), hash) ?: error("the copy kept on this device could not be read"), expected) ?: return null
         settle(keyFor(game), hash, stored)
-        log("${game.rom.nameNoExtension}: a save kept on this device was uploaded")
+        moved("${game.rom.nameNoExtension}: a save kept on this device was uploaded", game.rom.id)
         return stored
     }
 
@@ -655,7 +657,7 @@ class CardSyncRunner(
         if (mine != null && mine != wasHash) return@decide say(GameState.FAILED, "The save on this device has not been uploaded yet. Sync it first, so that it is kept.")
         val taken = apply(listOf(Pull(game, version)), card, bytes, Ps2Card(bytes), before, byUser = true).getValue(key)
         if (taken.state != GameState.RECEIVED) return@decide taken
-        log("${game.rom.nameNoExtension}: an earlier save was restored to the card at your request")
+        moved("${game.rom.nameNoExtension}: an earlier save was restored to the card at your request", game.rom.id)
         val sent = runCatching {
             val now = card.read()
             send(game, card, now, Ps2Card.fingerprint(Ps2Card(now).foldersOf(game.saveTarget))!!, server.current(game), ::say)

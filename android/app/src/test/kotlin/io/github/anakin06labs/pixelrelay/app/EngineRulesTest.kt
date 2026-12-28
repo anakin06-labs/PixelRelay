@@ -689,6 +689,8 @@ class EngineRulesTest {
             retroArchRan("mGBA", "PPSSPP"); engine.sync()
             fun ofCore() = engine.snapshot.value.statuses.filter { it.source == "ppsspp-core" }
             assertEquals(listOf("Disc"), ofCore().map { it.title }, "the core's save was not listed to begin with: " + engine.snapshot.value.statuses.map { it.source to it.title })
+            // The page says the core's own folder, not the top of RetroArch's saves (PR-SCREEN-3).
+            assertEquals(File(saves, "PSP/SAVEDATA").invariantSeparatorsPath, engine.savePlace(ofCore().single()))
             // The record shows the core no longer, and PPSSPP itself is found to save there: the folder is PPSSPP's.
             retroArchRan("mGBA"); Engine.installedForTest = { listOf(app("ppsspp", "ppsspp")) }; anew("ppsspp"); File(saves, "PSP/SYSTEM").mkdirs()
             assertEquals(File(saves, "PSP/SAVEDATA"), foundAt("ppsspp"))
@@ -1695,16 +1697,15 @@ class EngineRulesTest {
         val items = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items
         assertTrue(items.any { it.title == "Never played" && !it.played }, "On device lacks one never played")
         for (order in listOf(items, items.reversed(), items.shuffled(kotlin.random.Random(3)))) {
-            val played = EmulatorPage.played(order, Order.PLAYED)
+            val played = EmulatorPage.listed(EmulatorPage.Tab.PLAYED, order)
             assertEquals(setOf("Game", "Other", "Third"), played.map { it.title }.toSet())
             assertTrue(played.none { it.sign == null }, "a played game says nothing of how it stands")
             // What needs the player is not moved to the front: only when a game was played counts.
             assertEquals(played.map { it.at }.sortedDescending(), played.map { it.at })
-            assertEquals(listOf("Game", "Other", "Third"), EmulatorPage.played(order, Order.NAME).map { it.title })
         }
         assertEquals(Sign.NEEDS, items.single { it.title == "Game" }.sign)
         // The game that is missing on the server is under "On device" only, in its place in the order, with no mark; and the page lists no save without a game.
-        val device = EmulatorPage.onDevice(items, Order.NAME)
+        val device = EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items)
         assertEquals(listOf("Game", "Never played", "Only here", "Other", "Third"), device.map { it.title })
         assertTrue(device.single { it.title == "Only here" }.let { it.missing && it.sign == null && !it.played })
         // While the emulator's sync is off, its games are listed as usual and carry no mark.
@@ -1824,7 +1825,10 @@ class EngineRulesTest {
         savedInTwo()
         // Each page names the other emulator, once, and has no row of it: so nothing of it is in use or put back from here.
         assertEquals(listOf("pokedaisy"), pageNow(Engine.RETROARCH).also); assertEquals(listOf(Engine.RETROARCH), pageNow("pokedaisy").also)
-        assertEquals("Also saved in PokeDaisy", alsoSavedIn("pokedaisy")); assertEquals("Also saved in RetroArch", alsoSavedIn(Engine.RETROARCH))
+        assertEquals("Also in PokeDaisy", alsoIn(listOf("pokedaisy"))); assertEquals("Also in RetroArch", alsoIn(listOf(Engine.RETROARCH))); assertEquals("Also in 2 emulators", alsoIn(listOf("pokedaisy", Engine.RETROARCH)))
+        // With several, pressing on comes to each of them and back to the first.
+        val three = listOf("dolphin", "ppsspp", Engine.RETROARCH); var at = "dolphin"
+        assertEquals(listOf("ppsspp", Engine.RETROARCH, "dolphin"), List(3) { GamePage.others(at, three - at).first().also { next -> at = next } })
         assertTrue(pageNow(Engine.RETROARCH).rows.none { it.status?.source == "pokedaisy" || it.by == "PokeDaisy" })
         // A save state alone names its emulator too.
         Engine.installedForTest = { listOf(raHere, app("pokedaisy", "PokeDaisy"), app("melonds", "melonDS")) }
@@ -2399,9 +2403,8 @@ class EngineRulesTest {
         assertEquals(2, engine.library.flow.value.games.count { it.title == "Pair" && it.here && !it.onServer })
         val entries = engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)
         val pair = entries.filter { it.title == "Pair" }; assertEquals(2, pair.size, pair.map { it.key }.toString())
-        assertNull(byName(entries)["Pair"], "a line in Activity opens one of the two by chance"); assertNotNull(byName(entries.filter { it !== pair[0] })["Pair"])
-        // One game with a save in a second emulator stands there twice: its row opens the one with the file.
-        val one = pair[1]; assertTrue(one === byName(listOf(one, Entry(one.system, one.title, null, null, one.game)))["Pair"])
+        // A row of Activity is about a game by the server's number of it: two the server lacks have none, and no row opens either.
+        assertTrue(byRom(engine, pair).isEmpty(), byRom(engine, pair).keys.toString())
         // The open page's game is gone: the page does not turn into the other one's.
         assertNull(entries.filter { it !== pair[0] }.sameAs(pair[0].key, pair[0]))
     }
@@ -2474,22 +2477,16 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `each tab of an emulator sorts two ways and opens in the first - Played by last played, the others by name`() {
+    fun `each tab of an emulator has one order - Played by last played, the others by name`() {
         fun item(title: String, at: Long, bytes: Long, server: Boolean = false) = EmulatorPage.Item("gba/$title", title, "gba", onServer = server, played = at > 0, at = at, bytes = bytes)
         val items = listOf(item("b", 10, 30), item("A", 30, 10), item("c", 20, 20), item("never", 0, 5), item("y", 0, 7, server = true), item("X", 0, 9, server = true))
-        assertEquals(listOf(Order.PLAYED, Order.NAME), EmulatorPage.orders(EmulatorPage.Tab.PLAYED))
-        assertEquals(listOf(Order.NAME, Order.SIZE), EmulatorPage.orders(EmulatorPage.Tab.DEVICE)); assertEquals(listOf(Order.NAME, Order.SIZE), EmulatorPage.orders(EmulatorPage.Tab.SERVER))
-        fun titles(tab: EmulatorPage.Tab, order: Order) = EmulatorPage.listed(tab, items, order).map { it.title }
-        // "Played" opens with the game played last first; a game never played is not on it.
-        assertEquals(listOf("A", "c", "b"), titles(EmulatorPage.Tab.PLAYED, Order.PLAYED)); assertEquals(listOf("A", "b", "c"), titles(EmulatorPage.Tab.PLAYED, Order.NAME))
-        // "On device" opens in the order of the names, and "On server" sorted by name; both sort by size as well.
-        assertEquals(listOf("A", "b", "c", "never"), titles(EmulatorPage.Tab.DEVICE, Order.NAME)); assertEquals(listOf("b", "c", "A", "never"), titles(EmulatorPage.Tab.DEVICE, Order.SIZE))
-        assertEquals(listOf("X", "y"), titles(EmulatorPage.Tab.SERVER, Order.NAME)); assertEquals(listOf("X", "y"), titles(EmulatorPage.Tab.SERVER, Order.SIZE))
+        assertEquals(listOf(Order.PLAYED, Order.NAME, Order.NAME), EmulatorPage.Tab.entries.map(EmulatorPage::order))
+        fun titles(tab: EmulatorPage.Tab) = EmulatorPage.listed(tab, items).map { it.title }
+        // The game played last first; a game never played is not under "Played".
+        assertEquals(listOf("A", "c", "b"), titles(EmulatorPage.Tab.PLAYED))
+        assertEquals(listOf("A", "b", "c", "never"), titles(EmulatorPage.Tab.DEVICE)); assertEquals(listOf("X", "y"), titles(EmulatorPage.Tab.SERVER))
         // A game on the server is under "On server" and nowhere else; a game here is never under it.
-        assertTrue(titles(EmulatorPage.Tab.DEVICE, Order.NAME).none { it in setOf("X", "y") })
-        // A on Sort switches to the other order of the tab.
-        assertEquals(Order.NAME, EmulatorPage.otherOrder(EmulatorPage.Tab.PLAYED, Order.PLAYED)); assertEquals(Order.PLAYED, EmulatorPage.otherOrder(EmulatorPage.Tab.PLAYED, Order.NAME))
-        assertEquals(Order.SIZE, EmulatorPage.otherOrder(EmulatorPage.Tab.SERVER, Order.NAME)); assertEquals(Order.NAME, EmulatorPage.otherOrder(EmulatorPage.Tab.DEVICE, Order.SIZE))
+        assertTrue(titles(EmulatorPage.Tab.DEVICE).none { it in setOf("X", "y") })
     }
 
     @Test
@@ -2825,8 +2822,8 @@ class EngineRulesTest {
         // The storage icon is where the game's file is: on a card that can be taken out, or on the device itself.
         assertEquals(listOf(PxIcon.Card, PxIcon.Handheld, PxIcon.Handheld, PxIcon.Handheld), two.map { EmulatorPage.storage(it) })
         // The page says it in full, as the app names places everywhere.
-        assertEquals("saves/mGBA", GamePage.folder("/storage/1A2B-3C4D/saves/mGBA")); assertEquals("ROMs/gba", GamePage.folder("/storage/emulated/0/ROMs/gba"))
-        assertEquals("App storage/saves", GamePage.folder("/storage/emulated/0/Android/data/app.one/files/saves"))
+        assertEquals("Saves: SD card/saves/mGBA", GamePage.way("Saves", "/storage/1A2B-3C4D/saves/mGBA").spoken()); assertEquals("Game: This device/ROMs/gba", GamePage.way("Game", "/storage/emulated/0/ROMs/gba").spoken())
+        assertEquals("Saves: SD card", GamePage.way("Saves", "/storage/1A2B-3C4D").spoken()); assertEquals("Saves: This device", GamePage.way("Saves", "/storage/emulated/0").spoken())
         // The place of a save is the folder it lies in: RetroArch's below its saves folder.
         val file = save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
         val status = engine.snapshot.value.statuses.single { it.source == null }
@@ -3068,19 +3065,22 @@ class EngineRulesTest {
     @Test
     fun `the details of a game in the list view use the words of the game's page, and those of a game on the server say where it goes and the room left`() {
         val gb = 1L shl 30
-        // A game on this device: the lines of the game's page, with the storage each thing is on and the folder from below it.
-        assertEquals(
-            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Game", "ROMs/ps2 · 1.9 GB", "SD card"), EmulatorPage.Detail("Saves", "ARMSX2/memcards", "This device")),
-            GamePage.details("ps2", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards"),
-        )
+        // A game on this device: its console and size, and in full where the game and its saves are, as on the game's page.
+        assertEquals("PlayStation 2 · 1.9 GB", GamePage.about("ps2", (1.9 * gb).toLong(), 1, 1))
+        val ways = GamePage.ways("/storage/1A2B-3C4D/ROMs/ps2", "/storage/emulated/0/Android/data/xyz.aethersx2.android/files/memcards", "/storage/emulated/0/states/ps2")
+        assertEquals(listOf("Game: SD card/ROMs/ps2", "Saves: This device/NetherSX2/memcards", "States: This device/states/ps2"), ways.map { it.spoken() })
+        assertEquals(listOf(PxIcon.InCard, PxIcon.InDevice, PxIcon.InDevice), ways.map { it.storage })
+        // An app the list does not know is named by its package, and a folder that is the app's whole storage by the app alone.
+        assertEquals(listOf("com.some.app", "saves"), GamePage.steps("/data/data/com.some.app/files/saves")); assertEquals(listOf("com.some.app"), GamePage.steps("/data/user/0/com.some.app/files"))
         // On the server: the size and where it goes, with the room left, and the newest save the server holds.
         val there = EmulatorPage.Item("ps2/God of War.iso", "God of War", "ps2", onServer = true, bytes = (7.8 * gb).toLong())
         assertEquals(
-            listOf(EmulatorPage.Detail("Console", "PlayStation 2"), EmulatorPage.Detail("Size", "7.8 GB · 203.2 GB free"), EmulatorPage.Detail("Goes to", "SD card/ROMs/ps2"), EmulatorPage.Detail("Saves", "25 Dec, 10:40 PM from Nova")),
-            EmulatorPage.serverDetails(there, "/storage/1A2B-3C4D/ROMs/ps2", "25 Dec, 10:40 PM from Nova", (203.2 * gb).toLong()),
+            listOf("Game: SD card/ROMs/ps2", "Saves: 25 Dec, 10:40 PM from Nova"),
+            EmulatorPage.serverWays("/storage/1A2B-3C4D/ROMs/ps2", "25 Dec, 10:40 PM from Nova").map { it.spoken() },
         )
         // With no save on the server the line "Saves" is left out.
-        assertEquals(listOf("Console", "Size", "Goes to"), EmulatorPage.serverDetails(there, "/storage/emulated/0/ROMs/ps2", null, gb).map { it.label })
+        assertEquals(listOf("Game"), EmulatorPage.serverWays("/storage/emulated/0/ROMs/ps2", null).map { it.label })
+        assertEquals("203.2 GB free", EmulatorPage.room((203.2 * gb).toLong())); assertEquals("", EmulatorPage.room(null)); assertEquals("PlayStation 2 · 7.8 GB", GamePage.about(there.system, there.bytes, 1, 1))
         assertEquals("25 Dec, 10:40 PM from Nova", EmulatorPage.newestSave(5, "Nova") { "25 Dec, 10:40 PM" }); assertEquals("25 Dec, 10:40 PM", EmulatorPage.newestSave(5, null) { "25 Dec, 10:40 PM" }); assertNull(EmulatorPage.newestSave(0, "Nova") { "x" })
         val code = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/EmulatorPage.kt").readText().replace("\r\n", "\n")
         // The empty lines: one for each tab, and under "On server" that the server is not reached, while it is not.
@@ -3105,7 +3105,7 @@ class EngineRulesTest {
         assertNull(EmulatorPage.empty(EmulatorPage.Tab.PLAYED, searching = false, typed = false, read = false, away = false))
         // The view is one choice for all emulators, and it is remembered; the gear carries a dot only when the emulator needs the player, never for sync switched off.
         val page = code.substringAfter("fun EmulatorScreen(").substringBefore("\n}\n")
-        assertTrue("engine.store.flag(\"emu:list\", true)" in page && "engine.store.setFlag(\"emu:list\", list)" in page)
+        assertTrue("engine.store.flag(\"emu:list\", true)" in page)
         assertTrue("val needs = !off && (facts.locked.any { it.id == id } || facts.choose.any { it.id == id })" in page && "dot = needs" in page)
     }
 
@@ -3113,7 +3113,7 @@ class EngineRulesTest {
     fun `a game on the server is under On server until its download ends, then under On device, and after Delete it is under On server again`() {
         Engine.installedForTest = { listOf(raHere) }
         farGame(5_000); engine.give(Engine.RETROARCH, saves.path, "RetroArch")
-        fun under(tab: EmulatorPage.Tab) = EmulatorPage.listed(tab, engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items, Order.NAME).map { it.title }
+        fun under(tab: EmulatorPage.Tab) = EmulatorPage.listed(tab, engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items).map { it.title }
         assertTrue("Far" in under(EmulatorPage.Tab.SERVER)); assertFalse("Far" in under(EmulatorPage.Tab.DEVICE)); assertTrue("Mine" in under(EmulatorPage.Tab.DEVICE)); assertFalse("Mine" in under(EmulatorPage.Tab.SERVER))
         // No game is downloaded by itself.
         repeat(2) { engine.sync() }; assertEquals(0, server.gamesFetched); assertTrue("Far" in under(EmulatorPage.Tab.SERVER))
@@ -3330,7 +3330,7 @@ class EngineRulesTest {
         assertEquals(PadKey.X, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_X)); assertEquals(PadKey.Y, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_Y))
         assertEquals(PadKey.SELECT, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_SELECT)); assertEquals(PadKey.START, Pad.of(android.view.KeyEvent.KEYCODE_BUTTON_START))
         for (own in listOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_BACK)) assertNull(Pad.of(own))
-        assertEquals(listOf("LB", "RB", "L2", "X", "Y", "SEL", "ST", "B"), PadKey.entries.map { it.letter })
+        assertEquals(listOf("LB", "RB", "X", "Y", "SEL", "ST", "B"), PadKey.entries.map { it.letter })
         // A button with nothing to do on a page does nothing. It never does another button's work.
         Pad.clear()
         try {
@@ -3450,7 +3450,7 @@ class EngineRulesTest {
     private fun folder(name: String) = Files.createTempDirectory(name).toFile()
 
     /** What Activity says of the folders the app followed RetroArch to: the row's line for each. */
-    private fun followedTo(): List<String> = engine.activity.entries().mapNotNull { ActivityRows.of(it.first, it.second) }.filter { it.kind == ActivityRows.Kind.FOLDER_FOLLOWED && it.name == "RetroArch" }.map { it.line }
+    private fun followedTo(): List<String> = engine.activity.records().mapNotNull(ActivityRows::of).filter { it.kind == ActivityRows.Kind.FOLDER_FOLLOWED && it.name == "RetroArch" }.map { it.line }
     private fun saidOf(what: String, folder: File) = "$what folder is now ${shortPlace(folder.canonicalPath)}, as its settings say"
 
     @Test
@@ -4247,7 +4247,7 @@ class EngineRulesTest {
         // Neither save is listed: one is of a game the server lacks, the other of a game that is not here (PR-GAME-3, PR-MATCH-4).
         assertEquals(emptyList(), engine.savesOf("armsx2").map { it.title })
         val items = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), "armsx2", off = false).items
-        assertEquals(listOf("Racer"), EmulatorPage.onDevice(items, Order.NAME).map { it.title }); assertEquals(emptyList(), EmulatorPage.played(items, Order.PLAYED))
+        assertEquals(listOf("Racer"), EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items).map { it.title }); assertEquals(emptyList(), EmulatorPage.listed(EmulatorPage.Tab.PLAYED, items))
         assertTrue(items.single().let { it.missing && it.sign == null && !it.played })
         assertTrue(engine.tiles().single { it.id == "armsx2" }.let { it.mark != Engine.Mark.NEEDS && "server" !in it.words })
         // Disko says of that game that it is missing, and nothing of a save.
@@ -4983,6 +4983,156 @@ class EngineRulesTest {
         assertTrue(engine.light(retroArch)!!.title == "RetroArch", engine.light(retroArch)!!.title)
         // Closed and opened again it is a new run, seen from its start.
         engine.runOfForTest = { "run 3" }; engine.atOpen(retroArch); assertTrue("Game" in named())
+    }
+
+    @Test
+    fun `a game RetroArch started from a folder that is not linked is known by its contents, and no other game's save is named while it is not`() {
+        synced(onTop = true); Thread.sleep(20); save(saves, "Snes9x/Third.srm", 9); engine.sync()
+        until("both are on the server") { server.uploads >= 3 && !engine.snapshot.value.running }
+        roms("Game", "Third")
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        fun facts() = engine.diskoFacts(retroArch, engine.light(retroArch))
+        engine.runOfForTest = { "run 1" }; engine.gamesWatchedFrom = 1_000; engine.ranFromForTest = { 5_000 }
+        val third = engine.library.flow.value.games.first { it.title == "Third" }
+        val apart = Files.createTempDirectory("apart").toFile()
+        val list = File(apart, "content_history.lpl").also { RetroArchRecord.listForTest = it }
+        fun started(file: File, at: Long = System.currentTimeMillis()) { list.writeText("{\"items\":[{\"path\":\"${file.invariantSeparatorsPath}\",\"core_name\":\"System (mGBA)\"}]}"); list.setLastModified(at) }
+        try {
+            // A launcher keeps the same file in a folder of its own, under another name.
+            val copy = File(apart, "gba/Any name.${File(third.local!!.path).extension}").apply { parentFile.mkdirs(); writeBytes(File(third.local!!.path).readBytes()) }
+            // Played from there earlier, RetroArch may run it again now without writing its list anew: no game's save is named.
+            started(copy, System.currentTimeMillis() - 3_600_000); engine.atOpen(retroArch); engine.askRetroArch()
+            assertNull(engine.playing(Engine.RETROARCH)); assertEquals(emptyList(), facts().synced.map { it.name }, "another game's save is named while the game is not known")
+            // Started now: it is Third, by its contents.
+            started(copy); engine.askRetroArch()
+            assertEquals(third.key, engine.playing(Engine.RETROARCH)); assertFalse(engine.atItsMenu(Engine.RETROARCH)); assertEquals(emptyList(), facts().synced.map { it.name })
+            // Another game that is not among the games here: it is not taken for one of them.
+            engine.runOfForTest = { "run 2" }; engine.atOpen(retroArch, System.currentTimeMillis() + 10_000)
+            val other = File(apart, "gba/Third.gba").apply { writeBytes(ByteArray(777) { 5 }) }
+            started(other, System.currentTimeMillis() + 11_000); engine.askRetroArch()
+            until("the game from the other folder is known") { engine.playing(Engine.RETROARCH) != null }
+            val known = engine.library.flow.value.games.single { it.key == engine.playing(Engine.RETROARCH) }
+            assertEquals(other.canonicalPath, File(known.local!!.path).canonicalPath); assertTrue(known.key != third.key); assertEquals(emptyList(), facts().synced.map { it.name })
+            assertEquals("Third", engine.light(retroArch)!!.title)
+            // The player takes that folder out: it stays out, and he still says which game is played and that its folder is not one of theirs.
+            engine.library.removeFolder(other.parentFile.invariantSeparatorsPath); engine.library.refreshNow()
+            val more = File(other.parentFile, "Wanderer (USA).gba").apply { writeBytes(ByteArray(778) { 6 }) }
+            engine.runOfForTest = { "run 3" }; engine.atOpen(retroArch, System.currentTimeMillis() + 20_000); started(more, System.currentTimeMillis() + 21_000); engine.askRetroArch()
+            assertEquals("Wanderer" to Engine.Light.NOT_IN_GAMES, engine.light(retroArch)!!.let { it.title to it.line }); assertEquals(emptyList(), facts().synced.map { it.name })
+            assertEquals(listOf("Wanderer") to "Not in your games folders. Saves won't sync.", DiskoBubbles.bubble(facts()).let { it.cards.map { card -> card.name } to it.note })
+            assertTrue(engine.library.linkedRoots.none { it.canonicalPath == other.parentFile.canonicalPath }, "a folder the player took out came back")
+        } finally { RetroArchRecord.listForTest = null }
+    }
+
+    @Test
+    fun `in every emulator a game that runs is told from the menu before any save is made, and an unknown one is said to be unknown`() {
+        synced(onTop = true); roms("Game")
+        // The screens each emulator shows, as Android names them: its menu's, and the one it plays on. One screen for both says nothing.
+        val screens = mapOf(
+            "pokedaisy" to ("com.pokedaisy.app.LibraryActivity" to "com.pokedaisy.app.PokeDaisyActivity"), "peanuts" to ("dev.peanuts.app.MainActivity" to "dev.peanuts.app.GameActivity"),
+            "gopher64" to ("io.github.gopher64.gopher64.SlintActivity" to "io.github.gopher64.gopher64.N64Activity"), "melonds" to ("me.magnum.melonds.ui.romlist.RomListActivity" to "me.magnum.melonds.ui.emulator.EmulatorActivity"),
+            "azahar" to ("org.citra.citra_emu.ui.main.MainActivity" to "org.citra.citra_emu.activities.EmulationActivity"), "dolphin" to ("org.dolphinemu.dolphinemu.ui.main.TvMainActivity" to "org.dolphinemu.dolphinemu.activities.EmulationActivity"),
+            "nethersx2" to ("xyz.aethersx2.android.MainActivity" to "xyz.aethersx2.android.EmulationActivity"), "armsx2" to ("com.armsx2.Main" to "com.armsx2.Main"),
+            "ppsspp" to ("org.ppsspp.ppsspp.PpssppActivity" to "org.ppsspp.ppsspp.PpssppActivity"), Engine.RETROARCH to ("com.retroarch.browser.retroactivity.RetroActivityFuture" to "com.retroarch.browser.retroactivity.RetroActivityFuture"),
+        )
+        // Each is opened after the one before it was played in.
+        var clock = System.currentTimeMillis() - 1_000_000
+        val oneForBoth = setOf("armsx2", "ppsspp", Engine.RETROARCH)
+        assertTrue(Emulators.known.map { it.id }.filter(Emulators::synced).all { it in screens }, "an emulator has no line here: " + (Emulators.known.map { it.id }.filter(Emulators::synced) - screens.keys))
+        try {
+            for ((id, both) in screens) {
+                clock += 60_000; val (menu, game) = both; val app = InstalledEmulator(Emulators.known.first { it.id == id }, "app.$id", id, null); var screen = menu
+                Foreground.screenForTest = { screen }; engine.runOfForTest = { "run of $id" }
+                engine.atOpen(app, clock)
+                assertFalse(engine.onGameScreen(id), "$id: its menu is taken for a game")
+                screen = game
+                assertEquals(id !in oneForBoth, engine.onGameScreen(id), "$id: its game screen")
+                if (id !in oneForBoth) assertFalse(engine.atItsMenu(id), "$id: other games' saves may be listed while a game runs")
+                // One screen for both: how it was opened says it. From the home screen it is at its menu; by a front end a game was started.
+                for (byAnother in listOf(false, true)) {
+                    screen = menu; engine.howForTest = { Opened.How(byAnother, null) }; engine.runOfForTest = { "run of $id, $byAnother" }
+                    engine.atOpen(app, clock + if (byAnother) 20_000 else 10_000); engine.askWhatRuns()
+                    if (id in oneForBoth) { assertEquals(byAnother, engine.onGameScreen(id), "$id opened by another app: $byAnother"); if (byAnother) assertFalse(engine.atItsMenu(id), "$id: other games' saves may be listed while a game runs") }
+                }
+                // With the file itself in the record, the game is known at once, in every emulator and from any folder.
+                val gba = engine.library.flow.value.games.first { it.title == "Game" && it.here }
+                if (Emulators.known.first { it.id == id }.plays.let { it.isEmpty() || "gba" in it }) {
+                    val copy = File(Files.createTempDirectory("front-end").toFile(), "gba/Another name.gba").apply { parentFile.mkdirs(); writeBytes(File(gba.local!!.path).readBytes()) }
+                    engine.howForTest = { Opened.How(true, copy.invariantSeparatorsPath) }; engine.runOfForTest = { "run of $id with a file" }; engine.atOpen(app, clock + 30_000); engine.askWhatRuns()
+                    assertEquals(gba.key, engine.playing(id), "$id: the game a front end started is not known")
+                }
+                engine.howForTest = null
+            }
+            // What he says of it: that he does not know the game, on the card of one, with nothing of any other game.
+            val app = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+            Foreground.screenForTest = { "some.fork.EmulationActivity" }; engine.runOfForTest = { "another run" }; engine.atOpen(app, System.currentTimeMillis() - 10_000)
+            assertEquals(Engine.Light.UNKNOWN_GAME to Engine.Light.NOT_KNOWN, engine.light(app)!!.let { it.title to it.line })
+            val facts = engine.diskoFacts(app, engine.light(app)); assertEquals(emptyList(), facts.synced.map { it.name })
+            assertEquals(listOf("Unknown game") to "I can't tell which game this is.", DiskoBubbles.bubble(facts).let { it.cards.map { card -> card.name } to it.note })
+        } finally { Foreground.screenForTest = null; engine.howForTest = null }
+    }
+
+    @Test
+    fun `Android's record of how an app was opened tells its menu from a game a front end started, and names the file`() {
+        val record = """
+              * Recent #0: Task{1 #20 type=standard A=10:com.armsx2}
+                baseIntent=Intent { act=android.intent.action.VIEW dat=content://com.android.externalstorage.documents/... flg=0x10000000 cmp=com.armsx2/.MainActivity }
+                intent={act=android.intent.action.VIEW dat=content://com.android.externalstorage.documents/tree/1A2B-3C4D%3AROMs%2Fps2/document/1A2B-3C4D%3AROMs%2Fps2%2FBurnout%20Revenge%20(USA%2C%20Canada).iso flg=0x10000000 xflg=0x4 cmp=com.armsx2/.MainActivity}
+                intent={act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.ppsspp.ppsspp/.PpssppActivity}
+                intent={flg=0x10000000 xflg=0x4 cmp=com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture}
+                intent={act=android.intent.action.VIEW dat=file:///storage/emulated/0/Games/A+B%20(USA).gba cmp=com.pokedaisy.app/.LibraryActivity}
+                intent={act=android.intent.action.VIEW dat=content://some.front.end/game/7 cmp=org.dolphinemu.dolphinemu/.activities.EmulationActivity}
+        """.trimIndent()
+        assertEquals(Opened.How(true, "/storage/1A2B-3C4D/ROMs/ps2/Burnout Revenge (USA, Canada).iso"), Opened.how(record, "com.armsx2"))
+        assertEquals(Opened.How(false, null), Opened.how(record, "org.ppsspp.ppsspp")); assertEquals(Opened.How(true, null), Opened.how(record, "com.retroarch.aarch64"))
+        assertEquals(Opened.How(true, "/storage/emulated/0/Games/A+B (USA).gba"), Opened.how(record, "com.pokedaisy.app")); assertEquals(Opened.How(true, null), Opened.how(record, "org.dolphinemu.dolphinemu"))
+        assertNull(Opened.how(record, "com.armsx")); assertNull(Opened.how("", "com.armsx2"))
+    }
+
+    @Test
+    fun `a games folder nobody named is found and taken in once, its games are known, and the same file in two folders is one game`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        fun put(path: String, byte: Int, size: Int = 900) = File(root, path).apply { parentFile.mkdirs(); writeBytes(ByteArray(size) { byte.toByte() }) }
+        try {
+            server.games += FakeServer.Game(61, "gba", "Known"); server.gameData["Known"] = ByteArray(900) { 1 }; server.games += FakeServer.Game(62, "gba", "Apart"); server.gameData["Apart"] = ByteArray(901) { 2 }
+            put("ROMs/gba/Known.gba", 1); addGames(File(root, "ROMs").path); engine.library.refreshNow()
+            val saves = File(root, "saves").apply { mkdirs() }; engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.sync()
+            // A launcher plays from a folder of its own: one game that is known already, and one that is not. Beside it lies what is no games folder.
+            put("Launcher/gba/Known.gba", 1); put("Launcher/gba/Apart.gba", 2, 901)
+            put("Front end/gamelists/gba/gamelist.xml", 3); put("Front end/downloaded_media/gba/Known.png", 3); put("saves/gba/Known.srm", 3); put("Music/song.mp3", 3); put("Other/gba/notes.txt", 3)
+            fun linked() = engine.library.linkedRoots.map { it.name }.toSet()
+            engine.lookedForFoldersAt = 0; engine.findGamesFolders(); engine.library.refreshNow()
+            assertEquals(setOf("ROMs", "Launcher"), linked())
+            assertEquals(1, engine.activity.records().mapNotNull(ActivityRows::of).count { it.kind == ActivityRows.Kind.FOLDER_ADDED && it.name == "Launcher" }, "Activity does not say it, or says it twice")
+            until("the contents of all three files were compared with the server's") { engine.sync(); engine.library.flow.value.games.count { it.here && it.rom != null } == 3 }
+            assertTrue(engine.library.flow.value.games.filter { it.here }.none(engine.library::missing), "a copy is taken for missing on the server")
+            val listed = engine.games(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), null)
+            assertEquals(listOf("Apart", "Known"), listed.map { it.title }.sorted(), "the same file in two folders is listed twice, or one is not listed"); assertEquals(900, engine.itemOf(listed.first { it.title == "Known" }, false).bytes)
+            // Taken out by the player, it stays out, however often it is looked for.
+            engine.library.removeFolder(engine.library.linkedRoots.first { it.name == "Launcher" }.invariantSeparatorsPath); engine.lookedForFoldersAt = 0; engine.findGamesFolders(); assertEquals(setOf("ROMs"), linked())
+            // One that Android says any app was given, deeper than the look goes.
+            put("a/b/c/Deep/gba/Third.gba", 5); engine.grantsForTest = { listOf(File(root, "a/b/c/Deep").invariantSeparatorsPath) }
+            engine.findGamesFolders(); assertEquals(setOf("ROMs", "Deep"), linked())
+            assertTrue(File(root, "Launcher/gba/Apart.gba").isFile && File(root, "Launcher/gba/Known.gba").isFile, "something in the folder was changed")
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null }
+    }
+
+    @Test
+    fun `a save state made in a game that was started unseen says which game it is, and one that came from the server does not`() {
+        synced(onTop = true); Thread.sleep(20); save(saves, "Snes9x/Third.srm", 9); engine.sync()
+        until("both are on the server") { server.uploads >= 3 && !engine.snapshot.value.running }
+        roms("Game", "Third")
+        val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, retroArchApp, "RetroArch", null)
+        Foreground.frontForTest = { retroArchApp }
+        try {
+            engine.runOfForTest = { "run 1" }; engine.atOpen(retroArch, System.currentTimeMillis() - 5_000)
+            val third = engine.library.flow.value.games.first { it.title == "Third" }
+            fun state(outcome: io.github.anakin06labs.pixelrelay.core.StateOutcome, at: Long) = io.github.anakin06labs.pixelrelay.core.StateStatus(third.rom?.id, "Third", "gba", "1", "mGBA/Third.state1", outcome, "", 9, at, true, game = third.local!!.path)
+            engine.statesInPlay(listOf(state(io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED, System.currentTimeMillis()))); assertNull(engine.playing(Engine.RETROARCH), "a state that arrived was taken for one that was made")
+            engine.statesInPlay(listOf(state(io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT, 1_000))); assertNull(engine.playing(Engine.RETROARCH), "a state of an earlier day was taken for one made now")
+            engine.statesInPlay(listOf(state(io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT, System.currentTimeMillis())))
+            assertEquals(third.key, engine.playing(Engine.RETROARCH))
+        } finally { Foreground.frontForTest = null }
     }
 
     @Test
@@ -5723,7 +5873,7 @@ class EngineRulesTest {
         for (seed in 1..20) {
             val random = kotlin.random.Random(seed)
             val items = List(random.nextInt(1, 300)) { EmulatorPage.Item("k$it", (random.nextInt('0'.code, 'z'.code + 1).toChar()).toString() + it, "gba") }
-            val shown = EmulatorPage.onDevice(items, Order.NAME)
+            val shown = EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items)
             val letters = EmulatorPage.letters(shown)
             assertEquals(shown.map { letterOf(it.name) }.toSet(), letters)
             for (letter in letters) {
@@ -5733,7 +5883,7 @@ class EngineRulesTest {
             assertEquals(-1, EmulatorPage.firstOf(emptyList(), 'A'))
         }
         // The letters stand there while the games are sorted by name, on every tab and in both views. Search has none.
-        assertTrue(EmulatorPage.hasLetters(Order.NAME, searching = false)); assertFalse(EmulatorPage.hasLetters(Order.SIZE, searching = false))
+        assertTrue(EmulatorPage.hasLetters(Order.NAME, searching = false))
         assertFalse(EmulatorPage.hasLetters(Order.PLAYED, searching = false)); assertFalse(EmulatorPage.hasLetters(Order.NAME, searching = true))
         // The highlight passes over a game that is missing on the server: the first game it can stand on is the next one.
         val some = listOf(EmulatorPage.Item("a", "A", "gba", missing = true), EmulatorPage.Item("b", "B", "gba"))
@@ -5804,13 +5954,14 @@ class EngineRulesTest {
     @Test
     fun `a game's page shows the game by its lines, with Discs for a game in several`() {
         val gb = 1L shl 30
-        assertEquals(
-            listOf("Console" to "PlayStation 2", "Game" to "ROMs/ps2 · 1.9 GB", "Saves" to "ARMSX2/memcards"),
-            GamePage.details("ps2", (1.9 * gb).toLong(), "/storage/1A2B-3C4D/ROMs/ps2", 1, 1, "/storage/emulated/0/ARMSX2/memcards").map { it.label to it.value },
-        )
-        // A game in several discs adds "Discs" with how many are here, between "Game" and "Saves".
-        assertEquals(listOf("Console", "Game", "Discs", "Saves"), GamePage.details("psx", gb, "/storage/emulated/0/ROMs/psx", 1, 2, "/storage/emulated/0/RetroArch/saves").map { it.label })
-        assertEquals("1 of 2 here", GamePage.details("psx", gb, "/storage/emulated/0/ROMs/psx", 1, 2, null).single { it.label == "Discs" }.value)
+        assertEquals(listOf("Game", "Saves"), GamePage.ways("/storage/1A2B-3C4D/ROMs/ps2", "/storage/emulated/0/ARMSX2/memcards").map { it.label })
+        assertEquals(listOf("Game"), GamePage.ways("/storage/1A2B-3C4D/ROMs/ps2", null).map { it.label })
+        assertEquals(listOf("Game", "Saves", "States"), GamePage.ways("/a/ROMs", "/a/saves", "/a/states").map { it.label })
+        // Beside the list a long way keeps its first folder and its last ones; one that fits is left whole.
+        assertEquals(listOf("ROMs", "gba"), GamePage.short(listOf("ROMs", "gba"), 23)); assertEquals(listOf("saves", "PPSSPP", "PSP", "SAVEDATA"), GamePage.short(listOf("saves", "PPSSPP", "PSP", "SAVEDATA"), 44))
+        assertEquals(listOf("Emulation", "…", "data", "saves", "Genesis Plus GX"), GamePage.short(listOf("Emulation", "storage", "retroarch", "data", "saves", "Genesis Plus GX"), 44)); assertEquals(listOf("Emulation", "…", "gamecube"), GamePage.short(listOf("Emulation", "my games", "gamecube"), 23))
+        // A game in several discs says how many are here.
+        assertEquals("PlayStation · 1.0 GB · 1 of 2 discs", GamePage.about("psx", gb, 1, 2))
     }
 
     @Test
@@ -5866,7 +6017,7 @@ class EngineRulesTest {
     fun `a game carries one mark on its page, gray with no save yet, the arrow down while a disc downloads, and none while sync is off`() {
         assertEquals(Sign.SYNCED, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = false))
         // In the list view the mark is on the row alone; the details beside it say the time, and in words what is not as it should be.
-        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, emptyList(), false, false, emptyList(), null, true, false, emptyList(), emptyList(), false)
+        fun view(sign: Sign?, at: String) = GameView("k", "retroarch", Entry("gba", "Game", null, null), "Game", "Game", "gba", sign, at, "", emptyList(), false, false, emptyList(), null, true, false, emptyList(), emptyList(), false)
         assertEquals("Synced · Today", view(Sign.SYNCED, "Today").said()); assertEquals("Last played · Today", view(Sign.SYNCED, "Today").saidBeside()); assertEquals("Not synced · Today", view(Sign.NEEDS, "Today").saidBeside())
         assertEquals(Sign.NEEDS, GamePage.sign(off = false, played = true, mark = Sign.NEEDS, downloading = false)); assertEquals(SignTone.NEEDS, Sign.NEEDS.tone)
         assertEquals(Sign.DOWN, GamePage.sign(off = false, played = true, mark = Sign.SYNCED, downloading = true))
@@ -5888,7 +6039,7 @@ class EngineRulesTest {
     @Test
     fun `on a game's details left and right go along the row of buttons, and the page opens with the highlight on the save in use`() {
         val rows = listOf(rowOf("state", 10, state = true), rowOf("used", 9, current = true), rowOf("old", 5))
-        // As the page opens: the save in use; with none in use the first row; with no rows "Delete"; with nothing else "Also saved in".
+        // As the page opens: the save in use; with none in use the first row; with no rows "Delete"; with nothing else "Also in".
         assertEquals(GamePage.rowId(rows[1]), GamePage.main(true, false, rows, emptyList())); assertEquals(GamePage.rowId(rows[2]), GamePage.main(true, false, rows.drop(2), emptyList()))
         assertEquals("delete", GamePage.main(true, true, emptyList(), listOf("pokedaisy"))); assertEquals("download", GamePage.main(false, true, emptyList(), emptyList()))
         assertEquals("also:pokedaisy", GamePage.main(false, false, emptyList(), listOf("pokedaisy"))); assertNull(GamePage.main(false, false, emptyList(), emptyList()))

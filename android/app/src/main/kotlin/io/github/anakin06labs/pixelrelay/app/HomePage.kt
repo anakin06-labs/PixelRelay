@@ -238,7 +238,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
         else if (cards != null) HomeGrid(engine, last, cards, icons, foot, { last?.let { open(it.route) } }, openCard)
         TopBar(
             { Section.HOME },
-            middle = if (searchOpen) ({ SearchPiece(query, { query = it }, down = { firstFound?.let { place?.ask = it } }) { closeSearch() } }) else null,
+            middle = if (searchOpen) ({ SearchPiece(query, { query = it }, down = { firstFound?.let { place?.ask = it } }, width = if (LocalTight.current) 226.dp else 262.dp) { closeSearch() } }) else null,
         ) {
             SidePiece {
                 PieceControl("Search", PxIcon.Search, PadKey.Y, on = searchOpen) { if (searchOpen) closeSearch() else searchOpen = true }

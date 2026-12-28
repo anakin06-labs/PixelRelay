@@ -42,12 +42,15 @@ class ActivityScreenTest {
     /** What a few days of use leave in the record, beside what the scene itself did. */
     private fun record() {
         stage.library()
-        stage.engine.activity.add("Could not download Desert Bloom: Not enough room")
+        stage.engine.activity.add("Could not download Desert Bloom: Not enough room", of("Desert Bloom"))
         stage.engine.activity.add("Offline. Will sync later.")
-        stage.engine.activity.add("Long Gone: game downloaded (8 MB · ROMs/gba).")
-        stage.engine.activity.add("PPSSPP is off."); stage.engine.activity.add("PPSSPP is on.")
-        stage.engine.activity.add("Amber Road: game downloaded (8 MB · ROMs/gba).")
+        stage.engine.activity.add("Long Gone: game downloaded (8 MB · ROMs/gba).", stage.engine.about(999, Engine.RETROARCH))
+        stage.engine.activity.add("PPSSPP is off.", stage.engine.about(null, "ppsspp")); stage.engine.activity.add("PPSSPP is on.", stage.engine.about(null, "ppsspp"))
+        stage.engine.activity.add("Amber Road: game downloaded (8 MB · ROMs/gba).", of("Amber Road"))
     }
+
+    /** What a row about a game says it is about: the server's number of the game. */
+    private fun of(title: String): String = stage.engine.about(stage.server.games.first { it.name == title }.id)
 
     @Test
     fun `the filter shows each choice's own rows, by the controller and by a tap, and is kept when the player comes back from another tab`() {
@@ -96,7 +99,7 @@ class ActivityScreenTest {
     }
 
     @Test
-    fun `a row leads to its game or its emulator and B back to that row, and one that leads nowhere says nothing can be pressed`() {
+    fun `every kind of row leads to its game, its emulator or the server, and B back to that row`() {
         record(); stage.open("history")
         val wrong = mutableListOf<String>()
         fun to(what: String): String { var most = 12; while (what !in on() && most-- > 0) stage.press(Key.DOWN); assertTrue(what in on(), "down never led to '$what':\n" + stage.describe()); return on() }
@@ -106,11 +109,16 @@ class ActivityScreenTest {
         val emulator = to("PPSSPP"); stage.press(Key.A)
         if (!stage.has("Played")) wrong += "the row of PPSSPP opened:\n" + stage.describe()
         stage.press(Key.B); if (on() != emulator) wrong += "B from the emulator's page leads to '${on()}'"
-        // A game that is no longer here, and the server: nothing opens, and nothing says that something would.
-        for (what in listOf("Long Gone", "Server")) {
-            val row = to(what); stage.press(Key.A)
-            if (on() != row) wrong += "A on '$row' leads to '${on()}'"
-            if (row(what).pressable) wrong += "'${row(what).name}' is given as something that can be pressed, and a press does nothing"
+        // A game that is not here: its emulator, at the games on the server.
+        val gone = to("Long Gone"); stage.press(Key.A)
+        if (stage.things().none { it.name == "On server" && it.selected == true }) wrong += "the row of Long Gone opened:\n" + stage.describe()
+        stage.press(Key.B); if (on() != gone) wrong += "B from there leads to '${on()}'"
+        // The server: its part of Settings.
+        val server = to("Server"); stage.press(Key.A); if (stage.begins("Address") == null) wrong += "the row of the server opened:\n" + stage.describe()
+        stage.press(Key.B); if (on() != server) wrong += "B from the server's page leads to '${on()}', not to '$server':\n" + rows().joinToString("\n") { it.name + " " + it.highlighted }
+        // A save opens its game in the emulator it was played in, also where another emulator has saved the same game.
+        for ((what, other) in listOf("Game, " to "PokeDaisy")) {
+            val row = to(what); stage.press(Key.A); if (!stage.has("Also in $other")) wrong += "'$row' opened:\n" + stage.describe(); stage.press(Key.B); if (on() != row) wrong += "B from '$row' leads to '${on()}'"
         }
         none(wrong)
     }
@@ -119,7 +127,7 @@ class ActivityScreenTest {
     fun `on both screens a long record is walked to its last row and back to its first, with no word cut and the bottom card up`() {
         val wrong = mutableListOf<String>()
         record(); val at = listOf("The Extraordinary Adventures of Captain Bartholomew") + Stage.HERE.take(10)
-        for (title in at) stage.engine.activity.add("$title: game downloaded (8 MB · ROMs/gba).")
+        for (title in at) stage.engine.activity.add("$title: game downloaded (8 MB · ROMs/gba).", of(title))
         stage.engine.library.useFolder(null)
         for (size in Size.entries) {
             stage.open("history", size); stage.settle(1_500)

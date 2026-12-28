@@ -5,7 +5,7 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 
 /*
  * A game's page (PR-SCREEN-5, PR-SAFE-5): one game in one emulator, top down. On top the game: its cover, its name, its mark
- * with the time of its last save, "Console", "Game" and "Saves", and "Delete". Under it one list of its saves and save
+ * with the time of its last save, its console, "Game", "Saves" and "States", and "Delete". Under it one list of its saves and save
  * states in this emulator, the newest first. The same stands on the right side of an emulator's list view. What it
  * says, and what a press does, is worked out here in plain Kotlin; the Composables in Games.kt only draw it.
  */
@@ -16,19 +16,59 @@ object GamePage {
     /** The line where no save is listed: none before they are [known], and never "none" while the server could not be asked. */
     fun none(known: Boolean, reached: Boolean): String? = if (!known) null else if (reached) NO_SAVES else EmulatorPage.AWAY
 
-    /** A folder as it is said after its storage: the storage is said already, so the words begin below it. */
-    fun folder(path: String): String = shortPlace(path).removePrefix("SD card/")
+    /** Where something of a game lies (PR-SCREEN-3): what it is, the storage it is on, and every folder on the way to it. No storage for what is on the server. */
+    data class Way(val label: String, val storage: PxIcon?, val steps: List<String>) {
+        /** The same as it is read out: what it is, the storage in words, and the folders. */
+        fun spoken(): String = label + ": " + (listOfNotNull(storage?.let { if (it == PxIcon.InCard) "SD card" else "This device" }) + steps).joinToString("/")
+    }
+
+    private val appStorage = Regex("^(?:/storage/[^/]+(?:/0)?/Android/data|/data/data|/data/user/[0-9]+)/([^/]+)(?:/files)?(?=/|$)")
 
     /**
-     * The lines under the game's name (PR-SCREEN-3): "Console", "Game" with its folder and its size, "Discs" for a game in
-     * several, and "Saves" with the saves' folder. The storage each is on is said in words. No counts.
+     * A folder in full, step by step, each folder as it is named on the disk. A folder in an emulator's own storage begins with the
+     * emulator's name, in place of the way Android has to it, which no player ever walks.
      */
-    fun details(system: String, bytes: Long, gameFolder: String?, discsHere: Int, discs: Int, savesFolder: String?): List<EmulatorPage.Detail> = listOfNotNull(
-        EmulatorPage.Detail("Console", if (system == Library.OTHER_SAVES) "Other" else Systems.fullName(system)),
-        EmulatorPage.Detail("Game", listOfNotNull(gameFolder?.let(::folder), size(bytes).ifEmpty { null }).joinToString(" · "), gameFolder?.let(TilePlace::words)).takeIf { it.value.isNotEmpty() },
-        if (discs > 1) EmulatorPage.Detail("Discs", "$discsHere of $discs here") else null,
-        savesFolder?.let { EmulatorPage.Detail("Saves", folder(it), TilePlace.words(it)) },
-    )
+    fun steps(path: String): List<String> {
+        val own = appStorage.find(path)
+        val inside = when {
+            own != null -> path.substring(own.range.last + 1)
+            path.startsWith("/storage/emulated/0") -> path.removePrefix("/storage/emulated/0")
+            path.startsWith("/storage/") -> path.removePrefix("/storage/").substringAfter('/', "")
+            else -> path
+        }
+        return listOfNotNull(own?.groupValues?.get(1)?.let { app -> Emulators.known.firstOrNull { app in it.packages }?.let { Emulators.nameOf(it.id) } ?: app }) + inside.split('/').filter { it.isNotEmpty() }
+    }
+
+    /**
+     * The same where there is little room for it, [room] letters: the first folder and the last ones stay, and "…" stands for those
+     * between. A chevron takes the place of two letters and a half.
+     */
+    fun short(steps: List<String>, room: Int): List<String> {
+        fun long(of: List<String>) = of.sumOf { it.length } + 2.5 * (of.size - 1)
+        if (long(steps) <= room || steps.size < 3) return steps
+        val last = (steps.size - 2 downTo 1).map { steps.takeLast(it) }.firstOrNull { long(listOf(steps[0], "…") + it) <= room } ?: steps.takeLast(1)
+        return listOf(steps[0], "…") + last
+    }
+
+    /** One line of it. */
+    fun way(label: String, folder: String): Way = Way(label, if (TilePlace.icon(folder) == PxIcon.Card) PxIcon.InCard else PxIcon.InDevice, steps(folder))
+
+    /** The console and the size of the game, and for one in several discs how many of them are on this device. */
+    fun about(system: String, bytes: Long, discsHere: Int, discs: Int): String =
+        listOfNotNull(if (system == Library.OTHER_SAVES) "Other" else Systems.fullName(system), size(bytes).ifEmpty { null }, if (discs > 1) "$discsHere of $discs discs" else null).joinToString(" · ")
+
+    /** Where the game's file is, where its saves in this emulator go, and where its save states are, for a game that has some. */
+    fun ways(gameFolder: String?, savesFolder: String?, statesFolder: String? = null): List<Way> =
+        listOfNotNull(gameFolder?.let { way("Game", it) }, savesFolder?.let { way("Saves", it) }, statesFolder?.let { way("States", it) })
+
+    /**
+     * The other emulators that have saved the game, the next one after [emulator] first. The one line "Also in" leads there, so
+     * that with several of them each is come to by pressing on.
+     */
+    fun others(emulator: String, also: List<String>): List<String> = also.sorted().let { all -> all.filter { it > emulator } + all.filter { it < emulator } }
+
+    /** What that line says: the other emulator's name, or how many there are. */
+    fun alsoIn(also: List<String>): String = if (also.size == 1) Emulators.nameOf(also[0]) else "${also.size} emulators"
 
     /**
      * The game's one mark, under its name (PR-SCREEN-3): the arrow down while a disc of it downloads, else how its
@@ -92,7 +132,7 @@ object GamePage {
         }
     }
 
-    /** What the highlight goes to first in a game's details: "Delete", else "Download", else the first save, else "Also saved in". */
+    /** What the highlight goes to first in a game's details: "Delete", else "Download", else the first save, else "Also in". */
     fun entry(delete: Boolean, download: Boolean, rows: List<HistoryRow>, also: List<String>): String? = when {
         delete -> DELETE
         download -> DOWNLOAD

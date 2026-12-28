@@ -105,10 +105,10 @@ class ShapesTest {
             val home = engine.homeGames(entries); val missing = mutableSetOf<String>()
             for (id in shape.added) {
                 val items = engine.emulatorModel(entries, id, off = false).items
-                val page = EmulatorPage.played(items, Order.PLAYED).map { it.title }
+                val page = EmulatorPage.listed(EmulatorPage.Tab.PLAYED, items).map { it.title }
                 assertEquals(shape.playedIn[id].orEmpty().sorted(), page.sorted(), "library $seed: what the page of $id holds")
                 // A game that is missing on the server is under "On device" only, with no mark, and nothing of it can be pressed.
-                for (item in items.filter { it.title in shape.local }) assertTrue(item.missing && item.sign == null && !item.played && item in EmulatorPage.onDevice(items, Order.NAME), "library $seed: ${item.title}")
+                for (item in items.filter { it.title in shape.local }) assertTrue(item.missing && item.sign == null && !item.played && item in EmulatorPage.listed(EmulatorPage.Tab.DEVICE, items), "library $seed: ${item.title}")
                 missing += items.filter { it.missing }.map { it.title }
             }
             assertEquals(shape.added.flatMap { shape.playedIn[it].orEmpty() }.toSet(), home.map { it.title }.toSet().filter { it in shape.playedIn.values.flatten() }.toSet(), "library $seed: what home lists")

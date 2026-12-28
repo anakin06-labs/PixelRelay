@@ -65,7 +65,7 @@ object Look {
     /** What stands under a name. */
     val Small = 12.sp
     /** The letter on a key cap. */
-    val Key = 10.sp
+    val Key = 7.2.sp
 
     // ---- corners ----
     /** A card, and the plate its picture stands on. */
@@ -81,6 +81,8 @@ object Look {
     /** Between two cards, and between two rows. */
     val Gap = 10.dp
     val RowGap = 7.dp
+    /** A button in a game's details beside the list, the least a finger hits. */
+    val SmallButton = 24.dp
     /** The height of a row in a list, and of a save with the name of its file. */
     val RowHeight = 52.dp
     val SaveHeight = 56.dp

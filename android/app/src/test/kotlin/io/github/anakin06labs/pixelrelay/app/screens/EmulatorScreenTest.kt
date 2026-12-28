@@ -31,6 +31,8 @@ class EmulatorScreenTest {
     @After fun close() = stage.close()
 
     /** A handheld in use, whose player chose the grid. */
+    /** RetroArch's page in the other view, as after the choice in Settings. */
+    private fun asList(list: Boolean, size: Size = Size.NOVA) { stage.engine.store.setFlag("emu:list", list); stage.open("emu|retroarch", size) }
     private fun library() { stage.library(); stage.engine.store.setFlag("emu:list", false) }
     private fun on(): String = stage.highlighted()?.name ?: "(nothing)"
     private fun none(wrong: List<String>) = assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
@@ -89,7 +91,7 @@ class EmulatorScreenTest {
                 if (!stage.has("Delete")) wrong += "$view: a tap did not open the game"
                 stage.tap(stage.begins("Back")!!); stage.press(Key.DOWN)
                 wrong += atHome("$view: the first press after a finger's Back")
-                stage.press(Key.SELECT)
+                asList(true)
             } else {
                 // In the list the right side is the game's: right goes to it, left comes back.
                 val name = before.name.substringBefore(":")
@@ -130,12 +132,12 @@ class EmulatorScreenTest {
     }
 
     @Test
-    fun `Sort turns the order round, a letter brings its games, and the view chosen here is the view of the next emulator`() {
+    fun `a letter brings its games in the grid and in the list, and the view chosen with Select is that of every emulator`() {
         library(); stage.open("emu|retroarch")
         val wrong = mutableListOf<String>()
-        stage.press(Key.L2); var most: Int
-        if (games() != listOf("Game", "Other", "Third")) wrong += "Sort on Played gives " + games()
-        stage.press(Key.RB); wrong += atHome("On device after Sort")
+        var most: Int
+        if (stage.has("Sort") || !stage.has("View")) wrong += "the bar has Sort, or no View"
+        stage.press(Key.RB); wrong += atHome("On device")
         // The index at the right edge is reached with right, and leads to its letter's first game.
         most = 6; while (on().contains(": ") && most-- > 0) stage.press(Key.RIGHT)
         if (!on().startsWith("Letter ")) wrong += "right from the last game of a row leads to '${on()}', not to the letters"
@@ -148,10 +150,8 @@ class EmulatorScreenTest {
         stage.picture("after-letter-S")
         stage.press(Key.SELECT)
         if (stage.begins("Letter S") == null) wrong += "the list view has no letters"
-        stage.press(Key.B)
-        assertTrue(stage.has("Home"), "B did not lead to Home")
         stage.open("emu|pokedaisy"); stage.press(Key.RB); stage.press(Key.RIGHT)
-        if (on() != "Delete" && !on().startsWith("Also saved")) wrong += "the next emulator opened in another view than the one chosen: right leads to '${on()}'"
+        if (on() != "Delete" && !on().startsWith("Also in")) wrong += "the next emulator opened in another view than the one chosen: right leads to '${on()}'"
         none(wrong)
     }
 
@@ -220,6 +220,81 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `Select turns the list into the grid and back, by the controller and by a tap, and the next emulator opens the same way`() {
+        library(); val wrong = mutableListOf<String>()
+        for (size in Size.entries) {
+            asList(true, size); fun inList() = stage.things().any { it.name == "Delete" }
+            if (!inList()) wrong += "$size: it does not open as the list"
+            stage.press(Key.SELECT); if (inList() || stage.engine.store.flag("emu:list", true)) wrong += "$size: Select does not lead to the grid"
+            stage.picture("view-grid"); wrong += LayoutChecks.cutWords(stage, mayBeCut = { it.text.length == 1 || it.text.startsWith("The Extraordinary") }).map { "$size: $it" }
+            stage.open("emu|ppsspp", size); stage.open("emu|retroarch", size); if (inList()) wrong += "$size: the view was forgotten"
+            stage.tap("View"); if (!inList()) wrong += "$size: a tap on View does not lead back to the list"
+            stage.picture("view-list")
+            // Nothing in the bar lies on anything else, and the tabs stand in the middle.
+            val bar = stage.things().filter { it.bounds.bottom < stage.screen.height * 0.13f && it.pressable }
+            val tabs = bar.filter { it.name in listOf("Played", "On device", "On server") }; val middle = (tabs.first().bounds.left + tabs.last().bounds.right) / 2
+            if (kotlin.math.abs(middle - stage.screen.width / 2) > 3) wrong += "$size: the tabs' middle is at $middle of ${stage.screen.width}"
+            for (one in bar) for (other in bar) if (one !== other && one.name < other.name && one.id !in other.within && other.id !in one.within && one.bounds.overlaps(other.bounds)) wrong += "$size: '${one.name}' lies on '${other.name}'"
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `from game to game down the list the details stand still, each line at its height and all at one distance`() {
+        val wrong = mutableListOf<String>()
+        library()
+        for (size in Size.entries) {
+            asList(true, size); stage.press(Key.LB, 2); stage.press(Key.RB)
+            var first: List<Int>? = null; val seen = mutableSetOf<String>()
+            for (n in 1..12) {
+                stage.settle(900)
+                val name = on().substringBefore(":"); val right = stage.screen.width * 0.36f
+                val words = stage.words().filter { it.bounds.left > right && it.text.isNotBlank() }
+                val title = words.filter { it.text == name }.minByOrNull { it.bounds.top }
+                val about = words.firstOrNull { it.text.startsWith("Game Boy Advance") }
+                val ways = listOf("Game: ", "Saves: ").map { way -> stage.things().firstOrNull { it.name.startsWith(way) && it.bounds.left > right } }
+                if (title == null || about == null || ways.any { it == null }) { wrong += "$size, '$name': a line is missing"; stage.press(Key.DOWN); continue }
+                // The middles of the lines: the name's, the console's, the two folders'.
+                fun middle(top: Float, bottom: Float) = Math.round((top + bottom) / 2)
+                val at = listOf(middle(title.bounds.top, title.bounds.bottom), middle(about.bounds.top, about.bounds.bottom)) + ways.map { it!!.bounds.top.toInt() }
+                if (first == null) first = at
+                if (at.zip(first!!).any { (a, b) -> kotlin.math.abs(a - b) > 1 }) wrong += "$size: with '$name' the lines are at $at, with the first game at $first"
+                seen += name; stage.press(Key.DOWN)
+            }
+            assertTrue(seen.size > 8, "only ${seen.size} games were looked at"); stage.picture("details-stand-still"); wrong += LayoutChecks.cutWords(stage, mayBeCut = { it.text.length == 1 || it.text.startsWith("The Extraordinary") }).map { "$size: $it" }
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `when the saves folder or a game is moved, the open page shows the new place of each, and the place of its first save state`() {
+        val wrong = mutableListOf<String>()
+        library(); asList(true)
+        var most = 6; while (!on().startsWith("Game: ") && most-- > 0) stage.press(Key.DOWN)
+        fun place(of: String) = stage.things().firstOrNull { it.name.startsWith("$of: ") && it.bounds.left > stage.screen.width * 0.36f }?.name.orEmpty()
+        assertTrue(place("Saves").endsWith("/retroarch/mGBA") && place("Game").endsWith("/ROMs/gba"), stage.describe())
+        // The saves go to another folder, as after a change in RetroArch's settings. The page stays open, and the save is the same one.
+        val old = File(stage.saves, "retroarch"); val new = File(stage.saves, "elsewhere/progress")
+        old.copyRecursively(new); old.deleteRecursively()
+        stage.engine.give(Engine.RETROARCH, new.path, "RetroArch"); stage.engine.sync(); stage.until("the look ends") { !stage.engine.snapshot.value.running }
+        stage.settle(2_500)
+        if (!place("Saves").endsWith("/elsewhere/progress/mGBA")) wrong += "the saves were moved, and the page says '${place("Saves")}'"
+        // The game's file goes to a folder of its own.
+        File(stage.games, "gba/Favorites").mkdirs(); File(stage.games, "gba/Game.gba").renameTo(File(stage.games, "gba/Favorites/Game.gba"))
+        stage.engine.library.refreshNow(); stage.settle(2_500)
+        if (!place("Game").endsWith("/ROMs/gba/Favorites")) wrong += "the game was moved, and the page says '${place("Game")}'"
+        if (!place("Saves").endsWith("/elsewhere/progress/mGBA")) wrong += "after the game was moved the page says of its saves '${place("Saves")}'"
+        // A game with no save state has no line for one; with its first the line comes, with the folder that state is in.
+        if (place("States").isNotEmpty()) wrong += "with no save state the page says '${place("States")}'"
+        val states = File(stage.saves, "slots"); File(states, "mGBA/Game.state").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(900) { 7 }) }
+        stage.engine.store.setText("src:states", states.path)
+        stage.until("the save state is known") { stage.engine.sync(); stage.engine.states.value.any { it.path == "mGBA/Game.state" } }
+        stage.settle(2_500); stage.picture("details-with-states"); wrong += LayoutChecks.cutWords(stage, mayBeCut = { it.text.length == 1 })
+        if (!place("States").endsWith("/slots/mGBA")) wrong += "with a save state the page says '${place("States")}'"
+        none(wrong)
+    }
+
+    @Test
     fun `on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up`() {
         val wrong = mutableListOf<String>()
         library()
@@ -232,13 +307,14 @@ class EmulatorScreenTest {
             stage.press(Key.DOWN, 7); look("on-device-long-name")
             stage.press(Key.RB); stage.press(Key.A); assertNotNull(stage.card()); look("on-server-ticked")
             stage.press(Key.DOWN); look("on-server-foot"); stage.press(Key.UP)
-            stage.press(Key.SELECT); look("on-server-list")
+            asList(true, size); stage.press(Key.RB); look("on-server-list")
             stage.press(Key.LB); look("list")
             stage.press(Key.RIGHT); look("list-details")
             stage.press(Key.Y); stage.type("the"); stage.picture("search")
             // Where the highlight is while words are typed is looked at by the test of Search.
             wrong += LayoutChecks.laidOut(stage, highlights = stage.things().count { it.highlighted }).map { "$size, search: $it" }
-            stage.press(Key.B); stage.press(Key.RB, 2); stage.press(Key.SELECT); stage.press(Key.A)
+            stage.press(Key.B)
+            stage.engine.library.toggle(stage.engine.library.picked.value.toList(), false)
         }
         none(wrong)
     }

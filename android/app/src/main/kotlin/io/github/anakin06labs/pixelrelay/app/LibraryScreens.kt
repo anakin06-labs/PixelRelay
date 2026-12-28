@@ -251,8 +251,11 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
     fun stated(entry: Entry) = entry.game?.rom?.id in statesOf
     return entries.filter { saved(it) || stated(it) || (!playedOnly && it.game?.here == true) }
         // The discs one playlist names are one game: they are gathered under the playlist's name.
-        .groupBy { it.belongs }
-        .map { (_, list) ->
+        .groupBy { it.belongs }.values
+        // The same file in two folders is one game (PR-GAME-1): both are the server's same game, and of one size.
+        .groupBy { list -> list.mapNotNull { one -> one.game?.takeIf { it.here }?.let { game -> game.rom?.let { it.id to game.sizeBytes } } }.toSet().ifEmpty { list.first().belongs } }
+        .map { (_, copies) ->
+            val list = copies.flatten().let { all -> if (copies.size > 1) all.sortedByDescending(::saved) else all }
             // A game that is missing on the server is not looked after: none of its saves and save states is listed or counted (PR-GAME-3).
             val missing = list.firstNotNullOfOrNull { it.game }.let { it != null && it.here && !it.onServer }
             // On one emulator's page a game has that emulator's saves: a save is a game and the place it sits in.
@@ -293,5 +296,5 @@ internal object TilePlace {
     fun words(place: String): String = if (icon(place) == PxIcon.Card) "SD card" else "This device"
 }
 
-/** What a list of games can be sorted by (PR-SCREEN-5). */
-enum class Order(val word: String) { NAME("Name"), SIZE("Size"), PLAYED("Last played") }
+/** What a list of games is in the order of (PR-SCREEN-5). */
+enum class Order { NAME, PLAYED }

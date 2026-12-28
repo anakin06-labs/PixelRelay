@@ -287,6 +287,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     // The part that is open, or none on the first page.
     var part by rememberSaveable { mutableStateOf(SettingsParts.MORE.takeIf { engine.store.flag(Engine.OPEN_MORE) }) }
     LaunchedEffect(Unit) { engine.store.setFlag(Engine.OPEN_MORE, false) }
+    // A part another page leads to.
+    val wanted = openPart.value
+    // Back leads from it to the page it was opened from.
+    var from by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(wanted, shownNow) { if (wanted != null && shownNow) { part = wanted; from = true; openPart.value = null } }
     // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
     var devicesAway by remember { mutableStateOf(false) }
     val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
@@ -311,7 +316,11 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     fun id(row: SettingsParts.Row) = if (now == null) row.id else now + "/" + row.id
     // A part opens with the highlight on its first row; B goes back to the six rows, with the highlight on the row that was opened.
     fun openPart(name: String) { place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
-    fun closePart() { place?.ask = "row:$now"; part = null }
+    fun closePart() {
+        // Left as it is, the page goes away whole: a part taken down first would let the highlight fall on the page beneath.
+        if (from) return open(ONE_UP)
+        place?.ask = "row:$now"; part = null
+    }
     BackHandler(enabled = now != null && shownNow) { closePart() }
     // A smaller number of earlier saves asks once, at the first press of minus, and not again while the player stays in the part.
     var askedFewer by remember(now) { mutableStateOf(false) }
@@ -380,10 +389,19 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 internal val KEPT_AMOUNTS = SettingsParts.KEPT
 internal fun fewerVersions(now: Int): Int = SettingsParts.keptAfter(now, up = false)
 
-/** The game a row of Activity opens, by the name the row gives. Two games of one name are left out: the row does not say which it was (PR-MATCH-2). */
-internal fun byName(entries: List<Entry>): Map<String, Entry> = entries.groupBy { it.title }.filterValues { all -> all.distinctBy { it.belongs }.size == 1 }
-    // One with a save in a second emulator stands there twice: the one with its file is what the row opens.
-    .mapValues { (_, all) -> all.lastOrNull { it.game?.here == true } ?: all.last() }
+/** A part of Settings that another page leads to: Settings opens it and forgets it. */
+internal val openPart = mutableStateOf<String?>(null)
+
+/** In the place of a page: back to the one this was opened from, as it was left. */
+internal const val ONE_UP = "up"
+
+/**
+ * The games the rows of Activity are about, by the server's number of each. One with a save in a second emulator, or with its file
+ * here twice, stands there more than once: the one with its file is what the row opens.
+ */
+internal fun byRom(engine: Engine, entries: List<Entry>): Map<Long, Entry> =
+    entries.mapNotNull { one -> (one.game?.rom?.id ?: one.status?.let(engine::romIdOf))?.let { it to one } }.groupBy({ it.first }, { it.second })
+        .mapValues { (_, all) -> all.lastOrNull { it.game?.here == true } ?: all.last() }
 
 /**
  * "Filter" in the bar of Activity (PR-SCREEN-2), where Home has Search and View: Y or a tap opens its menu. While rows are
@@ -397,12 +415,12 @@ private fun FilterPiece(on: ActivityRows.Show, opened: Boolean, press: () -> Uni
         Row(
             Modifier.byButton().fillMaxSize().semantics { contentDescription = if (chosen) "Filter: $word" else word }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = press),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PieceNear, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
             PixelIcon(PxIcon.Filter, 14.dp, Px.Ink)
             // Filled as a tab is, and as large as one: the letter stands beside it, as LB and RB stand beside the tabs.
             // The longest word has the room at its sides that a tab's has.
-            Box(Modifier.widthIn(min = tabWidth()).height(24.dp).drawBehind { if (lit) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.widthIn(min = tabWidth()).height(FillHeight).drawBehind { if (lit) drawRoundRect(Px.Accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                 Text(word, color = if (lit) Px.OnAccent else Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
             KeyCap(PadKey.Y)
@@ -497,6 +515,7 @@ private fun ActivityRow(engine: Engine, row: ActivityRows.Row, line: String, ent
                     if (logo != null) androidx.compose.foundation.Image(logo, contentDescription = null, modifier = Modifier.size(28.5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))
                     else Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Pad, 18.dp, Px.Dim) }
                 ActivityRows.Of.SERVER -> PixelLogo(25.5.dp)
+                ActivityRows.Of.FOLDER -> Box(Modifier.fillMaxSize().background(Px.PanelHi), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Folder, 16.5.dp, Px.Dim) }
             }
         }
         Column(Modifier.weight(1f)) {
@@ -523,18 +542,27 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
     val shownNow = LocalShown.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(shownNow) { while (shownNow) { delay(4_000); tick++ } }
-    val log = remember(snapshot, library.games, tick) { engine.activity.entries() }
+    val log = remember(snapshot, library.games, tick) { engine.activityHere() }
     // The choice is kept while the app stays open; Activity opens on "All".
     val kept = remember { sticky("activity:show", ActivityRows.Show.ALL.name) }
     var show by remember { mutableStateOf(ActivityRows.Show.entries.firstOrNull { it.name == kept.value } ?: ActivityRows.Show.ALL) }
     val days = remember(log, show) { ActivityRows.days(log, show) }
-    val named = remember(entries) { byName(entries) }
+    val games = remember(entries) { byRom(engine, entries) }
     val found = remember(tick / 8) { engine.installedHere() }
-    val saveFile: (String) -> String? = { game -> snapshot.statuses.filter { it.title == game && it.path != null && !Engine.onCard(it.platform) }.map { it.path!!.substringAfterLast('/') }.distinct().singleOrNull() }
-    val stateFile: (String, String) -> String? = { game, slot -> states.filter { it.title == game && it.slot == slot && it.path != null }.map { it.path!!.substringAfterLast('/') }.distinct().singleOrNull() }
-    // A row whose game is no longer on the handheld cannot be pressed.
-    val gameRoute: (String) -> String? = { game -> named[game]?.takeIf { it.game?.here == true }?.let { gamePage(it.key, engine.library.pageOwner(it)) } }
-    val emulatorOf: (String) -> String? = { label -> found.firstOrNull { it.label == label }?.emulator?.id }
+    fun fileName(paths: List<String>) = paths.map { it.substringAfterLast('/') }.distinct().singleOrNull()
+    val saveFile: (ActivityRows.Told) -> String? = { told -> fileName(snapshot.statuses.filter { it.path != null && engine.romIdOf(it) == told.about.rom && !Engine.onCard(it.platform) && engine.ownedBy(it) == told.about.emulator }.map { it.path!! }) }
+    val stateFile: (ActivityRows.Told) -> String? = { told -> fileName(states.filter { it.romId == told.about.rom && it.slot == told.state && it.path != null && stateOwner(it) == told.about.emulator }.map { it.path!! }) }
+    // The game's page in the emulator it was played in; a game that is not here is under that emulator's "On server".
+    val gameRoute: (Long, String?) -> String? = { rom, emulator ->
+        val entry = games[rom]; val owner = emulator ?: entry?.let { engine.library.pageOwner(it) }
+        if (entry?.game?.here == true) gamePage(entry.key, owner) else owner?.takeIf { id -> found.any { it.emulator.id == id } }?.let { HomePage.route(it) }
+    }
+    fun go(told: ActivityRows.Told, to: String) {
+        if (told.kind.of == ActivityRows.Of.SERVER) openPart.value = SettingsParts.SERVER
+        if (told.kind.of == ActivityRows.Of.FOLDER) openPart.value = SettingsParts.GAMES
+        if (told.kind.of == ActivityRows.Of.GAME) BottomCards.emulatorOf(to)?.let { sticky("emu:$it:games", "").value = EmulatorPage.Tab.SERVER.id }
+        open(to)
+    }
 
     val place = LocalPlace.current
     val first = ActivityRows.first(days)
@@ -565,12 +593,12 @@ fun HistoryScreen(engine: Engine, open: (String) -> Unit) {
                     item(key = day.toString()) { Text(ActivityRows.heading(day), color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 3.dp, top = 4.5.dp)) }
                     items(rows.size, key = { day.toString() + "/" + it + "/" + rows[it].id }) { at ->
                         val row = rows[at]
-                        val route = ActivityRows.route(row.told, gameRoute, emulatorOf)
+                        val route = ActivityRows.route(row.told, gameRoute) { id -> found.any { it.emulator.id == id } }
                         ActivityRow(
                             engine, row, ActivityRows.line(row.told, saveFile, stateFile),
-                            entry = named[row.told.name].takeIf { row.told.kind.of == ActivityRows.Of.GAME },
-                            logo = found.firstOrNull { it.label == row.told.name }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
-                        press = route?.let { to -> { open(to) } },
+                            entry = row.told.about.rom?.let(games::get),
+                            logo = found.firstOrNull { it.emulator.id == row.told.about.emulator }?.icon.takeIf { row.told.kind.of == ActivityRows.Of.EMULATOR },
+                            press = route?.let { to -> { go(row.told, to) } },
                         )
                     }
                 }

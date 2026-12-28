@@ -16,10 +16,14 @@ All notable changes to this project are documented here. The format follows
   Disko and the consoles.
 - **Home shows its cards as a carousel** or as a grid; Select changes the view.
 - **An emulator's page opens as a list** with the game's details beside it, or as a grid.
+  View switches between them, for every emulator at once.
+- **A game's details say where everything is:** the game, its saves and its save states,
+  each with its storage and every folder on the way. When one is moved, the page follows.
   The letters at the edge lead to the games under them in both.
 - **A game's page runs from the top down:** the game with its details, and its saves below.
 - **A game without a cover shows its console's picture** instead of an empty field.
-- **L2 sorts** an emulator's games.
+- **Played is in the order you played,** the other two tabs are in the order of the names.
+- **One B closes Search,** also while the keyboard is up.
 - **Settings, an emulator's settings, the folder browser, Activity, setup and Unlock**
   are made of the same rows, buttons and switches. Minus, plus and the colors are large
   enough for a finger.
@@ -77,7 +81,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed: an emulator's page
 
 - **Three tabs: Played, On device and On server.** Games are downloaded under On server,
-  one or several at once, with Search, Sort and a grid or a list.
+  one or several at once, with Search and View.
 - **"Remove" is "Delete",** and asks first. The game goes only when the server holds the
   same contents; its save stays.
 - **An emulator's settings are one page of rows:** Sync, Saves, Save states and Access. A
@@ -103,7 +107,8 @@ All notable changes to this project are documented here. The format follows
   and has nothing to press. Its saves are not synced, not listed and not kept in
   versions, and the app cannot delete it. From the moment the server has the game, it is
   looked after like any other.
-- **Disko and the emulator's card say nothing of it.**
+- **Its emulator's card says nothing of it.** Disko says that it is not on your server while
+  it is played.
 
 ### Changed: Disko over an emulator
 
@@ -118,6 +123,9 @@ All notable changes to this project are documented here. The format follows
 - **A choice is made in the bubble:** Restart for a newer save, or a tap on the save to
   keep.
 - **He is opened, answered and closed by touch only.**
+- **He names the game however it was started,** in the emulator or from a front end, before it
+  has made a save. When he cannot tell which game it is, or its folder was taken out of the
+  app, he says so, and never names another game's save.
 
 ### Changed: setup, and Unlock
 
@@ -138,7 +146,11 @@ All notable changes to this project are documented here. The format follows
 
 - **Activity is rows, by day:** one row for each save uploaded, downloaded or restored,
   each game downloaded or deleted, each folder chosen or followed, and each problem. It
-  is narrowed to Saves or Games, and keeps thirty days.
+  is narrowed to Saves or Games, and keeps thirty days. A press on a row opens what it is
+  about, and B leads back to it.
+- **Games folders are found by themselves,** also those you did not name. Each is added once
+  and said in Activity, one you remove stays removed, and nothing in it is changed. The same
+  file in two folders is one game.
 - **Settings has six parts:** Server, Emulators, Games, Appearance, Permissions and More.
 - **Sign out forgets the server and leaves the app where it is.** It no longer goes back
   to setup. Sign out and Erase everything each say first what goes and what stays.

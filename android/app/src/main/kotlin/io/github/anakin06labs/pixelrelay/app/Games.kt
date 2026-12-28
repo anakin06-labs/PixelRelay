@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,7 +77,7 @@ fun Library.pageOwner(entry: Entry): String = if (entry.status != null) saveOwne
 fun Library.pageOwner(game: Game): String = game.lastIn(this) ?: owner(game.system)
 
 /** What is said of a game that another emulator on this device has saved as well: one line, which opens the game's page for that emulator. */
-fun alsoSavedIn(emulator: String): String = "Also saved in " + Emulators.nameOf(emulator)
+fun alsoIn(others: List<String>): String = "Also in " + GamePage.alsoIn(others)
 
 /**
  * Everything a game's details show, for one game in one emulator (PR-SCREEN-5): read once, the same way, for the game's
@@ -87,9 +88,9 @@ internal class GameView(
     val key: String, val emulator: String, val entry: Entry,
     /** The name as a person says it, and the name its files go by. */
     val name: String, val title: String, val system: String,
-    val sign: Sign?, /** When it was last saved in this emulator, or nothing. */ val at: String, val lines: List<EmulatorPage.Detail>,
+    val sign: Sign?, /** When it was last saved in this emulator, or nothing. */ val at: String, /** The console, the size and the discs. */ val about: String, /** Where the game, its saves and its save states lie. */ val ways: List<GamePage.Way>,
     val delete: Boolean, val download: Boolean,
-    /** The other emulators on this device that have saved the game. */
+    /** The other emulators on this device that have saved the game, the one its line leads to first. */
     val also: List<String>,
     /** Its saves and save states in this emulator, the newest first. Null until they have been read. */
     val rows: List<HistoryRow>?,
@@ -143,6 +144,10 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val savesFolder by produceState<String?>(null, mine, owner) {
         value = withContext(Dispatchers.IO) { mine.firstNotNullOfOrNull { runCatching { engine.savePlace(it) }.getOrNull() } ?: runCatching { engine.given(owner) }.getOrNull() }
     }
+    // And where its save states lie, for a game that has some in this emulator.
+    val statesFolder by produceState<String?>(null, states, owner) {
+        value = withContext(Dispatchers.IO) { states.filter { it.path != null && stateOwner(it) == owner }.maxByOrNull { it.atMillis }?.let { runCatching { engine.statePlace(it) }.getOrNull() } }
+    }
     var reached by remember(key) { mutableStateOf(true) }
     var asking by remember(key) { mutableStateOf(true) }
     val history by produceState<GameHistory?>(null, saves, states, discs.map { it.rom?.id }, snapshot.lastRunMillis, owner) {
@@ -180,12 +185,10 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
         GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || !reached || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
-        GamePage.details(
-            entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes },
-            (here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, here.size, discs.size, savesFolder,
-        ),
+        GamePage.about(entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes }, here.size, discs.size),
+        GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder, statesFolder),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
-        history?.also.orEmpty(), history?.rows?.distinctBy(GamePage::rowId), reached, asking, mine, discs,
+        GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), reached, asking, mine, discs,
         missing = discs.isNotEmpty() && discs.none { it.onServer },
     )
 }
@@ -236,40 +239,39 @@ private fun askDelete(engine: Engine, view: GameView, gone: () -> Unit) {
 }
 
 /**
- * What can be pressed in a game's details (PR-SCREEN-5): "Delete"; "Download" while discs are missing; and "Also saved in" with
- * the other emulator's name. In the list view ([fill]) they share the width under the details, "Delete" first; on the
+ * What can be pressed in a game's details (PR-SCREEN-5): "Delete"; "Download" while discs are missing; and "Also in" with
+ * the other emulator's name. In the list view ([small]) "Delete" is always first, at one small size, and "Also in" at the far side; on the
  * game's page "Download" stands to the left of "Delete", which keeps its place.
  */
 @Composable
-internal fun androidx.compose.foundation.layout.RowScope.GameButtons(engine: Engine, view: GameView, fill: Boolean, open: (String) -> Unit, gone: () -> Unit = {}) {
+internal fun androidx.compose.foundation.layout.RowScope.GameButtons(engine: Engine, view: GameView, small: Boolean, open: (String) -> Unit, gone: () -> Unit = {}) {
     val place = LocalPlace.current
-    val wide = if (fill) Modifier.weight(1f) else Modifier
-    val delete: @Composable () -> Unit = { if (view.delete) PixelButton("Delete", { askDelete(engine, view, gone) }, wide.place(GamePage.DELETE), primary = false, compact = true) }
+    val delete: @Composable () -> Unit = { if (view.delete) PixelButton("Delete", { askDelete(engine, view, gone) }, Modifier.place(GamePage.DELETE), primary = false, compact = true, small = small) }
     // The missing discs are downloaded one after another; the bottom card carries the bar and "Cancel" (PR-GAME-4).
     val download: @Composable () -> Unit = {
         if (view.download) PixelButton("Download", {
             engine.library.download(view.discs.filter { it.canFetch })
             // "Download" is not shown while it runs: the highlight goes to "Delete", which keeps its place.
             place?.ask = GamePage.entry(view.delete, false, view.rows.orEmpty(), view.also)
-        }, wide.place(GamePage.DOWNLOAD), compact = true)
+        }, Modifier.place(GamePage.DOWNLOAD), compact = true, small = small)
     }
-    if (fill) { delete(); download(); view.also.take(1).forEach { AlsoButton(it, Modifier.weight(1.4f)) { open(gamePage(view.key, it)) } } }
+    if (small) { delete(); download(); androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); if (view.also.isNotEmpty()) AlsoButton(view.also) { open(gamePage(view.key, view.also[0])) } }
     else { download(); delete() }
 }
 
-/** "Also saved in" with the other emulator's name and an arrow: one press opens the same game's page in that emulator. */
+/** "Also in" with the other emulator's name, or how many there are, and an arrow: one press opens the same game's page in the first of [others]. */
 @Composable
-internal fun AlsoButton(emulator: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun AlsoButton(others: List<String>, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Row(
-        modifier.place(GamePage.alsoId(emulator)).height(30.dp).highlight(focused, ChipCorner)
-            .semantics(mergeDescendants = true) { contentDescription = alsoSavedIn(emulator) }
+        modifier.place(GamePage.alsoId(others[0])).height(Look.SmallButton).highlight(focused, ChipCorner)
+            .semantics(mergeDescendants = true) { contentDescription = alsoIn(others) }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            buildAnnotatedString { append("Also saved in "); withStyle(SpanStyle(color = Px.Ink, fontWeight = FontWeight.SemiBold)) { append(Emulators.nameOf(emulator)) } },
+            buildAnnotatedString { append("Also in "); withStyle(SpanStyle(color = Px.Ink, fontWeight = FontWeight.SemiBold)) { append(GamePage.alsoIn(others)) } },
             color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1, softWrap = false,
         )
         PixelIcon(PxIcon.Right, 11.dp, Px.Dim)
@@ -397,7 +399,7 @@ fun GameScreen(engine: Engine, key: String, emulator: String?, open: (String) ->
     }
 }
 
-/** The game at the top of its page: its cover, its name, its mark with the time of its last save, and its lines; at the right "Also saved in" and, below it, "Delete". */
+/** The game at the top of its page: its cover, its name, its mark with the time of its last save, and its lines; at the right "Also in" and, below it, "Delete". */
 @Composable
 private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone: () -> Unit) {
     var inside by remember { mutableStateOf(false) }
@@ -408,13 +410,14 @@ private fun GameTop(engine: Engine, view: GameView, open: (String) -> Unit, gone
                 // What is too long for its line goes by while the highlight is on this card, and is still otherwise.
                 OneLine(view.name, inside, Modifier.fillMaxWidth(), Look.Title)
                 SaidLine(view.sign, view.said())
-                Box(Modifier.padding(top = 8.dp, end = if (view.download || view.also.size > 1) 190.dp else 100.dp)) { DetailLines(view.lines, storage = true, Look.Body, 19.dp, inside) }
+                Words(view.about, Look.Small, color = Px.Dim, lines = 1)
+                Box(Modifier.padding(top = 6.dp, end = if (view.download) 190.dp else 100.dp)) { Ways(view.ways, Look.Body, 17.dp, 44.dp) }
             }
             // Beside the line with the mark, where there is room for it.
             Column(Modifier.align(Alignment.TopEnd).padding(top = 20.dp), horizontalAlignment = Alignment.End) {
-                for (other in view.also.take(2)) AlsoButton(other) { open(gamePage(view.key, other)) }
+                if (view.also.isNotEmpty()) AlsoButton(view.also) { open(gamePage(view.key, view.also[0])) }
             }
-            Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GameButtons(engine, view, fill = false, open = open, gone = gone) }
+            Row(Modifier.align(Alignment.BottomEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GameButtons(engine, view, small = false, open = open, gone = gone) }
         }
     }
 }
@@ -432,6 +435,40 @@ internal fun Reading(what: String, modifier: Modifier = Modifier) {
         WorkingBar(Modifier.width(110.dp))
     }
 }
+
+/**
+ * Where a game, its saves and its save states lie, one under the other (PR-SCREEN-3): the word, the icon of the storage, and every
+ * folder on it, with a quiet chevron between two, each line [line] high. A way too long for its line goes on below, and no
+ * folder's name is cut. The words stand in a column [labels] wide.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun Ways(ways: List<GamePage.Way>, size: androidx.compose.ui.unit.TextUnit, line: Dp, labels: Dp, /** Beside the list: the game on one line, its saves and its save states on two at most. */ tight: Boolean = false) {
+    Column {
+        for (way in ways) Row(Modifier.semantics(mergeDescendants = true) { contentDescription = way.spoken() }) {
+            Box(Modifier.width(labels).height(line), contentAlignment = Alignment.CenterStart) { LineWords(way.label, Px.Dim, size) }
+            if (way.storage != null) Box(Modifier.padding(end = 4.dp).height(line), contentAlignment = Alignment.Center) { PixelIcon(way.storage, 11.5.dp, Px.Dim) }
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val steps = if (tight) GamePage.short(way.steps, if (way.label == "Game") 23 else 44) else way.steps
+                steps.forEachIndexed { at, step ->
+                    // The chevron stays with the folder before it.
+                    Row(Modifier.height(line), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LineWords(step, Px.Ink, size)
+                        if (at < steps.lastIndex) PixelIcon(PxIcon.Right, 7.dp, Px.Quiet)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Words on a line of a set height, in its middle. The line is lower than the font asks for: the words keep their own height
+ * and reach a hair beyond it, so that no letter loses its tail.
+ */
+@Composable
+internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.TextUnit) =
+    Text(text, Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), color = color, fontFamily = AppFont, fontSize = size, lineHeight = size * 1.25f, maxLines = 1, softWrap = false)
 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable

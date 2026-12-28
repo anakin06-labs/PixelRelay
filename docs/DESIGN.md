@@ -844,6 +844,17 @@ adds always counts, also while the app is still looking. Scan looks for new fold
 reads the ones there are again, so a game put in or taken out since is seen at once, and
 the page says "Updated" beside the button. It says "Nothing new" only when that is so.
 
+**Folders nobody named are found too** (`Engine.findGamesFolders`). Android's record of the
+folders given to apps names those any app was given, a front end as well as an emulator; it
+is read through the unlock. A look through the storage, two folders deep, finds those that
+hold folders of consoles with games in them. RetroArch's list names the folder a game was
+started from. A saves or BIOS folder is none, and nothing inside a folder that is linked
+already is linked again. Each folder is added once and said in Activity ("Folder added");
+one the user takes out is remembered and not added again. Nothing in it is moved or changed.
+
+**The same file in two folders is one game** in the lists: both are the server's same game
+and of one size (`Library.entries`).
+
 **A downloaded game goes where games of its system are.** The user names one main
 folder, and the app finds the system's folder in it: the same for every front end and
 emulator, and none is asked for. It is the folder that holds this system's games,
@@ -914,7 +925,8 @@ the server is found to have the game, the save is looked after like any other, a
 history begins then.
 
 **In the app.** Such a game has no mark (`Engine.markOf`), is not counted on its
-emulator's card, and to Disko it is as if no game were running. On an emulator's page
+emulator's card. Disko says that it is not on the server while it is played (PR-DISKO-1).
+On an emulator's page
 it stands in its place under "On device", gray, with the badge "Missing on server"
 (`EmulatorPage.MISSING`). The highlight passes over it, it has no page of its own, and
 "Delete" is not offered for it. It is not under "Played". `Engine.syncGame` does
@@ -954,12 +966,12 @@ three tabs, played games first (`EmulatorPage.found`). Search on Home looks thro
 games of every emulator, under each emulator's name, and a result is drawn by the same
 card as in the emulator's grid (`HomePage.found`).
 
-**Sort and the letters.** A tab has two orders (`EmulatorPage.orders`): Played by last
-played or by name, the other two by name or by size. Sort, or L2, switches to the other.
-Sorted by name, a page has the letter index at its right edge, in the grid and in the
+**The order and the letters.** A tab has one order (`EmulatorPage.order`): Played by last
+played, the other two by name. There is no control for it.
+In the order of the names, a page has the letter index at its right edge, in the grid and in the
 list alike: # and A to Z, always all of them, each in its fixed place and of one size. A
 letter without a game is dimmed and cannot be pressed; the letter of the game the
-highlight is on is marked. In any other order the letters are not shown, and their room
+highlight is on is marked. Under Played and in Search the letters are not shown, and their room
 stays free, so nothing moves. The bottom card stands beside them, never over them.
 
 **Covers.** A game's picture is the cover the server has for it. The app looks for
@@ -996,7 +1008,7 @@ while he works.
 | A turning mark | A save was found and has not left yet, or Sync was pressed |
 | An arrow, up or down, moving | A save or save state of this emulator moves |
 | A tick, for three seconds | A save has arrived |
-| A gray mark | The game being played is missing on the server |
+| A gray mark | The game being played cannot be synced: missing on the server, in a folder taken out, or not recognized |
 | Red | The bubble he opens has something to press |
 
 Pushed to the edge he is a see-through strip, and a red one when something needs the
@@ -1011,17 +1023,26 @@ written there is a check in his bubble and nothing on him.
 
 **When a game counts as missing.** Its file was read by the open emulator, the server's
 games are known, and none of them has its contents (`Library.missing`). A game that could
-not be compared is not called missing: he speaks of the emulator.
+not be compared is not called missing: he names it and says "Checking".
 
 **He is drawn over a running game.** Nothing is drawn again while nothing changes. What
 moves while he works moves in steps, ten a second at most, all in the same drawing
 (`OpenDisko.Beat`), and stops with the work.
 
 **The game being played.** What he shows is about the game being played, and about no
-other. Which game that is comes from two things: the save the open emulator has
-written, which settles it, and before that the game's file being read by itself. Many
-files read together are a list being drawn, not a game, and only games the emulator
-can play count. As long as the game is not known he speaks of the emulator only. Only
+other. Which game that is comes from the save or save state the open emulator has written,
+which settles it, and before that from the game's file being read by itself. Many files read
+together are a list being drawn, not a game, and only games the emulator can play count. It
+is the same whichever app started the game. RetroArch's own list names the file it started
+(`Engine.askRetroArch`): the game is the one here with the same contents.
+
+While no game is known, the screen the emulator shows tells whether one runs
+(`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
+"Unknown game", from four seconds after the emulator was opened. ARMSX2, PPSSPP and RetroArch
+have one screen for their menu and for a game: with them a game that nothing has named yet
+cannot be told from the menu. Other games' saves are listed only over a menu
+(`Engine.atItsMenu`). A game RetroArch started from a folder the player took out is named by
+its file, with "Not in your games folders". Only
 the open emulator's own games are among his facts. Of a game that is missing on the
 server (PR-GAME-3) he knows only that: he says so while it is played, and it is never
 among the cards of the list.
@@ -1035,6 +1056,7 @@ bubble has his one line and what is to be pressed.
 | --- | --- | --- |
 | The emulator's own | The emulator needs the player (`Engine.needOf`) | The emulator's card with the reason, his line, and one button: Unlock or Choose |
 | The game's, status | A game is known and its save needs nothing | The game's card: cover, name, how the save stands and when it synced. Sync, or the moving bar |
+| The game's, not recognized or not in the games folders | A game runs that is none of the games here | The card with "Unknown game" or the name of its file, a gray cartridge and the gray mark, and his line that says which of the two it is. Nothing to press |
 | The game's, missing | The game being played is missing on the server | The game's card with a gray disc or cartridge in the place of the cover, its console and the gray mark, and his line that says so. Nothing to press |
 | The game's, action | The game's save needs the player | The card with the save's file name, his line, and the save tiles |
 | The list | No game is known | The emulator's name; up to three cards, what needs the player first, then the saves synced last. Sync, or the moving bar |
@@ -1239,12 +1261,14 @@ is cut or overlapped, on a wide screen and on a nearly square one.
   equally wide, and on a nearly square screen the name is a little smaller. The right is
   Search and View on Home, Filter on Activity, and nothing on Settings.
 - Inside an emulator the left is Disko and Back with the emulator's icon, without its name;
-  the middle is its three tabs; the right is Search, Sort, View and Settings.
+  the middle is its three tabs; the right is Search, View and Settings. While
+  Search is open the letter B stands in the search field and not on Back.
 - On every other page opened from another (`PageBar`) the left is Disko and Back, as one
   piece with the letter B, the arrow and the page's name. A game's page has the emulator's
   icon and its name there.
 - A control in a piece shows its picture and the letter of the controller's button that
-  presses it (`PieceControl`, `KeyCap`). A red dot on it says that something behind it
+  presses it (`PieceControl`, `KeyCap`). Every key cap has one size, whatever it says, and
+  the bar has one set of distances (`PieceEnd`, `PieceNear`, `PieceFar`). A red dot on it says that something behind it
   needs the player.
 
 **The three tabs are kept ready.** `Sections.Kept` builds a tab's page the first time it
@@ -1256,8 +1280,8 @@ room for the card themselves (`Sections.UNDER_CARD`); the others get room at the
 
 **Every part has a fixed place and height**, whatever game is shown. A game's details keep
 their lines, their button and the start of the saves in one place for every game: a name
-or a folder that is too long never pushes what is under it. In the list view a long folder
-is shortened in its middle; the game's page shows it whole.
+or a folder that is too long never pushes what is under it. A folder is shown whole on both
+pages, and a long one goes on below.
 
 **One way of loading** (PR-SCREEN-2.10). What is known is drawn at once. Where nothing is
 known yet, `Reading` shows what is being read and a moving bar, after a quarter of a second
@@ -1288,28 +1312,36 @@ Played, On device, On server (PR-GAME-5). It opens as the list: the games on the
 on the right the game the highlight is on, in the form of the game's page, with its
 details on top and its saves under them. The game's mark is on its row only. View switches to the grid, where a card has the
 cover, the name and one row (the mark, the place, the console and the date), centered. The
-view the player chose is kept. Search, Sort, View and Settings are in the bar. A game that several emulators open is in each of them.
+view the player chose is kept, as one choice for all emulators. Search, View and Settings
+are in the bar. A game that several emulators open is in each of them.
 
 **A game's page** (`GamePage`, `Games.kt`) is one game in one emulator, the one it was
 opened from, top down. On top, fixed: its cover, its name, its mark with its words and the
-time of its last save, Console, Game (its storage, folder and size), Discs for a game in
-several, and Saves (where they are), with Delete at the right. Below, and scrolling: one
+time of its last save, its console with the size and, for a game in several discs, how many
+are here; then Game, Saves and States, each with the icon of its storage and every folder on
+the way (`GamePage.way`), with Delete at the right. A folder in an emulator's own app storage
+begins with the emulator's name in place of Android's way to it (`GamePage.steps`). Below, and scrolling: one
 list of its saves and save states in this emulator, the newest first (`History.kt`). A row's first line is its time and the
 device it came from; its second is the file's real name, what made it, and its size.
 The right side of a save's row holds one of four things: "In use", "Restore", a bar
 while it is restored, or "Restored". A save state's row holds nothing there. A restore
 that fails or cannot start is said on the bottom card (PR-SAFE-5). Another emulator on
-this device that has saved the same game is one line in the top part, "Also saved in" and its name,
-which opens the game's page for it.
+this device that has saved the same game is one line in the top part, "Also in" and its name,
+which opens the game's page for it. With several, it says how many and opens the next one
+(`GamePage.others`).
 
 **Activity** (`ActivityRows`). The record of what the app did, as rows by day, the
 newest first. A row is about a game, an emulator or the server, and is one of a fixed
 set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
-downloaded, Folder chosen, Folder followed, Sync off, Sync on, Connected, Not synced.
+downloaded, Folder chosen, Folder followed, Folder added, Sync off, Sync on, Connected, Not synced.
 Nothing else the app does makes a row. The same thing several times on end is one row
 with how often. Filter, in the bar, opens a menu of three choices that narrow it: All,
-Saves, Games; what failed stands with what it is about. A row opens the
-game or the emulator it is about. Thirty days are kept.
+Saves, Games; what failed stands with what it is about. The log keeps,
+beside each sentence, the server's number of the game and the emulator it was about
+(`ActivityRows.About`): a sentence about a game or an emulator without them makes no row,
+and nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`): the game's page in that emulator,
+or, for a game that is not here, the emulator's "On server"; the emulator; or a part of
+Settings, for the server and for a games folder. B leads back to it. Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has six rows, one for each part: Server,
 Emulators, Games, Appearance, Permissions, More. Every row is the same row: its icon,
@@ -1356,8 +1388,7 @@ page:
 | LB, RB | The tab to the left, the tab to the right |
 | X | The bottom card's button, from anywhere on the page |
 | Y | Search where games are listed; Filter on Activity |
-| L2 | Inside an emulator: Sort, the other order |
-| Select | Switches the view |
+| Select | Switches the view, on Home and inside an emulator |
 | Start | Inside an emulator: its settings |
 | B | Back one level; Cancel in the warning |
 

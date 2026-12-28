@@ -203,6 +203,10 @@ object RetroArchFiles {
         }
     }
 
+    /** The whole path of the game file at the top of that list; for a game in an archive, the archive's. */
+    fun lastPath(text: String): String? = (((runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("items") as? JsonArray)?.firstOrNull() as? JsonObject)
+        ?.let { (it["path"] as? JsonPrimitive)?.contentOrNull }?.substringBefore('#')?.replace('\\', '/')?.ifBlank { null }
+
     private fun on(text: String, name: String): Boolean? = Regex("(?m)^\\s*$name\\s*=\\s*\"?(true|false)\"?").find(text)?.groupValues?.get(1)?.toBooleanStrictOrNull()
 
     /**

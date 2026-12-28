@@ -108,7 +108,7 @@ table.pt td:first-child{white-space:nowrap}
   <div class="pl dk"><i class="ti ti-device-floppy" aria-hidden="true"></i></div>
   <div class="pl" style="left:50px;top:10px"><span class="kb rd">B</span><i class="ti ti-arrow-left" aria-hidden="true"></i><i class="ti ti-cube" aria-hidden="true"></i></div>
   <div class="pl tabs"><span class="kb">LB</span><div class="tab on">Played</div><div class="tab">On device</div><div class="tab">On server</div><span class="kb">RB</span></div>
-  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-arrows-sort" aria-hidden="true"></i><span class="kb">L2</span></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
+  <div class="pl rt"><span class="ib"><i class="ti ti-search" aria-hidden="true"></i><span class="kb rd">Y</span></span><span class="ib"><i class="ti ti-layout-list" aria-hidden="true"></i><span class="kb">SEL</span></span><span class="ib"><i class="ti ti-settings" aria-hidden="true"></i><span class="kb">ST</span></span></div>
   <div class="fc float"><div class="cv"><i class="ti ti-cube" aria-hidden="true"></i></div><div class="tx"><div class="nm">ARMSX2</div><div class="fl">Saves locked by Android</div></div><span class="mk no"><i class="ti ti-lock" aria-hidden="true"></i></span><div class="say">Not synced<small>Unlock to sync its saves</small></div><div class="slots"><span></span><span class="bt"><span class="kb rd">X</span>Unlock</span></div></div>
 </div>
 <table class="pt"><tr><th>Button</th><th>Does, on every page</th><th>Shown</th></tr>
@@ -118,25 +118,24 @@ table.pt td:first-child{white-space:nowrap}
 <tr><td><span class="kb">LB</span> <span class="kb">RB</span></td><td>The tab to the left or right: Home, Activity, Settings; inside an emulator: Played, On device, On server</td><td>At both ends of the tabs</td></tr>
 <tr><td><span class="kb rd">X</span></td><td>The bottom card's button, from anywhere on the page, without moving the highlight: Unlock, Choose, Connect, Allow, Download, Select, Cancel. With two saves to pick from, it moves the highlight onto them</td><td>On the card's button</td></tr>
 <tr><td><span class="kb rd">Y</span></td><td>The page's own: Search where games are listed, Filter on Activity</td><td>On the Search control, on Filter</td></tr>
-<tr><td><span class="kb">L2</span></td><td>Inside an emulator: Sort, which switches to the other order</td><td>On the Sort control</td></tr>
 <tr><td><span class="kb">SEL</span> Select</td><td>Switches the view: grid or carousel on Home, grid or list inside an emulator</td><td>On the view control</td></tr>
 <tr><td><span class="kb">ST</span> Start</td><td>Inside an emulator: its settings (the gear)</td><td>On the gear</td></tr></table>
 <p class="cap">Page by page: what the highlight can stand on, and what is special there.</p>
 <table class="pt"><tr><th>Page</th><th>The highlight stands on</th><th>Special</th></tr>
 <tr><td>Home</td><td>Last played, the emulator cards</td><td>In the carousel, left and right move one card</td></tr>
 <tr><td>An emulator</td><td>The game cards and the letters; in list view the games on the left and, with right, the details of the chosen game, then the letters</td><td>On server, in the grid: A ticks a game, X downloads what is ticked</td></tr>
-<tr><td>A game</td><td>Delete, "Also saved in", the saves</td><td>A on a save's row is Restore</td></tr>
+<tr><td>A game</td><td>Delete, "Also in", the saves</td><td>A on a save's row is Restore</td></tr>
 <tr><td>An emulator's settings</td><td>The rows</td><td>A flips the switch or presses the row's button</td></tr>
 <tr><td>The folder browser</td><td>The folders, and Remove when the card has it</td><td>A opens a folder, B goes up one, X is Select. A step of the way walked is tapped</td></tr>
-<tr><td>Activity</td><td>The rows; while Filter is open, its three choices</td><td>A on a game's row opens that game. Y opens Filter, and B or Y closes it</td></tr>
+<tr><td>Activity</td><td>The rows; while Filter is open, its three choices</td><td>A opens what the row is about, and B leads back to it. Y opens Filter, and B or Y closes it</td></tr>
 <tr><td>Settings</td><td>The six rows; inside, their rows</td><td>Minus and plus on Earlier saves are left and right</td></tr>
 <tr><td>A warning (Delete, Erase)</td><td>Cancel first, then the action</td><td>B is Cancel</td></tr></table>
 <p class="cap">Disko in the bar cannot be pressed. Disko over an emulator is touch only: while a game runs, the game has every button, so he is opened, answered and closed by touch, and his bubbles carry no button letters.</p><style>.kb{align-self:center;vertical-align:middle}.pl.tabs .tab{width:74px}.pl.tabs{gap:4px;padding:0 5px}.pl{gap:6px;padding:0 9px}.rt{padding:0 5px !important;gap:1px !important}.bt{gap:0}</style>
 <style>
 @font-face{font-family:Silk;src:url(../fonts/silkscreen_bold.ttf)}
 .wm{position:absolute;left:50px;top:10px;height:30px;font:700 13px/30px Silk;letter-spacing:0.2px;color:var(--text-primary)}
-.scr.emu .tabs{left:46.5%}
+.scr.emu .tabs{left:50%}
 .scr.sq .pl.tabs .tab{width:auto;padding:0 7px}.scr.sq .wm{left:46px}.scr.sq .tabs{left:52.5%;gap:2px}
 .scr.emu .srch{left:134px;transform:none;width:296px}
 .scr.sq.emu .dk{left:8px !important}.scr.sq.emu .dk+.pl{left:42px !important;gap:3px;padding:0 5px}.scr.sq.emu .tabs{left:107px;transform:none;gap:0;padding:0 4px}.scr.sq.emu .pl.tabs .tab{padding:0 5px}.scr.sq.emu .rt{right:8px;padding:0 2px !important;gap:0 !important}.scr.sq.emu .ib{padding:0 2px;gap:1px}.scr.sq.emu .ib .kb{padding:0 3px;letter-spacing:0}
-</style><script src="highlight.js"></script><script src="flow.js"></script>
+</style><style>.wy>.ti-device-mobile{transform:rotate(90deg)}.scr.emu .rt,.dz .rt{gap:9px !important;padding:0 9px !important}</style><style>.kb,.kb.rd{width:21px !important;min-width:0;height:14px;line-height:14px;padding:0 !important;border-radius:4px;font-size:9px;letter-spacing:0}</style><script src="highlight.js"></script><script src="flow.js"></script>

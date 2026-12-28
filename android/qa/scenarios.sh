@@ -332,7 +332,7 @@ s_emulator_page() {
     q_expect "opened from its card on Home, it is the emulator's page" "${at:+card }$(q_heading)" "^card $name$"
     q_expect "it opens on Played" "$(q_selected | grep -cx Played)" "^1$"
     q_expect "its tabs are Played, On device and On server, in that order" "$(l_across Played "On device" "On server" <<< "$lines")" "^Played,On device,On server,$"
-    q_expect "Search, Sort, View and Settings are its controls" "$(cut -d'|' -f1 <<< "$lines" | sed 's/ *$//' | grep -cxE 'Search|Sort|View|Settings')" "^4$"
+    q_expect "Search, View and Settings are its controls" "$(cut -d'|' -f1 <<< "$lines" | sed 's/ *$//' | grep -cxE 'Search|Sort|View|Settings')" "^3$"
     listed=$(sed -n 's/^Games listed: \([0-9]*\).*/\1/p' <<< "$lines" | head -1)
     q_expect "it says how many games Played lists" "${listed:-none}" "^[0-9]+$"
     for tab in "On device" "On server" "Played"; do
@@ -733,7 +733,7 @@ s_fetch() {
     q_open "emu|$emu" 10; q_tab "On device" 4 >/dev/null
     q_expect "it is among the games on the device" "$(q_to_game "$name" && q_read games | grep -F -- " | $name" | grep -c ' | pressable | ')" "^1$"
     q_press "$name" 1 5; q_shot fetch-game
-    q_expect "its page opens, with Delete on it" "$(q_ui | grep -cE '^(Console|Delete) ')" "^[2-9]"
+    q_expect "its page opens, with Delete on it" "$(q_ui | grep -cE '^(Game: .+|Delete) ')" "^[2-9]"
     QA_MINE="$name" q_press Delete 1 3; q_shot fetch-warning
     q_expect "Delete asks first, naming the game" "$(q_ui | grep -cF -- "Delete $name?")" "^[1-9]"
     QA_MINE="$name" q_press Cancel 1 3

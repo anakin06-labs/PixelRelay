@@ -127,6 +127,8 @@ class SyncRunner(
     /** Whether a game was started here since a moment. */
     private val startedSince: (RemoteRom, Long) -> Boolean = { _, _ -> false },
     private val log: (String) -> Unit = {},
+    /** The same for a save that moved, with the server's number of its game: a name says nothing certain of which game it is. */
+    private val moved: (String, Long) -> Unit = { said, _ -> log(said) },
     /**
      * How the emulator lays out its saves folder, as its own settings say, for when the folder is still
      * empty and the layout cannot be seen. Null when its settings could not be read.
@@ -815,7 +817,7 @@ class SyncRunner(
                 if (sentBefore) runCatching { server.pin(rom.id, result.saveId) }
                     .onFailure { log("${rom.nameNoExtension}: the copy sent again could not be set aside on the server, so it takes a place in the history there (${it.message ?: it.javaClass.simpleName})") }
                 ledger.edit(key) { it.replacedHash = null; it.beforeFetch = null }
-                log("${rom.nameNoExtension}: uploaded")
+                moved("${rom.nameNoExtension}: uploaded", rom.id)
                 status(GameState.SENT, "Uploaded.")
             }
             is UploadResult.Conflict -> {
@@ -862,7 +864,7 @@ class SyncRunner(
         // The game whose save made way for this one has none here any more. It comes back with that game.
         for (other in others(rom, target)) ledger.edit(other) { it.leftWithGame = true; it.sourcePath = null }
         settle(key, hash, server.md5)
-        log("${rom.nameNoExtension}: newer save downloaded")
+        moved("${rom.nameNoExtension}: newer save downloaded", rom.id)
         return status(GameState.RECEIVED, "Downloaded.")
     }
 
@@ -910,7 +912,7 @@ class SyncRunner(
         if (file.isFile) ledger.addVersion(key, file.readBytes())
         writeSafely(file, ledger.readVersion(key, earlier))
         ledger.edit(key) { it.held = null }
-        log("${rom.nameNoExtension}: earlier save restored")
+        moved("${rom.nameNoExtension}: earlier save restored", rom.id)
         statusOf(rom, key, record, GameState.IN_SYNC, "The earlier save was restored.")
     }
 
@@ -962,7 +964,7 @@ class SyncRunner(
         if (file.isFile) ledger.addVersion(key, file.readBytes())
         writeSafely(file, data)
         ledger.edit(key) { it.held = null; it.conflict = null; it.declined.remove(hash) }
-        log("${rom.nameNoExtension}: an earlier save was restored at your request")
+        moved("${rom.nameNoExtension}: an earlier save was restored at your request", rom.id)
         // The user chose this version, so it is sent as the current save without being judged.
         val captured = Captured(hash, data, isNew = false)
         val result = runCatching { send(rom, local(savesRoot, record, file), key, captured, overwrite = true) { state, detail -> statusOf(rom, key, record, state, detail) } }

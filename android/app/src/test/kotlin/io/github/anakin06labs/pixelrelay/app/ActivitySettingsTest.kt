@@ -21,7 +21,12 @@ class ActivitySettingsTest {
     private val zone = java.time.ZoneId.of("UTC")
     private val day = 86_400_000L
     private fun source(name: String) = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/$name").readText().replace("\r\n", "\n")
-    private fun told(said: String) = ActivityRows.of(1, said)
+    /** An event as the app notes it: with the identifiers of what it is about. */
+    private fun rec(at: Long, said: String, about: ActivityRows.About = ActivityRows.About(roms[said.substringBefore(":").removePrefix("Could not download ")] ?: 9, emulators[said.substringBefore(":").substringBefore(" is o")] ?: "retroarch", "s")) =
+        io.github.anakin06labs.pixelrelay.core.ActivityLog.Record(at, said, about.text())
+    private val roms = mapOf("Game" to 1L, "Other" to 2L, "Burnout" to 3L, "Gone" to 4L)
+    private val emulators = mapOf("ARMSX2" to "armsx2", "PPSSPP" to "ppsspp", "melonDS" to "melonds")
+    private fun told(said: String) = ActivityRows.of(rec(1, said))
 
     // ---- Activity ----
 
@@ -61,7 +66,7 @@ class ActivitySettingsTest {
     fun `a save that moved is told by its file's name and Save or Save state`() {
         val saves = mapOf("The Minish Cap (USA)" to "The Minish Cap (USA).srm")
         val states = mapOf(("Pokemon - LeafGreen Version (USA)" to "1") to "Pokemon - LeafGreen Version (USA).state1")
-        fun line(said: String) = ActivityRows.line(told(said)!!, { saves[it] }, { game, slot -> states[game to slot] })
+        fun line(said: String) = ActivityRows.line(told(said)!!, { saves[it.name] }, { states[it.name to it.state] })
         assertEquals("The Minish Cap (USA).srm · Save", line("The Minish Cap (USA): uploaded")); assertEquals("The Minish Cap (USA).srm · Save", line("The Minish Cap (USA): earlier save restored"))
         assertEquals("Pokemon - LeafGreen Version (USA).state1 · Save state", line("Pokemon - LeafGreen Version (USA): state 1 uploaded"))
         // A file that is not known is not named: the type stands alone.
@@ -74,7 +79,7 @@ class ActivitySettingsTest {
     fun `Activity is by day, the newest first, and the same thing on end is one row with the time of the last`() {
         val now = 40 * day
         val log = listOf(now - 1 to "Game: uploaded", now - 2 to "Game: uploaded", now - 3 to "Game: uploaded", now - 4 to "Other: uploaded", now - 5 to "Game: uploaded", now - day - 10 to "Game: uploaded", now - 3 * day to "Setup finished.")
-        val days = ActivityRows.days(log, ActivityRows.Show.ALL, now, zone)
+        val days = ActivityRows.days(log.map { rec(it.first, it.second) }, ActivityRows.Show.ALL, now, zone)
         assertEquals(listOf("1970-02-09", "1970-02-08"), days.map { it.first.toString() })
         assertEquals(listOf("Uploaded ×3", "Uploaded", "Uploaded"), days[0].second.map { it.word }); assertEquals(listOf("Game", "Other", "Game"), days[0].second.map { it.told.name })
         assertEquals(now - 1, days[0].second[0].told.at, "the time is not that of the last of them")
@@ -88,7 +93,7 @@ class ActivitySettingsTest {
         assertEquals("Today", ActivityRows.heading(today, today)); assertEquals("Yesterday", ActivityRows.heading(today.minusDays(1), today))
         assertEquals("Monday, December 21", ActivityRows.heading(today.minusDays(2), today))
         val now = 100 * day
-        val days = ActivityRows.days(listOf(now - 29 * day to "Game: uploaded", now - 31 * day to "Game: uploaded"), ActivityRows.Show.ALL, now, zone)
+        val days = ActivityRows.days(listOf(rec(now - 29 * day, "Game: uploaded"), rec(now - 31 * day, "Game: uploaded")), ActivityRows.Show.ALL, now, zone)
         assertEquals(1, days.size, "a row older than thirty days is still there")
         assertEquals("10:40 PM", ActivityRows.time(22 * 3_600_000L + 40 * 60_000L, zone, java.util.Locale.US))
     }
@@ -100,7 +105,7 @@ class ActivitySettingsTest {
             9L to "Game: uploaded", 8L to "Game: state 1 downloaded", 7L to "Game: earlier save restored", 6L to "Burnout: game downloaded (1.9 GB · ROMs/ps2).", 5L to "Burnout: game removed from this device.",
             4L to "Could not download Okami: Not enough storage space", 3L to "ARMSX2 is off.", 2L to "Connected to http://192.0.2.10:8080.", 1L to "Offline. Will sync later.",
         )
-        fun words(show: ActivityRows.Show) = ActivityRows.days(log, show, 10, zone).flatMap { it.second }.map { it.told.kind.word }
+        fun words(show: ActivityRows.Show) = ActivityRows.days(log.map { rec(it.first, it.second) }, show, 10, zone).flatMap { it.second }.map { it.told.kind.word }
         assertEquals(9, words(ActivityRows.Show.ALL).size)
         assertEquals(listOf("Uploaded", "Downloaded", "Restored", "Not synced"), words(ActivityRows.Show.SAVES))
         assertEquals(listOf("Game downloaded", "Game deleted", "Not downloaded"), words(ActivityRows.Show.GAMES))
@@ -118,12 +123,18 @@ class ActivitySettingsTest {
     }
 
     @Test
-    fun `a row about a game or an emulator opens it, and no other row can be pressed`() {
-        val here = mapOf("Game" to "game|@retroarch|gba/Game.gba"); val found = mapOf("ARMSX2" to "armsx2")
-        fun route(said: String) = ActivityRows.route(told(said)!!, { here[it] }, { found[it] })
-        assertEquals("game|@retroarch|gba/Game.gba", route("Game: uploaded")); assertEquals("emu|armsx2", route("ARMSX2 is off.")); assertEquals("emu|armsx2", route("ARMSX2 is on."))
-        // A game that is no longer on the handheld, an emulator that is no longer found, the server.
-        assertNull(route("Gone: uploaded")); assertNull(route("Burnout: game removed from this device.")); assertNull(route("PPSSPP is off.")); assertNull(route("Offline. Will sync later.")); assertNull(route("Connected to http://192.0.2.10:8080."))
+    fun `a row opens what it is about by its identifiers, and one that does not say what it is about is no row`() {
+        val here = mapOf(1L to "game|@retroarch|gba/Game.gba")
+        fun route(said: String, about: ActivityRows.About? = null) = ActivityRows.route((if (about == null) told(said) else ActivityRows.of(rec(1, said, about)))!!, { rom, emulator -> here[rom] ?: "emu|$emulator" }, { it == "armsx2" })
+        assertEquals("game|@retroarch|gba/Game.gba", route("Game: uploaded")); assertEquals("emu|armsx2", route("ARMSX2 is off.")); assertEquals("settings", route("Offline. Will sync later.")); assertEquals("settings", route("Connected to http://192.0.2.10:8080."))
+        // A game that is no longer here leads to its emulator, and an emulator that is gone leads nowhere.
+        assertEquals("emu|retroarch", route("Gone: uploaded")); assertNull(route("PPSSPP is off."))
+        // The name says nothing: two games of one name are two games, and one game under two names is one.
+        assertEquals("emu|pokedaisy", route("Game: uploaded", ActivityRows.About(8, "pokedaisy", "s"))); assertEquals("game|@retroarch|gba/Game.gba", route("Any name: uploaded", ActivityRows.About(1, "retroarch", "s")))
+        assertEquals(2, ActivityRows.days(listOf(rec(3, "Game: uploaded"), rec(2, "Game: uploaded", ActivityRows.About(8, "pokedaisy", "s"))), ActivityRows.Show.ALL, 10, zone).single().second.size, "two games of one name became one row")
+        // What an earlier version wrote, with a name alone.
+        for (said in listOf("Game: uploaded", "ARMSX2 is off.", "Burnout: game removed from this device.", "Game: state 1 uploaded")) assertNull(ActivityRows.of(io.github.anakin06labs.pixelrelay.core.ActivityLog.Record(1, said)), said)
+        assertEquals(ActivityRows.About(5, "retroarch", "ab"), ActivityRows.About.read(ActivityRows.About(5, "retroarch", "ab").text())); assertEquals(ActivityRows.About(null, "ppsspp"), ActivityRows.About.read(ActivityRows.About(null, "ppsspp").text()))
         // No row has a button, and Activity has no Search and no View.
         val page = source("Settings.kt").substringAfter("private fun ActivityRow(").substringBefore("\nfun HistoryScreen(")
         assertFalse("PixelButton(" in page, "a row of Activity has a button")
@@ -166,7 +177,7 @@ class ActivitySettingsTest {
         assertEquals("3 found", said(SettingsParts.first(facts.copy(found = 3, appStorage = false))[1]))
         // A part opens with its first row highlighted, and B goes back to the row that was opened.
         val page = source("Settings.kt").substringAfter("fun SettingsScreen(").substringBefore("\n}\n")
-        assertTrue("fun closePart() { place?.ask = \"row:\$now\"; part = null }" in page && "BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
+        assertTrue("BackHandler(enabled = now != null && shownNow) { closePart() }" in page)
         // Inside a part the bar has no tabs: Back with "Settings", and the part's name on the right.
         assertTrue("if (now == null) TopBar({ Section.SETTINGS }) else PageBar(\"Settings\", { closePart() }, right = { NamePiece(now) })" in page)
     }

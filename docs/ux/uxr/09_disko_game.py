@@ -3,6 +3,7 @@ CHAPTERS = [
 ('uxr-disko-game', 'Disko in a game', [('Disko in a game', 'disko'), ('Disko at rest and in an emulator', 'disko-rest'), ('when a card is made', 'when'), ('how a state reaches the player', 'reach'), ('frame, controller', 'controller')], [
  ('Where he is', [
   ('UX-DGAME-01', 'While a game is played in an emulator, Disko is at the edge of the screen and shows how the save of that game stands.', 'PR-DISKO-1.1', ''),
+  ('UX-DGAME-51', 'It is the same whichever way the game was started: in the emulator itself or from any front end. He names the game before it has made a save.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-02', 'His looks at rest and his strip at the edge are the same as with no game open (UX-DEMU-01 to UX-DEMU-15).', 'PR-DISKO-1', ''),
   ('UX-DGAME-03', 'He never opens by himself. What he has to tell waits until he is pressed, and the badge on him says that there is something.', 'PR-DISKO-1.6', ''),
  ], [('img/disko-states.png', '', 'Disko\'s five states: beside the game, pushed to the edge, and pressed.')]),
@@ -41,6 +42,11 @@ CHAPTERS = [
   ('UX-DGAME-49', 'At rest he carries the same gray mark, and at the edge his strip is broken into pieces, so that it is seen without a tap (UX-DEMU-70, UX-DEMU-71). He does not open by himself.', 'PR-DISKO-1.4, PR-DISKO-1.6', ''),
   ('UX-DGAME-50', 'Once the server has the game, the gray mark goes, the strip is whole again, and the bubble is the usual one (UX-DGAME-06).', 'PR-DISKO-1.4, PR-GAME-3.4', ''),
  ], [('disko', '12', 'Missing on the server: a disc game'), ('disko', '13', 'Missing on the server: a cartridge game')]),
+ ('A game he cannot place', [
+  ('UX-DGAME-52', 'A game runs, and nothing has told which one it is: the bubble is the card of a game with the name "Unknown game", the gray cartridge in a dashed frame and the gray crossed-out cloud. In the place of "Sync" stands his line: "I can\'t tell which game this is." Nothing in it is pressed.', 'PR-DISKO-1.7, PR-DISKO-1.4', ''),
+  ('UX-DGAME-53', 'A game started from a games folder the player took out: the same card with the game\'s name, and his line "Not in your games folders. Saves won\'t sync."', 'PR-DISKO-1.4, PR-GAME-1.1', ''),
+  ('UX-DGAME-54', 'In both cases he carries the gray mark, and at the edge his strip is broken into pieces, as for a game that is missing on the server (UX-DGAME-49). No other game and no other game\'s save is named. Once the game is known, the bubble is the usual one.', 'PR-DISKO-1.4, PR-DISKO-1.7', ''),
+ ], [('disko', '14', 'A game he cannot name'), ('disko', '15', 'A game from a folder the player took out')]),
  ('The Sync button', [
   ('UX-DGAME-23', '"Sync" in a game syncs that game only, never the whole library.', 'PR-DISKO-1.3', ''),
   ('UX-DGAME-24', 'While it runs, the badge on Disko shows the turning mark, then the arrow when a save moves, then the tick (UX-DEMU-69, UX-DEMU-03, UX-DEMU-04).', 'PR-SCREEN-2, PR-DISKO-1.9', ''),
@@ -69,7 +75,7 @@ CHAPTERS = [
   ('UX-DGAME-41', 'There is no way from Disko to a game\'s earlier saves. Earlier saves are on the game\'s page in the app.', 'PR-SAFE-5', ''),
  ]),
  ('Empty and first moments', [
-  ('UX-DGAME-42', 'As long as the game is not known, Disko speaks of the emulator only (UX-DEMU-19 to UX-DEMU-26).', 'PR-DISKO-1.7', ''),
+  ('UX-DGAME-42', 'While the emulator shows its own menu Disko speaks of the emulator (UX-DEMU-19 to UX-DEMU-26). In the first four seconds after it was opened he does not yet say that he cannot tell the game.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-43', 'For a game that has no save yet the status form shows the game\'s cover and name and the line "No save yet".', '', ''),
   ('UX-DGAME-46', 'For a game with no save yet the mark is the gray one, and "Sync" stands at the foot. When the emulator writes the first save, the line says "Save found", and the save goes up (UX-DGAME-08).', '', ''),
  ], [('disko', '9', 'A game with no save yet')]),

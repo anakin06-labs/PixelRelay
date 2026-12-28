@@ -103,7 +103,7 @@ class ShoulderButtonsTest {
     @Test
     fun `in the list view the details are those of the game the highlight rests on, and right goes into no other game's`() {
         emulator(Size.DUO, list = true); stage.press(Key.RB)
-        fun details() = stage.words().filter { it.bounds.left > stage.screen.width * 0.4f && it.bounds.top > barEnd() }.joinToString("|") { it.text }
+        fun details() = stage.words().filter { it.bounds.left > stage.screen.width * 0.36f && it.bounds.top > barEnd() }.joinToString("|") { it.text }
         fun game() = stage.highlighted()!!.name.substringBefore(":")
         stage.press(Key.DOWN, 2); val here = game()
         assertTrue(here in details(), "the details are not those of $here: ${details()}")
@@ -114,11 +114,11 @@ class ShoulderButtonsTest {
         // In no picture on the way does it stand in the details of another game, where "Delete" is.
         repeat(25) {
             stage.step(16)
-            if (stage.highlighted().let { it != null && it.bounds.left > stage.screen.width * 0.4f }) assertTrue(there in details(), "the highlight is in the details of another game: ${details()}")
+            if (stage.highlighted().let { it != null && it.bounds.left > stage.screen.width * 0.36f }) assertTrue(there in details(), "the highlight is in the details of another game: ${details()}")
         }
         stage.settle()
         assertTrue(there in details() && here !in details(), "right after $there led into: ${details()}")
-        assertTrue(stage.highlighted()!!.bounds.left > stage.screen.width * 0.4f, "the highlight did not go into the details: ${stage.highlighted()}")
+        assertTrue(stage.highlighted()!!.bounds.left > stage.screen.width * 0.36f, "the highlight did not go into the details: ${stage.highlighted()}")
     }
 
     @Test

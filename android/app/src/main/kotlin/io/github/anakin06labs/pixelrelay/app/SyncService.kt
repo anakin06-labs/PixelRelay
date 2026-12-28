@@ -160,6 +160,8 @@ class SyncService : Service() {
             private var keeping = false
             private var ranAt = 0L
             private var notedAt = 0L
+            @Volatile private var askingList = false
+            private var gameScreen = false
 
             /** Android cannot tell the app of a save behind the unlock: the open emulator, and no other, is asked about every few seconds (PR-SYNC-5). */
             private fun peek(now: Long) {
@@ -216,6 +218,13 @@ class SyncService : Service() {
                 if (ranAt > 0 && now - ranAt > 4_000) Diag.detail("the watch on the open app was held up for ${now - ranAt} ms")
                 ranAt = now
                 if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > 20_000) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
+                // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
+                if (opened != null && playing == null && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
+                // The emulator went to its game screen or back to its menu, and no game is told: what he says is another then (PR-DISKO-1.7).
+                if (opened != null && playing == null && now - openedAt > 4_500) {
+                    val on = OpenDisko.emulator?.let(engine::onGameScreen) == true
+                    if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
+                } else if (opened == null) gameScreen = false
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
                 if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine) } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that

@@ -301,6 +301,15 @@ object RomFolders {
         return candidates.distinctBy { it.path }.map { it to score(it) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
 
+    /** Whether a folder is a games folder: with folders of consoles that hold games, or one console's own with games in it. */
+    fun holdsGames(folder: File): Boolean = folder.isDirectory && forGames(folder) && (score(folder) > 0 || Systems.of(folder.name)?.let { system -> folder.listFiles().orEmpty().any { isGame(system.id, it) || (it.isDirectory && holdsGame(system.id, it)) } } == true)
+
+    /** Every games folder up to two levels below a storage root, and none that lies in another. */
+    fun everywhere(storageRoots: List<File>): List<File> {
+        fun below(folder: File) = folder.listFiles().orEmpty().filter { it.isDirectory && forGames(it) }
+        return storageRoots.flatMap { root -> below(root).flatMap { top -> if (score(top) > 0) listOf(top) else below(top).filter { score(it) > 0 } } }.distinctBy { it.path }
+    }
+
     /**
      * The games folder on each storage that has one: for every storage root, the folder up to two
      * levels below it with the most system-named folders. The fullest comes first. With no games anywhere, the

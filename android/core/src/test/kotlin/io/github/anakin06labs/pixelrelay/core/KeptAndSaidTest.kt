@@ -78,8 +78,10 @@ class KeptAndSaidTest {
         val log = ActivityLog(file, maxLines = 3) { now }
         assertTrue(log.entries().isEmpty())
         for (said in listOf("first", "second", "third on\ntwo lines", "fourth", "fifth\twith a tab")) { log.add(said); now += 10 }
-        assertEquals(listOf(1_040L to "fifth\twith a tab", 1_030L to "fourth", 1_020L to "third on two lines"), log.entries())
+        assertEquals(listOf(1_040L to "fifth with a tab", 1_030L to "fourth", 1_020L to "third on two lines"), log.entries())
         assertEquals(3, file.readLines().size)
+        // What an event is about stands on its line, apart from what was said.
+        log.add("sixth", "5|retroarch|ab"); assertEquals(ActivityLog.Record(1_050L, "sixth", "5|retroarch|ab"), log.records().first()); assertEquals(3, file.readLines().size); assertNull(log.records()[1].about)
         assertEquals(listOf("activity.log"), file.parentFile.list()!!.toList())
         // Lines that are no entries, as from a file damaged or written by hand, are passed over.
         file.appendText("no tab in this one\nnot-a-time\tsaid\n\n")

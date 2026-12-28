@@ -66,6 +66,7 @@ object SettingsParts {
         val folders: List<Folder> = emptyList(),
         /** The folders linked now have been read: before that, that a folder has no games is not known. */
         val gamesKnown: Boolean = true,
+        /** An emulator's games stand in a list, with the game beside it, or in a grid. */
         val dark: Boolean = true, val color: Int = 0,
         val toAllow: List<Permission> = emptyList(),
         val statesOn: Boolean = true, val diskoOn: Boolean = true, val kept: Int = 10,
@@ -117,6 +118,7 @@ object SettingsParts {
         APPEARANCE -> listOf(
             Row("Theme", PxIcon.Moon, "Theme", null, Control.Choice(listOf("Dark", "Light"), if (facts.dark) 0 else 1)),
             Row("Color", PxIcon.Palette, "Color", null, Control.Colors(facts.color)),
+            // One choice for the games of every emulator (PR-SCREEN-5).
         )
         PERMISSIONS ->
             // Only what is still to allow is listed (PR-SCREEN-3).

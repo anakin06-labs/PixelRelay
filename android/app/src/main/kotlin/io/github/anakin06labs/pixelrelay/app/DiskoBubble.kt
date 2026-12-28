@@ -134,6 +134,8 @@ object DiskoBubbles {
     const val SAY_TWO = "Saved on two devices. Pick one to keep."
     const val SAY_HELD = "Pick one to keep."
     const val SAY_MISSING = Engine.Light.MISSING + ". Saves won't sync."
+    const val SAY_NOT_KNOWN = "I can't tell which game this is."
+    const val SAY_NOT_IN_GAMES = Engine.Light.NOT_IN_GAMES + ". Saves won't sync."
     /** How many cards a list holds. */
     const val CARDS = 3
 
@@ -228,7 +230,7 @@ object DiskoBubbles {
         facts.game?.let { game ->
             return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game), tiles = tiles(game), status = game.status)
             // Nothing of its save, no other game, and nothing to press: his line stands in the place of Sync.
-            else if (game.stand == Stand.MISSING) Bubble(cards = listOf(card(game, clock)), note = SAY_MISSING)
+            else if (game.stand == Stand.MISSING) Bubble(cards = listOf(card(game, clock)), note = game.matter.ifEmpty { SAY_MISSING })
             else Bubble(cards = listOf(card(game, clock)), foot = Foot(game.key).takeIf { !game.stand.works }, bar = game.stand.works)
         }
         facts.needs.firstOrNull { it.key == opened }?.let { game ->
@@ -340,7 +342,10 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         else -> null
     }
     // The game in hand, once it is known. Of one the server lacks nothing is known but that.
-    val inHand = light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
+    // One that is not among the games here is spoken of all the same, by its name.
+    val stray = light?.takeIf { it.game == null && (it.line == Engine.Light.NOT_IN_GAMES || it.line == Engine.Light.NOT_KNOWN) }
+        ?.let { DiskoBubbles.GameFacts("", it.title, "", DiskoBubbles.Stand.MISSING, matter = if (it.line == Engine.Light.NOT_KNOWN) DiskoBubbles.SAY_NOT_KNOWN else DiskoBubbles.SAY_NOT_IN_GAMES) }
+    val inHand = stray ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
         if (light.missing) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.MISSING, console = Systems.fullName(game.system), disc = Systems.of(game.system)?.disc == true)
         val status = statusInPlay(id, game.key)
         val name = light.title

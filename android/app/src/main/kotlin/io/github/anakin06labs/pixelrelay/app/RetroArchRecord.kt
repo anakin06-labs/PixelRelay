@@ -47,6 +47,13 @@ object RetroArchRecord {
         return text
     }
 
+    /** When RetroArch last wrote its list, and the file of the game at its top: it writes it as a game starts. Null for a list in app storage, or none. */
+    fun lastStarted(): Pair<Long, String>? {
+        val lists = listForTest?.let(::listOf) ?: Storage.roots().flatMap { root -> listOf("playlists/builtin", "playlists", "").map { File("${root.path}/RetroArch/$it".trimEnd('/') + "/$LIST") } }
+        val list = lists.filter { it.isFile }.maxByOrNull { it.lastModified() } ?: return null
+        return open(list.path)?.let(RetroArchFiles::lastPath)?.let { list.lastModified() to it }
+    }
+
     /** What was played, newest first. */
     fun played(context: Context): List<Played> {
         listForTest?.let { return open(it.path)?.let(RetroArchFiles::played).orEmpty() }

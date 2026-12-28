@@ -542,7 +542,7 @@ class Library(private val context: Context, private val engine: Engine) {
                 // The folder a game had to itself goes with it, only when nothing is left in it.
                 files.map { it.parentFile!! }.distinct().sortedByDescending { it.path.length }.filter { folder -> romsRoots.none { it == folder || it == folder.parentFile } }.forEach { if (it.list()?.isEmpty() == true) it.delete() }
                 gone++
-                engine.activity.add(ActivityRows.gameMoved(game.title, deleted = true, bytes = bytes, folder = game.local!!.path.substringBeforeLast('/')))
+                engine.activity.add(ActivityRows.gameMoved(game.title, deleted = true, bytes = bytes, folder = game.local!!.path.substringBeforeLast('/')), engine.about(game.rom?.id))
             }
             for ((title, why) in stayed) engine.activity.add("Could not remove $title: $why")
             refresh()
@@ -576,9 +576,9 @@ class Library(private val context: Context, private val engine: Engine) {
     }
 
     /** Notes games that have arrived, each by its name, or as a number when there are many: nothing is said thirty times (PR-SCREEN-4). */
-    private fun moved(titles: List<String>, how: String) {
+    private fun moved(games: List<Pair<String, Long>>) {
         // Each game that arrived is a row of Activity, with its size and its folder (PR-SCREEN-2): its whole sentence is made where it arrives.
-        titles.forEach { engine.activity.add(if (it.endsWith(".")) it else "$it: game $how.") }
+        games.forEach { (said, rom) -> engine.activity.add(said, engine.about(rom)) }
     }
 
     /** What a game on its way is stopped with when it may not go on for now: it is kept, with what has gone of it (PR-GAME-4). */
@@ -607,7 +607,7 @@ class Library(private val context: Context, private val engine: Engine) {
             // Disconnected while this waited its turn: there is no server to move anything to or from.
             val client = runCatching { engine.client() }.getOrNull()
                 ?: run { state.value = state.value.copy(transfers = emptyList(), message = "Connect a server first."); return@execute }
-            val got = mutableListOf<String>()
+            val got = mutableListOf<Pair<String, Long>>()
             for (game in wanted) {
                 val off = { turns[game.key] != turn[game] }
                 if (off()) continue
@@ -627,7 +627,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     if (ties.here(rom) is io.github.anakin06labs.pixelrelay.core.Presence.Here) {
                         part.deleteRecursively(); forgetDown(game.key)
                         update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
-                        got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
+                        got.add(ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path) to rom.id)
                         continue
                     }
                     check(io.github.anakin06labs.pixelrelay.core.safeFileName(rom.fileName)) { "the game's file name on the server cannot be used here" }
@@ -639,7 +639,7 @@ class Library(private val context: Context, private val engine: Engine) {
                         val home = fetchWhole(client, game, folder, part, off)
                         forgetDown(game.key)
                         nowHere(game.key, folder, home, rom)
-                        got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
+                        got.add(ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path) to rom.id)
                         update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
                         continue
                     }
@@ -650,7 +650,7 @@ class Library(private val context: Context, private val engine: Engine) {
                     check(part.renameTo(target)) { "the file could not be put in place" }
                     forgetDown(game.key)
                     nowHere(game.key, folder, target, rom)
-                    got += ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path)
+                    got.add(ActivityRows.gameMoved(game.title, deleted = false, bytes = rom.sizeBytes, folder = folder.path) to rom.id)
                     update(game.key) { it.copy(done = true, doneBytes = it.totalBytes) }
                 } catch (error: Exception) {
                     if (off()) { part.deleteRecursively(); continue }
@@ -665,10 +665,10 @@ class Library(private val context: Context, private val engine: Engine) {
                     forgetDown(game.key)
                     update(game.key) { it.copy(error = if (why(error) == "Not enough storage space") "No space" else "Failed", why = why(error)) }
                     keepFailed()
-                    engine.activity.add("Could not download ${game.title}: ${why(error)}"); Diag.error("download of ${game.title}", error)
+                    engine.activity.add("Could not download ${game.title}: ${why(error)}", engine.about(rom.id)); Diag.error("download of ${game.title}", error)
                 }
             }
-            if (got.isNotEmpty()) moved(got, "downloaded")
+            if (got.isNotEmpty()) moved(got)
             // A game now on this device may have a save waiting for it on RomM: the library is read, then a pass fetches it.
             // In setup nothing syncs before the player presses Sync (PR-SETUP-3.14).
             if (got.isNotEmpty()) { runCatching { refreshNow() }; if (store.setupDone) engine.sync() }
@@ -739,7 +739,7 @@ class Library(private val context: Context, private val engine: Engine) {
         val home = freeHere(folder, rom.fileName)
         if (!part.renameTo(home)) return false
         nowHere(game.key, folder, home, rom)
-        moved(listOf(ActivityRows.gameMoved(rom.nameNoExtension, deleted = false, bytes = game.bytes, folder = folder.path)), "downloaded")
+        moved(listOf(ActivityRows.gameMoved(rom.nameNoExtension, deleted = false, bytes = game.bytes, folder = folder.path) to rom.id))
         return true
     }
 

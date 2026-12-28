@@ -16,8 +16,6 @@ enum class PadKey(val letter: String, /** Round on the controller, and so on the
     LB("LB", false),
     /** The tab to the right. */
     RB("RB", false),
-    /** The other order of the games. */
-    L2("L2", false),
     /** The bottom card's button, from anywhere on the page. */
     X("X", true),
     /** Search. */
@@ -35,7 +33,6 @@ object Pad {
     fun of(keyCode: Int): PadKey? = when (keyCode) {
         android.view.KeyEvent.KEYCODE_BUTTON_L1 -> PadKey.LB
         android.view.KeyEvent.KEYCODE_BUTTON_R1 -> PadKey.RB
-        android.view.KeyEvent.KEYCODE_BUTTON_L2 -> PadKey.L2
         android.view.KeyEvent.KEYCODE_BUTTON_X -> PadKey.X
         android.view.KeyEvent.KEYCODE_BUTTON_Y -> PadKey.Y
         android.view.KeyEvent.KEYCODE_BUTTON_SELECT -> PadKey.SELECT

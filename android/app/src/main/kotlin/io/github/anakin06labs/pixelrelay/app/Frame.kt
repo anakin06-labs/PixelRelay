@@ -155,9 +155,9 @@ fun KeyCap(key: PadKey, onAccent: Boolean = false) = KeyCap(key.letter, onAccent
 fun KeyCap(letter: String, onAccent: Boolean = false) {
     val fill = if (onAccent) Color(0xFF1A1A1A) else Px.Ink
     Box(
-        Modifier.height(15.dp).widthIn(min = 15.dp).drawBehind { drawRoundRect(fill, cornerRadius = CornerRadius(4.dp.toPx())) }.padding(horizontal = 4.dp),
+        Modifier.size(CapWidth, CapHeight).drawBehind { drawRoundRect(fill, cornerRadius = CornerRadius(3.dp.toPx())) },
         contentAlignment = Alignment.Center,
-    ) { Text(letter, color = if (onAccent) Color.White else Px.Edge, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Key, lineHeight = 11.sp, maxLines = 1, softWrap = false) }
+    ) { Text(letter, color = if (onAccent) Color.White else Px.Edge, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Key, lineHeight = 9.sp, maxLines = 1, softWrap = false) }
 }
 
 /** How Disko is on the app's pages (PR-DISKO-3): his mood shows how things stand, as the cards' marks and the bottom card do. He has no words there. */
@@ -180,16 +180,25 @@ fun SidePiece(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
 
 /** How wide a tab of Home, Activity and Settings is, for what is filled beside them. */
 @Composable
-internal fun tabWidth(): Dp = if (LocalTight.current) 56.dp else 62.dp
+internal fun tabWidth(): Dp = if (LocalTight.current) 54.dp else 60.dp
 
 /** How wide the bar is left and right of its middle: Disko with the name, and the piece across from them. */
 @Composable
 internal fun sideWidth(): Dp = if (LocalTight.current) 133.dp else 151.dp
 
+/** The bar's one set of measures: the room at both ends of a piece, between a picture and its letter, and between two controls; and how high what is filled is. */
+internal val PieceEnd = 8.5.dp
+internal val PieceNear = 4.5.dp
+internal val PieceFar = 13.dp
+internal val FillHeight = 21.dp
+/** A key cap is of one size, whatever it says. */
+internal val CapWidth = 17.dp
+internal val CapHeight = 11.5.dp
+
 /** One piece of a bar (PR-SCREEN-5): a pill of the bar's one height, holding what stands together. */
 @Composable
 fun BarPiece(modifier: Modifier = Modifier, arranged: Arrangement.Horizontal = Arrangement.Start, content: @Composable RowScope.() -> Unit) {
-    Row(modifier.height(BarHeight).piece().padding(horizontal = if (LocalTight.current) 4.dp else 5.dp), horizontalArrangement = arranged, verticalAlignment = Alignment.CenterVertically, content = content)
+    Row(modifier.height(BarHeight).piece().padding(horizontal = PieceEnd - PieceFar / 2), horizontalArrangement = arranged, verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 /**
@@ -200,14 +209,14 @@ fun Modifier.byButton(): Modifier = focusProperties { canFocus = false }
 
 /** A control inside a piece: its picture, and the letter of the controller's button that presses it (PR-SCREEN-7). A finger has the whole height of the bar for it. */
 @Composable
-fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false, /** Something behind it needs the player: a red dot. */ dot: Boolean = false, onClick: () -> Unit) {
+fun PieceControl(label: String, icon: PxIcon, key: PadKey?, on: Boolean = false, /** Something behind it needs the player: a red dot. */ dot: Boolean = false, /** One of three beside the tabs: closer to the others on a narrow screen. */ close: Boolean = false, onClick: () -> Unit) {
     val tight = LocalTight.current
     Row(
         Modifier.byButton().height(BarHeight).widthIn(min = 26.dp)
-            .drawBehind { if (on) { val high = PieceHeight.toPx() - 6.dp.toPx(); drawRoundRect(Px.Accent, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(high / 2)) } }
+            .drawBehind { if (on) { val high = FillHeight.toPx(); drawRoundRect(Px.Accent, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(high / 2)) } }
             .semantics { contentDescription = label }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = if (tight) 2.dp else 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (tight) 3.dp else 4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = if (close && tight) 4.dp else PieceFar / 2),
+        horizontalArrangement = Arrangement.spacedBy(PieceNear, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.Center) {
             PixelIcon(icon, 14.dp, if (on) Px.OnAccent else Px.Ink)
@@ -227,6 +236,8 @@ fun PageBar(
     title: String?, back: () -> Unit, icon: androidx.compose.ui.graphics.ImageBitmap? = null, spoken: String? = title, mood: Mood = LocalDisko.current.mood,
     /** The page belongs to an emulator: its icon has its place, also where the emulator gives none. */
     emulator: Boolean = title == null,
+    /** B closes something on the page first, and says so there: its letter is not said twice. */
+    letter: Boolean = true,
     right: @Composable RowScope.() -> Unit = {}, middle: (@Composable () -> Unit)? = null,
 ) {
     val tight = LocalTight.current
@@ -237,12 +248,12 @@ fun PageBar(
                 Row(
                     Modifier.weight(1f, fill = false).byButton().height(BarHeight).piece()
                         .semantics { contentDescription = "Back" }
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = back).padding(start = if (tight) 7.dp else 9.dp, end = if (title != null) 12.dp else if (tight) 5.dp else 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = back).padding(start = PieceEnd, end = if (title != null) 12.dp else PieceEnd),
+                    horizontalArrangement = Arrangement.spacedBy(PieceNear), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    KeyCap(PadKey.B)
+                    if (letter) KeyCap(PadKey.B)
                     // Beside the emulator's icon there is no room for the arrow on a nearly square screen: the letter says it.
-                    if (!tight || title != null) PixelIcon(PxIcon.Left, 14.dp, Px.Ink)
+                    if (letter && (!tight || title != null)) PixelIcon(PxIcon.Left, 14.dp, Px.Ink)
                     if (icon != null || emulator) Box(Modifier.semantics { if (title == null && spoken != null) contentDescription = spoken }) {
                         if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(Look.Little)))
                         else PixelIcon(PxIcon.Pad, 20.dp, Px.Dim)
@@ -262,7 +273,7 @@ fun PageBar(
  * for the first result, [down].
  */
 @Composable
-fun SearchPiece(value: String, onChange: (String) -> Unit, down: () -> Unit = {}, close: () -> Unit) {
+fun SearchPiece(value: String, onChange: (String) -> Unit, down: () -> Unit = {}, /** As wide as the tabs of this page: Home's are shorter words, and the app's name stands beside them. */ width: Dp = if (LocalTight.current) 253.dp else 290.dp, close: () -> Unit) {
     var box by remember { androidx.compose.runtime.mutableStateOf<android.widget.EditText?>(null) }
     val go = androidx.compose.runtime.rememberUpdatedState(down)
     fun keyboard(it: android.widget.EditText) = it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
@@ -276,21 +287,22 @@ fun SearchPiece(value: String, onChange: (String) -> Unit, down: () -> Unit = {}
             }
         }
     }
+    // One press closes the keyboard and Search together.
+    val leave = { box?.let { it.clearFocus(); keyboard(it).hideSoftInputFromWindow(it.windowToken, 0) }; close() }
     // About as wide as the tabs it stands in the place of, so nothing beside it moves.
     Row(
-        Modifier.width(if (LocalTight.current) 240.dp else 262.dp).height(BarHeight).piece().padding(start = 12.dp),
+        Modifier.width(width).height(BarHeight).piece().padding(start = PieceEnd),
         horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(PxIcon.Search, 14.dp, Px.Dim)
         // The results are on screen as the name is typed, so the keyboard's Search key only puts the keyboard away.
-        NativeTextBox(value, onChange, "Search", Modifier.weight(1f), search = true, holder = { box = it })
+        NativeTextBox(value, onChange, "Search", Modifier.weight(1f), search = true, holder = { box = it }, onBack = leave)
         Row(
             Modifier.semantics { contentDescription = "Close search" }.byButton().height(BarHeight)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
-                    box?.let { it.clearFocus(); keyboard(it).hideSoftInputFromWindow(it.windowToken, 0) }
-                    close()
-                }.padding(start = 8.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+                    leave()
+                }.padding(start = PieceEnd, end = PieceEnd),
+            horizontalArrangement = Arrangement.spacedBy(PieceNear), verticalAlignment = Alignment.CenterVertically,
         ) {
             KeyCap(PadKey.B)
             PixelIcon(PxIcon.Cross, 13.dp, Px.Dim)
@@ -370,7 +382,7 @@ class Tab(val word: String)
  * and none moves. With [keys], LB and RB go to the tab on the left or right, and their letters stand at the two ends.
  */
 @Composable
-fun Tabs(tabs: List<Tab>, on: Int, keys: Boolean = false, pick: (Int) -> Unit) {
+fun Tabs(tabs: List<Tab>, on: Int, keys: Boolean = false, /** Closer together on a narrow screen, beside a bar with three buttons. */ close: Boolean = false, pick: (Int) -> Unit) {
     if (keys) {
         // The tab gone to last, known at the press itself: a second press comes before the screen has shown the first.
         // Taken afresh when the page is shown again: the bar of a page kept ready does not hear where the player went from it.
@@ -381,7 +393,7 @@ fun Tabs(tabs: List<Tab>, on: Int, keys: Boolean = false, pick: (Int) -> Unit) {
         OnPad(PadKey.RB) { by(1) }
     }
     val tight = LocalTight.current
-    Row(Modifier.height(BarHeight).piece().padding(horizontal = if (tight) 6.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.height(BarHeight).piece().padding(horizontal = PieceEnd), horizontalArrangement = Arrangement.spacedBy(PieceNear), verticalAlignment = Alignment.CenterVertically) {
         if (keys) KeyCap(PadKey.LB)
         // As wide as its widest word needs, each of them.
         Row(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
@@ -389,10 +401,10 @@ fun Tabs(tabs: List<Tab>, on: Int, keys: Boolean = false, pick: (Int) -> Unit) {
                 val here = at == on
                 Box(
                     Modifier.byButton().weight(1f).height(BarHeight)
-                        .drawBehind { if (here) { val high = 24.dp.toPx(); drawRoundRect(Px.Accent, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(high / 2)) } }
+                        .drawBehind { if (here) { val high = FillHeight.toPx(); drawRoundRect(Px.Accent, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(high / 2)) } }
                         .semantics { contentDescription = tab.word; selected = here }
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { pick(at) }
-                        .padding(horizontal = if (tight) 6.dp else 9.dp),
+                        .padding(horizontal = if (tight && close) 4.dp else if (tight) 6.dp else 9.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(tab.word, color = if (here) Px.OnAccent else Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false) }
             }

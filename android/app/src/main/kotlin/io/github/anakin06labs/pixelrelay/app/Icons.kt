@@ -72,6 +72,9 @@ enum class PxIcon(vararg val pieces: Piece) {
     Disc(fill(round(12.0, 12.0, 10.0)), cut(round(12.0, 12.0, 3.0)), cutLine(1.5, "M6.4 12A5.6 5.6 0 0 1 12 6.4")),
     Cart(fill("M6 2.6h12a2 2 0 0 1 2 2v14.8a2 2 0 0 1-2 2h-2.2v-2.2H8.2v2.2H6a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2z"), cut(box(7.0, 5.6, 10.0, 7.6, 1.0))),
     Card(fill("M6 3h8.6L20 8.4V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), cutLine(1.7, "M8 6.2v3M11 6.2v3M14 6.6v2.6")),
+    /** The storage a folder is on, beside its way: the SD card, and the device's own. */
+    InCard(line(2.0, "M7 3h7.5L19 7.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"), line(2.0, "M9.5 6.5v3M12.5 6.5v3")),
+    InDevice(line(2.0, box(2.0, 6.5, 20.0, 11.0, 3.5)), line(1.8, box(8.0, 9.2, 8.0, 5.6, 0.8)), line(1.8, "M5 10.6v2.8M19 12h.01")),
     // ---- the sections, and what is on a page ----
     Grid(line(2.0, box(3.4, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(3.4, 14.0, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 14.0, 6.6, 6.6, 1.4))),
     Server(fill(box(2.5, 3.6, 19.0, 7.4, 2.2)), fill(box(2.5, 13.0, 19.0, 7.4, 2.2)), cut(round(6.8, 7.3, 1.4)), cut(round(6.8, 16.7, 1.4))),

@@ -1117,7 +1117,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Back" while the page waits, and choose "Set up server" again.
 3. Wait for the next page without touching anything, and press "Start". Watch until "Server ready".
 
-**Expected result.** The first press brings the page "Set up server" with "Checking this PC" at once, and its ring turns until the next page comes. The second press does nothing. "Back" leads to the start page, and no page comes up there by itself. After "Start" Docker, RomM and the server's address get their ticks one after the other, each when it has answered. The heading and Disko stay in their place, and "Server ready" comes after the third tick.
+**Expected result.** The first press brings the page "Set up server" with "Checking this PC" at once, and its ring turns until the next page comes. The second press does nothing. "Back" leads to the start page, and no page comes up there by itself. After "Start" Docker, RomM and the server's address get their ticks one after the other, each when it has answered. The heading and Disko stay in their place, and "Server ready" comes after the third tick. Every ring turned without a stop.
 
 ### PR-SETUP-5 Another server gets everything
 

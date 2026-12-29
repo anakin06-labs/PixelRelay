@@ -250,8 +250,9 @@ is on the PC already is used and left as it is.
   because it takes long. The PC stays awake until it is over.
 - **PR-SETUP-4.18** Every press is answered at once. Where the helper has to look at the PC
   first, as with a Docker that was just started, a page says so and moves until the next page is
-  known, and the player can go back. Pages go over into each other without a jump, and none says
-  more than is known.
+  known, and the player can go back. On every page a ring that stands for work turns for as long
+  as the work goes on. Pages go over into each other without a jump, and none says more than is
+  known.
 
 #### PR-SETUP-5 Another server gets everything
 **Requirement.** After connecting to another server, the app sends every save and

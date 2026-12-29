@@ -779,7 +779,7 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var broken = false
 
     /** Keeps what is shown calm (PR-SYNC-4.1, PR-SYNC-5.4 to 5.6). */
-    internal val calm = (calmForTest ?: Calm()).also { calmForTest = null }.also { if (store.flag("silent")) it.wasAway() }
+    internal val calm = (calmForTest ?: Calm { android.os.SystemClock.elapsedRealtime() }).also { calmForTest = null }.also { if (store.flag("silent")) it.wasAway() }
 
     /** What every page, Disko and the cards say of the server and of the app as a whole. */
     val standing: LookEnd get() = state.value.standing
@@ -839,12 +839,13 @@ class Engine private constructor(private val context: Context) {
     }
 
     private fun calmKey(status: GameStatus) = "save " + status.key + " " + status.source.orEmpty()
+    private fun calmKey(one: io.github.anakin06labs.pixelrelay.core.StateStatus) = "state " + stateOwner(one) + " " + one.romId + "/" + one.slot
 
     /** The same for a save state. */
     fun standOf(one: io.github.anakin06labs.pixelrelay.core.StateStatus): Verdict? {
         val owner = stateOwner(one)
         val so = Standing.of(one, Known(true, !statesLost(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE)) ?: return null
-        return calm.show("state " + owner + " " + one.romId + "/" + one.slot, so).also { planShown() }
+        return calm.show(calmKey(one), so).also { planShown() }
     }
 
     /** An emulator as a whole: the one of its saves and save states that matters most. Null with none that says anything. */
@@ -1873,15 +1874,17 @@ class Engine private constructor(private val context: Context) {
             // One of its games waits for the player: the emulator is not called synced (PR-SYNC-5).
             if (menu) mine.firstOrNull { it.needsUser }?.let { return Light(Light.Kind.NEEDS, shortTitle(it.title), headline(it), Light.Say.DECISION, press = Light.Press.REVIEW, page = page) }
             // No counts, and nothing of games the server lacks: that is said for the game in hand only, once it is known (PR-DISKO-1).
-            if (mine.isEmpty()) return waits("No saves", Light.Say.NO_SAVE)
-            val all = mine.mapNotNull(::standOf)
-            return when {
-                all.any { it.because == Because.FAILED } -> Light(Light.Kind.NEEDS, name, SYNC_FAILED, Light.Say.FAILED, press = Light.Press.REVIEW, page = page)
+            // As a whole, by the same decision as on its card.
+            return when (standOf(id)?.because) {
+                null -> waits("No saves", Light.Say.NO_SAVE)
+                Because.PROVEN -> Light(Light.Kind.SAFE, name, "Synced", Light.Say.SYNCED, page = page)
                 // Written this moment, and seen to be a save: found, as over its game.
-                all.any { it.stand == Stand.MOVING } -> if (openIs?.emulator?.id == id && (foundIn[Emulators.familyOf(id)] ?: 0L) > (lookedAtFor[Emulators.familyOf(id)] ?: 0L)) waits(Light.FOUND, Light.Say.FOUND, null) else waits(CHECKING, Light.Say.CHECKING)
-                // The emulator as a whole is called synced only when nothing of it is not, as on its card.
-                all.isNotEmpty() && all.all { it.stand == Stand.SYNCED } -> Light(Light.Kind.SAFE, name, "Synced", Light.Say.SYNCED, page = page)
-                else -> mine.maxOf(::savedAt).let { waits(lastSave(it), sayLast(it)) }
+                Because.WRITTEN, Because.UPLOADING, Because.DOWNLOADING -> if (openIs?.emulator?.id == id && (foundIn[Emulators.familyOf(id)] ?: 0L) > (lookedAtFor[Emulators.familyOf(id)] ?: 0L)) waits(Light.FOUND, Light.Say.FOUND, null) else waits(CHECKING, Light.Say.CHECKING)
+                Because.FAILED -> waits(SYNC_FAILED, Light.Say.FAILED)
+                Because.UNTOLD -> waits("This save file is not synced", Light.Say.OTHER)
+                Because.TOO_LARGE, Because.HERE_ONLY -> waits(STATE_NOT_SYNCED, Light.Say.STATE_NOT_SYNCED)
+                Because.NO_ANSWER -> waits(awayWords(), awaySays(), null)
+                Because.NEWER, Because.TWO, Because.HELD, Because.UNREAD, Because.PAUSED, Because.UNSEEN -> (mine.maxOfOrNull(::savedAt) ?: 0L).let { waits(lastSave(it), sayLast(it)) }
             }
         }
         val game = entry.game!!
@@ -1901,7 +1904,8 @@ class Engine private constructor(private val context: Context) {
             status?.state == GameState.WAITING_FOR_EMULATOR -> newer(title, false, game.key).copy(syncedAt = at)
             // A newer save state is on the server and waits for the emulator to be closed: the game is not called synced (PR-STATE-1, PR-DISKO-1).
             coming -> Light(Light.Kind.NEEDS, title, "Newer save state on the server" + if (load == null) ". Close $name to load" else "", Light.Say.NEWER, at, load, gamePage(game.key, id), game.key)
-            so?.because == Because.FAILED -> of(Light.Kind.NEEDS, SYNC_FAILED, Light.Say.FAILED, Light.Press.REVIEW)
+            // It is tried again by itself: he does not call for the player.
+            so?.because == Because.FAILED -> of(Light.Kind.WAITING, SYNC_FAILED, Light.Say.FAILED, Light.Press.OPEN)
             // The game is writing its save: it goes up once it is whole. Until then it is found, and nothing is going up.
             status?.state == GameState.WRITING && standing == LookEnd.FINE -> of(Light.Kind.WAITING, Light.FOUND, Light.Say.FOUND)
             standing != LookEnd.FINE -> of(Light.Kind.WAITING, awayWords(), awaySays())
@@ -2553,7 +2557,8 @@ class Engine private constructor(private val context: Context) {
         Stand.SYNCED -> Mark.SYNCED
         Stand.MOVING -> Mark.GOING
         Stand.NEEDS -> if (so.because == Because.NEWER) Mark.GOING else Mark.NEEDS
-        Stand.NOT_SYNCED -> if (so.because == Because.FAILED) Mark.NEEDS else null
+        // A transfer that failed is tried again by itself: nothing for the player to do (PR-SCREEN-3.4).
+        Stand.NOT_SYNCED -> null
     }
 
     /** Of an emulator that is not installed: how many games it had saves of, and where those saves are, as far as it is known. */
@@ -2589,9 +2594,8 @@ class Engine private constructor(private val context: Context) {
         if (!library.flow.value.read && library.romsRoots.isNotEmpty()) return ids.map { Tile(it, name(it), null, TileSay.UNREAD, false) }
         val tiles = ids.map { id ->
             val saves = savesOf(id)
-            val needs = saves.filter { markOf(it) == Mark.NEEDS }.map(::gameOf).distinct().size
             // Counted in games, as everything else is: a game with two saves is one game.
-            val going = saves.mapNotNull(::standOf).filter { markOf(it) == Mark.GOING }
+            val needs = saves.filter { markOf(it) == Mark.NEEDS }.map(::gameOf).distinct().size
             when {
                 // It keeps its place, gray, until the player hides it or it is installed again (PR-MATCH-5).
                 gone(id) -> Tile(id, name(id), null, TileSay.GONE, true, note = leftNote(id))
@@ -2605,15 +2609,28 @@ class Engine private constructor(private val context: Context) {
                 // How they stood before says nothing of what the server has now (PR-SYNC-5).
                 standing != LookEnd.FINE -> Tile(id, name(id), null, TileSay.of(standing), true)
                 id in CARD_EMULATORS && cannotTell() && saves.any { it.state == GameState.WAITING_FOR_EMULATOR } -> Tile(id, name(id), null, TileSay.USAGE, true)
-                // Written this moment, or on its way: a home page in view beside the emulator says so, and not what was true before.
-                going.isNotEmpty() || saves.isEmpty() && writePending(id) -> Tile(id, name(id), Mark.GOING, if (going.any { it.because == Because.NEWER }) TileSay.NEWER else if (going.all { it.because == Because.WRITTEN }) TileSay.CHECKING else TileSay.SYNCING, false)
-                allInSync(id) -> Tile(id, name(id), Mark.SYNCED, if (saves.isEmpty()) TileSay.NO_SAVES else TileSay.SYNCED, false)
                 // Not known yet how it stands, and a look is under way: it is being checked, and is not shown as if something were wrong (PR-SCREEN-2).
                 // After the player's own press, or before the first look has ended: a look in the background is not seen (PR-SYNC-5.4).
                 busy && (state.value.syncing || store.lastRunMillis == 0L) && saves.any { markOf(it) == null } -> Tile(id, name(id), Mark.GOING, TileSay.CHECKING, false)
-                // Every save agrees with the server, but the folder has not been seen written to (PR-SYNC-5).
-                untold(id) -> Tile(id, name(id), null, TileSay.UNTOLD, true)
-                else -> Tile(id, name(id), null, TileSay.LAST_SAVE, true)
+                // By the one decision: each reason has its own word here, and none is left over (PR-SYNC-5.3).
+                else -> standOf(id).let { so -> when (so?.because) {
+                    null -> Tile(id, name(id), Mark.SYNCED, TileSay.NO_SAVES, false)
+                    Because.PROVEN -> Tile(id, name(id), Mark.SYNCED, TileSay.SYNCED, false)
+                    // Written this moment, or on its way: a home page in view beside the emulator says so, and not what was true before.
+                    Because.WRITTEN -> Tile(id, name(id), Mark.GOING, TileSay.CHECKING, false)
+                    Because.UPLOADING -> Tile(id, name(id), Mark.GOING, TileSay.SYNCING, false)
+                    Because.DOWNLOADING -> Tile(id, name(id), Mark.GOING, TileSay.COMING, false)
+                    Because.NEWER -> Tile(id, name(id), Mark.GOING, TileSay.NEWER, false)
+                    Because.TWO, Because.HELD -> Tile(id, name(id), Mark.NEEDS, TileSay.DECISION, false, words = "1 game needs your decision")
+                    Because.UNREAD -> Tile(id, name(id), null, TileSay.UNREACHABLE, true)
+                    Because.NO_ANSWER -> Tile(id, name(id), null, TileSay.NO_ANSWER, true)
+                    Because.FAILED -> Tile(id, name(id), null, TileSay.FAILED, true)
+                    Because.PAUSED -> Tile(id, name(id), null, TileSay.PAUSED, true)
+                    Because.UNTOLD -> Tile(id, name(id), null, TileSay.UNTOLD, true)
+                    Because.TOO_LARGE, Because.HERE_ONLY -> Tile(id, name(id), null, TileSay.TROUBLE, true)
+                    // Every save agrees with the server, but the folder has not been seen written to.
+                    Because.UNSEEN -> Tile(id, name(id), null, TileSay.LAST_SAVE, true)
+                } }
             }
         }
         val stated = states.value.filter { it.path != null }.groupBy(::stateOwner)
@@ -3195,6 +3212,8 @@ class Engine private constructor(private val context: Context) {
         if (sawOpen(only)) lookedFrom = lookBegan
         publish(statuses, problem)
         justSent.clear(); onTheWay.clear()
+        // One that is gone is forgotten: should it come back, its old failures say nothing of it.
+        if (!cutShort && only == null) calm.keep((state.value.statuses.map(::calmKey) + stateList.value.map(::calmKey)).toSet())
         // One that could not go is tried again soon, and is on its way until the tries are over (PR-SYNC-5.6).
         if (!cutShort && statuses.filter { it.state == GameState.FAILED && (only == null || Emulators.familyOf(ownedBy(it)) in only) }.map { standOf(it); calm.failed(calmKey(it)) }.any { it }) state.update { it.copy(settling = true) }
         announce(statuses, before)
@@ -4426,8 +4445,8 @@ class Engine private constructor(private val context: Context) {
         @Volatile var transport: io.github.anakin06labs.pixelrelay.core.HttpTransport? = null
 
         /** For tests: a new engine, which the rest of the app uses from then on. */
-        /** What is shown is calm by the real numbers only where a test asks for it: every other test sees at once what is so. */
-        fun forTest(context: Context, calm: Calm = Calm(0, 0, 0)): Engine { calmForTest = calm; return Engine(context.applicationContext).also { instance = it } }
+        /** What is shown is calm by the real numbers only where a test asks for it: every other test sees at once what is so. Null for the app's own. */
+        fun forTest(context: Context, calm: Calm? = Calm(0, 0, 0) { System.nanoTime() / 1_000_000 }): Engine { calmForTest = calm; return Engine(context.applicationContext).also { instance = it } }
         private var calmForTest: Calm? = null
 
         fun get(context: Context): Engine = instance ?: synchronized(this) {

@@ -37,7 +37,7 @@ class StandingTest {
         assertEquals(Verdict(Stand.NOT_SYNCED, Because.TOO_LARGE), Standing.of(state(StateOutcome.WAITING, StateWait.TOO_LARGE), Known())); assertEquals(Verdict(Stand.NEEDS, Because.NEWER), Standing.of(state(StateOutcome.WAITING, StateWait.EMULATOR), Known()))
         assertNull(Standing.of(state(StateOutcome.IN_SYNC).copy(path = null), Known()))
         val synced = Verdict(Stand.SYNCED, Because.PROVEN); val moving = Verdict(Stand.MOVING, Because.UPLOADING); val two = Verdict(Stand.NEEDS, Because.TWO); val untold = Verdict(Stand.NOT_SYNCED, Because.UNTOLD)
-        assertEquals(two, Standing.together(listOf(synced, moving, untold, two))); assertEquals(untold, Standing.together(listOf(synced, moving, untold))); assertEquals(moving, Standing.together(listOf(synced, moving))); assertNull(Standing.together(emptyList()))
+        assertEquals(two, Standing.together(listOf(synced, moving, untold, two))); assertEquals(moving, Standing.together(listOf(synced, moving, untold))); assertEquals(untold, Standing.together(listOf(synced, untold))); assertEquals(moving, Standing.together(listOf(synced, moving))); assertNull(Standing.together(emptyList()))
     }
 
     // ---- calm ----
@@ -123,6 +123,17 @@ class StandingTest {
         // Not at home: it is said once the break has lasted awake, and stays said through the next sleep.
         held.calm.screen(on = false); held.calm.silent(); held.pass(600_000); held.calm.screen(on = true); held.pass(29_000); assertEquals(1, held.seen.size); held.pass(2_000); assertEquals(2, held.seen.size)
         held.calm.screen(on = false); held.pass(600_000); held.calm.screen(on = true); held.pass(60_000); assertEquals(2, held.seen.size); assertEquals("a NOT_SYNCED, b NOT_SYNCED", held.seen.last())
+    }
+
+    @Test
+    fun `the clock it was given is the only one it goes by, and what is gone is forgotten`() {
+        // A clock that stands still: however much time passes outside, no break lasts and nothing shown may change.
+        var now = 5L; val calm = Calm { now }; val synced = Verdict(Stand.SYNCED, Because.PROVEN); val failed = Verdict(Stand.NOT_SYNCED, Because.FAILED); val moving = Verdict(Stand.MOVING, Because.UPLOADING)
+        calm.show("a", synced); calm.silent(); Thread.sleep(30); calm.tick(); assertFalse(calm.away); assertEquals(5L, calm.now()); assertEquals(5L + Calm.PATIENCE, calm.next())
+        now += Calm.PATIENCE; calm.tick(); assertTrue(calm.away)
+        // Three tries that failed are said; gone and back, it has its tries again.
+        calm.answered(); now += 5_000; calm.show("a", moving); repeat(3) { now += 3_000; calm.show("a", failed); calm.failed("a") }; assertEquals(failed, calm.show("a", failed))
+        calm.keep(setOf("b")); assertEquals(moving, calm.show("a", failed)); now += 3_000; assertEquals(moving, calm.show("a", failed))
     }
 
     @Test

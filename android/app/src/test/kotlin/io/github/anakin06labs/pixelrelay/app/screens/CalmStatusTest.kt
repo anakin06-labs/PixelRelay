@@ -51,18 +51,21 @@ class CalmStatusTest {
     private val retroArch = InstalledEmulator(Emulators.known.first { it.id == Engine.RETROARCH }, "com.retroarch.aarch64", "RetroArch", null)
     private fun status() = engine.snapshot.value.statuses.single { it.title == "Game" }
 
+    private var title = "Game"
     /** What each place says of the one save there is, in one word each: they have to be the same word. */
     private fun places(): Map<String, String> {
         val facts = engine.cardFacts(app); val light = engine.light(retroArch)!!
-        val game = engine.homeGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)).single { it.saves.isNotEmpty() }
-        fun of(sign: Sign?) = when (sign) { Sign.SYNCED -> "synced"; Sign.AWAY -> "away"; Sign.CHECKING, Sign.UP, Sign.DOWN -> "moving"; null -> "none"; else -> "needs" }
+        val entries = engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses)
+        val game = engine.homeGames(entries).single { it.title == title }
+        fun of(sign: Sign?) = when (sign) { Sign.SYNCED -> "synced"; Sign.AWAY -> "away"; Sign.CHECKING, Sign.UP, Sign.DOWN -> "moving"; Sign.WAITING -> "no save yet"; null -> "none"; else -> "needs" }
         return mapOf(
             "Home" to engine.tiles().single { it.id == Engine.RETROARCH }.let { of(HomePage.sign(it)) },
-            // A game's own mark says nothing while the server is not reached: the card beside it does.
-            "game" to of(engine.signOf(game)).let { if (it == "none" && facts.standing.away) "away" else it },
-            "Disko" to when (light.kind) { Engine.Light.Kind.SAFE -> "synced"; Engine.Light.Kind.UP, Engine.Light.Kind.DOWN -> "moving"; Engine.Light.Kind.NEEDS -> "needs"; else -> if (light.say == Engine.Light.Say.AWAY) "away" else if (light.say == Engine.Light.Say.FOUND || light.say == Engine.Light.Say.CHECKING) "moving" else light.line },
-            "bubble" to engine.diskoFacts(retroArch, light, ask = false).let { one -> if (one.game?.stand == DiskoBubbles.Stand.AWAY || facts.standing.away) "away" else null } .orEmpty(),
-            "card" to if (facts.standing.away) "away" else if (facts.failedSyncs.isNotEmpty() || facts.decisions.isNotEmpty()) "needs" else "",
+            "game" to of(engine.signOf(game)), "list" to of(engine.signOf(engine.games(entries, Engine.RETROARCH).single { it.key == game.key })),
+            // His mark, by the bubble's own rule.
+            "Disko" to of(DiskoBubbles.sign(DiskoBubbles.stand(light, engine.snapshot.value.statuses.firstOrNull { it.title == title }?.state, false, facts.standing).first)),
+            "calls" to if (light.kind == Engine.Light.Kind.NEEDS) "needs" else "",
+            "card" to if (facts.standing.away || facts.failedSyncs.isNotEmpty()) "away" else if (facts.decisions.isNotEmpty()) "needs" else "",
+            "counted" to if (engine.tiles().any { "decision" in it.words }) "needs" else "",
         ).filterValues { it.isNotEmpty() }
     }
     private val seen = mutableListOf<String>()
@@ -132,7 +135,7 @@ class CalmStatusTest {
         // An answer that is an error, each time.
         server.trouble = { if (it.startsWith("POST /api/saves") && "downloaded" !in it) HttpResponse(500, "{}".toByteArray()) else null }
         play(13); draw(); quiet(); repeat(5) { look(); pass(8_000); assertNotEquals("synced", seen.last()) }
-        assertEquals("needs", seen.last()); assertEquals("said once", 5, seen.size); assertEquals(Because.FAILED, engine.standOf(status())!!.because)
+        assertEquals("away", seen.last()); assertEquals("said once", 5, seen.size); assertEquals(Because.FAILED, engine.standOf(status())!!.because)
         // One more try is not a change; the one that is through is.
         repeat(2) { look(); pass(10_000) }; assertEquals(5, seen.size); server.trouble = { null }; look(); pass(5_000); assertEquals(6, seen.size); assertEquals("synced", seen.last())
     }
@@ -186,6 +189,35 @@ class CalmStatusTest {
         image[at] = (33 + name.size + 1).toByte(); order.putInt(at + 2, 19); order.putInt(at + 10, text.size); image[at + 32] = name.size.toByte(); name.copyInto(image, at + 33); text.copyInto(image, 19 * 2048); return image
     }
 
+    // ---- one word for each trouble, at every place ----
+
+    /** Other's saves alone are here, as [make] leaves them. */
+    private fun other(make: () -> Unit) {
+        now = 1_000_000; seen.clear(); title = "Other"; stage.calm = { Calm { now } }
+        stage.setUp(emulators = listOf(Engine.RETROARCH to "RetroArch")) { stage.saveFile("Game").delete(); make() }; engine.store.setFlag("live:retroarch", true)
+    }
+
+    @Test
+    fun `a game with several saves of which none is known to be in use is not synced, the same at every place`() {
+        other { for ((at, folder) in listOf("mGBA", "VBA-M").withIndex()) File(stage.saves, "retroarch/$folder/Other.srm").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(400) { (3 + 2 * at).toByte() }); setLastModified(System.currentTimeMillis() - 900_000 + at * 100_000) } }
+        look(); look(); now += 60_000; assertEquals("away", draw()); assertEquals(Because.UNTOLD, engine.standOf(Engine.RETROARCH)!!.because)
+        assertEquals("This save file is not synced", engine.tiles().single { it.id == Engine.RETROARCH }.words); assertEquals(listOf("away"), seen)
+    }
+
+    @Test
+    fun `a save state that cannot go is not synced, the same at every place, and never a game with no save yet`() {
+        val state = File(stage.saves, "states/mGBA/Other.state")
+        other { state.apply { parentFile!!.mkdirs(); writeBytes(ByteArray(900) { 5 }); setLastModified(System.currentTimeMillis() - 600_000) } }
+        engine.giveStates(File(stage.saves, "states").path); stage.until("the state goes up") { look(); server.states.isNotEmpty() }; look(); now += 60_000; assertEquals("synced", draw())
+        java.io.RandomAccessFile(state, "rw").use { it.setLength(129L * 1024 * 1024) }; state.setLastModified(System.currentTimeMillis() - 200_000); look(); look(); now += 60_000
+        assertEquals("away", draw()); assertEquals(Because.TOO_LARGE, engine.standOf(Engine.RETROARCH)!!.because)
+        // One whose transfer fails, each time.
+        state.writeBytes(ByteArray(900) { 7 }); state.setLastModified(System.currentTimeMillis() - 100_000); server.trouble = { if (it.startsWith("POST /api/states")) HttpResponse(500, "{}".toByteArray()) else null }
+        repeat(3) { look(); draw(); now += 40_000 }; assertEquals("away", draw()); assertEquals(Because.FAILED, engine.standOf(Engine.RETROARCH)!!.because)
+        // A save that is synced beside it does not hide it.
+        server.trouble = { null }; look(); now += 40_000; assertEquals("synced", draw())
+    }
+
     // ---- a choice between two saves ----
 
     /** Two different saves of the game, and the question is up. */
@@ -218,6 +250,24 @@ class CalmStatusTest {
         begin(); val mine = stage.saveFile("Game").readBytes(); server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400)); look(); assertEquals("nothing goes over a save by itself", GameState.CONFLICT, status().state)
         engine.choose(status(), Choice.THEIRS); look(); assertTrue(engine.snapshot.value.needUser.isEmpty()); assertTrue(stage.saveFile("Game").readBytes().all { it == 0.toByte() })
         assertTrue(engine.ledger.look(status().key)!!.versions.any { engine.ledger.readVersion(status().key, it.hash).contentEquals(mine) })
+    }
+
+    @Test
+    fun `the app counts by a clock that no change of the time of day moves`() {
+        val own = Engine.forTest(app, null); assertEquals(android.os.SystemClock.elapsedRealtime(), own.calm.now())
+        val before = own.calm.now(); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(7)); assertEquals(before + 7_000, own.calm.now())
+    }
+
+    @Test
+    fun `a save that was gone and comes back starts anew, and its old failures do not speak for it`() {
+        begin(); server.trouble = { if (it.startsWith("POST /api/saves") && "downloaded" !in it) HttpResponse(500, "{}".toByteArray()) else null }
+        play(9); draw(); quiet(); repeat(4) { look(); pass(10_000) }; assertEquals("away", seen.last())
+        // Its game leaves the handheld with the save, and comes back with it: the first failure after that is not said at once.
+        val rom = File(stage.games, "gba/Game.gba"); val data = rom.readBytes(); val save = stage.saveFile("Game").readBytes(); rom.delete(); stage.saveFile("Game").delete(); engine.library.refreshNow(); look(); look()
+        assertTrue(engine.snapshot.value.statuses.toString(), engine.snapshot.value.statuses.none { it.title == "Game" })
+        rom.writeBytes(data); engine.library.refreshNow(); stage.saveFile("Game").apply { writeBytes(save); setLastModified(System.currentTimeMillis() - 300_000) }
+        look(); engine.again(); assertEquals("said before it was tried again", Stand.MOVING, engine.standOf(status())!!.stand)
+        server.trouble = { null }; look(); now += 5_000; engine.again(); assertEquals(Stand.SYNCED, engine.standOf(status())!!.stand)
     }
 
     // ---- where a save was made ----

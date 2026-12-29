@@ -12,8 +12,8 @@ enum class Because {
     /** The server has not answered for so long that it is said. */ NO_ANSWER,
     FAILED, PAUSED,
     /** The game has several saves here, and which is the one in use is not known. */ UNTOLD,
-    /** The folder was never seen to be written in by its emulator: it may be a copy. */ UNSEEN,
     TOO_LARGE, /** On this device alone, for any other reason. */ HERE_ONLY,
+    /** The folder was never seen to be written in by its emulator: it may be a copy. The mildest: one save in the game settles it. */ UNSEEN,
 }
 
 data class Verdict(val stand: Stand, val because: Because)
@@ -74,14 +74,14 @@ object Standing {
 
     /** How several stand together, as a game's saves or an emulator's do: the one that matters most to the player. Null for none. */
     fun together(all: Collection<Verdict>): Verdict? = all.minWithOrNull(compareBy({ ORDER.indexOf(it.stand) }, { it.because.ordinal }))
-    private val ORDER = listOf(Stand.NEEDS, Stand.NOT_SYNCED, Stand.MOVING, Stand.SYNCED)
+    private val ORDER = listOf(Stand.NEEDS, /* What goes on now is seen, also beside one that stays unsynced. */ Stand.MOVING, Stand.NOT_SYNCED, Stand.SYNCED)
 }
 
 /**
  * What keeps the status calm (PR-SYNC-4.1, PR-SYNC-5.4 to 5.6). It stands between what is so and what is shown, and has patience with the
  * connection alone: never does it leave "Synced" on a save that has changed here, and never does it say so before [Standing] does.
  */
-class Calm(private val patience: Long = PATIENCE, private val stands: Long = STANDS, private val short: Long = SHORT, private val clock: () -> Long = System::currentTimeMillis) {
+class Calm(private val patience: Long = PATIENCE, private val stands: Long = STANDS, private val short: Long = SHORT, /** Milliseconds that only ever go forward: a handheld may set its time of day back, or on. */ private val clock: () -> Long) {
     private class Shown(var verdict: Verdict, var since: Long, /** When its first failed try was. */ var failing: Long? = null, var tries: Int = 0, /** A move that began, and is not shown yet. */ var begun: Long? = null, /** It was over once, which was not shown yet as the next began. */ var over: Boolean = false, var again: Boolean = false)
     private val shown = HashMap<String, Shown>()
     private var silentSince: Long? = null
@@ -116,7 +116,8 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
     @Synchronized
     fun show(key: String, so: Verdict): Verdict {
         val now = clock()
-        val one = shown.getOrPut(key) { Shown(so, now) }
+        // One that is first met with its transfer failed has its tries before it is said, like any other.
+        val one = shown.getOrPut(key) { Shown(if (so.because == Because.FAILED) Verdict(Stand.MOVING, Because.UPLOADING) else so, now) }
         val was = one.verdict
         if (so.because == Because.FAILED) { if (one.failing == null) one.failing = now } else if (so.stand != Stand.MOVING) { one.failing = null; one.tries = 0 }
         val wanted = when {

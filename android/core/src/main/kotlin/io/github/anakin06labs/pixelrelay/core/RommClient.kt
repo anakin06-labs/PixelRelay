@@ -589,12 +589,16 @@ class RommClient(
         .filter { it.long("rom_id") == romId && it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty().let { slot -> slot.isNotEmpty() && wanted(slot) } }
         .let(::currentOf)[romId]
 
+    /** One save the server holds: what tells it from every other, the line it is filed under, and its game. */
+    data class HeldThere(val mark: String, val slot: String, val romId: Long)
+
+    /** Every save the server holds, in one small question. */
+    fun savesHeld(): List<HeldThere> = listIn(parse(get("/api/saves")), "saves").map { it.jsonObject }
+        .map { HeldThere("${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}", it["slot"]?.jsonPrimitive?.contentOrNull.orEmpty(), it.long("rom_id")) }
+
     /** A short mark of which saves the server holds. It changes when one is added, replaced or removed. */
-    fun savesMark(): String {
-        val body = parse(get("/api/saves"))
-        val saves = listIn(body, "saves")
-        return md5(saves.map { it.jsonObject }.map { "${it.long("id")} ${it["content_hash"]?.jsonPrimitive?.contentOrNull}" }.sorted().joinToString("\n").toByteArray())
-    }
+    fun savesMark(): String = markOf(savesHeld())
+    fun markOf(saves: List<HeldThere>): String = md5(saves.map { it.mark }.sorted().joinToString("\n").toByteArray())
 
     private fun currentOf(saves: List<JsonObject>): Map<Long, RemoteSave> =
         saves

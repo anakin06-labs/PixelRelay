@@ -78,7 +78,8 @@ class SyncService : Service() {
             engine.store.serverUrl?.let(Nudge::greet)
             val news = runCatching { WakeLook.untilAnswered({ WakeLook.afresh(engine::serverMoved) }, { engine.away }) { kotlinx.coroutines.delay(it) }.let { moved -> WakeLook.needed(engine.unsettled(), engine.wholeOwed()) { moved } } }.getOrDefault(true)
             Diag.detail("$why: " + if (news) "something changed, a look" else "nothing changed, no look")
-            if (news) request(0)
+            // Something else is owed as well, or nothing but another device's save: that one is seen to alone (PR-SYNC-2.2).
+            if (news) request(0, if (engine.unsettled() || engine.wholeOwed()) null else engine.movedIn)
             // The look may find the network not ready yet, and the server may need a moment more: asked on, until everything had its answer.
             if (news || !engine.reached) askOn()
         }
@@ -166,7 +167,7 @@ class SyncService : Service() {
             val power = getSystemService(android.os.PowerManager::class.java)
             while (true) {
                 kotlinx.coroutines.delay(listMillis)
-                if (power.isInteractive && engine.serverMoved()) request(0)
+                if (power.isInteractive && engine.serverMoved()) request(0, engine.movedIn)
             }
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }

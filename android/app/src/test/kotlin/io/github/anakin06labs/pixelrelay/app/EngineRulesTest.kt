@@ -4889,6 +4889,25 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `whose saves another device changed is told, so that no other emulator is gone through, and what is more than that is a look at everything`() {
+        three(); until("the server's list is known") { engine.serverMoved(); !engine.serverMoved() }
+        fun moved(what: () -> Unit): Set<String>? { what(); assertTrue(engine.serverMoved()); return engine.movedIn.also { assertFalse(engine.serverMoved()); assertNull(engine.movedIn) } }
+        val daisy = engine.slotOf(SaveSources.under("pokedaisy").first())
+        assertEquals(setOf(Engine.RETROARCH), moved { server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { 7 }) }); assertEquals(setOf("pokedaisy"), moved { server.hold(6, daisy, "Other.sav", ByteArray(400) { 8 }) })
+        assertEquals(setOf(Engine.RETROARCH, "pokedaisy"), moved { server.hold(5, "pixelrelay@Snes9x", "Game.srm", ByteArray(400) { 9 }); server.hold(6, daisy, "Other.sav", ByteArray(400) { 10 }) })
+        // One that went away there; a game this device has not heard of; a line nothing here keeps; a save state.
+        assertEquals(setOf(Engine.RETROARCH), moved { server.saves.remove(server.saves.last { it.romId == 5L }) })
+        assertNull(moved { server.hold(999, "pixelrelay@mGBA", "New.srm", ByteArray(400) { 7 }) }); assertNull(moved { server.hold(5, "another app", "x.srm", ByteArray(400) { 7 }) })
+    }
+
+    @Test
+    fun `what this device sends itself is no news from the server, also when it is asked in the middle of the look that sends it`() {
+        val files = three(); until("the server's list is known") { engine.serverMoved(); !engine.serverMoved() }; val asked = mutableListOf<Boolean>(); var sent = 0
+        files.forEach(::play); server.trouble = { if (it.startsWith("POST /api/saves?") && ++sent == 2) asked += engine.serverMoved(); null }
+        engine.sync(); server.trouble = { null }; assertEquals(listOf(false), asked, "its own save is taken for another device's"); assertEquals(3, sent)
+    }
+
+    @Test
     fun `a save sent by another device is noticed without being told`() {
         save(saves, "mGBA/Game.srm", 3)
         engine.give(Engine.RETROARCH, saves.path, "RetroArch")

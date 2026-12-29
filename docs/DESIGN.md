@@ -432,6 +432,17 @@ looks first (PR-FIND-1), then on the rest of the device's storage, for saves of 
 emulator written while it was open. One found in another folder is followed there. None
 found says nothing new: people often play without saving (PR-FIND-7).
 
+**A folder that was picked for one game before the app came** (`Engine.tiePicked`). Android's record,
+read through the unlock, says which folders the emulator was given. One with the emulator's own
+file beside it (`SaveSource.beside`) and a save in it was picked for a game. Which game is told by
+the save alone: it has to be a version of exactly one game, among those kept here or on the server.
+Then the folder is that game's, its save is one of its own, and what differs from the server's is
+asked about. Without every answer from the server nothing is concluded. While the game is not
+known, a game of that emulator is called synced only when it was seen to be saved in the
+emulator's own folder after the pick, by the date of that file (`HomeBook.sawAt`). It is looked for
+in a whole look and as the emulator is opened. Peanuts Native keeps such a file. With an emulator
+that keeps none, the folder is known from the first save written in it.
+
 **A PS2 emulator's cards are the ones in its two slots.** `CardsInUse` reads the names from
 the settings ARMSX2 keeps beside its cards, and takes the standard names (`Mcd001.ps2`,
 `Mcd002.ps2`) where nothing says so, as with NetherSX2. A card named by a disc code is one

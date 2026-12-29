@@ -56,6 +56,8 @@ All notable changes to this project are documented here. The format follows
 - **A PS2 memory card that cannot be read** is "Not synced". No other folder is asked for.
 - **Saves of which it is not known whether they are the ones in use** are "Not synced" on Home and
   on the game too, as at Disko, until the next save in the game.
+- **A folder you picked for one game in Peanuts Native before PixelRelay came** is found by the save in
+  it. While its game is not known, no save it could concern is called synced.
 - **A notification says when file access is off,** and leads to where it is allowed.
 - **A save of which it is not known where it was made** names no device.
 

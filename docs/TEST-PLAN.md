@@ -1338,6 +1338,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2006 | app | PR-FIND-2.2 | an emulator lives where its own folders lie around the saves, by what is there, and a saves folder alone says nothing of its others |
 | TC-FIND-2009 | app | PR-FIND-2.8 | the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is |
 | TC-FIND-2010 | app | PR-FIND-2.9 | the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is |
+| TC-FIND-2011 | app | PR-FIND-2.6 | a folder picked for one game before this app came is that game's by the save in it, and a different one is asked about |
+| TC-FIND-2012 | app | PR-FIND-2.6 | a folder that is picked later is seen as the emulator is opened, and one that is no save's folder says nothing |
 
 #### TS-FIND-2.2 By hand
 
@@ -2635,6 +2637,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-2022 | app | PR-SYNC-5.6 | a save that was gone and comes back starts anew, and its old failures do not speak for it |
 | TC-SYNC-2024 | pc | PR-SYNC-5.4 | a save whose game was not compared with the server's is on its way only while they are being compared |
 | TC-SYNC-2025 | app | PR-SYNC-5.7 | saves in a folder its emulator was never seen to write in are said to be not synced in the same way on Home, on the game and at Disko, until one save in the game |
+| TC-SYNC-2029 | app | PR-SYNC-5.7 | while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 

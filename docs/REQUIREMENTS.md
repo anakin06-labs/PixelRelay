@@ -321,7 +321,9 @@ game's save.
 - **PR-FIND-2.6** A folder picked for one game inside the emulator, under whatever name and
   wherever it is, is that game's save: it is known by the game that was being played when
   the emulator wrote in it and by the file that emulator keeps beside every save folder,
-  never by its name or its place.
+  never by its name or its place. One that was picked before the app came is known by the
+  save in it, where the emulator keeps such a file: the save is a version of exactly one
+  game. If it differs from the server's newest, the user is asked.
 - **PR-FIND-2.7** What is saved there is the next version of the game's save, and a save
   from another device comes there.
 - **PR-FIND-2.8** On PS2 the memory cards that are followed are the ones the emulator's own
@@ -675,7 +677,9 @@ forth while nothing has happened.
   is on its way.
 - **PR-SYNC-5.7** While an emulator was not seen to write in the folder its saves are in, those
   saves are "Not synced" at every place, in gray, and nothing is asked. The next save in the
-  game settles it.
+  game settles it. The same holds while a folder is there that was picked for one game and it
+  is not known which: for every game of that emulator that was not saved in the emulator's own
+  folder since. One save in the game it was picked for settles it for all of them.
 
 #### PR-SYNC-6 The app is light, and the user goes first
 **Requirement.** A look asks the server for each list once, is over in seconds when

@@ -186,7 +186,7 @@ object ProtectedAccess {
             repeat(6) { if (port == null) { way.pause(1_200); port = way.port(context) } }
             val found = port ?: run { shut = true; return null }
             // The pairing is gone: not a matter of Wi-Fi, and nothing opens before Unlock is done again.
-            if (turnedDown(context, found)) { flags(context).edit().putBoolean(REFUSED, true).commit(); keptPort = null; return null }
+            if (turnedDown(context, found)) { flags(context).edit().putBoolean(REFUSED, true).commit(); keptPort = null; Diag.note("Android has turned down this app's key: Unlock has to be done again"); return null }
             // With USB debugging on, ask for a port that keeps working without Wi-Fi until the next restart.
             if (usbDebuggingOn(context)) {
                 if (wayForTest == null) runCatching { Kadb.create(LOOPBACK, found, 4_000, 5_000).use { it.open("tcpip:$LOCAL_PORT").close() } }

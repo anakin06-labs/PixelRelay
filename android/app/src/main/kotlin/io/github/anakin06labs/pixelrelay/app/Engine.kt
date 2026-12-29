@@ -1858,6 +1858,9 @@ class Engine private constructor(private val context: Context) {
         if (!asOpened.containsKey(id) && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
         // Disko's switch is about Disko alone: the emulator is looked at all the same, and the light is null (PR-SYNC-1).
         if (waiting(id) && store.paired && store.firstSyncDone && !store.pausedAll) askThereFor(id)
+        // Another of its folders is in use since: its saves go there before a game is started.
+        placeOwed += id
+        if (store.paired && store.firstSyncDone && runCatching { livesNow(id, listOf(found.packageName), ask = true) }.getOrNull() != null) { sync("opened", setOf(id)); return light(found) }
         // A folder was picked for one of its games since: what is said of its saves is looked at anew.
         if (store.paired && store.firstSyncDone && runCatching { lookForPicked(id, listOf(found.packageName)) }.getOrDefault(false)) { sync("opened", setOf(id)); return light(found) }
         if (!asksAtOpen(id)) return light(found)
@@ -2235,6 +2238,7 @@ class Engine private constructor(private val context: Context) {
     fun used(emulatorId: String, openedAt: Long, last: Boolean = true): Boolean {
         if (openIs?.emulator?.id == emulatorId) keepPlaying()
         if (!Emulators.synced(emulatorId) || skipped(emulatorId) || emulatorId == RETROARCH) return false
+        placeOwed += emulatorId
         store.setText("open:$emulatorId", "${minOf(openedAt, session(emulatorId)?.first ?: openedAt)}\t${System.currentTimeMillis()}")
         noteChanges(emulatorId)
         val known = store.chosen(emulatorId) == true && !looking(emulatorId)
@@ -2702,6 +2706,57 @@ class Engine private constructor(private val context: Context) {
             else -> { activity.add("$label: ${what(saves)} found in ${shortPlace(folder)}. Its saves are synced from now on."); newlyLive(id) }
         }
     }
+
+    /** The places an emulator can be living in, as Android's record had them when it was last asked: the folders it makes its own in. */
+    private fun placesOf(id: String): List<String> = store.text("places:$id").orEmpty().split('\n').filter { it.isNotEmpty() }
+
+    /** Where another folder's coming into use shows first, for the watch: beside the one that is followed. */
+    fun watchedPlaces(id: String): List<String> {
+        val first = FirstRun.of(id); val tells = first?.tells ?: return emptyList(); if (!chosen(id)) return emptyList()
+        return placesOf(id).filter { base -> !locked(base) && given(id)?.let { sameFolder(it, first.savesIn(base)) } != true }.map { File(it, tells).parent }
+    }
+
+    /**
+     * The saves folder an emulator uses now, when that is another than the one that is followed: known before anything is saved there (PR-FIND-2.2).
+     * Only folders that were picked for it in Android's own picker count, its own storage, and the one that is followed: a copy the player made is
+     * none, whatever its date. In use is the one where the file it keeps for itself is the newest. Null where that is not clear: a file that is
+     * missing or cannot be read, two of one time, or a save it made since in the folder that is followed. [ask]: Android's record is read again.
+     */
+    private fun livesNow(id: String, packages: List<String>, ask: Boolean): String? {
+        val first = FirstRun.of(id)?.takeIf { it.anywhere } ?: return null; val tells = first.tells ?: return null; val own = given(id) ?: return null
+        if (store.chosen(id) != true || skipped(id) || gone(id) || unplaced(id) || looking(id) || severalPlaces(id).isNotEmpty()) return null
+        if (ask) {
+            val picked = grantedNow(packages) ?: return null
+            val private = Storage.roots().flatMap { root -> packages.map { "${root.path}/Android/data/$it/${first.own}" } }
+            val there = thereOf(private.flatMap { base -> first.signs.map { "$base/$it" } }).orEmpty().toSet()
+            store.setText("places:$id", (picked.mapNotNull(first::madeIn) + private.filter { base -> first.signs.all { "$base/$it" in there } }).distinct().joinToString("\n"))
+        }
+        val here = if (first.saves.isEmpty()) own else File(own).takeIf { it.name.equals(first.saves, ignoreCase = true) }?.parent ?: return null
+        val places = placesOf(id).filter { !sameFolder(it, here) } + here
+        if (places.size < 2 || !ask && places.any(::locked)) return null
+        fun writtenAt(base: String): Long? {
+            val at = if (locked(base)) runCatching { treeAt(File(base, tells).parent.replace('\\', '/'))?.files()?.get(File(tells).name) }.getOrNull() else File(base, tells).lastModified()
+            return at?.takeIf { it > 0 && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has("$base/$tells", it) }
+        }
+        val dates = places.associateWith { writtenAt(it) ?: return null }.entries.sortedByDescending { it.value }
+        // A card keeps the time of a file to two seconds.
+        val (now, at) = dates.first(); if (sameFolder(now, here) || at - dates[1].value <= 2_000) return null
+        val saved = runCatching { SaveSources.under(id).any { (it.tree(this) as? io.github.anakin06labs.pixelrelay.core.HomesTree)?.writtenSince(at + 2_000)?.isNotEmpty() == true } }.getOrDefault(true)
+        return first.savesIn(now).takeIf { !saved }
+    }
+
+    /** Follows each of these emulators to the folder it uses now. True when one uses another than it did. */
+    private fun followPlaces(only: Set<String>?) {
+        for (found in installedHere()) {
+            val id = found.emulator.id; if (only != null && Emulators.familyOf(id) !in only) continue
+            val now = runCatching { livesNow(id, listOf(found.packageName), only == null || placeOwed.remove(id)) }.onFailure { Diag.error("the folder $id uses", it) }.getOrNull() ?: continue
+            Diag.detail("$id uses another of its folders now: ${shortPlace(now)}")
+            // Said by the line below: not a second time as a folder that was changed.
+            saidMoves += id; takeFirstRun(id, found.label, now)
+        }
+    }
+    /** Emulators that were opened or left since: Android's record is read again for them in the next look. */
+    private val placeOwed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private fun livesIn(id: String, folder: String): Boolean = !locked(folder) && FirstRun.of(id)?.around(folder) != null
 
@@ -3266,6 +3321,7 @@ class Engine private constructor(private val context: Context) {
         // looked for now, by the look at it alone, not at the next look at everything (PR-FIND-2). Only what is owed is searched.
         else if (store.paired && only != null && store.textsStarting("due:").any { (id, since) -> (since.toLongOrNull() ?: -1) >= 0 && Emulators.familyOf(id) in only })
             runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
+        if (store.paired && hasAllFilesAccess()) runCatching { followPlaces(only) }.onFailure { Diag.error("the folders the emulators use", it) }
         var root = savesRoot
         if (root == null && (!store.paired || (cardEmulators().isEmpty() && SaveSources.all.none { chosen(it.emulator) }))) {
             // No emulator's saves to look at yet. The game library can still be shown.

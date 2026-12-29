@@ -528,7 +528,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
         CardPicture(engine, card)
         if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OneLine(card.name, false, size = Look.Name)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp); OneLine(card.first, false, size = 12.sp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { SignMark(card.sign, 14.dp, spoken = null); OneLine(card.first, false, size = 12.sp) }
             if (card.second.isNotEmpty()) OneLine(card.second, false, size = Look.Small, color = Px.Dim, bold = false)
         } else {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -537,7 +537,7 @@ fun BottomCardView(engine: Engine, card: BottomCards.Card, saves: FocusRequester
             }
             // Its mark, and what is said of it.
             Row(Modifier.weight(if (bare) 0.75f else if (narrow && card.other != null) 1.75f else if (narrow) 1.35f else 1.05f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SignMark(card.sign, 18.dp)
+                SignMark(card.sign, 18.dp, spoken = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OneLine(card.first, false)
                     if (card.bar && card.fraction != null) PixelBar(card.fraction, Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp))

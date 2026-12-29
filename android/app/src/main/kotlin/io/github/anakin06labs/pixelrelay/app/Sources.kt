@@ -180,8 +180,42 @@ const val ANY_FILE = "Any"
 const val DISC_FILES = ".iso, .chd, .cso"
 
 object SaveSources {
-    /** Whether the saves an emulator keeps of a system's games are "Soon": the game is played, and its save is not looked after yet. */
-    fun notYet(emulator: String, system: String) = system == "wii" || system == "arcade" || emulator == "pokedaisy" && system == "3ds"
+    /**
+     * What the app knows it cannot sync (PR-FIND-8): a line for each emulator, with the console, and where it depends on them the
+     * cores the game was played with or the kinds of its file. No other place names one of these, and nothing about them is kept. To
+     * support one, its line goes and what reads its saves comes: its games then go through the same first look as any other's.
+     */
+    class Limit(val emulator: String, val systems: Set<String>, val cores: Set<String> = emptySet(), val kinds: Set<String> = emptySet())
+
+    private val LIMITS = listOf(
+        // One memory card for all games, whose entries carry no game's number.
+        Limit(Engine.RETROARCH, setOf("dc")),
+        // This core keeps one memory for all games; the others keep one for each.
+        Limit(Engine.RETROARCH, setOf("segacd"), cores = setOf("Genesis Plus GX", "Genesis Plus GX Wide")),
+        // Settings, scores and progress in kinds of file that are not read.
+        Limit(Engine.RETROARCH, setOf("arcade")),
+        // A folder in the console's own storage, which is not read.
+        Limit(Engine.RETROARCH, setOf("wii")),
+        Limit("dolphin", setOf("wii")),
+        // How it keeps them is not established.
+        Limit("pokedaisy", setOf("3ds")),
+        // Kinds of file the game's code cannot be read out of.
+        Limit(Engine.RETROARCH, setOf("ngc"), kinds = setOf("gcz", "ciso")),
+        Limit("dolphin", setOf("ngc"), kinds = setOf("gcz", "ciso")),
+        Limit("azahar", setOf("3ds"), kinds = setOf("cia", "cxi", "zcci", "zcxi", "zcia")),
+    )
+    /** For tests: the table without one of its lines, as it is once that console is supported. */
+    @Volatile internal var limitsForTest: List<Limit>? = null
+    val limits: List<Limit> get() = limitsForTest ?: LIMITS
+
+    /** Systems whose saves a RetroArch core that is a whole emulator keeps its own way: none of them is a file of RetroArch's usual kind. */
+    val keptByTheirCore: Set<String> get() = under(Engine.RETROARCH).flatMap { it.platforms.orEmpty() }.toSet() + "wii"
+
+    /** Whether a line of that table is about this game: its emulator, its console, the ending of its file, and the [core] it was played with last, null where that is not known. */
+    fun limited(emulator: String, system: String, kind: String, core: () -> String?): Boolean = limits.any { line ->
+        line.emulator == Emulators.familyOf(emulator) && system in line.systems && (line.kinds.isEmpty() || kind.lowercase() in line.kinds) &&
+            (line.cores.isEmpty() || core().let { played -> line.cores.any { it.equals(played, ignoreCase = true) } })
+    }
 
     /**
      * The game files an emulator is checked with, as the README says them (PR-FIND-4). RetroArch names
@@ -237,7 +271,7 @@ object SaveSources {
             gameKeys = { file -> listOfNotNull(GameIds.n3ds(file)) }, protected = false, gameFiles = ".3ds, .cci",
             states = StateKind(StateRules::azahar, beside = StateLines.sibling("sdmc", "states")),
         ) { engine, folder -> engine.treeAt(folder) },
-        // Dolphin: GameCube saves as files carrying the game's code. Its Wii saves are not looked after yet, see [notYet].
+        // Dolphin: GameCube saves as files carrying the game's code. What it keeps besides is in [LIMITS].
         SaveSource(
             "dolphin", "dolphin", setOf("ngc"), SaveRules.EXTENSION, SaveRules::dolphin,
             gameKeys = { file -> listOfNotNull(GameIds.dolphin(file)) }, protected = true, gameFiles = ".iso, .gcm, .rvz, .wia",

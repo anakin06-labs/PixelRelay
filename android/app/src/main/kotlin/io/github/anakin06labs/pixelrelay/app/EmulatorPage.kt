@@ -104,6 +104,8 @@ object EmulatorPage {
         /** The folder its file is in, in full. */
         val place: String? = null,
     ) {
+        /** Its saves in this emulator cannot be synced: the gray mark, and its name in gray (PR-FIND-8). It is pressed like any other game. */
+        val unsupported: Boolean get() = sign == Sign.UNSUPPORTED
         /** The name as a person says it. */
         val name: String = shortTitle(title)
         /** The same for putting a list in order. Both are made once, with the item: a tab puts hundreds of them in order as it is gone to. */
@@ -287,7 +289,8 @@ internal class EmulatorModel(val items: List<EmulatorPage.Item>, val games: Map<
 internal fun Engine.emulatorModel(entries: List<Entry>, id: String, off: Boolean, unread: Boolean = false): EmulatorModel {
     val here = pageGames(entries, id)
     val there = entries.mapNotNull { it.game }.filter { it.canFetch && id in library.owners(it.system) }.distinctBy { it.key }
-    val items = here.map { itemOf(it, off, unread) } + there.map { EmulatorPage.Item(it.key, it.title, it.system, onServer = true, bytes = it.sizeBytes) }
+    val limited = limitsOf(id)
+    val items = here.map { itemOf(it, off, unread) } + there.map { EmulatorPage.Item(it.key, it.title, it.system, onServer = true, bytes = it.sizeBytes, sign = Sign.UNSUPPORTED.takeIf { _ -> limited(it) }) }
     return EmulatorModel(items, here.associateBy { it.key }, there.associateBy { it.key })
 }
 
@@ -300,7 +303,7 @@ internal fun Engine.itemOf(game: Game, off: Boolean, unread: Boolean = false): E
         bytes = discs.distinctBy { one -> one.rom?.let { it.id to one.sizeBytes } ?: one.key }.sumOf { it.sizeBytes }.takeIf { it > 0 } ?: game.rom?.sizeBytes ?: 0,
         // The same mark as on the game's page (PR-SCREEN-3): gray for a game with no save yet; none while the emulator's sync is
         // off (PR-FIND-6), and none for a game the server lacks.
-        sign = if (game.missing) null else GamePage.sign(off, game.played, signOf(game), downloading = false, unread = unread),
+        sign = if (game.missing) null else if (game.unsupported) Sign.UNSUPPORTED else GamePage.sign(off, game.played, signOf(game), downloading = false, unread = unread),
         place = game.rom?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath },
     )
 }
@@ -540,7 +543,7 @@ private fun Letters(shown: List<EmulatorPage.Item>, on: () -> EmulatorPage.Item?
 @Composable
 private fun MarkLine(item: EmulatorPage.Item, line: EmulatorPage.Line, mark: Boolean, modifier: Modifier = Modifier) {
     Row(modifier.height(16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (mark && item.sign != null && !item.missing) SignMark(item.sign, 14.dp)
+        if (mark && item.sign != null && !item.missing) SignMark(item.sign, 14.dp, spoken = null)
         if (mark && !item.missing) EmulatorPage.storage(item)?.let { PixelIcon(it, 12.dp, Px.Quiet) }
         Words(if (line.bar != null) line.text + " ·" else line.text, Look.Small, color = Px.Dim, lines = 1)
         if (line.bar != null) PixelBar(line.bar, Modifier.width(44.dp))
@@ -637,7 +640,7 @@ internal fun GameCard(engine: Engine, entry: Entry?, item: EmulatorPage.Item, li
             GamePicture(picture, 110.dp, 110.dp, dimmed = item.onServer)
             if (ticked != null) TickBox(ticked, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
         }
-        TwoLines(item.name, focused, Modifier.padding(top = 3.dp).height(39.dp).fillMaxWidth())
+        TwoLines(item.name, focused, Modifier.padding(top = 3.dp).height(39.dp).fillMaxWidth(), color = if (item.unsupported) Px.Dim else Px.Ink)
         MarkLine(item, line, mark = true)
     }
 }
@@ -828,14 +831,14 @@ private fun ListRow(item: EmulatorPage.Item, line: EmulatorPage.Line, here: Bool
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         // A game on the server carries the download mark, an arrow pointing down.
-        if (item.onServer) SignMark(Sign.DOWN, 16.dp, spoken = Sign.SERVER.spoken)
-        else if (item.sign != null) SignMark(item.sign, 16.dp)
+        if (item.onServer && !item.unsupported) SignMark(Sign.DOWN, 16.dp, spoken = Sign.SERVER.spoken)
+        else if (item.sign != null) SignMark(item.sign, 16.dp, spoken = null)
         else Box(Modifier.size(16.dp))
         // On the accent the words take the color that is read on it, and their own as soon as that is read better.
         val onAccent = if (landed) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent { drawContent(); arrival!!.strength.let { if (it > 0.6f) drawRect(Px.OnAccent, blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop) } } else Modifier
         Column(Modifier.weight(1f).then(onAccent), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            OneLine(item.name, focused, size = Look.Name)
+            OneLine(item.name, focused, size = Look.Name, color = if (item.unsupported) Px.Dim else Px.Ink)
             MarkLine(item, line, mark = false)
         }
     }
@@ -848,7 +851,7 @@ private val DetailWords = 10.25.sp
 
 /** The game at the top of the right side: its cover, its name, its mark with its words, its lines, and under them its button. */
 @Composable
-private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, about: String, ways: List<GamePage.Way>, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: Boolean, name: String, said: String, about: String, ways: List<GamePage.Way>, /** Beside its words, only for a game that is not supported: any other mark is on its row. */ mark: Sign? = null, buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     var moving by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().height(DetailsHeight).onFocusChanged { moving = it.hasFocus }.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)) {
         Row(Modifier.height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -857,8 +860,11 @@ private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: B
             // only the words change. The folders are the last: a long one goes on below, with room for two of them.
             Column(Modifier.weight(1f).height(112.dp)) {
                 Box(Modifier.height(19.dp), contentAlignment = Alignment.CenterStart) { OneLine(name, moving, Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), size = 15.sp) }
-                // No mark: the game's row beside it has it.
-                for (one in listOf(said, about)) Box(Modifier.height(DetailLine), contentAlignment = Alignment.CenterStart) { LineWords(one, Px.Dim, DetailWords) }
+                // No mark: the game's row beside it has it. Only that a game is not supported is said here in full.
+                for (one in listOf(said, about)) Row(Modifier.height(DetailLine), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (mark != null && one == said) SignMark(mark, 11.5.dp, spoken = null)
+                    LineWords(one, Px.Dim, DetailWords)
+                }
                 Ways(ways, DetailWords, DetailLine, 36.dp, tight = true)
             }
         }
@@ -875,7 +881,7 @@ private fun SideDetails(engine: Engine, entry: Entry?, system: String, dimmed: B
 @Composable
 private fun ServerDetails(engine: Engine, model: EmulatorModel, facts: ServerFacts, moving: EmulatorPage.Moving?, free: Long?, download: () -> Unit) {
     val item = facts.item
-    SideDetails(engine, model.entry(item), item.system, true, item.name, EmulatorPage.serverWord(moving), GamePage.about(item.system, item.bytes, 1, 1), EmulatorPage.serverWays(facts.goesTo, facts.newest)) {
+    SideDetails(engine, model.entry(item), item.system, true, item.name, if (item.unsupported && moving == null) Sign.UNSUPPORTED.word else EmulatorPage.serverWord(moving), GamePage.about(item.system, item.bytes, 1, 1), EmulatorPage.serverWays(facts.goesTo, facts.newest.takeIf { !item.unsupported }), Sign.UNSUPPORTED.takeIf { item.unsupported && moving == null }) {
         if (moving == null && model.files[item.key] != null) PixelButton("Download", download, Modifier.place(GamePage.DOWNLOAD), compact = true, small = true)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         Text(EmulatorPage.room(free), color = Px.Dim, fontFamily = AppFont, fontSize = Look.Small, maxLines = 1, softWrap = false)
@@ -894,7 +900,7 @@ private fun DeviceDetails(engine: Engine, view: GameView, foot: Dp, open: (Strin
     val restoring = remember(view.key) { Restoring() }
     val rows = view.rows.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways) {
+        SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }) {
             GameButtons(engine, view, small = true, open = open)
         }
         if (rows.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = foot), contentAlignment = Alignment.Center) { NoSaves(view) }

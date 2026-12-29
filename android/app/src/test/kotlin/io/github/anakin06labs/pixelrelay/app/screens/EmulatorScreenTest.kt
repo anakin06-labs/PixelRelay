@@ -310,6 +310,49 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `a game that is not supported looks the same in the list, the grid, Search, its details and on its page, is opened, downloaded and deleted like any other, and its saves stay on this device`() {
+        val wrong = mutableListOf<String>()
+        stage.setUp {
+            for ((at, one) in listOf("Shore Story.chd", "Far Shore.chd").withIndex()) { stage.server.games += FakeServer.Game(70L + at, "dc", one.substringBefore('.'), one); if (at == 0) File(stage.games, "dc/$one").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 7 }) } }
+        }
+        // How its emulator stands with none of its games in the table.
+        fun home(): String { stage.engine.store.setFlag("home:carousel", false); stage.open("home"); stage.settle(1_500); return stage.begins("RetroArch: ")!!.name }
+        val before = try { io.github.anakin06labs.pixelrelay.app.SaveSources.limitsForTest = emptyList(); home() } finally { io.github.anakin06labs.pixelrelay.app.SaveSources.limitsForTest = null }
+        for (size in Size.entries) for (list in listOf(true, false)) {
+            asList(list, size); stage.press(Key.LB, 2); stage.press(Key.RB); stage.settle(800); val how = "$size, ${if (list) "list" else "grid"}"
+            val row = stage.things().firstOrNull { it.name.startsWith("Shore Story") } ?: error("$how: it is not listed: " + stage.engine.library.flow.value.games.map { it.key to it.how } + "\n" + stage.describe()); if (!row.name.startsWith("Shore Story: Not supported")) wrong += "$how: it says '${row.name}'"; if (!row.pressable) wrong += "$how: it cannot be pressed"
+            while (!on().startsWith("Shore Story")) { val was = on(); stage.press(if (list) Key.DOWN else Key.RIGHT); if (on() == was) { stage.press(Key.DOWN); if (on() == was) break } }
+            stage.settle(1_500); stage.picture(if (list) "not-supported-list" else "not-supported-grid"); if (!on().startsWith("Shore Story")) wrong += "$how: the highlight never came to it"
+            if (list) { val said = stage.words().map { it.text }; for (want in listOf("Not supported", "Saves stay on this device")) if (want !in said) wrong += "$how: its details do not say '$want': $said"; if ("Saves" in said) wrong += "$how: a folder is named for saves that have none"; stage.press(Key.RIGHT); if (on() != "Delete") wrong += "$how: right leads to '${on()}'" }
+            else {
+                stage.press(Key.A); stage.settle(1_500); stage.picture("not-supported-page"); val said = stage.words().map { it.text }
+                if (on() != "Delete") wrong += "$how: its page opens on '${on()}'"; for (want in listOf("Not supported", "Saves stay on this device", "Game")) if (want !in said) wrong += "$how: its page does not say '$want': $said"; if ("Saves" in said || "States" in said || "No saves yet" in said) wrong += "$how: its page speaks of saves: $said"
+                wrong += LayoutChecks.laidOut(stage).map { "$how, page: $it" }; stage.press(Key.B)
+            }
+            if (stage.card() != null) wrong += "$how: a card is up for it: " + stage.card()!!.name
+            asList(list, size); stage.press(Key.RB, 2); stage.settle(1_200); stage.things().firstOrNull { it.name.startsWith("Far Shore") }.let { if (it == null || "Not supported" !in it.name) wrong += "$how: on the server it says '${it?.name}'" }; stage.picture(if (list) "not-supported-server-list" else "not-supported-server-grid")
+        }
+        home().let { if (it != before) wrong += "its emulator's mark changed from '$before' to '$it'" }
+        stage.press(Key.Y); stage.type("shore"); stage.settle(600); stage.picture("not-supported-search"); if (stage.things().none { it.name.startsWith("Shore Story: Not supported") }) wrong += "Search says: " + stage.things().map { it.name }.filter { "Shore" in it }
+        none(wrong)
+    }
+
+    @Test
+    fun `each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one`() {
+        val wrong = linkedSetOf<String>(); library(); val marks = io.github.anakin06labs.pixelrelay.app.Sign.entries.map { it.spoken }.toSet()
+        for (page in listOf("home", "emu|retroarch", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "settings", "history", "link|retroarch")) {
+            stage.open(page); stage.settle(1_000)
+            // As a screen reader has it: what each thing says of itself and of all that is in it.
+            for (thing in stage.things()) for (mark in marks) if (Regex("(?<![A-Za-z])" + Regex.escape(mark) + "(?![A-Za-z])").findAll(thing.described).count() > 1) wrong += "$page: '${thing.described}' says '$mark' twice"
+        }
+        stage.open("settings"); while (!on().startsWith("Emulators")) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(500)
+        val rows = stage.things().filter { it.scroll != null && it.within.isEmpty() }
+        rows.single { "App storage" in it.name }.let { if (it.pressable) wrong += "'${it.name}' has nothing to press and is told as one" }
+        rows.single { "Save states" in it.name }.let { if (it.role != "Switch") wrong += "'${it.name}' is told as ${it.role}"; if ("On" !in it.name) wrong += "'${it.name}' does not say how it stands" }
+        none(wrong.toList())
+    }
+
+    @Test
     fun `on both screens an emulator's page has no word cut and nothing out of reach, in the grid, the list, On server and Search, with the bottom card up`() {
         val wrong = mutableListOf<String>()
         library()

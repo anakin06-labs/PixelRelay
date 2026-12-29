@@ -168,7 +168,7 @@ object OpenDisko {
     fun found(context: Context, engine: Engine, emulatorId: String) {
         main.post {
             val now = android.os.SystemClock.uptimeMillis()
-            if (emulator?.let(Emulators::familyOf) != Emulators.familyOf(emulatorId) || light?.line == Light.FOUND || light?.missing == true || now - foundAt < 1_000) return@post
+            if (emulator?.let(Emulators::familyOf) != Emulators.familyOf(emulatorId) || light?.line == Light.FOUND || light?.silent == true || now - foundAt < 1_000) return@post
             foundAt = now
             refresh(context, engine, ask = false)
         }
@@ -191,7 +191,7 @@ object OpenDisko {
         main.post {
             val now = light ?: return@post
             if (Emulators.familyOf(emulatorId) != emulator?.let(Emulators::familyOf)) return@post
-            if (restarting || rehearsing || now.missing || (now.game != null && engine?.romsOf(now.game)?.contains(romId) != true)) return@post
+            if (restarting || rehearsing || now.silent || (now.game != null && engine?.romsOf(now.game)?.contains(romId) != true)) return@post
             val was = arrowIs
             arrowIs = Light(if (up) Light.Kind.UP else Light.Kind.DOWN, if (now.game != null || facts?.menu == false) now.title else title, if (up) "Uploading" else "Downloading", page = now.page, game = now.game)
             done = false

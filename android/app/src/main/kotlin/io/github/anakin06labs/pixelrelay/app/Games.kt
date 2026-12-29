@@ -144,6 +144,8 @@ internal class GameView(
     val discs: List<LibraryGame>,
     /** The server lacks the game: it has no page (PR-GAME-3). */
     val missing: Boolean,
+    /** Its saves in this emulator cannot be synced, and there is none that is (PR-FIND-8). */
+    val unsupported: Boolean = false,
 ) {
     /** What stands beside the mark: its words, and the time of the last save. The time alone while the emulator's sync is off. */
     fun said(): String = listOf(sign?.word.orEmpty(), at).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -177,6 +179,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val allStates by engine.states.collectAsState()
     val states = remember(allStates, discs) { allStates.filter { state -> discs.any(state::of) } }
     val owner = remember(emulator, parts.isEmpty()) { emulator ?: engine.games(parts, null).firstOrNull()?.let { engine.library.pageOwner(it) } ?: entry?.let { engine.library.owner(it.system) }.orEmpty() }
+    val limited by produceState(false, parts, allStates, owner) { value = withContext(Dispatchers.IO) { runCatching { engine.games(parts, owner, limits = true).firstOrNull()?.unsupported }.getOrNull() == true } }
     // The mark and when it was last played are that emulator's, as its saves are.
     val game = remember(parts, allStates, owner) { engine.games(parts, owner).firstOrNull() }
     val mine = remember(saves, owner) { saves.filter { engine.library.saveOwner(Entry(it.platform.orEmpty(), it.title, null, it)) == owner } }
@@ -223,14 +226,16 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val here = discs.filter { it.here }
     val several = discs.size > 1
     val title = if (several) entry.gameName else entry.title
+    // A save of it on the server is one that can be put in place: what is there comes first.
+    val unsupported = limited && game?.played != true && history?.rows.isNullOrEmpty()
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
-        GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || !reached || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        if (unsupported && !downloading) Sign.UNSUPPORTED else GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || !reached || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
         GamePage.about(entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes }, here.size, discs.size),
-        GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder, statesFolder),
+        GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
         GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), reached, asking, mine, discs,
-        missing = discs.isNotEmpty() && discs.none { it.onServer },
+        missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported,
     )
 }
 
@@ -260,8 +265,9 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
 /** A mark with its words beside it, under a game's name. Without a mark the words stand alone. */
 @Composable
 internal fun SaidLine(sign: Sign?, said: String) {
-    Row(Modifier.padding(top = 2.dp).height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (sign != null) SignMark(sign, 16.dp)
+    // Read out once, whole, also where only the mark and the time have room.
+    Row(Modifier.padding(top = 2.dp).height(18.dp).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (sign != null) SignMark(sign, 16.dp, spoken = null)
         // Where the line has no room for both, the mark says the state by itself and the time stands whole.
         FitWords(said, if (sign == null) said else said.substringAfter(" · "), Look.Small, Modifier.weight(1f))
     }
@@ -532,7 +538,7 @@ internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable
 internal fun NoSaves(view: GameView) {
-    val line = GamePage.none(view.rows != null && !view.asking, view.reached)
+    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.reached)
     if (line == null) Reading("Reading the saves") else Words(line, Look.Body, color = Px.Dim)
 }
 

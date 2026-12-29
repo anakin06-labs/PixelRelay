@@ -24,7 +24,7 @@ object DiskoBubbles {
 
     /** How the save of the game in hand stands. */
     enum class Stand {
-        SYNCED, CHECKING, FOUND, AWAY, FAILED, NO_SAVE, UP, DOWN, NOT_SYNCED, NEWER, TWO, HELD, MISSING;
+        SYNCED, CHECKING, FOUND, AWAY, FAILED, NO_SAVE, UP, DOWN, NOT_SYNCED, NEWER, TWO, HELD, MISSING, UNSUPPORTED;
         /** He is at work on it: the moving bar stands in the place of Sync. */
         val works: Boolean get() = this == CHECKING || this == FOUND || this == UP || this == DOWN
     }
@@ -134,6 +134,7 @@ object DiskoBubbles {
     const val SAY_TWO = "Saved on two devices. Pick one to keep."
     const val SAY_HELD = "Pick one to keep."
     const val SAY_MISSING = Engine.Light.MISSING + ". Saves won't sync."
+    const val SAY_UNSUPPORTED = Engine.Light.UNSUPPORTED + ". Saves won't sync."
     const val SAVE_ONCE = "Save once in the game"
     const val SAY_NOT_KNOWN = "I can't tell which game this is."
     const val SAY_NOT_IN_GAMES = Engine.Light.NOT_IN_GAMES + ". Saves won't sync."
@@ -177,7 +178,7 @@ object DiskoBubbles {
         Stand.NOT_SYNCED -> BottomCards.NOT_SYNCED + if (game.why.isEmpty()) "" else " · " + game.why
         Stand.UP -> "Uploading"
         Stand.DOWN -> "Downloading"
-        Stand.MISSING -> game.console
+        Stand.MISSING, Stand.UNSUPPORTED -> game.console
         Stand.NEWER -> NEWER
         Stand.TWO -> TWO
         Stand.HELD -> game.matter
@@ -188,6 +189,7 @@ object DiskoBubbles {
         Stand.SYNCED -> Sign.SYNCED
         Stand.CHECKING, Stand.FOUND -> Sign.CHECKING
         Stand.AWAY, Stand.FAILED, Stand.NOT_SYNCED, Stand.MISSING -> Sign.AWAY
+        Stand.UNSUPPORTED -> Sign.UNSUPPORTED
         Stand.NO_SAVE -> Sign.WAITING
         Stand.UP -> Sign.UP
         Stand.DOWN -> Sign.DOWN
@@ -255,6 +257,7 @@ object DiskoBubbles {
             return if (game.needs) Bubble(cards = listOf(card(game, clock)), say = say(game), tiles = tiles(game), status = game.status)
             // Nothing of its save, no other game, and nothing to press: his line stands in the place of Sync.
             else if (game.stand == Stand.MISSING) Bubble(cards = listOf(card(game, clock)), note = game.matter.ifEmpty { SAY_MISSING })
+            else if (game.stand == Stand.UNSUPPORTED) Bubble(cards = listOf(card(game, clock)), note = SAY_UNSUPPORTED)
             else Bubble(cards = listOf(card(game, clock)), foot = Foot(game.key).takeIf { !game.stand.works }, bar = game.stand.works)
         }
         facts.needs.firstOrNull { it.key == opened }?.let { game ->
@@ -280,7 +283,7 @@ object DiskoBubbles {
     fun look(facts: Facts, moving: Boolean? = null, arrived: Boolean = false): Look = when {
         facts.emulator.matter != null -> Look.NEEDS
         facts.game?.needs ?: facts.needs.isNotEmpty() -> Look.NEEDS
-        facts.game?.stand == Stand.MISSING -> Look.MISSING
+        facts.game?.stand == Stand.MISSING || facts.game?.stand == Stand.UNSUPPORTED -> Look.MISSING
         moving == true || facts.game?.stand == Stand.UP -> Look.UP
         moving == false || facts.game?.stand == Stand.DOWN -> Look.DOWN
         facts.found || facts.game?.stand == Stand.FOUND -> Look.FOUND
@@ -377,6 +380,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val coming = light?.takeIf { it.game == null }?.let { strayName(id) }?.let { DiskoBubbles.GameFacts("", it, "", DiskoBubbles.Stand.CHECKING) }
     val inHand = stray ?: coming ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
         if (light.missing) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.MISSING, console = Systems.fullName(game.system), disc = Systems.of(game.system)?.disc == true)
+        if (light.unsupported) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.UNSUPPORTED, console = Systems.fullName(game.system))
         val status = statusInPlay(id, game.key)
         val name = light.title
         val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null }.getOrDefault(false) } == true
@@ -407,7 +411,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     }
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)
-    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.missing != true, found = light?.line == Engine.Light.FOUND)
+    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.line == Engine.Light.FOUND)
 }
 
 /**

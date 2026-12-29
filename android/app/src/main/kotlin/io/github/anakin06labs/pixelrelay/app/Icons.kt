@@ -192,6 +192,8 @@ enum class Sign(val icon: PxIcon, val tone: SignTone, val spoken: String) {
     PAUSED(PxIcon.Pause, SignTone.QUIET, "Sync off"),
     /** Not on the server, or the server is not reached: nothing the player can do here. */
     AWAY(PxIcon.Off, SignTone.QUIET, "Not on server"),
+    /** A game whose saves cannot be synced (PR-FIND-8). */
+    UNSUPPORTED(PxIcon.Off, SignTone.QUIET, "Not supported"),
     /** An emulator that is not on this device any more. */
     GONE(PxIcon.NoApp, SignTone.QUIET, "Not installed"),
     /** Nothing was found. */
@@ -244,11 +246,11 @@ fun SignTone.colors(dark: Boolean = Px.dark, accent: Color = Px.Accent, onAccent
 
 /** A sign, drawn: its shape, smooth, on a circle of its color. The arrows of a check turn while saves are moving. */
 @Composable
-fun SignMark(sign: Sign, size: Dp, modifier: Modifier = Modifier, spoken: String = sign.spoken) {
+fun SignMark(sign: Sign, size: Dp, modifier: Modifier = Modifier, /** What is read out for it. Null where the row or card it is on says it already: nothing is said twice. */ spoken: String? = sign.spoken) {
     val (circle, shape) = sign.tone.colors()
     val turned = if (sign.turns && LocalMoving.current) rememberInfiniteTransition(label = "going").animateFloat(0f, -360f, infiniteRepeatable(tween(Sign.TURN_MILLIS, easing = LinearEasing)), label = "going") else null
     androidx.compose.foundation.layout.Box(
-        modifier.size(size).semantics { contentDescription = spoken }.drawBehind { drawCircle(circle) },
+        modifier.size(size).then(if (spoken.isNullOrEmpty()) Modifier else Modifier.semantics { contentDescription = spoken }).drawBehind { drawCircle(circle) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { PixelIcon(sign.icon, size * 0.62f, shape, Modifier.graphicsLayer { rotationZ = turned?.value ?: 0f }) }
 }

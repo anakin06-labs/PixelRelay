@@ -65,6 +65,15 @@ class DiskoBubblesTest {
     }
 
     @Test
+    fun `the bubble of a game that is not supported has its cover, its console and the gray mark, and nothing to press`() {
+        val game = game(Stand.UNSUPPORTED, file = "").copy(console = "Dreamcast"); val said = bubble(Facts(retroArch, game, needs = listOf(game(Stand.TWO, "Other")), synced = listOf(synced("Third", 5))))
+        assertEquals("The Minish Cap" to listOf("Dreamcast"), said.cards.single().let { it.name to lines(it) }); assertEquals(Sign.UNSUPPORTED to SignTone.QUIET, said.cards.single().sign.let { it to it!!.tone })
+        assertEquals(bubble(Facts(retroArch, game(Stand.SYNCED))).cards.single().picture, said.cards.single().picture, "its cover is not shown")
+        assertEquals("Not supported. Saves won't sync.", said.note); assertNull(said.foot); assertFalse(said.bar); assertNull(said.button); assertTrue(said.tiles.isEmpty()); assertFalse(said.action)
+        assertEquals(Look.MISSING, DiskoBubbles.look(Facts(retroArch, game, moving = true, found = true), moving = true, arrived = true))
+    }
+
+    @Test
     fun `the bubble of a game that is missing on the server has that game alone, and nothing of a save`() {
         val missing = game(Stand.MISSING, file = "").copy(console = "PlayStation 2", disc = true)
         // Another game of the emulator needs the player, and others are synced: neither is said here.
@@ -228,7 +237,7 @@ class DiskoBubblesTest {
         assertEquals(Stand.AWAY, stand(light(Engine.Light.Kind.WAITING, "Server cannot be reached"), GameState.WAITING_FOR_SERVER, away = true))
         assertEquals(Stand.NOT_SYNCED to "Paused", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "Sync is paused", Engine.Light.Press.RESUME), null, false, false))
         assertEquals(Stand.NOT_SYNCED to "Sync off", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, Engine.Light.OFF), GameState.PAUSED, false, false))
-        assertEquals(Stand.NOT_SYNCED to "", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "File type not supported", Engine.Light.Press.OPEN), null, false, false))
+        assertEquals(Stand.NOT_SYNCED to "", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "This save file is not synced", Engine.Light.Press.OPEN), null, false, false))
     }
 
     // ---- PR-DISKO-2 ----

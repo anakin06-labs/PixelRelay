@@ -4121,6 +4121,109 @@ class EngineRulesTest {
         assertEquals(listOf(saidOf("Save states", empty)), followedTo())
     }
 
+    // ---- PR-FIND-8 ----
+
+    /** What each emulator's page says of its games: by game, its mark. */
+    private fun marks(id: String): Map<String, Sign?> = engine.library.flow.value.games.let { games -> engine.emulatorModel(engine.library.entries(games, engine.snapshot.value.statuses), id, off = false).items.associate { it.key to it.sign } }
+
+    /** A game for each line of the table and some of no line, with the emulators that play them. */
+    private fun everyLimit(): List<String> {
+        val here = listOf("dc/Shore.chd", "dc/Tide.chd", "segacd/Disc.chd", "segacd/Other disc.chd", "arcade/Cabinet.zip", "wii/Kart.wbfs", "3ds/Own.3ds", "saturn/Ring.chd", "snes/Plain.sfc", "gba/Game.gba")
+        here.forEach { rom(it) }; File(roms, "3ds/Own.3ds").writeBytes(ByteArray(0x200).also { "NCSD".toByteArray().copyInto(it, 0x100); it[0x108] = 1 })
+        for ((at, one) in listOf("ngc" to "Packed.gcz", "ngc" to "Whole.rvz", "3ds" to "Store.cia").withIndex()) server.games += FakeServer.Game(300L + at, one.first, one.second.substringBefore('.'), one.second)
+        for ((at, one) in here.withIndex()) if (one != "gba/Game.gba") server.games += FakeServer.Game(320L + at, one.substringBefore('/'), one.substringAfter('/').substringBeforeLast('.'), one.substringAfter('/'))
+        retroArchPlayed(File(roms, "segacd/Disc.chd") to "Genesis Plus GX", File(roms, "segacd/Other disc.chd") to "PicoDrive")
+        val ids = listOf(Engine.RETROARCH, "dolphin", "pokedaisy", "azahar"); Engine.installedForTest = { ids.map { app(it, it) } }
+        save(saves, "mGBA/Game.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); addGames(roms.path); engine.library.refreshNow()
+        for (id in ids.drop(1)) engine.give(id, folder("saves-$id").path, id)
+        // RetroArch is seen to save there, as after a while of use.
+        until("the first look") { lookNow(); server.uploads > 0 }; play(File(saves, "mGBA/Game.srm")); server.uploads.let { was -> until("the save made in play") { lookNow(); server.uploads > was } }
+        until("the game that is synced is so") { lookNow(); marks(Engine.RETROARCH)["gba/Game.gba"] == Sign.SYNCED && engine.tiles().single { it.id == Engine.RETROARCH }.mark == Engine.Mark.SYNCED }; return ids
+    }
+
+    @Test
+    fun `a game whose saves cannot be synced is not supported, by its emulator, its console, the core it was played with and its kind of file, and any other has no save yet`() {
+        everyLimit(); val ra = marks(Engine.RETROARCH)
+        for (game in listOf("dc/Shore.chd", "segacd/Disc.chd", "arcade/Cabinet.zip")) assertEquals(Sign.UNSUPPORTED, ra[game], game)
+        // Played with a core that keeps a save for each game, or a console whose core is not known to share: that no save was made is all that is known.
+        for (game in listOf("segacd/Other disc.chd", "saturn/Ring.chd", "snes/Plain.sfc")) assertEquals(Sign.WAITING, ra[game], game)
+        assertEquals(Sign.SYNCED, ra["gba/Game.gba"])
+        marks("dolphin").let { assertEquals(Sign.UNSUPPORTED, it["wii/Kart.wbfs"]); assertEquals(Sign.UNSUPPORTED, it["ngc/Packed.gcz"], it.toString()); assertNull(it["ngc/Whole.rvz"], "one that can be downloaded and synced has the mark of a game that cannot") }
+        assertEquals(Sign.WAITING to Sign.UNSUPPORTED, marks("azahar").let { it["3ds/Own.3ds"] to it["3ds/Store.cia"] })
+        // It changes nothing of its emulator, and is no game to settle.
+        assertEquals(Engine.Mark.SYNCED, engine.tiles().single { it.id == Engine.RETROARCH }.mark); assertTrue(engine.savesOf(Engine.RETROARCH).none { it.needsUser })
+    }
+
+    @Test
+    fun `a save of its own or a save state comes before any list, and one the server lacks says that first`() {
+        everyLimit(); save(saves, "Flycast/Shore.srm", 9); until("its save is sent") { lookNow(); marks(Engine.RETROARCH)["dc/Shore.chd"] == Sign.SYNCED }
+        val states = folder("states"); engine.giveStatesOf(Engine.RETROARCH, states.path); old(File(states, "FinalBurn Neo/Cabinet.state1"), 5, 3_000); lookNow()
+        until("its state is known") { lookNow(); marks(Engine.RETROARCH)["arcade/Cabinet.zip"] != Sign.UNSUPPORTED }
+        rom("dc/Only here.chd"); engine.library.refreshNow()
+        engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items.single { it.key.startsWith("dc/Only here") }.let { if (it.missing) assertNull(it.sign) }
+    }
+
+    @Test
+    fun `with any one line of the table taken out that console alone changes, and every other game, mark and save is as before`() {
+        val ids = everyLimit(); val all = SaveSources.limits
+        fun now() = ids.flatMap { id -> marks(id).map { (game, sign) -> (id to game) to sign } }.toMap()
+        val before = now(); val sent = server.uploads; val tiles = engine.tiles().map { it.id to it.mark }
+        try {
+            for (line in all) {
+                SaveSources.limitsForTest = all - line; val after = now()
+                val changed = before.keys.filter { before[it] != after[it] }
+                assertTrue(changed.all { (id, game) -> id == line.emulator && game.substringBefore('/') in line.systems && before[id to game] == Sign.UNSUPPORTED && after[id to game] != Sign.UNSUPPORTED }, "${line.emulator} ${line.systems}: $changed")
+                engine.sync(); assertEquals(sent, server.uploads); assertEquals(tiles, engine.tiles().map { it.id to it.mark })
+            }
+        } finally { SaveSources.limitsForTest = null }
+        // Every line has a game in this test that shows it, but for the core of RetroArch's own that no page lists twice.
+        assertEquals(before, now())
+    }
+
+    @Test
+    fun `a device that ran while a console was not supported finds and sends its saves once it is, keeps nothing of the time before, and overwrites nothing`() {
+        everyLimit(); fun one(title: String) = engine.library.flow.value.games.singleOrNull { it.title == title } ?: error("$title is not among " + engine.library.flow.value.games.map { it.key })
+        val dc = one("Shore"); val arcade = one("Cabinet"); val kart = one("Kart")
+        engine.atOpen(app(Engine.RETROARCH, "RetroArch")); engine.play.saved(dc.key, System.currentTimeMillis()); assertTrue(engine.light(app(Engine.RETROARCH, "RetroArch"))!!.unsupported); engine.noteRunning(); repeat(2) { engine.sync() }
+        val kept = app.filesDir.walkTopDown().filter { it.isFile && it.length() < 200_000 }.map { it.readText() }.joinToString() + app.getSharedPreferences("pixelrelay", 0).all.toString()
+        assertFalse("not supported" in kept.lowercase() || "unsupported" in kept.lowercase(), "it was written down that a game is not supported")
+        // The version that supports it: saves were made here meanwhile, one is on the server alone, and of one there are two.
+        Foreground.frontForTest = { "home" }; val before = server.uploads
+        save(saves, "Flycast/Shore.srm", 21); server.hold(one("Tide").rom!!.id, "pixelrelay@Flycast", "Tide.srm", ByteArray(400) { 33 }); save(saves, "FinalBurn Neo/Cabinet.srm", 5); server.hold(arcade.rom!!.id, "pixelrelay@FinalBurn Neo", "Cabinet.srm", ByteArray(400) { 44 })
+        try {
+            SaveSources.limitsForTest = SaveSources.limits.filter { "dc" !in it.systems && "arcade" !in it.systems }; engine = Engine.forTest(app); engine.library.refreshNow()
+            until("what was saved meanwhile is sent") { engine.sync(); server.saves.any { it.romId == dc.rom!!.id && it.data.contentEquals(File(saves, "Flycast/Shore.srm").readBytes()) } }
+            assertTrue(server.uploads > before); assertTrue(server.saves.none { it.data.isEmpty() }); until("it is synced like any other") { engine.sync(); marks(Engine.RETROARCH)["dc/Shore.chd"] == Sign.SYNCED }
+            assertEquals(GameState.CONFLICT, engine.savesOf(Engine.RETROARCH).firstOrNull { it.title == "Cabinet" }?.state, "one of two different saves was taken unasked: " + engine.savesOf(Engine.RETROARCH) + server.saves.filter { it.romId == arcade.rom!!.id }.map { it.slot + " " + it.data.first() })
+            assertEquals(5, File(saves, "FinalBurn Neo/Cabinet.srm").readBytes()[1].toInt() - File(saves, "FinalBurn Neo/Cabinet.srm").readBytes()[0], "the save here was written over"); assertTrue(server.saves.any { it.romId == arcade.rom!!.id && it.data.all { one -> one == 44.toByte() } }, "the save there is gone")
+            assertEquals(Sign.NEEDS, marks(Engine.RETROARCH)["arcade/Cabinet.zip"]); assertTrue(engine.savesOf(Engine.RETROARCH).any { it.title == "Tide" }, "the save on the server alone is not known: " + engine.savesOf(Engine.RETROARCH)); assertTrue(marks(Engine.RETROARCH)["dc/Tide.chd"] != Sign.UNSUPPORTED)
+        } finally { SaveSources.limitsForTest = null }
+        assertEquals("wii", kart.system)
+    }
+
+    @Test
+    fun `no other file of the app names a console, a core or a kind of file as not supported`() {
+        val named = SaveSources.limits.flatMap { line -> (if (line.cores.isEmpty() && line.kinds.isEmpty()) line.systems else emptySet()) + line.kinds + line.cores }.toSet() + "segacd"; assertTrue(named.size > 10)
+        val app = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app").listFiles()!!.filter { it.extension == "kt" && it.name != "Sources.kt" }
+        // PokeDaisy's line is about 3DS games, which other emulators sync: that name alone says nothing.
+        val found = app.flatMap { file -> file.readLines().filter { line -> (named - "3ds").any { "\"$it\"" in line } }.map { file.name + ": " + it.trim() } }
+        assertEquals(emptyList(), found)
+    }
+
+    @Test
+    fun `an emulator used for games that are not supported alone is not said to save somewhere else`() {
+        val now = System.currentTimeMillis(); val dolphin = app("dolphin", "Dolphin")
+        fun ago(hours: Int) = now - hours * 3_600_000L
+        Engine.installedForTest = { listOf(dolphin) }
+        rom("wii/Kart.wbfs"); server.games += FakeServer.Game(61, "wii", "Kart", "Kart.wbfs"); addGames(roms.path); engine.library.refreshNow()
+        val folder = folder("dolphin-saves"); old(File(folder, "GC/USA/Card A/01-GZLE-cube.gci"), 3).setLastModified(ago(200)); engine.give("dolphin", folder.path, "Dolphin"); engine.store.setText("use:given:dolphin", ago(300).toString())
+        val apps = Emulators.known.first { it.id == "dolphin" }.packages.first()
+        opened(apps, ago(100), ago(76), ago(52), ago(28), ago(4)); engine.sync(); assertTrue(engine.useOf("dolphin").flagged, "the check itself does nothing")
+        // The same five openings, in the last of which a Wii game was played.
+        engine.runOfForTest = { "a run" }; try { engine.atOpen(dolphin, now - 10_000); engine.play.saved(engine.library.flow.value.games.single { it.title == "Kart" }.key, now); engine.noteRunning() } finally { engine.runOfForTest = null }
+        engine.sync(); assertFalse(engine.useOf("dolphin").flagged); assertFalse(engine.useOf("dolphin").noNewSave)
+    }
+
     // ---- PR-FIND-7 ----
 
     private fun opened(app: String, vararg at: Long, front: String = "home") { Foreground.openingsForTest = { io.github.anakin06labs.pixelrelay.core.Openings(mapOf(app to at.toList()), front) } }
@@ -4796,7 +4899,7 @@ class EngineRulesTest {
         engine.store.setFlag("live:dolphin", true); repeat(3) { engine.sync() }
         assertEquals(before + 1, server.uploads, "only the GameCube save goes up"); assertTrue(wii.isFile)
         fun over(key: String): Engine.Light { engine.atOpen(emulator); engine.play.saved(key, System.currentTimeMillis()); return engine.light(emulator)!! }
-        assertEquals(Engine.Light.Kind.WAITING to "Wii saves are not synced", over("wii/Kart.iso").let { it.kind to it.line })
+        over("wii/Kart.iso").let { assertEquals(Engine.Light.Kind.WAITING to "Not supported", it.kind to it.line); assertTrue(it.unsupported && it.silent && it.press == null) }
         assertEquals(Engine.Light.Kind.SAFE, over("ngc/Cube.iso").kind)
     }
 
@@ -4818,7 +4921,7 @@ class EngineRulesTest {
             return engine.light(emulator)!!
         }
         for ((id, game) in listOf("armsx2" to "ps2/Packed.chd", "ppsspp" to "psp/Packed.cso"))
-            assertEquals(Engine.Light.Kind.WAITING to "File type not supported", over(id, game).let { it.kind to it.line }, id)
+            assertEquals(Engine.Light.Kind.WAITING to "Not supported", over(id, game).let { it.kind to it.line }, id)
         // One that can be read is told by its code, compressed or not.
         File(roms, "ps2/Small.chd").writeBytes(File("../core/src/test/resources/discs/dvd.chd").readBytes()); File(roms, "psp/Small.cso").writeBytes(File("../core/src/test/resources/discs/psp.cso").readBytes()); engine.library.refreshNow()
         assertEquals(listOf("No saves", "No saves"), listOf(over("armsx2", "ps2/Small.chd").line, over("ppsspp", "psp/Small.cso").line))

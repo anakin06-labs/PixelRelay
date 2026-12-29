@@ -584,7 +584,7 @@ class Engine private constructor(private val context: Context) {
         // A system one of RetroArch's whole-emulator cores plays has no save files of RetroArch's usual kind:
         // those are kept as that emulator keeps them, by the core's own line. Every other game is looked for
         // in every folder, whatever else on this device plays its system.
-        val cores = SaveSources.under(RETROARCH).flatMap { it.platforms.orEmpty() }.toSet() + "wii" // Its core keeps them as Dolphin does.
+        val cores = SaveSources.keptByTheirCore
         val roms = all.filterNot { io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in cores }
         val played = RetroArchRecord.played(context)
         val games = retroArchGames(played, systems = { it !in cores })
@@ -1021,9 +1021,9 @@ class Engine private constructor(private val context: Context) {
             setUse("opened", id, opened)
             // The folder is read only when there is something to find out: it can mean going through the unlock.
             if (seen == null || use("saved", id) == 0L || use("saved", id) < opened) setUse("saved", id, newestSave(id) ?: continue)
-            setUse("missing", id, if (seen != null && io.github.anakin06labs.pixelrelay.core.LastSave.missing(opened, use("saved", id), use("given", id), seen.front in apps)) 1 else 0)
+            setUse("missing", id, if (seen != null && io.github.anakin06labs.pixelrelay.core.LastSave.missing(opened, maxOf(use("saved", id), use("aside", id)), use("given", id), seen.front in apps)) 1 else 0)
             if (seen == null) continue
-            val streak = io.github.anakin06labs.pixelrelay.core.LastSave.streak(streakOf(id), times, use("saved", id), use("given", id), seen.front in apps, flagHours * 3_600_000L)
+            val streak = io.github.anakin06labs.pixelrelay.core.LastSave.streak(streakOf(id), times, maxOf(use("saved", id), use("aside", id)), use("given", id), seen.front in apps, flagHours * 3_600_000L)
             setUse("count", id, streak.count.toLong()); setUse("counted", id, streak.lastAt)
         }
     }
@@ -1162,13 +1162,18 @@ class Engine private constructor(private val context: Context) {
         val game: String? = null,
         /** The game being played is missing on the server: nothing else is said of it (PR-DISKO-1.4). */
         val missing: Boolean = false,
+        /** The saves of the game being played cannot be synced: nothing else is said of it either (PR-FIND-8). */
+        val unsupported: Boolean = false,
     ) {
+        /** Nothing of a save is said, shown or found while this game is played. */
+        val silent: Boolean get() = missing || unsupported
         enum class Kind { SAFE, UP, DOWN, WAITING, NEEDS }
         companion object {
             const val OFF = "Sync is off"
             /** The emulator has written a save, and it has not left yet (PR-DISKO-1.9). */
             const val FOUND = "Save found"
             const val MISSING = "Not on your server"
+            const val UNSUPPORTED = "Not supported"
             /** The game being played is in a folder the player took out of the app. */
             const val NOT_IN_GAMES = "Not in your games folders"
             /** A game runs, and which one it is has not been told by anything yet. */
@@ -1467,6 +1472,8 @@ class Engine private constructor(private val context: Context) {
         val one = openIs ?: return; val id = one.emulator.id
         val game = playing(id); val run = game?.let { runOf(one.packageName) }
         store.setText("playing:$id", if (game == null || run == null) "" else "$run\n$game")
+        // Played in a game whose saves cannot be synced: that no save came of it says nothing of the emulator's folder (PR-FIND-8.4, PR-FIND-7).
+        library.flow.value.games.firstOrNull { it.key == game && it.here }?.let { if (unsupported(id, it, null)) setUse("aside", id, System.currentTimeMillis()) }
     }
 
     /** Whether the server has a say in how an emulator's saves stand: not while it is off, paused, or has yet to save. */
@@ -1644,6 +1651,8 @@ class Engine private constructor(private val context: Context) {
         if (inHand == null) stray?.takeIf { it.emulator == id && it.at >= openedAt - 3_000 }?.let { return Light(Light.Kind.WAITING, it.name, if (it.reading) CHECKING else Light.NOT_IN_GAMES, page = page) }
         // A game that is missing on the server is not looked after (PR-GAME-3): that is all Disko says of it (PR-DISKO-1.4).
         inHand?.game?.let { game -> if (library.missing(game)) return Light(Light.Kind.WAITING, shortTitle(inHand.gameName), Light.MISSING, page = page, game = game.key, missing = true) }
+        // One whose saves cannot be synced: that, and nothing of a save that never comes (PR-FIND-8, PR-DISKO-1.4).
+        inHand?.game?.let { game -> if (unsupported(id, game, inHand.status)) return Light(Light.Kind.WAITING, shortTitle(inHand.gameName), Light.UNSUPPORTED, page = gamePage(game.key, id), game = game.key, unsupported = true) }
         // Not known yet where it saves: one save starts it, and the look after it finds that save (PR-FIND-2, PR-FIND-1).
         if (waiting(id)) {
             // The server has one for this game: it cannot be put in place before that is known (PR-FIND-1).
@@ -1700,10 +1709,6 @@ class Engine private constructor(private val context: Context) {
             status?.state == GameState.PAUSED -> of(Light.Kind.WAITING, Light.OFF, Light.Press.OPEN)
             status?.state == GameState.OTHER_COPY || status?.state == GameState.NO_GAME -> of(Light.Kind.WAITING, "This save file is not synced", Light.Press.OPEN)
             badState -> of(Light.Kind.WAITING, STATE_NOT_SYNCED, Light.Press.OPEN)
-            // Played here, and its save not looked after yet: that none was found says nothing.
-            status == null && SaveSources.notYet(id, game.system) -> of(Light.Kind.WAITING, "${io.github.anakin06labs.pixelrelay.core.Systems.name(game.system)} saves are not synced")
-            // Its saves cannot be told from another game's: that none was found says nothing.
-            status == null && !tellsItsSaves(id, game) -> of(Light.Kind.WAITING, "File type not supported", Light.Press.OPEN)
             !saved && states.isEmpty() -> of(Light.Kind.SAFE, "No saves")
             status?.detail == SyncRunner.KEPT_HERE -> of(Light.Kind.WAITING, "This version is on this device only", Light.Press.OPEN)
             // The file may be a copy: it is the one played once its emulator was seen to write it (PR-SYNC-5, PR-FIND-2). What is known is said.
@@ -3281,6 +3286,35 @@ class Engine private constructor(private val context: Context) {
         (if (library.flow.value.games.isEmpty()) runCatching { codeBook(source.id).readLines() }.getOrDefault(emptyList()).map { it.substringAfterLast('\t').split('/') }
         else keysOf(source).entries.groupBy({ it.value.key }, { it.key }).values).filter { it.size > 1 }.flatMap { titles -> titles.drop(1).map { it to titles.first() } }.toMap()
 
+    /**
+     * Whether a game's saves in an emulator cannot be synced, as far as that is known now (PR-FIND-8): by the table in [SaveSources], or
+     * because its file was read and says no game's code. It asks nothing about the saves that are there: who asks has looked at them
+     * first. Made once for a list of games. Nothing is read of a game file, and nothing is kept.
+     */
+    internal fun limitsOf(id: String): (io.github.anakin06labs.pixelrelay.core.LibraryGame) -> Boolean {
+        val lines by lazy { if (id == RETROARCH) RetroArchRecord.played(context) else emptyList() }
+        val files by lazy { io.github.anakin06labs.pixelrelay.core.PlayedFiles(library.onDevice.orEmpty().map { it.path }) }
+        val books = mutableMapOf<String, Map<String, String>>()
+        fun core(game: io.github.anakin06labs.pixelrelay.core.LibraryGame): String? = game.local?.let { file ->
+            // The line of the file itself; else one whose file is not here any more, by its name.
+            (lines.firstOrNull { io.github.anakin06labs.pixelrelay.core.PlayedFiles.same(it, file.path) } ?: lines.firstOrNull { !files.knows(it) && it.fileName.equals(file.fileName, ignoreCase = true) })?.core
+        }
+        return { game ->
+            val file = game.local?.firstDisc ?: game.rom?.fileName.orEmpty()
+            SaveSources.limited(id, game.system, file.substringAfterLast('/').substringAfterLast('.', "")) { core(game) } || game.local?.let { local ->
+                codedBy(id, game.system)?.let { name -> books.getOrPut(name) { knownCodes(name) }[codeMark(local)]?.isEmpty() }
+            } == true
+        }
+    }
+
+    /** The same for one game being played, whose file is read for it. A save of its own, or a save state, comes first: then it is a game like any other. */
+    internal fun unsupported(id: String, game: io.github.anakin06labs.pixelrelay.core.LibraryGame, status: GameStatus?): Boolean =
+        (status == null || status.state == GameState.EMPTY) && states.value.none { it.path != null && stateOwner(it) == id && it.of(game) } && (limitsOf(id)(game) || !tellsItsSaves(id, game))
+
+    /** Which book of codes an emulator's games of a system are looked up in. Null where a save goes by the file's name. */
+    private fun codedBy(id: String, system: String): String? = if (Emulators.familyOf(id) in CARD_EMULATORS) PS2_CODES.takeIf { system in CARD_PLATFORMS }
+        else SaveSources.under(id).firstOrNull { it.gameFiles != ANY_FILE && (it.platforms == null || system in it.platforms) }?.id
+
     /** Whether this game's file says which of an emulator's saves are its own. True where saves go by the file's name. */
     private fun tellsItsSaves(emulatorId: String, game: io.github.anakin06labs.pixelrelay.core.LibraryGame): Boolean {
         if (emulatorId in CARD_EMULATORS) return ps2Codes(game).isNotEmpty()
@@ -3303,13 +3337,13 @@ class Engine private constructor(private val context: Context) {
     private fun codesOn(id: String, platforms: Set<String>?, of: List<LocalGame>, gameKeys: (File) -> List<String>): Map<LocalGame, List<String>> = synchronized(codeBooks) {
         for (old in listOf("ids-$id.txt", "codes-$id.txt", "codes3-$id.txt")) File(context.filesDir, old).delete()
         val book = codeBook(id)
-        val known = runCatching { book.readLines().mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { (it[0] + "|" + it[1]) to it[2] } }.toMap() }.getOrDefault(emptyMap()).toMutableMap()
+        val known = knownCodes(id).toMutableMap()
         var learned = false
         val result = linkedMapOf<LocalGame, List<String>>()
         for (game in of) {
             if (platforms != null && game.system !in platforms) continue
             val disc = game.firstDisc
-            val at = disc + "|" + game.sizeBytes + "-" + File(disc).lastModified()
+            val at = codeMark(game)
             val keys = known[at] ?: runCatching { gameKeys(File(disc)) }.getOrDefault(emptyList()).joinToString("/").also { known[at] = it; learned = true }
             result[game] = keys.split('/').filter { it.isNotEmpty() }
         }
@@ -3322,6 +3356,9 @@ class Engine private constructor(private val context: Context) {
         result
     }
     private val codeBooks = Any()
+    /** A file as such a book knows it: by its path, size and time. */
+    private fun codeMark(game: LocalGame) = game.firstDisc.let { it + "|" + game.sizeBytes + "-" + File(it).lastModified() }
+    private fun knownCodes(id: String): Map<String, String> = runCatching { codeBook(id).readLines().mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { (it[0] + "|" + it[1]) to it[2] } }.toMap() }.getOrDefault(emptyMap())
 
     /**
      * What was read of the game files, for one kind of code. A file that said nothing is noted too, so it goes by another name

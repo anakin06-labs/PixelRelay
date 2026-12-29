@@ -12,6 +12,8 @@ import io.github.anakin06labs.pixelrelay.core.Systems
 object GamePage {
     /** The one line in the place of the saves for a game with no save and no save state yet. */
     const val NO_SAVES = "No saves yet"
+    /** The same for a game whose saves cannot be synced (PR-FIND-8.4). */
+    const val STAY = "Saves stay on this device"
 
     /** The line where no save is listed: none before they are [known], and never "none" while the server could not be asked. */
     fun none(known: Boolean, reached: Boolean): String? = if (!known) null else if (reached) NO_SAVES else EmulatorPage.AWAY

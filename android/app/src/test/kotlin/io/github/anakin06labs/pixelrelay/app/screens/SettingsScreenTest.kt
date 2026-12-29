@@ -810,8 +810,7 @@ class SettingsScreenTest {
         stage.open("settings", Size.DUO)
         val card = assertNotNull(stage.card(), "no card is up while no server is connected")
         stage.picture("fresh-card")
-        val mark = stage.things(merged = false).firstOrNull { it.described == "Not synced" && card.id in it.within }
-        assertTrue(mark != null && red(mark), "the card carries no red mark")
+        assertTrue(stage.ink(stage.drawn(), card.bounds) { r, g, b -> r > 160 && g < 90 && b < 90 } > 50, "the card carries no red mark")
         // Left to right: what it is about and how it stands, the two lines, the button with its letter.
         assertEquals(listOf("Server", "Not connected", "Not synced", "Connect your server", "X", "Connect"), textsIn(card))
     }

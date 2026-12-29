@@ -1482,6 +1482,13 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-FIND-154 | manual | PR-FIND-7.3 | Before the fifth opening without a new save nothing is shown |
 | TC-FIND-155 | manual | PR-FIND-7.4 | When an update of an emulator changes where it saves, the app follows, and nothing there is called synced before the emulator wrote a save |
+| TC-FIND-1508 | app | PR-FIND-1.1 | a game whose saves cannot be synced is not supported, by its emulator, its console, the core it was played with and its kind of file, and any other has no save yet |
+| TC-FIND-1509 | app | PR-FIND-1.1 | a save of its own or a save state comes before any list, and one the server lacks says that first |
+| TC-FIND-1510 | app | PR-FIND-1.1 | with any one line of the table taken out that console alone changes, and every other game, mark and save is as before |
+| TC-FIND-1511 | app | PR-FIND-1.1 | a device that ran while a console was not supported finds and sends its saves once it is, keeps nothing of the time before, and overwrites nothing |
+| TC-FIND-1512 | app | PR-FIND-1.1 | no other file of the app names a console, a core or a kind of file as not supported |
+| TC-FIND-1513 | app | PR-FIND-7.1 | an emulator used for games that are not supported alone is not said to save somewhere else |
+| TC-FIND-1514 | app | PR-SCREEN-3.1 | a game that is not supported looks the same in the list, the grid, Search, its details and on its page, is opened, downloaded and deleted like any other, and its saves stay on this device |
 
 **TC-FIND-154.** Before the fifth opening without a new save nothing is shown.
 
@@ -3881,6 +3888,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-043 | manual | PR-DISKO-3.2 | Every page says how things stand without Disko |
 | TC-DISKO-1732 | app | PR-DISKO-1.9 | the arrow is the played game's by its number on the server, whatever its file is called here, and never another game's of that name |
 | TC-DISKO-1733 | app | PR-DISKO-1.7 | back at an emulator's own list after a game, the game just left is not named any more, and its last saves are listed again |
+| TC-DISKO-1734 | app | PR-DISKO-1.4 | the bubble of a game that is not supported has its cover, its console and the gray mark, and nothing to press |
 
 **TC-DISKO-042.** A person has looked at every screen of this exact build, in both themes and on both screen shapes, and found them right.
 
@@ -4550,6 +4558,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1723 | app | PR-SCREEN-3.6 | three versions of a game with a long name are told apart at a glance in the list, the grid and the details, on both screens |
 | TC-SCREEN-1724 | app | PR-SCREEN-5.1 | of two different saves from a device with a long name both sizes stay in sight, on both screens |
 | TC-SCREEN-1725 | app | PR-SCREEN-5.1 | after a pick on the bottom card the save in use is in view with the highlight on it, and without the server it is not said to be checked |
+| TC-SCREEN-1726 | app | PR-SCREEN-3.1 | each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one |
 
 **TC-SCREEN-100.** Everything in the app is reached and pressed with the controller alone, and the highlight is always visible.
 

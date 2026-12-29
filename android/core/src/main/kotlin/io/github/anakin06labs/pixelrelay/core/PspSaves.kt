@@ -660,6 +660,8 @@ object GameIds {
             val head = ByteArray(0x60).also { rom.readFully(it) }
             val at = if (String(head, 0, 3, Charsets.US_ASCII).let { it == "RVZ" || it == "WIA" }) 0x58 else 0
             String(head, at, 4, Charsets.US_ASCII).takeIf { code -> code.all { it.isLetterOrDigit() } }?.uppercase()
+                // The first four letters of a disc kept in that form, whatever its file is called: no game's code.
+                ?.takeIf { it != "CISO" }
         }
     }.getOrNull()
 }

@@ -85,8 +85,9 @@ class HomeScreenTest {
             assertTrue(name in emulators, "the highlight is on '$card'")
             stage.press(Key.A)
             if (stage.begins("Played")?.selected != true || name !in stage.begins("Back")!!.name) wrong += "'$name' did not open that emulator on Played"
-            // An emulator without a game has nothing the highlight could stand on.
-            if (stage.has("Games listed: 0")) Unit else stage.lost()?.let { wrong += "on the page of $name: $it" }
+            // An emulator without a game has nothing the highlight could stand on: there is none, and not one on the bar, and every button still answers.
+            if (stage.has("Games listed: 0")) { if (stage.things().any { it.highlighted }) wrong += "on the page of $name, which lists nothing, the highlight is on '${on()}'"; if (stage.words().none { it.text == "No games played" }) wrong += "the page of $name says nothing of its being empty"; stage.press(Key.RB); if (stage.begins("On device")?.selected != true) wrong += "RB does nothing on the page of $name"; stage.press(Key.LB) }
+            else stage.lost()?.let { wrong += "on the page of $name: $it" }
             stage.press(Key.B)
             if (on() != card) wrong += "back from $name the highlight is on '${on()}'"
         }

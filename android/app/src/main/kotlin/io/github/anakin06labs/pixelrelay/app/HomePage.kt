@@ -290,7 +290,7 @@ private fun HomeGrid(engine: Engine, last: HomePage.Last?, cards: List<HomePage.
 @Composable
 private fun MarkWords(sign: Sign?, words: String, size: androidx.compose.ui.unit.TextUnit = 12.sp, mark: Dp = 16.dp, modifier: Modifier = Modifier) {
     Row(modifier.height(18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (sign != null) SignMark(sign, mark)
+        if (sign != null) SignMark(sign, mark, spoken = null)
         Words(words, size, color = Px.Dim, lines = 1)
     }
 }

@@ -208,6 +208,8 @@ class Game(
     val stateOwners: Set<String> = emptySet(),
     /** The newest of its save states. */
     val state: io.github.anakin06labs.pixelrelay.core.StateStatus? = null,
+    /** Its saves in the emulator asked about cannot be synced, and it has none that is (PR-FIND-8). */
+    val unsupported: Boolean = false,
 ) {
     /** The entry that stands for the game: for its cover, its page, and for sending its ROM. */
     val face: Entry = saves.firstOrNull { it.first.game != null }?.first ?: saves.firstOrNull()?.first ?: Entry(system, title, rom, null)
@@ -246,7 +248,8 @@ class Game(
  * [owner] keeps one emulator's games: a played game belongs to the emulator its saves are in, an
  * unplayed one to the emulator that runs its system.
  */
-internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Boolean = false): List<Game> {
+internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Boolean = false, /** Also which of them are not supported. It reads files: not on the screen's own thread. */ limits: Boolean = false): List<Game> {
+    val limited by lazy { limitsOf(owner!!) }
     fun saved(entry: Entry) = entry.status != null && entry.status.state != GameState.EMPTY
     // A game played only on save states has been played all the same: its states count, by the game they belong to.
     val statesOf = states.value.filter { it.romId != null && it.path != null }.groupBy { it.romId!! }
@@ -269,6 +272,8 @@ internal fun Engine.games(entries: List<Entry>, owner: String?, playedOnly: Bool
                 list.first().system, if (several) list.first().gameName else list.first().title, list.firstNotNullOfOrNull { it.game }, saves, list,
                 stateAt = theirStates.maxOfOrNull { it.atMillis } ?: 0, stateCount = theirStates.size, stateOwners = theirStates.map(::stateOwner).toSet(),
                 state = theirStates.maxByOrNull { it.atMillis },
+                // What is there comes first: a game with a save of its own, or a save state, is a game like any other.
+                unsupported = limits && owner != null && !missing && saves.isEmpty() && theirStates.isEmpty() && list.firstNotNullOfOrNull { it.game }?.let { it.here && limited(it) } == true,
             )
         }
         .filter { game ->
@@ -284,7 +289,7 @@ internal fun Engine.homeGames(entries: List<Entry>): List<Game> = games(entries,
 
 /** The games an emulator's page lists, A to Z. Orphan saves are not games. */
 internal fun Engine.pageGames(entries: List<Entry>, id: String): List<Game> =
-    games(entries, id).filter { !it.orphan }.sortedBy { it.title.lowercase() }
+    games(entries, id, limits = true).filter { !it.orphan }.sortedBy { it.title.lowercase() }
 
 /** The games that have been played, newest first, with any that need the user before the rest. Orphan saves are not games and are left out. */
 private fun List<Game>.playedFirst(): List<Game> = filter { it.played && !it.orphan }

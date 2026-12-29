@@ -531,10 +531,10 @@ private fun FilterMenu(on: ActivityRows.Show, pick: (ActivityRows.Show) -> Unit,
 private fun RowMark(mark: ActivityRows.Mark?, spoken: String) {
     Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
         when (mark) {
-            ActivityRows.Mark.UP -> SignMark(Sign.UP, 16.5.dp, spoken = spoken)
-            ActivityRows.Mark.DOWN -> SignMark(Sign.DOWN, 16.5.dp, spoken = spoken)
-            ActivityRows.Mark.DONE -> SignMark(Sign.SYNCED, 16.5.dp, spoken = spoken)
-            ActivityRows.Mark.WRONG -> SignMark(Sign.NEEDS, 16.5.dp, spoken = spoken)
+            ActivityRows.Mark.UP -> SignMark(Sign.UP, 16.5.dp, spoken = null)
+            ActivityRows.Mark.DOWN -> SignMark(Sign.DOWN, 16.5.dp, spoken = null)
+            ActivityRows.Mark.DONE -> SignMark(Sign.SYNCED, 16.5.dp, spoken = null)
+            ActivityRows.Mark.WRONG -> SignMark(Sign.NEEDS, 16.5.dp, spoken = null)
             // An earlier save that was put back: the plain mark, neither a move nor a problem.
             ActivityRows.Mark.RESTORED -> SignTone.QUIET.colors().let { (circle, shape) -> Box(Modifier.size(16.5.dp).drawBehind { drawCircle(circle) }, contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Restore, 10.5.dp, shape) } }
             null -> Unit

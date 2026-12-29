@@ -262,6 +262,20 @@ Windows' own Linux layer, the restart into the BIOS, the rule in the firewall an
 network. The window and all else run as the person who is signed in, so that Docker, the
 server and the games belong to that person.
 
+**A Yes that comes too late does nothing.** Windows' question cannot be taken back, and it may be
+answered long after the player pressed Cancel. So the program holds a mark in Windows for each
+question (`Wanted.cs`, a named event with a number of its own), and the part with administrator
+rights looks for it before each thing it does. Cancel, Stop, a newer question and the end of the
+program take the mark away. Without it, or where it cannot be read, nothing is done. The mark
+says only that the question is still wanted. What is to be done stands in the words Windows
+showed.
+
+**Docker that is closed is opened first.** What it holds cannot be seen while it is closed. So
+the press on Install opens it before Windows is asked, and the program looks once more before
+anything is written. A server, or the data of an earlier one, that shows only then is asked
+about like any other. Where Docker is missing, or Windows' features are off, it cannot be opened
+first, and Windows is asked at the start.
+
 **What it keeps.** The PC itself says how far the setup is: the features, Docker, the settings
 file, the containers and RomM's answer. What the PC cannot say is kept in one small file in the
 Windows user's own application folder: the folder, the two options, the agreement to Docker's
@@ -685,6 +699,13 @@ sent. After that nothing is written for it. Its record and its earlier saves sta
 on where it was once it is installed again. Hiding its card is about the card and nothing
 else, and installing it again ends that.
 
+**What Android deleted with it goes up from the kept version.** The app keeps a version of every
+save it reads. Where an emulator's own storage goes with it, a last save that had not reached
+the server is sent from that version, once the server answers. If another device saved meanwhile,
+the server cannot take it, and the version stays on this device. Lost is
+only a save the app never got to read, and one whose version Reset app removes before the server
+is back.
+
 **Every list asks the same question.** The way to another emulator, Search, the counts, the
 marks, the cards and the notifications go through the emulators that are installed.
 
@@ -762,9 +783,43 @@ Save states go the same way. Without the server or a network the save goes on wa
 
 **Away from the server, the app says so in seconds.** A server that cannot be reached is
 found out in seconds, once, and the look ends there: it does not wait on each thing it
-would have asked. The pages say "Server not reached".
+would have asked.
+
+**A short break is not shown.** A question without an answer is asked again after about 5 and
+about 15 seconds. Only after 30 seconds without any answer do the pages say "Server not
+reached": once, everywhere together. The same 30 seconds hold when Android says that there is no
+network at all, when the server answers with an error, and when something that is no RomM
+answers in its place. The way back is one change as well, when a whole look has had every
+answer. A save made in those 30 seconds stays on its way until it is through or they are over.
+While the server is known to be away, a new save is "Not synced" from the beginning, which is no
+change of the status. A press on Sync does not wait for the 30 seconds: it is answered once its
+own tries are over. A handheld that sleeps lets its network go, so the 30 seconds begin when it
+is awake again. An app that is started anew while the server is away goes on saying so. A device
+that the server no longer accepts, and files that Android does not give, are said at once: only
+the user can mend them.
+
+**Who is to blame is told apart** (`LookEnd`, `answerOf`). No answer and an answer that is an error
+are both "Server not reached" to the user, and the record has the error itself. A fault of the app
+is "Sync failed", and a file that cannot be read is no fault of the server.
 
 ## PR-SYNC-5 "Synced" is only said when it is true
+
+**One place decides** (`Standing`). How a save, a memory card's save and a save state stand is
+decided once, from the save here, the save on the server and whether the server answered. There
+are four answers, each with its one reason: synced, on its way, not synced, and needs the user.
+The pages, the bottom card, Disko, the notification and Activity show that answer. "Synced"
+needs proof: the server confirmed this very save, or was asked and has the same one. An error,
+no answer and anything unknown are "Not synced".
+
+**The status is calm** (`Calm`). It stands between the decision and what is shown. A look in the
+background is not seen, and changes only what has another result. "Checking" is for the user's
+own press, for where nothing is known yet, and for a save on its way. A save the user makes
+changes the status at once: on its way, then synced. Several saves in a row stay on their way
+until it is quiet. A transfer is tried three times within about 30 seconds before it is said to
+have failed. What is shown stands for at least 2 seconds, and a save that comes from the server
+and is there within 1 second is not shown on its way. None of this holds back the other side:
+"Synced" goes the moment the save changes on the device. A change of the status makes no
+notification; only what needs the user does.
 
 **A check mark is earned: by finding the saves, or by seeing one written.** An
 emulator's folder is trusted when the app found that emulator's saves in that one folder
@@ -809,8 +864,8 @@ opens (PR-DISKO-1).
 
 **Closing the app does not stop it.** Taking PixelRelay off the recent apps screen
 clears its card and nothing else: saves go on syncing and Disko goes on answering. Some
-makers' launchers force-stop an app that is closed there, and Android then lets nothing
-of it run until it is opened by hand. Such a launcher keeps the maker's own list of apps
+makers' home apps force-stop an app that is closed there, and Android then lets nothing
+of it run until it is opened by hand. Such a home app keeps the maker's own list of apps
 it leaves alone, and an unlocked device has PixelRelay put on it. Whatever else is on
 that list stays. Giving up the unlock takes PixelRelay off it again. "Force stop" in
 Android's own settings is the user's word and is obeyed.
@@ -836,6 +891,11 @@ is never taken for the user's own and sent.
 already had from this device is not a changed one, also when it is found in a folder
 gone back to: the server's newer save is put in its place, and the old one stays in
 history.
+
+**A choice made without the server is kept** (`Picked`). It stands for exactly the two saves the
+user saw, by their contents. Once the server answers it is carried out, if both are still the
+same. If one has changed, the question comes again. The same holds for a save on a memory card.
+An empty save of the server's can be chosen like any other; the one here is kept first.
 
 ## PR-SAFE-3 A save that looks wrong is held
 
@@ -1213,6 +1273,7 @@ silent, on three quiet channels.
 | A save that needs a decision | The game's name, and what the matter is | None | The game's page |
 | An emulator that now syncs | The emulator's name, and "Saves sync from now on" | None | The emulator's page |
 | An emulator that needs the player | The emulator's name, and the reason of `Engine.needOf` | None | The emulator's page |
+| Android gives the app no files | "File access is off", and "Open PixelRelay to allow it" | None | The app, at the Access step of setup |
 
 **Said once, not twice.** A decision about a save of the emulator Disko is shown over is
 not a notification: there he has it, red. It becomes one when that emulator is left
@@ -1270,7 +1331,8 @@ The order is the order of `BottomCards.Kind`:
    when the app is closed: Unlock. No emulators found.
 9. A restore that cannot start because the game is still open.
 10. A download that failed, or an update of the app that failed: Retry.
-11. The server is not reached.
+11. The server is not reached, or the app itself failed in the whole look: "Sync failed", for
+    this device.
 12. A sync that failed, and is tried again by itself.
 13. The download that is running: Cancel.
 14. A save that is moving.
@@ -1310,13 +1372,14 @@ its emulator, on the bottom card and at Disko. Each differs from the others by i
 shape and by its color, and a screen reader says it in words. It has four tones: fine
 (green), moving (the accent), quiet (gray) and needs the player (red).
 
-**On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows while
-it is checked or a save moves; the hourglass for an emulator that waits for its first
-save; the pause sign when its sync is off; the gray cloud when the server is not reached
-or a sync is tried again by itself; the lock when its saves are locked by Android; the red
-exclamation when something needs the player; a gray struck-through mark when the emulator
-is not installed. An emulator carries the worst of its games. That a game is missing on
-the server is said on that game, never on its emulator.
+**On Home** (`HomePage.sign`): a check when every save is synced; the turning arrows while it is
+checked after a press, or a save moves; the hourglass for an emulator that waits for its first
+save; the pause sign when its sync is off; the gray cloud when the server is not reached, when a
+whole look failed and is tried again by itself, when Android gives the app no files, and when a
+game has several saves of which none is known to be the one in use; the lock when its saves are
+locked by Android; the red exclamation when something needs the player; a gray struck-through
+mark when the emulator is not installed. An emulator carries the worst of its games. That a game
+is missing on the server is said on that game, never on its emulator.
 
 **The mark and its words** stand together in two places: on an emulator's card, and under
 the name in a game's details. The words are "Synced", "Checking", "Uploading",

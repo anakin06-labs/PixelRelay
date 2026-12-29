@@ -19,7 +19,7 @@
 
 ## Key features
 
-- **Syncs however you play.** Open a game from any launcher, or straight from
+- **Syncs however you play.** Open a game from any front end, or straight from
   the emulator. PixelRelay works quietly in the background.
 - **Pick up where you left off.** Play on one handheld, carry on with another.
   They never have to be on at the same time.
@@ -43,7 +43,7 @@
 - A save sync and a ROM manager for Android handhelds.
 - Your saves and games are kept on your own RomM server, with earlier versions
   of each save.
-- You keep the launcher and the emulators you already use.
+- You keep the front end and the emulators you already use.
 - Everything is kept by game: its saves, its save states and its file.
 
 > [!NOTE]
@@ -141,7 +141,7 @@ One mark says how an emulator's saves stand:
 | A gray hourglass | The emulator waits for its first save |
 | A gray pause sign | Sync is off for this emulator |
 | A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
-| A gray cloud, struck through | The server is not reached, or a sync did not go through; the app tries again by itself |
+| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
 | A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
 | A red exclamation | Something needs you: open the emulator |
 
@@ -262,7 +262,7 @@ with.
 | **Sega Saturn** |  | Yaba Sanshiro 2 |
 | **Xbox** |  | hakuX<br>xemu |
 | **Xbox 360** |  | X360 Mobile<br>Xendroid |
-| **Pokémon games** | PokeDaisy |  |
+| **Game Boy, Game Boy Color, GBA and Nintendo DS** | PokeDaisy |  |
 | **Arcade** |  | RetroArch |
 | **Other** |  | ScummVM<br>Pico8 Android<br>Kirikiroid2<br>Swiff |
 
@@ -282,13 +282,13 @@ game from:
 | melonDS, WatermelonDS | Nintendo DS | Each game's `.sav`; save states (`.ml0` to `.ml9`) kept beside it | Any |
 | Gopher64 | Nintendo 64 | Each game's save files; save states (`.state0` to `.state9`) | .z64, .n64, .v64 |
 | Peanuts Native | Nintendo Switch | Each game's save folder, of the first user | .nup |
-| PokeDaisy | Pokémon games, and other Game Boy, Advance and DS games | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
+| PokeDaisy | Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS | Each game's save; save states (slots 0 to 9) of Game Boy, Advance and DS games | Any |
 
 "Any" means the save is named after its game, so the kind of file does not
 matter.
 
-PokeDaisy plays more than Pokémon games: any Game Boy, Game Boy Color, Game Boy
-Advance or DS game played in it is synced, and is listed under PokeDaisy.
+PokeDaisy is made for Pokémon games, and opens others too. Any Game Boy, Game Boy
+Color, Game Boy Advance or DS game played in it is synced, and is listed under PokeDaisy.
 
 Save states were moved by PixelRelay on real devices for RetroArch, Azahar,
 ARMSX2, NetherSX2, PPSSPP, Dolphin, melonDS, Gopher64 and PokeDaisy. Peanuts
@@ -595,7 +595,7 @@ Unlock is used for:
 
 - reading and writing the emulators' saves
 - seeing which emulator runs, and restarting it when you press **Restart**
-- keeping PixelRelay running once it is closed, on devices whose launcher
+- keeping PixelRelay running once it is closed, on devices whose home app
   would stop it
 
 **Unlock** is offered on the last step of setup, on the bottom card, in an
@@ -666,7 +666,7 @@ pops up over your game.
 - **An emulator that needs you** has one button, **Unlock** or **Choose**.
 
 A tap anywhere else closes the bubble. It is the same whether you start a game
-in the emulator or from a launcher.
+in the emulator or from a front end.
 
 **Restart.** A newer save cannot go in while the emulator is open, because the
 emulator would write its own copy back over it. With one press of **Restart**,

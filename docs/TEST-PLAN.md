@@ -2223,6 +2223,10 @@ for the build at hand. Results are not kept in this document.
 | TC-MATCH-1312 | app | PR-MATCH-5.12 | a save that waits for a choice, or fails at every look, is not said to be on the server when its emulator is gone, and does not keep its card |
 | TC-MATCH-1313 | app | PR-MATCH-5.12 | a save state that never goes up does not keep the gray card, and nothing says that everything is on the server |
 | TC-MATCH-1315 | app | PR-MATCH-5.12 | the gray card and its question say where the saves are when sync was off or when some may not have reached the server |
+| TC-MATCH-2000 | pc | PR-MATCH-5.10 | a card's last save that never went up is sent from the copy kept here, without its card, and over no other save |
+| TC-MATCH-2001 | app | PR-MATCH-5.10 | a last save that went with its emulator's own storage goes up by itself from the copy the app kept, and nothing is written here |
+| TC-MATCH-2002 | app | PR-MATCH-5.10 | the copy kept of a save whose emulator is gone never goes over another save, and one that looks wrong stays |
+| TC-MATCH-2003 | app | PR-MATCH-5.7 | installed again before the server is back, its last save is put back and goes up once, with no question |
 
 ## Syncing saves
 
@@ -2493,7 +2497,7 @@ for the build at hand. Results are not kept in this document.
 
 #### TS-SYNC-4.1 Automated tests
 
-**Objective.** Prove by automated tests that: The app finds out in seconds that the server cannot be reached, says so once, and sends the recorded saves when it is back.
+**Objective.** Prove by automated tests that: The app finds out in seconds that the server cannot be reached, says so once when it lasts, and sends the recorded saves when it is back.
 
 **Precondition.** The project builds on the PC. No handheld is needed.
 
@@ -2511,7 +2515,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-049 | app | PR-SYNC-4.1 | the server being away is one line in the activity list, however many emulators and looks there are |
 | TC-SYNC-050 | app | PR-SYNC-4.1 | save states found the server away before any look did, and say nothing of their own |
 | TC-SYNC-051 | app | PR-SYNC-4.1 | a server that goes away in the middle of a look is said the same one way |
-| TC-SYNC-1021 | app | PR-SYNC-4.1 | the server being away is shown as soon as it is found, while the look still goes through the emulators |
+| TC-SYNC-1021 | app | PR-SYNC-4.1 | a short break of the connection is not shown, and a server that stays away is said once, everywhere together, also while a look still goes through the emulators |
 | TC-SYNC-052 | app | PR-SYNC-4 | away from the server, the games are its kept list, and no game's files are asked about |
 | TC-SYNC-053 | pc | PR-SYNC-4.2 | away from the server a change waits, and while paused nothing moves |
 | TC-SYNC-054 | pc | PR-SYNC-4.2 | a save is captured on the device even when the upload cannot reach the server |
@@ -2525,16 +2529,24 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1011 | pc | PR-SYNC-4 | what is sent arrives as it was sent, and an answer that is an error is given with its number and its words |
 | TC-SYNC-1020 | pc | PR-SYNC-4.2 | the server's lists kept on the device come back as they were written, and a list that is missing or damaged is none |
 | TC-SYNC-1210 | app | PR-SYNC-4 | a network that is back before the server can be reached is asked through again, and the save that waited goes |
+| TC-SYNC-2002 | pc | PR-SYNC-4.1 | short breaks of the connection change nothing, and a long one changes all once, and so does its end |
+| TC-SYNC-2007 | pc | PR-SYNC-4.1 | the player's own question is answered at once, and an app started anew goes on with what it said |
+| TC-SYNC-2008 | pc | PR-SYNC-4.1 | a handheld that slept does not wake with a warning, and one that was away before it slept still says so |
+| TC-SYNC-2010 | app | PR-SYNC-4.1 | short breaks change nothing on any place, a long one changes all once, and so does its end |
+| TC-SYNC-2012 | app | PR-SYNC-4.1 | a save made in a break is on its way at once and says that the server is away only once the break has lasted, and with the server known to be away from the beginning |
+| TC-SYNC-2014 | app | PR-SYNC-4.1 | an answer that is an error counts as none, for the save files as for the list of games |
+| TC-SYNC-2015 | app | PR-SYNC-4.1 | the player's own Sync is answered as soon as its tries are over |
+| TC-SYNC-2016 | app | PR-SYNC-4.1 | an app started anew while the server is away goes on saying so, and one that knew it reached does not start with a warning |
 
 #### TS-SYNC-4.2 On a handheld
 
-**Objective.** Prove on a real handheld that: The app finds out in seconds that the server cannot be reached, says so once, and sends the recorded saves when it is back.
+**Objective.** Prove on a real handheld that: The app finds out in seconds that the server cannot be reached, says so once when it lasts, and sends the recorded saves when it is back.
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
 | TC-SYNC-058 | device | PR-SYNC-4 | s_offline |
 
-**TC-SYNC-058.** With the server out of reach the app says so within seconds, the save waits without being called synced, and it goes by itself when the server is back.
+**TC-SYNC-058.** With the server out of reach the app says so once the break has lasted, the save waits without being called synced, and it goes by itself when the server is back.
 
 **Precondition.** A handheld with the debug build is connected by a USB cable (its Wi-Fi is switched off during the test), signed in and unlocked. The test save is in sync with the server and the stand-in second device.
 
@@ -2544,7 +2556,7 @@ for the build at hand. Results are not kept in this document.
 2. Switch the handheld's Wi-Fi off and wait four seconds.
 3. Change the test save on the handheld.
 4. Stop the app and start it again.
-5. Wait up to 20 seconds for the bottom card on Home to say "Server not reached", and take a picture.
+5. Wait up to 50 seconds for the bottom card on Home to say "Server not reached", and take a picture.
 6. Wait ten seconds and read the state the app records for the test save.
 7. Open the test game's page, read its bottom card, and take a picture.
 8. Switch the Wi-Fi on again and press Home.
@@ -2553,7 +2565,7 @@ for the build at hand. Results are not kept in this document.
 11. Stop the app, start it again, and wait until it finishes a pass; then read the Wi-Fi setting and the activity list since that moment.
 12. Open the Activity page and count the lines about being offline or the server not being reached.
 
-**Expected result.** The bottom card on Home says "Server not reached" and "Saves sync when it is back" within 20 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and its bottom card says the same. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
+**Expected result.** The bottom card on Home says "Server not reached" and "Saves sync when it is back" within 50 seconds. The save is recorded as WAITING_FOR_SERVER, not as synced. The game's page opens and its bottom card says the same. With Wi-Fi back, the save becomes SENT or IN_SYNC within 90 seconds without anything being pressed, and the stand-in device holds the new save. Afterward Wi-Fi is on and the activity list reports nothing about a folder for the last pass, so the unlock still works. The Activity page shows at most one line about being offline.
 
 ### PR-SYNC-5 "Synced" is only said when it is true
 
@@ -2590,6 +2602,16 @@ for the build at hand. Results are not kept in this document.
 | TC-SYNC-1219 | app | PR-SYNC-5 | an emulator counts as open only while it is on the screen, and a save just made there is on its way until it was looked at |
 | TC-SCREEN-1721 | app | PR-SYNC-5.1 | an emulator's card says nothing is synced from the moment a save is written until the look that saw to it, nor while a save is on its way |
 | TC-SCREEN-1722 | app | PR-SYNC-5.1 | Home in view on a second screen follows a save from the moment it is written |
+| TC-SYNC-2000 | pc | PR-SYNC-5.1 | a save is synced with proof alone, whatever else is so of it |
+| TC-SYNC-2001 | pc | PR-SYNC-5.3 | what is said of a save is its one reason, and of several the one that matters most to the player |
+| TC-SYNC-2003 | pc | PR-SYNC-5.4 | one save makes two changes, and several in a row stay on their way until it is quiet |
+| TC-SYNC-2004 | pc | PR-SYNC-5.5 | synced goes the moment a save is written, also in the middle of a break, and never comes before the proof |
+| TC-SYNC-2005 | pc | PR-SYNC-5.6 | a transfer that fails is tried again before it is said, and one that is through at the second try was never failed |
+| TC-SYNC-2006 | pc | PR-SYNC-5.4 | work that is over within a second is not shown, and what is shown stands for two |
+| TC-SYNC-2009 | pc | PR-SYNC-5.4 | it is known when something shown may change by itself |
+| TC-SYNC-2011 | app | PR-SYNC-5.3 | one save makes two changes at every place, and is not called synced before the server has it |
+| TC-SYNC-2013 | app | PR-SYNC-5.6 | a transfer that breaks off is tried again before anything is said, and said after three tries |
+| TC-SYNC-2017 | app | PR-SYNC-5.1 | a memory card's save the server gives no answer for is not called synced once the break has lasted |
 
 ### PR-SYNC-6 The app is light, and the user goes first
 
@@ -2838,6 +2860,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1501 | app | PR-SAFE-2.2 | of two different saves the one that is pressed is the one in use, the other stays in the list, and the card goes |
 | TC-SAFE-1213 | app | PR-SAFE-2 | the server's save picked while the emulator is open is put in place once it is closed, and not asked about again |
 | TC-DISKO-1611 | pc | PR-SAFE-2 | an app that was closed by this one is off the screen at once, until it comes up again |
+| TC-SAFE-2000 | app | PR-SAFE-2.2 | a choice made without the server is kept and carried out once it answers, and asked again when one of the two has changed |
+| TC-SAFE-2001 | app | PR-SAFE-2.4 | the server's empty save is put in place when the player picks it, and the one here is kept in the history first |
+| TC-SAFE-2002 | pc | PR-SAFE-2.2 | a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -4134,10 +4159,10 @@ for the build at hand. Results are not kept in this document.
 1. On the first handheld, open the emulator with that game and do not touch Disko.
 2. Wait one minute and watch Disko.
 3. Tap Disko.
-4. Close the bubble, go to the launcher and wait ten seconds.
+4. Close the bubble, go to Android's home app and wait ten seconds.
 5. Open another app that is not an emulator, such as the browser.
 
-**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the launcher he goes after five seconds and says nothing else in between. Over the other app he is not shown.
+**Expected result.** Over the emulator Disko stays closed and carries a small red badge until he is tapped; only the tap opens his bubble. On the home app he goes after five seconds and says nothing else in between. Over the other app he is not shown.
 
 **TC-DISKO-029.** In the emulator's menu Disko speaks of the emulator, and in a game of that game, however it was started.
 
@@ -4184,7 +4209,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Start the game, make no save, and press Home.
 2. Start it again, save in it, and press Home at once.
-3. Do the same once more, and open another app in place of the launcher.
+3. Do the same once more, and open another app in place of the home app.
 
 **Expected result.** With nothing saved he goes after five seconds. With a save he stays until the tick was shown, and then goes. After the emulator was left he speaks of no other game and never lists the emulator's saves.
 
@@ -4624,6 +4649,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1244 | app | PR-SCREEN-3 | versions of one game in one folder have what tells them apart beside their name everywhere, and any other name stays short |
 | TC-SCREEN-1723 | app | PR-SCREEN-3.6 | three versions of a game with a long name are told apart at a glance in the list, the grid and the details, on both screens |
 | TC-SCREEN-1726 | app | PR-SCREEN-3.1 | each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one |
+| TC-SCREEN-2005 | app | PR-SCREEN-3.8 | no device is named for a save of which it is not known where it was made |
 
 #### TS-SCREEN-3.2 By hand
 
@@ -5654,7 +5680,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-75, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -5682,9 +5708,9 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24 to UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
-| TC-UX-HOME-07 | manual | UX-HOME-31 to UX-HOME-34 | Empty and first moments |
+| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
 | TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
@@ -5945,7 +5971,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 
 | TCID | Type | Covers | Test case |
 | --- | --- | --- | --- |
-| TC-UX-NOTE-01 | manual | UX-NOTE-01 to UX-NOTE-06, UX-NOTE-17 | What the app shows outside itself |
+| TC-UX-NOTE-01 | manual | UX-NOTE-01 to UX-NOTE-04, UX-NOTE-22, UX-NOTE-05 to UX-NOTE-06, UX-NOTE-17 | What the app shows outside itself |
 | TC-UX-NOTE-02 | manual | UX-NOTE-07 to UX-NOTE-09, UX-NOTE-18 | What a press does |
 | TC-UX-NOTE-03 | manual | UX-NOTE-10 to UX-NOTE-14, UX-NOTE-21, UX-NOTE-16, UX-NOTE-19 to UX-NOTE-20 | Words, and when a thing appears and goes |
 
@@ -6307,36 +6333,37 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-059 | manual | helper 2 | PixelRelay Helper: where the server goes |
 | TC-FLOW-SETUP-060 | manual | helper 10 | PixelRelay Helper: a folder that does not fit |
 | TC-FLOW-SETUP-061 | manual | helper 11 | PixelRelay Helper: a server is there already |
-| TC-FLOW-SETUP-062 | manual | helper 3 | PixelRelay Helper: installation steps |
-| TC-FLOW-SETUP-063 | manual | helper 4 | PixelRelay Helper: options |
-| TC-FLOW-SETUP-064 | manual | helper 5 | PixelRelay Helper: permission required |
-| TC-FLOW-SETUP-065 | manual | helper 6 | PixelRelay Helper: installing |
-| TC-FLOW-SETUP-066 | manual | helper 17 | PixelRelay Helper: stop the installation |
-| TC-FLOW-SETUP-067 | manual | helper 12 | PixelRelay Helper: virtualization is off |
-| TC-FLOW-SETUP-068 | manual | helper 7 | PixelRelay Helper: the restart |
-| TC-FLOW-SETUP-069 | manual | helper 13 | PixelRelay Helper: Docker action required |
-| TC-FLOW-SETUP-070 | manual | helper 15 | PixelRelay Helper: a known problem |
-| TC-FLOW-SETUP-071 | manual | helper 16 | PixelRelay Helper: something went wrong |
-| TC-FLOW-SETUP-072 | manual | helper 8 | PixelRelay Helper: the account |
-| TC-FLOW-SETUP-073 | manual | helper 9 | PixelRelay Helper: the server is ready |
-| TC-FLOW-SETUP-074 | manual | helper 14 | PixelRelay Helper: handhelds cannot reach it yet |
-| TC-FLOW-SETUP-075 | manual | helper 19 | PixelRelay Helper: copy games, nothing chosen |
-| TC-FLOW-SETUP-076 | manual | helper 18 | PixelRelay Helper: copy games |
-| TC-FLOW-SETUP-077 | manual | helper 20 | PixelRelay Helper: copy games, from the server |
-| TC-FLOW-SETUP-078 | manual | helper 21 | PixelRelay Helper: a folder that is not there |
-| TC-FLOW-SETUP-079 | manual | helper 22 | PixelRelay Helper: which handheld |
-| TC-FLOW-SETUP-080 | manual | helper 23 | PixelRelay Helper: which handheld, none found yet |
-| TC-FLOW-SETUP-081 | manual | helper 24 | PixelRelay Helper: looking |
-| TC-FLOW-SETUP-082 | manual | helper 25 | PixelRelay Helper: what was found |
-| TC-FLOW-SETUP-083 | manual | helper 26 | PixelRelay Helper: to a handheld, consoles |
-| TC-FLOW-SETUP-084 | manual | helper 27 | PixelRelay Helper: not enough room |
-| TC-FLOW-SETUP-085 | manual | helper 28 | PixelRelay Helper: nothing to copy |
-| TC-FLOW-SETUP-086 | manual | helper 29 | PixelRelay Helper: the files to check |
-| TC-FLOW-SETUP-087 | manual | helper 30 | PixelRelay Helper: copying |
-| TC-FLOW-SETUP-088 | manual | helper 31 | PixelRelay Helper: stopped |
-| TC-FLOW-SETUP-089 | manual | helper 32 | PixelRelay Helper: cable pulled out |
-| TC-FLOW-SETUP-090 | manual | helper 33 | PixelRelay Helper: done |
-| TC-FLOW-SETUP-091 | manual | helper 34 | PixelRelay Helper: done, some not copied |
+| TC-FLOW-SETUP-062 | manual | helper 35 | PixelRelay Helper: data of an earlier server |
+| TC-FLOW-SETUP-063 | manual | helper 3 | PixelRelay Helper: installation steps |
+| TC-FLOW-SETUP-064 | manual | helper 4 | PixelRelay Helper: options |
+| TC-FLOW-SETUP-065 | manual | helper 5 | PixelRelay Helper: permission required |
+| TC-FLOW-SETUP-066 | manual | helper 6 | PixelRelay Helper: installing |
+| TC-FLOW-SETUP-067 | manual | helper 17 | PixelRelay Helper: stop the installation |
+| TC-FLOW-SETUP-068 | manual | helper 12 | PixelRelay Helper: virtualization is off |
+| TC-FLOW-SETUP-069 | manual | helper 7 | PixelRelay Helper: the restart |
+| TC-FLOW-SETUP-070 | manual | helper 13 | PixelRelay Helper: Docker action required |
+| TC-FLOW-SETUP-071 | manual | helper 15 | PixelRelay Helper: a known problem |
+| TC-FLOW-SETUP-072 | manual | helper 16 | PixelRelay Helper: something went wrong |
+| TC-FLOW-SETUP-073 | manual | helper 8 | PixelRelay Helper: the account |
+| TC-FLOW-SETUP-074 | manual | helper 9 | PixelRelay Helper: the server is ready |
+| TC-FLOW-SETUP-075 | manual | helper 14 | PixelRelay Helper: handhelds cannot reach it yet |
+| TC-FLOW-SETUP-076 | manual | helper 19 | PixelRelay Helper: copy games, nothing chosen |
+| TC-FLOW-SETUP-077 | manual | helper 18 | PixelRelay Helper: copy games |
+| TC-FLOW-SETUP-078 | manual | helper 20 | PixelRelay Helper: copy games, from the server |
+| TC-FLOW-SETUP-079 | manual | helper 21 | PixelRelay Helper: a folder that is not there |
+| TC-FLOW-SETUP-080 | manual | helper 22 | PixelRelay Helper: which handheld |
+| TC-FLOW-SETUP-081 | manual | helper 23 | PixelRelay Helper: which handheld, none found yet |
+| TC-FLOW-SETUP-082 | manual | helper 24 | PixelRelay Helper: looking |
+| TC-FLOW-SETUP-083 | manual | helper 25 | PixelRelay Helper: what was found |
+| TC-FLOW-SETUP-084 | manual | helper 26 | PixelRelay Helper: to a handheld, consoles |
+| TC-FLOW-SETUP-085 | manual | helper 27 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-086 | manual | helper 28 | PixelRelay Helper: nothing to copy |
+| TC-FLOW-SETUP-087 | manual | helper 29 | PixelRelay Helper: the files to check |
+| TC-FLOW-SETUP-088 | manual | helper 30 | PixelRelay Helper: copying |
+| TC-FLOW-SETUP-089 | manual | helper 31 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-090 | manual | helper 32 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-091 | manual | helper 33 | PixelRelay Helper: done |
+| TC-FLOW-SETUP-092 | manual | helper 34 | PixelRelay Helper: done, some not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7002,7 +7029,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Select at Install new server: The setup goes on with a folder of its own. Both stay. The screen is then "PixelRelay Helper: installation steps".
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-062.** PixelRelay Helper: installation steps.
+**TC-FLOW-SETUP-062.** PixelRelay Helper: data of an earlier server.
+
+**Precondition.** The screen of drawing helper 35 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Select at Install new server: The setup goes on with a folder of its own. The previous data is kept. The screen is then "PixelRelay Helper: installation steps".
+2. Clicks Change at Use existing server: Windows' own window for choosing a folder opens. With the folder of that server, it is used as it is.
+3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
+
+**TC-FLOW-SETUP-063.** PixelRelay Helper: installation steps.
 
 **Precondition.** The screen of drawing helper 3 is shown.
 
@@ -7015,8 +7052,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 6. When "Is Docker on this PC already?" is answered "yes": Its row has a tick, and there are no terms to accept.
 7. When "Is Docker on this PC already?" is answered "no": The tick box is empty, and Install is dim.
+8. When "Is Docker there, but closed?" is answered "yes": Install opens it first, and looks again before anything is written.
+9. When "Is Docker there, but closed?" is answered "it finds a server": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
+10. When "Is Docker there, but closed?" is answered "it finds data of an earlier one": The player is asked what to do with it. The screen is then "PixelRelay Helper: data of an earlier server".
 
-**TC-FLOW-SETUP-063.** PixelRelay Helper: options.
+**TC-FLOW-SETUP-064.** PixelRelay Helper: options.
 
 **Precondition.** The screen of drawing helper 4 is shown.
 
@@ -7026,7 +7066,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the row: Its switch changes. The line says what off means.
 3. Clicks Back, or presses Esc: The installation steps. The switches stay as they are. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-064.** PixelRelay Helper: permission required.
+**TC-FLOW-SETUP-065.** PixelRelay Helper: permission required.
 
 **Precondition.** The screen of drawing helper 5 is shown.
 
@@ -7034,9 +7074,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Cancel: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
 2. When "What does the player tell Windows?" is answered "yes": The four steps begin. The screen is then "PixelRelay Helper: installing".
-3. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
+3. When "What does the player tell Windows?" is answered "yes, but only after Cancel and Stop": Nothing is changed.
+4. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-065.** PixelRelay Helper: installing.
+**TC-FLOW-SETUP-066.** PixelRelay Helper: installing.
 
 **Precondition.** The screen of drawing helper 6 is shown.
 
@@ -7055,7 +7096,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Does RomM have an account?" is answered "not yet": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
 12. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: the server is ready".
 
-**TC-FLOW-SETUP-066.** PixelRelay Helper: stop the installation.
+**TC-FLOW-SETUP-067.** PixelRelay Helper: stop the installation.
 
 **Precondition.** The screen of drawing helper 17 is shown.
 
@@ -7064,7 +7105,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Stop: The installation steps, where those that are done have their ticks. The screen is then "PixelRelay Helper: installation steps".
 2. Clicks Continue, or presses Enter: The installation goes on. The screen is then "PixelRelay Helper: installing".
 
-**TC-FLOW-SETUP-067.** PixelRelay Helper: virtualization is off.
+**TC-FLOW-SETUP-068.** PixelRelay Helper: virtualization is off.
 
 **Precondition.** The screen of drawing helper 12 is shown.
 
@@ -7075,7 +7116,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is it on afterward?" is answered "yes": Set up server goes on. The screen is then "PixelRelay Helper: installing".
 4. When "Is it on afterward?" is answered "no": The same page, and its heading is "Virtualization still disabled".
 
-**TC-FLOW-SETUP-068.** PixelRelay Helper: the restart.
+**TC-FLOW-SETUP-069.** PixelRelay Helper: the restart.
 
 **Precondition.** The screen of drawing helper 7 is shown.
 
@@ -7086,7 +7127,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Opened again, was the PC restarted?" is answered "yes": Set up server goes on with Docker. The screen is then "PixelRelay Helper: installing".
 4. When "Opened again, was the PC restarted?" is answered "no, or only shut down": Set up server leads to this page again.
 
-**TC-FLOW-SETUP-069.** PixelRelay Helper: Docker action required.
+**TC-FLOW-SETUP-070.** PixelRelay Helper: Docker action required.
 
 **Precondition.** The screen of drawing helper 13 is shown.
 
@@ -7097,7 +7138,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does Docker run now?" is answered "yes": It goes on by itself with RomM. The screen is then "PixelRelay Helper: installing".
 4. When "Does Docker run now?" is answered "its window was closed": The page "Docker not running". The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-070.** PixelRelay Helper: a known problem.
+**TC-FLOW-SETUP-071.** PixelRelay Helper: a known problem.
 
 **Precondition.** The screen of drawing helper 15 is shown.
 
@@ -7107,7 +7148,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Details: The last lines of the log.
 3. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-071.** PixelRelay Helper: something went wrong.
+**TC-FLOW-SETUP-072.** PixelRelay Helper: something went wrong.
 
 **Precondition.** The screen of drawing helper 16 is shown.
 
@@ -7118,7 +7159,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Open log: The whole log opens.
 4. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-072.** PixelRelay Helper: the account.
+**TC-FLOW-SETUP-073.** PixelRelay Helper: the account.
 
 **Precondition.** The screen of drawing helper 8 is shown.
 
@@ -7129,7 +7170,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: the server is ready".
 4. When "Is the account made?" is answered "not yet": The page waits.
 
-**TC-FLOW-SETUP-073.** PixelRelay Helper: the server is ready.
+**TC-FLOW-SETUP-074.** PixelRelay Helper: the server is ready.
 
 **Precondition.** The screen of drawing helper 9 is shown.
 
@@ -7141,7 +7182,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
 5. When "Can handhelds reach it?" is answered "no": A row says why, with a button. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 
-**TC-FLOW-SETUP-074.** PixelRelay Helper: handhelds cannot reach it yet.
+**TC-FLOW-SETUP-075.** PixelRelay Helper: handhelds cannot reach it yet.
 
 **Precondition.** The screen of drawing helper 14 is shown.
 
@@ -7151,7 +7192,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Copy games, or presses Enter: From where, and to where. The screen is then "PixelRelay Helper: copy games".
 3. Clicks Close: The window closes. On this PC the server works.
 
-**TC-FLOW-SETUP-075.** PixelRelay Helper: copy games, nothing chosen.
+**TC-FLOW-SETUP-076.** PixelRelay Helper: copy games, nothing chosen.
 
 **Precondition.** The screen of drawing helper 19 is shown.
 
@@ -7163,7 +7204,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the server's folder found?" is answered "yes": It is filled in as soon as Server is chosen.
 5. When "Is the server's folder found?" is answered "no": The field says "Select folder".
 
-**TC-FLOW-SETUP-076.** PixelRelay Helper: copy games.
+**TC-FLOW-SETUP-077.** PixelRelay Helper: copy games.
 
 **Precondition.** The screen of drawing helper 18 is shown.
 
@@ -7179,7 +7220,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Can the folder be used?" is answered "yes": Find games is lit.
 9. When "Can the folder be used?" is answered "no": One line says why. The screen is then "PixelRelay Helper: a folder that is not there".
 
-**TC-FLOW-SETUP-077.** PixelRelay Helper: copy games, from the server.
+**TC-FLOW-SETUP-078.** PixelRelay Helper: copy games, from the server.
 
 **Precondition.** The screen of drawing helper 20 is shown.
 
@@ -7189,7 +7230,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Server in To, while it is chosen in From: Nothing. It is dim.
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-078.** PixelRelay Helper: a folder that is not there.
+**TC-FLOW-SETUP-079.** PixelRelay Helper: a folder that is not there.
 
 **Precondition.** The screen of drawing helper 21 is shown.
 
@@ -7200,7 +7241,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the folder there again?" is answered "yes": The line goes, and Find games is lit. The screen is then "PixelRelay Helper: copy games".
 4. When "Is the folder there again?" is answered "no": Find games stays dim.
 
-**TC-FLOW-SETUP-079.** PixelRelay Helper: which handheld.
+**TC-FLOW-SETUP-080.** PixelRelay Helper: which handheld.
 
 **Precondition.** The screen of drawing helper 22 is shown.
 
@@ -7210,7 +7251,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks a handheld over Wi-Fi: No folder is asked for. PixelRelay knows its console folders. The screen is then "PixelRelay Helper: copy games, from the server".
 3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-080.** PixelRelay Helper: which handheld, none found yet.
+**TC-FLOW-SETUP-081.** PixelRelay Helper: which handheld, none found yet.
 
 **Precondition.** The screen of drawing helper 23 is shown.
 
@@ -7222,7 +7263,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is its USB set to charging only?" is answered "yes": Windows shows none of its storage, and no row comes.
 5. When "Is its USB set to charging only?" is answered "no": Its row comes.
 
-**TC-FLOW-SETUP-081.** PixelRelay Helper: looking.
+**TC-FLOW-SETUP-082.** PixelRelay Helper: looking.
 
 **Precondition.** The screen of drawing helper 24 is shown.
 
@@ -7234,7 +7275,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "What is there to copy?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
 5. When "What is there to copy?" is answered "no games": The line says "No games in folder".
 
-**TC-FLOW-SETUP-082.** PixelRelay Helper: what was found.
+**TC-FLOW-SETUP-083.** PixelRelay Helper: what was found.
 
 **Precondition.** The screen of drawing helper 25 is shown.
 
@@ -7247,7 +7288,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Room for the games?" is answered "yes": Copy games is lit.
 6. When "Room for the games?" is answered "no": The side they go to says "Too full", and Copy games is dim. The screen is then "PixelRelay Helper: not enough room".
 
-**TC-FLOW-SETUP-083.** PixelRelay Helper: to a handheld, consoles.
+**TC-FLOW-SETUP-084.** PixelRelay Helper: to a handheld, consoles.
 
 **Precondition.** The screen of drawing helper 26 is shown.
 
@@ -7260,7 +7301,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Is a console ticked, and does it fit?" is answered "none is ticked": Copy games is dim.
 6. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Copy games is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-084.** PixelRelay Helper: not enough room.
+**TC-FLOW-SETUP-085.** PixelRelay Helper: not enough room.
 
 **Precondition.** The screen of drawing helper 27 is shown.
 
@@ -7269,7 +7310,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy games: Nothing. It is dim.
 2. Clicks Back, or presses Esc: From and To. Nothing was copied. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-085.** PixelRelay Helper: nothing to copy.
+**TC-FLOW-SETUP-086.** PixelRelay Helper: nothing to copy.
 
 **Precondition.** The screen of drawing helper 28 is shown.
 
@@ -7279,7 +7320,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Show: The files to check. The screen is then "PixelRelay Helper: the files to check".
 3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-086.** PixelRelay Helper: the files to check.
+**TC-FLOW-SETUP-087.** PixelRelay Helper: the files to check.
 
 **Precondition.** The screen of drawing helper 29 is shown.
 
@@ -7289,7 +7330,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Reads the reason of a file: Nothing to press. The file stays where it is.
 3. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-087.** PixelRelay Helper: copying.
+**TC-FLOW-SETUP-088.** PixelRelay Helper: copying.
 
 **Precondition.** The screen of drawing helper 30 is shown.
 
@@ -7303,7 +7344,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is every game copied?" is answered "all but some": The run went on without them. Each has its reason behind Show. The screen is then "PixelRelay Helper: done, some not copied".
 7. When "Is every game copied?" is answered "not yet": He goes on along the line with the count, and each console gets its color with its first game.
 
-**TC-FLOW-SETUP-088.** PixelRelay Helper: stopped.
+**TC-FLOW-SETUP-089.** PixelRelay Helper: stopped.
 
 **Precondition.** The screen of drawing helper 31 is shown.
 
@@ -7312,7 +7353,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy games, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: copying".
 2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-089.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-090.** PixelRelay Helper: cable pulled out.
 
 **Precondition.** The screen of drawing helper 32 is shown.
 
@@ -7321,7 +7362,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Connects the cable again: Copy games is lit, and goes on with what is left. The screen is then "PixelRelay Helper: stopped".
 2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-090.** PixelRelay Helper: done.
+**TC-FLOW-SETUP-091.** PixelRelay Helper: done.
 
 **Precondition.** The screen of drawing helper 33 is shown.
 
@@ -7333,7 +7374,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Where did the games go?" is answered "to the server": The line about Scan stands at the foot.
 5. When "Where did the games go?" is answered "to a handheld": The foot has only the two buttons.
 
-**TC-FLOW-SETUP-091.** PixelRelay Helper: done, some not copied.
+**TC-FLOW-SETUP-092.** PixelRelay Helper: done, some not copied.
 
 **Precondition.** The screen of drawing helper 34 is shown.
 
@@ -7468,21 +7509,22 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 15. When "What does the bottom card show?" is answered "no games folder": "Games not found", with Choose. Choose opens the folder browser for the games folder. The screen is then "The folder browser: places to start from".
 16. When "What does the bottom card show?" is answered "background not allowed": "Sync stops in games", with Allow. Allow opens Android's own screen.
 17. When "What does the bottom card show?" is answered "app stopped when closed": "Sync stops when closed", with Unlock. Unlock opens the Unlock page.
-18. When "What does the bottom card show?" is answered "server not reached": "Server not reached", "Saves sync when it is back". Nothing to press.
-19. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes.
-20. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
-21. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
-22. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
-23. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
-24. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
-25. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
-26. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
-27. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
-28. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
-29. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
-30. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
-31. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
-32. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
+18. When "What does the bottom card show?" is answered "the app itself failed": "This device", "Sync failed", "Trying again by itself". Nothing to press.
+19. When "What does the bottom card show?" is answered "server not reached": After a short break nothing is said. When it lasts: "Server not reached", "Saves sync when it is back". Nothing to press.
+20. When "What does the bottom card show?" is answered "a save is moving": The game and "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.
+21. When "What does the bottom card show?" is answered "a newer version": "PixelRelay" with its version, "Update ready" and the size, with Update. The screen is then "Home: a newer version of the app".
+22. When "What does the bottom card show?" is answered "several at once": One card at a time, in the order of this list.
+23. When "Any emulator found?" is answered "yes": One card for each emulator, in the order of the list of supported emulators. Its mark stands with its words. One with no save yet has a gray mark and "No save yet".
+24. When "Any emulator found?" is answered "no": No cards. The bottom card says "No emulators found" and has nothing to press. The screen is then "Home: no emulator found".
+25. When "Any game played yet?" is answered "yes": Last played shows the game, its mark and when it was last played.
+26. When "Any game played yet?" is answered "no": There is no "Last played" card. The emulator cards start first. The screen is then "Home: before any game was played".
+27. When "Was an emulator uninstalled?" is answered "yes": Its card stays in its place, gray, with "Not installed" and no tick, until it is hidden. The screen is then "Home: not installed, grid view".
+28. When "Was an emulator uninstalled?" is answered "installed again": Its card is as before, hidden or not. The saves it is missing come from the server.
+29. When "Was an emulator uninstalled?" is answered "no": Nothing changes.
+30. When "Is an emulator's sync switched off?" is answered "yes": Its card carries a gray pause mark and "Sync off", where it stands. The other cards keep their marks. No bottom card comes up on Home for it. The screen is then "Home: an emulator with sync off".
+31. When "Is an emulator's sync switched off?" is answered "no": Every card carries its usual mark.
+32. When "Is the screen nearly square?" is answered "yes": Three cards stand in a row, and "Last played" is as wide as two of them. The next row is cut off at the edge and scrolls up. The screen is then "Home: the nearly square screen".
+33. When "Is the screen nearly square?" is answered "no": Four cards stand in a row, and "Last played" is as wide as two of them. Rows that do not fit are cut off at the edge and scroll up.
 
 **TC-FLOW-APP-002.** Home: emulators are locked.
 
@@ -8698,7 +8740,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Taps the minus on its corner: The same question. The screen is then "Home: hide the card?".
 3. Presses left, or taps the card at the side: That emulator comes to the middle. The minus is gone from the other card. The screen is then "Home: carousel view, an emulator in the middle".
 4. Presses Select, View, top right: The cards as a grid. The screen is then "Home: not installed, grid view".
-5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator before it was sent is gone.
+5. When "What becomes of its saves?" is answered "saved in it last": That save still reaches the server. One that Android deleted with the emulator goes up from the version the app kept. Only one the app never got to read, or one whose kept version Reset app removed first, is gone.
 6. When "What becomes of its saves?" is answered "all of them": Nothing is deleted, on this device or on the server. No save arrives for it.
 7. When "Is it installed again?" is answered "yes": Its card is as before, by itself, with its history. The saves it is missing come from the server. The screen is then "Home: carousel view, as Home opens".
 8. When "Is it installed again?" is answered "no": The card stays until it is hidden.

@@ -6,6 +6,7 @@ CHAPTERS = [
   ('UX-NOTE-02', 'One silent line names the last save that moved.', 'PR-DISKO-2.1', ''),
   ('UX-NOTE-03', 'A save that needs a decision is a notification.', 'PR-DISKO-2.1', ''),
   ('UX-NOTE-04', 'An emulator that the app now syncs is told once, one time for each emulator.', 'PR-DISKO-2.1', ''),
+  ('UX-NOTE-22', 'That Android gives the app no files is a notification: "File access is off", "Open PixelRelay to allow it". It goes once access is back.', 'PR-DISKO-2.1, PR-SYNC-5.2', ''),
   ('UX-NOTE-05', 'An emulator that needs the player (Unlock, Choose), and a save that does, are a notification where Disko may not appear over the emulator or is not shown (UX-SET-78). Where he is shown, an emulator that needs the player is said by him, by its card and by the bottom card.', 'PR-DISKO-2.2', ''),
   ('UX-NOTE-06', 'The notification says "Save uploaded" only when that save is on the server and is the newest one there.', 'PR-SYNC-5.1', ''),
   ('UX-NOTE-17', 'Every notification has one form: the app\'s small icon and the name "PixelRelay", then a title line and a text line.', 'PR-DISKO-2', ''),
@@ -13,8 +14,8 @@ CHAPTERS = [
  ('What a press does', [
   ('UX-NOTE-07', 'The notification for the last save that moved has the button "Pause". Pause stops everything, games too, until it is ended.', 'PR-SYNC-1.4', ''),
   ('UX-NOTE-08', 'While everything is paused that notification has the title "PixelRelay" and the text "Paused", and the button reads "Resume". "Resume" ends the pause.', 'PR-SYNC-1.4', ''),
-  ('UX-NOTE-09', 'A press on a notification opens the page that settles it (UX-ALL-33): the game\'s page for a save, the emulator\'s page for an emulator.', '', ''),
-  ('UX-NOTE-18', 'The notifications for a save that needs a decision and for an emulator that now syncs have no button. The press on the notification itself is the one thing to do.', '', ''),
+  ('UX-NOTE-09', 'A press on a notification opens the page that settles it (UX-ALL-33): the game\'s page for a save, the emulator\'s page for an emulator, and the Access step of setup when file access is off.', '', ''),
+  ('UX-NOTE-18', 'The notifications for a save that needs a decision, for an emulator that now syncs and for file access have no button. The press on the notification itself is the one thing to do.', '', ''),
  ], [('notifications', '5', 'Sync paused, with Resume')]),
  ('Words, and when a thing appears and goes', [
   ('UX-NOTE-10', 'The last save that moved: the title is the game\'s name, and the text is "Save uploaded", or "Newer save downloaded, from" and the device, as in "Newer save downloaded, from Nova". A save that needs a decision: the title is the game\'s name, and the text is what the matter is, "Two different saves". An emulator that now syncs: the title is the emulator\'s name, and the text is "Saves sync from now on".', '', ''),

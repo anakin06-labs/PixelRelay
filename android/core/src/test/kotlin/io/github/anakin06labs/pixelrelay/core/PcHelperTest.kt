@@ -33,13 +33,21 @@ class PcHelperTest {
     @Test fun `PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name`() = proved("Every console of the app's own table has one folder, whatever it is called")
     @Test fun `PixelRelay Helper goes on when a game cannot be copied, and says why`() = proved("A game that came up meanwhile is not replaced, and a failure is its own", "Looking is said with its count, and one game that cannot be read is no reason for the others to stay")
     @Test fun `PixelRelay Helper never cuts a handheld's name`() = proved("A handheld's name is never cut")
-    @Test fun `PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand`() = proved("The whole way, from the first page to the games", "The options say what they mean, and are kept", "The whole way, from a PC with nothing to a server with an account, through the restart")
+    @Test fun `PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand`() = proved("The whole way, from the first page to the games", "The options say what they mean, and are kept", "The whole way, from a PC with nothing to a server with an account, through the restart",
+        "Install again while Windows still asks: the old question is never used with other choices", "The part with administrator rights does nothing that is not wanted any more", "Docker does not start: what a restart does is said first, and it waits for its own press")
     @Test fun `PixelRelay Helper - A folder the server cannot use is refused with its one reason`() = proved("The folder: what is wrong with it stands under it", "Where the server goes")
-    @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already")
+    @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already",
+        "A server for this PC alone, picked with Change, stays so", "A server for this PC alone, picked with Change, stays so, also one made by hand", "A server for this PC alone is opened when the player turns the switch on",
+        "A server that handhelds reach, picked beside a closed one, keeps its access too", "A new server beside a closed one begins with the usual access",
+        "Docker closed: a server in a folder of the player's own is not missed", "A server Docker has and has not started is not missed either", "A new server beside one that is there is the player's own choice, and is asked for once",
+        "What was asked is not gone on with by itself", "A server that came up while the PC restarted is asked about, and not passed over", "The server's folder was moved, and Docker is open", "The server's folder was moved, and Docker is closed",
+        "A server made by hand whose file is gone is old data too", "With nothing there nothing is asked, and Windows is asked once")
     @Test fun `PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped`() = proved("Every known problem has its page and its way on", "Something nobody thought of", "What Docker says when RomM does not come")
     @Test fun `PixelRelay Helper - A public network is changed only after Allow`() = proved("Handhelds cannot reach it yet", "With Windows, and the network at the end")
     @Test fun `PixelRelay Helper - The address is shown at the end and each time Set up server is chosen`() = proved("The whole way, from the first page to the games", "A server that is there already")
-    @Test fun `PixelRelay Helper - Stop asks first and says what stays`() = proved("Stop asks first, and says what stays")
+    @Test fun `PixelRelay Helper - Stop asks first and says what stays`() = proved("Stop asks first, and says what stays",
+        "After Cancel a Yes in Windows' question changes nothing", "After Stop a Yes in Windows' question changes nothing", "After the program closed a Yes in Windows' question changes nothing",
+        "Stop while the administrator part is at work: what it has begun it ends, and it does no more")
     @Test fun `PixelRelay Helper - What is found fills a field or a list and opens nothing`() = proved("From and to: nothing is chosen to start with, and one kind stands on one side alone", "Which handheld: the list fills by itself, and the player picks")
 
     /** The cases that no test above names: the talk over Wi-Fi, the cable, what is asked of Windows and Docker, and the rest. */

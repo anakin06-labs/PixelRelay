@@ -2,10 +2,13 @@
 // the player whether it may. That second one has no window. It does what the words say, in one fixed order, and ends.
 //
 // It is kept small, for everything here may change the PC:
-//   - It knows five words and nothing else: features, wsl, rule=<port>, private=<number of a network connection>, bios.
+//   - It knows five words for what to do and nothing else: features, wsl, rule=<port>, private=<number of a network connection>,
+//     bios. A sixth, asked=<number>, says which question of Windows it was started for, and has to be there.
 //     One word it does not know, or one that does not fit, and it does nothing at all.
 //   - It takes no path, no name, no address and no command from anybody. It reads and writes no file.
-//   - It hears nothing while it runs. What it came to is one number, which it ends with.
+//   - Before each thing it does it looks whether that question is still wanted (Wanted.cs). If not, or if that cannot be found
+//     out, it does no more. What it has begun it ends.
+//   - Else it hears nothing while it runs. What it came to is one number, which it ends with.
 //   - It installs no Docker, starts no server and knows nothing of them. All that belongs to the person who is signed in.
 using System;
 using System.Collections.Generic;
@@ -39,7 +42,7 @@ namespace PixelRelayHelper
         // What it ends with: the mark, so that a crash is never taken for a result; one bit for each thing that has to be said; and
         // above them the number of the tool that failed first, to be read by a person.
         const int Mark = 0x2000;
-        [Flags] public enum Said { Good = 0, NotUnderstood = 1, RestartNeeded = 2, FeatureFailed = 4, WslFailed = 8, RuleFailed = 16, NetworkFailed = 32, BiosFailed = 64 }
+        [Flags] public enum Said { Good = 0, NotUnderstood = 1, RestartNeeded = 2, FeatureFailed = 4, WslFailed = 8, RuleFailed = 16, NetworkFailed = 32, BiosFailed = 64, NotWanted = 128 }
 
         /// <summary>The words for what is needed. Nothing else is ever put on the line.</summary>
         public static string Words(bool features, bool wsl, int port, int connection)
@@ -48,27 +51,30 @@ namespace PixelRelayHelper
             return string.Join(" ", all.ToArray());
         }
         public const string Bios = "bios";
+        /// <summary>The word that says for which question of Windows it is.</summary>
+        public static string For(int asked) { return "asked=" + asked.ToString(CultureInfo.InvariantCulture); }
 
-        /// <summary>Does what the words say. Returns what the program ends with.</summary>
-        public static int Run(string[] words, IRightHands hands)
+        /// <summary>Does what the words say, as long as it is wanted. Returns what the program ends with.</summary>
+        public static int Run(string[] words, IRightHands hands, Func<int, bool> wanted)
         {
-            bool features = false, wsl = false, bios = false; int port = 0, connection = 0; HashSet<string> seen = new HashSet<string>();
+            bool features = false, wsl = false, bios = false; int port = 0, connection = 0, asked = 0; HashSet<string> seen = new HashSet<string>();
             // All of them are read before the first deed.
             foreach (string word in words)
             {
-                Match m = Regex.Match(word, @"\A(?:(features|wsl|bios)|(rule|private)=([1-9][0-9]{0,8}))\z", RegexOptions.CultureInvariant); string what = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                Match m = Regex.Match(word, @"\A(?:(features|wsl|bios)|(rule|private|asked)=([1-9][0-9]{0,8}))\z", RegexOptions.CultureInvariant); string what = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
                 if (!m.Success || !seen.Add(what)) return End(Said.NotUnderstood, 0);
-                switch (what) { case "features": features = true; break; case "wsl": wsl = true; break; case "bios": bios = true; break; case "rule": port = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); break; default: connection = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); break; }
+                switch (what) { case "features": features = true; break; case "wsl": wsl = true; break; case "bios": bios = true; break; case "asked": asked = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); break; case "rule": port = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); break; default: connection = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); break; }
             }
-            if (seen.Count == 0 || port > 65535 || (bios && seen.Count > 1)) return End(Said.NotUnderstood, 0);
+            if (asked == 0 || seen.Count == 1 || port > 65535 || (bios && seen.Count > 2)) return End(Said.NotUnderstood, 0);
 
             Said said = Said.Good; int first = 0; Action<Said, int> failed = delegate(Said what, int code) { said |= what; if (first == 0) first = code; };
-            if (bios) { int code = hands.IntoBios(); if (code != 0) failed(Said.BiosFailed, code); return End(said, first); }
-            if (features) foreach (string one in Features) { int code = hands.Feature(one); if (code == Restart) said |= Said.RestartNeeded; else if (code != 0) failed(Said.FeatureFailed, code); }
-            if (wsl && (said & Said.FeatureFailed) == 0) { int code = hands.Wsl(); if (code == Restart) said |= Said.RestartNeeded; else if (code != 0) failed(Said.WslFailed, code); }
+            Func<bool> still = delegate { if ((said & Said.NotWanted) == 0 && !wanted(asked)) said |= Said.NotWanted; return (said & Said.NotWanted) == 0; };
+            if (bios && still()) { int code = hands.IntoBios(); if (code != 0) failed(Said.BiosFailed, code); return End(said, first); }
+            if (features) foreach (string one in Features) if (still()) { int code = hands.Feature(one); if (code == Restart) said |= Said.RestartNeeded; else if (code != 0) failed(Said.FeatureFailed, code); }
+            if (wsl && (said & Said.FeatureFailed) == 0 && still()) { int code = hands.Wsl(); if (code == Restart) said |= Said.RestartNeeded; else if (code != 0) failed(Said.WslFailed, code); }
             // The network has nothing to do with the rest: it is done also where that went wrong.
-            if (port > 0) { int code = hands.Rule(port); if (code != 0) failed(Said.RuleFailed, code); }
-            if (connection > 0) { int code = hands.Private(connection); if (code != 0) failed(Said.NetworkFailed, code); }
+            if (port > 0 && still()) { int code = hands.Rule(port); if (code != 0) failed(Said.RuleFailed, code); }
+            if (connection > 0 && still()) { int code = hands.Private(connection); if (code != 0) failed(Said.NetworkFailed, code); }
             return End(said, first);
         }
         /// <summary>Windows' own number for "done, after a restart".</summary>

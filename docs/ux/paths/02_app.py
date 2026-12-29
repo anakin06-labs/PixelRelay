@@ -21,8 +21,9 @@ SET = ('The app\'s pages', [
    ('no games folder', '"Games not found", with Choose. Choose opens the folder browser for the games folder', 'b1'),
    ('background not allowed', '"Sync stops in games", with Allow. Allow opens Android\'s own screen', None),
    ('app stopped when closed', '"Sync stops when closed", with Unlock. Unlock opens the Unlock page', None),
-   ('server not reached', '"Server not reached", "Saves sync when it is back". Nothing to press', None),
-   ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. At the end the card says "Synced" for a moment and goes', None),
+   ('the app itself failed', '"This device", "Sync failed", "Trying again by itself". Nothing to press', None),
+   ('server not reached', 'After a short break nothing is said. When it lasts: "Server not reached", "Saves sync when it is back". Nothing to press', None),
+   ('a save is moving', 'The game and "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes', None),
    ('a newer version', '"PixelRelay" with its version, "Update ready" and the size, with Update', 'h16'),
    ('several at once', 'One card at a time, in the order of this list', None)]),
   ('?', 'Any emulator found?', [
@@ -962,7 +963,7 @@ SET = ('The app\'s pages', [
   ('Azahar', 0, 'Presses left, or taps the card at the side', 'That emulator comes to the middle. The minus is gone from the other card', 'h12'),
   (None, 0, 'Presses Select, View, top right', 'The cards as a grid', 'h14'),
   ('?', 'What becomes of its saves?', [
-   ('saved in it last', 'That save still reaches the server. One that Android deleted with the emulator before it was sent is gone', None),
+   ('saved in it last', 'That save still reaches the server. One that Android deleted with the emulator goes up from the version the app kept. Only one the app never got to read, or one whose kept version Reset app removed first, is gone', None),
    ('all of them', 'Nothing is deleted, on this device or on the server. No save arrives for it', None)]),
   ('?', 'Is it installed again?', [
    ('yes', 'Its card is as before, by itself, with its history. The saves it is missing come from the server', 'h3'),

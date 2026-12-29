@@ -324,8 +324,17 @@ static class SortingTests
             There(roms, "gba/One.gba", gba); There(roms, "gba/There.gba", gba.Plus(1)); There(roms, "gba/Taken.gba", gba.Plus(2)); There(roms, "gba/cover.jpg", Bytes(9)); There(roms, "gb/Boy.gb", gb); There(roms, "psx/Set/a.chd", Disc("cd.chd")); There(roms, "psx/Set/sub/b.chd", Disc("cd.chd").Plus(1)); There(roms, "n64/None.z64", n64);
             There(sd, "GBA/There.gba", gba.Plus(1)); There(sd, "GBA/Taken.gba", gba.Plus(2, 2)); Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Dictionary<string, string> before = All(roms);
             Plan plan = FromServer.Plan(Server, shelf, delegate { }); End end = Copy(plan, shelf);
-            Same("each keeps its folder's name", new[] { "GBA/One.gba", "GBA/There.gba", "GBA/Taken.gba", "Nintendo - Game Boy/Boy.gb", "PS1/Set/a.chd", "PS1/Set/sub/b.chd" }, Tree(sd)); Check("no folder is made for a console it has none for", !Directory.Exists(Path.Combine(sd, "n64")) && !plan.Go.Any(m => m.Console == "n64"));
+            Same("each keeps its folder's name", new[] { "GBA/One.gba", "GBA/There.gba", "GBA/Taken.gba", "Nintendo - Game Boy/Boy.gb", "PS1/Set/a.chd", "PS1/Set/sub/b.chd", "n64/None.z64" }, Tree(sd));
             Check("one is there, one name is taken", end == End.Done && plan.Have == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Another game has its name"); Check("the server is as it was", Same(before, All(roms)));
+        });
+
+        Case("A console without a folder on the handheld gets one with its first game, and not before", delegate
+        {
+            StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")); Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "SD card", "Empty"), root = pocket.Root + "\\SD card\\Empty"; Directory.CreateDirectory(sd);
+            foreach (PixelRelayHelper.Console one in Consoles.All) There(roms, one.OnServer + "/Game.zip", Zip("game", Bytes(100 + Array.IndexOf(Consoles.All, one)))); There(roms, "somethingelse/Thing.bin", Bytes(50)); Shelf shelf = Shelf.OfHandheld(root); Plan plan = FromServer.Plan(Server, shelf, delegate { });
+            Check("every console of the server is offered", plan.Go.Count == Consoles.All.Length + 1); Check("nothing is made by looking", Directory.GetDirectories(sd).Length == 0); List<Move> two = plan.Go.Where(m => m.Console == "ngp" || m.Console == "dc").ToList(); End end = new Copying(two, shelf).Run();
+            Same("only those that are copied have a folder, with the app's name for it", new[] { "ngp/Game.zip", "dreamcast/Game.zip" }, Tree(sd)); Check("and no other", Directory.GetDirectories(sd).Length == 2); new Copying(plan.Go, shelf).Run(); Same("each has the name the app would give it", Consoles.All.Select(c => c.OnHandheld).Concat(new[] { "somethingelse" }), Directory.GetDirectories(sd).Select(d => Path.GetFileName(d)));
+            plan = FromServer.Plan(Server, Shelf.OfHandheld(root), delegate { }); Check("the next time they are found again", plan.Go.Count == 0 && plan.Have == Consoles.All.Length + 1); Check("a console's own folder that was chosen leads to the one above it", FromServer.Main(root + "\\GBA") == root && FromServer.Main(root) == root && FromServer.Main(pocket.Root + "\\GBA") == pocket.Root + "\\GBA" && FromServer.Main(pocket.Root + "\\SD card\\GBA") == pocket.Root + "\\SD card");
         });
 
         Case("The cable is pulled in the middle", delegate

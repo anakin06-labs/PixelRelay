@@ -258,7 +258,7 @@ namespace PixelRelayHelper
         static string Nothing(Scene s)
         {
             if (s.View.Have > 0) return (s.View.Have == 1 ? "The 1 game" : "All " + Words.Games(s.View.Have)) + (s.View.Have == 1 ? " is" : " are") + (s.Way == Way.ServerToHandheld ? " on it already" : " on your server already");
-            return s.Way == Way.ServerToHandheld ? "No console folder in it" : "No games in it";
+            return "No games in it";
         }
 
         /// <summary>The most rows the page "to check" has: more are only counted.</summary>

@@ -56,10 +56,10 @@ namespace PixelRelayHelper
 
         Shelf(string root, bool inside, bool handheld) { Root = root; this.inside = inside; this.handheld = handheld; folders = Place.List(root).Where(e => e.Folder).ToList(); }
         public static Shelf OfServer(GamesFolder at) { return new Shelf(at.Root, at.Inside, false); }
-        /// <summary>A handheld's own games folder. Its console folders keep their names, and none is made.</summary>
+        /// <summary>A handheld's own games folder. Its console folders keep their names; a new one has the name the app would give it.</summary>
         public static Shelf OfHandheld(string root) { return new Shelf(root, false, true); }
 
-        /// <summary>The folder of a console, or null when a handheld has none.</summary>
+        /// <summary>The folder of a console: the one that is there, or where a new one goes. Nothing is made by asking.</summary>
         public string FolderOf(string console) { Open(console); return folderOf[console]; }
 
         static bool IsPartial(string name) { return name.EndsWith(Names.Partial, StringComparison.OrdinalIgnoreCase); }
@@ -69,8 +69,8 @@ namespace PixelRelayHelper
             if (folderOf.ContainsKey(console)) return;
             Console known = Consoles.Of(console); Func<string, Console> of = handheld ? (Func<string, Console>)Consoles.OfFolder : Consoles.OfServerFolder;
             List<Entry> have = folders.Where(f => { Console one = of(f.Name); return (one == null ? f.Name.ToLowerInvariant() : one.Id) == console; }).OrderBy(f => known == null ? 0 : Consoles.Rank(known, f.Name)).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            string first = have.Count > 0 ? have[0].Path : handheld ? null : Path.Combine(Root, known == null ? console : known.OnServer);
-            folderOf[console] = first == null || !inside ? first : Path.Combine(first, "roms");
+            string first = have.Count > 0 ? have[0].Path : Path.Combine(Root, known == null ? console : handheld ? known.OnHandheld : known.OnServer);
+            folderOf[console] = !inside ? first : Path.Combine(first, "roms");
             taken[console] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Entry folder in have)
             {
@@ -297,7 +297,7 @@ namespace PixelRelayHelper
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
     }
 
-    /// <summary>The server's games for a handheld without PixelRelay: each console the handheld has a folder for.</summary>
+    /// <summary>The server's games for a handheld without PixelRelay: every console of the server.</summary>
     public static class FromServer
     {
         static bool IsGame(Entry one)
@@ -312,7 +312,17 @@ namespace PixelRelayHelper
             return ThisPc.Itself.List(server.Root).Where(e => e.Folder).Select(e => server.Inside ? Path.Combine(e.Path, "roms") : e.Path).Where(ThisPc.Itself.There).Sum(at => ThisPc.Itself.List(at).Count(IsGame));
         }
 
-        /// <summary>The consoles both have, with the games the handheld lacks of each.</summary>
+        /// <summary>
+        /// The folder that holds the console folders: the one that was chosen, or the one above it when a console's own folder was.
+        /// </summary>
+        public static string Main(string chosen)
+        {
+            string leaf = chosen.Substring(chosen.LastIndexOf('\\') + 1), above = chosen.Substring(0, chosen.LastIndexOf('\\'));
+            // Above a storage there is no folder.
+            return Consoles.OfFolder(leaf) != null && above.Substring(Places.Handheld.Length).Contains("\\") ? above : chosen;
+        }
+
+        /// <summary>The server's consoles, with the games the handheld lacks of each.</summary>
         public static Plan Plan(GamesFolder server, Shelf handheld, Action<int> step)
         {
             Plan plan = new Plan(); int seen = 0;
@@ -320,7 +330,7 @@ namespace PixelRelayHelper
             {
                 Console known = Consoles.OfServerFolder(console.Name); string id = known == null ? console.Name.ToLowerInvariant() : known.Id;
                 string to = handheld.FolderOf(id), at = server.Inside ? Path.Combine(console.Path, "roms") : console.Path;
-                if (to == null || !ThisPc.Itself.There(at)) continue;
+                if (!ThisPc.Itself.There(at)) continue;
                 foreach (Entry one in ThisPc.Itself.List(at))
                 {
                     step(seen++);

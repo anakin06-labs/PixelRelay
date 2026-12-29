@@ -146,7 +146,7 @@ namespace PixelRelayHelper
         }
 
         /// <summary>The folder on the handheld that the server's games go to.</summary>
-        public void To(string on) { lock (gate) { folder = on; ticked.Clear(); } Look(); }
+        public void To(string on) { lock (gate) { folder = FromServer.Main(on); ticked.Clear(); } Look(); }
 
         /// <summary>The console of one folder's files. The plan is made anew by Look.</summary>
         public void Answer(string of, string console) { lock (gate) if (sorting != null) sorting.Answer(of, console); }

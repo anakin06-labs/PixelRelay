@@ -276,7 +276,7 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
     val update by updater.state.collectAsState()
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { updater.look(opened = true) } } }
     val going = update is UpdateState.Downloading || update is UpdateState.Installing
-    // A file that is not genuine is not tried again: nothing is offered until the page names another.
+    // A file that is not genuine is not tried again: nothing is offered until the page is asked again.
     val newer = update.of?.takeIf { (update as? UpdateState.Failed)?.again != false }?.version
     val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing, newer, going)
     Box(Modifier.fillMaxSize()) {

@@ -3987,6 +3987,15 @@ class Engine private constructor(private val context: Context) {
      * and shows the page the player was on.
      */
     fun eraseEverything() {
+        forgetEverything()
+        val again = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (again != null) context.startActivity(again)
+        Runtime.getRuntime().exit(0)
+    }
+
+    /** All that the app keeps goes, and what it needs to open at "More" is written afterward. The process has to end right after: it still has the rest in mind. */
+    internal fun forgetEverything() {
         synchronized(lock) {
             letGoOfPins()
             runCatching { ProtectedAccess.forget(context) }
@@ -3999,10 +4008,6 @@ class Engine private constructor(private val context: Context) {
             // Written afterward: the player is where the press was made, in "More". Setup is opened from there, or with "Connect", when it is wanted.
             context.getSharedPreferences("pixelrelay", Context.MODE_PRIVATE).edit().putBoolean("setupDone", true).putBoolean(OPEN_MORE, true).commit()
         }
-        val again = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        if (again != null) context.startActivity(again)
-        Runtime.getRuntime().exit(0)
     }
 
     companion object {

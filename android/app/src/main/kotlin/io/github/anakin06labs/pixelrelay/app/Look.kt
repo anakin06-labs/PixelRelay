@@ -210,7 +210,7 @@ fun FitWords(text: String, short: String, size: TextUnit, modifier: Modifier = M
 }
 
 /** Fades over the last points of a line, which says that it goes on. */
-private fun Modifier.fadeAtEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+internal fun Modifier.fadeAtEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
     val soft = 18.dp.toPx().coerceAtMost(size.width / 3)
     drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - soft, size.width), Offset(size.width - soft, 0f), Size(soft, size.height), blendMode = BlendMode.DstIn)

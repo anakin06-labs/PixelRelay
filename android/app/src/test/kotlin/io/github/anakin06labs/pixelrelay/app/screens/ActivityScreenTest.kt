@@ -124,6 +124,18 @@ class ActivityScreenTest {
     }
 
     @Test
+    fun `a row of Activity is told as pressable only where a press does something`() {
+        record(); stage.engine.activity.add("Nowhere at all: game downloaded (8 MB · ROMs/gba).", stage.engine.about(998)); stage.open("history"); val wrong = mutableListOf<String>(); var looked = 0; var most = 14
+        while (most-- > 0) {
+            val row = stage.highlighted() ?: break; val before = stage.describe(); stage.press(Key.A); stage.settle(500); val did = stage.describe() != before; looked++
+            if (did != row.pressable) wrong += "'${row.name}' is told as " + (if (row.pressable) "pressable, and a press does nothing" else "not pressable, and a press does something")
+            if (did && stage.things().none { it.name == row.name }) { stage.press(Key.B); stage.settle(500) }
+            val was = on(); stage.press(Key.DOWN); if (on() == was) break
+        }
+        assertTrue(looked > 4, "only $looked rows"); none(wrong)
+    }
+
+    @Test
     fun `on both screens a long record is walked to its last row and back to its first, with no word cut and the bottom card up`() {
         val wrong = mutableListOf<String>()
         record(); val at = listOf("The Extraordinary Adventures of Captain Bartholomew") + Stage.HERE.take(10)

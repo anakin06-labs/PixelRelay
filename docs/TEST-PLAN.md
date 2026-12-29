@@ -3548,6 +3548,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1723 | app | PR-SETUP-1.13 | while setup is open nothing goes up before its Sync is pressed, also when it is run again with another server, and a device that was synced goes on |
 | TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
 | TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
+| TC-SETUP-1726 | app | PR-SETUP-5.3 | Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 
@@ -4559,6 +4560,11 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1724 | app | PR-SCREEN-5.1 | of two different saves from a device with a long name both sizes stay in sight, on both screens |
 | TC-SCREEN-1725 | app | PR-SCREEN-5.1 | after a pick on the bottom card the save in use is in view with the highlight on it, and without the server it is not said to be checked |
 | TC-SCREEN-1726 | app | PR-SCREEN-3.1 | each mark is read out once, a row with nothing to press is not told as one to press, and a switch says that it is one |
+| TC-SCREEN-1727 | app | PR-SCREEN-6 | each of the eight colors can be told from what it stands on, as a color to pick, as the highlight, as the chosen tab and in a switch, in both looks |
+| TC-SCREEN-1728 | app | PR-SCREEN-6 | the bar is whole and stands still on every page, after a change of view and back, after another page, after Search, and with larger text |
+| TC-SCREEN-1729 | app | PR-SCREEN-5 | however far a list is scrolled nothing of it is drawn over the bar or above where it begins |
+| TC-SCREEN-1730 | app | PR-SCREEN-5 | a name longer than its place fades at its end and is never cut hard, on a card, a row and a folder's card |
+| TC-SCREEN-1731 | app | PR-SCREEN-1 | a row of Activity is told as pressable only where a press does something |
 
 **TC-SCREEN-100.** Everything in the app is reached and pressed with the controller alone, and the highlight is always visible.
 

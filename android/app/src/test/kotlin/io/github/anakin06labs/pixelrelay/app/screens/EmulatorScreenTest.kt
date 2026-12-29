@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import io.github.anakin06labs.pixelrelay.app.Px
 import java.io.File
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -335,6 +336,31 @@ class EmulatorScreenTest {
         home().let { if (it != before) wrong += "its emulator's mark changed from '$before' to '$it'" }
         stage.press(Key.Y); stage.type("shore"); stage.settle(600); stage.picture("not-supported-search"); if (stage.things().none { it.name.startsWith("Shore Story: Not supported") }) wrong += "Search says: " + stage.things().map { it.name }.filter { "Shore" in it }
         none(wrong)
+    }
+
+    @Test
+    fun `a name longer than its place fades at its end and is never cut hard, on a card, a row and a folder's card`() {
+        val wrong = mutableListOf<String>(); var seen = 0
+        /** Every word that does not fit its place: at the end of the place there is nothing left of its ink. */
+        fun look(where: String) {
+            val shot = stage.drawn(); val ink = Px.Ink.let { Triple((it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt()) }
+            for (words in stage.words().filter { it.layout != null && it.seen.height > 8 && it.seen.width > 40 }) {
+                val last = words.layout!!.lineCount - 1; val whole = words.layout.layoutInput.text.text; val over = words.layout.getLineRight(last) > minOf(words.bounds.width, words.seen.width) + 2 || words.layout.multiParagraph.didExceedMaxLines
+                if (!over || whole.length < 12) continue; seen++
+                val end = androidx.compose.ui.geometry.Rect(words.seen.right - 3, words.seen.top, words.seen.right, words.seen.bottom)
+                val hard = stage.ink(shot, end) { r, g, b -> kotlin.math.abs(r - ink.first) + kotlin.math.abs(g - ink.second) + kotlin.math.abs(b - ink.third) < 120 }
+                if (hard > 0) wrong += "$where: '$whole' is cut hard at its end, at ${words.bounds}, seen ${words.seen}, its line ends at ${words.layout.getLineRight(last)}"
+            }
+        }
+        library()
+        for (size in Size.entries) for (list in listOf(true, false)) {
+            asList(list, size); stage.press(Key.LB, 2); stage.press(Key.RB); var most = 40
+            while (stage.things().none { it.name.startsWith("The Extraordinary") && it.seen.height >= it.bounds.height - 1 } && most-- > 0) stage.press(Key.DOWN)
+            stage.settle(400); look("$size, ${if (list) "list" else "grid"}")
+        }
+        val long = File(stage.sdCard, "A folder with quite a long name of its own for every save there is/gba").apply { mkdirs() }; File(long, "One.gba").writeBytes(ByteArray(64) { 3 })
+        for (size in Size.entries) { stage.open("browse|@games", size); stage.settle(600); while (on() != "SD card") { val was = on(); stage.press(Key.DOWN); if (on() == was) break }; stage.press(Key.A); stage.settle(600); var most = 12; while (!on().startsWith("A folder") && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.settle(1_200); stage.picture("long-folder"); look("$size, a folder's card") }
+        assertTrue(seen >= 4, "only $seen long names were found"); none(wrong)
     }
 
     @Test

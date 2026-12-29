@@ -1004,6 +1004,40 @@ class SettingsScreenTest {
         assertEquals(listOf("Disko", "Back", "More"), bar())
     }
 
+    // PR-SETUP-5.3, UX-SET-37
+    @Test
+    fun `Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect`() {
+        stage.setUp(); for (byte in 51..53) stage.play("Game", 5, byte, ago = 90_000L - (byte - 51) * 20_000); val app = RuntimeEnvironment.getApplication(); val engine = stage.engine
+        fun own() = (stage.games.walkTopDown() + stage.saves.walkTopDown()).filter { it.isFile }.associate { it.path to it.readBytes().toList() }
+        val before = own(); assertTrue(before.size > 3); assertTrue(engine.ledger.records().isNotEmpty() && engine.store.paired && engine.library.romsRoots.isNotEmpty() && File(app.noBackupFilesDir, "bridge-key.pem").isFile, "there is nothing to forget")
+        assertFalse((stage.games.path + stage.saves.path).startsWith(app.dataDir.path), "the scene keeps its games in the app's own folder"); engine.forgetEverything()
+        assertEquals(before, own(), "a save or a game was touched")
+        val left = app.dataDir.walkTopDown().filter { it.isFile }.map { it.relativeTo(app.dataDir).invariantSeparatorsPath }.toList(); assertTrue(left.all { it.startsWith("shared_prefs/") || it.startsWith("lib/") }, "left behind: $left")
+        // The app as it starts afterward: nothing in mind but what is on the device.
+        val anew = Engine.forTest(app); assertFalse(anew.store.paired); assertTrue(anew.library.romsRoots.isEmpty() && anew.store.chosenIds().isEmpty() && anew.ledger.records().isEmpty(), "something is remembered"); assertTrue(anew.store.setupDone && anew.store.flag(Engine.OPEN_MORE))
+        assertFalse(io.github.anakin06labs.pixelrelay.app.ProtectedAccess.paired(app), "Unlock was kept")
+    }
+
+    // UX-SET-25, UX-ALL-12
+    @Test
+    fun `each of the eight colors can be told from what it stands on, as a color to pick, as the highlight, as the chosen tab and in a switch, in both looks`() {
+        val wrong = mutableListOf<String>()
+        fun far(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) = ((kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue)) * 255).toInt()
+        stage.setUp()
+        for (light in listOf(false, true)) {
+            stage.open("settings", light = light); openPart("Appearance"); val names = stage.inside(row("Color")).map { it.described }
+            for ((at, name) in names.withIndex()) {
+                stage.tap(stage.inside(row("Color"))[at]); stage.settle(300); val look = (if (light) "light" else "dark") + ", " + name
+                for ((what, under) in listOf("the page" to Px.Bg, "a card" to Px.Card, "a switch that is off" to Px.PanelHi)) if (far(Px.Accent, under) < 90) wrong += "$look: the accent on $what differs by ${far(Px.Accent, under)}"
+                if (far(Px.Accent, Px.OnAccent) < 200) wrong += "$look: words on it differ by ${far(Px.Accent, Px.OnAccent)}"
+                val shot = stage.drawn(); for (one in stage.inside(row("Color"))) if (stage.ink(shot, one.bounds) < 20) wrong += "$look: '${one.described}' cannot be seen among the colors"
+                stage.inside(row("Color")).filter { it.selected == true }.map { it.described }.let { if (it != listOf(name)) wrong += "$look: the color shown as chosen is $it" }
+            }
+            stage.picture("colors-" + if (light) "light" else "dark"); stage.press(Key.B)
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
     // UX-ALL-12, UX-ALL-23, UX-SET-38
     @Test
     fun `when a warning closes, by Cancel or by its act, the highlight is on the row it came from`() {

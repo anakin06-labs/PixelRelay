@@ -342,7 +342,7 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
             folders = roots.map { root -> SettingsParts.Folder(root.name, SettingsParts.removable(root.path), library.games.count { it.here && it.local?.path?.startsWith(root.path + "/") == true }) }, gamesKnown = library.known,
-            dark = Px.dark, color = Px.Accents.indexOf(Px.Accent), toAllow = toAllow,
+            dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
             devices = devices, devicesAway = devicesAway, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,

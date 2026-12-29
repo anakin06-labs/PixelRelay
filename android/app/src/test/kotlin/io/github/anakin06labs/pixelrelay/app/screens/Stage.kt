@@ -122,6 +122,7 @@ class Stage(private val rule: ComposeTestRule) {
         engine = Engine.forTest(app)
         // The list of emulators is not fetched from the network in a test.
         Emulators.listForTest = { null }
+        io.github.anakin06labs.pixelrelay.app.Updates.quietForTest = true
         Emulators.forgetForTest(app)
         Engine.installedForTest = { emptyList() }
         // The app's own keeper of background work, which Android starts with the app on a handheld.

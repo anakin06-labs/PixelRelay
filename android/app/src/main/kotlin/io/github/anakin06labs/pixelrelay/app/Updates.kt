@@ -205,6 +205,8 @@ object Updates {
     @Volatile private var one: Updater? = null
     /** For tests: another updater in its place, or none. */
     @Volatile internal var forTest: Updater? = null
+    /** For tests: no page outside this PC is asked. */
+    @Volatile internal var quietForTest = false
 
     fun of(engine: Engine, context: Context): Updater = forTest ?: one ?: synchronized(this) {
         val app = context.applicationContext; val store = engine.store
@@ -212,7 +214,7 @@ object Updates {
             File(app.cacheDir, "update"), Engine.appVersion(app), AndroidInstaller(app),
             kept = { store.text("update:found") }, keep = { store.setText("update:found", it) },
             askedAt = { store.text("update:asked")?.toLongOrNull() ?: 0 }, asked = { store.setText("update:asked", it.toString()) },
-            playing = { engine.emulatorOpen }, idle = { !engine.busy && engine.movingSave.value == null },
+            playing = { quietForTest || engine.emulatorOpen }, idle = { !engine.busy && engine.movingSave.value == null },
             trial = { HelperFetcher.trial(store.text(TRIAL), developmentBuild(app)) },
         ).also { one = it }
     }

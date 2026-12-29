@@ -504,7 +504,7 @@ internal fun Reading(what: String, modifier: Modifier = Modifier) {
 /**
  * Where a game, its saves and its save states lie, one under the other (PR-SCREEN-3): the word, the icon of the storage, and every
  * folder on it, with a quiet chevron between two, each line [line] high. A way too long for its line goes on below, and no
- * folder's name is cut. The words stand in a column [labels] wide.
+ * folder's name is cut, but for one longer than a whole line. The words stand in a column [labels] wide.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -518,7 +518,8 @@ internal fun Ways(ways: List<GamePage.Way>, size: androidx.compose.ui.unit.TextU
                 steps.forEachIndexed { at, step ->
                     // The chevron stays with the folder before it.
                     Row(Modifier.height(line), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LineWords(step, Px.Ink, size)
+                        // A folder whose name alone is longer than the line fades at its end.
+                        LineWords(step, Px.Ink, size, Modifier.weight(1f, fill = false))
                         if (at < steps.lastIndex) PixelIcon(PxIcon.Right, 7.dp, Px.Quiet)
                     }
                 }
@@ -532,8 +533,13 @@ internal fun Ways(ways: List<GamePage.Way>, size: androidx.compose.ui.unit.TextU
  * and reach a hair beyond it, so that no letter loses its tail.
  */
 @Composable
-internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.TextUnit) =
-    Text(text, Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), color = color, fontFamily = AppFont, fontSize = size, lineHeight = size * 1.25f, maxLines = 1, softWrap = false)
+internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
+    var cut by remember(text) { mutableStateOf(false) }
+    Text(
+        text, modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true).then(if (cut) Modifier.fadeAtEnd() else Modifier), color = color, fontFamily = AppFont, fontSize = size,
+        lineHeight = size * 1.25f, maxLines = 1, softWrap = false, onTextLayout = { cut = it.didOverflowWidth },
+    )
+}
 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable

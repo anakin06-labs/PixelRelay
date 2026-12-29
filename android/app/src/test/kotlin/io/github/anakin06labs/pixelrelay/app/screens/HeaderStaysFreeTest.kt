@@ -53,6 +53,58 @@ class HeaderStaysFreeTest {
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
     }
 
+    /** The pieces of the bar, by name and place: what does not scroll at the top of the page. */
+    private fun bar(): Map<String, androidx.compose.ui.geometry.Rect> = stage.things().filter { it.scroll == null && it.within.isEmpty() && it.bounds.bottom < 60f * it.scale && it.bounds.width > 4f }.associate { (if (it.described.startsWith("Disko")) "Disko" else it.name) to it.bounds }
+
+    /** Nothing of the bar lies on another piece, is cut, or stands elsewhere than [before]. */
+    private fun sound(where: String, before: Map<String, androidx.compose.ui.geometry.Rect>? = null): Map<String, androidx.compose.ui.geometry.Rect> {
+        val now = bar(); val pieces = now.entries.toList(); looked++
+        for ((at, one) in pieces.withIndex()) for (other in pieces.drop(at + 1)) {
+            val wide = minOf(one.value.right, other.value.right) - maxOf(one.value.left, other.value.left); if (wide > 1.5f && one.value.width < stage.screen.width && other.value.width < stage.screen.width) wrong += "$where: '${one.key}' and '${other.key}' lie on each other by ${wide.toInt()} px"
+        }
+        for ((name, at) in now) if (at.left < -1f || at.right > stage.screen.width + 1f) wrong += "$where: '$name' is cut by the edge"
+        for (words in stage.words().filter { it.scroll == null && it.bounds.bottom < 60f * 2 && it.layout != null }) if (words.layout!!.getLineRight(0) > words.bounds.width + 1.5f || words.dots) wrong += "$where: '${words.text}' is cut in the bar"
+        if (before != null && now != before) wrong += "$where: the bar was $before and is $now"
+        return now
+    }
+
+    @Test
+    fun `the bar is whole and stands still on every page, after a change of view and back, after another page, after Search, and with larger text`() {
+        stage.library()
+        try {
+            for (text in listOf(1f, 1.3f)) for (size in Size.entries) {
+                org.robolectric.RuntimeEnvironment.setFontScale(text); val how = "$size, text x$text"
+                for (page in listOf("home", "history", "settings", "emu|retroarch", "emu|pokedaisy", io.github.anakin06labs.pixelrelay.app.gamePage("gba/Game.gba", "retroarch"), "link|retroarch", "browse|melonds", "about")) {
+                    stage.open(page, size); stage.settle(800); val first = sound("$how, $page"); if (first.size < 2) wrong += "$how, $page: no bar was found: $first"
+                    if (page == "home" || page.startsWith("emu")) {
+                        stage.press(Key.SELECT); stage.settle(500); sound("$how, $page, the other view"); stage.press(Key.SELECT); stage.settle(500); sound("$how, $page, the view again", first)
+                        stage.press(Key.Y); stage.settle(500); sound("$how, $page, Search"); stage.press(Key.B); stage.settle(500); sound("$how, $page, Search closed", first)
+                        // Where A opened another page, back from it.
+                        stage.press(Key.A); stage.settle(800); if (bar() != first) { stage.press(Key.B); stage.settle(800) }; sound("$how, $page, come back to", first)
+                    }
+                }
+                if (text > 1f) stage.picture("larger-text")
+            }
+        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
+        assertTrue(looked > 60, "only $looked looks"); assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
+    @Test
+    fun `however far a list is scrolled nothing of it is drawn over the bar or above where it begins`() {
+        stage.library(); repeat(30) { stage.engine.activity.add("RetroArch is off.", stage.engine.about(null, "retroarch")); stage.engine.activity.add("RetroArch is on.", stage.engine.about(null, "retroarch")) }
+        for (size in Size.entries) for ((page, list) in listOf("emu|retroarch" to true, "emu|retroarch" to false, "history" to false)) {
+            stage.engine.store.setFlag("emu:list", list); stage.open(page, size); if (page.startsWith("emu")) stage.press(Key.RB); stage.settle(800)
+            // The strip the bar stands in, without Disko, who moves.
+            val foot = bar().values.maxOf { it.bottom }.toInt(); val from = bar().getValue("Disko").right.toInt() + 4
+            fun strip() = stage.drawn().let { shot -> IntArray((shot.width - from) * foot).also { shot.getPixels(it, 0, shot.width - from, from, 0, shot.width - from, foot) } }
+            val before = strip(); stage.press(Key.DOWN, 9); stage.settle(1_200); val after = strip(); looked++
+            assertTrue(stage.highlighted()?.scroll != null, "$page: down leads nowhere")
+            val other = before.indices.count { before[it] != after[it] }; if (other > 0) wrong += "$size, $page, ${if (list) "list" else "grid"}: $other points of the bar's strip changed"
+            stage.picture("scrolled-under-the-bar")
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
     @Test fun `on every page of the nearly square screen the highlight never goes into the header`() = walk(Size.NOVA)
 
     @Test fun `on every page of the wide screen the highlight never goes into the header`() = walk(Size.DUO)

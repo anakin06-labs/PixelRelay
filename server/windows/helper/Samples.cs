@@ -58,7 +58,7 @@ namespace PixelRelayHelper
             guide("2-1-full", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"E:\Games", Free = 2 * GB })); guide("2-2-already", MadeUpPc.Page(At0.Already, p => { p.There.Server = @"C:\RomM"; p.Remembered = new Kept { Folder = @"D:\RomM" }; }, "Next")); guide("2-3-permission", MadeUpPc.Page(At0.Permission, p => p.Holds = PixelRelayHelper.Work.Permission, Install)); guide("2-4-bios", MadeUpPc.Page(At0.Bios, p => p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Bios, Install));
             guide("2-5-docker-asks", MadeUpPc.Page(At0.Building, p => { p.Holds = PixelRelayHelper.Work.Docker; p.DockerAsks = Asking.Answer; }, Install)); guide("2-6-not-reached", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.PublicNetwork = "Home Wi-Fi"; }, Install)); guide("2-7-no-internet", MadeUpPc.Page(At0.Problem, p => p.Says[PixelRelayHelper.Work.Docker] = Answer.NoInternet, Install));
             guide("2-8-wrong", MadeUpPc.Page(At0.Problem, p => { p.Writes = "The port is used by another program"; p.Says[PixelRelayHelper.Work.RomM] = Answer.Failed; }, Install)); guide("2-9-stop", MadeUpPc.Page(At0.Stop, p => p.Holds = PixelRelayHelper.Work.Docker, Install, "Cancel"));
-            guide("4-1-server-there", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Runs = true, Account = true, Asks = false, Address = "192.0.2.20:8080" }; })); guide("4-2-server-stopped", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Asks = false }; }));
+            guide("4-1-server-there", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, Runs = true, Account = true, AsksForFeatures = false, AsksForNetwork = false, Address = "192.0.2.20:8080" }; })); guide("4-2-server-stopped", MadeUpPc.Page(At0.Next, p => { p.There = new Standing { Server = @"C:\RomM", Virtualization = true, Docker = true, AsksForFeatures = false, AsksForNetwork = false }; }));
             guide("4-3-drive", MadeUpPc.Page(At0.Folder, p => { p.Its = new Spot { Folder = @"D:\A folder with a long name of its own\In another one\RomM", Free = 90 * GB, Is = SpotIs.OneDrive }; p.There.LittleMemory = 6 * GB; })); guide("4-4-still-off", MadeUpPc.Page(At0.Bios, p => { p.Goes = false; p.There.OpensBios = false; p.Says[PixelRelayHelper.Work.Virtualization] = Answer.Bios; }, Install, "Restart")); guide("4-5-no-restart", MadeUpPc.Page(At0.Restart, p => { p.Goes = false; p.Says[PixelRelayHelper.Work.Docker] = Answer.RestartForDocker; }, Install, "Restart now"));
             guide("4-a-little-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 12 * GB, DockerFree = 143 * GB })); guide("4-b-docker-room", MadeUpPc.Page(At0.Folder, p => p.Its = new Spot { Folder = @"D:\Games\RomM", Free = 420 * GB, DockerFree = 3 * GB })); guide("4-c-other-docker", MadeUpPc.Page(At0.Already, p => p.There.OtherDocker = true, "Next")); guide("4-d-old-data", MadeUpPc.Page(At0.Already, p => p.There.OldData = true, "Next"));
             guide("4-e-paused", MadeUpPc.Page(At0.Building, p => { p.Holds = PixelRelayHelper.Work.Docker; p.DockerAsks = Asking.Start; }, Install)); guide("4-f-guard", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.Guard = "Norton 360"; }, Install));
@@ -72,7 +72,7 @@ namespace PixelRelayHelper
             Scene check = At(Page.Check, Way.PcToServer, Of(Stage.Ready, Ten(0), 11, games)); check.Asks = new List<Ask> { Asked("misc", "psx", "Track01.bin", "Game.bin", "a", "b", "c", "d"), Asked("new", null, "backup.iso", "untitled.iso", "c") }; check.Asks[0].Files = new List<string> { "Track01.bin", "Game.bin", "Disc.bin", "Data.bin", "Track02.bin", "Rom.bin" };
             check.Stays = new List<Stay> { Stays("Sonic Adventure.chd", "Damaged"), Stays("Mario Pack.zip", "Several games in one file") }; all["7-check"] = check;
             all["6-1-chosen"] = Ends(Side(Kind0.Handheld), Side(Kind0.Server)); all["6-2-long"] = Ends(pc(deep), new Side0 { Kind = Kind0.Handheld, On = new Device { Name = "Retroid Pocket Flip 2", Root = duo.Root }, Folders = { duo.Root + @"\SD card\ROMs" } }); all["6-3-air"] = Ends(new Side0 { Kind = Kind0.Handheld, Air = true, On = new Device { Name = "Nova" } }, server, "Nova is not connected. On it, open Use helper in PixelRelay.");
-            Scene only = Which(new Device { Name = "Retroid Pocket Flip 2 of somebody in the house", Root = "n" }, duo); only.NoCableOnly = true; all["6-4-by-cable"] = only; Scene taken = Which(); taken.NoAir = true; all["6-5-no-port"] = taken;
+            Scene only = Which(new Device { Name = "Retroid Pocket Flip 2 of somebody in the house", Root = "n" }, duo); only.NoCableOnly = true; all["6-4-by-cable"] = only; Scene taken = Which(); taken.NoAir = true; all["6-5-no-port"] = taken; guide("4-g-kept-out", MadeUpPc.Page(At0.Ready, p => { p.Has = true; p.There.KeptOut = true; }, Install));
             all["6-6-pc-to-handheld"] = Work(Way.PcToHandheld, With(Ticks(2), v => { v.Sources = new List<string> { games }; v.ToCheck = 11; })); all["6-7-done-to-handheld"] = Work(Way.ServerToHandheld, With(Of(Stage.Done, Ten(412), 0), v => { v.OnServer = 412; v.Free = 160 * GB; foreach (Tile t in v.Tiles) t.Ticked = true; }));
             all["b-looking"] = Work(Way.PcToServer, With(new View(), v => { v.Stage = Stage.Looking; v.Sources = new List<string> { games }; v.Files = 1250; }));
             all["c-nothing"] = Work(Way.PcToServer, Of(Stage.Ready, Tiles(0), 0, games)); all["c-all-there"] = Work(Way.PcToServer, With(Of(Stage.Ready, Tiles(0), 3, games), v => { v.Have = 412; v.Size = 0; }));
@@ -108,10 +108,11 @@ namespace PixelRelayHelper
         public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
         public Asking DockerAsks { get; set; }
         public bool? HasAccount() { return Has; }
-        public Answer Allow(Kept with) { Note("Allow"); There.PublicNetwork = null; return Answer.Ok; }
+        public Answer Allow(Kept with) { Note("Allow"); There.PublicNetwork = null; There.KeptOut = false; return Answer.Ok; }
         public Answer SwitchDocker() { Note("Switch"); Says.Remove(Work.Docker); return Answer.Ok; }
         public bool Open(Thing what) { Note("Open:" + what); return Goes; }
-        public bool Restart(bool intoBios) { Note(intoBios ? "RestartIntoBios" : "Restart"); return Goes; }
+        public Answer Restart(bool intoBios) { Note(intoBios ? "RestartIntoBios" : "Restart"); return Goes ? Answer.Ok : Answer.Failed; }
+        public void Log(string line) { }
         Kept kept; public Kept Remembered { get { return kept; } set { if (Remembers) kept = value; } }
 
         /// <summary>A page as the setup itself makes it, after these buttons were pressed.</summary>
@@ -124,7 +125,7 @@ namespace PixelRelayHelper
                 if (one == "Install" && setup.Here == At.Folder) { setup.Press("Next"); if (setup.Show().Can == false) setup.Press("I agree to Docker\u2019s terms"); }
                 setup.Press(one); if (one == "Install") soon(() => setup.Here == until || (pc.Holds != null && pc.All.EndsWith(pc.Holds.ToString()) && setup.Here != At.Next));
             }
-            soon(() => setup.Here == until); if (setup.Here != until) throw new InvalidOperationException(until + " did not come: " + setup.Here); Guide shown = setup.Show(); setup.Dispose(); pc.Free.Set(); return shown;
+            soon(() => setup.Here == until); if (!pc.Goes && until != At.Account) soon(() => setup.Show().Bits.Any(b => b.Kind == BitKind.Warn)); if (setup.Here != until) throw new InvalidOperationException(until + " did not come: " + setup.Here); Guide shown = setup.Show(); setup.Dispose(); pc.Free.Set(); return shown;
         }
     }
 }

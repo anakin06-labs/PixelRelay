@@ -10,7 +10,7 @@ $consoles = Join-Path $here '..\..\..\android\core\src\main\kotlin\io\github\ana
 $work = Join-Path ([IO.Path]::GetTempPath()) ('PixelRelay-Helper-Tests-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work | Out-Null
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$parts = @(Get-ChildItem -LiteralPath $helper -Filter *.cs | Where-Object { $_.Name -ne 'Program.cs' } | ForEach-Object { $_.FullName })
+$parts = @(Get-ChildItem -LiteralPath $helper -Filter *.cs | Where-Object { $_.Name -notin 'Program.cs', 'Machine.cs' } | ForEach-Object { $_.FullName })
 $uses = @('/reference:System.Web.Extensions.dll', '/reference:System.IO.Compression.dll', "/win32icon:$helper\helper.ico") + @('Roboto-Regular.ttf', 'Roboto-Bold.ttf' | ForEach-Object { "/resource:$helper\fonts\$_,$_" })
 $code = 0
 function Test-Part([string]$name, $with, $options) {
@@ -23,5 +23,6 @@ try {
     Test-Part 'HelperTests' @('HelperTests.cs') @(Join-Path $work 'pc')
     Test-Part 'WindowTests' @('WindowTests.cs', 'HelperTests.cs', 'StandIn.cs') @(Join-Path $work 'window')
     Test-Part 'SetupTests' @('SetupTests.cs') @()
+    Test-Part 'PcTests' @('PcTests.cs') @((Join-Path $work 'made'), $helper)
 } finally { cmd /c rd /s /q "\\?\$work" }
 exit $code

@@ -75,7 +75,9 @@ namespace PixelRelayHelper
         /// <summary>Docker is there from another program than Docker Desktop. Docker still has the data of a server whose folder was deleted.</summary>
         public bool OtherDocker, OldData;
         /// <summary>Whether Windows has to be asked, and whether it will want the name and password of somebody else for it.</summary>
-        public bool Asks = true, AsksForAdministrator;
+        public bool AsksForFeatures = true, AsksForNetwork = true, AsksForAdministrator;
+        /// <summary>Whether that server is one PixelRelay set up, and whether it answers this PC alone.</summary>
+        public bool Ours = true, OnlyHere;
         /// <summary>Whether a restart can open the BIOS by itself.</summary>
         public bool OpensBios = true;
         /// <summary>The PC's memory where it is little for a server, else 0.</summary>
@@ -84,12 +86,15 @@ namespace PixelRelayHelper
         public string Address, Here = "localhost:8080";
         /// <summary>The name of the network, where it is why handhelds cannot reach the server.</summary>
         public string PublicNetwork;
+        /// <summary>The network is private, and Windows' firewall keeps handhelds out all the same.</summary>
+        public bool KeptOut;
         /// <summary>Another security program that guards this PC, by its name.</summary>
         public string Guard;
     }
 
     /// <summary>What the player chose, and what has to be known again when the program is opened after a restart.</summary>
-    public sealed class Kept { public string Folder; public bool StartWithWindows = true, Handhelds = true, Agreed, Begun, SawBios, OwnDocker; }
+    public sealed class Kept { public string Folder; public bool StartWithWindows = true, Handhelds = true, Agreed, Begun, SawBios, OwnDocker; /// <summary>The port a new server is to have, and when Windows had been started when a restart was asked for.</summary>
+        public int Port; public long StartedThen; }
 
     /// <summary>What Docker's own window waits for.</summary>
     public enum Asking { Nothing, Answer, OrderedSignIn, Start }
@@ -111,8 +116,9 @@ namespace PixelRelayHelper
         Answer SwitchDocker();
         /// <summary>Opens something for the player. False when that did not work.</summary>
         bool Open(Thing what);
-        /// <summary>False when Windows does not restart.</summary>
-        bool Restart(bool intoBios);
+        /// <summary>Restarts the PC, or restarts it into its own settings, for which Windows asks the player. Ok when Windows goes about it.</summary>
+        Answer Restart(bool intoBios);
+        void Log(string line);
         Kept Remembered { get; set; }
     }
 
@@ -167,7 +173,7 @@ namespace PixelRelayHelper
             int mine; lock (gate) { mine = ++turn; at = At.Looking; asking = thenClose = details = refusedRestart = false; }
             Beside(delegate
             {
-                Standing all = pc.Look(); Kept before = pc.Remembered ?? new Kept(); if (all.Server != null && before.Folder == null) before.Folder = all.Server; Spot its = pc.Spot(before.Folder); bool go;
+                Standing all = pc.Look(); Kept before = pc.Remembered ?? new Kept(); if (all.Server != null && before.Folder == null) before.Folder = all.Server; Spot its = pc.Spot(before.Folder); bool go; if (all.Server != null) before.Handhelds = !all.OnlyHere;
                 lock (gate)
                 {
                     if (mine != turn) return; found = all; kept = before; spot = its; kept.Folder = its.Folder; Settle(); go = kept.Begun && !(found.Runs && found.Account);
@@ -178,7 +184,9 @@ namespace PixelRelayHelper
         }
 
         // What is there is not done again.
-        void Settle() { done.Clear(); if (found.Virtualization) done.Add(Work.Virtualization); if (Its && found.Runs) foreach (Work one in Enum.GetValues(typeof(Work))) done.Add(one); if (!found.Asks) done.Add(Work.Permission); }
+        void Settle() { done.Clear(); if (found.Virtualization) done.Add(Work.Virtualization); if (Its && found.Runs) foreach (Work one in Enum.GetValues(typeof(Work))) done.Add(one); if (!Permits) done.Add(Work.Permission); }
+        /// <summary>Whether Windows has to be asked, by how the PC is and what the player chose.</summary>
+        bool Permits { get { return found.AsksForFeatures || (found.AsksForNetwork && kept.Handhelds); } }
         bool Its { get { return found.Server != null && Same(found.Server, kept.Folder); } }
         const string Another = "You have another Docker", Old = "An old server\u2019s data is still in Docker", There = "You have a server already";
         /// <summary>What has to be asked before the steps are shown, or null.</summary>
@@ -249,7 +257,7 @@ namespace PixelRelayHelper
         // People show it to others: the name of the Windows user is not in it.
         static readonly string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), user = Environment.UserName;
         internal static string Clean(string line) { if (home.Length > 3) line = Regex.Replace(line, Regex.Escape(home), "%USERPROFILE%", RegexOptions.IgnoreCase); return user.Length < 2 ? line : Regex.Replace(line, @"(?<![\w])" + Regex.Escape(user) + @"(?![\w])", "(user)", RegexOptions.IgnoreCase); }
-        void Write(string line) { lock (gate) { written.Add(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + Clean(line)); if (written.Count > 500) written.RemoveAt(0); } }
+        void Write(string line) { lock (gate) { written.Add(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + Clean(line)); pc.Log(written[written.Count - 1]); if (written.Count > 500) written.RemoveAt(0); } }
 
         // ---- what the player does ----
 
@@ -276,12 +284,12 @@ namespace PixelRelayHelper
                         // Beside a server that runs no second one is offered.
                         if (what == "Back") { if (Its && found.Runs) after = Leaves; else at = At.Folder; } else if (what == "Options") at = At.Options; else if (what == Terms) kept.Agreed = !kept.Agreed; else if (what == "Read") after = delegate { pc.Open(Thing.Terms); }; else if (what == Main) after = Go;
                         break;
-                    case At.Options: if (what == "Back") at = At.Next; else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == "Let my handhelds connect") kept.Handhelds = !kept.Handhelds; break;
+                    case At.Options: if (what == "Back") at = At.Next; else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == "Let my handhelds connect") { kept.Handhelds = !kept.Handhelds; Settle(); } break;
                     // Windows' question cannot be taken back; a Yes that comes later changes nothing by itself.
                     case At.Permission: if (what == "Cancel") { stopping = true; at = At.Next; } break;
                     case At.Building: if (what == "Cancel") asking = true; else if (what == "Show Docker") after = delegate { pc.Open(Thing.Docker); }; break;
-                    case At.Restart: if (what == "Later") after = Closes; else after = delegate { bool goes = pc.Restart(false); lock (gate) refusedRestart = !goes; }; break;
-                    case At.Bios: if (what == "Back") at = At.Next; else after = delegate { kept.SawBios = true; pc.Remembered = kept; bool goes = pc.Restart(true); lock (gate) refusedRestart = !goes; }; break;
+                    case At.Restart: if (what == "Later") after = Closes; else after = delegate { Restarts(false); }; break;
+                    case At.Bios: if (what == "Back") at = At.Next; else after = delegate { kept.SawBios = true; pc.Remembered = kept; Restarts(true); }; break;
                     case At.Account: if (what == "Close") after = Closes; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = found.Here; after = delegate { Clip(text); }; } else after = delegate { bool there = pc.Open(Thing.Account); lock (gate) opened = there; }; break;
                     case At.Ready:
                         if (what == "Close") after = Closes; else if (what == "Copy games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
@@ -302,10 +310,24 @@ namespace PixelRelayHelper
             switch (what)
             {
                 case "Close": return Closes; case "Windows Update": return delegate { pc.Open(Thing.Update); }; case "Show Docker": return delegate { pc.Open(Thing.Docker); };
-                case "Restart now": return delegate { bool goes = pc.Restart(false); lock (gate) { refusedRestart = !goes; problem = Answer.RestartForDocker; at = At.Restart; } };
+                case "Restart now": return delegate { lock (gate) { problem = Answer.RestartForDocker; at = At.Restart; } Restarts(false); };
                 case "Switch": return delegate { Beside(delegate { Answer said = pc.SwitchDocker(); if (said == Answer.Ok) Go(); else lock (gate) Fail(said); }); };
                 default: return Go;
             }
+        }
+
+        /// <summary>How long after a restart was asked for Windows is still given, in milliseconds.</summary>
+        public int Leaves0 = 60000;
+        void Restarts(bool intoBios)
+        {
+            lock (gate) refusedRestart = false;
+            Beside(delegate
+            {
+                At from; lock (gate) from = at; Answer said = pc.Restart(intoBios);
+                // Another program can hold it up. Whoever is still here after a while is told.
+                if (said == Answer.Ok) { lock (gate) if (!closed) Monitor.Wait(gate, Leaves0); }
+                lock (gate) { if (closed || at != from) return; if (said == Answer.Refused || said == Answer.Forbidden) Fail(said); else refusedRestart = true; }
+            });
         }
 
         void Choose()
@@ -335,7 +357,7 @@ namespace PixelRelayHelper
                     case At.Folder: return Folder0();
                     case At.Already: return Already();
                     case At.Next: return Next0();
-                    case At.Options: return new Guide { Title = "Options", Under = "You can leave both on.", Says = "Good as they are." }.Switch("Start with Windows", "The server starts when you sign in to this PC. Off: you start it here, with Set up server.", kept.StartWithWindows).Switch("Let my handhelds connect", "Devices on your home network can reach the server. Off: only this PC can.", kept.Handhelds).Foot(null, false, "Back");
+                    case At.Options: { Guide g = new Guide { Title = "Options", Under = Its && !found.Ours ? "You can leave it on." : "You can leave both on.", Says = "Good as they are." }.Switch("Start with Windows", "The server starts when you sign in to this PC. Off: you start it here, with Set up server.", kept.StartWithWindows); if (!Its || found.Ours) g.Switch("Let my handhelds connect", "Devices on your home network can reach the server. Off: only this PC can.", kept.Handhelds); return g.Foot(null, false, "Back"); }
                     case At.Permission: return new Guide { Title = "Windows asks you", Under = "May PixelRelay Helper change this PC?", Says = "Say yes, and I begin." }.Row(Mark.Works, "Waiting for your permission", "You do not see it? It may be behind another window.").Foot("Cancel", false);
                     case At.Building: return Building();
                     case At.Restart: { Guide g = new Guide { Title = "Restart your PC", Under = problem == Answer.Restart ? "Windows needs it to turn on virtualization." : "Docker needs it.", Says = "I\u2019ll keep my place.", Lights = 1 }.Row("1", "Save your work", "A restart closes everything that is open.").Row("2", "Restart, do not shut down", "Shutting down is not enough for this.").Row("3", "Open PixelRelay Helper again", "Choose Set up server. It goes on with Docker."); if (refusedRestart) g.Warn("Windows did not restart. Restart it yourself from the Start menu."); return g.Foot("Restart now", true, "Later"); }
@@ -387,7 +409,7 @@ namespace PixelRelayHelper
 
         Guide Next0()
         {
-            Guide g = new Guide { Title = "What happens next", Says = "I do the heavy lifting.", Lights = Its && found.Runs ? 4 : 0, Wired = Its && found.Runs, Under = Its && found.Runs ? "Your server is there, and it runs." : Its ? "Your server is there. It only has to start." : (found.AsksForAdministrator ? "Windows asks for an administrator\u2019s password first. Then most" : found.Asks ? "Windows asks for your permission first. Then most" : "Most") + " of it runs by itself." };
+            Guide g = new Guide { Title = "What happens next", Says = "I do the heavy lifting.", Lights = Its && found.Runs ? 4 : 0, Wired = Its && found.Runs, Under = Its && found.Runs ? "Your server is there, and it runs." : Its ? "Your server is there. It only has to start." : (Permits && found.AsksForAdministrator ? "Windows asks for an administrator\u2019s password first. Then most" : Permits ? "Windows asks for your permission first. Then most" : "Most") + " of it runs by itself." };
             bool docker = found.Docker || done.Contains(Work.Docker);
             bool[] has = { done.Contains(Work.Virtualization), docker, Its || done.Contains(Work.RomM), Its && found.Account };
             for (int i = 0; i < 4; i++) if (stopping && worker != null && i == (int)now - 1) g.Row(Mark.Works, Rows[i][0], "This still runs to its end."); else if (has[i]) g.Row(Mark.Done, Rows[i][0], i == 0 ? "Already on." : i == 3 ? "You have one already." : "Already on this PC."); else g.Row((i + 1).ToString(), Rows[i][0], Rows[i][1]);
@@ -417,6 +439,7 @@ namespace PixelRelayHelper
         {
             Guide g = new Guide { Title = "Your server is ready", Says = "Now, your games.", Lights = 4, Wired = true }.Foot("Copy games", true, "Close"); string copy = WasCopied ? "Copied" : "Copy";
             if (kept.Handhelds && found.PublicNetwork != null) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; return g.Choice("Allow this network", "Windows treats \u201C" + found.PublicNetwork + "\u201D as public. Allow it only if this is your own network.", "Allow").Hint("On this PC it works already."); }
+            if (kept.Handhelds && found.KeptOut) { g.Under = "But your handhelds cannot reach it yet."; g.Says = "One more door to open."; return g.Choice("Let handhelds in", "Windows\u2019 firewall keeps them out.", "Allow").Hint("On this PC it works already."); }
             if (!kept.Handhelds) { g.Under = "Only this PC can reach it, as you chose."; g.Label("Its address on this PC:").Field(found.Here, copy); }
             else if (found.Address == null) { g.Under = "This PC is not in a network. Your handhelds reach the server once it is."; g.Label("Its address on this PC:").Field(found.Here, copy); }
             else { g.Under = "Open PixelRelay on your handheld. It looks for the server by itself."; g.Label("If it does not find it, type this address:").Field(found.Address, copy).Hint("The address can change. Set up server shows the current one."); }

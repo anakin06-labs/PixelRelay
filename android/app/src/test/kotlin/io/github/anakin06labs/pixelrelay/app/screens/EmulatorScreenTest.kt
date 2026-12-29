@@ -73,6 +73,27 @@ class EmulatorScreenTest {
     }
 
     @Test
+    fun `down and up lead over a stretch of missing games longer than the screen, in the grid and in the list, and stop whole on the screen before one that ends the list`() {
+        library(); val wrong = linkedSetOf<String>()
+        for (n in 10..33) for (letter in listOf("Mm", "Zz")) File(stage.games, "gba/$letter $n.gba").writeBytes(ByteArray(64) { (letter.hashCode() + n * 7 + it).toByte() })
+        stage.engine.library.refreshNow(); stage.engine.sync(); stage.until("the games are read") { stage.engine.library.flow.value.games.count { it.title.startsWith("Mm ") || it.title.startsWith("Zz ") } == 48 }
+        for (size in Size.entries) for (list in listOf(false, true)) {
+            val stood = linkedSetOf<String>(); val columns = if (list) 1 else if (size == Size.NOVA) 3 else 4
+            for (column in 0 until columns) {
+                asList(list, size); if (tab() != "On device") stage.press(Key.RB); stage.press(Key.RIGHT, column)
+                fun walk(way: Key): List<String> { val seen = mutableListOf<String>(); while (seen.size < 60) { seen += on().substringBefore(":"); wrong += atHome("$size, list $list, column ${column + 1}, ${way.name}"); stage.press(way); if (on().substringBefore(":") == seen.last()) break }; return seen }
+                val down = walk(Key.DOWN); stood += down; val up = walk(Key.UP); stood += up
+                if (down.none { it > "Mm" }) wrong += "$size, list $list, column ${column + 1}: down ends on '${down.last()}'"
+                if (up.last() >= "Mm") wrong += "$size, list $list, column ${column + 1}: up ends on '${up.last()}'"
+                if (column == 0 && up.last() != down.first()) wrong += "$size, list $list: up leads back to '${up.last()}', not to '${down.first()}'"
+            }
+            if (stood.any { it.startsWith("Mm ") || it.startsWith("Zz ") }) wrong += "$size, list $list: the highlight stood on a missing game"
+            (Stage.HERE + listOf("Game", "Other", "Third")).filter { it !in stood }.let { if (it.isNotEmpty()) wrong += "$size, list $list: never reached: $it" }
+        }
+        none(wrong.toList())
+    }
+
+    @Test
     fun `a game deep in the list is opened by A and by a tap, and B comes back to that game where it stood`() {
         library(); stage.open("emu|retroarch"); stage.press(Key.RB)
         val wrong = mutableListOf<String>()

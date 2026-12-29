@@ -114,7 +114,9 @@ emulators found, on the same card Home uses (`HomePage.Card`, drawn still), with
 mark. Sync starts the first look. While it runs, the emulator in hand has the turning
 mark, those done have their mark, and the others wait, dimmed. The strip then says how
 many saves were synced, and offers Unlock when emulators are locked by Android. A save
-that needs a decision is counted on the strip and asked about on Home, right after.
+that needs a decision is counted on the strip and asked about on Home, right after. Once a sync
+went through or Sync was pressed, the strip, Disko and the cards go by how the server stands now.
+With the server away the main button is Sync, or Done where a sync went through before.
 
 **Setup remembers.** `SetupSession` is kept above the steps. It holds what setup has
 found and settled since it was opened: the servers found, whether the games were read
@@ -393,8 +395,8 @@ own app storage or wherever the user keeps them. One that saves beside its games
 where its games are, and is trusted once it is seen to save there. Where the user picks the folder
 (PPSSPP, Azahar), Android's record of what was picked, read through the unlock, comes first and
 alone: a folder that only looks like one is not taken beside it, and none is where the record names
-none, for it may be a copy the player keeps. Without the unlock the record cannot be read, and the
-folders on the storage are gone by. The folder for save states is
+none, for it may be a copy the player keeps. Without the unlock the record cannot be read, and at
+the first setup the one folder that looks like the emulator's is taken. The folder for save states is
 made if it is not there yet, and so is the memory card of a PS2 emulator that has started no
 game. An emulator opened for the first time is looked at while it is open. Where it could be
 more than one folder, the one it writes in as it is opened is the one, be it only its log; where
@@ -416,9 +418,12 @@ missing, where two are within two seconds of each other, as a card tells no fine
 wrote the file, or where a save was made since in the folder that is followed. It is looked for as
 the emulator is opened and left, in a whole look, and when the file changes: its place is watched.
 
-**A picked folder that was renamed** (`Engine.renamedTo`) is still in Android's record under the name
-it had. The one that holds every synced save just as it was is taken for it. An exact copy that is
-up to date looks the same.
+**A picked folder that is gone** (`Engine.renamedTo`) may have been renamed: Android's record, where
+it can be read, still has the name it had. The one that holds every synced save just as it was is
+taken for it, with the unlock and without. Where none does, nothing is taken, and the next save
+tells where the emulator lives. An exact copy that is up to date looks the same as a renamed
+folder. An emulator of which nothing was ever synced has nothing to be known by, and is found as at
+the first setup.
 
 **A folder is changed by a save.** When an emulator is seen to save a game in another folder
 than the one held for it, that folder is that game's from then on. Where the emulator's own

@@ -198,7 +198,8 @@ SET = ('Setup', [
  ('s6.5', 'Your saves: server not reached', 'setup', '6.5', [
   ('Sync', 0, 'Presses Sync', 'The app tries again', 's6.2'),
   ('Back', 0, 'Presses Back', 'Appearance', 's5'),
-  ('?', 'Does the server answer again?', [('yes, and a look got through', 'The step has its result by itself', 's6.4'), ('not yet', 'The page stays as it is', None)])]),
+  ('?', 'Does the server answer again?', [('yes, and a look got through', 'The step has its result by itself', 's6.4'), ('not yet', 'The page stays as it is', None)]),
+  ('?', 'Did a sync go through here before?', [('yes, and the step was opened again', 'The page says the same, but the main button is "Done", which leads to Home', 'h1'), ('no', 'The main button is "Sync"', None)])]),
  ('s6.6', 'Your saves: an emulator with no save yet', 'setup', '6.6', [
   ('Done', 0, 'Presses Done', 'Home. The emulator with the gray mark waits for its first save', None)]),
  ('s6.7', 'Your saves: no emulator found', 'setup', '6.7', [

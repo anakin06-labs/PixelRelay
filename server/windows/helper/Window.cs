@@ -36,12 +36,12 @@ namespace PixelRelayHelper
         public static string Copied(int arrived, int total) { return arrived == total ? Number(total) + " copied" : Number(arrived) + " of " + Number(total) + " copied"; }
     }
 
-    public enum Page { Start, Connect, Folder, Work, Check, Wifi }
+    public enum Page { Start, Connect, Folder, Work, Check }
 
     /// <summary>Everything a page is made from.</summary>
     public sealed class Scene
     {
-        public Page Page; public Way Way; public View View = new View(); public Picture Wifi = new Picture();
+        public Page Page; public Way Way; public View View = new View();
         public List<Device> Cable = new List<Device>(); public Device Handheld;
         public string Server; public long ServerFree = long.MaxValue; public bool Looked = true;
         public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
@@ -57,14 +57,14 @@ namespace PixelRelayHelper
         readonly Bar bar = new Bar(); readonly List<Drawn> parts = new List<Drawn>();
         Scroller middle; Press main, back; string made; bool looked, stopping, changed;
         // Where the player is, and what is kept while that page is open.
-        Page page = Page.Start; Way way = Way.PcToServer; Device handheld; List<Ask> asks = new List<Ask>(); List<Stay> stays = new List<Stay>(); Picture ended; bool passed; ITalk talk;
+        Page page = Page.Start; Way way = Way.PcToServer; Device handheld; List<Ask> asks = new List<Ask>(); List<Stay> stays = new List<Stay>();
 
         // Windows' own windows that this one opens. The tests answer in their place.
         internal Func<string, bool, string[]> Folders; internal Action<string> Says; internal bool Quiet = false;
 
         public Window(Desk desk, Helper helper, bool find) : this()
         {
-            this.desk = desk; this.helper = helper; talk = helper; scene = Now; looked = !find;
+            this.desk = desk; this.helper = helper; scene = Now; looked = !find;
             Folders = delegate(string title, bool several) { try { return PixelRelay.FolderWindow.Ask(Handle, title, several); } catch (COMException) { return new string[0]; } };
             Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
             timer.Tick += delegate { Refresh0(); }; timer.Start();
@@ -89,27 +89,18 @@ namespace PixelRelayHelper
 
         Scene Now()
         {
-            View view = desk.View; Picture wired = desk.Wired.Look(false), air = helper.Look(false);
-            // Of the two ways the one that is ready is taken, Wi-Fi first; and while its page is open it stays that one.
-            if (page != Page.Wifi) talk = air.Stand == Stand.Ready || wired.Stand != Stand.Ready ? (ITalk)helper : desk.Wired;
-            Picture wifi = ended ?? talk.Look(page == Page.Wifi);
-            if (page == Page.Wifi && ended == null && wifi.Stand == Stand.Done) ended = wifi;
-            if (!air.Connected && !wired.Connected) passed = false;
-            bool ready = wifi.Stand == Stand.Ready && ended == null && desk.Server != null;
-            // A handheld with PixelRelay opens its page by itself, once for each time it connects.
-            if ((page == Page.Start && ready && !passed) || ((page == Page.Connect || page == Page.Folder) && ready)) { Go(Page.Wifi); wifi = talk.Look(true); }
-            if (page == Page.Wifi && ended == null && wifi.Stand == Stand.Waiting) Go(Page.Connect);
+            View view = desk.View;
             List<Device> cable = desk.Connected;
             if (page == Page.Connect && cable.Count == 1) { handheld = cable[0]; Go(Page.Folder); }
             if (page == Page.Folder) { Device same = cable.FirstOrDefault(d => d.Root == handheld.Root); if (same == null) Go(Page.Connect); else handheld = same; }
-            bool waits = page == Page.Connect || page == Page.Folder || (page == Page.Work && view.Gone) || (page == Page.Wifi && talk == desk.Wired && ended == null && wifi.Stand != Stand.Moving);
+            bool waits = page == Page.Connect || page == Page.Folder || (page == Page.Work && view.Gone);
             desk.Watching = waits ? 1000 : page == Page.Start ? 2000 : 0;
-            if (view.Stage != Stage.Copying && wifi.Stand != Stand.Moving) stopping = false;
+            if (view.Stage != Stage.Copying) stopping = false;
             GamesFolder server = desk.Server;
-            return new Scene { Page = page, Way = way, View = view, Wifi = wifi, Cable = cable, Handheld = handheld, Server = server == null ? null : server.Root, ServerFree = desk.ServerFree, Looked = looked, Asks = asks, Stays = stays };
+            return new Scene { Page = page, Way = way, View = view, Cable = cable, Handheld = handheld, Server = server == null ? null : server.Root, ServerFree = desk.ServerFree, Looked = looked, Asks = asks, Stays = stays };
         }
 
-        void Go(Page to) { page = to; if (to != Page.Wifi) ended = null; }
+        void Go(Page to) { page = to; }
 
         // ---- making a page ----
 
@@ -120,7 +111,6 @@ namespace PixelRelayHelper
             switch (s.Page)
             {
                 case Page.Work: return key + "|" + s.View.Stage + "|" + Tiles(s).Count + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have;
-                case Page.Wifi: return key + "|" + s.Wifi.Stand + "|" + s.Wifi.Handheld + string.Join(",", Tiles(s).Select(t => t.Id).ToArray());
                 case Page.Connect: return key + "|" + string.Join(",", s.Cable.Select(d => d.Root).ToArray());
                 case Page.Folder: return key + "|" + s.Handheld.Root;
                 case Page.Check: return key + "|" + s.Asks.Count + "|" + s.Stays.Count;
@@ -128,16 +118,7 @@ namespace PixelRelayHelper
             }
         }
 
-        static bool Moves(Scene s) { return s.Page == Page.Wifi && (s.Wifi.Stand == Stand.Moving || s.Wifi.Stand == Stand.Done); }
-
-        static List<Tile> Tiles(Scene s)
-        {
-            if (s.Page == Page.Work) return s.View.Tiles.Where(t => s.Way != Way.ServerToHandheld || s.View.Stage == Stage.Ready || t.Ticked).ToList();
-            if (!Moves(s) || s.Wifi.Consoles == null) return new List<Tile>();
-            return s.Wifi.Consoles.GroupBy(c => Id(c.Key)).Select(g => new Tile { Id = g.Key, Count = g.Sum(c => c.Value[0]), Done = g.Sum(c => c.Value[1]) }).OrderByDescending(t => t.Count).ThenBy(t => Consoles.Label(t.Id), StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        // The app says the server's folder of a console; two of them may be one console.
-        static string Id(string folder) { Console one = Consoles.OfFolder(folder); return one == null ? folder.ToLowerInvariant() : one.Id; }
+        static List<Tile> Tiles(Scene s) { return s.View.Tiles.Where(t => s.Way != Way.ServerToHandheld || s.View.Stage == Stage.Ready || t.Ticked).ToList(); }
 
         /// <summary>A part of the page that is shown, by its name.</summary>
         internal Drawn Part(string name) { return parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == name); }
@@ -167,7 +148,6 @@ namespace PixelRelayHelper
                 case Page.Connect: MakeConnect(s); break;
                 case Page.Folder: MakeFolder(s); break;
                 case Page.Check: MakeCheck(s); break;
-                case Page.Wifi: if (Moves(s)) MakeWork(s, s.Wifi.Stand == Stand.Moving ? Stage.Copying : Stage.Done); else MakeWifi(s); break;
                 default: MakeWork(s, s.View.Stage); break;
             }
             // Tab goes on from where it was when that is still there, else from the page's first part.
@@ -191,7 +171,7 @@ namespace PixelRelayHelper
             if (s.Cable.Count == 0)
             {
                 Middle(new Wide("Usb", "Cable", false, false), 0, 0, Inner, 84).Show("Choose File transfer on it", false, false);
-                Middle(new Wide("Wifi", "Wi-Fi", false, false), 0, 96, Inner, 84).Show("Open Use helper in PixelRelay", false, false); y = 192;
+                y = 96;
             }
             middle.Fits(y - 12);
             back = Button("Back", false, false, Margin0, Foot, delegate { Home(); });
@@ -207,19 +187,11 @@ namespace PixelRelayHelper
         /// <summary>The one button of a page that waits for a folder.</summary>
         void MakeChoice(EventHandler does) { main = Button("Choose folder", true, false, (Wide - Press.Wide("Choose folder", false)) / 2, Body + 88, does); }
 
-        void MakeWifi(Scene s)
-        {
-            Wide up = Put(new Wide(null, s.Wifi.Handheld + " to server", true, true), Margin0, Body + 24, Inner, 72), down = Put(new Wide(null, "Server to " + s.Wifi.Handheld, true, true), Margin0, Body + 108, Inner, 72);
-            up.Name = "up"; down.Name = "down"; up.Click += delegate { talk.Tick(true, !talk.Look(false).Up); Refresh0(); }; down.Click += delegate { talk.Tick(false, !talk.Look(false).Down); Refresh0(); };
-            back = Button("Back", false, false, Margin0, Foot, delegate { passed = true; Home(); });
-            main = ButtonTo("Copy games", true, false, Margin0 + Inner, Foot, delegate { if (talk.Start(talk.Look(false).Handheld)) Refresh0(); });
-        }
-
         T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
 
         void MakeWork(Scene s, Stage stage)
         {
-            List<Tile> tiles = Tiles(s); bool wifi = s.Page == Page.Wifi, ticks = !wifi && s.Way == Way.ServerToHandheld && stage == Stage.Ready;
+            List<Tile> tiles = Tiles(s); bool ticks = s.Way == Way.ServerToHandheld && stage == Stage.Ready;
             middle = Put(new Scroller(), Margin0, Body - Plate.Above, Inner + 16, Foot - Body); middle.TabStop = false; float y = 0;
             for (int i = 0; i < tiles.Count; i += 5)
             {
@@ -233,13 +205,13 @@ namespace PixelRelayHelper
             float right = Margin0 + Inner, left = Margin0;
             if (stage == Stage.Copying)
             {
-                Press stop = ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (wifi) talk.Stop(); else desk.Stop(); Refresh0(); });
+                Press stop = ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; desk.Stop(); Refresh0(); });
                 Put(new Line(16, false, -1), left, Foot, right - left - Press.Wide("Stop", false) - 24, 48).Name = "now"; return;
             }
             if (stage == Stage.Done)
             {
                 main = ButtonTo("Close", true, false, right, Foot, delegate { Close(); }); right -= Press.Wide("Close", false) + 12;
-                ButtonTo("Copy more", false, false, right, Foot, delegate { passed = true; Home(); }); if (!wifi && s.View.ToCheck > 0) MakeToCheck(s.View.ToCheck, left, false); return;
+                ButtonTo("Copy more", false, false, right, Foot, delegate { Home(); }); if (s.View.ToCheck > 0) MakeToCheck(s.View.ToCheck, left, false); return;
             }
             back = Button("Back", false, false, left, Foot, delegate { Home(); }); left += Press.Wide("Back", false) + 12;
             if (stage == Stage.Stopped && s.View.All > 0) { main = ButtonTo("Copy games", true, false, right, Foot, delegate { if (desk.Copy()) Refresh0(); }); return; }
@@ -283,7 +255,7 @@ namespace PixelRelayHelper
 
         void Say(Scene s)
         {
-            View v = s.View; Picture w = s.Wifi; Cell from = new Cell(), to = new Cell(); string count = ""; double far = 0; bool parcel = false, both = false, quiet = false;
+            View v = s.View; Cell from = new Cell(), to = new Cell(); string count = ""; double far = 0; bool parcel = false;
             Cell server = new Cell { Kind = "Server", Icon = "Server", Name = "RomM", Under = Words.Free(s.ServerFree), Whole = s.Server };
             string name = s.Handheld == null ? "" : s.Handheld.Name; Cell pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = name, Whole = name };
             switch (s.Page)
@@ -295,21 +267,6 @@ namespace PixelRelayHelper
                     break;
                 case Page.Connect: pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = s.Cable.Count > 1 ? "Pick one" : "Connect it", Asks = true }; Ends(s.Way, pocket, server, out from, out to); break;
                 case Page.Folder: pocket.Under = "Pick its folder"; pocket.Asks = true; Ends(s.Way, pocket, server, out from, out to); break;
-                case Page.Wifi:
-                    pocket.Name = pocket.Whole = w.Handheld; bool here = w.Connected || w.Stand == Stand.Done; pocket.Under = !here ? "Not connected" : w.Free >= 0 ? Words.Free(w.Free) : w.By; pocket.UnderAsks = !here;
-                    if (w.NoRoom != null) { if (w.NoRoom == w.Handheld) { pocket.Name = "Too full"; if (w.Free < 0) pocket.Under = w.Handheld; pocket.Asks = true; } else { server.Name = "Too full"; server.Asks = true; } }
-                    if (w.ServerGone) { server.Under = "Not there"; server.UnderAsks = true; }
-                    from = pocket; to = server;
-                    if (w.Stand == Stand.Moving) { far = w.Total == 0 ? 0 : Math.Min(1, (w.Arrived + w.Part) / w.Total); parcel = true; count = Words.Number(w.Arrived) + " of " + Words.Number(w.Total); }
-                    else if (w.Stand == Stand.Done) { far = 1; count = Words.Copied(w.Arrived, w.Total); }
-                    else if (w.Stand == Stand.Stopped || w.Again) { int arrived = w.Again ? w.AgainArrived : w.Arrived, total = w.Again ? w.AgainTotal : w.Total; far = total == 0 ? 0 : arrived / (double)total; count = Words.Stopped(arrived, total); }
-                    else { far = 0.5; quiet = true; both = w.Up && w.Down; count = Words.Games(w.Total); }
-                    if (Moves(s)) { SayTiles(Tiles(s), w.Stand == Stand.Done ? Stage.Done : Stage.Copying, false); SayNow(w.Now == null ? "" : Path.GetFileNameWithoutExtension(w.Now)); }
-                    else
-                    {
-                        Side("up", w.Up, w.UpGames, w.UpBytes); Side("down", w.Down, w.DownGames, w.DownBytes); main.Enabled = w.CanStart;
-                    }
-                    break;
                 default:
                     if (s.Way == Way.PcToServer)
                     {
@@ -338,12 +295,11 @@ namespace PixelRelayHelper
             }
             if (s.Way == Way.ServerToHandheld && from.Kind == "Server" && s.Page != Page.Start && !(s.Page == Page.Work && v.ServerGone)) from.Under = v.OnServer < 0 ? "" : Words.Games(v.OnServer);
             foreach (Press one in parts.OfType<Press>()) if (one.Name == "Stop") one.Enabled = !stopping;
-            bar.Show(from, to, far, count, parcel, both, quiet);
+            bar.Show(from, to, far, count, parcel, false, false);
         }
 
         static void Ends(Way way, Cell pocket, Cell server, out Cell from, out Cell to) { if (way == Way.ServerToHandheld) { from = server; to = pocket; } else { from = pocket; to = server; } }
 
-        void Side(string which, bool ticked, int games, long bytes) { ((Wide)parts.First(p => p.Name == which)).Show(games == 0 ? "0 games" : Words.Games(games) + " \u00B7 " + Words.Size(bytes), ticked, games == 0); }
         void SayNow(string text) { Line now = parts.FirstOrDefault(p => p.Name == "now") as Line; if (now != null) now.Show(text, Style.Soft, false); }
 
         void SayTiles(List<Tile> tiles, Stage stage, bool ticks)
@@ -361,7 +317,7 @@ namespace PixelRelayHelper
             if (desk.Server == null) { ChooseServer(); if (desk.Server == null) return; }
             way = which;
             if (which == Way.PcToServer) { desk.Begin(which, null); ChooseFolders(); }
-            else { desk.Begin(which, null); passed = false; Go(Page.Connect); Refresh0(); }
+            else { desk.Begin(which, null); Go(Page.Connect); Refresh0(); }
         }
 
         void ChooseFolders()

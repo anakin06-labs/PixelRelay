@@ -55,10 +55,6 @@ namespace PixelRelayHelper
         public string Handheld, Folder;
         /// <summary>The free room on the handheld, or -1 when it did not say.</summary>
         public long Free = -1;
-        /// <summary>How it is connected, as the window says it.</summary>
-        public string By = "Wi-Fi";
-        /// <summary>The server's folder is not there any more.</summary>
-        public bool ServerGone;
         public bool Connected;
         public int UpGames, DownGames, Arrived, Total;
         public long UpBytes, DownBytes;
@@ -76,20 +72,10 @@ namespace PixelRelayHelper
         public Dictionary<string, int[]> Consoles;
     }
 
-    /// <summary>A handheld whose PixelRelay has said what is to go each way: over Wi-Fi, or by a file on it that is read by cable.</summary>
-    public interface ITalk
-    {
-        Picture Look(bool consoles);
-        void Tick(bool upward, bool ticked);
-        /// <summary>The consent, for the handheld the window names and for one run.</summary>
-        bool Start(string handheld);
-        void Stop();
-    }
-
     /// <summary>The talk went wrong: this handheld is let go.</summary>
     public sealed class TalkException : IOException { public TalkException(string why) : base(why) { } }
 
-    public sealed class Helper : ITalk, IDisposable
+    public sealed class Helper : IDisposable
     {
         /// <summary>The port the app tries on the server's PC.</summary>
         public const int Port = 28792;

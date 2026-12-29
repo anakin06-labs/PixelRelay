@@ -3410,7 +3410,7 @@ class EngineRulesTest {
         addGames(games.path); engine.library.refreshNow(); engine.sync("setup")
         val cards = SavesStep.cards(HomePage.cards(engine.tiles(), Emulators.known.map { it.id }), SavesStep.Phase.ENDED, null, emptySet())
         assertEquals(mapOf("melonds" to Sign.SYNCED, "ppsspp" to Sign.WAITING), cards.associate { it.id to it.sign })
-        assertFalse(SavesStep.unreached(engine.tiles()))
+        assertEquals(LookEnd.FINE, engine.standing)
     }
 
     @Test

@@ -318,6 +318,9 @@ object LibraryStep {
      * over; [read]: how many games were read so far in that, or null while they are being read; [compared]: what is
      * known was compared with the server that is connected; [tried]: the page has asked once and it is over.
      */
+    /** How often the server is asked while it is not reached. */
+    const val ASKED_AGAIN_MILLIS = 5_000L
+
     fun phase(asked: Boolean, read: Int?, compared: Boolean, tried: Boolean, unknown: Boolean = false): Phase = when {
         asked -> if (read == null) Phase.READING else Phase.COMPARING
         // A folder whose console is not known is asked about before the tiles, in setup, and can be left as it is.
@@ -547,9 +550,6 @@ object SavesStep {
         else -> Phase.OPEN
     }
 
-    /** The server did not answer during the sync: what the emulators' cards say of it, as Home would. */
-    fun unreached(tiles: List<Engine.Tile>): Boolean = tiles.any { it.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.REFUSED, Engine.TileSay.FAILED) }
-
     /** One emulator's card: the same card as on Home, with no mark until it was checked, dimmed while it is not reached yet. */
     data class Card(val id: String, val name: String, val sign: Sign?, val dim: Boolean)
 
@@ -562,9 +562,9 @@ object SavesStep {
         val id = Emulators.familyOf(card.id)
         when (phase) {
             Phase.OPEN -> Card(card.id, card.name, null, false)
-            Phase.ENDED -> Card(card.id, card.name, card.sign, false)
+            // Its mark is Home's: what the strip says of the server and what the cards say come from one place.
+            Phase.ENDED, Phase.NOT_REACHED -> Card(card.id, card.name, card.sign, false)
             Phase.SYNCING -> if (id == inHand) Card(card.id, card.name, Sign.CHECKING, false) else if (id in done) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
-            Phase.NOT_REACHED -> if (id in done && id != inHand) Card(card.id, card.name, card.sign, false) else Card(card.id, card.name, null, true)
         }
     }
 

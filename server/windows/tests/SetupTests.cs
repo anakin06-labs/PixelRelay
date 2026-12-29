@@ -131,6 +131,21 @@ static class SetupTests
             Kept kept = pc.Remembered; Shut(); pc = new MadeUpPc { Remembered = kept }; pc.There.OpensBios = false; pc.Says[Work.Virtualization] = Answer.Bios; Window0(); Press("Set up server"); Check("back from it and still off, that is said, and the keys where no restart leads there", Title("Virtualization still disabled") && Row("Select Restart").Contains("Often F2, F10 or Del"));
         });
 
+        Case("Server ready says the server's folder, also a long one, and opens it", p => p.Has = true, delegate
+        {
+            Install(); Check("a new server: address and folder, each with its button", Title(Ready) && Text("field") == "192.0.2.20:8080" && Text("field Server location") == "C:\\RomM" && Can("Copy") && Can("Open folder")); Press("Open folder"); Check("it opens that folder", pc.All.EndsWith("OpenFolder:C:\\RomM") && Text("warn") == null);
+            pc.Goes = false; Press("Open folder"); Check("a folder that is gone is said", Soon(() => Text("warn") == "Folder not found") && Text("title") == Ready); pc.Goes = true; Press("Open folder"); Check("and is said no more once it is there", Soon(() => Text("warn") == null));
+            Check("the folder is reached with Tab, and pressed with Space", window.Key(Keys.Tab) && Enumerable.Range(0, 8).Any(n => { if (window.ActiveControl != null && window.ActiveControl.Name == "Open folder") return true; window.Key(Keys.Tab); return false; }));
+            string deep = "D:\\Games\\Emulation\\My game server", deeper = "D:\\Backup of the old computer\\Everything from the attic\\Consoles and handhelds\\Collections\\My game server\\RomM";
+            foreach (string folder in new[] { deep, deeper })
+            {
+                Shut(); pc = new MadeUpPc { Has = true }; pc.There = new Standing { Server = folder, Virtualization = true, Docker = true, Runs = true, Account = true, OnlyHere = true, AsksForFeatures = false, AsksForNetwork = false }; pc.Its = new Spot { Folder = folder, Is = SpotIs.Server }; Window0(); Open(); Press("Next");
+                Field field = Soon(() => window.Part("field Server location") != null) ? (Field)window.Part("field Server location") : null; Check("a server that was there before, for this PC alone: its real folder, " + folder.Length + " letters", field != null && field.AccessibleName == folder && Text("under") == "Access: this PC only" && field.Cut == (folder == deeper));
+                Check("the button is beside it and not over it", field != null && window.Part("Open folder").Right <= field.Right && field.Right - window.Part("Open folder").Left <= field.Aside + 4);
+            }
+            Shut(); pc = new MadeUpPc { Has = true }; pc.There.PublicNetwork = "Home Wi-Fi"; Window0(); Install(); Check("while handhelds are kept out there is one thing to do, and no folder", Title(Ready) && Can("Public network") && window.Part("Open folder") == null); Press("Public network"); Check("allowed, it is there", Soon(() => Text("field Server location") == "C:\\RomM"));
+        });
+
         Case("What the pages say are labels: no sentence, no question but one, and nobody is addressed", null, delegate
         {
             HashSet<string> all = new HashSet<string>(); foreach (KeyValuePair<string, Scene> one in Samples.All()) using (PixelRelayHelper.Window page = new PixelRelayHelper.Window(one.Value)) foreach (Drawn part in page.Every().Where(p => p.Name != "disko" && !(p is Row) && !(p is Written) && !(p is Field) && !(p is Choice))) all.Add((part is Step ? System.Text.RegularExpressions.Regex.Replace(part.AccessibleName, @" (?:Done|At work)\.$", "") : part.AccessibleName ?? ""));

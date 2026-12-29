@@ -255,7 +255,8 @@ namespace PixelRelayHelper
     /// <summary>A folder that was chosen, or what is to be done to choose one. The whole of it is told on the pointer.</summary>
     sealed class Field : Drawn
     {
-        string text = ""; bool path, hint; readonly float full; readonly bool bold; public float Aside = 18; float size { get { return path || Style.Wide(text, full, bold) <= Room ? full : full - 3; } }
+        string text = ""; bool path, hint; readonly float full; readonly bool bold; public float Aside = 18; /// <summary>Whether a path that is too long gets smaller before it is shortened, as any other text does.</summary>
+        public bool Shrinks; float size { get { return (path && !Shrinks) || Style.Wide(text, full, bold) <= Room ? full : full - 3; } }
         public Field(float size, bool bold) { full = size; this.bold = bold; }
         public void Show(string said, bool isPath, bool isHint) { Set(ref path, isPath); Set(ref hint, isHint); if (Set(ref text, said ?? "")) AccessibleName = text; }
         float Room { get { return W - 18 - Aside; } }

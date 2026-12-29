@@ -423,6 +423,8 @@ namespace PixelRelayHelper
             }
         }
 
+        public bool OpenFolder(string folder) { return !string.IsNullOrEmpty(folder) && Directory.Exists(folder) && m.Show(folder); }
+
         public Answer Restart(bool intoBios)
         {
             if (!intoBios || !m.Facts().OpensBios) return m.Restart() ? Answer.Ok : Answer.Failed;

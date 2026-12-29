@@ -122,6 +122,8 @@ namespace PixelRelayHelper
         Answer SwitchDocker();
         /// <summary>Opens something for the player. False when that did not work.</summary>
         bool Open(Thing what);
+        /// <summary>Opens a folder in Windows. False when it is not there.</summary>
+        bool OpenFolder(string folder);
         /// <summary>Restarts the PC, or restarts it into its own settings, for which Windows asks the player. Ok when Windows goes about it.</summary>
         Answer Restart(bool intoBios);
         void Log(string line);
@@ -156,7 +158,7 @@ namespace PixelRelayHelper
             { Answer.DownloadBusy, new[] { "Docker download unavailable", "Server busy", "Try again", "I can wait." } },
             { Answer.RommSilent, new[] { "Server not responding", "First start may take longer", "Wait longer", "I can wait." } } };
 
-        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, opened = true; DateTime began; Answer problem;
+        readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, noFolder, opened = true; DateTime began; Answer problem;
         Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); bool wish = true; Work now; readonly HashSet<Work> done = new HashSet<Work>();
         Thread worker; bool stopping, closed, taken; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
@@ -335,6 +337,7 @@ namespace PixelRelayHelper
                     case At.Account: if (what == "Close") after = Closes; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = found.Here; after = delegate { Clip(text); }; } else after = delegate { bool there = pc.Open(Thing.Account); lock (gate) opened = there; }; break;
                     case At.Ready:
                         if (what == "Close") after = Closes; else if (what == "Copy games") after = Copies; else if (what == "Copy" || what == "Copied") { copied = DateTime.UtcNow; string text = Address; after = delegate { Clip(text); }; }
+                        else if (what == "Open folder") { string folder = Where; after = delegate { bool there = pc.OpenFolder(folder); lock (gate) noFolder = !there; }; }
                         else if (what == "Public network" || what == "Windows firewall") after = delegate { lock (gate) { refusedAllow = false; pc.Wants = true; } Beside(delegate { Answer said = pc.Allow(kept); Standing all = pc.Look(); lock (gate) { found = all; refusedAllow = said != Answer.Ok; } }); };
                         break;
                     case At.Problem: after = Solve(what); break;
@@ -390,6 +393,8 @@ namespace PixelRelayHelper
 
         const string Terms = "Accept Docker terms";
         string Main { get { return !Its ? "Install" : found.Runs ? "Next" : "Start"; } }
+        /// <summary>Where the server really is: a server that was found says it itself.</summary>
+        string Where { get { return found.Server ?? kept.Folder; } }
         string Address { get { return kept.Handhelds && found.Address != null ? found.Address : found.Here; } }
         bool WasCopied { get { return (DateTime.UtcNow - copied).TotalSeconds < 2; } }
         int Lights { get { return (done.Contains(Work.Virtualization) ? 1 : 0) + (done.Contains(Work.Virtualization) && (done.Contains(Work.Docker)) ? 1 : 0) + (done.Contains(Work.RomM) ? 2 : 0); } }
@@ -492,6 +497,7 @@ namespace PixelRelayHelper
             else if (found.Address == null) { g.Under = "No network connection"; g.Label("Server address on this PC").Field(found.Here, copy); }
             else { g.Under = "Next: open PixelRelay on handheld"; g.Label("Server address").Field(found.Address, copy).Hint("Manual entry if not detected \u00B7 May change"); }
             if (kept.Handhelds && found.Address != null && found.Guard != null) g.Hint("Not detected: allow port " + found.Address.Substring(found.Address.LastIndexOf(':') + 1) + " in " + found.Guard);
+            g.Label("Server location").Field(Where, "Open folder"); if (noFolder) g.Warn("Folder not found");
             return kept.StartWithWindows ? g : g.Hint("After a restart: start in Set up server");
         }
 

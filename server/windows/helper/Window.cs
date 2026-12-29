@@ -237,7 +237,7 @@ namespace PixelRelayHelper
         void MakeGuide(Guide g)
         {
             Stagehand disko = Put(new Stagehand(), 0, 36, 250, High - 36); disko.Name = "disko"; disko.Show(g.Says, g.Lights, g.Carries, g.Wired);
-            float y = 60; y = Text0(g.Title, 28, 36, true, Style.Ink, y, "title") + 4; if (g.Under.Length > 0) y = Text0(g.Under, 16, 23, false, Style.Soft, y, "under"); y += 18; BitKind last = BitKind.Label;
+            float y = 60; y = Text0(g.Title, 28, 36, true, Style.Ink, y, "title") + 4; if (g.Under.Length > 0) y = Text0(g.Under, 16, 23, false, Style.Soft, y, "under"); y += 18; BitKind last = BitKind.Label; string label = null; bool fields = false;
             foreach (Bit one in g.Bits)
             {
                 // Under a row its own space below is part of the space there.
@@ -246,13 +246,15 @@ namespace PixelRelayHelper
                 switch (bit.Kind)
                 {
                     case BitKind.Card: Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, 104).Enabled = desk == null || setup != null || bit.Text == "Copy games"; y += 116; break;
-                    case BitKind.Label: y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
+                    case BitKind.Label: label = fields ? bit.Text : null; if (fields) y += 14; y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
                     case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
                     case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
                     case BitKind.Field:
                     {
                         float wide = Press.Wide(button, true); Press press = Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36);
-                        Field field = Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54); field.Name = "field"; field.Show(bit.Text, bit.Text.Contains("\\"), false); if (field.Cut) Tell(field, bit.Text); y += 54; break;
+                        Field field = Put(new Field(18, true) { Aside = wide + 18, Shrinks = label != null }, Beside, y, Words1, 54);
+                        // The second one of a page goes by its label.
+                        field.Name = label == null ? "field" : "field " + label; field.Show(bit.Text, bit.Text.Contains("\\"), false); if (field.Cut) Tell(field, bit.Text); fields = true; y += 54; break;
                     }
                     case BitKind.Row:
                     {

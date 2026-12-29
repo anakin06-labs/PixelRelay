@@ -127,7 +127,7 @@ class SetupRulesTest {
     // ---- PR-SETUP-4, I need a server ----
 
     @Test
-    fun `the server setup's page waits for the server to appear, and Continue lights up only when it is found`() {
+    fun `the page for a player without a server waits for the server and its account, and Continue lights up only then`() {
         val none = HelperPage.Server.NONE; val fresh = HelperPage.Server.NO_ACCOUNT; val there = HelperPage.Server.THERE; val fetched = HelperFetch.State.Fetched
         assertEquals("Setup on a Windows PC", HelperPage.LINE); assertEquals("PixelRelay Helper", HelperPage.CARD)
         // The card's three states, and any other reason with "Retry".

@@ -1461,7 +1461,8 @@ every test and named check passed on that exact build.
 - **PR-PROJECT-3.1** The README and the app promise only what was seen to work, by emulator
   and kind of game file.
 - **PR-PROJECT-3.2** New versions of RomM are tried with the settings PixelRelay Helper
-  writes before users meet them.
+  writes before users meet them. The project is told of it by itself, both when a
+  new version does not work and when one can be taken.
 - **PR-PROJECT-3.3** Every requirement here has a test. Whatever has one definite expected
   result is tested by automation: what a page shows, where a press or a controller button
   leads, the layout at each supported screen size, and how smoothly the pages move. A measured

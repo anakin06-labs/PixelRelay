@@ -813,6 +813,13 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-061 | pc | PR-SETUP-4.1 | the server setup brings the server back after a restart |
 | TC-SETUP-062 | pc | PR-SETUP-4.1 | the server setup leaves the console folders and the games to RomM |
+| TC-SETUP-2009 | pc | PR-SETUP-4.9 | PixelRelay Helper: All is asked before anything is changed, and Docker's terms are not ticked beforehand |
+| TC-SETUP-2010 | pc | PR-SETUP-4.10 | PixelRelay Helper: A folder the server cannot use is refused with its one reason |
+| TC-SETUP-2011 | pc | PR-SETUP-4.11 | PixelRelay Helper: A server that is there is used or left as it is |
+| TC-SETUP-2012 | pc | PR-SETUP-4.13 | PixelRelay Helper: Every known problem has its page, and trying again begins at the step where it stopped |
+| TC-SETUP-2013 | pc | PR-SETUP-4.14 | PixelRelay Helper: A public network is changed only after Allow |
+| TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper: The address is shown at the end and each time Set up server is chosen |
+| TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper: Stop asks first and says what stays |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the server setup, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the server setup's page waits for the server to appear, and Continue lights up only when it is found |
@@ -5022,6 +5029,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2014 | pc | PR-PROJECT-2.11 | PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name |
 | TC-PROJECT-2015 | pc | PR-PROJECT-2.20 | PixelRelay Helper goes on when a game cannot be copied, and says why |
 | TC-PROJECT-2016 | pc | PR-PROJECT-2.9 | PixelRelay Helper never cuts a handheld's name |
+| TC-PROJECT-2019 | pc | PR-PROJECT-2.21 | PixelRelay Helper: What is found fills a field or a list and opens nothing |
 
 #### TS-PROJECT-2.2 By hand
 
@@ -5844,10 +5852,10 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-01 | manual | UX-HELP-01 to UX-HELP-03, UX-HELP-69 to UX-HELP-70 | What it is |
 | TC-UX-HELP-02 | manual | UX-HELP-07 to UX-HELP-08 | Start |
 | TC-UX-HELP-03 | manual | UX-HELP-71 to UX-HELP-73 | The scene beside the pages of Set up server |
-| TC-UX-HELP-04 | manual | UX-HELP-74 to UX-HELP-77 | Set up server: where it goes |
+| TC-UX-HELP-04 | manual | UX-HELP-74 to UX-HELP-77, UX-HELP-88 | Set up server: where it goes |
 | TC-UX-HELP-05 | manual | UX-HELP-78, UX-HELP-145, UX-HELP-79 to UX-HELP-80 | A folder that does not fit |
 | TC-UX-HELP-06 | manual | UX-HELP-81 to UX-HELP-83 | A server that is there already |
-| TC-UX-HELP-07 | manual | UX-HELP-84 to UX-HELP-89 | What happens next, and why |
+| TC-UX-HELP-07 | manual | UX-HELP-84 to UX-HELP-87, UX-HELP-89 | What happens next, and why |
 | TC-UX-HELP-08 | manual | UX-HELP-90 to UX-HELP-92 | Options |
 | TC-UX-HELP-09 | manual | UX-HELP-93 to UX-HELP-96 | While it is installed |
 | TC-UX-HELP-10 | manual | UX-HELP-97 to UX-HELP-99 | The restart |
@@ -5863,7 +5871,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-20 | manual | UX-HELP-41 to UX-HELP-42, UX-HELP-59, UX-HELP-43 to UX-HELP-44 | The bar while games are found and copied |
 | TC-UX-HELP-21 | manual | UX-HELP-60 | Looking through a folder |
 | TC-UX-HELP-22 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-23, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
-| TC-UX-HELP-23 | manual | UX-HELP-47 to UX-HELP-48 | To a handheld: which consoles |
+| TC-UX-HELP-23 | manual | UX-HELP-47 to UX-HELP-48, UX-HELP-147 | To a handheld: which consoles |
 | TC-UX-HELP-24 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-142, UX-HELP-19 | The files to check |
 | TC-UX-HELP-25 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | Copying |
 | TC-UX-HELP-26 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63 to UX-HELP-64, UX-HELP-146, UX-HELP-34 | Done |
@@ -6654,7 +6662,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks the card Set up server: The first page of the setup, or the step it was at. The screen is then "PixelRelay Helper: where the server goes".
 2. Clicks the card Copy games: From where, and to where. The screen is then "PixelRelay Helper: copy games, nothing chosen".
 3. Presses Tab, then Space: Tab goes from one thing to the next, with a thin frame on it. Space presses it.
-4. When "Does a server run on this PC already?" is answered "yes": Set up server shows the four steps ticked and leads to the address. The screen is then "PixelRelay Helper: the server is ready".
+4. When "Does a server run on this PC already?" is answered "yes": Set up server shows the four steps with their ticks, and Next leads to the address. The screen is then "PixelRelay Helper: the server is ready".
 5. When "Does a server run on this PC already?" is answered "no": Set up server begins with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
 **TC-FLOW-SETUP-056.** PixelRelay Helper: where the server goes.
@@ -6848,10 +6856,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 **Steps and expected results.**
 
 1. Clicks PC: It is chosen. Browse then chooses a folder on the PC. The screen is then "PixelRelay Helper: copy games".
-2. Clicks Browse, with nothing chosen above: Nothing.
+2. Clicks Browse, with nothing chosen above: Nothing. It is dim.
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 4. When "Is the server's folder found?" is answered "yes": It is filled in as soon as Server is chosen.
-5. When "Is the server's folder found?" is answered "no": The field says to choose it.
+5. When "Is the server's folder found?" is answered "no": The field says "Choose its folder".
 
 **TC-FLOW-SETUP-073.** PixelRelay Helper: copy games.
 

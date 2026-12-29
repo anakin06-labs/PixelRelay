@@ -215,7 +215,7 @@ SET = ('Setup', [
   ('Set up server', 0, 'Clicks the card Set up server', 'The first page of the setup, or the step it was at', 'hw2'),
   ('Copy games', 0, 'Clicks the card Copy games', 'From where, and to where', 'hw19'),
   (None, 0, 'Presses Tab, then Space', 'Tab goes from one thing to the next, with a thin frame on it. Space presses it', None),
-  ('?', 'Does a server run on this PC already?', [('yes', 'Set up server shows the four steps ticked and leads to the address', 'hw9'), ('no', 'Set up server begins with the folder', 'hw2')])]),
+  ('?', 'Does a server run on this PC already?', [('yes', 'Set up server shows the four steps with their ticks, and Next leads to the address', 'hw9'), ('no', 'Set up server begins with the folder', 'hw2')])]),
  ('hw2', 'PixelRelay Helper: where the server goes', 'helper', '2', [
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens', None),
   ('Next', 0, 'Clicks Next, or presses Enter', 'What happens next, and why', 'hw3'),
@@ -290,9 +290,9 @@ SET = ('Setup', [
   ('Close', 0, 'Clicks Close', 'The window closes. On this PC the server works', None)]),
  ('hw19', 'PixelRelay Helper: copy games, nothing chosen', 'helper', '19', [
   ('PC', 0, 'Clicks PC', 'It is chosen. Browse then chooses a folder on the PC', 'hw18'),
-  ('Browse', 0, 'Clicks Browse, with nothing chosen above', 'Nothing', None),
+  ('Browse', 0, 'Clicks Browse, with nothing chosen above', 'Nothing. It is dim', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
-  ('?', 'Is the server\'s folder found?', [('yes', 'It is filled in as soon as Server is chosen', None), ('no', 'The field says to choose it', None)])]),
+  ('?', 'Is the server\'s folder found?', [('yes', 'It is filled in as soon as Server is chosen', None), ('no', 'The field says "Choose its folder"', None)])]),
  ('hw18', 'PixelRelay Helper: copy games', 'helper', '18', [
   ('PC', 0, 'Clicks a kind', 'It is chosen, and the field under it is for its folder', None),
   ('Browse', 0, 'Clicks Browse', 'Windows\' own window for choosing a folder opens', None),

@@ -15,7 +15,8 @@
 # eye meets as a stutter. "Answer" is Android's own time of the key to the first frame finished after it.
 #
 # WHAT A MOVE MUST DO TO COUNT. The page and the highlighted thing are read before and after. A move that did not end
-# where it had to is written down as thrown away, and its frames are not counted. No key is sent unless the app is in
+# where it had to is written down as thrown away, its frames are not counted, and that move does not pass: the table names the
+# page and the thing each move ended on. A move that was never tried is in the table too, as not measured. No key is sent unless the app is in
 # front: the check is made on the handheld in the same breath as the key.
 #
 # WHAT IS PRESSED. Direction keys, LB and RB, B, and A on a card of Home (which opens that emulator's page). Never A on a
@@ -206,7 +207,8 @@ s_perf() {
     fi
 
     q_perf_view_back; q_perf_home; q_shot "$model-$build-end"
-    python -I -X utf8 "$QA_FRAMES_PY" table "$QA_PERF_RAW" "$(q_perf_head "$build")" | tee "$QA_PERF_OUT/$model-$build.txt"
+    # It fails when a move ended anywhere but where it had to, was past the bar, or was never tried.
+    python -I -X utf8 "$QA_FRAMES_PY" walk "$QA_PERF_RAW" "$(q_perf_head "$build")" | tee "$QA_PERF_OUT/$model-$build.txt"; return "${PIPESTATUS[0]}"
 }
 
 # One step of the highlight on Home, as the display showed it. Two records are made:

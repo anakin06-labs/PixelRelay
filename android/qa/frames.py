@@ -6,7 +6,9 @@
   frames.py check <before> <after> <expected>   whether a move ended where it had to: "yes", or "no: <why>"
   frames.py burst <refreshes a second> <move> <ended as expected> <where it ended>
                                      (one measured move on standard input) its numbers, as one line of JSON
-  frames.py table <file of bursts> <heading>... the table of every move, with the typical and the worst run and the verdict
+  frames.py table <file of bursts> <heading>... the table of every move, with the typical and the worst run and the verdict. It ends
+                                     with 1 when a move ended anywhere but where it had to, was past the bar, or was not measured
+  frames.py walk <file of bursts> <heading>...  the same, for the whole walk: a move of it that was never tried is missed too
   frames.py path <start> <end> <sample>...      where the highlight's outline was in each picture taken during one step
 
 A frame's wait is the time from the moment the display asked for it to the moment it was finished (Android's own two
@@ -25,6 +27,32 @@ import sys
 LONGEST = 33.0   # ms a frame may wait at most, plus one refresh of the display
 LATE = 5.25      # late frames in 100: five, plus a twentieth
 OVER = 34.0      # no frame may wait longer than this, plus one refresh
+
+# Every move the walk through the app makes (s_perf). One that is not among the runs was not measured, and that is said.
+WALK = (
+    "Home to Activity (RB)",
+    "Activity to Settings (RB)",
+    "Settings to Activity (LB)",
+    "Activity to Home (LB)",
+    "Home: highlight one step right",
+    "Home: highlight one step left",
+    "Home: highlight one step down",
+    "Home: highlight one step up",
+    "Home: right held (6 steps, 50 ms apart)",
+    "Home: left held (6 steps, 50 ms apart)",
+    "Home: open an emulator (A)",
+    "Emulator: back to Home (B)",
+    "Emulator: Played to On device (RB)",
+    "Emulator: On device to On server (RB)",
+    "Emulator: On server to On device (LB)",
+    "Emulator: On device to Played (LB)",
+    "Emulator: open a game (A)",
+    "Game: back to the emulator (B)",
+    "Emulator: one step down, the list scrolls",
+    "Emulator: one step up",
+    "Emulator: down held (3 s, a long list)",
+    "Emulator: up held (1.5 s, a long list)",
+)
 
 
 def rate(text):
@@ -138,13 +166,20 @@ def burst(text, hz):
     return out
 
 
+def where(run):
+    """The page and the highlighted thing a move ended on, as the table names them."""
+    tab, page, chosen, lit = (run.get("place", "").split("\t") + [""] * 4)[:4]
+    return " > ".join(p for p in (tab or page, chosen if chosen != tab else "", lit.rsplit(" @", 1)[0]) if p) or "nothing that can be read"
+
+
 def centile(values, p):
     values = sorted(values)
     return values[min(len(values) - 1, int(len(values) * p / 100))] if values else 0.0
 
 
-def table(path, heading):
-    moves = {}
+def table(path, heading, walk=()):
+    """The table, and whether every move is good: it ended where it had to each time, on the page and the thing it names, and kept to the bar."""
+    moves = {name: [] for name in walk}; good = True
     for line in open(path, encoding="utf-8"):
         if line.strip():
             run = json.loads(line)
@@ -158,14 +193,15 @@ def table(path, heading):
     out.append("Runs: kept / thrown away. A run is thrown away when the move did not end where it had to, or drew nothing.")
     out.append("")
     head = ("Move", "Runs", "Frames", "Late", "Late in 100", "Shown late", "50th", "90th", "99th", "Longest, typical", "Longest, worst",
-            "Over 34 ms", "Length", "Answer", "Ended as expected", "Verdict")
+            "Over 34 ms", "Length", "Answer", "Ended as expected", "Ended on", "Verdict")
     lines = [head]
     for name, runs in moves.items():
         kept = [r for r in runs if r.get("ended") == "yes" and r.get("frames")]
         thrown = len(runs) - len(kept)
         if not kept:
-            why = next((r.get("ended", "") for r in runs if r.get("ended") != "yes"), "nothing was drawn")
-            lines.append((name, "0 / %d" % thrown, "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", why[:60], "NOT MEASURED"))
+            why = next((r.get("ended", "") for r in runs if r.get("ended") != "yes"), "nothing was drawn") if runs else "never tried"
+            good = False
+            lines.append((name, "0 / %d" % thrown, "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", why[:60], where(runs[-1]) if runs else "-", "NOT MEASURED"))
             continue
         frames, late = sum(r["frames"] for r in kept), sum(r["late"] for r in kept)
         waits = [w for r in kept for w in r["waits"]]
@@ -174,6 +210,9 @@ def table(path, heading):
         share = 100.0 * late / frames
         over = sum(r["over"] for r in kept)
         ok = worst["longest"] <= LONGEST + frame and share <= LATE and over == 0
+        # One that ended elsewhere is no pass, however smoothly the others went: what was measured may not be this move.
+        astray = [r for r in runs if r.get("ended") != "yes"]
+        good = good and not astray and (ok or not judged)
         answers = [r["answer"] for r in kept if r.get("answer") is not None]
         lines.append((name, "%d / %d" % (len(kept), thrown), "%d (%d a run)" % (frames, typical["frames"]), str(late), "%.1f" % share, str(sum(r.get("missed", 0) for r in kept)),
                       "%.0f ms" % centile(waits, 50), "%.0f ms" % centile(waits, 90), "%.0f ms" % centile(waits, 99),
@@ -181,7 +220,7 @@ def table(path, heading):
                       "%d (%d past the bar)" % (sum(r["over34"] for r in kept), over),
                       "%d ms" % typical["length"], ("%d ms" % statistics.median(answers)) if answers else "-",
                       "yes, %d of %d" % (len(kept), len(runs)) + ("; over 120 frames" if any(r.get("full") for r in kept) else ""),
-                      ("PASS" if ok else "FAIL") + ("" if judged else " (not judged)")))
+                      where(typical), "FAIL: ended elsewhere, on " + where(astray[0]) if astray else ("PASS" if ok else "FAIL") + ("" if judged else " (not judged)")))
     widths = [max(len(l[i]) for l in lines) for i in range(len(head))]
     for n, l in enumerate(lines):
         out.append("| " + " | ".join(c.ljust(w) for c, w in zip(l, widths)) + " |")
@@ -190,7 +229,7 @@ def table(path, heading):
     paces = [r["pace"] for runs in moves.values() for r in runs if r.get("pace")]
     if paces:
         out += ["", "The display asked for a frame every %.1f ms while the app moved (the display says %.1f ms)." % (statistics.median(paces), frame)]
-    return "\n".join(out)
+    return "\n".join(out), good
 
 
 def picture(path):
@@ -258,8 +297,10 @@ def main():
         run = burst(sys.stdin.read(), float(more[0] or 0))
         run.update(move=more[1], ended=more[2], place=more[3])
         print(json.dumps(run))
-    elif what == "table":
-        print(table(more[0], more[1:]))
+    elif what in ("table", "walk"):
+        said, good = table(more[0], more[1:], WALK if what == "walk" else ())
+        print(said)
+        sys.exit(0 if good else 1)
     elif what == "path":
         print("\n".join(path_of(more[0], more[1], more[2:])))
 

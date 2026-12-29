@@ -371,25 +371,25 @@ up on your Windows PC.
 
 1. **Get [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe) onto the PC.**
    Download it there. Or, in the app, choose **Set up** under **I need a
-   server**: the app downloads the newest one into the handheld's internal
-   shared storage, in the folder `PixelRelay`. Connect the handheld to the PC,
-   open it in File Explorer, and copy the file to the desktop.
+   server**: the app downloads the newest one into the folder `PixelRelay` of
+   the handheld's internal storage. Connect the handheld to the PC with **File
+   transfer**, open it in File Explorer, and copy the file to the PC.
 2. **Open it and choose Set up server.** It is not signed, so Windows may show
    **Windows protected your PC**: choose **More info**, then **Run anyway**. Where Windows'
    Smart App Control is on, it may not open at all.
 3. **Choose where the server keeps your games and saves.** It looks whether the
    folder and the PC can do it, and says so when they cannot.
-4. **Read what happens next,** agree to Docker's terms, and press **Install**.
+4. **Read the installation steps,** accept Docker's terms, and press **Install**.
 
-| Step | Why |
+| Step | What it is for |
 | --- | --- |
-| Turn on virtualization | Docker needs it to run. Your PC may have to restart. |
-| Install Docker | The program your server runs in. |
-| Install RomM | The server itself. It keeps your games and saves. |
-| Make your account | You sign in to your server with it. |
+| Virtualization | Docker needs it to run. Your PC may have to restart. |
+| Docker | The program your server runs in. |
+| RomM | The server itself. It keeps your games and saves. |
+| Account | You sign in to your server with it. |
 
-Under **Options** you can turn off that the server starts when you sign in to Windows, and
-that your handhelds can connect to it.
+**Options** has **Start with Windows** and **Handheld access**. Leave both on, unless the
+server is for this PC alone.
 
 **After a restart,** open PixelRelay Helper again and choose **Set up server**. It goes on
 where it was. The same goes for when you closed it.
@@ -567,9 +567,9 @@ behind one silent notification.
 meanwhile. Untick a console to stop it.
 
 **Use helper** has [PixelRelay Helper](#pixelrelay-helper) on the server's PC copy
-games over Wi-Fi or by cable, to the handheld or to the server. You say which way in the
-helper. While your server has no games at all, the same button is the way to bring them
-from folders on your PC.
+games over Wi-Fi or by cable: from your PC, a handheld or the server, to a handheld or the
+server. You choose the way, and the consoles, in the helper. The ticks on this page are for
+**Download** alone.
 
 A folder of games whose console the app cannot tell is asked about in this
 step, and can be left as it is.

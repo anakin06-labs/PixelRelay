@@ -102,9 +102,8 @@ something that cannot work.
 
 #### PR-SETUP-3 Games are brought over by console, in setup
 **Requirement.** The game library step of setup compares the games on the handheld
-with the server and brings the consoles the player ticks to the handheld: downloaded
-in the app, or copied over Wi-Fi or by cable by PixelRelay Helper on the server's PC,
-which in the same run copies the games the server lacks to the server.
+with the server. The consoles the player ticks are downloaded in the app. PixelRelay Helper on
+the PC copies games to and from the handheld, one way at a time, as the player chooses there.
 
 **Description.** A player can start with the games in place on both the handheld and the
 server. The step is optional and can be done later. No game is downloaded or moved
@@ -117,18 +116,19 @@ unless the player asked for it.
   the server and states two groups, by console: the games the server has and this handheld
   lacks, and the games on this handheld that are missing on the server.
 - **PR-SETUP-3.3** Games on both need nothing.
-- **PR-SETUP-3.4** The games the server alone has are offered two ways: downloaded in the
-  app, over the network, or copied to the handheld by PixelRelay Helper on the
-  server's PC, over Wi-Fi or by cable. The games the server lacks go to the server with the helper.
+- **PR-SETUP-3.4** The games the server alone has come to the handheld in two ways:
+  downloaded in the app, over the network, or copied by PixelRelay Helper on the PC, over
+  Wi-Fi or by cable. The games the server lacks go to the server with the helper.
 - **PR-SETUP-3.5** Games are chosen by whole consoles, and nothing is chosen to start with.
 - **PR-SETUP-3.6** What is chosen is shown with its count and its size, against the room
   where the games go, and nothing is downloaded that does not fit.
 - **PR-SETUP-3.7** No time is promised.
-- **PR-SETUP-3.8** PixelRelay Helper carries, in one run and in both directions, the
-  consoles that are ticked to the handheld and the games missing on the server, all of
-  them, to the server (PR-PROJECT-2.9). A cable can be used and is not needed,
-  and neither is a developer setting.
-- **PR-SETUP-3.9** The handheld counts the games as they arrive.
+- **PR-SETUP-3.8** With the helper the player chooses on the PC which way the games go and,
+  to a handheld, which consoles (PR-PROJECT-2). The ticks in the app count for the download
+  alone. A cable can be used and is not needed, and neither is a developer setting.
+- **PR-SETUP-3.9** The handheld counts the games as they arrive whole. What goes by cable,
+  or from the PC to the server, the app does not see, and it says nothing of it but how many
+  games the server has.
 - **PR-SETUP-3.10** The step can be passed with nothing downloaded and nothing moved.
 - **PR-SETUP-3.11** Setup uses no SD card reader.
 - **PR-SETUP-3.12** The same page opens from Settings afterward, by itself, to get more
@@ -145,16 +145,26 @@ unless the player asked for it.
 - **PR-SETUP-3.19** A console that no emulator on this handheld plays cannot be chosen.
 - **PR-SETUP-3.20** On a handheld with no games folder the step offers to make one: a folder
   named ROMs on the SD card, or on internal storage when there is no card.
-- **PR-SETUP-3.21** The app finds the helper by itself: the helper runs on the PC that holds
-  the server's games, and the app knows that PC's address from the server. Nothing is typed,
-  and it does not matter which of the two is opened first: each waits for the other.
-- **PR-SETUP-3.22** Setup never waits for the helper. While games move the player can go back
-  and go on with setup, and the page shows how the move stands when it is opened again.
-- **PR-SETUP-3.25** On a server with no games the step leads to the helper too: for a player
-  whose games are in folders on the PC. The app asks the server to look through its library
-  meanwhile and says when it has them, and the step then goes on with those games.
-- **PR-SETUP-3.23** When a move stops early, both sides keep the games that arrived whole, no
-  game is left half written under its own name, and the next run moves what is left.
+- **PR-SETUP-3.21** Over Wi-Fi the app finds the helper by itself: the helper runs on the PC
+  that holds the server's games, and the app knows that PC's address from the server.
+  Nothing is typed, and it does not matter which of the two is opened first. The page says
+  when the helper sees this handheld, under which name the helper lists it, and when the
+  helper works with another handheld.
+- **PR-SETUP-3.22** Setup never waits for the helper. The player can leave the helper's page
+  at any time and go on with setup, also while games are copied, and the page shows how the
+  copying stands when it is opened again.
+- **PR-SETUP-3.25** The helper's page is the same for every way, also for a player whose
+  games are in folders on the PC. While it is open the app asks the server to look through
+  its library, and says when the server has more games than before.
+- **PR-SETUP-3.23** When the copying stops early, both sides keep the games that arrived
+  whole, no game is left half written under its own name, and the next run copies what is
+  left. A run that went to its end with some games not copied is told apart from one that
+  stopped.
+- **PR-SETUP-3.26** When the player comes back from the helper's page, the game library page
+  reads and compares again.
+- **PR-SETUP-3.27** While the helper's page is open the screen stays on. After a run the app
+  looks for the helper again, with the games as they stand then, so that the next run can be
+  started on the PC alone.
 
 **Exceptions.**
 - **PR-SETUP-3.24** A game that is several files on the handheld is not taken to the server by
@@ -180,14 +190,16 @@ is on the PC already is used and left as it is.
   The same holds after it was closed or stopped at any step. A restart of the PC between
   setting up the server and copying games loses nothing.
 - **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
-  in the handheld's storage and says where it is; the player plugs the handheld in, copies
-  that one file to the PC and opens it. The player does not go to a website for it.
+  in the folder PixelRelay of the handheld's internal storage and says so; the player
+  connects the handheld in "File transfer" mode, copies that one file to the PC and opens
+  it. The player does not go to a website for it.
 - **PR-SETUP-4.5** With no internet on the handheld, and no whole file from an earlier
   fetch, the app says so and offers to try again.
 - **PR-SETUP-4.6** The app carries no copy of its own and uses the newest file it can get.
   With no internet that is the one it fetched earlier, if it is whole.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
-  appear on the network, says when it has, and the player goes on from there.
+  appear on the network, says when its account is still missing and when it is ready, and
+  the player goes on from there.
 - **PR-SETUP-4.8** What Windows and Docker themselves ask is answered on the PC. The helper
   says that Windows will ask for permission before it does, and says so when it waits for an
   answer.
@@ -1113,6 +1125,13 @@ meaning. What cannot be undone is said before it is done.
   one thing everywhere: games are downloaded, only saves sync, an earlier save is restored.
 - **PR-SCREEN-4.3** What cannot be undone is said before it is done.
 - **PR-SCREEN-4.4** An error is in the app's own words; the system's words go to the log.
+- **PR-SCREEN-4.5** Text on a screen is a label. A title is a name or a state, in two to
+  four words. A line is a label, a value or a short instruction, and its parts are divided
+  by " · ". There are no full sentences, no "you", "your" or "it", and no question but one
+  that asks to confirm. What a line has to explain stays: what it is, why, and what comes
+  next. This holds for the app and for PixelRelay Helper.
+- **PR-SCREEN-4.6** Only Disko talks, in sentences of his own, and nothing that is needed is
+  said by him alone.
 
 #### PR-SCREEN-5 Every page has the same frame
 **Requirement.** Every page has one frame that never moves: a slim bar on top, which is
@@ -1229,9 +1248,9 @@ anywhere.
   What is chosen on one side cannot be chosen on the other. It works without PixelRelay, and
   for the games on the PC it needs no handheld.
 - **PR-PROJECT-2.9** With PixelRelay on it a handheld is also reached over Wi-Fi, while "Use
-  helper" is open in the app: the app says which games the handheld has and where its
-  console folders are, so no folder is asked for. From the PC to a handheld games go by
-  cable only.
+  helper" is open in the app: the app says which games the handheld has and lacks and how
+  much room it has, and puts each game that comes into its console's folder itself, so no
+  folder is asked for. From the PC to a handheld games go by cable only.
 - **PR-PROJECT-2.10** No game is copied before the player has pressed Copy games. That press
   is also the permission for the handheld the player picked, and for no other.
 - **PR-PROJECT-2.11** On the server each game goes into its console's folder in either of RomM's
@@ -1267,7 +1286,7 @@ anywhere.
 - **PR-PROJECT-2.21** The pages of "Copy games" are the same for everybody. What the helper
   finds by itself fills a field or a list; it opens no page, makes no choice and starts
   nothing.
-- **PR-PROJECT-2.22** Every sentence in the helper says only what it has measured itself, or
+- **PR-PROJECT-2.22** Every text in the helper says only what it has measured itself, or
   what stays true when Docker, RomM or Windows change. It names no size, time or price of
   theirs.
 

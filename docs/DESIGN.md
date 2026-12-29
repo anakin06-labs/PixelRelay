@@ -160,27 +160,30 @@ and what is missing on the server. A folder whose console cannot be told
 it is.
 
 **Two ways to the handheld.** "Download" puts the games of the ticked consoles into the
-app's own download queue. "Use helper" leaves the copying to PixelRelay Helper on the
-server's PC, which takes the games missing on the server the other way in the same run.
+app's own download queue. "Use helper" leaves the copying to PixelRelay Helper on the PC, where
+the player chooses the way and the consoles. The ticks are for the download alone.
 The app uploads no game (PR-GAME-3).
 
-**A server with no games.** "Use helper" is lit always. With nothing to copy
-between the two, because the server is empty and the handheld too, or because every game is in both
-places, it opens the helper's page for games on the PC. The app asks the server to look through its
-library as that page opens and then every two minutes, never while a look is going on, and
-"Continue" lights up once the server has more games than when the page was opened. The page before it then reads and compares again.
+**One page for every way.** The app cannot know what is chosen on the PC, so the helper's page
+is the same for all of it, and "Continue" is always lit. What the app sees for itself it says:
+the helper that answers, a run over Wi-Fi with this handheld, and how many games the server has.
+Of a cable, and of games that go from the PC to the server, it sees nothing else. It asks the
+server to look through its library as the page opens and then every two minutes, never while a
+look is going on. Coming back, the page before it reads and compares again.
 
 **Who calls whom.** The helper runs on the PC that holds the server's games. The app has
 that PC's address from the server, so the handheld calls the helper and never the other
 way round: a PC cannot be sure to reach a handheld, and the player would have to find an
 address. Neither has to be there first. The app goes on calling while the helper's page
-is open, and the helper goes on listening while its window is open.
+is open, and the helper listens from the moment a handheld is wanted in it.
 
-**What passes between them.** The app tells the helper the handheld's name and the games
-that go each way, with their consoles, names and sizes. No game's contents pass before
-"Copy games" is pressed in the helper's window. That press is the permission for the one
-handheld the window names. On the network the helper talks to that handheld and to nobody else
-(PR-PROJECT-1).
+**What passes between them.** The app tells the helper the handheld's name, the games of every
+console that could go each way, with their consoles, names and sizes, and the free room. The
+helper answers that it is ready, that another handheld is connected, or that the two are too far
+apart in version, and the page says which. No game's contents pass before "Copy games" is pressed
+in the helper's window. That press is the permission for the one handheld that was picked. The
+app puts a game that comes into its console's folder itself. A game that cannot be read is left
+out of the lists and does not end the talk.
 
 **The talk itself** is `HelperMover` in the app and `Talk.cs` in the helper: one
 connection to one fixed port. A message is its length and that many bytes of JSON. The
@@ -189,24 +192,26 @@ its bytes and then the SHA-256 the sender made while it read them, so no game is
 twice. The receiver keeps a file only when the size and that sum are right, and the app
 holds a game that came against the server's list as it does a download (`Library.takeIn`).
 The helper lets a handheld go after thirty silent seconds. Without games on their way
-the app calls once a second, and only while the helper's page is open.
+the app calls once a second, and only while the helper's page is open, which keeps the screen
+on. After a run it calls again, with lists made anew.
 
 **Counting.** The strip on the handheld and the status in the window show one count: the
-games that arrived whole, in both directions together. A game that is there already is
-passed over and counted.
+games of this run that arrived whole. The bar moves with the bytes, so that one large game does
+not look like standing still.
 
 **A file on its way** is named `<name>.pixelrelay-partial` and gets its own name only
 once it is whole, on both sides. The app never lists a file with that ending as a game
 and does not count it as arrived.
 
-**The end.** The move is done when every game has arrived. It has stopped when Stop was
-pressed, when the two cannot reach each other any more, or when a side has no room. What
-arrived whole stays, and the next run compares again and moves what is left. After games
+**The end.** The copying is complete when every game has arrived. It went to its end with some
+not copied when single games failed, and it has stopped when Stop was pressed or when the two
+cannot reach each other any more. The page tells the three apart. What arrived whole stays, and
+the next run compares again and copies what is left. After games
 went to the PC the app asks the server to look through its library, and the saves of
 those games are looked after from then on (PR-GAME-3).
 
-**Setup does not wait.** The move belongs to the app and not to the page: Back leaves the
-page and the games go on moving. `GamesService` keeps the app running for that, and for
+**Setup does not wait.** The copying belongs to the app and not to the page: Back and
+"Continue" leave the page and the games go on moving. `GamesService` keeps the app running for that, and for
 downloads while setup is not over, when `SyncService` does not run yet. It syncs nothing:
 no save moves before Sync is pressed on the last step. A queue that was left when the app
 was closed goes on when setup is opened again.
@@ -223,18 +228,21 @@ reaches the PC by the cable, because at that moment there is no server and so no
 app could call.
 
 **The app fetches it.** `HelperFetcher` downloads the newest one from the latest release on
-the project's page into the handheld's internal shared storage and says where it is. The app
-carries no copy. With no internet a file that was fetched earlier is used when it is whole.
-A file that is the newest already is kept: the page's own mark of the file (its ETag or
-date, and its length) is remembered. The card says the one reason a fetch did not go
-through, and offers "Retry": "No internet" when the page did not answer and no whole file is
-there, "File not found" when the page has no such file, "No room on this handheld", or
-"Download failed". The file is written under the temporary name and renamed once whole. The
-four numbered steps for the PC appear only once the file is in storage.
+the project's page into the folder `PixelRelay` of the handheld's internal storage and says
+where it is. A file `PixelRelay-Server-Setup.cmd` in that folder is deleted, by its exact
+name, once the helper is there whole. The app carries no copy. With no internet a file that
+was fetched earlier is used when it is whole. A file that is the newest already is kept: the
+page's own mark of the file (its ETag or date, and its length) is remembered. The card says
+the one reason a fetch did not go through, and offers "Retry": "No internet connection" when
+the page did not answer and no whole file is there, "File not found" when the page has no
+such file, "No room on this handheld", or "Download failed". The file is written under the
+temporary name and renamed once whole. The four numbered steps for the PC appear only once
+the file is in storage.
 
 **The app does not follow the helper's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
-"Continue".
+"Continue". A server that answers and has no account yet is said to need one, and
+"Continue" stays dim.
 
 **The order.** This PC, permission, virtualization, a restart if Windows needs one, Docker,
 RomM, the network, the account. Virtualization comes before Docker, which does not run without
@@ -270,7 +278,7 @@ A RomM that is there is started as it is, with its settings kept, and never gets
 beside it without being asked. A database whose settings are gone is left alone, and the new
 server gets another name. A port that another program uses, or that Windows keeps, is passed over.
 
-**Who can reach it.** With "Let my handhelds connect" on, the firewall has a rule for the
+**Who can reach it.** With "Handheld access" on, the firewall has a rule for the
 server's port on private networks. With it off, the port is tied to this PC, because Docker has
 rules of its own that would let other devices in.
 
@@ -1603,8 +1611,8 @@ before.
 way to a device in Android's "File transfer" mode, with no developer setting. The storage of the
 device and its SD card are both there. While the handheld's USB is set to charging only, Windows
 lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls the helper
-(PR-SETUP-3) and says which games the handheld has and where its console folders are; the helper
-decides what goes. Games in a folder on the PC go to a handheld by cable only.
+(PR-SETUP-3) and says which games the handheld has and lacks; the helper decides what goes, and
+the app knows where its console folders are. Games in a folder on the PC go to a handheld by cable only.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;

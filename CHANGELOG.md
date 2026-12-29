@@ -59,7 +59,7 @@ All notable changes to this project are documented here. The format follows
 - **"Download" brings the ticked consoles,** and they go on arriving while you finish
   setup. Unticking a console stops its games and no others.
 - **With no server yet, the app fetches PixelRelay Helper** into the handheld's internal
-  shared storage, to be copied to the PC. The app carries no copy of its own, and
+  storage, to be copied to the PC. The app carries no copy of its own, and
   without internet it uses the one it fetched earlier.
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
@@ -82,6 +82,15 @@ All notable changes to this project are documented here. The format follows
   copies nothing before you press "Copy games", and never touches a save.
 - **It takes the place of the server setup file and the game organizer script.** One download
   for the PC does it all.
+
+### Changed: "I need a server" and "Use helper"
+
+- **"Use helper" has one page for every way games can go.** You choose the way and the consoles
+  on the PC. The ticks in "Set up game library" are for the download.
+- **The page says how it stands:** the helper sees this handheld, works with another one, copies,
+  is complete, stopped, or could not copy some games. Setup goes on whenever you like.
+- **"I need a server" says when the account is still missing** on the new server.
+- **Short labels in place of sentences** on both pages and in PixelRelay Helper.
 
 ### Added: the bottom card
 

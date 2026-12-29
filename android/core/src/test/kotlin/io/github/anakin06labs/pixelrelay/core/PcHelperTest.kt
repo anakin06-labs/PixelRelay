@@ -37,7 +37,10 @@ class PcHelperTest {
     @Test fun `PixelRelay Helper - A folder the server cannot use is refused with its one reason`() = proved("The folder: what is wrong with it stands under it", "Where the server goes")
     @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already",
         "A server for this PC alone, picked with Change, stays so", "A server for this PC alone, picked with Change, stays so, also one made by hand", "A server for this PC alone is opened when the player turns the switch on",
-        "A server that handhelds reach, picked beside a closed one, keeps its access too", "A new server beside a closed one begins with the usual access")
+        "A server that handhelds reach, picked beside a closed one, keeps its access too", "A new server beside a closed one begins with the usual access",
+        "Docker closed: a server in a folder of the player's own is not missed", "A server Docker has and has not started is not missed either", "A new server beside one that is there is the player's own choice, and is asked for once",
+        "What was asked is not gone on with by itself", "A server that came up while the PC restarted is asked about, and not passed over", "The server's folder was moved, and Docker is open", "The server's folder was moved, and Docker is closed",
+        "A server made by hand whose file is gone is old data too", "With nothing there nothing is asked, and Windows is asked once")
     @Test fun `PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped`() = proved("Every known problem has its page and its way on", "Something nobody thought of", "What Docker says when RomM does not come")
     @Test fun `PixelRelay Helper - A public network is changed only after Allow`() = proved("Handhelds cannot reach it yet", "With Windows, and the network at the end")
     @Test fun `PixelRelay Helper - The address is shown at the end and each time Set up server is chosen`() = proved("The whole way, from the first page to the games", "A server that is there already")

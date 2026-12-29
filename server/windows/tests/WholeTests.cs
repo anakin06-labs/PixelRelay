@@ -64,6 +64,45 @@ static class WholeTests
     {
         work = Path.GetFullPath(options[0]); Style.Scale = 1;
 
+        // ---- nothing new beside what is there, without being asked for ----
+
+        foreach (bool alone in new[] { false, true })
+            Case(alone ? "A server Docker has and has not started is not missed either" : "Docker closed: a server in a folder of the player's own is not missed", delegate { ByHand(In("Servers\\Games"), "8080:8080"); if (!alone) m.OnWait = delegate { m.Ports.Add(8080); Answers(8080, Beat); }; }, delegate
+            {
+                string before = File.ReadAllText(Files[0]); Open(); Check("it cannot be seen yet", Title(Folder)); Press("Next"); Press("Install"); Check("once Docker is up the player is asked, with nothing written and no rule made", Title(Found) && Files.Length == 1 && m.All == "Docker desktop start --detach" && window.Setting.Show().Bits[0].Under.StartsWith(In("Servers\\Games")));
+                Press("Use existing server"); Check("the one that is there", Title(Next) && Text("under") == (alone ? "Server stopped" : "Server running")); Press(alone ? "Start" : "Next"); Check("is opened, and it is the only one", Title(Ready) && Files.Length == 1 && File.ReadAllText(Files[0]) == before && !m.All.Contains(" pull"));
+            });
+
+        Case("A new server beside one that is there is the player's own choice, and is asked for once", delegate { ByHand(In("Servers\\Games"), "8080:8080"); }, delegate
+        {
+            Open(); Press("Next"); Press("Install"); Title(Found); Press(Fresh); Check("chosen", Title(Next) && Can("Install") && Files.Length == 1); Press("Install"); Check("it is made", Title(Account) && Files.Length == 2); Check("with a port of its own, and the rule for that one alone: " + m.All, ServerFile.In(m.RomM).Port == 3000 && m.Did.Count(d => d.StartsWith("rights")) == 1 && m.Did.Contains("rights: rule=3000"));
+        });
+
+        Case("What was asked is not gone on with by itself", delegate { ByHand(In("Servers\\Games"), "8080:8080"); }, delegate
+        {
+            Open(); Press("Next"); Press("Install"); Title(Found); Shut(); m.Did.Clear(); Window0(); Open(); Check("opened again, it is shown", Text("title") == Next && Text("under") == "Server stopped" || Text("title") == Folder); Thread.Sleep(100); Check("and nothing begins", m.Did.Count == 0 && Files.Length == 1);
+        });
+
+        Case("A server that came up while the PC restarted is asked about, and not passed over", delegate { ByHand(In("Servers\\Games"), "8080:8080"); m.Opened = m.Up = true; new PcSetup(m).Remembered = new Kept { Folder = m.RomM, Agreed = true, Begun = true }; }, delegate
+        {
+            Open(); Check("asked before it goes on", Title(Found) && m.Did.Count == 0);
+        });
+
+        foreach (bool open in new[] { true, false })
+        {
+            string at = null;
+            Case("The server's folder was moved, and Docker is " + (open ? "open" : "closed"), delegate { at = Ours(In("Games\\RomM"), m.RomM, true); new PcSetup(m).Remembered = new Kept { Folder = m.RomM, Port = 8080, Agreed = true, Beside = "data" }; m.StartWithWindows(m.RomM); m.Did.Clear(); if (open) m.Opened = m.Up = true; }, delegate
+            {
+                Open(); Press("Next"); if (!open) Press("Install"); Check("its data is seen, and nothing is made yet", Title(Old) && Files.Length == 1 && !Rule); Check("the folder can be shown", Can(Fresh) && Can("Existing server"));
+                choose = In("Nothing here"); Press("Existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Existing server"); Check("the right one is the server", Title(Next) && Text("under") == "Server stopped"); Press("Start");
+                Check("it is started where it is now, under its own name, and no second one is made", (Title(Ready) || Title(Account)) && Files.Length == 1 && m.All.Contains("-p pixelrelay-romm -f") && File.ReadAllText(at).Contains(In("Games\\RomM").Replace('\\', '/') + "/library:"));
+            });
+        }
+
+        Case("A server made by hand whose file is gone is old data too", delegate { m.Opened = m.Up = true; Boxed("games", In("Gone\\compose.yml")); }, delegate { Open(); Press("Next"); Check("asked", Title(Old)); Press(Fresh); Press("Install"); Check("a new one is the player's choice", Title(Account) && Files.Length == 1); });
+
+        Case("With nothing there nothing is asked, and Windows is asked once", null, delegate { Open(); Press("Next"); Press("Install"); Check("the server is made: " + m.All, Title(Account) && ServerFile.In(m.RomM).Port == 8080 && m.Did.Count(d => d.StartsWith("rights")) == 1); });
+
         // ---- who can reach a server ----
 
         foreach (bool ours in new[] { true, false })

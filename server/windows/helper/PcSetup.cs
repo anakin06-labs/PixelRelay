@@ -102,7 +102,7 @@ namespace PixelRelayHelper
         const int Ten = 19045, Eleven = 22000, ElevenNow = 22631;
         static readonly Version WslNeeded = new Version(2, 1, 5);
 
-        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; ServerFile server; int port;
+        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; ServerFile server; int port, theirs;
         public PcSetup(IMachine machine) { m = machine; kept = Path.Combine(m.Own, "PixelRelay", "setup.json"); log = Path.Combine(m.Own, "PixelRelay", "setup.log"); }
 
         // ---- what is there ----
@@ -152,10 +152,11 @@ namespace PixelRelayHelper
         public Standing Look(string folder = null)
         {
             Facts f = m.Facts(); Kept with = folder == null ? Remembered : new Kept { Folder = folder }; FindDocker(true); string other = isDesktop ? null : m.OnPath("docker.exe"), system; bool runs = DockerRuns(out system); List<Box> boxes = runs ? Boxes() : new List<Box>();
-            server = FindServer(with, boxes); port = server == null ? 0 : PortOf(server); bool? account = Heard(port); bool ready = f.Virtualizes && f.Features && WslReady(f), here = server != null && server.OnlyHere; Net net = m.Net(); Firewall wall = m.Firewall();
-            Standing s = new Standing { Virtualization = ready, Docker = isDesktop, OtherDocker = other != null, Server = server == null ? null : server.Folder, Ours = server == null || server.IsOurs, OnlyHere = here, Runs = account != null, Account = account == true, OpensBios = f.OpensBios, AsksForFeatures = !f.Features || !WslReady(f), AsksForAdministrator = !f.IsAdministrator };
+            server = FindServer(with, boxes); port = theirs = server == null ? 0 : PortOf(server); bool? account = Heard(port); bool ready = f.Virtualizes && f.Features && WslReady(f), here = server != null && server.OnlyHere; Net net = m.Net(); Firewall wall = m.Firewall();
+            Standing s = new Standing { Virtualization = ready, Docker = isDesktop, OtherDocker = other != null, Closed = docker != null && !runs, Server = server == null ? null : server.Folder, Ours = server == null || server.IsOurs, OnlyHere = here, Runs = account != null, Account = account == true, OpensBios = f.OpensBios, AsksForFeatures = !f.Features || !WslReady(f), AsksForAdministrator = !f.IsAdministrator };
             s.AsksForNetwork = !wall.LetsIn(DockersOwn, port > 0 ? port : Ports[0], false);
-            s.OldData = server == null && runs && AskDocker("volume ls --format \"{{.Name}}\"").Said.Split('\n').Any(v => v.Trim() == Usual + "_mysql_data");
+            // Also a server Docker has whose file is no longer where Docker knows it.
+            s.OldData = server == null && runs && (boxes.Any(b => IsRomM(b.Image)) || AskDocker("volume ls --format \"{{.Name}}\"").Said.Split('\n').Any(v => v.Trim() == Usual + "_mysql_data"));
             s.Here = "localhost:" + (port > 0 ? port : Ports[0]); s.Address = net == null || port <= 0 ? null : net.Address + ":" + port;
             if (account != null && !here && net != null && !wall.LetsIn(DockersOwn, port, net.Public)) { if (net.Public) s.PublicNetwork = net.Name; else s.KeptOut = true; } s.Guard = m.Guard(); Fits(f, s); return s;
         }
@@ -194,10 +195,11 @@ namespace PixelRelayHelper
         }
 
         /// <summary>The server's file for what the player chose, and the port it has or will have.</summary>
-        void Settle(Kept with) { ServerFile has = with.Folder == null ? null : ServerFile.In(with.Folder); server = has != null && has.IsRomM ? has : null; if (server != null) port = PortOf(server); else if (with.Port <= 0 || m.Taken().Contains(with.Port)) port = with.Port = FreePort(); else port = with.Port; }
+        void Settle(Kept with) { ServerFile has = with.Folder == null ? null : ServerFile.In(with.Folder); server = has != null && has.IsRomM ? has : null; if (server != null) port = PortOf(server); else if (with.Port <= 0 || with.Port == theirs || m.Taken().Contains(with.Port)) port = with.Port = FreePort(); else port = with.Port; }
         int FreePort(int but = 0)
         {
-            ICollection<int> taken = m.Taken(); foreach (int one in Ports) if (one != but && !taken.Contains(one)) return one;
+            // The port of a server that is there and does not run now is not free either.
+            ICollection<int> taken = new HashSet<int>(m.Taken()) { theirs }; foreach (int one in Ports) if (one != but && !taken.Contains(one)) return one;
             for (int one = 8083; one < 9000; one++) if (one != but && !taken.Contains(one)) return one; return 0;
         }
 

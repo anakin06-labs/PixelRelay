@@ -53,20 +53,28 @@ object StatusCache {
  * another tab.
  */
 class ActivityLog(private val file: File, private val maxLines: Int = 400, private val clock: () -> Long = System::currentTimeMillis) {
+    /** How many lines the file has. Negative while that is not known. */
+    private var count = -1
+
     /** One event: when, what was said, and what it is about, as it was handed over. */
     data class Record(val at: Long, val said: String, val about: String? = null)
 
-    /** Notes one event. A note that cannot be written (storage full) is lost; it never stops what was being done. */
+    /** Notes one event. A note that cannot be written (storage full) is lost; it never stops what was being done, and the next one counts the lines afresh. */
     @Synchronized
     fun add(message: String, about: String? = null) {
         runCatching {
             file.parentFile?.mkdirs()
-            val lines = (if (file.isFile) file.readLines() else emptyList()) + ("${clock()}\t${message.replace('\n', ' ').replace('\t', ' ')}" + if (about == null) "" else "\t$about")
+            val line = "${clock()}\t${message.replace('\n', ' ').replace('\t', ' ')}" + if (about == null) "" else "\t$about"
+            // Added to the end. Only now and then, once it has grown past what is kept, is it written anew without its oldest lines.
+            if (count < 0) count = if (file.isFile) file.readText().let { if (it.isEmpty() || it.endsWith('\n')) it.count { c -> c == '\n' } else maxLines * 2 } else 0
+            if (count < maxLines + maxLines / 4) { java.io.FileOutputStream(file, true).use { it.write((line + "\n").toByteArray()) }; count++; return@runCatching }
+            count = -1
+            val lines = (if (file.isFile) file.readLines() else emptyList()) + line
             // Written beside the log and moved over it, so a write that fails leaves the old log whole.
             val next = File(file.parentFile, file.name + ".new")
             next.writeText(lines.takeLast(maxLines).joinToString("\n", postfix = "\n"))
             if (!next.renameTo(file)) { file.delete(); next.renameTo(file) }
-        }
+        }.onFailure { count = -1 }
     }
 
     /** Events, newest first, as time and message. */
@@ -76,5 +84,5 @@ class ActivityLog(private val file: File, private val maxLines: Int = 400, priva
     @Synchronized
     fun records(): List<Record> = (if (file.isFile) file.readLines() else emptyList())
         .mapNotNull { line -> line.split('\t', limit = 3).takeIf { it.size >= 2 }?.let { Record(it[0].toLongOrNull() ?: return@mapNotNull null, it[1], it.getOrNull(2)) } }
-        .asReversed()
+        .takeLast(maxLines).asReversed()
 }

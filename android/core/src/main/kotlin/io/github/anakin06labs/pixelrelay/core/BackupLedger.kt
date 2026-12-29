@@ -175,6 +175,9 @@ class BackupLedger(
         }
     }
 
+    /** Told of each version made on this device, as it is first read: its record, its title, and what is in it (PR-PROJECT-1.5). */
+    @Volatile var noticed: (String, String?, ByteArray) -> Unit = { _, _, _ -> }
+
     /**
      * Reads a save once it has stopped changing and stores it in history, without deciding anything.
      * Returns null while the file is still being written, unless it is wanted [asItIs], for showing and nothing else.
@@ -204,18 +207,18 @@ class BackupLedger(
         // Not the last one of them, and no newer: the save went back. That stands until another is made.
         if (!asItIs) record.backTo = if (twin != null || isNew) null else if (hash != record.versions.last().hash) hash else record.backTo
         if (twin != null) { touch(record, twin.hash); persist(); return Captured(twin.hash, data, false) }
-        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }) } else touch(record, hash)
+        if (isNew) { storeVersion(record, key, hash, data, modified.takeIf { it > 0 }); if (!asItIs) noticed(key, title ?: record.title, data) } else touch(record, hash)
         persist()
         return Captured(hash, data, isNew)
     }
 
     /** Adds bytes that did not come from this device's file, such as a save fetched from the server. */
     @Synchronized
-    fun addVersion(key: String, data: ByteArray, madeAt: Long? = null): String {
+    fun addVersion(key: String, data: ByteArray, madeAt: Long? = null, /** It was made on this device. */ here: Boolean = false): String {
         val record = state.saves.getOrPut(key) { SaveRecord() }
         val hash = sha256(data)
         // When it was made is the server's own time for a save that was downloaded: arriving is not playing.
-        if (record.versions.none { it.hash == hash }) storeVersion(record, key, hash, data, madeAt) else touch(record, hash)
+        if (record.versions.none { it.hash == hash }) { storeVersion(record, key, hash, data, madeAt); if (here) noticed(key, record.title, data) } else touch(record, hash)
         persist()
         return hash
     }

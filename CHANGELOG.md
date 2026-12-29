@@ -59,7 +59,8 @@ All notable changes to this project are documented here. The format follows
 - **"Download" brings the ticked consoles,** and they go on arriving while you finish
   setup. Unticking a console stops its games and no others.
 - **With no server yet, the app fetches PixelRelay Helper** into the handheld's internal
-  shared storage, to be copied to the PC. The app carries no copy of its own.
+  shared storage, to be copied to the PC. The app carries no copy of its own, and
+  without internet it uses the one it fetched earlier.
 - **A folder of games whose console is not known** is asked about in that step, and can
   be left as it is.
 - **The same page opens from Settings,** under Games, to get more games later.

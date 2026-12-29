@@ -182,9 +182,10 @@ is on the PC already is used and left as it is.
 - **PR-SETUP-4.4** When it is needed, the app fetches the newest PixelRelay Helper, puts it
   in the handheld's storage and says where it is; the player plugs the handheld in, copies
   that one file to the PC and opens it. The player does not go to a website for it.
-- **PR-SETUP-4.5** With no internet on the handheld the app says so and offers to try again.
-- **PR-SETUP-4.6** The app carries no copy of its own, so the newest file is always the one
-  that is used.
+- **PR-SETUP-4.5** With no internet on the handheld, and no whole file from an earlier
+  fetch, the app says so and offers to try again.
+- **PR-SETUP-4.6** The app carries no copy of its own and uses the newest file it can get.
+  With no internet that is the one it fetched earlier, if it is whole.
 - **PR-SETUP-4.7** The app does not follow the helper's work: it waits for the server to
   appear on the network, says when it has, and the player goes on from there.
 - **PR-SETUP-4.8** What Windows and Docker themselves ask is answered on the PC. The helper
@@ -205,8 +206,9 @@ is on the PC already is used and left as it is.
   is there is changed, and no other program's files, containers or data are touched or
   deleted.
 - **PR-SETUP-4.12** Only what Windows allows an administrator alone runs with those rights:
-  turning on Windows' features, the rule in the firewall and the kind of the network. All
-  else, Docker and the server with it, belongs to the person who is signed in.
+  turning on Windows' features, installing or updating Windows' own Linux layer, the restart
+  into the PC's BIOS, the rule in the firewall and the kind of the network. All else, Docker
+  and the server with it, belongs to the person who is signed in.
 - **PR-SETUP-4.13** What stands in the way is said by its name, with what the player can do
   about it. For anything else it names the step and shows the log. Trying again begins at
   the step where it stopped. The player's games are never touched.

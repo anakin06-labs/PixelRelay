@@ -43,7 +43,7 @@ CHAPTERS = [
   ('UX-HELP-89', 'At the foot stand "Back", "Options" and "Install".', 'PR-SETUP-4.9', ''),
  ], [('helper', '3', 'The four steps, and Docker\'s terms')]),
  ('Options', [
-  ('UX-HELP-90', '"Options" has two switches, both on, under "You can leave both on." Each has a line that says what it does and what it means to turn it off. "Back" keeps them as they are set.', 'PR-SETUP-4.9', ''),
+  ('UX-HELP-90', '"Options" has two switches, both on, under "You can leave both on." Each has a line that says what it does and what it means to turn it off. "Back" keeps them as they are set. For a server that somebody else set up there is only "Start with Windows", under "You can leave it on."', 'PR-SETUP-4.9', ''),
   ('UX-HELP-91', '"Start with Windows": "The server starts when you sign in to this PC. Off: you start it here, with Set up server."', 'PR-SETUP-4.1', ''),
   ('UX-HELP-92', '"Let my handhelds connect": "Devices on your home network can reach the server. Off: only this PC can."', 'PR-SETUP-4.14', ''),
  ], [('helper', '4', 'Two options, each with what it means')]),
@@ -75,7 +75,7 @@ CHAPTERS = [
  ('Your server is ready', [
   ('UX-HELP-108', '"Your server is ready" says "Open PixelRelay on your handheld. It looks for the server by itself." Under "If it does not find it, type this address:" stands the address with "Copy", which then says "Copied". Below it stands "The address can change. Set up server shows the current one."', 'PR-SETUP-4.15', ''),
   ('UX-HELP-109', '"Copy games" leads to the other feature with this server in "To". "Close" closes the window, and the server goes on running.', 'PR-SETUP-4.2, PR-PROJECT-2.19', ''),
-  ('UX-HELP-110', 'When handhelds cannot reach the server, the line is "But your handhelds cannot reach it yet." and a row says why, as in "Allow this network", "Windows treats \'Home Wi-Fi\' as public. Allow it only if this is your own network.", with "Allow". Under it stands "On this PC it works already."', 'PR-SETUP-4.14, PR-SETUP-4.15', ''),
+  ('UX-HELP-110', 'When handhelds cannot reach the server, the line is "But your handhelds cannot reach it yet." and a row says why, as in "Allow this network", "Windows treats \'Home Wi-Fi\' as public. Allow it only if this is your own network.", with "Allow". On a private network whose firewall has no rule for the server the row is "Let handhelds in", "Windows\' firewall keeps them out.", with "Allow" as well. Under it stands "On this PC it works already."', 'PR-SETUP-4.14, PR-SETUP-4.15', ''),
   ('UX-HELP-111', 'With "Let my handhelds connect" off the line is "Only this PC can reach it, as you chose." When this PC is in no network, it is "This PC is not in a network. Your handhelds reach the server once it is." Both have the address for this PC alone, under "Its address on this PC:".', 'PR-SETUP-4.14, PR-SETUP-4.15', ''),
   ('UX-HELP-112', 'With "Start with Windows" off, a line says "After a restart, choose Set up server to start it." When another security program guards this PC, a line names it and the port, as in "If a handheld does not find it, allow port 8080 in" with the name of that program.', 'PR-SETUP-4.15', ''),
  ], [('helper', '9', 'The server is ready'), ('helper', '14', 'Handhelds cannot reach it yet')]),
@@ -120,7 +120,7 @@ CHAPTERS = [
   ('UX-HELP-40', 'A handheld whose USB is set to charging only shows Windows none of its storage, and is not in the list.', 'PR-PROJECT-2.16', ''),
   ('UX-HELP-140', 'Two handhelds of one name are told apart by a number. A handheld that is there by cable and over Wi-Fi has two rows. A phone that is connected may have a row as well.', 'PR-PROJECT-2.16', ''),
   ('UX-HELP-141', 'From the PC to a handheld games go by cable only: with "PC" in "From", the list for "To" has only the handhelds on the cable, and the line about Wi-Fi is "not for games from this PC. First copy them to the server."', 'PR-PROJECT-2.9', ''),
-  ('UX-HELP-24', 'Windows asks once whether the helper may use the network, and not before "Handheld" is chosen. When the answer was no, the list says that Wi-Fi is off for PixelRelay Helper in Windows\' firewall. When another program uses the port the helper needs, the line about Wi-Fi is "another program holds the place for it. Close that one, then come back." When the helper is open on another PC than the server\'s, no handheld reaches it over Wi-Fi.', 'PR-SETUP-3.21', ''),
+  ('UX-HELP-24', 'Windows asks once whether the helper may use the network, and not before "Handheld" is chosen. When the answer was no, the line about Wi-Fi in the list is "Windows\' firewall keeps PixelRelay Helper out. Allow it there first." When another program uses the port the helper needs, the line about Wi-Fi is "another program holds the place for it. Close that one, then come back." When the helper is open on another PC than the server\'s, no handheld reaches it over Wi-Fi.', 'PR-SETUP-3.21', ''),
  ], [('helper', '22', 'A row for each handheld'), ('helper', '23', 'None found yet')]),
  ('The bar while games are found and copied', [
   ('UX-HELP-41', 'From here on one bar stands at the top of every page, always in the same place and of the same size. It has three parts: on the left where the games come from, in the middle Disko, on the right where they go. These pages have no title.', 'PR-PROJECT-2.3', ''),

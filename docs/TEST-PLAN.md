@@ -813,13 +813,13 @@ for the build at hand. Results are not kept in this document.
 | --- | --- | --- | --- |
 | TC-SETUP-061 | pc | PR-SETUP-4.1 | the server setup brings the server back after a restart |
 | TC-SETUP-062 | pc | PR-SETUP-4.1 | the server setup leaves the console folders and the games to RomM |
-| TC-SETUP-2009 | pc | PR-SETUP-4.9 | PixelRelay Helper: All is asked before anything is changed, and Docker's terms are not ticked beforehand |
-| TC-SETUP-2010 | pc | PR-SETUP-4.10 | PixelRelay Helper: A folder the server cannot use is refused with its one reason |
-| TC-SETUP-2011 | pc | PR-SETUP-4.11 | PixelRelay Helper: A server that is there is used or left as it is |
-| TC-SETUP-2012 | pc | PR-SETUP-4.13 | PixelRelay Helper: Every known problem has its page, and trying again begins at the step where it stopped |
-| TC-SETUP-2013 | pc | PR-SETUP-4.14 | PixelRelay Helper: A public network is changed only after Allow |
-| TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper: The address is shown at the end and each time Set up server is chosen |
-| TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper: Stop asks first and says what stays |
+| TC-SETUP-2009 | pc | PR-SETUP-4.9 | PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand |
+| TC-SETUP-2010 | pc | PR-SETUP-4.10 | PixelRelay Helper - A folder the server cannot use is refused with its one reason |
+| TC-SETUP-2011 | pc | PR-SETUP-4.11 | PixelRelay Helper - A server that is there is used or left as it is |
+| TC-SETUP-2012 | pc | PR-SETUP-4.13 | PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped |
+| TC-SETUP-2013 | pc | PR-SETUP-4.14 | PixelRelay Helper - A public network is changed only after Allow |
+| TC-SETUP-2014 | pc | PR-SETUP-4.15 | PixelRelay Helper - The address is shown at the end and each time Set up server is chosen |
+| TC-SETUP-2015 | pc | PR-SETUP-4.16 | PixelRelay Helper - Stop asks first and says what stays |
 | TC-SETUP-064 | app | PR-SETUP-4 | a pairing code that ran out is said, and a new one is given only when asked |
 | TC-SETUP-065 | app | PR-SETUP-4.6 | the app carries no copy of the server setup, and no page hands one over from its own files |
 | TC-SETUP-618 | app | PR-SETUP-4.7 | the server setup's page waits for the server to appear, and Continue lights up only when it is found |
@@ -845,6 +845,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-067 | manual | PR-SETUP-4.3 | A restart loses nothing, in the middle of the setup and after it |
 | TC-SETUP-068 | manual | PR-SETUP-4.4 | The app fetches the newest server setup, puts it in the handheld's storage and says where it is |
 | TC-SETUP-069 | manual | PR-SETUP-4.5 | With no internet on the handheld the app says so and offers to try again |
+| TC-SETUP-2016 | manual | PR-SETUP-4.6 | Without internet the app uses the helper it fetched earlier, if it is whole |
 | TC-SETUP-070 | manual | PR-SETUP-4.7 | The app waits for the server to appear on the network and says when it has |
 | TC-SETUP-071 | manual | PR-SETUP-4.8 | What Windows and Docker ask is answered on the PC, and the helper says when it waits |
 | TC-SETUP-2001 | manual | PR-SETUP-4.9 | Everything is asked before it begins, and each step and option says why |
@@ -897,7 +898,7 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SETUP-069.** With no internet on the handheld the app says so and offers to try again.
 
-**Precondition.** PixelRelay is in setup at the Server step. The handheld's Wi-Fi has no internet.
+**Precondition.** PixelRelay is in setup at the Server step and has fetched no file before. The handheld's Wi-Fi has no internet.
 
 **Steps.**
 
@@ -908,6 +909,19 @@ for the build at hand. Results are not kept in this document.
 5. Press Retry.
 
 **Expected result.** The card says No internet with the button Retry, and the page goes no further. After internet is back, Retry fetches the server setup and the card shows where the file is.
+
+**TC-SETUP-2016.** Without internet the app uses the helper it fetched earlier, if it is whole.
+
+**Precondition.** PixelRelay is in setup at the Server step and has fetched PixelRelay Helper once. The handheld's Wi-Fi has no internet.
+
+**Steps.**
+
+1. Open the page of "I need a server" and read the card.
+2. Connect the handheld to a PC, copy the file and open it.
+3. Cut the file on the handheld short, and open the page again.
+4. Give the handheld internet and press Retry.
+
+**Expected result.** Without internet the card says where the file is, and the file opens on the PC. The file that was cut short is not used: the card says No internet with Retry. With internet a whole one is fetched.
 
 **TC-SETUP-070.** The app waits for the server to appear on the network and says when it has.
 
@@ -1003,10 +1017,10 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Set the server up with "Let my handhelds connect" on. Read the last page, and open its address in the handheld's browser.
-2. Press "Allow" and try again.
+2. Press "Allow" and try again. Delete the server's rule in Windows' firewall, choose "Set up server" again, and press "Allow".
 3. Stop the server in Docker, set up another with "New one" and the option off, and open its address on the PC and on the handheld.
 
-**Expected result.** While the network is public the page says that handhelds cannot reach the server yet, and why. After "Allow" the handheld opens it. With the option off the PC opens the server and the handheld does not, and the page names no address for handhelds.
+**Expected result.** While the network is public the page says that handhelds cannot reach the server yet, and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page says "Let handhelds in", and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, and the page names no address for handhelds.
 
 **TC-SETUP-2007.** The current address is there at the end and whenever Set up server is chosen.
 
@@ -5029,7 +5043,7 @@ for the build at hand. Results are not kept in this document.
 | TC-PROJECT-2014 | pc | PR-PROJECT-2.11 | PixelRelay Helper uses the folder a console has under any of its names, and gives a new one the right name |
 | TC-PROJECT-2015 | pc | PR-PROJECT-2.20 | PixelRelay Helper goes on when a game cannot be copied, and says why |
 | TC-PROJECT-2016 | pc | PR-PROJECT-2.9 | PixelRelay Helper never cuts a handheld's name |
-| TC-PROJECT-2019 | pc | PR-PROJECT-2.21 | PixelRelay Helper: What is found fills a field or a list and opens nothing |
+| TC-PROJECT-2019 | pc | PR-PROJECT-2.21 | PixelRelay Helper - What is found fills a field or a list and opens nothing |
 
 #### TS-PROJECT-2.2 By hand
 

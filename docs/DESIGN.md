@@ -222,15 +222,15 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 reaches the PC by the cable, because at that moment there is no server and so no address the
 app could call.
 
-**The app fetches it.** `HelperFetcher` downloads the newest one from the latest
-release on the project's page into the handheld's internal shared storage and says
-where it is. The app carries no copy. A file that is the newest already is kept: the
-page's own mark of the file (its ETag or date, and its length) is remembered. The card
-says the one reason a fetch did not go through, and offers "Retry": "No internet" when
-the page did not answer, "File not found" when the page has no such file, "No room on
-this handheld", or "Download failed". The file is written under the temporary name
-and renamed once whole. The four numbered steps for the PC appear only once the file
-is in storage.
+**The app fetches it.** `HelperFetcher` downloads the newest one from the latest release on
+the project's page into the handheld's internal shared storage and says where it is. The app
+carries no copy. With no internet a file that was fetched earlier is used when it is whole.
+A file that is the newest already is kept: the page's own mark of the file (its ETag or
+date, and its length) is remembered. The card says the one reason a fetch did not go
+through, and offers "Retry": "No internet" when the page did not answer and no whole file is
+there, "File not found" when the page has no such file, "No room on this handheld", or
+"Download failed". The file is written under the temporary name and renamed once whole. The
+four numbered steps for the PC appear only once the file is in storage.
 
 **The app does not follow the helper's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
@@ -245,9 +245,10 @@ off while it is in use. What is there is not done again.
 the sentences of another program. A result nobody foresaw leads to one page that names the step
 and shows the log.
 
-**Two sets of rights.** What needs an administrator, Windows' features, the rule in the
-firewall and the kind of the network, is a small part of its own that is started once and named
-to Windows. The window and all else run as the person who is signed in, so that Docker, the
+**Two sets of rights.** What needs an administrator is a small part of its own that is started
+for that work alone and named to Windows: Windows' features, the installation or update of
+Windows' own Linux layer, the restart into the BIOS, the rule in the firewall and the kind of the
+network. The window and all else run as the person who is signed in, so that Docker, the
 server and the games belong to that person.
 
 **What it keeps.** The PC itself says how far the setup is: the features, Docker, the settings
@@ -259,9 +260,10 @@ terms, and that a restart was asked for. The helper does not start itself after 
 spot. RomM's own three folders are made and no console folder: RomM's setup makes those. A
 `README.txt` about the server lies in that folder too, and nothing is put on the Desktop.
 The start at sign-in is an entry of the Windows user, asks nothing and needs no
-administrator rights. The server still needs someone to be signed in to Windows. The version
-of RomM is the one that was last tried (PR-PROJECT-3). RomM says itself whether it has an
-account.
+administrator rights. It runs a copy of the program that "Start with Windows" keeps in the
+person's own application folder. The server still needs someone to be signed in to Windows.
+The version of RomM is the one that was last tried (PR-PROJECT-3). RomM says itself whether
+it has an account.
 
 **What belongs to somebody else.** A settings file that is not RomM's is not taken for a server.
 A RomM that is there is started as it is, with its settings kept, and never gets a second one

@@ -89,8 +89,12 @@ class RecorderTest {
 
     @Test
     fun `a look the player asked for says so on its line, and is not said again by the next look`() {
-        val record = recorder(folder()); record.look(listOf(stood("rom:1", GameState.FAILED, "why")), by = "the player's press")
-        assertEquals("FAILED: why; the player's press", record.lines().single().why)
-        record.look(listOf(stood("rom:1", GameState.FAILED, "why"))); assertEquals(1, record.lines().size)
+        val record = recorder(folder())
+        // A reason may have more than one part.
+        for (why in listOf("why", "it shrank; it is blank")) {
+            val count = record.lines().size; record.look(listOf(stood("rom:1", GameState.FAILED, why)), by = "the player's press")
+            assertEquals("FAILED: $why (at the player's press)", record.lines().last().why)
+            record.look(listOf(stood("rom:1", GameState.FAILED, why))); assertEquals(count + 1, record.lines().size)
+        }
     }
 }

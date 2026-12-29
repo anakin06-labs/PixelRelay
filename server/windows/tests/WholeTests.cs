@@ -13,7 +13,7 @@ using PixelRelayHelper;
 static class WholeTests
 {
     static string work; static int passed, failed, cases; static MadeUpMachine m; static Desk desk; static Helper helper; static PixelRelayHelper.Window window; static string choose; static string last; static readonly List<string> way = new List<string>();
-    const string Folder = "Server location", Next = "Installation steps", Found = "Existing server found", Old = "Previous server data found", Account = "Create account", Ready = "Server ready", Fresh = "Install new server";
+    const string Folder = "Server location", Next = "Installation steps", Found = "Existing server found", Old = "Previous server data found", Account = "Create account", Ready = "Server ready", Fresh = "Install new server", Permission = "Permission required";
 
     static void Check(string what, bool ok)
     {
@@ -36,13 +36,29 @@ static class WholeTests
         Shut();
     }
     /// <summary>A PC on which everything is there but a server, with Docker closed.</summary>
-    static void New() { m = new MadeUpMachine(Path.Combine(work, (++cases).ToString())); m.Desktop = true; m.OnStart = Started; }
+    static void New() { m = new MadeUpMachine(Path.Combine(work, (++cases).ToString())); m.Desktop = true; m.OnStart = Started; hands = new MadeUpHands(); Yes = new ManualResetEvent(false); Over = new ManualResetEvent(false); Begun = new ManualResetEvent(false); More = new ManualResetEvent(false); }
     static void Window0()
     {
         last = null; way.Clear(); choose = null; desk = new Desk(null); helper = new Helper(); window = new PixelRelayHelper.Window(desk, helper, new PcSetup(m), false) { Quiet = true, StartPosition = FormStartPosition.Manual, Location = new Point(-5000, 0), ShowInTaskbar = false, Folders = (title, several) => choose == null ? new string[0] : new[] { choose }, Says = delegate { }, Opens = delegate { }, Listens = () => false };
         window.Setting.Every = 20; window.Setting.Leaves0 = 100; window.Show();
     }
-    static void Shut() { window.Setting.Dispose(); window.Dispose(); desk.Dispose(); helper.Dispose(); }
+    static void Shut() { Yes.Set(); More.Set(); window.Setting.Dispose(); window.Dispose(); desk.Dispose(); helper.Dispose(); }
+
+    static void Install() { Open(); if (Text("title") == Folder) Press("Next"); if (Can("Accept Docker terms") && !Can("Install")) Press("Accept Docker terms"); Press("Install"); }
+
+    // ---- Windows' question ----
+
+    /// <summary>The player's answer, and the end of the part with administrator rights. What that did is in hands.</summary>
+    static ManualResetEvent Yes, Over, Begun, More; static MadeUpHands hands;
+    /// <summary>Nothing of what Docker needs is there.</summary>
+    static void Bare() { m.Desktop = false; m.Winget = "winget"; m.Is.Features = false; m.Is.Wsl = null; m.Is.Virtualizes = false; }
+    /// <summary>Windows waits for the player. After Yes the program's own part with administrator rights runs, beside the program as it does on a PC.</summary>
+    static void Asks(Action then = null)
+    {
+        MadeUpMachine pc = m; MadeUpHands does = hands; ManualResetEvent yes = Yes, over = Over; Thread it = null; int code = 0;
+        pc.OnAsk = delegate(string words) { yes.WaitOne(); it = new Thread(delegate() { code = Rights.Run(words.Split(' '), does, Wanted.Still); over.Set(); }) { IsBackground = true }; it.Start(); };
+        pc.OnRights = delegate { it.Join(); pc.Ends = code; if (then != null) then(); };
+    }
 
     // ---- servers ----
 
@@ -102,6 +118,39 @@ static class WholeTests
         Case("A server made by hand whose file is gone is old data too", delegate { m.Opened = m.Up = true; Boxed("games", In("Gone\\compose.yml")); }, delegate { Open(); Press("Next"); Check("asked", Title(Old)); Press(Fresh); Press("Install"); Check("a new one is the player's choice", Title(Account) && Files.Length == 1); });
 
         Case("With nothing there nothing is asked, and Windows is asked once", null, delegate { Open(); Press("Next"); Press("Install"); Check("the server is made: " + m.All, Title(Account) && ServerFile.In(m.RomM).Port == 8080 && m.Did.Count(d => d.StartsWith("rights")) == 1); });
+
+        // ---- Windows' question, and what is not wanted any more ----
+
+        foreach (string how in new[] { "Cancel", "Stop", "the program closed" })
+            Case("After " + how + " a Yes in Windows' question changes nothing", delegate { Bare(); Asks(); }, delegate
+            {
+                Install(); Check("Windows asks", Title(Permission)); if (how == "Cancel") { Press("Cancel"); Check("Cancel leads back", Title(Next)); } else { window.Close(); Check("it asks", Title("Stop installation?")); if (how == "Stop") { Press("Continue"); Check("Continue waits on", Title(Permission)); window.Close(); Title("Stop installation?"); } Press("Stop"); }
+                Yes.Set(); Check("nothing was changed: " + hands.All, Over.WaitOne(5000) && hands.Did.Count == 0); Check("nothing else was begun", Soon(() => m.All == "rights: features wsl rule=8080")); if (how != "Cancel") return;
+                Soon(() => !window.Setting.Show().Bits.Any(b => b.Mark == Mark.Works)); Check("the page says how it is", Text("under") == "Administrator permission required" && Can("Install") && Files.Length == 0);
+                Shut(); m.Did.Clear(); Window0(); Open(); Thread.Sleep(100); Check("the next time nothing begins by itself", Title(Folder) && m.Did.Count == 0);
+                Yes.Reset(); Over.Reset(); Install(); Title(Permission); Yes.Set(); Check("Install asks anew, and that Yes counts", Over.WaitOne(5000) && hands.All == "VirtualMachinePlatform Microsoft-Windows-Subsystem-Linux wsl rule:8080");
+            });
+
+        Case("Install again while Windows still asks: the old question is never used with other choices", delegate { m.Is.Wsl = null; Asks(delegate { if (hands.Did.Contains("wsl")) m.Is.Wsl = new Version(2, 6, 0); }); }, delegate
+        {
+            Install(); Title(Permission); Press("Cancel"); Press("Options"); Press("Handheld access"); Press("Back"); Press("Install"); Check("it waits", Title(Permission) && m.Asks.Count == 1); Yes.Set(); Check("then Windows is asked for what is wanted now: " + m.All, Soon(() => window.Setting.Here == At.Account) && m.All.StartsWith("rights: wsl rule=8080 | rights: wsl | "));
+            Check("and only that is done: " + hands.All, hands.All == "wsl" && ServerFile.In(m.RomM).OnlyHere);
+        });
+
+        Case("Stop while the administrator part is at work: what it has begun it ends, and it does no more", delegate { Bare(); Asks(); hands.OnDo = what => { if (what == "VirtualMachinePlatform") { Begun.Set(); More.WaitOne(5000); } }; }, delegate
+        {
+            Yes.Set(); Install(); Soon(() => Begun.WaitOne(0) && window.Setting.Here == At.Building); Press("Cancel"); Title("Stop installation?"); Press("Stop"); Check("that is said", Title(Next) && Text("row Virtualization").Contains("Finishing in Windows")); More.Set(); Check("one part, and no more: " + hands.All, Over.WaitOne(5000) && hands.All == "VirtualMachinePlatform");
+            Soon(() => !window.Setting.Show().Bits.Any(b => b.Mark == Mark.Works)); hands.OnDo = delegate { }; hands.Did.Clear(); Press("Install"); Check("Install goes on with a new question, and with all that is missing", Soon(() => m.Asks.Count == 2 && hands.Did.Count == 4));
+        });
+
+        Case("No in a question that was taken back is a No", delegate { Bare(); m.OnAsk = delegate { Yes.WaitOne(); m.Rights0 = Answer.Refused; }; }, delegate { Install(); Title(Permission); Press("Cancel"); Press("Install"); Title(Permission); Yes.Set(); Check("said as one", Title("Permission denied") && Text("under") == "No changes made" && m.Asks.Count == 1); });
+
+        // ---- a restart ----
+
+        Case("Docker does not start: what a restart does is said first, and it waits for its own press", delegate { m.UpAfter = 0; m.Wall.Rules.Add(new Rule { Ports = "8080", Allows = true, Networks = 2 }); Directory.CreateDirectory(Path.Combine(m.Own, "..\\Roaming\\Docker")); File.WriteAllText(Path.Combine(m.Own, "..\\Roaming\\Docker\\settings-store.json"), "{\"LicenseTermsVersion\": 2}"); }, delegate
+        {
+            Install(); Check("it did not start", Title("Docker start failed")); Press("Restart now"); Check("first what it does", Title("Restart required") && window.Setting.Show().Bits.Any(b => b.Text == "Save open work")); Thread.Sleep(150); Check("nothing yet", !m.Did.Contains("restart")); Press("Restart now"); Check("then it restarts", Soon(() => m.Did.Contains("restart")));
+        });
 
         // ---- who can reach a server ----
 

@@ -102,7 +102,7 @@ namespace PixelRelayHelper
         const int Ten = 19045, Eleven = 22000, ElevenNow = 22631;
         static readonly Version WslNeeded = new Version(2, 1, 5);
 
-        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; ServerFile server; int port, theirs;
+        readonly IMachine m; readonly string kept, log; Asked asked; string docker; bool isDesktop; volatile Asking asks; readonly object asking = new object(); Wanted mark; bool wanted = true; ServerFile server; int port, theirs;
         public PcSetup(IMachine machine) { m = machine; kept = Path.Combine(m.Own, "PixelRelay", "setup.json"); log = Path.Combine(m.Own, "PixelRelay", "setup.log"); }
 
         // ---- what is there ----
@@ -205,9 +205,21 @@ namespace PixelRelayHelper
 
         Answer Permission(Kept with, Action<string> write)
         {
-            m.EndOldSetup(); asked = null; Facts f = m.Facts(); if (Off(f)) return Answer.Bios;
+            // What an earlier question began comes to its end first.
+            if (asked != null) { asked.Ends(); asked = null; } m.EndOldSetup(); Facts f = m.Facts(); if (Off(f)) return Answer.Bios;
             Settle(with); bool network = with.Handhelds && !m.Firewall().LetsIn(DockersOwn, port, false); string words = Rights.Words(!f.Features, !WslReady(f), network ? port : 0, 0); if (words.Length == 0) return Answer.Ok;
-            if (f.MayNotAsk) return Answer.Forbidden; write("Administrator part: " + words); Asked one = m.WithRights(words); if (one.Began == Answer.Ok) asked = one; return one.Began;
+            if (f.MayNotAsk) return Answer.Forbidden; write("Administrator part: " + words); Asked one = Ask(words); if (one.Began == Answer.Ok) asked = one; return one.Began;
+        }
+        /// <summary>
+        /// Whether what Windows is asked for is wanted. Off, a question that is still open leads to nothing any more, whatever it is
+        /// answered, and no other is asked. On again counts for new questions alone.
+        /// </summary>
+        public bool Wants { set { lock (asking) { wanted = value; if (!value && mark != null) { mark.Dispose(); mark = null; } } } }
+        /// <summary>Windows' question. It is wanted until the next one, until it is taken back, or until this program ends.</summary>
+        Asked Ask(string words)
+        {
+            Wanted mine; lock (asking) { if (!wanted) return new Asked { Began = Answer.Failed }; if (mark != null) mark.Dispose(); mark = mine = new Wanted(); }
+            return m.WithRights(words + " " + Rights.For(mine.Number));
         }
         /// <summary>Off in the PC's own settings: only where nothing runs on it is that known.</summary>
         static bool Off(Facts f) { return !f.Virtualizes && f.Allowed == false; }
@@ -218,7 +230,7 @@ namespace PixelRelayHelper
             if (asked != null)
             {
                 int? code = asked.Ends(); asked = null; Rights.Said? read = code == null ? null : Rights.Read(code.Value); write("Administrator part ended: " + (code == null ? "nothing" : read == null ? code.Value.ToString() : read + (Rights.Tool(code.Value) == 0 ? "" : ", tool " + Rights.Tool(code.Value))));
-                if (read == null || (read & (Rights.Said.FeatureFailed | Rights.Said.NotUnderstood)) != 0) return Answer.Failed; if ((read & Rights.Said.WslFailed) != 0) return Online() ? Answer.Failed : Answer.NoInternet; said = read.Value;
+                if (read == null || (read & (Rights.Said.FeatureFailed | Rights.Said.NotUnderstood | Rights.Said.NotWanted)) != 0) return Answer.Failed; if ((read & Rights.Said.WslFailed) != 0) return Online() ? Answer.Failed : Answer.NoInternet; said = read.Value;
             }
             Facts f = m.Facts(); if (f.Virtualizes && f.Features && WslReady(f) && (said & Rights.Said.RestartNeeded) == 0) { Then(with, 0); return Answer.Ok; } if (Off(f)) return Answer.Bios;
             // It works after a restart. When there was one since it was asked for, another would not help.
@@ -372,7 +384,7 @@ namespace PixelRelayHelper
 
         public Answer Allow(Kept with)
         {
-            Net net = m.Net(); if (net == null || port <= 0) return Answer.Failed; Asked one = m.WithRights(Rights.Words(false, false, port, net.Public ? net.Connection : 0)); if (one.Began != Answer.Ok) return one.Began;
+            Net net = m.Net(); if (net == null || port <= 0) return Answer.Failed; Asked one = Ask(Rights.Words(false, false, port, net.Public ? net.Connection : 0)); if (one.Began != Answer.Ok) return one.Began;
             int? code = one.Ends(); return code != null && Rights.Read(code.Value) == Rights.Said.Good ? Answer.Ok : Answer.Failed;
         }
 
@@ -398,7 +410,7 @@ namespace PixelRelayHelper
         public Answer Restart(bool intoBios)
         {
             if (!intoBios || !m.Facts().OpensBios) return m.Restart() ? Answer.Ok : Answer.Failed;
-            Asked one = m.WithRights(Rights.Bios); if (one.Began != Answer.Ok) return one.Began; int? code = one.Ends(); return code != null && Rights.Read(code.Value) == Rights.Said.Good ? Answer.Ok : Answer.Failed;
+            Asked one = Ask(Rights.Bios); if (one.Began != Answer.Ok) return one.Began; int? code = one.Ends(); return code != null && Rights.Read(code.Value) == Rights.Said.Good ? Answer.Ok : Answer.Failed;
         }
 
         public void Awake(bool on) { m.Awake(on); }

@@ -501,11 +501,13 @@ namespace PixelRelayHelper
             if (known) { g.Title = says[0]; g.Under = says[1] ?? found.Why; g.Says = says[3]; if (problem == Answer.Full) g.Under = spot.DockerDrive + " \u00B7 Docker location" + (spot.DockerFree == long.MaxValue ? "" : " \u00B7 " + Words.Size(spot.DockerFree) + " free"); if (problem == Answer.NoInternet) g.Under = "Installation paused at " + (now == Work.Virtualization ? "Virtualization" : now == Work.Docker ? "Docker" : "RomM"); } else { g.Title = "Installation error"; g.Under = Broken(now) + " \u00B7 Games unchanged"; g.Says = "Hm. That is new to me."; }
             if (details)
             {
-                g.Bits.Add(new Bit { Kind = BitKind.Log, Text = string.Join("\n", written.Skip(Math.Max(0, written.Count - 4)).ToArray()) }); g.Bits.Add(new Bit { Kind = BitKind.Buttons, Buttons = new[] { WasCopied ? "Copied" : "Copy", "Open log" } });
+                g.Bits.Add(new Bit { Kind = BitKind.Log, Text = string.Join("\n", Reasons().ToArray()) }); g.Bits.Add(new Bit { Kind = BitKind.Buttons, Buttons = new[] { WasCopied ? "Copied" : "Copy", "Open log" } });
             }
             // Before anything was done there is nothing to read about it.
             return details || found.Fit != Answer.Ok ? g.Foot(known ? says[2] : "Try again", true, "Back") : g.Foot(known ? says[2] : "Try again", true, "Back", "Details");
         }
+        /// <summary>The last things that were written down, the newest first. Before that it stopped stands why.</summary>
+        IEnumerable<string> Reasons() { List<string> last = written.Skip(Math.Max(0, written.Count - 4)).Reverse().ToList(); if (last.Count > 1 && last[0].Contains("  Stopped (")) { string why = last[1]; last[1] = last[0]; last[0] = why; } return last; }
         string Broken(Work work) { switch (work) { case Work.Virtualization: return "Virtualization setup failed"; case Work.Docker: return found.Docker ? "Docker start failed" : "Docker installation failed"; case Work.RomM: return "RomM start failed"; case Work.Network: return "Network setup failed"; default: return "Permission request failed"; } }
     }
 }

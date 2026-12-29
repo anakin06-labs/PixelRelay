@@ -28,8 +28,7 @@ namespace PixelRelayHelper
         /// <summary>Runs a tool without a window, hears what it says, and waits for its end. One that only answers a question and takes too long is ended, and only that one. With 0 for the time it is never ended: what installs something is let come to its end.</summary>
         public static Ran Run(string program, string arguments, int milliseconds)
         {
-            ProcessStartInfo info = new ProcessStartInfo(program, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, WorkingDirectory = System32, StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
-            info.EnvironmentVariables["WSL_UTF8"] = "1"; StringBuilder said = new StringBuilder(); DataReceivedEventHandler hear = delegate(object from, DataReceivedEventArgs e) { if (e.Data != null) lock (said) if (said.Length < 1 << 20) said.Append(e.Data).Append('\n'); };
+            ProcessStartInfo info = Calls.Of(program, arguments); StringBuilder said = new StringBuilder(); DataReceivedEventHandler hear = delegate(object from, DataReceivedEventArgs e) { if (e.Data != null) lock (said) if (said.Length < 1 << 20) said.Append(e.Data).Append('\n'); };
             using (Process process = new Process { StartInfo = info })
             {
                 process.OutputDataReceived += hear; process.ErrorDataReceived += hear;

@@ -4,6 +4,7 @@
 // Everything here runs as the person who is signed in. What needs an administrator is in Rights.cs, and is asked for once.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,6 +18,20 @@ namespace PixelRelayHelper
     public enum Tool { Docker, Winget, DockerInstaller }
 
     /// <summary>What a tool ended with, and what it said.</summary>
+    /// <summary>How a tool is called: without a window, and with what it says heard.</summary>
+    public static class Calls
+    {
+        /// <summary>
+        /// A program keeps the PATH it was started with. What was installed since is not in it, and Docker looks there for programs of its own that lie
+        /// beside it. So every tool gets its own folder in front, whether it was there before or not.
+        /// </summary>
+        public static ProcessStartInfo Of(string program, string arguments)
+        {
+            ProcessStartInfo info = new ProcessStartInfo(program, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, WorkingDirectory = Environment.SystemDirectory, StandardOutputEncoding = new System.Text.UTF8Encoding(false), StandardErrorEncoding = new System.Text.UTF8Encoding(false) };
+            info.EnvironmentVariables["WSL_UTF8"] = "1"; if (Path.IsPathRooted(program)) info.EnvironmentVariables["PATH"] = Path.GetDirectoryName(program) + ";" + info.EnvironmentVariables["PATH"]; return info;
+        }
+    }
+
     public sealed class Ran { public int Code; public string Said = ""; public bool OutOfTime; public bool Good { get { return Code == 0 && !OutOfTime; } } }
 
     /// <summary>What Windows says of this PC.</summary>
@@ -341,19 +356,19 @@ namespace PixelRelayHelper
             }
             string compose = "compose " + (project == null ? "" : "-p " + project + " ") + "-f \"" + server.Path + "\" ";
             // A server that was made before is only started: nothing newer is fetched for it. A new one is fetched first, so that a stop in the middle leaves nothing half started.
-            Ran ran; if (its == null) { ran = m.Do(Tool.Docker, docker, compose + "pull --quiet", 240); if (!ran.Good) { write(Last(ran.Said)); return OfDocker(ran); } }
+            Ran ran; if (its == null) { ran = m.Do(Tool.Docker, docker, compose + "pull --quiet", 240); if (!ran.Good) { Last(ran.Said, write); return OfDocker(ran); } }
             string start = its != null && !changed ? "start" : "up -d"; ran = m.Do(Tool.Docker, docker, compose + start, 30);
             if (!ran.Good && its == null && server.IsOurs && server.Port > 0 && Regex.IsMatch(ran.Said, "port is already allocated|ports are not available|address already in use", RegexOptions.IgnoreCase))
             {
                 // Another program took the port meanwhile. This server was never reached at it, so it gets another.
                 write("Port " + port + " in use"); int other = FreePort(port); if (other == 0) return Answer.Failed; m.Write(server.Path, Regex.Replace(server.Text, @"(?m)^(\s*- ""(?:127\.0\.0\.1:)?)" + port + ":8080\"", x => x.Groups[1].Value + other + ":8080\"")); server = ServerFile.In(with.Folder); port = with.Port = other; ran = m.Do(Tool.Docker, docker, compose + "up -d", 30);
             }
-            if (!ran.Good) { write(Last(ran.Said)); return OfDocker(ran); }
+            if (!ran.Good) { Last(ran.Said, write); return OfDocker(ran); }
             if (port <= 0) port = PortOf(server); for (int waited = 0; waited < 6 * 60 * 1000; waited += 4000)
             {
                 if (Heard(port) != null) return Answer.Ok; m.Wait(4000); string system; if (waited % 20000 == 0 && !DockerRuns(out system)) return Answer.DockerClosed;
             }
-            Box now = Boxes().FirstOrDefault(b => IsRomM(b.Image) && b.File.Split(',').Any(f => f.Equals(server.Path, StringComparison.OrdinalIgnoreCase))); if (now != null) write(Last(AskDocker("logs --tail 20 " + now.Name).Said));
+            Box now = Boxes().FirstOrDefault(b => IsRomM(b.Image) && b.File.Split(',').Any(f => f.Equals(server.Path, StringComparison.OrdinalIgnoreCase))); if (now != null) Last(AskDocker("logs --tail 20 " + now.Name).Said, write);
             return now != null && now.State == "running" ? Answer.RommSilent : Answer.Failed;
         }
 
@@ -364,7 +379,8 @@ namespace PixelRelayHelper
             for (int n = 1; ; n++) { string name = n == 1 ? Usual : Usual + "-" + n; if (!boxes.Any(b => b.Name == name || b.Name == name + "-db" || b.Project == name) && !data.Contains(name + "_mysql_data")) return name; }
         }
 
-        static string Last(string said) { return string.Join(" / ", said.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Reverse().Take(6).Reverse().ToArray()); }
+        /// <summary>The last lines of what a tool said, each for itself: the reason is the last of them.</summary>
+        static void Last(string said, Action<string> write) { foreach (string line in said.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Reverse().Take(6).Reverse()) write(line); }
 
         /// <summary>What Docker's own words mean. It says them in English everywhere.</summary>
         internal static Answer OfDocker(Ran ran)

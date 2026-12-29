@@ -265,7 +265,7 @@ namespace PixelRelayHelper
                         float wide = Style.Wide(bit.Text, 16, true) + 44; Put(Named(new Agree(bit.Text, bit.On == true), bit.Text), Beside - 4, y, wide, 32); Put(Named(new Link(button), button), Beside + wide, y + 4, Style.Wide(button, 16, true) + 9, 24); y += 35; break;
                     }
                     case BitKind.Progress: Put(new Progress(bit.Far), Beside, y + 7, Words1, 10).Name = "progress"; y += 24; break;
-                    case BitKind.Log: Put(new Written(bit.Text.Split('\n')), Beside, y + 4, Words1, 100).Name = "log"; y += 104; break;
+                    case BitKind.Log: { Written log = new Written(bit.Text.Split('\n'), Words1); Put(log, Beside, y + 4, Words1, log.High).Name = "log"; y += log.High + 4; break; }
                     case BitKind.Buttons: { float x = Beside; foreach (string name in bit.Buttons) { float wide = Press.Wide(name, true); Put(Named(new Press(name, false, true), name), x, y + 10, wide, 36); x += wide + 10; } y += 46; break; }
                 }
             }

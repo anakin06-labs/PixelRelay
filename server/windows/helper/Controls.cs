@@ -377,8 +377,22 @@ namespace PixelRelayHelper
     /// <summary>The last lines of what was written down.</summary>
     sealed class Written : Drawn
     {
-        readonly List<string> lines; static Font font;
-        public Written(IEnumerable<string> lines) { this.lines = lines.ToList(); AccessibleName = string.Join("\n", this.lines.ToArray()); }
+        readonly List<string> lines = new List<string>(); static Font font; const int Most = 9, Lead = 10;
+        /// <summary>A long line goes on under itself, a little to the right. What has no place is what came before.</summary>
+        public Written(IEnumerable<string> said, float wide)
+        {
+            // Every letter of this typeface has the same width.
+            int room = (int)((wide - 32) / (13 * 0.55f)); AccessibleName = string.Join("\n", said.ToArray());
+            foreach (string one in said)
+            {
+                string rest = one, lead = ""; while (rest.Length > room - lead.Length) { int at = rest.LastIndexOf(' ', room - lead.Length); if (at <= (lead.Length == 0 ? Lead : 0)) at = room - lead.Length; lines.Add(lead + rest.Substring(0, at)); rest = rest.Substring(at).TrimStart(); lead = new string(' ', Lead); }
+                lines.Add(lead + rest);
+            }
+            if (lines.Count > Most) lines.RemoveRange(Most, lines.Count - Most);
+        }
+        public float High { get { return Math.Max(100, 20 + 20 * lines.Count); } }
+        /// <summary>What can be read, line by line.</summary>
+        internal string Read { get { return string.Join("\n", lines.ToArray()); } }
         public override void Draw(Graphics g)
         {
             Style.Panel(g, 0, 0, W, H, 14, Style.Hex(0x0B0A09), Style.Rim, 2); if (font == null) font = new Font("Consolas", 13 * Style.Scale, FontStyle.Regular, GraphicsUnit.Pixel);

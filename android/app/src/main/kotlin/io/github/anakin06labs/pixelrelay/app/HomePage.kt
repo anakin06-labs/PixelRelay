@@ -102,8 +102,9 @@ object HomePage {
         tile.say == Engine.TileSay.OFF || tile.say == Engine.TileSay.PAUSED -> Sign.PAUSED
         tile.say == Engine.TileSay.LOCKED -> Sign.LOCKED
         tile.id in choose || tile.say in setOf(Engine.TileSay.UNREACHABLE, Engine.TileSay.STATES_UNREACHABLE, Engine.TileSay.USAGE, Engine.TileSay.REFUSED) -> Sign.NEEDS
-        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.LAST_SAVE, Engine.TileSay.NO_SAVES) -> Sign.WAITING
-        tile.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.FAILED, Engine.TileSay.NO_FILES, Engine.TileSay.UNTOLD) -> Sign.AWAY
+        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.NO_SAVES) -> Sign.WAITING
+        // It has saves, and whether they are the ones in use is not known before the next save in the game: gray, and nothing is asked (PR-SYNC-5.3).
+        tile.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.FAILED, Engine.TileSay.NO_FILES, Engine.TileSay.UNTOLD, Engine.TileSay.LAST_SAVE) -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
         tile.say == Engine.TileSay.NEWER -> Sign.NEWER
         tile.mark == Engine.Mark.GOING -> Sign.CHECKING

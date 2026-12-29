@@ -155,7 +155,9 @@ class SyncService : Service() {
         // The games are listed a moment after the service starts, and again when they change: the watch on them follows the list.
         scope.launch(Dispatchers.IO) {
             var last: Any? = null
-            engine.library.flow.collect { library -> if (library.games !== last) { last = library.games; runCatching { watchGames() }.onFailure { Diag.error("watching the games", it) } } }
+            // Read now and not when a look comes to it: a game started meanwhile would not be seen, and the one in hand is told by them (PR-DISKO-1.7).
+            engine.library.refreshSoon()
+            engine.library.flow.collect { library -> if (library.games !== last) { last = library.games; runCatching { watchGames() }.onFailure { Diag.error("watching the games", it) }; OpenDisko.refresh(this@SyncService, engine) } }
         }
         handler.postDelayed(object : Runnable {
             override fun run() { request(0); handler.postDelayed(this, FALLBACK_MILLIS) }
@@ -256,7 +258,7 @@ class SyncService : Service() {
                     if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
                 } else if (opened == null) gameScreen = false
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
-                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; engine.noteFiles(); Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
+                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; engine.noteFiles(); Diag.now("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())

@@ -126,6 +126,9 @@ object Diag {
         }
     }
 
+    /** The same, written down at once: what is known of the game in hand is what is asked for when Android stops the app in the middle of it. */
+    fun now(text: String) { detail(text); if (::routine.isInitialized) kotlin.concurrent.thread(name = "pixelrelay-diag") { written() } }
+
     /** Writes down what waits of the routine. */
     fun written() {
         if (!::routine.isInitialized) return

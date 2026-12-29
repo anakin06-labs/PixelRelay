@@ -136,6 +136,8 @@ class Store(context: Context) {
     fun text(name: String): String? = prefs.getString("ui:$name", null)
 
     fun setText(name: String, value: String) = prefs.edit().putString("ui:$name", value).apply()
+    /** The same, in its file before this returns: Android may stop the app the moment after. Not for the screen's thread. */
+    fun setTextNow(name: String, value: String) { prefs.edit().putString("ui:$name", value).commit() }
 
     /** Every text whose name starts with [prefix], by the rest of its name. */
     fun textsStarting(prefix: String): Map<String, String> =
@@ -1794,18 +1796,44 @@ class Engine private constructor(private val context: Context) {
      */
     fun noteRunning() {
         val one = openIs ?: return; val id = one.emulator.id
-        val game = playing(id); val run = game?.let { runOf(one.packageName) }
+        val game = playing(id)
         // What was noted before this app was started anew stands until it is known whether it still holds.
         if (game == null && noted?.id == id) return
-        // When it was noted counts too: where its run cannot be asked for, what Android told since then says whether it is the same one.
-        store.setText("playing:$id", if (game == null) "" else "${run.orEmpty()}\n$game\n${System.currentTimeMillis()}")
+        if (game == null) store.setTextNow("playing:$id", "") else {
+            // Written down at once, with when: asking for its run can take seconds, and this app may be stopped before it is told. Where it
+            // is not known, what Android says of the time since tells whether it is the same one.
+            val now = Noted(id, "", game, System.currentTimeMillis(), library.flow.value.games.firstOrNull { it.key == game } ?: keptGame?.takeIf { it.key == game })
+            store.setTextNow("playing:$id", now.text())
+            runOf(one.packageName)?.let { run ->
+                if (store.text("playing:$id") == now.text()) store.setTextNow("playing:$id", now.text(run))
+                if (wasPlaying[id] == "" to game) wasPlaying[id] = run to game
+            }
+        }
         // Played in a game whose saves cannot be synced: that no save came of it says nothing of the emulator's folder (PR-FIND-8.4, PR-FIND-7).
         library.flow.value.games.firstOrNull { it.key == game && it.here }?.let { if (unsupported(id, it, null)) setUse("aside", id, System.currentTimeMillis()) }
     }
 
     /** A game an emulator was playing, before this app was stopped or before another app came up: with the run it was seen in, and when that was noted. */
-    private class Noted(val id: String, val run: String, val game: String, val at: Long) { var tries = 0; var askAt = 0L }
+    private class Noted(val id: String, val run: String, val game: String, val at: Long, /** What it takes to name it and to know its save, before the games are read. */ val kept: io.github.anakin06labs.pixelrelay.core.LibraryGame? = null) {
+        var tries = 0; var askAt = 0L
+        fun text(run: String = this.run): String = (listOf(run, game, at.toString()) + (kept?.let { one -> listOf(one.title, one.local?.path.orEmpty(), (one.local?.sizeBytes ?: 0).toString(), one.rom?.id?.toString().orEmpty(), one.rom?.platform.orEmpty(), one.rom?.nameNoExtension.orEmpty(), one.mark) }.orEmpty())).joinToString("\n") { it.replace('\n', ' ') }
+
+        companion object {
+            fun read(id: String, text: String): Noted? = text.split('\n').takeIf { it.size > 1 && it[1].isNotEmpty() }?.let { part ->
+                val system = part[1].substringBefore('/'); val kept = if (part.size < 10) null else io.github.anakin06labs.pixelrelay.core.LibraryGame(
+                    system, part[3], part[4].ifEmpty { null }?.let { path -> io.github.anakin06labs.pixelrelay.core.LocalGame(system, path.substringAfterLast('/').substringAfterLast('\\'), path, part[5].toLongOrNull() ?: 0) },
+                    part[6].toLongOrNull()?.let { RemoteRom(it, part[7], part[8]) }, mark = part[9],
+                ).takeIf { it.key == part[1] }
+                Noted(id, part[0], part[1], part.getOrNull(2)?.toLongOrNull() ?: 0, kept)
+            }
+        }
+    }
     @Volatile private var noted: Noted? = null
+
+    /** The game in hand as it was noted, for as long as the games on this device are not read: he names it without waiting for that (PR-DISKO-1.7). */
+    @Volatile private var keptGame: io.github.anakin06labs.pixelrelay.core.LibraryGame? = null
+    /** A game by its key, among those here; before they are read, the one in hand as it was noted. */
+    internal fun gameBy(key: String): io.github.anakin06labs.pixelrelay.core.LibraryGame? = library.flow.value.let { now -> now.games.firstOrNull { it.key == key } ?: keptGame?.takeIf { it.key == key && !now.read } }
 
     /**
      * What was noted is believed for the same run of the emulator alone, and never supposed (PR-DISKO-1.7). Its process says so, or, while
@@ -1820,9 +1848,11 @@ class Engine private constructor(private val context: Context) {
             else if (run != null || runOfForTest == null && !ProtectedAccess.paired(context)) false else null
         if (same == null) { one.askAt = System.currentTimeMillis() + minOf(2_000L shl minOf(one.tries++, 5), 60_000L); return }
         if (noted !== one) return
-        if (same) { wasPlaying[one.id] = (run ?: one.run) to one.game; if (one.id == RETROARCH) retroStarted = maxOf(retroStarted, one.at) }
+        // One of another run or another opening says nothing any more, now or later. A game noted since is left.
+        if (!same && store.text("playing:${one.id}") == one.text()) store.setTextNow("playing:${one.id}", "")
+        if (same) { keptGame = one.kept; wasPlaying[one.id] = (run ?: one.run) to one.game; if (one.id == RETROARCH) retroStarted = maxOf(retroStarted, one.at) }
         noted = null
-        Diag.detail("${one.id}: what was noted of it " + if (same) "holds, it runs on" else "is over")
+        Diag.now("${one.id}: what was noted of it " + if (same) "holds, it runs on" else "is over")
     }
 
     /** One of its games may have been started before this app watched for that: told apart from an emulator at its menu. */
@@ -1850,8 +1880,11 @@ class Engine private constructor(private val context: Context) {
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
         if (id == RETROARCH) readClosed()
         noted = null; val before = wasPlaying[id]
-        if (before != null) { val run = runOf(found.packageName); if (run != before.first) { wasPlaying.remove(id); if (run == null) noted = Noted(id, before.first, before.second, 0) } }
-        else if (id !in openedHere) noted = store.text("playing:$id")?.split('\n')?.takeIf { it.size > 1 }?.let { Noted(id, it[0], it[1], it.getOrNull(2)?.toLongOrNull() ?: 0) }
+        val was = store.text("playing:$id").orEmpty()
+        if (before != null) { val run = runOf(found.packageName); if (run != before.first) { wasPlaying.remove(id); if (run == null) noted = Noted(id, before.first, before.second, 0) else if (store.text("playing:$id") == was) store.setTextNow("playing:$id", "") } }
+        else if (id !in openedHere) noted = Noted.read(id, was)
+        // Opened anew: what was noted of an earlier opening is put away, and not left for a later start of this app.
+        else if (was.isNotEmpty() && store.text("playing:$id") == was) store.setTextNow("playing:$id", "")
         recall(found)
         if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
         val first = openedHere.add(id); if (first) maybeUnseen(found)
@@ -2040,6 +2073,8 @@ class Engine private constructor(private val context: Context) {
             Light.Kind.NEEDS, title, (if (many) "Newer saves on the server" else "Newer save on the server") + if (load == null) ". Close $name to load" else "", Light.Say.NEWER,
             press = load, page = game?.let { gamePage(it, id) } ?: page, game = game,
         )
+        // A game is in hand and nothing more is known of it yet: it is named all the same, and nothing is said of another's save.
+        if (entry == null && inHand == null) playing(id)?.let { key -> return Light(Light.Kind.WAITING, shortTitle(key.substringAfter('/').substringBeforeLast('.')), CHECKING, Light.Say.CHECKING, page = gamePage(key, id), game = key) }
         if (entry == null) {
             // Another game is named only while the emulator is not playing.
             val menu = atItsMenu(id)
@@ -2126,8 +2161,8 @@ class Engine private constructor(private val context: Context) {
 
     /** The line of one game in the library, with the save this emulator keeps for it: under its playlist's name, for a disc of one. */
     private fun entryOf(key: String, mine: List<GameStatus>): Entry? {
-        val games = library.flow.value.games
-        val game = games.firstOrNull { it.key == key } ?: return null
+        val game = gameBy(key) ?: return null
+        val games = library.flow.value.games.let { all -> if (all.any { it.key == key }) all else all + game }
         val all = library.entries(games.filter { it.system == game.system }, mine)
         val one = all.firstOrNull { it.game?.key == key }?.belongs ?: return null
         val same = all.filter { it.game != null && it.belongs == one }

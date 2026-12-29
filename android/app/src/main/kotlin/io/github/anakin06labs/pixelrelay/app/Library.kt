@@ -422,7 +422,8 @@ class Library(private val context: Context, private val engine: Engine) {
     fun owner(system: String): String {
         val installed = installedIds ?: engine.installedHere().map { it.emulator.id }.toSet().also { installedIds = it }
         Emulators.known.firstOrNull { system in it.plays && engine.chosen(it.id) && !engine.gone(it.id) }?.let { return it.id }
-        Emulators.known.firstOrNull { system in it.plays && it.id in installed }?.let { return it.id }
+        // One that is only planned has no page: its console's games would be nowhere (PR-FIND-4.2).
+        Emulators.known.firstOrNull { system in it.plays && it.id in installed && Emulators.synced(it.id) }?.let { return it.id }
         // RetroArch only for a system one of its cores runs; anything else waits under "other" for its own emulator.
         return if (Engine.RETROARCH in installed && system in retroArchSystems) Engine.RETROARCH else OTHER
     }

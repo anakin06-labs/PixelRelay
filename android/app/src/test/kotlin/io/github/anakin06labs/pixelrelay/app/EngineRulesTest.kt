@@ -426,6 +426,22 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a console's games stand with the emulator that works, and not with one that is only planned`() {
+        server.games += FakeServer.Game(71, "psx", "Disc game", "Disc game.chd"); server.games += FakeServer.Game(72, "switch", "Cart game", "Cart game.nsp"); engine.library.refreshNow()
+        val planned = Emulators.known.filter { "psx" in it.plays && !Emulators.synced(it.id) }; assertTrue(planned.any { it.id == "armsx1" } && planned.any { it.id == "duckstation" })
+        fun there(id: String) = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), id, off = false).items.filter { it.onServer }
+        for (one in planned) for (chosen in listOf(true, false)) {
+            Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app(one.id, one.name)) }; engine = Engine.forTest(app); engine.unlockedForTest = true
+            if (chosen) engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.library.refreshNow(); until("the games are read") { engine.library.flow.value.games.any { it.title == "Disc game" } }
+            assertEquals(Engine.RETROARCH, engine.library.owner("psx"), "${one.id} beside it, chosen $chosen"); assertEquals(setOf(Engine.RETROARCH), engine.library.owners("psx"))
+            // On its page, in Search, and as the console of the library step: the same games at every place.
+            assertEquals(listOf("Disc game"), there(Engine.RETROARCH).filter { it.system == "psx" }.map { it.title }); assertEquals(listOf("Disc game"), EmulatorPage.found("disc", there(Engine.RETROARCH)).map { it.title }); assertEquals(emptyList(), there(one.id))
+        }
+        // Nothing here that works plays it: it is no emulator's, and is not offered as if one could.
+        Engine.installedForTest = { listOf(app(planned.first().id, "x")) }; engine = Engine.forTest(app); assertEquals(Library.OTHER, engine.library.owner("psx"))
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))

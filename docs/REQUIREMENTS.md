@@ -231,7 +231,9 @@ is on the PC already is used and left as it is.
   time "Set up server" is chosen. When handhelds cannot reach the server it says so, with
   the reason.
 - **PR-SETUP-4.16** It can be stopped at any step. It asks first, and says what stays and
-  what Windows finishes by itself.
+  what goes on to its end by itself.
+- **PR-SETUP-4.17** No installation that has begun is ever broken off, neither by "Stop" nor
+  because it takes long. The PC stays awake until it is over.
 
 #### PR-SETUP-5 Another server gets everything
 **Requirement.** After connecting to another server, the app sends every save and

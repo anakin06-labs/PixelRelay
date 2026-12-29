@@ -253,6 +253,9 @@ off while it is in use. What is there is not done again.
 the sentences of another program. A result nobody foresaw leads to one page that names the step
 and shows the log.
 
+**No installation is broken off.** An installer that has begun is waited for without an end,
+also after "Stop". The PC is kept awake meanwhile, as it is while games are copied.
+
 **Two sets of rights.** What needs an administrator is a small part of its own that is started
 for that work alone and named to Windows: Windows' features, the installation or update of
 Windows' own Linux layer, the restart into the BIOS, the rule in the firewall and the kind of the

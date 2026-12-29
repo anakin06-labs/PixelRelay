@@ -885,6 +885,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-2006 | manual | PR-SETUP-4.14 | Handhelds reach the server only when they are allowed to |
 | TC-SETUP-2007 | manual | PR-SETUP-4.15 | The current address is there at the end and whenever Set up server is chosen |
 | TC-SETUP-2008 | manual | PR-SETUP-4.16 | The setup can be stopped at any step, and says first what stays |
+| TC-SETUP-2019 | manual | PR-SETUP-4.17 | No installation is broken off, and the PC stays awake until it is over |
 
 **TC-SETUP-066.** Set up server runs on the PC alone, and nothing passes between it and the app while it runs.
 
@@ -1012,7 +1013,7 @@ for the build at hand. Results are not kept in this document.
 3. Stop the server once more, press "Select" at "Install new server", and finish the setup.
 4. Start the first server again and compare with the record.
 
-**Expected result.** With the server running the four steps have their ticks, the address stands there, and no second server is offered. With it stopped the page says "Existing server found" and where it is. The first "Select" starts that one. With the second both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
+**Expected result.** With the server running the page says "Server running", the four steps have their ticks, "Next" leads to the address, and no second server is offered. With it stopped the page says "Existing server found" and where it is. The first "Select" starts that one. With the second both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
 
 **TC-SETUP-2004.** On a PC with another administrator the server belongs to the person who is signed in.
 
@@ -1024,7 +1025,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Install", and have the administrator's password typed when Windows asks. Go on to the end.
 3. Look at who owns the server's folder, where Docker is, and what starts at sign-in for each person.
 
-**Expected result.** The page says that Windows asks for an administrator's password. The server, Docker and the start at sign-in belong to the person who is signed in, who can open and change the games folder. Nothing was put into the administrator's account.
+**Expected result.** The page says "Administrator password required". The server, Docker and the start at sign-in belong to the person who is signed in, who can open and change the games folder. Nothing was put into the administrator's account.
 
 **TC-SETUP-2005.** What stands in the way is said by its name, and trying again begins there.
 
@@ -1049,7 +1050,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Allow" and try again. Delete the server's rule in Windows' firewall, choose "Set up server" again, and press "Allow".
 3. Stop the server in Docker, set up another with "Install new server" and the option off, and open its address on the PC and on the handheld.
 
-**Expected result.** While the network is public the page says "Handheld access blocked", and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page names Windows' firewall, and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, and the page names no address for handhelds.
+**Expected result.** While the network is public the page says "Handheld access blocked", and why. After "Allow" the handheld opens it. When the rule in Windows' firewall is deleted on the now private network, the page says "Windows firewall", "Handhelds blocked", and "Allow" puts it back. With the option off the PC opens the server and the handheld does not, the page says "Access: this PC only", and it names no address for handhelds.
 
 **TC-SETUP-2007.** The current address is there at the end and whenever Set up server is chosen.
 
@@ -1072,7 +1073,19 @@ for the build at hand. Results are not kept in this document.
 2. Press "Cancel" again, then "Stop". Close the window and open it again. Choose "Set up server".
 3. Close the window with its X while RomM is fetched.
 
-**Expected result.** "Stop installation?" says what is done and stays, and what Windows finishes by itself. "Continue" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "Installation steps" does not speak of an administrator. No half installation is left that keeps it from going on.
+**Expected result.** "Stop installation?" says what is done and stays, and what Windows finishes by itself. "Continue" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "Installation steps" says "Ready to install". No half installation is left that keeps it from going on.
+
+**TC-SETUP-2019.** No installation is broken off, and the PC stays awake until it is over.
+
+**Precondition.** A Windows PC that can be set up anew afterward, with no server and no Docker. Windows puts it to sleep after two minutes. The connection to the internet is slow.
+
+**Steps.**
+
+1. Choose "Set up server", press "Install", and touch nothing until Docker is installed.
+2. In a second run press "Cancel" and "Stop" while Docker is being installed. Look at the PC's running programs, and wait.
+3. Choose "Install" again when it is over.
+
+**Expected result.** The PC does not go to sleep while it installs, and does so afterward as before. After "Stop" the installer goes on to its end, and the row says "Finishing in Windows". Docker is whole afterward, and the setup goes on with RomM without installing it again. However long it takes, no page says that it failed.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -5281,7 +5294,7 @@ for the build at hand. Results are not kept in this document.
 3. Choose the server's own folder as "PC" in "From" and read the line.
 4. Choose the USB drive in "From", pull it out, and press "Find games".
 
-**Expected result.** On the first PC the folder is filled in, and it is the one the games go to. On the second the field says to choose it. For each folder that cannot be used one line says why, and "Find games" is dim until another is chosen or the drive is back. The shared folder is taken like any other.
+**Expected result.** On the first PC the folder is filled in, and it is the one the games go to. On the second the field says "Select folder". For each folder that cannot be used one line says why, and "Find games" is dim until another is chosen or the drive is back. The shared folder is taken like any other.
 
 **TC-PROJECT-2010.** Either feature can be used without the other, and nothing is remembered about copying.
 
@@ -5317,7 +5330,7 @@ for the build at hand. Results are not kept in this document.
 2. Read the window when it is done, and press "Show".
 3. Close the other program. Press "Back" and "Copy more", and copy the folder again.
 
-**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with its one reason. The server's part of the bar says "Choose Scan there" under "RomM", and "Open RomM" at the foot opens it. No file of it is on the server under its name. The second run copies that one game.
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with "Read error". The server's part of the bar says "Scan required" under "RomM", and "Open RomM" at the foot opens it. No file of it is on the server under its name. The second run copies that one game.
 
 **TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
 
@@ -5328,7 +5341,7 @@ for the build at hand. Results are not kept in this document.
 1. Open the helper, choose "Copy games" and the folder, press "Find games", and read the window while it looks.
 2. Read it when it is done, and press "Show".
 
-**Expected result.** The count says "Looking" with a number that grows, and only "Back" can be pressed. Then it says "0 games" and "No games to copy", with how many are on the server already, and "Copy games" is dim. "Show" has the one file, and none of the games.
+**Expected result.** The count says "Searching" with a number that grows, and only "Back" can be pressed. Then it says "0 games", one line says "No games to copy" with how many are on the server already, and "Copy games" is dim. "Show" has the one file, and none of the games.
 
 **TC-PROJECT-2017.** The pages of Copy games stay as they are, whatever comes and goes.
 
@@ -5938,7 +5951,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-13 | manual | UX-HELP-106 to UX-HELP-107 | The account |
 | TC-UX-HELP-14 | manual | UX-HELP-108 to UX-HELP-112 | The server is ready |
 | TC-UX-HELP-15 | manual | UX-HELP-113 to UX-HELP-128 | When something is in the way: one page |
-| TC-UX-HELP-16 | manual | UX-HELP-129 to UX-HELP-130 | Something went wrong |
+| TC-UX-HELP-16 | manual | UX-HELP-129 to UX-HELP-130, UX-HELP-149 | Something went wrong |
 | TC-UX-HELP-17 | manual | UX-HELP-131 to UX-HELP-136 | Copy games: from where, to where |
 | TC-UX-HELP-18 | manual | UX-HELP-137 to UX-HELP-138 | A folder that cannot be used |
 | TC-UX-HELP-19 | manual | UX-HELP-45 to UX-HELP-46, UX-HELP-139, UX-HELP-40, UX-HELP-140 to UX-HELP-141, UX-HELP-24 | Which handheld |
@@ -5946,7 +5959,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-21 | manual | UX-HELP-60 | Looking through a folder |
 | TC-UX-HELP-22 | manual | UX-HELP-11 to UX-HELP-14, UX-HELP-23, UX-HELP-04 to UX-HELP-06, UX-HELP-15, UX-HELP-61, UX-HELP-66 | What was found |
 | TC-UX-HELP-23 | manual | UX-HELP-47 to UX-HELP-48, UX-HELP-147 | To a handheld: which consoles |
-| TC-UX-HELP-24 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-142, UX-HELP-19 | The files to check |
+| TC-UX-HELP-24 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-150 to UX-HELP-152, UX-HELP-142, UX-HELP-19 | The files to check |
 | TC-UX-HELP-25 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | Copying |
 | TC-UX-HELP-26 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63 to UX-HELP-64, UX-HELP-146, UX-HELP-34 | Done |
 | TC-UX-HELP-27 | manual | UX-HELP-50 to UX-HELP-53, UX-HELP-144 | Mouse and keyboard |
@@ -6890,7 +6903,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Restart: Windows asks for permission, and the PC restarts into its BIOS.
 2. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
 3. When "Is it on afterward?" is answered "yes": Set up server goes on. The screen is then "PixelRelay Helper: installing".
-4. When "Is it on afterward?" is answered "no": The same page, and its heading says that it is still off.
+4. When "Is it on afterward?" is answered "no": The same page, and its heading is "Virtualization still disabled".
 
 **TC-FLOW-SETUP-068.** PixelRelay Helper: the restart.
 
@@ -6978,7 +6991,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Browse, with nothing chosen above: Nothing. It is dim.
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 4. When "Is the server's folder found?" is answered "yes": It is filled in as soon as Server is chosen.
-5. When "Is the server's folder found?" is answered "no": The field says that its folder is to be chosen.
+5. When "Is the server's folder found?" is answered "no": The field says "Select folder".
 
 **TC-FLOW-SETUP-076.** PixelRelay Helper: copy games.
 
@@ -7049,7 +7062,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. When "What is there to copy?" is answered "games for the server": They stand there by console. The screen is then "PixelRelay Helper: what was found".
 3. When "What is there to copy?" is answered "games for a handheld": They stand there by console, to be ticked. The screen is then "PixelRelay Helper: to a handheld, consoles".
 4. When "What is there to copy?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
-5. When "What is there to copy?" is answered "no games": The page says "No games to copy".
+5. When "What is there to copy?" is answered "no games": The line says "No games in folder".
 
 **TC-FLOW-SETUP-082.** PixelRelay Helper: what was found.
 

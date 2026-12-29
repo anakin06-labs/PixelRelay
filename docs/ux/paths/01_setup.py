@@ -274,7 +274,7 @@ SET = ('Setup', [
  ('hw12', 'PixelRelay Helper: virtualization is off', 'helper', '12', [
   ('Restart', 0, 'Clicks Restart', 'Windows asks for permission, and the PC restarts into its BIOS', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The installation steps', 'hw3'),
-  ('?', 'Is it on afterward?', [('yes', 'Set up server goes on', 'hw6'), ('no', 'The same page, and its heading says that it is still off', None)])]),
+  ('?', 'Is it on afterward?', [('yes', 'Set up server goes on', 'hw6'), ('no', 'The same page, and its heading is "Virtualization still disabled"', None)])]),
  ('hw7', 'PixelRelay Helper: the restart', 'helper', '7', [
   ('Restart now', 0, 'Clicks Restart now', 'The PC restarts. The helper does not open by itself', None),
   ('Later', 0, 'Clicks Later', 'The window closes. Nothing is lost', None),
@@ -309,7 +309,7 @@ SET = ('Setup', [
   ('PC', 0, 'Clicks PC', 'It is chosen. Browse then chooses a folder on the PC', 'hw18'),
   ('Browse', 0, 'Clicks Browse, with nothing chosen above', 'Nothing. It is dim', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
-  ('?', 'Is the server\'s folder found?', [('yes', 'It is filled in as soon as Server is chosen', None), ('no', 'The field says that its folder is to be chosen', None)])]),
+  ('?', 'Is the server\'s folder found?', [('yes', 'It is filled in as soon as Server is chosen', None), ('no', 'The field says "Select folder"', None)])]),
  ('hw18', 'PixelRelay Helper: copy games', 'helper', '18', [
   ('PC', 0, 'Clicks a kind', 'It is chosen, and the field under it is for its folder', None),
   ('Browse', 0, 'Clicks Browse', 'Windows\' own window for choosing a folder opens', None),
@@ -336,7 +336,7 @@ SET = ('Setup', [
   ('?', 'Is its USB set to charging only?', [('yes', 'Windows shows none of its storage, and no row comes', None), ('no', 'Its row comes', None)])]),
  ('hw24', 'PixelRelay Helper: looking', 'helper', '24', [
   ('Back', 0, 'Clicks Back, or presses Esc', 'From and To. The looking ends', 'hw18'),
-  ('?', 'What is there to copy?', [('games for the server', 'They stand there by console', 'hw25'), ('games for a handheld', 'They stand there by console, to be ticked', 'hw26'), ('every game is there already', 'The page says "No games to copy"', 'hw28'), ('no games', 'The page says "No games to copy"', None)])]),
+  ('?', 'What is there to copy?', [('games for the server', 'They stand there by console', 'hw25'), ('games for a handheld', 'They stand there by console, to be ticked', 'hw26'), ('every game is there already', 'The page says "No games to copy"', 'hw28'), ('no games', 'The line says "No games in folder"', None)])]),
  ('hw25', 'PixelRelay Helper: what was found', 'helper', '25', [
   ('Add folder', 0, 'Clicks Add folder', 'Another folder is looked through as well, and the numbers grow', 'hw24'),
   ('Show', 0, 'Clicks Show', 'The files to check', 'hw29'),

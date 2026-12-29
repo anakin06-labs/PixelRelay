@@ -294,7 +294,12 @@ emulator that uses it, so saves are found wherever they are kept and under any n
 - **PR-FIND-1.6** Where a folder sits never says whose it is: an emulator's folder may be
   inside another emulator's, beside the games or anywhere else, under any name.
 - **PR-FIND-1.7** A folder belongs to the emulator that uses it, by what that emulator
-  itself wrote or says.
+  itself wrote or says. A file counts as written by an emulator only when that one alone was
+  open. A file in which another emulator's save is followed is never taken for it, unless the
+  user pointed at the folder.
+- **PR-FIND-1.14** A folder of RetroArch's that was taken for another emulator's goes back to
+  RetroArch by itself. Nothing in it is moved or written, and nothing known of the other
+  emulator's own saves is lost.
 - **PR-FIND-1.8** Inside the folder RetroArch saves in, only what a core of RetroArch's
   keeps under its own name, or where RetroArch's own record shows that core was played, is
   RetroArch's.
@@ -762,8 +767,11 @@ Both saves stay in the history.
 - **PR-SAFE-2.1** When two saves of one game both changed, or have nothing in common,
   nothing is overwritten.
 - **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history. A
-  choice made while the server cannot be reached is kept and carried out when it is back. If
-  one of the two saves has changed since, the user is asked again.
+  choice made while the server cannot be reached is kept and carried out when it is back. It is
+  about the very save that was shown, known by its contents: that one goes up, and it is put
+  where the emulator reads the game's save now. A save made since is neither sent in its place
+  nor written over, and the user is asked again. The same holds for a save that is held
+  (PR-SAFE-3).
 - **PR-SAFE-2.4** The server's save can be chosen when it is empty, too. The one here is kept
   in the history first.
 - **PR-SAFE-2.5** The choice is answered at once: from then on the save is on its way at every
@@ -787,7 +795,9 @@ on the server. Ordinary progress is not held up by this.
   whatever the emulator or the game made at the first start: a file filled with one value, an
   empty card, a header. A file that is nothing but its filling is no save. It is not sent, and
   a real save goes over it without a question. A small file that a game itself fills evenly is
-  a part of its save and is sent with it.
+  a part of its save and is sent with it. One question can come at a first save: when the game
+  was started on a device without a connection and saved in on another, both have a file with
+  something in it (PR-SAFE-2).
 
 #### PR-SAFE-4 PixelRelay never deletes a save
 **Requirement.** The app has no option to delete a save, on a device or on the
@@ -800,7 +810,9 @@ gets its save.
 **Details.**
 - **PR-SAFE-4.1** There is no option to delete a save, on a device or on the server, because
   no app can know every device that has it.
-- **PR-SAFE-4.2** A save that is missing on a device comes back from the server, or from the
+- **PR-SAFE-4.2** A save is missing only when its file is not there. One that is there is
+  compared like any other and never written over as missing, also when the app did not expect
+  it there. A save that is missing on a device comes back from the server, or from the
   copies kept here, without a question. That holds for one save and for all of them at once:
   after an emulator was installed again, whichever folder it was given, or in a new, empty
   folder or card, every game that is here gets its save.
@@ -821,12 +833,15 @@ replaces is kept first.
 restore that failed is not mistaken for one that worked.
 
 **Details.**
-- **PR-SAFE-5.1** Any version that is kept can be restored.
+- **PR-SAFE-5.1** Any version that is kept can be restored. It is put where the emulator reads
+  the game's save now, also after the game's file was renamed.
 - **PR-SAFE-5.2** The save it replaces is kept first, so a restore can be undone.
 - **PR-SAFE-5.3** A restore that failed says why and is never shown as done.
 - **PR-SAFE-5.4** After a restore the highlight is on the save that was restored, whole on the
   screen, wherever it stands in the list then. A second press does nothing. A player who has
   moved on meanwhile is left where they are.
+- **PR-SAFE-5.5** By touch only the button "Restore" restores. A finger anywhere else on the row
+  of a save scrolls the list and does nothing more.
 
 #### PR-SAFE-6 One emulator's trouble stops no other
 **Requirement.** A fault in one emulator or in one save leaves every other emulator
@@ -856,7 +871,11 @@ other games on the same card.
 - **PR-CARD-1.3** A card that would come out damaged is refused.
 - **PR-CARD-1.4** One damaged save on a card is said, and the others go on.
 - **PR-CARD-1.5** A new, empty card takes the server's saves; an emulator that has made no
-  card yet gets one.
+  card yet gets one. A card that is missing in a slot that is on is made again, whatever the
+  other slot holds: each save goes back to the card it was on, and one that was on none to the
+  first slot that is on. This waits until the emulator is closed, where it may be playing, and
+  until then none of these saves is called synced. A card that cannot be reached is not missing
+  (PR-SAFE-4.3).
 - **PR-CARD-1.6** A card is read as the console will see it. A write that an emulator began
   and did not finish is taken into account, since the console finishes it at its next start:
   no save the app puts on the card is undone by it.
@@ -1306,7 +1325,7 @@ does the same thing on every page, and what the controller is on is always marke
   thing to the next, and a press on the way sends it on from where it is. It passes over
   things that cannot be stood on, however many there are, to the next that can. Up and down in
   a grid move it at the press and keep to the column, however fast they are pressed. While a
-  direction is held it is seen all the time. When another page, tab or section comes, it is on
+  direction is held it is seen all the time, and in that column on the way as well. When another page, tab or section comes, it is on
   its thing from the start.
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.

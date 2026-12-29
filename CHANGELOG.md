@@ -115,10 +115,23 @@ All notable changes to this project are documented here. The format follows
 - **In the grid the highlight stays in its column** however fast up and down are pressed, and is
   seen all the time while one of them is held.
 
+### Fixed: the right save in the right place
+
+- **What you choose is what you get:** the save you were shown is the one that is kept, also after the
+  game's file was renamed. One made since is never written over; you are asked again.
+- **An earlier save is restored into the file the emulator reads,** also after a rename.
+- **By touch only "Restore" restores.** The rest of the row scrolls.
+- **Switching quickly between two emulators** no longer gives one the other's saves, and a folder that
+  went to the wrong one goes back by itself.
+- **A save that is there is never written over as a missing one.**
+- **A PlayStation 2 memory card that is missing is made again with its own saves,** whatever the other
+  slot holds.
+
 ### Fixed: a game's first save
 
-- **The first real save of a game is never questioned,** whatever the emulator made as the game was
-  started for the first time.
+- **The first real save of a game goes up without a question,** whatever the emulator made as the game
+  was started for the first time. Only a game that was also started on another device without a
+  connection can bring one question.
 - **A file with nothing in it but its filling** is no save, and is not sent.
 
 ### Added: PixelRelay Helper, for the PC

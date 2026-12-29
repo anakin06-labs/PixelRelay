@@ -426,6 +426,20 @@ already. Everything that judges a picked folder goes by that line.
 
 ## PR-FIND-2 A game's save is followed to where its emulator writes it
 
+**Whose a written file is** is said in one place (`Engine.ownWork`). The emulators that came to the
+front and were left are noted one after the other, also over an end of the app. A file counts as an
+emulator's while that one was open and no other was; the moments after it was left count until the
+next one is opened, less two seconds, as a card tells no finer. In the first ten seconds after
+another was left, a file that this other one would name so may still be its own. A file in which
+another emulator's save is followed, by that one's records, is never taken. Nor does a game count
+for an emulator that does not play its console. What the player pointed at is taken at their word.
+
+**A folder in the wrong hand heals** (`Engine.giveBack`). A folder in which RetroArch's saves are
+followed is let go of by any other emulator, before anything is compared, and no file is written.
+What was recorded of a save that was seen there alone is let go of as well, but only once every
+folder of that emulator's own can be read. Where it was its only folder, its saves are looked for
+anew.
+
 **The folder in use is known before a save, where the emulator says it** (`FirstRun.tells`,
 `Engine.livesNow`). PPSSPP writes its settings, and Azahar a new log at every start, in the folder it
 uses and in no other. Among the folders Android names as picked, its own storage and the one that
@@ -977,6 +991,14 @@ user saw, by their contents. Once the server answers it is carried out, if both 
 same. If one has changed, the question comes again. The same holds for a save on a memory card.
 An empty save of the server's can be chosen like any other; the one here is kept first.
 
+**A choice is about the save that was shown** (`SyncRunner.withShown`), by its contents and never by
+a file name that was recorded: after a rename that name is the one from before. The file the
+emulator reads now is worked out anew (`readNow`). If the save shown is in it, it is sent. If an
+older one is there again, which this device and the server had in common or which was seen before
+it (`BackupLedger.wasBefore`), the one shown is put back from the versions and sent. Anything else
+was made since, or cannot be told: it stays in the game, and the question comes again with it. A
+held save, a save on a memory card and one sent as a package go the same way.
+
 **A choice is shown at once** (`Engine.deciding`). From the press until the choice is carried
 out, however that ends, the save counts as on its way: up for the one here, down for the other.
 The pages, the bottom card, Disko and the notifications ask no more (`toDecide`). After that the
@@ -1020,7 +1042,9 @@ two files with something in them. That is a conflict, and it is asked about once
 **Nothing in the app deletes a save.** There is no button for it and no code behind one,
 on the device or toward the server. A save that is missing while its game is here is put
 back: the server's, or where the server has none, the last version kept on the device,
-which is then sent again. It waits for the emulator to be closed and for the server to be
+which is then sent again. Missing means that its file is not there (`SyncRunner.unlisted`): the look
+at the folders not having listed it is no proof. A save that lies in its place all the same is
+compared with what was last agreed, as any other. It waits for the emulator to be closed and for the server to be
 reached, as every arriving save does.
 
 **A missing folder is never taken for deleted saves.** A folder or a card that is not
@@ -1032,6 +1056,12 @@ game here gets its save again. Nor is an answer from the server that is not a li
 **Earlier saves can be put back.** The save that is replaced is kept first, so a restore
 can itself be undone. A restore that could not be done says why, and is never shown as
 done.
+
+**It goes where the emulator reads.** The file is worked out anew for each restore, as for a choice
+(PR-SAFE-2), and what lies there is kept first.
+
+**A finger restores by the button alone.** A touch counts only when it goes down and up on
+"Restore". Nothing is taken from the list on the way, so it scrolls from anywhere on a row.
 
 **The highlight stays on what was restored** (`Restoring.follow`). The list is made anew after a
 restore, and the save can stand in another place in it. The highlight goes with it, and the row
@@ -1051,6 +1081,12 @@ synced", and there is no "Choose": the folder is the right one.
 **One game is moved, the rest of the card is untouched.**
 
 **A card the emulator has not formatted yet can take a save.**
+
+**A card that is missing in a slot is made again** (`Engine.inSlots`). The slots that are on and
+their cards' names come from the emulator's settings. A card counts as missing only when the place
+of the cards was read, and the settings, or a save that was on it, say its name. The app then puts
+each save on the card it was on. With no card in any slot no game can be running, so it does not
+wait for the emulator to close; with a card in the other slot it does.
 
 **A write that was left open is taken into account** (`Ps2Card.asSeen`). Before the console
 writes a block it puts the new content into a block kept for that, and the block's number into
@@ -1234,7 +1270,9 @@ the button "Download". A game that is downloading or waiting cannot be ticked.
 **Up and down in the grid** go to a card by its place in the list. The card has the highlight at
 the press itself, also one that was not made yet (`Made.goTo`), and the grid scrolls after it. So
 the highlight stays in its column at any speed, and is drawn in every frame while a direction is
-held.
+held. A grid keeps a card with the highlight that is out of view at its left edge, whatever its
+column, so the outline takes no sides from there: it keeps those it had until the card comes into
+view (`Highlight.kt`).
 
 **Search.** Search on an emulator's page looks through that emulator's games on all
 three tabs, played games first (`EmulatorPage.found`). Search on Home looks through the

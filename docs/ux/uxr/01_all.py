@@ -19,7 +19,7 @@ CHAPTERS = [
   ('UX-ALL-08', 'When the highlight goes to a row that is partly off the screen, the content scrolls and the highlight glides, as one movement.', '', ''),
   ('UX-ALL-09', 'While the bottom card is up, a list has room at its foot equal to the card, so its last row can always be brought clear of it.', '', ''),
   ('UX-ALL-10', 'No scroll bar and no other mark of the place is drawn. A row cut off at the edge of the screen shows that there is more.', '', ''),
-  ('UX-ALL-11', 'By touch, a drag scrolls the content, and a tap is A on the thing tapped.', '', ''),
+  ('UX-ALL-11', 'By touch, a drag scrolls the content, and a tap is A on the thing tapped. On the row of an earlier save only its button "Restore" can be tapped (UX-GAME-18).', '', ''),
  ]),
  ('The highlight and the controller', [
   ('UX-ALL-12', 'There is one highlight, on exactly one thing of the page. It is never on the bar or on what belongs to the bar (UX-ALL-14). Where the page has nothing of its own to stand on, there is none.', 'PR-SCREEN-7.1', ''),

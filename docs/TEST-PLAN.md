@@ -5685,7 +5685,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ALL-02 | manual | UX-ALL-06 to UX-ALL-11 | Scrolling |
 | TC-UX-ALL-03 | manual | UX-ALL-12, UX-ALL-63, UX-ALL-69, UX-ALL-13 to UX-ALL-25 | The highlight and the controller |
 | TC-UX-ALL-04 | manual | UX-ALL-64 to UX-ALL-65, UX-ALL-59 to UX-ALL-61, UX-ALL-26 to UX-ALL-29, UX-ALL-66 to UX-ALL-67 | Movement |
-| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-75, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
+| TC-UX-ALL-05 | manual | UX-ALL-30 to UX-ALL-31, UX-ALL-72 to UX-ALL-77, UX-ALL-62, UX-ALL-32, UX-ALL-71, UX-ALL-33, UX-ALL-52 | States and marks |
 | TC-UX-ALL-06 | manual | UX-ALL-34 to UX-ALL-37 | The bottom card |
 | TC-UX-ALL-07 | manual | UX-ALL-38 to UX-ALL-40 | Warnings and pop-ups |
 | TC-UX-ALL-08 | manual | UX-ALL-41 to UX-ALL-46 | Words |
@@ -5715,7 +5715,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
 | TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
-| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-34 | Empty and first moments |
+| TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58 to UX-HOME-59, UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
 | TC-UX-HOME-09 | manual | UX-HOME-41 to UX-HOME-42 | An emulator whose sync is switched off |
 | TC-UX-HOME-10 | manual | UX-HOME-43 to UX-HOME-47, UX-HOME-50, UX-HOME-48 to UX-HOME-49 | An emulator that is not installed |
@@ -5804,7 +5804,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ESET-07 | manual | UX-ESET-42 to UX-ESET-45 | How the state shows at the other levels |
 | TC-UX-ESET-08 | manual | UX-ESET-46 | Warnings |
 | TC-UX-ESET-09 | manual | UX-ESET-47 to UX-ESET-51 | What is not on this page |
-| TC-UX-ESET-10 | manual | UX-ESET-52 to UX-ESET-55 | Empty and first moments |
+| TC-UX-ESET-10 | manual | UX-ESET-57, UX-ESET-52 to UX-ESET-55 | Empty and first moments |
 
 ### The folder browser
 
@@ -5857,7 +5857,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-ACT-02 | manual | UX-ACT-11 to UX-ACT-19, UX-ACT-49 to UX-ACT-50, UX-ACT-20 to UX-ACT-21 | The kinds of row and their words |
 | TC-UX-ACT-03 | manual | UX-ACT-22 to UX-ACT-25, UX-ACT-45 to UX-ACT-46 | Filter and its three choices |
 | TC-UX-ACT-04 | manual | UX-ACT-26 to UX-ACT-28 | Scrolling |
-| TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
+| TC-UX-ACT-05 | manual | UX-ACT-29 to UX-ACT-31, UX-ACT-51 to UX-ACT-52, UX-ACT-32 to UX-ACT-33, UX-ACT-53, UX-ACT-47 to UX-ACT-48, UX-ACT-34 to UX-ACT-35 | What a press does |
 | TC-UX-ACT-06 | manual | UX-ACT-36 to UX-ACT-39 | Problems and what needs the player |
 | TC-UX-ACT-07 | manual | UX-ACT-40 to UX-ACT-41 | What is not on Activity |
 | TC-UX-ACT-08 | manual | UX-ACT-42 to UX-ACT-44 | Empty and first moments |
@@ -5927,7 +5927,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-DGAME-10 | manual | UX-DGAME-26 to UX-DGAME-28, UX-DGAME-56, UX-DGAME-29 to UX-DGAME-33 | When a thing appears and when it goes |
 | TC-UX-DGAME-11 | manual | UX-DGAME-34 to UX-DGAME-38 | What a press does |
 | TC-UX-DGAME-12 | manual | UX-DGAME-39 to UX-DGAME-41 | What is not there |
-| TC-UX-DGAME-13 | manual | UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
+| TC-UX-DGAME-13 | manual | UX-DGAME-60 to UX-DGAME-61, UX-DGAME-42 to UX-DGAME-43, UX-DGAME-46 | Empty and first moments |
 
 ### Disko in an emulator
 
@@ -6238,7 +6238,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-UNL-03 | manual | UX-UNL-15 to UX-UNL-20, UX-UNL-30 | What a press does |
 | TC-UX-UNL-04 | manual | UX-UNL-21 to UX-UNL-22 | What Disko says |
 | TC-UX-UNL-05 | manual | UX-UNL-23 to UX-UNL-26, UX-UNL-31 | Where it opens from, and what it hands on |
-| TC-UX-UNL-06 | manual | UX-UNL-27 to UX-UNL-28 | What is not on it |
+| TC-UX-UNL-06 | manual | UX-UNL-27, UX-UNL-32, UX-UNL-28 | What is not on it |
 
 ### When a card is made
 
@@ -6607,6 +6607,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses Retry: The page compares again. The screen is then "Set up game library: comparing".
 2. Presses Next: Appearance. Nothing is compared and nothing is downloaded. The screen is then "Appearance".
 3. Presses Back: The server step. The screen is then "Server: connected".
+4. When "Does the server answer again?" is answered "yes": The page compares by itself. The screen is then "Set up game library: comparing".
+5. When "Does the server answer again?" is answered "not yet": The strip goes on saying "Server not reached".
 
 **TC-FLOW-SETUP-024.** Set up game library: the consoles.
 
@@ -6893,8 +6895,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Presses Sync: The app carries on with the emulators not done yet. The screen is then "Your saves: syncing".
+1. Presses Sync: The app tries again. The screen is then "Your saves: syncing".
 2. Presses Back: Appearance. The screen is then "Appearance".
+3. When "Does the server answer again?" is answered "yes, and a look got through": The step has its result by itself. The screen is then "Your saves: done".
+4. When "Does the server answer again?" is answered "not yet": The page stays as it is.
 
 **TC-FLOW-SETUP-049.** Your saves: an emulator with no save yet.
 

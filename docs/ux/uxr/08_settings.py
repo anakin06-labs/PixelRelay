@@ -38,7 +38,7 @@ CHAPTERS = [
  ('Server', [
   ('UX-SET-18', '"Address" shows the server\'s address and has the button "Change".', '', ''),
   ('UX-SET-19', '"Server website" has the button "Open", which opens it in the browser. No words stand beside its name.', '', ''),
-  ('UX-SET-20', '"Devices" has one line for each device: its name on the left, and on the right its last save, as in "Nova" and "last save Today, 10:40 PM". This one says "this device". A line is never broken inside the time. The row has nothing to press.', '', ''),
+  ('UX-SET-20', '"Devices" has one line for each device: its name on the left, and on the right its last save, as in "Nova" and "last save Today, 10:40 PM". This one says "this device". A line is never broken inside the time. When the devices could not be asked for, the row says the reason: "Server not reached", or "The server no longer accepts this device". The row has nothing to press.', '', ''),
   ('UX-SET-21', '"Change" on "Address" opens the server page by itself, showing the server that is connected, with "Use another" (UX-SSRV-58). Back leads to "Server", and nothing is changed.', 'PR-SETUP-5.4', ''),
  ], [('settings', '3a', 'The rows of Server')]),
  ('Games', [

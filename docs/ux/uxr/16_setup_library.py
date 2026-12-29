@@ -22,7 +22,7 @@ CHAPTERS = [
  ('Comparing with the server (drawings 4.3 and 4.4)', [
   ('UX-SLIB-17', 'When the games are read, the page compares them with the server. The same strip carries on: it says the number of games, as in "2,214 games on this handheld", then the number compared so far, as in "1,310", and the bar.', 'PR-SETUP-3.2', ''),
   ('UX-SLIB-18', 'Disko says "Comparing with your server." "Next" is dim. Nothing is shown under the strip.', 'PR-SCREEN-2', ''),
-  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reached", with no count and no bar (drawing 4.4). The strip carries the button "Retry", which compares again. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back goes back to the Server step. Disko says "I can\'t reach your server."', '', ''),
+  ('UX-SLIB-19', 'When the server cannot be reached while the page compares, the strip says "Server not reached", with no count and no bar (drawing 4.4). It says so for as long as that is so, and compares by itself once the server answers. The strip carries the button "Retry", which compares again at once. The main button is "Next", lit, and goes on to Appearance with nothing compared and nothing downloaded. Back goes back to the Server step. Disko says "I can\'t reach your server."', '', ''),
  ], [('setup', '4.3', 'Comparing with the server'), ('setup', '4.4', 'Server not reached, with Retry')]),
  ('The page: the consoles on your server (drawing 4.5)', [
   ('UX-SLIB-20', 'When the comparing has ended, the page shows two groups of tiles, each under its label: "On your server" and, under it, "Missing on server". Disko says "Pick what you want here."', 'PR-SETUP-3.2', ''),

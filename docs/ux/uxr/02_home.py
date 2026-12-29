@@ -54,6 +54,8 @@ CHAPTERS = [
   ('UX-HOME-31', 'An emulator that has no save yet has a gray mark with "No save yet" (UX-ALL-32).', 'PR-SCREEN-3', ''),
   ('UX-HOME-32', 'Opened for the first time after setup, Home shows nothing that setup\'s last step did not.', 'PR-SETUP-3.16', ''),
   ('UX-HOME-33', 'With no emulator found on the handheld, Home shows no cards. The bottom card says "No emulators found" and has nothing to press.', '', ''),
+  ('UX-HOME-58', 'When the app is opened, "Last played" stands there with the first cards, at once, with the highlight on it. Its mark says "Checking" until the games were read. Nothing is put before the cards later, and no card moves. When that game is gone, its card goes, and the highlight stays on the card it was moved to.', 'PR-SCREEN-5.7, PR-SCREEN-2.10', ''),
+  ('UX-HOME-59', 'An emulator that was installed again and has not saved yet has the gray hourglass with "No save yet", until it is known where it saves.', 'PR-FIND-2.5', ''),
   ('UX-HOME-34', 'Before any game was played there is no "Last played" card, and the emulator cards start first.', '', ''),
  ], [('home', '6', 'No emulator found'), ('home', '7', 'Before any game was played')]),
  ('Search', [

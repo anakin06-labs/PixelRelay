@@ -251,7 +251,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- **Disko speaks only of the open emulator's games.**
+- **A save put on a PS2 memory card is not undone** when the emulator had ended in the middle of
+  a write before.
+- **An emulator whose folder was changed is followed whole.** One save in the new folder is
+  enough, and its save states go with it. The same holds for one that was installed again.
+- **When Unlock was taken away in Android's settings,** the emulators behind it say so, and
+  Unlock is offered again.
+- **Setup goes on by itself** once a server that was not reached answers.
+- **"Last played" is there from the start,** and nothing moves under your hand on Home and in
+  Activity.
+- **Down and up lead over any number of games** that are missing on the server.
+- **The time beside "Synced"** is that of the save in use.
+- **Disko speaks only of the open emulator's games.** He names a game also when it was started
+  while the emulator was still reading its list, knows it again after Android ended the app, and
+  does not name a game that was closed in RetroArch.
 
 ## [0.2.0] - 2026-12-27
 

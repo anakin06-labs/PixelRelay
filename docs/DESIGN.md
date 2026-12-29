@@ -147,9 +147,14 @@ until the code was taken. Android opens no further than the line "Wireless debug
 so the presses there are read on the Unlock page before the app is left. The page also says the three things Unlock
 is used for (`UnlockRows.USED_FOR`). Done leads back to where the player came from.
 
-**App storage is reached through the unlock.** A folder inside an emulator's own app
-storage is read and written through the unlock, for every emulator alike, RetroArch
-included.
+**Unlock can be taken away in Android** (`ProtectedAccess`). When the device turns the app's key
+down in the sign-in, it is asked a second time after a pause. Turned down again, the app is not
+unlocked any more: the emulators are "Locked by Android", and the last row of the Unlock page is
+to do again. No Wi-Fi, a port that is gone, no answer and any other fault mean nothing of the
+kind. That it was turned down is kept until a connection opens again.
+
+**App storage is reached through the unlock.** A folder inside an emulator's own app storage is
+read and written through the unlock, for every emulator alike, RetroArch included.
 
 ## PR-SETUP-3 Games are brought over by console, in setup
 
@@ -210,11 +215,17 @@ the next run compares again and copies what is left. After games
 went to the PC the app asks the server to look through its library, and the saves of
 those games are looked after from then on (PR-GAME-3).
 
-**Setup does not wait.** The copying belongs to the app and not to the page: Back and
-"Continue" leave the page and the games go on moving. `GamesService` keeps the app running for that, and for
-downloads while setup is not over, when `SyncService` does not run yet. It syncs nothing:
-no save moves before Sync is pressed on the last step. A queue that was left when the app
-was closed goes on when setup is opened again.
+**Away from the server** both the game library step and the last step go by what the engine
+knows. The library step asks the server every five seconds while it is not reached, compares by
+itself once it answers, and never says that it is reading meanwhile. In the last step the strip,
+Disko and the cards have one source, and the step ends by itself once a look, also one in the
+background, had every answer.
+
+**Setup does not wait.** The copying belongs to the app and not to the page: Back and "Continue"
+leave the page and the games go on moving. `GamesService` keeps the app running for that, and
+for downloads while setup is not over, when `SyncService` does not run yet. It syncs nothing: no
+save moves before Sync is pressed on the last step. A queue that was left when the app was
+closed goes on when setup is opened again.
 
 **The same page from Settings.** Settings, Games, "Set up game library" opens the page
 by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
@@ -375,32 +386,45 @@ whose saves have not been found is shown on Home (PR-SCREEN-5) as waiting: its c
 carries the gray hourglass mark. It is not asked about, and there is nothing to set up.
 One turned off carries the pause mark (PR-FIND-6).
 
-**An emulator is known before its first save.** A new device gets a game's save and its
-save states before the game is first played. An emulator's saves folder is known as soon
-as the emulator has made it, which it does the first time it is opened: by the folders
-it makes, in its own app storage or wherever the user keeps them. One that saves beside
-its games is known by where its games are, and is trusted once it is seen to save there.
-The folder for save states is made if it is not there yet, and so is the memory card of
-a PS2 emulator that has started no game. An emulator opened for the first time is looked
-at while it is open. Where it could be more than one folder, the one it writes in as it
-is opened is the one, be it only its log; where that does not tell, it waits for its
-first save, and Disko says that the server has a save for the game being played.
+**An emulator is known before its first save.** A new device gets a game's save and its save
+states before the game is first played. An emulator's saves folder is known as soon as the
+emulator has made it, which it does the first time it is opened: by the folders it makes, in its
+own app storage or wherever the user keeps them. One that saves beside its games is known by
+where its games are, and is trusted once it is seen to save there. The folder for save states is
+made if it is not there yet, and so is the memory card of a PS2 emulator that has started no
+game. An emulator opened for the first time is looked at while it is open. Where it could be
+more than one folder, the one it writes in as it is opened is the one, be it only its log; where
+that does not tell, it waits for its first save, and Disko says that the server has a save for
+the game being played.
+
+**Where an emulator makes its folders is said once** (`FirstRun`). For each emulator there is
+one line: the folders it makes, which of them holds the saves, and whether it makes them right
+in the folder that is picked or in one of its own inside it, unless the picked one has that name
+already. Everything that judges a picked folder goes by that line.
 
 ## PR-FIND-2 A game's save is followed to where its emulator writes it
 
-**A folder is changed by a save.** When an emulator is seen to save a game in another
-folder than the one held for it, that folder is that game's from then on; its other
-games stay where they are. A folder counts as the emulator's once it was seen to save
-there. Nothing recorded about the old folder is held against the new one, a different
-save there is a conflict (PR-SAFE-2), and no other emulator is touched. A place pointed at
-by hand (PR-FIND-1) is taken the same way.
+**A folder is changed by a save.** When an emulator is seen to save a game in another folder
+than the one held for it, that folder is that game's from then on. Where the emulator's own
+folders lie around the saves (`FirstRun.around`), it lives there now, and all its saves are
+looked after there. Without them its other games stay where they are. A folder counts as the
+emulator's once it was seen to save there. Nothing recorded about the old folder is held against
+the new one, a different save there is a conflict (PR-SAFE-2), and no other emulator is touched.
+A place pointed at by hand (PR-FIND-1) is taken the same way.
 
 **An emulator that was installed again knows nothing of its old folder.** Android keeps when an
 app was installed, and an update does not change that (`Engine.noteInstall`). After a new
 install the folder held before is not trusted: Android's record of the folder the emulator was
 given, read through the unlock, says which it is now, and the server's saves are put there
-before it is played. Without Unlock its next save says it, and until then nothing of it is
-called synced (PR-SYNC-5). The old folder is left as it is.
+before it is played. Where nothing says it, the emulator has no place (`Engine.unplaced`): it
+waits for its first save at every place, its settings name no folder, and nothing of it is
+called synced (PR-SYNC-5). The next save it is seen to make settles that for all its saves: in
+another folder, that is the one; in the old one, only when it was written after the new install
+and not by this app. The old folder is left as it is.
+
+**Save states go with the saves.** Where they lie beside them and have no folder of their own,
+they are looked for in the new place too. What each slot held stays known, so that an older
+state found there is told from a new one, and one that is not there is not taken for deleted.
 
 **A folder changed inside an emulator is followed.** When an emulator was used and no
 new save of the game played appeared where it is known, the app looks again where it
@@ -785,8 +809,9 @@ Save states go the same way. Without the server or a network the save goes on wa
 found out in seconds, once, and the look ends there: it does not wait on each thing it
 would have asked.
 
-**A short break is not shown.** A question without an answer is asked again after about 5 and
-about 15 seconds. Only after 30 seconds without any answer do the pages say "Server not
+**A short break is not shown.** A question without an answer is asked again after about 2, 7, 17
+and 37 seconds, and the same after the network is back, until a whole look had every answer; not
+while the screen is off. Only after 30 seconds without any answer do the pages say "Server not
 reached": once, everywhere together. The same 30 seconds hold when Android says that there is no
 network at all, when the server answers with an error, and when something that is no RomM
 answers in its place. The way back is one change as well, when a whole look has had every
@@ -807,9 +832,10 @@ is "Sync failed", and a file that cannot be read is no fault of the server.
 **One place decides** (`Standing`). How a save, a memory card's save and a save state stand is
 decided once, from the save here, the save on the server and whether the server answered. There
 are four answers, each with its one reason: synced, on its way, not synced, and needs the user.
-The pages, the bottom card, Disko, the notification and Activity show that answer. "Synced"
-needs proof: the server confirmed this very save, or was asked and has the same one. An error,
-no answer and anything unknown are "Not synced".
+The pages, the bottom card, Disko, the notification and Activity show that answer. A save whose
+game is not compared with the server's is on its way only while the games are being compared.
+"Synced" needs proof: the server confirmed this very save, or was asked and has the same one. An
+error, no answer and anything unknown are "Not synced".
 
 **The status is calm** (`Calm`). It stands between the decision and what is shown. A look in the
 background is not seen, and changes only what has another result. "Checking" is for the user's
@@ -940,6 +966,18 @@ done.
 **One game is moved, the rest of the card is untouched.**
 
 **A card the emulator has not formatted yet can take a save.**
+
+**A write that was left open is taken into account** (`Ps2Card.asSeen`). Before the console
+writes a block it puts the new content into a block kept for that, and the block's number into
+another, once before and once after the copy. When the write is over that note is erased. An
+emulator that ends in between leaves it on the card, and the console finishes the write at its
+next start, whatever game that is. So a card is read as it will be then: with both numbers the
+copy goes to its block, with the first alone the copy was not whole and goes nowhere, and the
+note is erased. Everything that is compared, sent or put on the card goes by that. Without it a
+block of a save that was just put there would be put back. The copy kept before a write is of
+the card as it is, byte by byte. A note that cannot be trusted, by its numbers or by the check
+codes of its pages, is never carried out: the card counts as one that cannot be read, until the
+next start of a game has settled it.
 
 ## PR-CARD-2 Saves on a card are as safe as any other
 
@@ -1189,28 +1227,37 @@ not be compared is not called missing: he names it and says "Checking".
 moves while he works moves in steps, ten a second at most, all in the same drawing
 (`OpenDisko.Beat`), and stops with the work.
 
-**The game being played.** What he shows is about the game being played, and about no
-other. Which game that is comes from the save or save state the open emulator has written,
-which settles it, and before that from the game's file being read by itself. Many files read
-together are a list being drawn, not a game, and only games the emulator can play count. It
-is the same whichever app started the game. RetroArch's own list names the file it started
+**The game being played.** What he shows is about the game being played, and about no other.
+Which game that is comes from the save or save state the open emulator has written, which
+settles it, and before that from the game's file being read by itself. Many files read together
+are a list being drawn, not a game, and only games the emulator can play count. It is the same
+whichever app started the game. RetroArch's own list names the file it started
 (`Engine.askRetroArch`): the game is the one here with the same contents. For the others
-Android's record of open apps says with which file one was opened (`Grants.kt`), also where
-the emulator is handed the game on one screen and opens another for it: the task before it
-names the file then. Which game runs is noted with the run of its emulator
-(`Engine.noteRunning`), so that it is known again when Android ended the app and started it
-in the middle of the game.
+Android's record of open apps says with which file one was opened (`Grants.kt`), also where the
+emulator is handed the game on one screen and opens another for it: the task before it names the
+file then. Which game runs is noted with the run of its emulator (`Engine.noteRunning`) and the
+time, so that it is known again when Android ended the app and started it in the middle of the
+game. In the first seconds after a start the run cannot always be asked for. That is no answer
+and not another run: it is asked again, less and less often, and until then nothing is named and
+no other game is listed. Where the run cannot be asked for at all, the note holds only while
+nothing came to the front since (`OnScreen.stayed`).
 
 While no game is known, the screen the emulator shows tells whether one runs
-(`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he
-says "Unknown game", from four seconds after the emulator was opened. ARMSX2, PPSSPP and
-RetroArch have one screen for their menu and for a game. With them a game is taken to run
-when another app opened the emulator with one; a game picked in the emulator itself that
-nothing has named is not told from the menu. Other games' saves are listed only over a
-menu (`Engine.atItsMenu`). A game RetroArch started from a folder the player took out is
-named by its file, with "Not in your games folders". Only the open emulator's own games
-are among his facts. Of a game that is missing on the server (PR-GAME-3) he knows only
-that: he says so while it is played, and it is never among the cards of the list.
+(`Engine.onGameScreen`): most emulators have a screen of their own for the game. Then he says
+"Unknown game", from four seconds after the emulator was opened. A game started while the
+emulator still draws or looks through its list is told by that screen
+(`GameInPlay.underScreen`): it is the one file opened with the screen that stays in use under
+it. A file that was let go of names nobody, nor do two. Where nothing names the game, its folder
+is looked for again, less and less often. ARMSX2, PPSSPP and RetroArch have one screen for their
+menu and for a game. With them a game is taken to run when another app opened the emulator with
+one; a game picked in the emulator itself that nothing has named is not told from the menu.
+RetroArch writes down how long a game was played as it closes it: with no game started since, it
+is at its menu, and the closed game is not named any more. Where it is set to keep no such
+notes, that cannot be told. Other games' saves are listed only over a menu (`Engine.atItsMenu`).
+A game RetroArch started from a folder the player took out is named by its file, with "Not in
+your games folders". Only the open emulator's own games are among his facts. Of a game that is
+missing on the server (PR-GAME-3) he knows only that: he says so while it is played, and it is
+never among the cards of the list.
 
 **One bubble, of two forms** (`DiskoBubbles.bubble`). A tap opens one bubble, of one
 width and one card size. A status bubble has nothing to press but Sync, which is as wide as the bubble. While he
@@ -1378,8 +1425,10 @@ save; the pause sign when its sync is off; the gray cloud when the server is not
 whole look failed and is tried again by itself, when Android gives the app no files, and when a
 game has several saves of which none is known to be the one in use; the lock when its saves are
 locked by Android; the red exclamation when something needs the player; a gray struck-through
-mark when the emulator is not installed. An emulator carries the worst of its games. That a game
-is missing on the server is said on that game, never on its emulator.
+mark when the emulator is not installed. An emulator carries what matters most of its games and
+their save states: what needs the user, then what is on its way, then what is not synced. A
+failed transfer is gray: the app tries again by itself. That a game is missing on the server is
+said on that game, never on its emulator.
 
 **The mark and its words** stand together in two places: on an emulator's card, and under
 the name in a game's details. The words are "Synced", "Checking", "Uploading",
@@ -1473,59 +1522,62 @@ tabs slide. When the highlight goes to another game, the details shown stay unti
 game's are ready, then they fade over in about 180 milliseconds, and its saves start at the top. While the D-pad is
 held, only the game it stops on is loaded.
 
-**Home** (`HomePage`). "Last played" comes first, then one card for each emulator. Every
-card has one form, everything in it centered: a plate with a picture in its middle, under
-it the name, then the mark with its words. An emulator's plate is a soft tint of its
-icon's own color, with the icon on it. "Last played" has the game's cover, the words "Last
-played" and the time, and lies wide: two cards wide in the grid, and wider than an
-emulator's card in the carousel, in the middle and at the side (`Turn`). The cards
-are in the order of the list of supported emulators, and a card never changes its place.
-Home opens as the carousel: one card at a time in the middle, large, with the next cards
-smaller at its sides. An emulator's card in the middle adds how many games were played in
-it and its last save. View
-switches to the grid, four cards across on a wide screen and three on a nearly square one,
-which scrolls. The view the player chose is kept. A card opens the emulator's page.
+**Home** (`HomePage`). "Last played" comes first, then one card for each emulator. Every card
+has one form, everything in it centered: a plate with a picture in its middle, under it the
+name, then the mark with its words. An emulator's plate is a soft tint of its icon's own color,
+with the icon on it. "Last played" has the game's cover, the words "Last played" and the time,
+and lies wide: two cards wide in the grid, and wider than an emulator's card in the carousel, in
+the middle and at the side (`Turn`). The cards are in the order of the list of supported
+emulators, and a card never changes its place. The game last played is kept on the device, so
+that its card stands there from the first moment; how its save stands is not kept, and is
+"Checking" until it is known. Home opens as the carousel: one card at a time in the middle,
+large, with the next cards smaller at its sides. An emulator's card in the middle adds how many
+games were played in it and its last save. View switches to the grid, four cards across on a
+wide screen and three on a nearly square one, which scrolls. The view the player chose is kept.
+A card opens the emulator's page.
 
-**An emulator's page** (`EmulatorPage`) is that emulator's games under three tabs:
-Played, On device, On server (PR-GAME-5). It opens as the list: the games on the left, and
-on the right the game the highlight is on, in the form of the game's page, with its
-details on top and its saves under them. The game's mark is on its row only. View switches to the grid, where a card has the
-cover, the name and one row (the mark, the place, the console and the date), centered. The
-view the player chose is kept, as one choice for all emulators. Search, View and Settings
-are in the bar. A game that several emulators open is in each of them.
+**An emulator's page** (`EmulatorPage`) is that emulator's games under three tabs: Played, On
+device, On server (PR-GAME-5). It opens as the list: the games on the left, and on the right the
+game the highlight is on, in the form of the game's page, with its details on top and its saves
+under them. The game's mark is on its row only. The highlight goes over games that are missing
+on the server, however many follow, to the next one that can be stood on (`EmulatorPage.over`),
+and stays where it is when there is none. View switches to the grid, where a card has the cover,
+the name and one row (the mark, the place, the console and the date), centered. The view the
+player chose is kept, as one choice for all emulators. Search, View and Settings are in the bar.
+A game that several emulators open is in each of them.
 
-**A game's page** (`GamePage`, `Games.kt`) is one game in one emulator, the one it was
-opened from, top down. On top, fixed: its cover, its name, its mark with its words and the
-time of its last save, its console with the size and, for a game in several discs, how many
-are here; then Game, Saves and States, each with the icon of its storage and every folder on
-the way (`GamePage.way`), with Delete at the right. A folder in an emulator's own app storage
-begins with the emulator's name in place of Android's way to it (`GamePage.steps`). Below, and scrolling: one
-list of its saves and save states in this emulator, the newest first (`History.kt`). A save is said
-as everywhere (`SaveWords`): what it is and when, then its device and its size. A third line,
-on this page alone, is the file's real name and what made it.
-The right side of a save's row holds one of four things: "In use", "Restore", a bar
-while it is restored, or "Restored". A save state's row holds nothing there. A restore
-that fails or cannot start is said on the bottom card (PR-SAFE-5). Another emulator on
-this device that has saved the same game is one line in the top part, "Also in" and its name,
-which opens the game's page for it. In the list view it opens the other emulator's list
-(`AlsoIn`), which begins with that game in its middle and lights its row up for a moment
-(`Arrival`). Emulators that are open already are gone back to, so that pages do not pile up.
-With several, it says how many and opens the next one
-(`GamePage.others`).
+**A game's page** (`GamePage`, `Games.kt`) is one game in one emulator, the one it was opened
+from, top down. On top, fixed: its cover, its name, its mark with its words and the time of the
+save in use (`Engine.usedAt`), its console with the size and, for a game in several discs, how
+many are here; then Game, Saves and States, each with the icon of its storage and every folder
+on the way (`GamePage.way`), with Delete at the right. A folder in an emulator's own app storage
+begins with the emulator's name in place of Android's way to it (`GamePage.steps`). Below, and
+scrolling: one list of its saves and save states in this emulator, the newest first
+(`History.kt`). A save is said as everywhere (`SaveWords`): what it is and when, then its device
+and its size. A third line, on this page alone, is the file's real name and what made it. The
+right side of a save's row holds one of four things: "In use", "Restore", a bar while it is
+restored, or "Restored". A save state's row holds nothing there. A restore that fails or cannot
+start is said on the bottom card (PR-SAFE-5). Another emulator on this device that has saved the
+same game is one line in the top part, "Also in" and its name, which opens the game's page for
+it. In the list view it opens the other emulator's list (`AlsoIn`), which begins with that game
+in its middle and lights its row up for a moment (`Arrival`). Emulators that are open already
+are gone back to, so that pages do not pile up. With several, it says how many and opens the
+next one (`GamePage.others`).
 
-**Activity** (`ActivityRows`). The record of what the app did, as rows by day, the newest
-first. A row is about a game, an emulator, a games folder or the server, and is one of a
-fixed set of kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not
-downloaded, Folder chosen, Folder followed, Folder added, Sync off, Sync on, Connected,
-Not synced. Nothing else the app does makes a row. The same thing several times on end is
-one row with how often. Filter, in the bar, opens a menu of three choices that narrow it:
-All, Saves, Games; what failed stands with what it is about. The log keeps, beside each
-sentence, the server's number of the game and the emulator it was about
-(`ActivityRows.About`): a sentence about a game or an emulator without them makes no row,
-and nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`):
-the game's page in that emulator, or, for a game that is not here, the emulator's "On
-server"; the emulator; or a part of Settings, for the server and for a games folder. B
-leads back to it. Thirty days are kept.
+**Activity** (`ActivityRows`). The record of what the app did, as rows by day, the newest first.
+A row is about a game, an emulator, a games folder or the server, and is one of a fixed set of
+kinds: Uploaded, Downloaded, Restored, Game downloaded, Game deleted, Not downloaded, Folder
+chosen, Folder followed, Folder added, Sync off, Sync on, Connected, Not synced. Nothing else
+the app does makes a row. The same thing several times on end is one row with how often. Each
+row has a name of its own that stays the same for as long as it stands there, so a row that
+arrives moves the highlight nowhere. Filter, in the bar, opens a menu of three choices that
+narrow it: All, Saves, Games; what failed stands with what it is about. The log keeps, beside
+each sentence, the server's number of the game and the emulator it was about
+(`ActivityRows.About`): a sentence about a game or an emulator without them makes no row, and
+nothing is looked up by a name. A row opens what it is about (`ActivityRows.route`): the game's
+page in that emulator, or, for a game that is not here, the emulator's "On server"; the
+emulator; or a part of Settings, for the server and for a games folder. B leads back to it.
+Thirty days are kept.
 
 **Settings** (`SettingsParts`). The first page has seven rows, one for each part: Server,
 Emulators, Games, Appearance, Permissions, Help, More. Every row is the same row: its icon,
@@ -1653,17 +1705,20 @@ every save whose way is not over is written to a small file of its own, and so i
 last line that was cut off is taken away before the next is added. A line that cannot be written
 is lost, and no sync waits for it.
 
-**Errors and routine are apart** (`Diag`). Errors, crashes and what is rare have one record, what
-an ordinary hour is made of has another, and the way of the saves a third, each with a size of
-its own. So no number of routine lines pushes out an error or a step. Routine lines are gathered
-and written together.
+**Errors and routine are apart** (`Diag`). Errors, crashes and what is rare have one record,
+what an ordinary hour is made of has another, and the way of the saves a third, each with a size
+of its own. So no number of routine lines pushes out an error or a step. Routine lines are
+gathered and written together. Some emulators open their game's file many times a second: one
+line stands for a minute of that, with how often each file was opened and let go of
+(`GameFileNotes`).
 
 **No server address is written.** Lines go through `Diag.scrub` before they are written: a
 server's address, its name, the token and the device's identifier are taken out. Activity's file
 names a server by a tag, and its row on the screen puts the address in its place. What is shared
 is gone through once more, for the servers that lines of earlier versions name and for the name
-of the card. `Diag.parts` puts the summary first, with the saves whose last step was not an
-arrival, then the record, how the app stands, the last crash, the errors, the routine and
+of the card. The version of an installed app can look like an address: it is known to be a
+version and stays. `Diag.parts` puts the summary first, with the saves whose last step was not
+an arrival, then the record, how the app stands, the last crash, the errors, the routine and
 Activity. Nothing is put together before Share is pressed.
 
 ## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder

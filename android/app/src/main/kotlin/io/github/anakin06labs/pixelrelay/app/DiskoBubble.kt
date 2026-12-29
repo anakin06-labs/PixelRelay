@@ -172,7 +172,7 @@ object DiskoBubbles {
         Stand.SYNCED -> syncedLine(game.at, time)
         Stand.CHECKING -> "Checking"
         Stand.FOUND -> Engine.Light.FOUND
-        Stand.AWAY -> BottomCards.NOT_SYNCED + " · Server not reached"
+        Stand.AWAY -> BottomCards.NOT_SYNCED + " · " + game.why.ifEmpty { LookEnd.NO_ANSWER.words }
         Stand.FAILED -> BottomCards.NOT_SYNCED + " · Sync failed"
         Stand.NO_SAVE -> NO_SAVE
         Stand.NOT_SYNCED -> BottomCards.NOT_SYNCED + if (game.why.isEmpty()) "" else " · " + game.why
@@ -298,27 +298,29 @@ object DiskoBubbles {
     const val STAYS_AT_MOST_MILLIS = 20_000L
 
     /** How the save of the game in hand stands, from what the engine says of it. */
-    fun stand(light: Engine.Light, state: GameState?, conflict: Boolean, away: Boolean): Pair<Stand, String> = when (light.kind) {
+    fun stand(light: Engine.Light, state: GameState?, conflict: Boolean, standing: LookEnd): Pair<Stand, String> = when (light.kind) {
         Engine.Light.Kind.UP -> Stand.UP to ""
         Engine.Light.Kind.DOWN -> Stand.DOWN to ""
-        Engine.Light.Kind.SAFE -> (if (light.line == "Synced") Stand.SYNCED else Stand.NO_SAVE) to ""
+        Engine.Light.Kind.SAFE -> (if (light.say == Engine.Light.Say.SYNCED) Stand.SYNCED else Stand.NO_SAVE) to ""
         Engine.Light.Kind.NEEDS -> when {
             state == GameState.CONFLICT || (state == GameState.WRITING && conflict) -> Stand.TWO to ""
             state == GameState.HELD || state == GameState.WRITING -> Stand.HELD to ""
-            state == GameState.FAILED -> Stand.FAILED to ""
-            light.line.startsWith("Newer save") || light.line.startsWith("Not loaded") || light.press == Engine.Light.Press.LOAD -> Stand.NEWER to ""
+            light.say == Engine.Light.Say.FAILED -> Stand.FAILED to ""
+            light.say == Engine.Light.Say.NEWER || light.press == Engine.Light.Press.LOAD -> Stand.NEWER to ""
             else -> Stand.NO_SAVE to ""
         }
         Engine.Light.Kind.WAITING -> when {
-            light.line == Engine.Light.FOUND -> Stand.FOUND to ""
-            light.line.startsWith("Checking") -> Stand.CHECKING to ""
-            away -> Stand.AWAY to ""
+            light.say == Engine.Light.Say.FOUND -> Stand.FOUND to ""
+            light.say == Engine.Light.Say.CHECKING -> Stand.CHECKING to ""
+            standing == LookEnd.NO_ANSWER || standing == LookEnd.SERVER_ERROR -> Stand.AWAY to standing.words
+            standing == LookEnd.FAILED -> Stand.FAILED to ""
+            standing == LookEnd.NO_FILES -> Stand.NOT_SYNCED to standing.words
             // Its save is the server's, and the emulator was not seen to write it: one save in the game settles it (PR-SYNC-5).
-            light.line.startsWith(Engine.Light.LAST_SAVE) && state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) -> Stand.NOT_SYNCED to SAVE_ONCE
+            light.say == Engine.Light.Say.LAST_SAVE && state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) -> Stand.NOT_SYNCED to SAVE_ONCE
             // A game that was not saved in yet, in an emulator that was not seen to save yet: that is all there is to say.
-            light.line == Engine.Light.NO_SAVE_SEEN -> Stand.NO_SAVE to ""
+            light.say == Engine.Light.Say.NO_SAVE -> Stand.NO_SAVE to ""
             light.press == Engine.Light.Press.RESUME -> Stand.NOT_SYNCED to "Paused"
-            light.line == Engine.Light.OFF -> Stand.NOT_SYNCED to "Sync off"
+            light.say == Engine.Light.Say.OFF -> Stand.NOT_SYNCED to "Sync off"
             else -> Stand.NOT_SYNCED to ""
         }
     }
@@ -338,7 +340,6 @@ internal fun Engine.deviceOf(status: GameStatus): String? = runCatching {
 /** The name of a save's file, as its emulator wrote it. A package of this app's has none worth showing. */
 private fun fileNameOf(status: GameStatus): String = if (status.source == null && !Engine.onCard(status.platform)) status.path?.substringAfterLast('/').orEmpty() else ""
 
-private val SYNCED_STATES = setOf(StateOutcome.IN_SYNC, StateOutcome.SENT, StateOutcome.RECEIVED)
 
 /**
  * What the last check left of an open emulator, for Disko's bubble (PR-DISKO-1). Only this emulator's own games are in it,
@@ -348,7 +349,7 @@ private val SYNCED_STATES = setOf(StateOutcome.IN_SYNC, StateOutcome.SENT, State
 internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, kept: Map<String, List<BottomCards.SaveTile>> = emptyMap(), ask: Boolean = true): DiskoBubbles.Facts {
     val id = found.emulator.id
     val snapshot = snapshot.value
-    val away = snapshot.problem?.startsWith("Offline") == true
+    val away = snapshot.standing.away
     val games = library.flow.value.games
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val mine = snapshot.statuses.filter { ownerOf(it) == id }
@@ -367,15 +368,15 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     fun needing(status: GameStatus, key: String, name: String): DiskoBubbles.GameFacts? = when {
         status.needsUser -> DiskoBubbles.GameFacts(
             key, name, fileNameOf(status), if (status.state == GameState.HELD) DiskoBubbles.Stand.HELD else DiskoBubbles.Stand.TWO,
-            matter = if (status.state == GameState.HELD) BottomCards.heldReason(status.detail) else "", tiles = tilesOf(status), status = status,
+            matter = if (status.state == GameState.HELD) BottomCards.heldReason(doubtOf(status)) else "", tiles = tilesOf(status), status = status,
         )
         status.state == GameState.WAITING_FOR_EMULATOR -> DiskoBubbles.GameFacts(key, name, fileNameOf(status), DiskoBubbles.Stand.NEWER, tiles = tilesOf(status), restart = canRestart(), status = status)
         else -> null
     }
     // The game in hand, once it is known. Of one the server lacks nothing is known but that.
     // One that is not among the games here is spoken of all the same, by its name.
-    val stray = light?.takeIf { it.game == null && (it.line == Engine.Light.NOT_IN_GAMES || it.line == Engine.Light.NOT_KNOWN) }
-        ?.let { DiskoBubbles.GameFacts("", it.title, "", DiskoBubbles.Stand.MISSING, matter = if (it.line == Engine.Light.NOT_KNOWN) DiskoBubbles.SAY_NOT_KNOWN else DiskoBubbles.SAY_NOT_IN_GAMES) }
+    val stray = light?.takeIf { it.game == null && (it.say == Engine.Light.Say.NOT_IN_GAMES || it.say == Engine.Light.Say.NOT_KNOWN) }
+        ?.let { DiskoBubbles.GameFacts("", it.title, "", DiskoBubbles.Stand.MISSING, matter = if (it.say == Engine.Light.Say.NOT_KNOWN) DiskoBubbles.SAY_NOT_KNOWN else DiskoBubbles.SAY_NOT_IN_GAMES) }
     // While its folder is being read it is named too.
     val coming = light?.takeIf { it.game == null }?.let { strayName(id) }?.let { DiskoBubbles.GameFacts("", it, "", DiskoBubbles.Stand.CHECKING) }
     val inHand = stray ?: coming ?: light?.game?.let { key -> games.firstOrNull { it.key == key } }?.let { game ->
@@ -384,7 +385,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         val status = statusInPlay(id, game.key)
         val name = light.title
         val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null }.getOrDefault(false) } == true
-        val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, away)
+        val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, snapshot.standing)
         val asked = status?.takeIf { stand == DiskoBubbles.Stand.TWO || stand == DiskoBubbles.Stand.HELD }?.let { if (it.needsUser) it else it.copy(state = if (conflict) GameState.CONFLICT else GameState.HELD) }
         when {
             asked != null -> needing(asked, game.key, name)
@@ -405,13 +406,13 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         val at = runCatching { ledger.look(status.key)?.syncedAtMillis }.getOrNull() ?: savedAt(status)
         DiskoBubbles.Synced(game.key, shortTitle(status.title), at, deviceOf(status)?.let { if (it == thisDeviceName()) THIS_DEVICE else it }, state = false)
     }
-    val states = if (away) emptyList() else states.value.filter { stateOwner(it) == id && it.path != null && it.onServer && it.outcome in SYNCED_STATES && !it.waitsForEmulator }.mapNotNull { state ->
+    val states = if (snapshot.standing != LookEnd.FINE) emptyList() else states.value.filter { stateOwner(it) == id && it.onServer && standOf(it)?.stand == io.github.anakin06labs.pixelrelay.core.Stand.SYNCED }.mapNotNull { state ->
         val game = games.firstOrNull { state.of(it) }?.takeIf { it.onServer } ?: return@mapNotNull null
         DiskoBubbles.Synced(game.key, shortTitle(state.title), state.atMillis, THIS_DEVICE.takeIf { state.outcome == StateOutcome.SENT }, state = true)
     }
     // In a game never another game's save (PR-DISKO-1.7): the others are listed only while the emulator is not playing.
     val others = atItsMenu(id)
-    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.line == Engine.Light.FOUND)
+    return DiskoBubbles.Facts(emulator, inHand, needs.takeIf { others }.orEmpty(), (saves + states).takeIf { others }.orEmpty().sortedByDescending { it.at }, menu = others, moving = movingSave.value?.emulator == Emulators.familyOf(id) && light?.silent != true, found = light?.say == Engine.Light.Say.FOUND)
 }
 
 /**

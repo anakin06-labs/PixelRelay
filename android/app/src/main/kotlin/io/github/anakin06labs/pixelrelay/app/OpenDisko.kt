@@ -75,7 +75,7 @@ object OpenDisko {
     /** The emulator he is shown over at this moment; null when he is not on the screen, and once that emulator was left. */
     @Volatile var shownOver: String? = null
         private set
-    internal val shows: Light? get() = arrowIs ?: light?.let { if (syncing && it.line != Light.FOUND) Light(Light.Kind.WAITING, it.title, "Checking", game = it.game) else it }
+    internal val shows: Light? get() = arrowIs ?: light?.let { if (syncing && it.say != Light.Say.FOUND) Light(Light.Kind.WAITING, it.title, "Checking", Light.Say.CHECKING, game = it.game) else it }
     internal val isOpen: Boolean get() = open
     /** For checks: his look at rest, and the bubble a tap opens. */
     internal val look: Look? get() = factsNow()?.let { DiskoBubbles.look(it, arrowIs?.let { arrow -> arrow.kind == Light.Kind.UP }, done) }
@@ -158,7 +158,7 @@ object OpenDisko {
     }
 
     /** Whether a save of the emulator he stands for is found or moving, or was written and not seen to yet. A look alone does not keep him. */
-    private fun atWork(): Boolean = arrowIs != null || syncing || light?.line == Light.FOUND || over?.let { engine?.writePending(it.emulator.id) } == true
+    private fun atWork(): Boolean = arrowIs != null || syncing || light?.say == Light.Say.FOUND || over?.let { engine?.writePending(it.emulator.id) } == true
 
     /** He goes in a moment: the emulator he stands for was left. */
     private var going: Runnable? = null
@@ -168,7 +168,7 @@ object OpenDisko {
     fun found(context: Context, engine: Engine, emulatorId: String) {
         main.post {
             val now = android.os.SystemClock.uptimeMillis()
-            if (emulator?.let(Emulators::familyOf) != Emulators.familyOf(emulatorId) || light?.line == Light.FOUND || light?.silent == true || now - foundAt < 1_000) return@post
+            if (emulator?.let(Emulators::familyOf) != Emulators.familyOf(emulatorId) || light?.say == Light.Say.FOUND || light?.silent == true || now - foundAt < 1_000) return@post
             foundAt = now
             refresh(context, engine, ask = false)
         }
@@ -193,7 +193,7 @@ object OpenDisko {
             if (Emulators.familyOf(emulatorId) != emulator?.let(Emulators::familyOf)) return@post
             if (restarting || rehearsing || now.silent || (now.game != null && engine?.romsOf(now.game)?.contains(romId) != true)) return@post
             val was = arrowIs
-            arrowIs = Light(if (up) Light.Kind.UP else Light.Kind.DOWN, if (now.game != null || facts?.menu == false) now.title else title, if (up) "Uploading" else "Downloading", page = now.page, game = now.game)
+            arrowIs = Light(if (up) Light.Kind.UP else Light.Kind.DOWN, if (now.game != null || facts?.menu == false) now.title else title, if (up) "Uploading" else "Downloading", Light.Say.MOVING, page = now.page, game = now.game)
             done = false
             if (arrowIs != was) draw()
             later?.let(main::removeCallbacks)
@@ -248,15 +248,15 @@ object OpenDisko {
     private fun held(now: Light, known: DiskoBubbles.Facts, answered: Boolean): Pair<Light, DiskoBubbles.Facts> {
         val was = light; val had = facts
         if (going == null || was == null || had == null || now.game == was.game && now.title == was.title) return now to known
-        val atWork = arrowIs != null || was.line == Light.FOUND || answered
+        val atWork = arrowIs != null || was.say == Light.Say.FOUND || answered
         val stand = when {
-            now.line == Light.FOUND -> DiskoBubbles.Stand.FOUND
+            now.say == Light.Say.FOUND -> DiskoBubbles.Stand.FOUND
             !atWork -> return was to had
-            now.kind == Light.Kind.SAFE && now.line == "Synced" -> DiskoBubbles.Stand.SYNCED
+            now.kind == Light.Kind.SAFE && now.say == Light.Say.SYNCED -> DiskoBubbles.Stand.SYNCED
             else -> DiskoBubbles.Stand.CHECKING
         }
         val line = when (stand) { DiskoBubbles.Stand.FOUND -> Light.FOUND; DiskoBubbles.Stand.SYNCED -> "Synced"; else -> Engine.CHECKING }
-        return was.copy(kind = if (stand == DiskoBubbles.Stand.SYNCED) Light.Kind.SAFE else Light.Kind.WAITING, line = line, press = null) to
+        return was.copy(kind = if (stand == DiskoBubbles.Stand.SYNCED) Light.Kind.SAFE else Light.Kind.WAITING, line = line, say = when (stand) { DiskoBubbles.Stand.FOUND -> Light.Say.FOUND; DiskoBubbles.Stand.SYNCED -> Light.Say.SYNCED; else -> Light.Say.CHECKING }, press = null) to
             had.copy(game = had.game?.let { if (it.needs) it else it.copy(stand = stand) }, found = stand == DiskoBubbles.Stand.FOUND, moving = false)
     }
 
@@ -266,10 +266,10 @@ object OpenDisko {
         val (now, known) = held(told, facts, answered)
         val arrived = arrowIs != null && later == null
         if (arrived) arrowIs = null
-        val wasFound = light?.let { it.line == Light.FOUND && it.game == now.game } == true
+        val wasFound = light?.let { it.say == Light.Say.FOUND && it.game == now.game } == true
         // The tick ends what he was seen to be at work on: a save that arrived, one that was found, a press on Sync. While an arrow is
         // shown, or the look that was asked for goes on, he is not done.
-        val ticks = arrowIs == null && !syncing && now.kind == Light.Kind.SAFE && (arrived || now.line == "Synced" && (wasFound || answered))
+        val ticks = arrowIs == null && !syncing && now.kind == Light.Kind.SAFE && (arrived || now.say == Light.Say.SYNCED && (wasFound || answered))
         if (ticks) tick()
         if (now.kind != Light.Kind.SAFE) done = false
         val same = light == now && this.facts == known && drawnWith == pictured && !answered
@@ -670,7 +670,7 @@ object OpenDisko {
         val e = engine ?: return
         if (rehearsing) { show(false); return }
         restarting = true
-        light = Light(Light.Kind.DOWN, light?.title ?: found.label, "Restarting", game = light?.game)
+        light = Light(Light.Kind.DOWN, light?.title ?: found.label, "Restarting", Light.Say.MOVING, game = light?.game)
         show(false)
         kotlin.concurrent.thread(name = "pixelrelay-restart") {
             val loaded = runCatching { e.restartToLoad(found, once) }.getOrDefault(false)
@@ -678,7 +678,7 @@ object OpenDisko {
             val known = now?.let { factsOf(e, found, it) }
             main.post {
                 restarting = false
-                put(app, if (loaded) now else Light(Light.Kind.NEEDS, light?.title ?: found.label, "Not loaded. Close ${found.label} to load", game = light?.game), known)
+                put(app, if (loaded) now else Light(Light.Kind.NEEDS, light?.title ?: found.label, "Not loaded. Close ${found.label} to load", Light.Say.NEWER, game = light?.game), known)
             }
         }
     }
@@ -749,16 +749,16 @@ object OpenDisko {
 
     /** What a rehearsal shows, in turn: every way he can be. */
     private val REHEARSALS: List<Triple<String, Light, DiskoBubbles.Facts>> = listOf(
-        Triple("Safe", Light(Light.Kind.SAFE, "The Minish Cap", "Synced", System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.SYNCED))),
-        Triple("Save found", Light(Light.Kind.WAITING, "The Minish Cap", Light.FOUND), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.FOUND), found = true)),
-        Triple("Uploading", Light(Light.Kind.UP, "The Minish Cap", "Uploading"), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.UP), moving = true)),
-        Triple("Newer save", Light(Light.Kind.NEEDS, "The Minish Cap", "Newer save on the server", System.currentTimeMillis(), Light.Press.LOAD), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.NEWER, listOf(THERE)))),
-        Triple("Conflict", Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", System.currentTimeMillis(), Light.Press.REVIEW), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.TWO, listOf(HERE, THERE)))),
-        Triple("Server out of reach", Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.AWAY))),
-        Triple("Not on the server", Light(Light.Kind.WAITING, "The Minish Cap", Light.MISSING, missing = true), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.MISSING).copy(console = "Game Boy Advance"))),
-        Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced"), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "Last synced")), "Blank save")),
+        Triple("Safe", Light(Light.Kind.SAFE, "The Minish Cap", "Synced", Light.Say.SYNCED, System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.SYNCED))),
+        Triple("Save found", Light(Light.Kind.WAITING, "The Minish Cap", Light.FOUND, Light.Say.FOUND), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.FOUND), found = true)),
+        Triple("Uploading", Light(Light.Kind.UP, "The Minish Cap", "Uploading", Light.Say.MOVING), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.UP), moving = true)),
+        Triple("Newer save", Light(Light.Kind.NEEDS, "The Minish Cap", "Newer save on the server", Light.Say.NEWER, System.currentTimeMillis(), Light.Press.LOAD), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.NEWER, listOf(THERE)))),
+        Triple("Conflict", Light(Light.Kind.NEEDS, "The Minish Cap", "Save conflict", Light.Say.DECISION, System.currentTimeMillis(), Light.Press.REVIEW), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.TWO, listOf(HERE, THERE)))),
+        Triple("Server out of reach", Light(Light.Kind.WAITING, "The Minish Cap", "Server cannot be reached", Light.Say.AWAY, System.currentTimeMillis()), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.AWAY))),
+        Triple("Not on the server", Light(Light.Kind.WAITING, "The Minish Cap", Light.MISSING, Light.Say.MISSING, missing = true), DiskoBubbles.Facts(REHEARSAL, rehearsed(DiskoBubbles.Stand.MISSING).copy(console = "Game Boy Advance"))),
+        Triple("No game", Light(Light.Kind.SAFE, "RetroArch", "Synced", Light.Say.SYNCED), DiskoBubbles.Facts(REHEARSAL, null, listOf(rehearsed(DiskoBubbles.Stand.HELD, listOf(HERE, THERE.copy(from = "Last synced")), "Blank save")),
             listOf(DiskoBubbles.Synced("gba/The Minish Cap.gba", "The Minish Cap", System.currentTimeMillis(), "Nova", false), DiskoBubbles.Synced("gba/Metroid Fusion.gba", "Metroid Fusion", System.currentTimeMillis() - 90_000_000, "Nova", true)))),
-        Triple("Locked", Light(Light.Kind.WAITING, "RetroArch", Engine.NEEDS_UNLOCK), DiskoBubbles.Facts(REHEARSAL.copy(matter = DiskoBubbles.Matter.LOCKED))),
+        Triple("Locked", Light(Light.Kind.WAITING, "RetroArch", Engine.NEEDS_UNLOCK, Light.Say.OTHER), DiskoBubbles.Facts(REHEARSAL.copy(matter = DiskoBubbles.Matter.LOCKED))),
     )
     private var rehearsedAt = -1
 

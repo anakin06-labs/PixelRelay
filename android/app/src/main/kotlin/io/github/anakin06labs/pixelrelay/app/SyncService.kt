@@ -60,8 +60,8 @@ class SyncService : Service() {
 
     private val wake = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; return sleep.off() }
-            woke = true
+            if (intent.action == Intent.ACTION_SCREEN_OFF) { slept = true; engine.screen(on = false); return sleep.off() }
+            woke = true; engine.screen(on = true)
             sleep.on()
             lookIfNews("screen on")
         }
@@ -133,6 +133,7 @@ class SyncService : Service() {
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
                 // A save that needs a decision is a notification, unless Disko has it over its emulator (PR-DISKO-2).
                 Notes.decisions(this@SyncService, engine, snapshot.needUser, OpenDisko.shownOver)
+                Notes.files(this@SyncService, snapshot.standing == LookEnd.NO_FILES)
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
                 if (snapshot.settling && !snapshot.running) request(engine.lookAgainMillis(), engine.leftWriting.ifEmpty { null } ?: engine.lastOnly)
                 if (!snapshot.running) OpenDisko.refresh(this@SyncService, engine)
@@ -157,6 +158,10 @@ class SyncService : Service() {
             }
         }
         engine.awayNews = { OpenDisko.refresh(this, engine) }
+        // A question had no answer: it is asked again soon, and nothing is said before the break has lasted (PR-SYNC-4.1).
+        engine.silentNews = { scope.launch(Dispatchers.IO) {
+            for (pause in io.github.anakin06labs.pixelrelay.core.Calm.AGAIN) { kotlinx.coroutines.delay(pause); if (!engine.inBreak) break; if (engine.serverMoved()) { request(0); break } }
+        } }
         // Told whose save went, the look is at that emulator alone, and at once (PR-SYNC-2).
         nudges = Nudge.listen(this, { engine.store.serverUrl }) { named -> if (named.isEmpty()) request(1_500) else request(HEARD_MILLIS, named) }
         // With usage access the app can see an emulator leave the screen: the save is then read and sent at once,
@@ -287,7 +292,7 @@ class SyncService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        engine.awayNews = {}
+        engine.awayNews = {}; engine.silentNews = {}
         if (!started) return super.onDestroy()
         runCatching { unregisterReceiver(wake) }; runCatching { unregisterReceiver(apps) }
         sleep.release()

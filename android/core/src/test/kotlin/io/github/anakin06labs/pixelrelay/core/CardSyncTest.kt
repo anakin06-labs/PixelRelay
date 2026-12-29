@@ -40,12 +40,12 @@ class CardSyncTest {
         private var nextId = 1L
 
         override fun current(game: CardGame): ChannelSave? {
-            check(reachable) { "could not reach the server" }
+            if (!reachable) throw java.io.IOException("could not reach the server")
             return current[game.rom.id]?.first
         }
 
         override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?): ChannelSave? {
-            check(reachable) { "could not reach the server" }
+            if (!reachable) throw java.io.IOException("could not reach the server")
             if (takesNone) return null
             onPush()
             if (current[game.rom.id]?.first?.snapshotId != expected?.snapshotId) return null
@@ -729,11 +729,25 @@ class CardSyncTest {
     }
 
     @Test
+    fun `a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed`() {
+        for (mine in listOf(true, false)) for (moved in listOf(false, true)) {
+            val server = Server(); val a = Device(server); a.save(saveOf(burnout, 1) + saveOf(gta, 2)); server.put(burnout, saveOf(burnout, 9))
+            assertEquals(GameState.CONFLICT, a.sync()["Burnout"]); server.reachable = false; val card = a.card
+            assertEquals(GameState.WAITING_FOR_SERVER, (if (mine) a.runner.sendMine("rom:1", a) else a.runner.takeServers("rom:1", a)).state); assertContentEquals(card, a.card)
+            a.sync(); if (moved) server.put(burnout, saveOf(burnout, 7)); server.reachable = true
+            assertEquals(if (moved) GameState.CONFLICT else if (mine) GameState.SENT else GameState.RECEIVED, a.sync()["Burnout"], "mine $mine, moved $moved")
+            fun data(saves: Saves) = saves.getValue("BASLUS-21242-X").getValue("data")
+            assertContentEquals(data(saveOf(burnout, if (moved) 7 else if (mine) 1 else 9)), data(parse(server.current.getValue(1).second)))
+            assertContentEquals(data(saveOf(burnout, if (moved || mine) 1 else 9)), a.on(burnout)!!.getValue("data")); assertEquals(parse(card).getValue("BASLUS-20552-X").size, a.on(gta)!!.size)
+        }
+    }
+
+    @Test
     fun `a card's last save that never went up is sent from the copy kept here, without its card, and over no other save`() {
         val server = Server(); val a = Device(server); a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); a.sync()
         val before = server.current.getValue(1).first
         // Played with the server away, and the card gone with its emulator after that.
-        server.reachable = false; a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); a.sync(); assertFailsWith<IllegalStateException> { a.runner.sendOwed("rom:1") }
+        server.reachable = false; a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); a.sync(); assertFailsWith<java.io.IOException> { a.runner.sendOwed("rom:1") }
         server.reachable = true; val card = a.card
         assertTrue(a.runner.sendOwed("rom:1")); assertContentEquals(played(saveOf(burnout, 1)).getValue("BASLUS-21242-X").getValue("data"), parse(server.current.getValue(1).second).getValue("BASLUS-21242-X").getValue("data"))
         assertContentEquals(card, a.card, "the card here was written"); assertTrue(server.current.getValue(1).first.saveId != before.saveId)

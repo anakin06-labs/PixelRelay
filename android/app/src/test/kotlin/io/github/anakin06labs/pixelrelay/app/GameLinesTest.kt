@@ -55,7 +55,7 @@ class GameLinesTest {
     fun tearDown() { Engine.installedForTest = null; Foreground.frontForTest = null; Engine.lookEveryMillis = 30_000L; Engine.transport = null; Engine.filesAllowed = null }
 
     /** What is known of one game deleted from the device: the game played and synced first, so that it has a save. */
-    private class Deleted(val file: File, val stayed: List<Pair<String, String>>, val save: ByteArray, val asked: List<String>, val savesThere: List<Long>, val gamesThere: List<Long>, val free: Long)
+    private class Deleted(val file: File, val stayed: List<Pair<String, Kept>>, val save: ByteArray, val asked: List<String>, val savesThere: List<Long>, val gamesThere: List<Long>, val free: Long)
 
     private fun deleted(): Deleted {
         val save = File(saves, "mGBA/Game.srm").apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { (it * 3 % 250 + 1).toByte() }); setLastModified(System.currentTimeMillis() - 600_000) }
@@ -65,7 +65,7 @@ class GameLinesTest {
         val file = File(game("Game").local!!.path)
         assertTrue(file.isFile)
         val before = server.asked.size; val savesThere = server.saves.map { it.id }; val gamesThere = server.games.map { it.id }; val size = file.length()
-        var stayed: List<Pair<String, String>>? = null
+        var stayed: List<Pair<String, Kept>>? = null
         engine.library.removeHere(listOf(game("Game"))) { _, why -> stayed = why }
         until("the game was dealt with") { stayed != null }
         return Deleted(file, stayed!!, save.readBytes(), server.asked.drop(before), savesThere, gamesThere, size)

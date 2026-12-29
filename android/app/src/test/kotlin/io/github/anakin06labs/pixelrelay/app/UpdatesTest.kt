@@ -150,7 +150,7 @@ class UpdatesTest {
     @Test
     fun `the card of an update comes after every other, that of one that failed after a failed download, and each has its one button`() {
         val new = Release("0.2.2", 24L shl 20, "", ""); fun card(state: UpdateState, facts: BottomCards.Facts = BottomCards.Facts()) = BottomCards.all(facts.copy(update = state))
-        val busy = BottomCards.Facts(server = false, away = true, failedDownloads = listOf(BottomCards.GameFile("gba/A.gba", "A", "gba", 5)), moving = Engine.MovingSave(true, "Game", "Game.srm", "retroarch", 5))
+        val busy = BottomCards.Facts(server = false, standing = LookEnd.NO_ANSWER, failedDownloads = listOf(BottomCards.GameFile("gba/A.gba", "A", "gba", 5)), moving = Engine.MovingSave(true, "Game", "Game.srm", "retroarch", 5))
         assertEquals(BottomCards.Kind.UPDATE, card(UpdateState.Ready(new), busy).last().kind); assertEquals(1, card(UpdateState.Ready(new), busy).count { it.kind == BottomCards.Kind.UPDATE })
         assertEquals(listOf(BottomCards.Kind.DOWNLOAD_FAILED, BottomCards.Kind.UPDATE_FAILED, BottomCards.Kind.SERVER_AWAY), card(UpdateState.Failed(new, "Download failed", true), busy).map { it.kind }.drop(1).take(3))
         fun said(state: UpdateState) = card(state).single().let { listOf(it.name, it.file, it.first, it.second, it.button) to BottomCards.act(it) }

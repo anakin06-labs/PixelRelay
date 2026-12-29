@@ -39,8 +39,8 @@ object Notes {
     }
 
     /** A save that needs a decision: the game's name and what the matter is. A press opens the game's page; it has no button. */
-    fun decision(status: GameStatus, emulator: String?, key: String?): Note = Note(
-        shortTitle(status.title), if (status.state == GameState.HELD) BottomCards.heldReason(status.detail) else DiskoBubbles.TWO,
+    fun decision(status: GameStatus, emulator: String?, key: String?, doubt: io.github.anakin06labs.pixelrelay.core.Doubt? = null): Note = Note(
+        shortTitle(status.title), if (status.state == GameState.HELD) BottomCards.heldReason(doubt) else DiskoBubbles.TWO,
         route = if (key != null) gamePage(key, emulator) else emulator?.let { "emu|$it" },
     )
 
@@ -123,7 +123,7 @@ object Notes {
             for (tag in there - now.keys) { manager(context).cancel(tag, DECISION); shown -= tag }
             for ((tag, status) in now) {
                 val key = status.game?.let { path -> games.firstOrNull { it.local?.path == path } }?.key ?: engine.romIdOf(status)?.let { rom -> games.firstOrNull { it.rom?.id == rom }?.key }
-                manager(context).notify(tag, DECISION, built(context, DECISION_CHANNEL, decision(status, ownerOf(status), key), tag.hashCode()).build())
+                manager(context).notify(tag, DECISION, built(context, DECISION_CHANNEL, decision(status, ownerOf(status), key, engine.doubtOf(status)), tag.hashCode()).build())
                 shown += tag
             }
         }.onFailure { Diag.error("notifications of decisions", it) }
@@ -141,6 +141,16 @@ object Notes {
         val tag = "needs:" + emulator.id
         val note = needs(emulator)?.takeIf { !diskoShows }
         if (note == null) manager(context).cancel(tag, NEEDS) else manager(context).notify(tag, NEEDS, built(context, DECISION_CHANNEL, note, tag.hashCode()).setAutoCancel(true).build())
+    }
+
+    const val NO_FILES = "File access is off"
+
+    /** Android gives the app no files: no save is read, wherever it lies. It goes once access is back. A press opens the app, at the step that gives it. */
+    fun noFiles(): Note = Note(NO_FILES, "Open PixelRelay to allow it")
+
+    fun files(context: Context, off: Boolean) = runCatching {
+        channels(context)
+        if (off) manager(context).notify("files", NEEDS, built(context, DECISION_CHANNEL, noFiles(), "files".hashCode()).build()) else manager(context).cancel("files", NEEDS)
     }
 
     /** For checks: as if nothing had been shown. */

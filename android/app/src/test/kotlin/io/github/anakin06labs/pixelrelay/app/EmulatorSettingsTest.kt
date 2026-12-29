@@ -207,7 +207,7 @@ class EmulatorSettingsTest {
             assertEquals(BottomCards.Act.Go("browse|ppsspp"), BottomCards.act(card))
         }
         // The emulator's card on Home carries the red mark, whatever its tile says.
-        assertEquals(Sign.NEEDS, HomePage.sign(Engine.Tile("ppsspp", "PPSSPP", Engine.Mark.SYNCED, "All synced", false), facts.choose.map { it.id }.toSet()))
+        assertEquals(Sign.NEEDS, HomePage.sign(tileOf("ppsspp", "PPSSPP", Engine.Mark.SYNCED, "All synced", false), facts.choose.map { it.id }.toSet()))
         // Its settings row says the same reason, with the mark and the same button.
         val row = S.rows(engine.settingsFacts(RuntimeEnvironment.getApplication(), engine.snapshot.value, here)).single { it.id == "saves" }
         assertEquals(listOf<Any?>("No new saves here", Sign.NEEDS, "Choose", S.Press.SAVES), listOf(row.under, row.sign, row.button, row.press))
@@ -230,7 +230,7 @@ class EmulatorSettingsTest {
         assertNull(engine.needOf("ppsspp"))
         val out = File(saves.path + ".out").also { assertTrue(saves.renameTo(it)) }
         assertEquals(S.Reason(S.Need.UNREACHABLE), engine.needOf("ppsspp"))
-        assertEquals(listOf(BottomCards.Emulator("ppsspp", "PPSSPP", "Saves cannot be reached")), engine.cardFacts(RuntimeEnvironment.getApplication()).choose)
+        assertEquals(listOf(BottomCards.Emulator("ppsspp", "PPSSPP", "Saves cannot be reached", unreachable = true)), engine.cardFacts(RuntimeEnvironment.getApplication()).choose)
         val row = S.rows(engine.settingsFacts(RuntimeEnvironment.getApplication(), engine.snapshot.value, here)).single { it.id == "saves" }
         assertEquals(listOf<Any?>("Cannot be reached", Sign.NEEDS, "Choose"), listOf(row.under, row.sign, row.button))
         // Switched off, nothing is asked for it at any level.
@@ -369,7 +369,7 @@ class EmulatorSettingsTest {
     @Test
     fun `inside a folder the bottom card is the folder's, and the browser does not ask again for the folder it is choosing`() {
         val folder = B.card("PSP", "This device/PSP", B.What.SAVES, B.word(B.What.SAVES, false), B.Held(0, 12), select = true, remove = false)
-        val other = BottomCards.first(BottomCards.Facts(away = true))!!
+        val other = BottomCards.first(BottomCards.Facts(standing = LookEnd.NO_ANSWER))!!
         try {
             FolderCards.card = folder
             // Inside a folder the card of another matter does not take its place; on every other page the folder's card is not shown.
@@ -379,7 +379,7 @@ class EmulatorSettingsTest {
             assertEquals(other, FolderCards.over("browse|ppsspp", other)); assertNull(FolderCards.over("browse|ppsspp", null))
         } finally { FolderCards.card = null }
         // That this emulator's save folder is to be chosen is what the browser is open for: its card is not shown there. Another emulator's is.
-        val facts = BottomCards.Facts(choose = listOf(BottomCards.Emulator("ppsspp", "PPSSPP", "No new saves here"), BottomCards.Emulator("melonds", "melonDS", "Saves cannot be reached")))
+        val facts = BottomCards.Facts(choose = listOf(BottomCards.Emulator("ppsspp", "PPSSPP", "No new saves here"), BottomCards.Emulator("melonds", "melonDS", "Saves cannot be reached", unreachable = true)))
         assertEquals(listOf("melonds"), FolderCards.without("browse|ppsspp", facts).choose.map { it.id })
         assertEquals(listOf("melonds"), FolderCards.without("browse|ppsspp/states", facts).choose.map { it.id })
         assertEquals(facts, FolderCards.without("browse|@games", facts)); assertEquals(facts, FolderCards.without("home", facts))

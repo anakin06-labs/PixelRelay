@@ -619,7 +619,7 @@ s_offline() {
     q_open home 8; q_sh "svc wifi disable"; sleep 4
     local to from; to=$(q_fresh); a_touch "$to"; from=$(q_now); q_kill; q_sh "am start -n $QA_PKG/$QA_ACT" >/dev/null 2>&1
     # On the bottom card, and on the emulators' cards as their gray mark. Another card that needs the player comes before it.
-    q_expect "it is said on the home page within 20 seconds" "$(q_until 20 "Server not reached|: Not on server \|" q_ui)" "^[0-9]+$"
+    q_expect "it is said on the home page once the break has lasted, within 50 seconds" "$(q_until 50 "Server not reached|: Not on server \|" q_ui)" "^[0-9]+$"
     q_expect "the bottom card says it, with nothing to press, unless something more pressing is up" "$(q_bottom | head -1)" "Server not reached\. Saves sync when it is back$|Pick the one to keep$|Newer save found|Not synced\. "
     q_shot offline-home; sleep 10
     q_expect "the save waits, and is not called synced" "$(a_line)" "WAITING_FOR_SERVER"

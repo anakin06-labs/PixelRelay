@@ -80,6 +80,9 @@ data class LibraryState(
 /** What a game cut off on its way is called: it goes on by itself (PR-GAME-4). */
 const val WAITING = "Waiting"
 
+/** What a download that has no room ended with, as it is kept across a restart. */
+const val NO_ROOM = "No space"
+
 /** Where a download in the queue stands (PR-GAME-4). */
 enum class Going { FAILED, MOVING, WAITING }
 
@@ -446,7 +449,7 @@ class Library(private val context: Context, private val engine: Engine) {
 
     /** Why a game could not be moved, said so the user knows what to do about it. */
     /** What trying again does not change: such a download ends, and says why (PR-GAME-4). */
-    private val NEVER_FITS = setOf("Not enough storage space", io.github.anakin06labs.pixelrelay.core.TOO_LARGE)
+    private fun neverFits(error: Throwable) = io.github.anakin06labs.pixelrelay.core.noRoom(error) || io.github.anakin06labs.pixelrelay.core.tooLarge(error)
     private fun why(error: Throwable): String = if (error is java.io.FileNotFoundException) "The games folder could not be opened" else plainly(error)
 
     /** Puts games on their way, each with a turn of its own. One that is moving already is left to it. */
@@ -506,22 +509,22 @@ class Library(private val context: Context, private val engine: Engine) {
         (listOf(File(game.path)) + game.members.map { File(File(game.path).parentFile, it) }).distinctBy { it.path }
 
     /** Why this game cannot be removed from this device, or null when the server, asked now, holds every byte of it. */
-    private fun keepsBecause(game: LibraryGame): String? {
-        val local = game.local ?: return "It is not on this device"
+    private fun keepsBecause(game: LibraryGame): Kept? {
+        val local = game.local ?: return Kept.NotHere
         val files = filesOf(local)
-        if (files.any { !it.isFile }) return "Some of the game's files could not be read"
+        if (files.any { !it.isFile }) return Kept.Unreadable
         // The list is asked for now, and every piece of the game after it: what was known of it before says nothing here.
         val remote = engine.client().let { client -> client.platforms().filter { Systems.canon(it.folder) == local.system }.flatMap(client::roms) }
         // The other systems' games stay in the list as they were: they are compared with nothing here, and must not count as gone.
         ties.list(onDevice, engine.rememberedRoms().orEmpty().filter { Systems.canon(it.platform) != local.system } + remote)
         try {
-            val rom = (ties.of(local) as? Tie.Same)?.rom ?: return if (remote.none { it.fileName == local.fileName }) "It is not on the server" else "The server does not have the same file"
-            if (!ties.holds(local)) return "The server does not have the same file"
+            val rom = (ties.of(local) as? Tie.Same)?.rom ?: return if (remote.none { it.fileName == local.fileName }) Kept.NotThere else Kept.Different
+            if (!ties.holds(local)) return Kept.Different
             // A disc's sheet says how its files are read. One the server lacks would be lost with this copy.
             val sheets = files.filter { files.size > 1 && it.extension.lowercase() in io.github.anakin06labs.pixelrelay.core.GameFiles.SHEETS }
             if (sheets.isEmpty()) return null
             val there = engine.client().romFiles(rom.id)
-            return if (sheets.all { sheet -> there.any { it.name.substringAfterLast('.').equals(sheet.extension, ignoreCase = true) && it.sizeBytes == sheet.length() } }) null else "The server does not have the same file"
+            return if (sheets.all { sheet -> there.any { it.name.substringAfterLast('.').equals(sheet.extension, ignoreCase = true) && it.sizeBytes == sheet.length() } }) null else Kept.Different
         } finally { engine.rememberedRoms()?.let { ties.list(onDevice, it) } }
     }
 
@@ -529,29 +532,29 @@ class Library(private val context: Context, private val engine: Engine) {
      * Removes games from this device, and from nowhere else: only the game's own files, and only once the server has
      * just said it holds the same ones. Saves are never touched. [done] is told how many went, and why the rest stayed.
      */
-    fun removeHere(games: List<LibraryGame>, done: (Int, List<Pair<String, String>>) -> Unit = { _, _ -> }) {
+    fun removeHere(games: List<LibraryGame>, done: (Int, List<Pair<String, Kept>>) -> Unit = { _, _ -> }) {
         worker.execute {
             var gone = 0
-            val stayed = mutableListOf<Pair<String, String>>()
+            val stayed = mutableListOf<Pair<String, Kept>>()
             // A disc a playlist names is part of that game; a file any other game here names as well is left where it is.
             val all = state.value.games.mapNotNull { it.local }
             for (game in games) {
                 val why = try {
-                    if (state.value.active.any { it.key == game.key }) "It is being transferred" else keepsBecause(game)
-                } catch (error: Exception) { why(error) }
+                    if (state.value.active.any { it.key == game.key }) Kept.Moving else keepsBecause(game)
+                } catch (error: Exception) { Kept.of(error) }
                 if (why != null) { stayed += game.title to why; continue }
                 val files = filesOf(game.local!!)
                 val paths = files.map { it.path }.toSet()
                 val shared = all.filter { it.path !in paths }.flatMap { filesOf(it) }.map { it.path }.toSet()
                 val mine = files.filter { it.path !in shared }; val bytes = mine.sumOf { it.length() }
                 mine.forEach { it.delete() }
-                if (mine.any { it.exists() }) { stayed += game.title to "Android did not allow the files to be deleted"; continue }
+                if (mine.any { it.exists() }) { stayed += game.title to Kept.NotAllowed; continue }
                 // The folder a game had to itself goes with it, only when nothing is left in it.
                 files.map { it.parentFile!! }.distinct().sortedByDescending { it.path.length }.filter { folder -> romsRoots.none { it == folder || it == folder.parentFile } }.forEach { if (it.list()?.isEmpty() == true) it.delete() }
                 gone++
                 engine.activity.add(ActivityRows.gameMoved(game.title, deleted = true, bytes = bytes, folder = game.local!!.path.substringBeforeLast('/')), engine.about(game.rom?.id))
             }
-            for ((title, why) in stayed) engine.activity.add("Could not remove $title: $why")
+            for ((title, why) in stayed) engine.activity.add("Could not remove $title: ${why.words}")
             refresh()
             done(gone, stayed)
         }
@@ -699,14 +702,14 @@ class Library(private val context: Context, private val engine: Engine) {
                     if (off()) { part.deleteRecursively(); continue }
                     if (error is Held) { setAside(game.key); continue }
                     // Cut off on the way, it stays in the queue and what has come is kept; anything else leaves it.
-                    if (error is java.io.IOException && error !is java.io.FileNotFoundException && why(error) !in NEVER_FITS) {
+                    if (error is java.io.IOException && error !is java.io.FileNotFoundException && !neverFits(error)) {
                         update(game.key) { it.copy(error = WAITING, why = why(error)) }
                         Diag.error("download of ${game.title} cut off", error)
                         continue
                     }
                     part.deleteRecursively()
                     forgetDown(game.key)
-                    update(game.key) { it.copy(error = if (why(error) == "Not enough storage space") "No space" else "Failed", why = why(error)) }
+                    update(game.key) { it.copy(error = if (io.github.anakin06labs.pixelrelay.core.noRoom(error)) NO_ROOM else "Failed", why = why(error)) }
                     keepFailed()
                     engine.activity.add("Could not download ${game.title}: ${why(error)}", engine.about(rom.id)); Diag.error("download of ${game.title}", error)
                 }

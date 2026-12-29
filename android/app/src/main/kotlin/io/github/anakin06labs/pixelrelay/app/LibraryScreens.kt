@@ -1,5 +1,7 @@
 package io.github.anakin06labs.pixelrelay.app
 
+import io.github.anakin06labs.pixelrelay.core.Because
+import io.github.anakin06labs.pixelrelay.core.Verdict
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import io.github.anakin06labs.pixelrelay.core.GameStatus
@@ -29,6 +31,7 @@ import io.github.anakin06labs.pixelrelay.core.SaveRows
 import io.github.anakin06labs.pixelrelay.core.GameState
 import io.github.anakin06labs.pixelrelay.core.LibraryGame
 import io.github.anakin06labs.pixelrelay.core.Systems
+import io.github.anakin06labs.pixelrelay.core.waitsForEmulator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -150,24 +153,25 @@ fun rememberEntries(engine: Engine): List<Entry> {
 private var keptEntries: Triple<List<LibraryGame>, List<io.github.anakin06labs.pixelrelay.core.GameStatus>, List<Entry>>? = null
 
 /**
- * A game's mark (PR-SCREEN-3): the worst of its saves, by the same test that marks its emulator. None for a game never played,
- * and none for a game that is missing on the server, which has no state at all (PR-GAME-3).
+ * How a game stands (PR-SCREEN-3): the one of its saves that matters most, by the same decision that marks its emulator. Null for a game never
+ * played, and for a game that is missing on the server, which has no state at all (PR-GAME-3).
  */
-internal fun Engine.markOf(game: Game): Engine.Mark? {
+internal fun Engine.standOf(game: Game): Verdict? {
     if (game.missing) return null
-    val marks = game.saves.mapNotNull { (entry, _) -> entry.status?.let { markOf(it) } }
+    val all = game.saves.mapNotNull { (entry, _) -> entry.status?.let { standOf(it) } }
     // A save that says nothing yet says so: that its save states are in step is not said of it.
-    if (marks.isEmpty() && game.saves.any { (entry, _) -> entry.status?.state.let { it != null && it != GameState.EMPTY } }) return null
+    if (all.isEmpty() && game.saves.any { (entry, _) -> entry.status?.state.let { it != null && it != GameState.EMPTY } }) return null
     // Played on save states alone: it stands as the newest of them does.
-    if (marks.isEmpty()) return game.state?.let { if (it.onServer) Engine.Mark.SYNCED else if (it.outcome == io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING) Engine.Mark.GOING else null }
-    return listOf(Engine.Mark.NEEDS, Engine.Mark.GOING, Engine.Mark.SYNCED).firstOrNull { it in marks }
+    return if (all.isEmpty()) game.state?.let(::standOf) else io.github.anakin06labs.pixelrelay.core.Standing.together(all)
 }
+internal fun Engine.markOf(game: Game): Engine.Mark? = standOf(game)?.let(::markOf)
 
-/** The sign of a game's mark: a newer save that waits for its emulator to be closed says so, as Disko and the bottom card do (PR-FIND-7.2). */
-internal fun Engine.signOf(game: Game): Sign? = markOf(game)?.let { mark ->
-    if (mark == Engine.Mark.GOING && game.saves.any { (entry, _) -> entry.status?.state == GameState.WAITING_FOR_EMULATOR }) Sign.NEWER
-    // Nothing is being checked while the server is not reached: the save waits for it (PR-SYNC-5.2).
-    else if (mark == Engine.Mark.GOING && away) Sign.AWAY else Sign.of(mark)
+/** The same for a save state. */
+internal fun Engine.markOf(state: io.github.anakin06labs.pixelrelay.core.StateStatus): Engine.Mark? = standOf(state)?.let(::markOf)
+
+/** The sign of a game: a newer save that waits for its emulator to be closed says so, as Disko and the bottom card do (PR-FIND-7.2). */
+internal fun Engine.signOf(game: Game): Sign? = standOf(game)?.let { so ->
+    when (so.because) { Because.NEWER -> Sign.NEWER; Because.NO_ANSWER -> Sign.AWAY; else -> markOf(so)?.let(Sign::of) }
 }
 
 /** When this game was last played here, as far as the app saw: the newest save it has ever seen for it. Zero when not known. */

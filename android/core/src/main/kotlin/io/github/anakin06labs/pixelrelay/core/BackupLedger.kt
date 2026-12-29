@@ -18,11 +18,17 @@ data class SaveVersion(
 )
 
 @Serializable
-data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long)
+data class HeldChange(val hash: String, val reasons: List<String>, val heldAtMillis: Long, /** The kind of each reason. Empty in a record of an earlier version. */ val doubts: List<Doubt> = emptyList()) {
+    /** The plainest thing that speaks against this save. Null when an earlier version wrote down something that is not known here. */
+    val doubt: Doubt? get() = doubts.ifEmpty { reasons.mapNotNull(Doubt::read) }.minOrNull()
+}
 
-/** Of two different saves the player picked the server's, over the one that was here. It stands for these two alone. */
+/**
+ * Of two different saves the player picked the server's, over the one that was here; or the one here, with [mine]. It stands for these two
+ * alone: once either has changed the question is asked anew (PR-SAFE-2).
+ */
 @Serializable
-data class Picked(val localHash: String, val serverMd5: String)
+data class Picked(val localHash: String, val serverMd5: String, val mine: Boolean = false)
 
 /** Saves of one game made closer together than this are one stretch of play when old versions are cleared (PR-SAFE-4.4). */
 const val RESTED_MILLIS = 10 * 60_000L
@@ -100,7 +106,14 @@ data class Conflict(
     val serverMd5: String,
     val reason: String,
     val sinceMillis: Long,
-)
+    /** How large the server's save is, and when it was sent. Null in a record of an earlier version, which has them in its reason alone. */
+    val thereBytes: Long? = null,
+    val sentAtMillis: Long? = null,
+) {
+    /** The same, also of a record that an earlier version wrote. */
+    val sizeThere: Long? get() = thereBytes ?: Regex("On the server: (\\d+) bytes").find(reason)?.groupValues?.get(1)?.toLongOrNull()
+    val sentAt: Long? get() = sentAtMillis ?: Regex("sent (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}) UTC").find(reason)?.groupValues?.get(1)?.let { timeOf(it.replace(' ', 'T') + ":00Z") }
+}
 
 /** A settled copy of a save file, already stored in history. */
 class Captured(val hash: String, val data: ByteArray, val isNew: Boolean)

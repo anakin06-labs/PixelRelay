@@ -217,17 +217,16 @@ object EmulatorPage {
     const val NO_RESULTS = "No results"
     const val SEARCH_HINT = HomePage.SEARCH_HINT
 
-    const val AWAY = "Server not reached"
 
     /**
      * The one line in the place of the games when there are none. Null while the games have not been read: the page then
      * says that it is reading. Under "On server" an empty list says that the server is not reached, when it is not.
      */
-    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, away: Boolean): String? = when {
+    fun empty(tab: Tab, searching: Boolean, typed: Boolean, read: Boolean, standing: LookEnd): String? = when {
         searching && !typed -> SEARCH_HINT
         !read -> null
         searching -> NO_RESULTS
-        tab == Tab.SERVER && away -> AWAY
+        tab == Tab.SERVER && standing != LookEnd.FINE -> standing.words
         else -> if (tab == Tab.PLAYED) "No games played" else "No games found"
     }
 
@@ -424,7 +423,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
     androidx.compose.runtime.CompositionLocalProvider(LocalHighlightPage provides listOf(id, tab, searchOpen, list, order, arrival)) {
     Box(Modifier.fillMaxSize()) {
         val foot = LocalFoot.current
-        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.away)
+        val line = EmulatorPage.empty(tab, searchOpen, typed, model != null && library.known, facts.standing)
         // A chosen letter is told to the list or the grid that is shown.
         val jump = remember { mutableStateOf<String?>(null) }
         if (shown.isEmpty()) { if (line != null) Words(line, Look.Body, Modifier.align(Alignment.Center), Px.Dim) else Reading("Reading your games", Modifier.align(Alignment.Center)) }

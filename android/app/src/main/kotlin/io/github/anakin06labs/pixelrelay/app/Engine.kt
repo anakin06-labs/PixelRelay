@@ -2253,8 +2253,9 @@ class Engine private constructor(private val context: Context) {
             statesFolderOf(emulatorId)?.let(::stateFolderAt)?.files()?.let { files -> io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs).any { it.modifiedMillis >= openedAt } }
         }.getOrNull() == true
         if (madeState) Diag.detail("$emulatorId made a save state where its states are known to be")
-        // Installed again, and the folder it had is gone with it: where it saves now is known from nothing but what it wrote.
-        if (!known || severalPlaces(emulatorId).isNotEmpty() || (wrote == null && unplaced(emulatorId)) || (wrote == false && !madeState) || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
+        // The folder it had is gone, as with an earlier installation: where it saves now is known from nothing but what it wrote.
+        val lost = unplaced(emulatorId) || given(emulatorId)?.let { !locked(it) && !File(it).isDirectory } == true
+        if (!known || severalPlaces(emulatorId).isNotEmpty() || (wrote == null && lost) || (wrote == false && !madeState) || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
         val done = last || (wrote == true && wroteGame(emulatorId, openedAt))
         store.setFlag("wide:$emulatorId", last)
         if (done) asOpened.remove(emulatorId)
@@ -2394,12 +2395,12 @@ class Engine private constructor(private val context: Context) {
     }
 
     /**
-     * Where a folder that was picked is now, when it was renamed or moved by hand: Android's record still has it under the name it had. It is known
+     * Where a folder that was picked is now, when it was renamed or moved by hand: Android's record, where it can be asked, still has it under the name it had. It is known
      * by its saves: every one that was synced is in it just as it was. An older copy the player keeps is not it (PR-FIND-2).
      */
-    private fun renamedTo(id: String, found: InstalledEmulator, was: String): String? {
-        val first = FirstRun.of(id) ?: return null; val picked = grantedNow(listOf(found.packageName)) ?: return null
-        if (picked.none { sameFolder(first.savesIn(first.homeIn(it)), was) }) return null
+    private fun renamedTo(id: String, /** Null when the record cannot be asked. */ picked: List<String>?, was: String): String? {
+        val first = FirstRun.of(id) ?: return null
+        if (picked != null && picked.none { sameFolder(first.savesIn(first.homeIn(it)), was) }) return null
         val saves = savesOf(id).filter { it.path != null && it.state in SYNCED }.mapNotNull { one -> ledger.look(one.key)?.uploadedHash?.let { one.key to it } }.toMap().ifEmpty { return null }
         return onCard(id, first).map(first::savesIn).filter { folder ->
             runCatching {
@@ -2555,7 +2556,11 @@ class Engine private constructor(private val context: Context) {
             if (id == RETROARCH || store.chosen(id) != true || FirstRun.of(id)?.anywhere != true || store.flag("again:$id")) continue
             val was = given(id)?.ifEmpty { null } ?: continue
             if (locked(was) || File(was).isDirectory || Storage.roots().none { was.startsWith(it.path) && it.isDirectory }) continue
-            val now = firstRun(id, found)?.takeIf { !sameFolder(it, was) } ?: renamedTo(id, found, was) ?: continue
+            // Where Android cannot be asked, one that only looks like it is no proof: its saves have to be in it, or its next save says where it is.
+            val picked = grantedNow(listOf(found.packageName))
+            // With no save of it ever synced there is nothing to know it by: it is found as at the first setup.
+            val had = ledger.records().any { (key, record) -> recordOf(id, key) && record.uploadedHash != null }
+            val now = (if (picked != null || !had) firstRun(id, found)?.takeIf { !sameFolder(it, was) } else null) ?: renamedTo(id, picked, was) ?: continue
             activity.add("${found.label}: its saves folder was moved.")
             takeFirstRun(id, found.label, now)
         }

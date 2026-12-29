@@ -416,6 +416,21 @@ class CardSyncTest {
     }
 
     @Test
+    fun `the server's save can be picked over the one on the card also when nothing is in it, and the one that was there can be put back`() {
+        a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); val mine = played(saveOf(burnout, 1), 3)
+        // Both changed since they last agreed, and nothing is in the server's.
+        val empty = saveOf(burnout, 1).mapValues { (_, files) -> files.mapValues { ByteArray(it.value.size) } }; server.put(burnout, empty); a.save(mine + saveOf(gta, 2)); val before = a.card
+        repeat(2) { assertEquals(GameState.CONFLICT, a.sync()["Burnout"]) }; assertContentEquals(before, a.card)
+        assertEquals(GameState.RECEIVED, a.runner.takeServers("rom:1", a).state); assertContentEquals(data(empty), a.on(burnout)!!.getValue("data"))
+        for ((name, file) in saveOf(gta, 2).values.single()) assertContentEquals(file, a.on(gta)!!.getValue(name))
+        // The one it took the place of is kept, whole; nothing more is asked, and nothing goes up.
+        val kept = a.ledger.record("rom:1")!!.versions.single { one -> a.ledger.readVersion("rom:1", one.hash).contentEquals(Ps2Card.blobOf(Ps2Card(CardBuilder.card(mine)).folders())) }
+        val there = server.current.getValue(1).first; repeat(2) { assertEquals(GameState.IN_SYNC, a.sync()["Burnout"]) }; assertEquals(there, server.current.getValue(1).first)
+        assertEquals(GameState.SENT, a.runner.takeKept("rom:1", a, kept.hash).state); assertContentEquals(data(mine), a.on(burnout)!!.getValue("data"))
+        for ((name, file) in saveOf(gta, 2).values.single()) assertContentEquals(file, a.on(gta)!!.getValue(name)); assertEquals(GameState.IN_SYNC, a.sync()["Burnout"])
+    }
+
+    @Test
     fun `the copy kept of one game's save holds that save whole and nothing of the others`() {
         val card = CardBuilder.card(saveOf(burnout, 1) + saveOf(gta, 2)); val copy = Ps2Card(card).only { it.startsWith(burnout.saveTarget) }
         assertEquals(card.size, copy.size); assertContentEquals(data(saveOf(burnout, 1)), Ps2Card(copy).foldersOf(burnout.saveTarget).single().files.toMap().getValue("data"))

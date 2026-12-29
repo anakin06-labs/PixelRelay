@@ -3085,6 +3085,26 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game of several discs that was deleted stands on the server alone, and comes back whole with its save`() {
+        Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch")) }; rom("gba/Mine.gba"); addGames(roms.path); val discs = listOf("Long Way (Disc 1).chd" to ByteArray(30) { 1 }, "Long Way (Disc 2).chd" to ByteArray(400) { 2 })
+        server.games += FakeServer.Game(9, "psx", "Long Way").apply { for ((n, one) in discs.withIndex()) files += Triple(91L + n, one.first, one.second) }
+        engine.library.refreshNow(); engine.library.download(listOf(game("Long Way"))); until("it is here") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }
+        val played = save(saves, "Beetle PSX/Long Way.srm", 3); engine.give(Engine.RETROARCH, saves.path, "RetroArch"); engine.store.setFlag("live:${Engine.RETROARCH}", true); until("its save is on the server") { engine.sync(); server.saves.any { it.romId == 9L } }; val bytes = played.readBytes(); val there = server.saves.size
+        fun items() = engine.emulatorModel(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH, off = false).items
+        fun places() = EmulatorPage.Tab.entries.filter { tab -> EmulatorPage.listed(tab, items()).any { it.title.startsWith("Long Way") } }
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places())
+        // As its page deletes it: every disc that is here.
+        val page = engine.pageGames(engine.library.entries(engine.library.flow.value.games, engine.snapshot.value.statuses), Engine.RETROARCH).single { it.title.startsWith("Long Way") }
+        var stayed: List<Pair<String, Kept>>? = null; engine.library.removeHere(page.entries.mapNotNull { it.game }.filter { it.here }.distinctBy { it.key }) { _, why -> stayed = why }; until("it was dealt with") { stayed != null }; assertEquals(emptyList(), stayed)
+        until("it is known to be gone") { engine.library.flow.value.games.none { it.title.startsWith("Long Way") && it.here } }; assertTrue(discs.none { (name, _) -> File(roms, "psx/Long Way/$name").exists() })
+        fun check(case: String) { assertEquals(listOf(EmulatorPage.Tab.SERVER), places(), case); assertEquals(1, items().count { it.title.startsWith("Long Way") }, case) }
+        check("after Delete"); engine.sync(); check("after a look"); assertTrue(played.readBytes().contentEquals(bytes), "its save is gone"); assertEquals(there, server.saves.size)
+        engine.library.download(listOf(game("Long Way"))); until("it is here again") { game("Long Way").here && engine.library.flow.value.active.isEmpty() }; engine.sync()
+        for ((name, data) in discs) assertTrue(File(roms, "psx/Long Way/$name").readBytes().contentEquals(data), name)
+        assertEquals(listOf(EmulatorPage.Tab.PLAYED, EmulatorPage.Tab.DEVICE), places()); assertEquals(Sign.SYNCED, items().single { it.title.startsWith("Long Way") }.sign); assertTrue(played.readBytes().contentEquals(bytes)); assertEquals(there, server.saves.size)
+    }
+
+    @Test
     fun `a game that could not be written here says so in plain words`() {
         rom("gba/Mine.gba"); addGames(roms.path); engine.library.refreshNow()
         val game = engine.library.flow.value.games.first { it.canFetch }
@@ -5271,6 +5291,67 @@ class EngineRulesTest {
         assertEquals(GameState.CONFLICT, engine.savesOf("nethersx2").single().state, "the older save was not asked about"); assertEquals(0, sent, "it was sent")
         assertTrue(own.readBytes().contentEquals(newer)); assertTrue(standard.readBytes().contentEquals(older))
         assertTrue(engine.ledger.look(key)!!.versions.any { it.hash == print }, "the version kept here is gone")
+    }
+
+    /** The server's lines of memory card saves, in front of the stand-in: it cuts one game's save out of a card and joins one to a card, as the real one does. */
+    private inner class CardLines(private val label: String, /** By the game's number. */ private val games: Map<Long, Triple<String, String, ByteArray>>) : io.github.anakin06labs.pixelrelay.core.HttpTransport by server {
+        private inner class Held(val snapshot: Long, val save: Long, val unit: ByteArray)
+        private val now = java.util.concurrent.ConcurrentHashMap<Long, Held>(); private val units = java.util.concurrent.ConcurrentHashMap<Long, ByteArray>(); private var next = 500L
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Pair<Long, Int>>()
+        private fun only(card: ByteArray, target: String) = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).foldersOf(target).associate { it.name to it.files.toMap() }
+        fun holds(rom: Long): Int? = now[rom]?.let { seedOn(it.unit, games.getValue(rom).second) }
+        @Synchronized fun put(rom: Long, card: ByteArray): Any = Held(next++, next++, io.github.anakin06labs.pixelrelay.core.CardBuilder.card(only(card, games.getValue(rom).second))).also { now[rom] = it; units[it.save] = it.unit }
+        private fun said(rom: Long, one: Held) = "{\"id\":${one.snapshot},\"channel_id\":\"c$rom\",\"save\":{\"id\":${one.save},\"content_hash\":\"${io.github.anakin06labs.pixelrelay.core.RommClient.md5(one.unit)}\",\"updated_at\":\"2026-01-01T00:00:00\"}}"
+        private fun part(body: ByteArray, name: String): ByteArray { val text = String(body, Charsets.ISO_8859_1); val from = text.indexOf("\r\n\r\n", text.indexOf("name=\"$name\"")) + 4; return body.copyOfRange(from, text.indexOf("\r\n--PixelRelay", from)) }
+        override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpResponse {
+            val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }; fun ok(text: String) = HttpResponse(200, text.toByteArray())
+            return when {
+                "/api/roms?platform_ids" in path && "with_files=true" in path -> ok("{\"items\":[" + games.entries.joinToString(",") { (id, one) -> "{\"id\":$id,\"fs_name_no_ext\":\"${one.first}\",\"fs_name\":\"${one.first}.iso\",\"fs_size_bytes\":${one.third.size},\"save_target\":\"${one.second}\",\"files\":[{\"id\":${id * 10}}]}" } + "],\"total\":${games.size}}")
+                path.startsWith("/api/channels?") -> ok(now.entries.filter { (id, _) -> "rom_file_id=${id * 10}" in path.substringAfter('?').split('&') }.joinToString(",", "[", "]") { (id, one) -> "{\"id\":\"c$id\",\"rom_file_id\":${id * 10},\"label\":\"$label\",\"is_own\":true,\"current_snapshot_id\":${one.snapshot},\"current\":${said(id, one)}}" })
+                method == "POST" && path.startsWith("/api/snapshots") -> {
+                    val asked = String(part(body!!, "manifest")); val rom = Regex("\"rom_file_id\":(\\d+)").find(asked)!!.groupValues[1].toLong() / 10; val card = part(body, "save")
+                    if (Regex("\"expected_current_id\":(\\d+)").find(asked)?.groupValues?.get(1)?.toLong() != now[rom]?.snapshot) HttpResponse(409, ByteArray(0))
+                    else { sent += rom to seedOn(card, games.getValue(rom).second)!!; put(rom, card); ok(said(rom, now.getValue(rom))) }
+                }
+                Regex("/api/saves/\\d+/content.*").matches(path) -> { val unit = units.getValue(path.substringAfter("/saves/").substringBefore('/').toLong())
+                    if (method == "GET") HttpResponse(200, unit) else { val card = part(body!!, "container"); val target = games.values.map { it.second }.single { only(unit, it).isNotEmpty() }
+                        val all = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).folders().associate { it.name to it.files.toMap() }.filterKeys { !it.startsWith(target) } + only(unit, target); HttpResponse(200, io.github.anakin06labs.pixelrelay.core.CardBuilder.card(all)) } }
+                else -> server.send(method, url, headers, body)
+            }
+        }
+    }
+    /** What a game's save on a card was made from. */
+    private fun seedOn(card: ByteArray, target: String): Int? = io.github.anakin06labs.pixelrelay.core.Ps2Card(card).foldersOf(target).singleOrNull()?.files?.toMap()?.getValue("data")?.first()?.toInt()
+
+    @Test
+    fun `the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is`() {
+        val racer = "BASLUS-20001"; val chaser = "BASLUS-20002"; val discs = listOf(8L to "Racer", 9L to "Chaser").associate { (id, name) -> id to Triple(name, if (id == 8L) racer else chaser, ps2Disc("SLUS_200.0${id - 7}")) }
+        File(games, "ps2").mkdirs(); for ((id, one) in discs) { server.games += FakeServer.Game(id, "ps2", one.first); server.gameData[one.first] = one.third; File(games, "ps2/${one.first}.iso").writeBytes(one.third) }
+        val lines = CardLines("armsx2", discs); Engine.transport = lines; val files = File(games, "armsx2/files"); val cards = File(files, "memcards").apply { mkdirs() }; val ps2 = app("armsx2", "ARMSX2")
+        Engine.installedForTest = { listOf(ps2) }; Foreground.frontForTest = { "home" }
+        fun card(vararg saves: Pair<String, Int>) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(saves.associate { (target, seed) -> "$target-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(3000) { if (it < 3) seed.toByte() else 5 }) })
+        fun put(name: String, what: ByteArray) = File(cards, name).apply { writeBytes(what); setLastModified(System.currentTimeMillis() - 600_000) }
+        fun slots(first: String, second: String) = File(files, "PCSX2-Android.ini").writeText("[UI]\nLanguage = en\n[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = $first\nSlot2_Enable = true\nSlot2_Filename = $second\n")
+        fun all() = cards.listFiles()!!.filter { it.name.endsWith(".ps2") }.associate { it.name to io.github.anakin06labs.pixelrelay.core.RommClient.md5(it.readBytes()) }
+        fun others(was: Map<String, String>, vararg used: String) = assertEquals(was - used.toSet(), all() - used.toSet(), "a card that is in no slot was changed")
+        fun seen() = engine.savesOf("armsx2").associate { it.title to (it.state to File(it.path!!).name) }
+        fun looks(what: String, so: () -> Boolean) = until(what + ": " + seen()) { engine.sync(); !engine.snapshot.value.running && so() }
+        val mine = put("My card.ps2", card(racer to 1)); val second = put("Second.ps2", card(chaser to 1)); put("Mcd001.ps2", card(racer to 71, chaser to 72)); put("Mcd002.ps2", card(chaser to 73)); put("Other.ps2", card(racer to 9)); slots("My card.ps2", "Second.ps2"); val start = all()
+        addGames(games.path); engine.library.refreshNow(); engine.give("armsx2", cards.invariantSeparatorsPath, "ARMSX2")
+        // One save goes up from each of the two.
+        looks("both are on the server") { lines.holds(8) == 1 && lines.holds(9) == 1 }; assertEquals(setOf(8L to 1, 9L to 1), lines.sent.toSet()); assertEquals(listOf("My card.ps2", "Second.ps2"), engine.cardPaths("armsx2").map { File(it).name }); others(start)
+        // What another device sends lands on the card that has the game.
+        lines.put(8, card(racer to 2)); lines.put(9, card(chaser to 2)); looks("both are here") { seedOn(mine.readBytes(), racer) == 2 && seedOn(second.readBytes(), chaser) == 2 }
+        assertNull(seedOn(mine.readBytes(), chaser)); assertNull(seedOn(second.readBytes(), racer)); others(start, "My card.ps2", "Second.ps2"); assertEquals(2, lines.sent.size)
+        // Another card in slot 1, with a save that never was on the server: it is asked about, and the card that was left stays as it is.
+        val left = all(); slots("Other.ps2", "Second.ps2"); looks("it is asked about") { seen()["Racer"] == (GameState.CONFLICT to "Other.ps2") }; repeat(2) { engine.sync() }
+        assertEquals(listOf("Other.ps2", "Second.ps2"), engine.cardPaths("armsx2").map { File(it).name }); assertEquals(left, all()); assertEquals(2, lines.sent.size); assertEquals(2, lines.holds(8))
+        // Back again: it is in step as it was, and nothing is asked or sent.
+        slots("My card.ps2", "Second.ps2"); looks("it is as it was") { seen()["Racer"] == (GameState.IN_SYNC to "My card.ps2") }; repeat(2) { engine.sync() }; assertEquals(left, all()); assertEquals(2, lines.sent.size); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        // A card with a save the server has had from here is brought up to date without a question.
+        put("Older.ps2", card(racer to 1)); val older = all(); slots("Older.ps2", "Second.ps2"); looks("it is brought up to date") { seedOn(File(cards, "Older.ps2").readBytes(), racer) == 2 }; others(older, "Older.ps2"); assertEquals(2, lines.sent.size)
+        // The two change places: each save stays on its card.
+        val swapped = all(); slots("Second.ps2", "Older.ps2"); repeat(3) { engine.sync() }; assertEquals(swapped, all()); assertEquals(listOf("Second.ps2", "Older.ps2"), engine.cardPaths("armsx2").map { File(it).name }); assertEquals(2, lines.sent.size)
     }
 
     /** A GameCube disc of one code, told from another by [fill]. */

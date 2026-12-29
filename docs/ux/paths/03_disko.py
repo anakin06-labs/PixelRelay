@@ -208,7 +208,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Sync at the foot of the list?', [
    ('yes', 'Sync stands at the foot of the list. It is not in the choice', 'd1b')])]),
  ('d4b', 'Tapping the card that needs you: the choice', 'disko-rest', '16', [
-  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save from this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick', 'd5c'),
+  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save from this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick', 'd5c'),
   ('Save · Today, 11:02 AM', 0, 'Taps the tile of the save from the other device', 'That save is picked and kept. Both saves stay in the game\'s history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place', None),
   (None, 0, 'Taps Back, the arrow in the bubble\'s header', 'The list is shown again, with the card on top', 'd1b'),
   (None, 0, 'Taps anywhere else', 'The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays', 'd5b'),
@@ -303,7 +303,7 @@ SET = ('Disko, over an emulator', [
    ('yes', 'The newer save is put in place then, and the red badge goes', None),
    ('no', 'The newer save waits. It is not put in place', None)])]),
  ('dg4', 'A game: two different saves', 'disko', '5', [
-  ('Save · Today, 11:10 AM', 0, 'Taps the tile of this device\'s save', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick', 'd5c'),
+  ('Save · Today, 11:10 AM', 0, 'Taps the tile of this device\'s save', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick', 'd5c'),
   ('Save · Today, 11:02 AM', 0, 'Taps the tile of the other device\'s save', 'That save is picked and kept. Both saves stay in the game\'s history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button', 'd5b'),
   ('?', 'Answered on the app\'s pages?', [
@@ -401,7 +401,7 @@ SET = ('Disko, over an emulator', [
   ('?', 'Sync in the emulator\'s bubble?', [
    ('no', 'Sync is not shown in the emulator\'s bubble that asks for Unlock or Choose', None)])]),
  ('dn6', 'A game: a save held back', 'disko', '6', [
-  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save on this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick', 'd5c'),
+  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save on this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick', 'd5c'),
   ('Save · 25 Dec, 9:30 PM', 0, 'Taps the tile of the save last synced', 'That save is picked and kept. Both saves stay in the game\'s history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place', None),
   (None, 0, 'Taps anywhere else', 'The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button', 'd5b'),
   ('?', 'What looks wrong?', [
@@ -484,7 +484,7 @@ SET = ('Disko, over an emulator', [
    ('yes', 'With nothing saved he stays five seconds. With a save on its way he stays until its tick was shown. Then he goes. He speaks of nothing else in between. The reason is in the app\'s bottom card', None),
    ('no', 'He stays', None)])]),
  ('dn11', 'Tapping the card that needs you: a save held back', 'disko-rest', '24', [
-  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save on this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick', 'd5c'),
+  ('Save · Today, 11:10 AM', 0, 'Taps the tile of the save on this device', 'That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game\'s history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick', 'd5c'),
   ('Save · 25 Dec, 9:30 PM', 0, 'Taps the tile of the save last synced', 'That save is picked and kept. Both saves stay in the game\'s history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place', None),
   (None, 0, 'Taps Back, the arrow in the bubble\'s header', 'The list is shown again, with the card on top', 'd1b'),
   (None, 0, 'Taps the card on top', 'Nothing. The choice stands open under it', None),

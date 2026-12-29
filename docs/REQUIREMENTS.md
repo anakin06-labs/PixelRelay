@@ -731,6 +731,9 @@ Both saves stay in the history.
   one of the two saves has changed since, the user is asked again.
 - **PR-SAFE-2.4** The server's save can be chosen when it is empty, too. The one here is kept
   in the history first.
+- **PR-SAFE-2.5** The choice is answered at once: from then on the save is on its way at every
+  place that shows it, and nothing asks for the choice again while it is carried out. Then the
+  save is shown as it stands.
 - **PR-SAFE-2.3** When an emulator goes back to a folder it used before, an older save in it
   that the server already has from this device is not a conflict: it is brought up to date.
 
@@ -781,6 +784,9 @@ restore that failed is not mistaken for one that worked.
 - **PR-SAFE-5.1** Any version that is kept can be restored.
 - **PR-SAFE-5.2** The save it replaces is kept first, so a restore can be undone.
 - **PR-SAFE-5.3** A restore that failed says why and is never shown as done.
+- **PR-SAFE-5.4** After a restore the highlight is on the save that was restored, whole on the
+  screen, wherever it stands in the list then. A second press does nothing. A player who has
+  moved on meanwhile is left where they are.
 
 #### PR-SAFE-6 One emulator's trouble stops no other
 **Requirement.** A fault in one emulator or in one save leaves every other emulator
@@ -792,6 +798,8 @@ of the user's saves from syncing.
 **Details.**
 - **PR-SAFE-6.1** A folder that is gone, a damaged save or an error in one emulator leaves
   the others syncing, and one bad save leaves the emulator's other saves syncing.
+- **PR-SAFE-6.2** A memory card that is there and cannot be read makes its emulator "Not
+  synced". No other folder is asked for, since none would help.
 
 ### PS2 memory cards
 
@@ -1050,7 +1058,8 @@ pressed.
   how see-through he is. That a save needs the user is always shown.
 - **PR-DISKO-1.9** From the moment a save is found until it is synced he shows that he is at
   work, without being pressed: that the save was found, that it is on its way, that it is
-  there. He shows it also when he is pushed to the edge.
+  there. He shows it also when he is pushed to the edge, and from the moment the player has
+  chosen between two saves (PR-SAFE-2.5).
 - **PR-DISKO-1.10** What he lists at an emulator's menu is whole on every screen, with nothing
   to scroll.
 - **PR-DISKO-1.11** Pushed to the edge, he stands clear of the middle of it, where many

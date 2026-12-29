@@ -2881,6 +2881,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2000 | app | PR-SAFE-2.2 | a choice made without the server is kept and carried out once it answers, and asked again when one of the two has changed |
 | TC-SAFE-2001 | app | PR-SAFE-2.4 | the server's empty save is put in place when the player picks it, and the one here is kept in the history first |
 | TC-SAFE-2002 | pc | PR-SAFE-2.2 | a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed |
+| TC-SAFE-2004 | app | PR-SAFE-2.5 | a save that was picked is on its way at once at every place, without the whole list of games, and nothing stays so once the pick is over |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -3082,6 +3083,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-1005 | pc | PR-SAFE-5 | a pin is let go of only once its version is an ordinary earlier one, and stays when the server cannot say |
 | TC-SAFE-1006 | pc | PR-SAFE-5 | a save's own name is its file name without the time the server wrote into it |
 | TC-SAFE-1500 | app | PR-SAFE-5.2 | an earlier save is restored with one press, the save it replaced can be restored in turn, and the page opened again says which is in use |
+| TC-SAFE-2003 | app | PR-SAFE-5.4 | after Restore the highlight is on the save that was restored, whole on the screen, and a second press of A does nothing |
 
 #### TS-SAFE-5.2 On a handheld
 
@@ -3133,6 +3135,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-142 | app | PR-SAFE-6.1 | an emulator whose look goes wrong in any way stops no other, and the server is not called away |
 | TC-SAFE-143 | app | PR-SAFE-6.1 | an error on this device in RetroArch's part of a look stops no other emulator |
 | TC-SAFE-1007 | pc | PR-SAFE-6.1 | one game gone from the server does not hide the card saves of the others |
+| TC-SAFE-2005 | app | PR-SAFE-6.2 | a save on a memory card is noticed and sent while its emulator is open, and Sync pressed at once waits out the writing and sends it |
 
 ## PS2 memory cards
 
@@ -5743,7 +5746,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HOME-02 | manual | UX-HOME-08 to UX-HOME-11 | Carousel view |
 | TC-UX-HOME-03 | manual | UX-HOME-12 to UX-HOME-13 | Scrolling |
 | TC-UX-HOME-04 | manual | UX-HOME-14 to UX-HOME-17 | What a press does |
-| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
+| TC-UX-HOME-05 | manual | UX-HOME-18, UX-HOME-52, UX-HOME-19 to UX-HOME-23, UX-HOME-51, UX-HOME-24, UX-HOME-56, UX-HOME-60, UX-HOME-25, UX-HOME-53 to UX-HOME-55, UX-HOME-26 | The bottom card on Home |
 | TC-UX-HOME-06 | manual | UX-HOME-27 to UX-HOME-30 | What is not on Home |
 | TC-UX-HOME-07 | manual | UX-HOME-57, UX-HOME-31 to UX-HOME-33, UX-HOME-58 to UX-HOME-59, UX-HOME-34 | Empty and first moments |
 | TC-UX-HOME-08 | manual | UX-HOME-35 to UX-HOME-40 | Search |
@@ -7731,7 +7734,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Holds the D-pad down: The highlight runs through the list. Only the game it stops on is loaded on the right.
 4. Presses right, then A on Delete: Right moves the highlight from the game to its details. A on a game does the same. A on "Delete" brings up the warning. The screen is then "An emulator: Delete and its warning".
 5. Presses right, then A on Also in: The other emulator's list opens, with the same game in its middle, the highlight on it and its details beside it. B leads back. With two or more others it is the next one. The screen is then "An emulator: led to by Also in".
-6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. Left moves the highlight back to the game.
+6. Presses right, then A on Restore on a save: That save is restored. The save it replaces is kept first. The highlight stays on it, and a second A does nothing. Left moves the highlight back to the game.
 7. Presses RB: The games on this device. The screen is then "An emulator: a game missing on the server".
 8. Presses RB twice: The games on the server only. The screen is then "An emulator: On server".
 9. Presses Y, Search, top right: Search takes the place of the tabs. The screen is then "An emulator: Search open".
@@ -7929,7 +7932,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Presses B, Back: Back one level, to the emulator as it was left. The screen is then "An emulator: grid view".
 2. Presses A on Delete: The warning comes up, the same as on the emulator's page. The screen is then "An emulator: Delete and its warning".
 3. Presses A on Also in: The same game's page in the other emulator. B leads back. With two or more others it is the next one, whose own line leads on. The screen is then "A game: its page".
-4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored".
+4. Presses A on a save that shows Restore: That save is restored. It does not ask first. The save it replaces is kept first and can be restored in turn. The row shows a bar, then "Restored". The highlight stays on it, and a second A does nothing.
 5. Presses A on the save in use: Nothing.
 6. Presses A on a save state: Nothing. A save state's row holds nothing on its right side.
 7. Presses LB, RB, Y, Select or Start: Nothing. This page has no tabs, no Search, no View and no gear.
@@ -7960,7 +7963,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. Presses A on one of the two top rows: Nothing. The two rows hold nothing on their right side. The choice is made on the bottom card.
 5. Presses A on Delete: The warning comes up. The screen is then "An emulator: Delete and its warning".
 6. Presses B, Back: Back one level, to the emulator. The choice still waits, and the bottom card shows it there and on Home. The screen is then "An emulator: grid view".
-7. When "Is a save picked?" is answered "yes": The game's mark is the tick again, with "Synced". The screen is then "A game: its page".
+7. When "Is a save picked?" is answered "yes": The game's mark is the arrow at once, then the tick, with "Synced". The screen is then "A game: its page".
 8. When "Is a save picked?" is answered "no": The card stays. The game's mark is red, with "Not synced".
 
 **TC-FLOW-APP-022.** A game: a save held back.
@@ -9284,7 +9287,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save from this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save from this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save from the other device: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. The screen is then "Disko at rest: needs you".
@@ -9407,7 +9410,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of this device's save: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of this device's save: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the other device's save: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
 4. When "Answered on the app's pages?" is answered "yes, in the bottom card": It is answered here too. The red badge goes when the check after the answer finds nothing left to ask. The screen is then "A game: synced".
@@ -9520,7 +9523,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps anywhere else: The bubble closes. Nothing is picked and nothing is overwritten. The red badge stays. Sync is not in this bubble, and a tile has no button. The screen is then "Disko at rest: needs you".
 4. When "What looks wrong?" is answered "one of six": The top line names it: "Blank save", "Smaller save", "Missing files", "Major change", "Different format" or "Older save". The rest of the bubble is the same.
@@ -9614,7 +9617,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow and then the tick. The screen is then "Disko at rest: moving".
+1. Taps the tile of the save on this device: That save is picked and kept. Nothing is overwritten before the pick, and both saves stay in the game's history. The bubble closes. The save goes up, and his badge shows the arrow at once and then the tick. The screen is then "Disko at rest: moving".
 2. Taps the tile of the save last synced: That save is picked and kept. Both saves stay in the game's history. The bubble closes. The emulator closes and opens again, so that the picked save is put in place.
 3. Taps Back, the arrow in the bubble's header: The list is shown again, with the card on top. The screen is then "Emulator open, no game: a save needs you".
 4. Taps the card on top: Nothing. The choice stands open under it.

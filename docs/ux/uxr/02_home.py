@@ -37,6 +37,7 @@ CHAPTERS = [
   ('UX-HOME-51', 'On a handheld that stops an app which is closed, until Unlock is done. "This device", "Sync stops when closed" and "Unlock to keep it on". To press: Unlock.', 'PR-SYNC-7.2', ''),
   ('UX-HOME-24', 'The server cannot be reached, for longer than a short break (UX-ALL-74). "Server not reached", "Saves sync when it is back". Nothing to press.', 'PR-SYNC-4', ''),
   ('UX-HOME-56', 'The app itself failed, also when it tried again. "This device" with the gray crossed-out cloud, "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5.2', ''),
+  ('UX-HOME-60', 'A PS2 emulator whose memory card cannot be read: its card on Home says "Not synced" with the gray mark. No "Choose" comes up, since the folder is the right one.', 'PR-SAFE-6.2', ''),
   ('UX-HOME-25', 'A save is moving. The game, "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.', 'PR-SYNC-5', ''),
   ('UX-HOME-53', 'A newer version of the app is there. PixelRelay\'s picture, "PixelRelay" and "Version 0.2.2", then "Update ready" and the size, as in "24 MB". To press: Update. It comes after every card that needs the player, once a day at most, and goes when the player goes on.', 'PR-PROJECT-4.2', ''),
   ('UX-HOME-54', 'After "Update" the same card says "Downloading" with its bar. To press: Cancel. When it is done, Android\'s own window asks where Android wants an answer. With a no there the card is back as before.', 'PR-PROJECT-4.3, PR-PROJECT-4.5', ''),

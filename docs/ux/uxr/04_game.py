@@ -39,7 +39,7 @@ CHAPTERS = [
  ], [('game', '2', 'Two different saves to pick from'), ('game', '6a', 'Restore while the game is open'), ('game', '9', 'Several discs, before the download: Download beside Delete')]),
  ('The bottom card on this page', [
   ('UX-GAME-28', 'A choice, a running download and every stop are shown by the bottom card. No block stands above the list.', 'PR-SCREEN-5', ''),
-  ('UX-GAME-29', 'Two different saves. The card shows the game, then "Two different saves" and "Pick the one to keep". To press: the two saves, each a tile with "Save" and its time, and under it its device and its size (UX-ALL-44).', 'PR-SAFE-2.2, PR-SCREEN-4', ''),
+  ('UX-GAME-29', 'Two different saves. The card shows the game, then "Two different saves" and "Pick the one to keep". To press: the two saves, each a tile with "Save" and its time, and under it its device and its size (UX-ALL-44). With the press the card goes and the game\'s mark is the arrow, until the choice is carried out.', 'PR-SAFE-2.2, PR-SAFE-2.5, PR-SCREEN-4', ''),
   ('UX-GAME-30', 'The same two saves are the top two rows of the list, with nothing on their right side.', 'PR-SAFE-2', ''),
   ('UX-GAME-31', 'A save that changed in a way that looks wrong is held. The card is the same, with the same two tiles. Only the first line changes. It is one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save".', 'PR-SAFE-3.1', ''),
   ('UX-GAME-32', 'For a held save the second tile is the save last synced: its day and time, and "Last synced" in the place of the device.', 'PR-SAFE-3', ''),
@@ -56,7 +56,7 @@ CHAPTERS = [
   ('UX-GAME-41', 'The mark under the game\'s name is the game\'s one mark (UX-ALL-31): the tick with "Synced", red with "Not synced" when a choice waits, the arrow down with "Downloading" while a disc downloads.', 'PR-SCREEN-3', ''),
   ('UX-GAME-42', 'The right side of a save\'s row holds one of four things and nothing else: "In use", the button "Restore", a bar while it is being restored, or "Restored".', 'PR-SAFE-5', ''),
   ('UX-GAME-43', 'A save state\'s row holds nothing on its right side.', 'PR-STATE-1', ''),
-  ('UX-GAME-44', '"Restored" stays on the row until the page is left. When the page is opened again, that row shows "In use".', 'PR-SAFE-5', ''),
+  ('UX-GAME-44', '"Restored" stays on the row until the page is left. When the page is opened again, that row shows "In use". The highlight stays on that save, also when the save has another place in the list then, and the row is whole on the screen. A on it does nothing. A player who has moved the highlight meanwhile is left where they are.', 'PR-SAFE-5.4', ''),
   ('UX-GAME-56', 'A game with no save yet carries the gray mark with "No save yet" (UX-ALL-32). A game in several discs that are not all here carries the tick while its save is synced and nothing downloads.', 'PR-SCREEN-3', ''),
   ('UX-GAME-57', 'While the emulator\'s sync is switched off the game carries no mark, and the time of the save in use stands alone (UX-EMU-65).', 'PR-FIND-6', ''),
  ]),

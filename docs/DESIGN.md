@@ -874,7 +874,8 @@ emulators as with one. A quiet look, with nothing to move, is over within a few 
 **What a person presses goes first.** A press that changes a save, such as Restore or an
 answer to a save conflict, does not wait for the app's own looking. A look that is under
 way stops before the next emulator, what was pressed is done, and the look begins again
-from the start, with fresh lists. It is the same for every emulator.
+from the start, with fresh lists. It is the same for every emulator. In RetroArch's part, which
+can hold many saves, every look stops between two of them for it (`giveWay`).
 
 **Syncing is said while a save moves.** A look that finds nothing to do is not a sync
 and is not shown: no words, no arrow, no working Disko. They appear from the moment a
@@ -923,6 +924,13 @@ user saw, by their contents. Once the server answers it is carried out, if both 
 same. If one has changed, the question comes again. The same holds for a save on a memory card.
 An empty save of the server's can be chosen like any other; the one here is kept first.
 
+**A choice is shown at once** (`Engine.deciding`). From the press until the choice is carried
+out, however that ends, the save counts as on its way: up for the one here, down for the other.
+The pages, the bottom card, Disko and the notifications ask no more (`toDecide`). After that the
+save is shown as it stands. The save of another device that is chosen at Disko is put in place
+with the emulator closed, so there he says "Restarting" first. To carry it out the app uses the
+list of the server's games it had from its last look, while the server answers.
+
 ## PR-SAFE-3 A save that looks wrong is held
 
 **A save that looks wrong is held.** A save that went back to an earlier version, was
@@ -955,9 +963,16 @@ game here gets its save again. Nor is an answer from the server that is not a li
 can itself be undone. A restore that could not be done says why, and is never shown as
 done.
 
+**The highlight stays on what was restored** (`Restoring.follow`). The list is made anew after a
+restore, and the save can stand in another place in it. The highlight goes with it, and the row
+is brought whole into view. It is left alone once the player has moved on.
+
 ## PR-SAFE-6 One emulator's trouble stops no other
 
 **One emulator's trouble does not stop the others.**
+
+**A card that cannot be read is no missing folder** (`CardUnreadable`). Its emulator is "Not
+synced", and there is no "Choose": the folder is the right one.
 
 ## PR-CARD-1 One game moves, the rest of the card is untouched
 

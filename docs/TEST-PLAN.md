@@ -1336,6 +1336,8 @@ for the build at hand. Results are not kept in this document.
 | TC-FIND-2004 | app | PR-FIND-2.5 | an emulator installed again that saves in its old folder goes on there, and a place without its own folders around it stays that one game's |
 | TC-FIND-2005 | app | PR-FIND-2.2 | a folder changed inside the emulator is followed whole by the first save there, and changing it back puts no older save or state over a newer one |
 | TC-FIND-2006 | app | PR-FIND-2.2 | an emulator lives where its own folders lie around the saves, by what is there, and a saves folder alone says nothing of its others |
+| TC-FIND-2009 | app | PR-FIND-2.8 | the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is |
+| TC-FIND-2010 | app | PR-FIND-2.9 | the memory cards ARMSX2's own settings name in its two slots are followed through a change of cards and back, and every other card stays as it is |
 
 #### TS-FIND-2.2 By hand
 
@@ -2886,6 +2888,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-2001 | app | PR-SAFE-2.4 | the server's empty save is put in place when the player picks it, and the one here is kept in the history first |
 | TC-SAFE-2002 | pc | PR-SAFE-2.2 | a choice about a card's save made without the server is kept, carried out later, and asked again when either has changed |
 | TC-SAFE-2004 | app | PR-SAFE-2.5 | a save that was picked is on its way at once at every place, without the whole list of games, and nothing stays so once the pick is over |
+| TC-SAFE-2006 | pc | PR-SAFE-2.4 | the server's save can be picked over the one on the card also when nothing is in it, and the one that was there can be put back |
 
 #### TS-SAFE-2.2 On a handheld
 
@@ -3955,6 +3958,7 @@ for the build at hand. Results are not kept in this document.
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 | TC-GAME-2001 | app | PR-GAME-6.5 | a game that was deleted stands on the server alone, whatever save it left, and with it its save comes back |
+| TC-GAME-2002 | app | PR-GAME-6.5 | a game of several discs that was deleted stands on the server alone, and comes back whole with its save |
 
 #### TS-GAME-6.2 By hand
 

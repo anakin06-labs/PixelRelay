@@ -463,6 +463,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1736 | app | PR-SETUP-3.4 | Use helper can be pressed whatever is ticked, missing or there, and with an empty server it has the highlight and Disko says what it is for |
 | TC-SETUP-2022 | app | PR-SETUP-3.28 | Set up game library says that the server is not reached for as long as that is so, never that it is reading, and goes on by itself once it answers |
 | TC-SETUP-2023 | app | PR-SETUP-3.28 | in the last step the strip, Disko and the cards say the same of the server, no card is without a word, and it ends by itself once a look got through |
+| TC-SETUP-2024 | app | PR-SETUP-3.28 | the last step opened again while the server is away says so in its line, by Disko and on the cards alike, and can still be left with Done |
 
 #### TS-SETUP-3.2 By hand
 
@@ -6955,6 +6956,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Presses Back: Appearance. The screen is then "Appearance".
 3. When "Does the server answer again?" is answered "yes, and a look got through": The step has its result by itself. The screen is then "Your saves: done".
 4. When "Does the server answer again?" is answered "not yet": The page stays as it is.
+5. When "Did a sync go through here before?" is answered "yes, and the step was opened again": The page says the same, but the main button is "Done". Setup ends and Home opens.
+6. When "Did a sync go through here before?" is answered "no": The main button is "Sync".
 
 **TC-FLOW-SETUP-049.** Your saves: an emulator with no save yet.
 

@@ -172,7 +172,8 @@ unless the player asked for it.
 - **PR-SETUP-3.28** While the server is not reached, the game library step and the last step
   say so for as long as that is so, never that something is being read, and go on by
   themselves once it answers. What the last step says of the server and what its cards say
-  never differ.
+  never differ, also when it is opened again later. Once the first sync has gone through, a
+  server that is away keeps nobody in setup.
 
 **Exceptions.**
 - **PR-SETUP-3.24** A game that is several files on the handheld is not taken to the server by
@@ -288,12 +289,15 @@ emulator that uses it, so saves are found wherever they are kept and under any n
   keeps under its own name, or where RetroArch's own record shows that core was played, is
   RetroArch's.
 - **PR-FIND-1.9** A folder that was moved or renamed is looked for again where it is now. One
-  that was picked inside the emulator is known by its saves being exactly as they were: a copy
-  with older saves is not taken for it.
+  that was picked inside the emulator is known by its saves being exactly as they were, with
+  Unlock and without: a copy with older saves is not taken for it. Where none is found, the
+  emulator's next save tells where it is now. If nothing of it was ever synced, it is found as
+  at the first setup.
 - **PR-FIND-1.12** Of an emulator whose folder the user picks, only a folder that Android names
   as picked for it, or its own storage, is taken where Android can be asked (Unlock). One that
   only looks like it, such as a copy the user keeps, is not taken, and nothing is written in
-  it. If Android names none, the emulator waits for its first save.
+  it. If Android names none, the emulator waits for its first save. Without Unlock, at the
+  first setup, the one folder that looks like the emulator's is taken as its own.
 
 **Exceptions.**
 - **PR-FIND-1.10** Saves kept anywhere else can be pointed at by hand.

@@ -1097,7 +1097,8 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     val home = remember(tiles) { HomePage.cards(tiles.orEmpty(), Emulators.known.map { it.id }) }
     androidx.compose.runtime.SideEffect { if (!session.running) session.through() }
     val synced = engine.store.text(SetupSession.SYNCED_WITH).let { it != null && it == engine.store.serverUrl }
-    val phase = SavesStep.phase(session.running, session.pressed && snapshot.standing != LookEnd.FINE, synced)
+    // Once it was synced here, or "Sync" was pressed, the line, Disko and the cards all go by how the server stands now.
+    val phase = SavesStep.phase(session.running, (session.pressed || synced) && snapshot.standing != LookEnd.FINE, synced)
     val cards = SavesStep.cards(home, phase, session.inHand?.id, session.done)
     val saves = snapshot.statuses.count { it.state == GameState.IN_SYNC || it.state == GameState.SENT || it.state == GameState.RECEIVED }
     val needs = snapshot.statuses.count { engine.markOf(it) == Engine.Mark.NEEDS }
@@ -1105,7 +1106,7 @@ private fun SavesPage(engine: Engine, session: SetupSession, back: () -> Unit, u
     // While the first sync runs, B does nothing and Back is dim.
     BackHandler(enabled = !SavesStep.backLit(phase)) { }
     val known = tiles != null
-    val main = SavesStep.main(phase, home.size).let { if (known) it else it.copy(lit = false) }
+    val main = SavesStep.main(phase, home.size, synced).let { if (known) it else it.copy(lit = false) }
     val onUnlock = known && SavesStep.onUnlock(phase, home.size, locked)
     val strip = if (known) SavesStep.strip(phase, home.size, session.inHand?.name, session.step, session.of, saves, locked, needs) else Strip("")
     SetupPage(

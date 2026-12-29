@@ -809,6 +809,8 @@ class Engine private constructor(private val context: Context) {
     /** The screen went off, or came on. */
     fun screen(on: Boolean) { calm.screen(on); if (on) again() }
     /** Whether a break goes on that is not said yet. */
+    /** Every question of the last whole look had its answer, and none since went without. */
+    val reached: Boolean get() = heard == LookEnd.FINE && standing == LookEnd.FINE && !broken
     val inBreak: Boolean get() = heard != LookEnd.FINE && standing == LookEnd.FINE
 
     private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "calm").apply { isDaemon = true } }

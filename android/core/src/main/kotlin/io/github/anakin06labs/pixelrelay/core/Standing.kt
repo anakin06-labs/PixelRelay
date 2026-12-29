@@ -165,7 +165,5 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
         const val STANDS = 2_000L
         const val SHORT = 1_000L
         const val TRIES = 3
-        /** After a first question without an answer it is asked again this much later, each counted from the one before. */
-        val AGAIN = longArrayOf(5_000, 10_000, 15_000)
     }
 }

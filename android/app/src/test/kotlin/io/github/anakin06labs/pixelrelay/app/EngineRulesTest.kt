@@ -383,6 +383,35 @@ class EngineRulesTest {
     }
 
     @Test
+    fun `a game and the newer save that waits for it are known again though nothing can be asked in the first seconds after this app was stopped`() {
+        val open = retroArchOpen(); roms("Game"); var run: String? = "100"; engine.runOfForTest = { run }
+        Foreground.frontForTest = { retroArchApp }; engine.atOpen(open, System.currentTimeMillis() - 60_000); started("Game")
+        server.hold(5, "pixelrelay@mGBA", "Game.srm", ByteArray(400) { (it * 5 % 250 + 1).toByte() }); engine.sync()
+        val game = engine.playing(Engine.RETROARCH); assertTrue(game != null); engine.noteRunning(); assertEquals(Engine.Light.Kind.NEEDS, engine.light(open)!!.kind)
+        fun anew() { engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.runOfForTest = { run }; engine.ranFromForTest = { 1_000 }; engine.gamesWatchedFrom = System.currentTimeMillis(); engine.atOpen(open); engine.sync() }
+        fun look() = DiskoBubbles.look(engine.diskoFacts(open, engine.light(open)))
+        // The way to ask is not there yet: nothing is supposed, and no other game is spoken of as over a menu.
+        run = null; anew(); assertNull(engine.playing(Engine.RETROARCH), "a game was supposed"); assertFalse(engine.atItsMenu(Engine.RETROARCH)); engine.noteRunning()
+        // It is there now, and it is the same run.
+        run = "100"; until("it is asked again") { engine.askWhatRuns(); engine.playing(Engine.RETROARCH) != null }
+        assertEquals(game, engine.playing(Engine.RETROARCH)); assertEquals(Engine.Light.Kind.NEEDS to Engine.Light.Say.NEWER, engine.light(open)!!.let { it.kind to it.say }); assertEquals(DiskoBubbles.Look.NEEDS, look()); assertEquals("Game", engine.light(open)!!.title)
+        // Another run: that game is over, also when that is known only later.
+        engine.noteRunning(); run = null; anew(); run = "200"; until("it is asked again") { engine.askWhatRuns(); !engine.toldFrom(Engine.RETROARCH).contains("noted") }; assertNull(engine.playing(Engine.RETROARCH))
+    }
+
+    @Test
+    fun `without a way to ask for its run a game is known again only while nothing came to the front since`() {
+        val open = retroArchOpen(); roms("Game"); Foreground.frontForTest = { retroArchApp }; engine.atOpen(open, System.currentTimeMillis() - 60_000); started("Game")
+        val game = engine.playing(Engine.RETROARCH); assertTrue(game != null); val from = System.currentTimeMillis(); engine.noteRunning(); var stayed = true
+        fun anew() { engine = Engine.forTest(app); until("the library is read") { !engine.library.flow.value.loading }; engine.atOpen(open) }
+        try {
+            Foreground.stayedForTest = { name, since -> assertEquals(retroArchApp, name); assertTrue(since in from..System.currentTimeMillis()); stayed }
+            anew(); assertEquals(game, engine.playing(Engine.RETROARCH)); engine.noteRunning()
+            stayed = false; anew(); assertNull(engine.playing(Engine.RETROARCH), "another app was in front meanwhile")
+        } finally { Foreground.stayedForTest = null }
+    }
+
+    @Test
     fun `a version the user decided against sending is not called synced`() {
         val status = io.github.anakin06labs.pixelrelay.core.GameStatus("5", "Game", "gba", "mGBA/Game.srm", GameState.IN_SYNC, io.github.anakin06labs.pixelrelay.core.SyncRunner.KEPT_HERE, seen = false)
         assertFalse(engine.calledSynced(status)); assertNull(engine.markOf(status))

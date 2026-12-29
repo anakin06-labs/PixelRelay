@@ -1524,7 +1524,7 @@ class Engine private constructor(private val context: Context) {
     @Volatile private var lastFile = ""
 
     /** For the notes: what is known of the files in use, when no game is told from them. */
-    fun toldFrom(emulatorId: String): String = "$emulatorId, opened ${System.currentTimeMillis() - openedAt} ms ago, told ${started(emulatorId)}, kept ${wasPlaying[emulatorId]?.second}: " + play.describe(openedAt - 3_000)
+    fun toldFrom(emulatorId: String): String = "$emulatorId, opened ${System.currentTimeMillis() - openedAt} ms ago, told ${started(emulatorId)}, kept ${wasPlaying[emulatorId]?.second}${noted?.let { ", noted ${it.game}" }.orEmpty()}: " + play.describe(openedAt - 3_000)
 
     /**
      * The save files whose being opened says that a game was started, each with its game. melonDS plays a zipped game from a copy of
@@ -1549,7 +1549,7 @@ class Engine private constructor(private val context: Context) {
      * known, not over an emulator that was running before the app could see its games start, and not over one that plays from a
      * folder which is not linked.
      */
-    fun atItsMenu(emulatorId: String): Boolean = onMenuScreen(emulatorId) || !onGameScreen(emulatorId) && playing(emulatorId) == null && started(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && emulatorId !in playsElsewhere && !(emulatorId == RETROARCH && listElsewhere)
+    fun atItsMenu(emulatorId: String): Boolean = onMenuScreen(emulatorId) || !onGameScreen(emulatorId) && playing(emulatorId) == null && started(emulatorId) == null && !startedUnseen.containsKey(emulatorId) && noted?.id != emulatorId && emulatorId !in playsElsewhere && !(emulatorId == RETROARCH && listElsewhere)
 
     /** Whether it shows a screen that is its menu and nothing else: the files it looks through there, or a game seen before, say nothing against that. */
     private fun onMenuScreen(emulatorId: String): Boolean = openIs?.takeIf { it.emulator.id == emulatorId }?.let { Foreground.plays(context, it.packageName) } == false
@@ -1572,6 +1572,7 @@ class Engine private constructor(private val context: Context) {
      */
     fun askWhatRuns() {
         val open = openIs ?: return; val id = open.emulator.id
+        noted?.let { if (System.currentTimeMillis() >= it.askAt) { recall(open); if (noted == null) maybeUnseen(open) } }
         if (started(id) != null && !supposed) return
         if (howAskedFor != openedAt) {
             howAskedFor = openedAt
@@ -1663,9 +1664,39 @@ class Engine private constructor(private val context: Context) {
     fun noteRunning() {
         val one = openIs ?: return; val id = one.emulator.id
         val game = playing(id); val run = game?.let { runOf(one.packageName) }
-        store.setText("playing:$id", if (game == null || run == null) "" else "$run\n$game")
+        // What was noted before this app was started anew stands until it is known whether it still holds.
+        if (game == null && noted?.id == id) return
+        // When it was noted counts too: where its run cannot be asked for, what Android told since then says whether it is the same one.
+        store.setText("playing:$id", if (game == null) "" else "${run.orEmpty()}\n$game\n${System.currentTimeMillis()}")
         // Played in a game whose saves cannot be synced: that no save came of it says nothing of the emulator's folder (PR-FIND-8.4, PR-FIND-7).
         library.flow.value.games.firstOrNull { it.key == game && it.here }?.let { if (unsupported(id, it, null)) setUse("aside", id, System.currentTimeMillis()) }
+    }
+
+    /** A game an emulator was playing, before this app was stopped or before another app came up: with the run it was seen in, and when that was noted. */
+    private class Noted(val id: String, val run: String, val game: String, val at: Long) { var tries = 0; var askAt = 0L }
+    @Volatile private var noted: Noted? = null
+
+    /**
+     * What was noted is believed for the same run of the emulator alone, and never supposed (PR-DISKO-1.7). Its process says so, or, while
+     * that cannot be asked, that nothing came to the front since. The way to ask is not there in the first seconds after
+     * this app was started anew: no answer is no other run, and it is asked again, less and less often.
+     */
+    private fun recall(found: InstalledEmulator) {
+        val one = noted?.takeIf { it.id == found.emulator.id } ?: return
+        val run = runOf(found.packageName)
+        val same = if (run != null && one.run.isNotEmpty()) run == one.run
+            else if (one.at > 0 && Foreground.stayed(context, found.packageName, one.at)) true
+            else if (run != null || runOfForTest == null && !ProtectedAccess.paired(context)) false else null
+        if (same == null) { one.askAt = System.currentTimeMillis() + minOf(2_000L shl minOf(one.tries++, 5), 60_000L); return }
+        if (noted !== one) return
+        if (same) wasPlaying[one.id] = (run ?: one.run) to one.game
+        noted = null
+        Diag.detail("${one.id}: what was noted of it " + if (same) "holds, it runs on" else "is over")
+    }
+
+    /** One of its games may have been started before this app watched for that: told apart from an emulator at its menu. */
+    private fun maybeUnseen(found: InstalledEmulator) { val id = found.emulator.id
+        if (gamesWatchedFrom > 0 && wasPlaying[id] == null && noted == null && (ranFrom(found.packageName) ?: Long.MAX_VALUE) < gamesWatchedFrom) runOf(found.packageName)?.let { startedUnseen[id] = it }
     }
 
     /** Whether the server has a say in how an emulator's saves stand: not while it is off, paused, or has yet to save. */
@@ -1685,16 +1716,18 @@ class Engine private constructor(private val context: Context) {
         noteInstall(id, found)
         openIs = found; openedAt = at; openedByAnother = null; frontGame = null; frontGamePlayed = false; supposed = false
         // This app was started anew while it ran: what was noted of it before is read again, and holds for the same run alone.
-        if (id !in openedHere && wasPlaying[id] == null) store.text("playing:$id")?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { wasPlaying[id] = it[0] to it[1] }
         // The same run of it as before: what it was playing it is playing still. Started anew, it is not.
-        wasPlaying[id]?.let { (run, _) -> if (runOf(found.packageName) != run) wasPlaying.remove(id) }
+        noted = null; val before = wasPlaying[id]
+        if (before != null) { val run = runOf(found.packageName); if (run != before.first) { wasPlaying.remove(id); if (run == null) noted = Noted(id, before.first, before.second, 0) } }
+        else if (id !in openedHere) noted = store.text("playing:$id")?.split('\n')?.takeIf { it.size > 1 }?.let { Noted(id, it[0], it[1], it.getOrNull(2)?.toLongOrNull() ?: 0) }
+        recall(found)
         if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
-        if (openedHere.add(id) && gamesWatchedFrom > 0 && wasPlaying[id] == null && (ranFrom(found.packageName) ?: Long.MAX_VALUE) < gamesWatchedFrom) runOf(found.packageName)?.let { startedUnseen[id] = it }
+        val first = openedHere.add(id); if (first) maybeUnseen(found)
         // Opened again before it was known whether it had saved: it is compared with how things were at first.
-        val still = asOpened.containsKey(id)
+        val still = asOpened.containsKey(id) || first && wasPlaying[id] != null && session(id)?.last == Long.MAX_VALUE
         store.setText("open:$id", "${(if (still) session(id)?.first else null) ?: (at - 5_000)}\t0")
         changedIn.remove(id)
-        if (!still && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
+        if (!asOpened.containsKey(id) && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
         // Disko's switch is about Disko alone: the emulator is looked at all the same, and the light is null (PR-SYNC-1).
         if (waiting(id) && store.paired && store.firstSyncDone && !store.pausedAll) askThereFor(id)
         if (!asksAtOpen(id)) return light(found)
@@ -4604,6 +4637,18 @@ object Foreground {
         closedByUs.forEach(screenNow::gone)
         knownAt = now
         return screenNow.front(Engine.EMULATOR_PACKAGES)
+    }
+
+    /** For tests: whether an app stayed in front since a moment, in place of asking Android. */
+    @Volatile var stayedForTest: ((String, Long) -> Boolean)? = null
+
+    /** Whether an app that was in front at [since] is there still, without anything having come up since: not another app, and not itself anew. */
+    fun stayed(context: Context, packageName: String, since: Long): Boolean {
+        stayedForTest?.let { return it(packageName, since) }
+        if (!allowed(context)) return false
+        val now = System.currentTimeMillis(); if (since > now) return false
+        val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(since - 7L * 24 * 60 * 60 * 1000, now); val event = UsageEvents.Event()
+        return io.github.anakin06labs.pixelrelay.core.OnScreen.stayed(sequence { while (events.hasNextEvent()) { events.getNextEvent(event); shown(event)?.let { yield(it) } } }, packageName, since)
     }
 
     /** The package of the app most recently brought to the front, or null when that cannot be told. */

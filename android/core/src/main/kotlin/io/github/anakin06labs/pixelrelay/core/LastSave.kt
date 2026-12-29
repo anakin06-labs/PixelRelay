@@ -106,6 +106,18 @@ class OnScreen {
 
     /** The app in front: one of [held] that is still shown, else the last that came up. */
     fun front(held: Set<String>): String? = shown(held) ?: last
+
+    companion object {
+        /**
+         * Whether [app] was in front at [since] and has stayed there: nothing came up after it, no other app and no screen of its own. An
+         * emulator that ended and was opened again came up anew, so this is the same run of it (PR-DISKO-1.7).
+         */
+        fun stayed(events: Sequence<Shown>, app: String, since: Long): Boolean {
+            val screen = OnScreen(); var anew = false
+            for (event in events) { screen.take(event); if (event.resumed && event.at > since) anew = true }
+            return !anew && screen.shown(setOf(app)) != null && screen.last == app
+        }
+    }
 }
 
 /**

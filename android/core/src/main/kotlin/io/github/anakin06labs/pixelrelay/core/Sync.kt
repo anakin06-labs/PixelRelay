@@ -987,15 +987,15 @@ class SyncRunner(
 
     /**
      * Carries out a decision for this device's save. It is about the very save the player was shown, [shown], by its contents and never by
-     * the name of a file (PR-SAFE-2): that one is sent, and the emulator's file holds it. A save made since is not sent in its place and not
-     * written over: [since] says what becomes of it.
+     * the name of a file (PR-SAFE-2): that one is sent, and the emulator's file holds it, in the place of one from before it alone. A save made
+     * since is not sent in its place and not written over, whether it is kept already or not: [since] says what becomes of it.
      */
     private fun withShown(rom: RemoteRom, key: String, record: SaveRecord, shown: String?, savesRoot: File, since: (LocalSave, Captured) -> GameStatus, act: (LocalSave, Captured) -> GameStatus): GameStatus {
         val save = readNow(rom, record, savesRoot) ?: return gone(rom, key)
         val here = save.file.takeIf { it.isFile }?.readBytes()
         if (here == null && shown == null) return gone(rom, key)
         val other = here != null && shown != null && BackupLedger.sha256(here) != shown
-        if (here != null && !other || other && !Suspicion.hasNoData(here!!) && !ledger.knows(key, here)) {
+        if (here != null && !other || other && !Suspicion.hasNoData(here!!) && !ledger.wasBefore(key, BackupLedger.sha256(here), shown!!)) {
             val captured = ledger.capture(key, save.file, save.relativePath) ?: return writing(rom, key, record)
             return if (shown == null || captured.hash == shown) act(save, captured) else since(save, captured)
         }

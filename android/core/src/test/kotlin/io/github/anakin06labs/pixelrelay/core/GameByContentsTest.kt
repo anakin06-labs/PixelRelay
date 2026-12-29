@@ -320,6 +320,23 @@ class SaveByContentsTest {
         }
     }
 
+    @Test fun `a save made since the question is never written over by the one that was shown, also when it is kept already`() {
+        askedAfterRename(true) { rom, key, _, theirs ->
+            now += 600_000; val since = further(further(v(3))); a.save("Zelda3.srm", since)
+            // Pressed while the server is away: what was made since is kept from then on, and the question still is about the one before it.
+            server.away = true; assertEquals(GameState.FAILED, a.runner().keepMine(key, a.saves).state); server.away = false; assertTrue(a.ledger.knows(key, since))
+            assertEquals(GameState.CONFLICT, a.runner().keepMine(key, a.saves).state); assertContentEquals(since, a.saved("Zelda3.srm"), "the newest progress was taken out of the game"); assertContentEquals(theirs, server.save(rom))
+            assertEquals(GameState.SENT, a.runner().keepMine(key, a.saves).state); assertContentEquals(since, server.save(rom)); assertContentEquals(since, a.saved("Zelda3.srm"))
+        }
+    }
+
+    @Test fun `a save made since another was held is never written over by it, also when a look has kept it`() {
+        val rom = server.put("gba", "Zelda.gba", zelda); val key = "rom:${rom.id}"; a.game("gba/Zelda.gba", zelda); a.save("Zelda.srm", v(1)); assertEquals(GameState.SENT, a.state(rom))
+        now += 600_000; a.save("Zelda.srm", v(5)); assertEquals(GameState.HELD, a.state(rom)); now += 600_000; val since = further(v(5)); a.save("Zelda.srm", since)
+        server.away = true; a.sync(); server.away = false; assertTrue(a.ledger.knows(key, since)); a.ledger.edit(key) { if (it.held == null) it.held = HeldChange(BackupLedger.sha256(v(5)), listOf("x"), now) }
+        a.runner().sendHeld(key, a.saves); assertContentEquals(since, a.saved("Zelda.srm"), "the newest progress was taken out of the game"); assertContentEquals(v(1), server.save(rom))
+    }
+
     @Test fun `the save that was shown is put back from what is kept when the file holds an older one again`() {
         askedAfterRename(true) { rom, key, mine, _ ->
             now += 600_000; a.save("Zelda3.srm", v(1)); assertEquals(GameState.SENT, a.runner().keepMine(key, a.saves).state); assertContentEquals(mine, server.save(rom)); assertContentEquals(mine, a.saved("Zelda3.srm"))

@@ -243,6 +243,8 @@ class CardSyncTest {
         assertContentEquals(data(shown), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, b.sync()["Burnout"]); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(shown), a.on(burnout)!!.getValue("data"))
         // One made since the question: it is asked about, and neither sent for the other nor written over.
         a.save(played(shown, 3)); a.sync(); b.save(played(shown, 4)); assertEquals(GameState.CONFLICT, b.sync()["Burnout"]); val since = played(shown, 5); b.save(since)
+        // Also when it was kept by a press that found no server.
+        server.reachable = false; b.runner.sendMine("rom:1", b); server.reachable = true; assertContentEquals(data(since), b.on(burnout)!!.getValue("data"))
         assertEquals(GameState.CONFLICT, b.runner.sendMine("rom:1", b).state); assertContentEquals(data(since), b.on(burnout)!!.getValue("data")); assertEquals(GameState.IN_SYNC, a.sync()["Burnout"])
         assertEquals(GameState.SENT, b.runner.sendMine("rom:1", b).state); assertEquals(GameState.RECEIVED, a.sync()["Burnout"]); assertContentEquals(data(since), a.on(burnout)!!.getValue("data"))
     }

@@ -236,6 +236,19 @@ class BackupLedger(
         return hash
     }
 
+    /**
+     * Whether a save was here before the one that was [shown], and not made since (PR-SAFE-1): only such a one may be replaced by it. One that this
+     * device and the server had in common was: the question would be over had they agreed on anything since. Else it goes by when each was seen,
+     * and one that cannot be told is not from before.
+     */
+    @Synchronized
+    fun wasBefore(key: String, hash: String, shown: String): Boolean {
+        val record = state.saves[key] ?: return false
+        if (hash == record.uploadedHash || hash in record.uploadedHashes || hash in record.agreedBefore) return true
+        val at = record.versions.indexOfFirst { it.hash == hash }; val of = record.versions.indexOfFirst { it.hash == shown }
+        return at >= 0 && at < of && record.versions[at].seenAtMillis < record.versions[of].seenAtMillis
+    }
+
     /** A version seen again counts as recent, so it is not the next one dropped. */
     private fun touch(record: SaveRecord, hash: String) {
         val index = record.versions.indexOfFirst { it.hash == hash }

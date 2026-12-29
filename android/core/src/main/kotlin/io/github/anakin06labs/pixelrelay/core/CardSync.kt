@@ -660,7 +660,7 @@ class CardSyncRunner(
         val chosen = ledger.record(key)?.let { it.conflict?.localHash ?: it.held?.hash }
         if (chosen != null && chosen != local) {
             val open = ledger.record(key)!!
-            if (open.versions.any { it.hash == local } && ledger.hasCard(key, chosen)) return@decide putKept(game, card, chosen, open.conflict?.serverMd5 ?: open.syncedMd5)
+            if (ledger.wasBefore(key, local, chosen) && ledger.hasCard(key, chosen)) return@decide putKept(game, card, chosen, open.conflict?.serverMd5 ?: open.syncedMd5)
             ledger.addVersion(key, Ps2Card.blobOf(Ps2Card(bytes).foldersOf(game.saveTarget))); keepCard(game, local, Ps2Card(bytes))
             val theirs = if (open.conflict == null) null else server.current(game)
             return@decide if (theirs == null) status(game, card, GameState.FAILED, "The save changed while this was waiting. Look again.")

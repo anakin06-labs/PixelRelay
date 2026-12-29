@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
-import io.github.anakin06labs.pixelrelay.core.ActivityLog
+import io.github.anakin06labs.pixelrelay.core.RollingLog
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,14 +45,19 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.delay
 
 /**
- * What the app keeps for when something goes wrong: the last crash, and a technical log of errors and,
- * when asked, of what each pass did. Both are files inside the app's own storage. Nothing here is ever
- * sent anywhere by the app; the user can share them, and what is shared has the server's address, the
- * sign-in token and the names of this device's storage taken out first.
+ * What the app keeps for when something goes wrong (PR-PROJECT-1): the last crash, the errors, and what each look did. The way of each
+ * save is a record of its own ([io.github.anakin06labs.pixelrelay.core.Recorder]). All of them are always on, each within a size of its own, so that the many lines of
+ * an ordinary hour push out no error. They are files inside the app's own storage. Nothing here is ever sent anywhere by the app; the
+ * user can share them. A server's address and the sign-in token are never written down, and what is shared is gone through once more.
  */
 object Diag {
     private lateinit var folder: File
-    private lateinit var log: ActivityLog
+    /** Errors, crashes, and what is rare. */
+    private lateinit var log: RollingLog
+    /** What an ordinary hour is made of. */
+    private lateinit var routine: RollingLog
+    /** Lines of the routine that are not in the file yet: many come at once, and each write costs. */
+    private val waiting = StringBuilder()
     private var store: Store? = null
     private var about: () -> String = { "" }
 
@@ -62,19 +67,24 @@ object Diag {
     fun init(context: Context, store: Store) {
         if (::folder.isInitialized) return
         val app = context.applicationContext
-        folder = File(app.filesDir, "diag").apply { mkdirs() }
-        log = ActivityLog(File(folder, "tech.log"), maxLines = 1_500)
-        this.store = store
+        keepIn(app, store)
         about = { describe(app) }
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 crashFile.writeText(about() + "\nWhen: " + stamp(System.currentTimeMillis()) + "\nThread: " + thread.name + "\n\n" + android.util.Log.getStackTraceString(error))
-                log.add("CRASH " + error.javaClass.name + ": " + error.message)
+                note("CRASH " + error.javaClass.name + ": " + error.message); written()
             }
             // Android's own handling still runs: the app closes as it would have.
             before?.uncaughtException(thread, error)
         }
+    }
+
+    /** Where the files are, and whose server and token are never written into them. A test begins with its own. */
+    internal fun keepIn(app: Context, store: Store) {
+        folder = File(app.filesDir, "diag").apply { mkdirs() }
+        log = RollingLog(File(folder, "tech.log"), 512L shl 10); routine = RollingLog(File(folder, "routine.log"), 1L shl 20)
+        this.store = store
     }
 
     /** The app, the build and the device, as the first lines of anything that is shared. */
@@ -91,11 +101,11 @@ object Diag {
     fun error(where: String, error: Throwable) {
         if (!::log.isInitialized) return
         val trace = error.stackTrace.take(8).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }
-        runCatching { log.add("ERROR $where: ${error.javaClass.simpleName}: ${error.message} [$trace]") }
+        note("ERROR $where: ${error.javaClass.simpleName}: ${error.message} [$trace]")
     }
 
     /** A line for the technical log that is always kept: rare, and worth having afterward. */
-    fun note(text: String) { if (::log.isInitialized) runCatching { log.add(text) } }
+    fun note(text: String) { if (::log.isInitialized) runCatching { log.add("${System.currentTimeMillis()}\t${scrub(text, storage = false).replace('\t', ' ')}") } }
 
     /** Detailed logging lasts an hour and then stops by itself, so it is never left on by accident. */
     val detailed: Boolean get() = (store?.text("detailUntil")?.toLongOrNull() ?: 0) > System.currentTimeMillis()
@@ -107,8 +117,25 @@ object Diag {
         note(if (on) "Detailed logging on for an hour." else "Detailed logging off.")
     }
 
-    /** A line written only while detailed logging is on. */
-    fun detail(text: String) { if (detailed) note(text) }
+    /** What a look did, and what was seen: always kept, apart from the errors, and written in one go now and then. */
+    fun detail(text: String) {
+        if (!::routine.isInitialized) return
+        runCatching {
+            val full = synchronized(waiting) { waiting.append(System.currentTimeMillis()).append('\t').append(text.replace('\n', ' ').replace('\t', ' ')).append('\n'); waiting.length >= WRITTEN_AT }
+            if (full) written()
+        }
+    }
+
+    /** Writes down what waits of the routine. */
+    fun written() {
+        if (!::routine.isInitialized) return
+        val text = synchronized(waiting) { waiting.toString().also { waiting.setLength(0) } }
+        if (text.isNotEmpty()) runCatching { routine.addAll(scrub(text, storage = false).removeSuffix("\n").split('\n')) }
+    }
+    private const val WRITTEN_AT = 8_192
+
+    /** How long a part of a look took: only while detailed logging is on, in a test build. */
+    fun times(text: String) { if (detailed) detail(text) }
 
     fun lastCrash(): Pair<Long, String>? = crashFile.takeIf { it.isFile }?.let { it.lastModified() to it.readText() }
     fun clearCrash() { crashFile.delete() }
@@ -118,18 +145,30 @@ object Diag {
      * own identifier, and the names Android gives this device's storage. Game and save names stay: they
      * are what makes a log worth reading.
      */
-    fun scrub(text: String): String {
+    fun scrub(text: String, /** The card's name as well, which the app itself goes by. */ storage: Boolean = true, /** Servers known from elsewhere, by their names in the network. */ hosts: Set<String> = emptySet()): String {
         var out = text
         store?.token?.takeIf { it.length >= 6 }?.let { out = out.replace(it, "<token>") }
-        store?.serverUrl?.let { url ->
-            out = out.replace(url, "<server>")
-            runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { out = out.replace(it, "<server>") }
-        }
-        return out
-            .replace(Regex("\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b"), "<address>")
-            .replace(Regex("/storage/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}"), "/storage/<card>")
-            .replace(Regex("pixelrelay-[0-9a-f]{12,}"), "pixelrelay-<device>")
+        store?.deviceId?.takeIf { it.length >= 6 }?.let { out = out.replace(it, "<device>") }
+        store?.serverUrl?.let { url -> out = out.replace(url, "<server>") }
+        // Every address, whoever's it is, but for the page the app itself comes from.
+        out = ADDRESS.replace(out) { if (it.groupValues[1].let { host -> host == "github.com" || host == "api.github.com" }) it.value else "<server>" }
+        for (named in NAMED) out = named.replace(out) { it.groupValues[1] + "<server>" }
+        for (host in hosts + listOfNotNull(hostOf(store?.serverUrl))) out = Regex("(?<![\\w.-])" + Regex.escape(host) + "(?![\\w-])(:\\d+)?", RegexOption.IGNORE_CASE).replace(out, "<server>")
+        out = NUMBERS.replace(out, "<address>").replace(OWN_NAME, "pixelrelay-<device>")
+        return if (storage) out.replace(CARD, "/storage/<card>") else out
     }
+    private val ADDRESS = Regex("https?://\\[?([^/\\s:\"'\\]<>]+)[^\\s\"'<>]*", RegexOption.IGNORE_CASE)
+    /** How the system names a server in the errors of a connection. */
+    private val NAMED = listOf(Regex("(resolve host \")[^\"]+"), Regex("((?:Failed to connect to|connect to|connection to|Unable to connect to) )/?[^\\s,()]+", RegexOption.IGNORE_CASE), Regex("(Hostname )\\S+", RegexOption.IGNORE_CASE))
+    private val NUMBERS = Regex("\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b")
+    private val CARD = Regex("/storage/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")
+    private val OWN_NAME = Regex("pixelrelay-[0-9a-f]{12,}")
+    private fun hostOf(url: String?): String? = runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    /** The servers that lines of an earlier version name, and those connected before: their names are taken out of everything that is shared. */
+    private fun hostsIn(texts: List<String>): Set<String> = (texts.flatMap { text -> CONNECTED.findAll(text).map { it.groupValues[1] }.toList() } + store?.textsStarting("server:")?.values.orEmpty())
+        .mapNotNull { hostOf(if ("://" in it) it else "http://$it") }.toSet() - setOf("github.com", "api.github.com")
+    private val CONNECTED = Regex("(?:Connected to|approved again on) (\\S+?)\\.?(?=\\s|$)", RegexOption.MULTILINE)
 
     /**
      * How the app stands at this moment, written out in full: what it is allowed to do, where it found
@@ -216,28 +255,41 @@ object Diag {
         }
     }
 
-    /** One zip of everything worth sending: what the app and device are, the last crash, the technical log and the activity log. */
-    fun bundle(context: Context, engine: Engine): File {
-        val out = File(context.cacheDir, "share").apply { mkdirs() }.resolve("pixelrelay-logs.zip")
+    /** The files of what is shared, each by its name, with what must not travel taken out of all of them (PR-PROJECT-1.6, PR-PROJECT-1.8). */
+    fun parts(context: Context, engine: Engine): List<Pair<String, String>> {
+        written()
         val states = engine.snapshot.value.statuses.groupingBy { it.state.name }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
         val emulators = Emulators.installed(context).joinToString("\n") { found ->
             val version = runCatching { context.packageManager.getPackageInfo(found.packageName, 0).versionName }.getOrNull()
             "  ${found.label} $version" + (if (engine.chosen(found.emulator.id)) " (looked after)" else "")
         }
+        val state = snapshot(context, engine)
+        // How each save stands by its last step, where that did not end its way: what happened, and no word on whether anything is wrong.
+        val open = engine.record.open()
         val summary = about() + "\nShared: " + stamp(System.currentTimeMillis()) + "\nTheme: " + (if (Px.dark) "dark" else "light") +
-            "\nRomM: " + (if (engine.store.paired) "connected" else "not connected") + "\nSaves: $states\nEmulators:\n$emulators\n"
-        fun dated(file: File) = if (!file.isFile) "" else file.readLines().joinToString("\n") { line ->
+            "\nRomM: " + (if (engine.store.paired) "connected" else "not connected") + (Regex("(?m)^Version: (.+)$").find(state)?.let { ", version " + it.groupValues[1] } ?: "") + "\nSaves: $states" +
+            "\nLast crash: " + (crashFile.takeIf { it.isFile }?.let { stamp(it.lastModified()) } ?: "none") + "\nEmulators:\n$emulators\n" +
+            "\n== SAVES WHOSE LAST STEP IS NOT AN ARRIVAL (${open.size}) ==\n" + open.joinToString("") { said(it) + "\n" }
+        fun dated(lines: List<String>) = lines.joinToString("\n") { line ->
             val (at, what) = line.split('\t', limit = 2).let { (it[0].toLongOrNull() ?: 0L) to it.getOrElse(1) { "" } }
             stamp(at) + "  " + what
         }
-        ZipOutputStream(out.outputStream()).use { zip ->
-            fun put(name: String, text: String) { if (text.isNotEmpty()) { zip.putNextEntry(ZipEntry(name)); zip.write(scrub(text).toByteArray()); zip.closeEntry() } }
-            put("about.txt", summary)
-            put("state.txt", snapshot(context, engine))
-            put("crash.txt", crashFile.takeIf { it.isFile }?.readText().orEmpty())
-            put("technical.txt", dated(File(folder, "tech.log")))
-            put("activity.txt", dated(File(context.filesDir, "activity.log")))
-        }
+        val all = listOf(
+            "about.txt" to summary, "saves.txt" to engine.record.lines().joinToString("\n", transform = ::said), "state.txt" to state, "crash.txt" to crashFile.takeIf { it.isFile }?.readText().orEmpty(),
+            "technical.txt" to dated(log.lines()), "routine.txt" to dated(routine.lines()), "activity.txt" to dated(File(context.filesDir, "activity.log").let { if (it.isFile) it.readLines() else emptyList() }),
+        )
+        val hosts = hostsIn(all.map { it.second })
+        return all.filter { it.second.isNotEmpty() }.map { (name, text) -> name to scrub(text, hosts = hosts) }
+    }
+
+    /** One step of a save, as a line to be read. */
+    private fun said(line: io.github.anakin06labs.pixelrelay.core.Recorder.Line): String =
+        stamp(line.at) + "  " + line.emulator + " | " + line.title + " | " + line.step.said + (if (line.why.isEmpty()) "" else ": " + line.why) + (if (line.tie.isEmpty()) "" else "  [" + line.tie + "]")
+
+    /** One zip of everything worth sending: a summary, the way of each save, how the app stands, the last crash, the errors, the routine and the activity. */
+    fun bundle(context: Context, engine: Engine): File {
+        val out = File(context.cacheDir, "share").apply { mkdirs() }.resolve("pixelrelay-logs.zip")
+        ZipOutputStream(out.outputStream()).use { zip -> for ((name, text) in parts(context, engine)) { zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry() } }
         return out
     }
 
@@ -250,10 +302,15 @@ object Diag {
         return bundle(context, engine).copyTo(File(folder, "pixelrelay-logs.zip"), overwrite = true)
     }
 
+    /** Whether a file could not be written for want of room. */
+    fun full(error: Throwable): Boolean = generateSequence(error) { it.cause }.any { "ENOSPC" in it.message.orEmpty() || "space left" in it.message.orEmpty() }
+
+    /** What another app is given to read the file by. Android's own way does not know the paths of a PC, where a test puts its own in its place. */
+    @Volatile internal var handedAs: (Context, File) -> Uri = { context, file -> androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".logs", file) }
+
     /** Hands the zip to Android's own share sheet. The user picks where it goes. */
-    fun share(context: Context, engine: Engine) {
-        val file = bundle(context, engine)
-        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".logs", file)
+    fun share(context: Context, file: File) {
+        val uri = handedAs(context, file)
         val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(send, "Share logs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -265,12 +322,11 @@ internal fun developmentBuild(context: Context): Boolean = !builtForUsers && con
 
 /**
  * About (PR-SCREEN-5), opened from "More": a page of rows like a part of Settings, with Back and "More" in the bar and its
- * name on the right. The app's name with its version, its license, the logs with Share, and in a development build the developer tools.
+ * name on the right. The app's name with its version, its license, and in a development build the developer tools.
  */
 @Composable
 fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSetup: () -> Unit) {
     val context = LocalContext.current
-    var sharing by remember { mutableStateOf(false) }
     // The project's page is asked as About is opened (PR-PROJECT-4.1). Without an answer the version stands alone.
     val updater = remember { Updates.of(engine, context) }
     val update by updater.state.collectAsState()
@@ -278,17 +334,14 @@ fun AboutScreen(engine: Engine, open: (String) -> Unit, back: () -> Unit, runSet
     val going = update is UpdateState.Downloading || update is UpdateState.Installing
     // A file that is not genuine is not tried again: nothing is offered until the page is asked again.
     val newer = update.of?.takeIf { (update as? UpdateState.Failed)?.again != false }?.version
-    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), sharing, newer, going)
+    val rows = SettingsParts.about(remember { Engine.appVersion(context) }, developmentBuild(context), newer, going)
     Box(Modifier.fillMaxSize()) {
-        // The page opens with the highlight on the first row that can be pressed.
-        RowsUnderBar(if (newer != null) "About/PixelRelay" else "About/Logs") {
+        // The page opens with the highlight on its first row.
+        RowsUnderBar("About/PixelRelay") {
             for (row in rows) SetRow("About/" + row.id, row, {
                 when (row.id) {
                     // The same as "Update" on Home: the bottom card shows how far it is.
                     "PixelRelay" -> updater.update()
-                    // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
-                    // and looks into folders, so it is done off the screen's own thread.
-                    "Logs" -> { sharing = true; kotlin.concurrent.thread { runCatching { Diag.share(context, engine) }.onFailure { Diag.error("share logs", it) }; sharing = false } }
                     "Developer tools" -> open(SettingsParts.TOOLS_PAGE)
                     else -> Unit
                 }

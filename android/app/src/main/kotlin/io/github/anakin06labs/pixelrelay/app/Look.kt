@@ -82,6 +82,9 @@ object Look {
     /** Between two cards, and between two rows. */
     val Gap = 10.dp
     val RowGap = 7.dp
+    /** The seven rows of Settings' first page, all on one screen. Drawn for the page, they are 48 dp and more on every handheld, as a finger needs. */
+    val PartHeight = 43.dp
+    val PartGap = 5.75.dp
     /** A button in a game's details beside the list, the least a finger hits. */
     val SmallButton = 24.dp
     /** The height of a row in a list, and of a save with the name of its file. */

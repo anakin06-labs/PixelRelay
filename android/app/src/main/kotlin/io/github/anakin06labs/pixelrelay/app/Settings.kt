@@ -148,7 +148,7 @@ private fun sideways(control: SettingsParts.Control, event: androidx.compose.ui.
  * switch, and left and right move what has minus and plus, choices or colors. A row with nothing to press does nothing.
  */
 @Composable
-internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, step: (Boolean) -> Unit = {}, pick: (Int) -> Unit = {}) {
+internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, step: (Boolean) -> Unit = {}, pick: (Int) -> Unit = {}, /** How high it is at least. */ high: androidx.compose.ui.unit.Dp = 46.dp) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     // A permission was just allowed: its row can be pressed no more, and the highlight stays on it.
@@ -161,7 +161,7 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .onPreviewKeyEvent { sideways(control, it, step, pick) }
             .rowPress(source, row.pressable, press, on = (control as? SettingsParts.Control.Switch)?.on)
-            .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors || control is SettingsParts.Control.Diskos) 1.dp else 5.5.dp),
+            .heightIn(min = high).padding(horizontal = 12.dp, vertical = if (control is SettingsParts.Control.Colors || control is SettingsParts.Control.Diskos) 1.dp else 5.5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(row.icon, 16.dp, Px.Dim)
@@ -187,6 +187,7 @@ internal fun SetRow(id: String, row: SettingsParts.Row, press: () -> Unit = {}, 
                 SettingsParts.Control.Arrow -> PixelIcon(PxIcon.Right, 10.5.dp, Px.Dim)
                 is SettingsParts.Control.Button -> RowButton(control.word, red = control.red)
                 SettingsParts.Control.Busy -> Box(Modifier.width(78.dp)) { WorkingBar() }
+                SettingsParts.Control.Turning -> Box(Modifier.width(78.dp), contentAlignment = Alignment.Center) { WorkingCircle() }
                 SettingsParts.Control.Allowed -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     PixelIcon(PxIcon.Check, 10.5.dp, Px.Dim); Words("Allowed", Look.Body, color = Px.Dim, lines = 1)
                 }
@@ -273,14 +274,14 @@ internal fun NamePiece(name: String) {
  * come back to, the page has it where it stood.
  */
 @Composable
-internal fun RowsUnderBar(first: String?, content: @Composable ColumnScope.() -> Unit) {
+internal fun RowsUnderBar(first: String?, gap: androidx.compose.ui.unit.Dp = RowGap, content: @Composable ColumnScope.() -> Unit) {
     val place = LocalPlace.current
     val shownNow = LocalShown.current
     androidx.compose.runtime.SideEffect { place?.first = first?.let { "row:$it" } }
     LaunchedEffect(shownNow, first != null) { if (shownNow && first != null && place?.last?.value == null) place?.ask = "row:$first" }
     val foot = if (LocalFramed.current) LocalFoot.current else 0.dp
     UnderPieces(top = ContentTop, bottom = foot) { padding ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(RowGap), content = content)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(gap), content = content)
     }
 }
 
@@ -331,13 +332,16 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
     LaunchedEffect(wanted, shownNow) { if (wanted != null && shownNow) { part = wanted; from = true; openPart.value = null } }
     // Every device that has sent a save, by what the server says of the saves it holds. Asked once the part is opened.
     var devicesAway by remember { mutableStateOf(false) }
+    // Help begins as it is each time it is opened.
+    var noBrowser by remember(part) { mutableStateOf(false) }
+    var logs by remember(part) { mutableStateOf<SettingsParts.Logs>(SettingsParts.Logs.Ready) }
     val devices by produceState<List<SettingsParts.Device>?>(null, part == SettingsParts.SERVER, store.paired) {
         value = if (part != SettingsParts.SERVER || !store.paired) null else withContext(Dispatchers.IO) {
             runCatching { engine.devicesSending().map { SettingsParts.Device(it.name ?: "Another device", savedLong(it.lastSave), it.id == store.deviceId) } }.getOrNull()
         }
         devicesAway = value == null && part == SettingsParts.SERVER && store.paired
     }
-    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesAway, Px.dark, Px.Accent) {
+    val facts = remember(tick, snapshot, library.games, library.known, toAllow, unlocked, lockedCount, appStorage, devices, devicesAway, noBrowser, logs, Px.dark, Px.Accent) {
         val roots = engine.library.shownRoots
         SettingsParts.Facts(
             paired = store.paired, address = store.serverUrl, found = installed.size, appStorage = appStorage, unlocked = unlocked, lockedCount = lockedCount,
@@ -345,14 +349,14 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
             dark = Px.dark, color = Px.Accents.indexOf(Px.picked), toAllow = toAllow,
             statesOn = engine.statesOn, diskoOn = !store.flag("openOff"), kept = engine.versionsKept,
             diskoLeft = store.flag(OpenDisko.LEFT), diskoEdge = store.flag(OpenDisko.STARTS_AT_EDGE), diskoSize = OpenDisko.choice(store, OpenDisko.SIZE), diskoClear = OpenDisko.choice(store, OpenDisko.CLEARNESS),
-            devices = devices, devicesAway = devicesAway, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
+            devices = devices, devicesAway = devicesAway, noBrowser = noBrowser, logs = logs, version = Engine.appVersion(context), library = SettingsParts.libraryPage() != null,
         )
     }
     val place = LocalPlace.current
     val now = part
     val rows = if (now == null) SettingsParts.first(facts) else SettingsParts.part(now, facts)
     fun id(row: SettingsParts.Row) = if (now == null) row.id else now + "/" + row.id
-    // A part opens with the highlight on its first row; B goes back to the six rows, with the highlight on the row that was opened.
+    // A part opens with the highlight on its first row; B goes back to the seven rows, with the highlight on the row that was opened.
     fun openPart(name: String) { place?.ask = "row:" + name + "/" + SettingsParts.part(name, facts).first().id; part = name }
     fun closePart() {
         // Disko's page is behind a row of Emulators, and leads back to that row.
@@ -397,6 +401,21 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
                 SettingsParts.Permission.USAGE -> { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
                 null -> Unit
             }
+            now == SettingsParts.HELP -> when (row.id) {
+                // The page of questions opens in the device's browser (PR-SCREEN-5.6).
+                "Questions" -> noBrowser = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Release.QUESTIONS))) }.isFailure
+                // The logs are handed, as one file, to Android's own page for sharing. Gathering them asks the server a question
+                // and looks into folders, so it is done off the screen's own thread.
+                "Logs" -> {
+                    logs = SettingsParts.Logs.Preparing
+                    kotlin.concurrent.thread {
+                        runCatching { Diag.bundle(context, engine) }
+                            .onSuccess { file -> runCatching { Diag.share(context, file) }.onFailure { Diag.error("the page for sharing", it) }; logs = SettingsParts.Logs.Ready }
+                            .onFailure { Diag.error("the file of the logs", it); logs = SettingsParts.Logs.NotMade(Diag.full(it)) }
+                    }
+                }
+                else -> Unit
+            }
             now == SettingsParts.MORE -> when (row.id) {
                 "Setup" -> { MainActivity.setupOpen.value = true; runSetup() }
                 // The app forgets the server, and nothing else: it stays where it is, and says that no server is connected.
@@ -434,8 +453,8 @@ fun SettingsScreen(engine: Engine, open: (String) -> Unit, runSetup: () -> Unit)
 
     Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.key(now) {
-            RowsUnderBar(rows.firstOrNull()?.let(::id)) {
-                for (row in rows) androidx.compose.runtime.key(id(row)) { SetRow(id(row), row, { press(row) }, { step(row, it) }, { pick(row, it) }) }
+            RowsUnderBar(rows.firstOrNull()?.let(::id), gap = if (now == null) Look.PartGap else RowGap) {
+                for (row in rows) androidx.compose.runtime.key(id(row)) { SetRow(id(row), row, { press(row) }, { step(row, it) }, { pick(row, it) }, high = if (now == null) Look.PartHeight else 46.dp) }
             }
         }
         // Inside a part the bar holds no tabs: Back with "Settings", and the part's name on the right. LB and RB do nothing there.

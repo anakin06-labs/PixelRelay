@@ -393,7 +393,7 @@ class CardSyncRunner(
         }
         // Every version is kept here first, whether or not it can go anywhere now (PR-SAFE-1, PR-SYNC-4).
         if (local != null && !planning) {
-            ledger.addVersion(key, Ps2Card.blobOf(folders))
+            ledger.addVersion(key, Ps2Card.blobOf(folders), here = true)
             keepCard(game, local, parsed)
             ledger.edit(key) { it.title = game.rom.nameNoExtension; it.sourcePath = card.path; it.onCard = true; if (signature != null) it.game = signature }
         }
@@ -406,7 +406,7 @@ class CardSyncRunner(
             server.current(game)
         } catch (error: Exception) {
             if (local == null) return if (gone && where is Where.Here) say(GameState.WAITING_FOR_SERVER, "The save is not on the memory card. It will be put back when the server can be reached.") else null
-            return if (local == record?.uploadedHash) say(GameState.IN_SYNC, "Up to date when the server was last reached.")
+            return if (local == record?.uploadedHash) say(GameState.IN_SYNC, SyncRunner.NOT_ASKED)
             else say(GameState.WAITING_FOR_SERVER, "Changed on this device. It will be uploaded when the server can be reached.")
         }
 

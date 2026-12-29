@@ -23,6 +23,8 @@ import java.security.MessageDigest
 data class Release(val version: String, val size: Long, val sha256: String, val url: String) {
     companion object {
         const val PAGE = "https://api.github.com/repos/anakin06-labs/PixelRelay/releases/latest"
+        /** The page of questions (PR-SCREEN-5.6). The browser opens it; the app asks nothing of it. */
+        const val QUESTIONS = "https://github.com/anakin06-labs/PixelRelay/blob/main/docs/HELP.md"
         private const val FILES = "https://github.com/anakin06-labs/PixelRelay/releases/download/"
         private val SHA = Regex("sha256:([0-9a-fA-F]{64})")
 

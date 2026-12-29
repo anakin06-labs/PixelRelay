@@ -505,7 +505,7 @@ class SyncRunner(
         val blank = Suspicion.hasNoData(captured.data)
         if (paused) return status(GameState.PAUSED, if (unchanged) "Paused. Nothing has changed." else "Paused. A change is recorded and waiting.")
         if (remote == null) {
-            return if (unchanged) status(GameState.IN_SYNC, "Up to date when the server was last reached.")
+            return if (unchanged) status(GameState.IN_SYNC, NOT_ASKED)
             else if (blank && baseline == null) status(GameState.EMPTY, "No save yet.")
             else status(GameState.WAITING_FOR_SERVER, "Recorded on this device. It will be uploaded when the server can be reached.")
         }
@@ -1113,6 +1113,8 @@ class SyncRunner(
     companion object {
         /** What a save of no known game was when it was first seen is noted under this. */
         const val LEFT = "left:"
+        /** Unchanged since the two last agreed, and the server did not say what it has now. */
+        const val NOT_ASKED = "Up to date when the server was last reached."
         fun keyFor(rom: RemoteRom): String = "rom:${rom.id}"
 
         /**

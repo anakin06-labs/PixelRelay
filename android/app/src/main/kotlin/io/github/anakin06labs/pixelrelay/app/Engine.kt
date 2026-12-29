@@ -30,7 +30,9 @@ import io.github.anakin06labs.pixelrelay.core.SaveScanner
 import io.github.anakin06labs.pixelrelay.core.SaveServer
 import io.github.anakin06labs.pixelrelay.core.SavesFolderUnavailable
 import io.github.anakin06labs.pixelrelay.core.StatusCache
+import io.github.anakin06labs.pixelrelay.core.Step
 import io.github.anakin06labs.pixelrelay.core.SyncRunner
+import io.github.anakin06labs.pixelrelay.core.UploadResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -252,7 +254,10 @@ class Engine private constructor(private val context: Context) {
             if (store.text("lookedBy") != now) { store.clearFlags("looked:"); store.setText("lookedBy", now) }
         }
     }
-    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger"), soonMillis = OPEN_QUIET_MILLIS, maxVersions = { versionsKept }) }
+    val ledger: BackupLedger by lazy { BackupLedger(File(context.filesDir, "ledger"), soonMillis = OPEN_QUIET_MILLIS, maxVersions = { versionsKept }).also { it.noticed = ::noticed } }
+
+    /** The way of each save, one line for each step, always on (PR-PROJECT-1.5). */
+    internal val record = io.github.anakin06labs.pixelrelay.core.Recorder(File(context.filesDir, "diag"))
 
     /** How many versions of each save are kept on this device. The user may keep more than the usual five, never fewer. */
     var versionsKept: Int
@@ -391,6 +396,7 @@ class Engine private constructor(private val context: Context) {
         store.setText("left:$id", ""); store.setText("leftSaves:$id", ""); store.setFlag("leftRead:$id", false)
         store.setFlag("settled:$id", false); store.setFlag("hidden:$id", false); store.setFlag("gone:$id", true)
         if (skipped(id)) leftOff(id)
+        record.left("its emulator is not installed any more") { it.emulator == id }
         trouble.remove(id)
         if (id == RETROARCH) { retroArchHeld = null; retroArchWants = null }
         state.update { now -> now.copy(statuses = now.statuses.filterNot { gone(ownedBy(it)) }) }
@@ -589,7 +595,7 @@ class Engine private constructor(private val context: Context) {
         val played = RetroArchRecord.played(context)
         val games = retroArchGames(played, systems = { it !in cores })
         return SyncRunner(
-            ledger, roms, watched(RETROARCH, retroArchSaves(client()), all), games,
+            ledger, roms, watched(RETROARCH, retroArchSaves(client()), all, "rom:"), games,
             mayWrite = { !mayHold(RETROARCH_PACKAGES) }, running = { runNow(RETROARCH_PACKAGES) }, startedSince = ::startedSince,
             log = ::note, moved = movedOf(RETROARCH),
             playsFrom = io.github.anakin06labs.pixelrelay.core.RetroArchPlaces(root, played, RetroArchRecord.sorting(context, closedAt),
@@ -599,7 +605,7 @@ class Engine private constructor(private val context: Context) {
             pausedNow = { store.pausedAll },
             // A folder below RetroArch's that is known to be another emulator's is that one's: not read as RetroArch's, and not written in (PR-FIND-1).
             anothers = { folder -> ownerOf(folder.path).let { it != null && it != RETROARCH } },
-            timed = { Diag.detail("retroarch: $it") },
+            timed = { Diag.times("retroarch: $it") },
             // RetroArch's many saves are not gone through to the end while another emulator's save waits (PR-SYNC-2).
             // RetroArch's part of a look at everything makes room for a save just written, and for what a person pressed.
             giveWay = { wholeLook && makesWay() },
@@ -731,6 +737,9 @@ class Engine private constructor(private val context: Context) {
     private val unreached = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     /** The server the record's numbers of games are of. */
+    /** The server as the files name it, which may be shared: never by its address (PR-PROJECT-1.8). The address is kept apart, for Activity's row. */
+    private fun named(): String = serverTag.let { tag -> store.setText("server:$tag", store.serverUrl.orEmpty()); NAMED + tag }
+
     private val serverTag: String get() = Integer.toHexString(store.serverUrl.orEmpty().hashCode())
 
     /** What an event of the record is about, by its identifiers (PR-SCREEN-2): the game by the server's number of it, and the emulator. */
@@ -744,6 +753,8 @@ class Engine private constructor(private val context: Context) {
 
     /** The record, without what is about the games of another server than the one this device is connected to. */
     fun activityHere(): List<io.github.anakin06labs.pixelrelay.core.ActivityLog.Record> = serverTag.let { tag -> activity.records().filter { one -> ActivityRows.About.read(one.about)?.let { it.rom == null || it.server == tag } ?: true } }
+        // The file has no server's address in it; the row has, as it is known here.
+        .map { one -> SERVER_NAMED.find(one.said)?.let { store.text("server:" + it.groupValues[1]) }?.ifEmpty { null }?.let { url -> one.copy(said = one.said.replace(SERVER_NAMED, Regex.escapeReplacement(url))) } ?: one }
 
     /** Notes what one emulator's part of a look says. That the server could not be asked is the same news from each of them. */
     private fun note(line: String) {
@@ -846,6 +857,37 @@ class Engine private constructor(private val context: Context) {
     }.filter { it.isNotEmpty() }.distinct()
 
     /** True for a record of one emulator's saves: RetroArch's by folder, a memory card's by its emulator, any other by its line. */
+    /** The emulator whose save a record is of, by the record's own key. */
+    private fun ownerOfKey(key: String): String = if ('@' in key) key.substringAfterLast('@') else SaveSources.emulatorOf(key.substringBefore(':')) ?: RETROARCH
+
+    /** A look read a save made here that it did not know. */
+    private fun noticed(key: String, title: String?, data: ByteArray) {
+        val id = ownerOfKey(key); noticedIn[Emulators.familyOf(id)] = System.currentTimeMillis()
+        record.step(Step.NOTICED, id, key, title ?: key, io.github.anakin06labs.pixelrelay.core.Recorder.tie(RommClient.md5(data)), "${data.size} bytes")
+    }
+    private val noticedIn = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** The files seen to be written that no look has seen to yet, by emulator and name, with when: said once until then. */
+    private val writtenNow = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, Long>()
+    private fun written(id: String, name: String, at: Long = System.currentTimeMillis()) { if (writtenNow.putIfAbsent(Emulators.familyOf(id) to name, at) == null) record.step(Step.WRITTEN, id, "file:$name", name) }
+
+    /** A look that began at [began] has seen to these emulators: a file written before it in which it found no new save is said to be that. */
+    private fun writtenSeen(families: Set<String>, began: Long) {
+        for ((one, at) in writtenNow) if (one.first in families && at <= began) {
+            writtenNow.remove(one)
+            if ((noticedIn[one.first] ?: 0L) < at) record.step(Step.UNSEEN, one.first, "file:" + one.second, one.second)
+        }
+    }
+
+    /** What goes to the server and comes from it, written down as it happens. [md5] is known before a save goes, and [told] says what the server made of it. */
+    private fun <T> onRecord(up: Boolean, id: String, key: String, title: String, md5: String, told: (T) -> Pair<Step, String>, move: () -> T): T {
+        fun step(step: Step, tie: String, why: String = "") = record.step(step, id, key, title, tie, why)
+        if (up) step(Step.SENT, md5.take(8))
+        val done = try { move() } catch (error: Exception) { step(Step.STOPPED, md5.take(8), Diag.scrub("${if (up) "sending" else "fetching"}: ${error.javaClass.simpleName}" + ((error as? RommException)?.let { " ${it.code}" } ?: "") + ": ${error.message}")); throw error }
+        told(done).let { (step, tie) -> if (step == Step.STOPPED) step(step, md5.take(8), tie) else step(step, tie) }
+        return done
+    }
+
     private fun recordOf(emulatorId: String, key: String): Boolean = when {
         emulatorId in CARD_EMULATORS -> key.endsWith("@$emulatorId") && ledger.look(key)?.isCard == true
         emulatorId == RETROARCH -> (!key.contains(':') || key.startsWith("rom:")) && ledger.look(key)?.isCard != true ||
@@ -865,7 +907,7 @@ class Engine private constructor(private val context: Context) {
     private fun settleFolderChange(ask: Boolean = true) {
         val moved = store.moved
         if (moved.isEmpty()) return
-        for (id in moved) ledger.forgetServer(places = true) { key -> recordOf(id, key) }
+        for (id in moved) { ledger.forgetServer(places = true) { key -> recordOf(id, key) }; record.left("its saves folder was changed") { it.emulator == id && !it.key.startsWith(STATE_KEY) } }
         if (RETROARCH in moved) savesCopy.deleteRecursively()
         // What was said of the saves in the old folder is not true of the new one.
         val left = moved.map { id -> { status: GameStatus -> library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)) == id } }
@@ -1094,6 +1136,7 @@ class Engine private constructor(private val context: Context) {
         if (emulatorId == RETROARCH) { store.setText("ra:saves", ""); store.setText("ra:states", "") }
         setUse("missing", emulatorId, 0)
         activity.add("$label is off.", about(null, emulatorId))
+        record.left("its sync was switched off") { it.emulator == emulatorId }
         // Its saves leave every list as soon as no pass is running; a pass that is, leaves them out itself.
         kotlin.concurrent.thread { synchronized(lock) { publish(state.value.statuses, state.value.problem) } }
     }
@@ -1599,6 +1642,7 @@ class Engine private constructor(private val context: Context) {
         val new = now.filter { (path, at) -> before[path] != at && (at + 1_000 > seen || alwaysPeek || locked(path)) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
         if (new.isEmpty()) return false
         Diag.detail("written, asked about: ${new.keys.first().substringAfterLast('/')}" + if (new.size > 1) " and ${new.size - 1} more" else "")
+        for (path in new.keys) written(id, path.substringAfterLast('/'))
         noticedAt = System.currentTimeMillis()
         // A time in the file is a whole second: the middle of it is meant. One ahead of the clock says nothing, nor one from before the last look: it was put there since.
         noticedWrite = new.values.max().let { if (it <= noticedAt && it + 1_000 > seen) minOf(it + 500, noticedAt) else noticedAt }
@@ -2484,10 +2528,19 @@ class Engine private constructor(private val context: Context) {
         val romm = client().forCards(emulatorId)
         val server = object : CardServer {
             // In a look every game's is asked for at once (PR-SYNC-6); for a decision about one game, its own.
-            override fun current(game: CardGame) = if (look.get() != null) romm.channelSaves(games)[game.fileId] else romm.channelSave(game)
-            override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = onItsWay(emulatorId, true, game.rom) { romm.pushCard(game, card, expected, store.deviceId) }
-            override fun unit(save: ChannelSave) = romm.downloadSave(save.saveId, null)
-            override fun merge(save: ChannelSave, card: ByteArray) = romm.mergeIntoCard(save, card, store.deviceId)
+            override fun current(game: CardGame) = (if (look.get() != null) romm.channelSaves(games)[game.fileId] else romm.channelSave(game)).also { if (it != null) asked[it.saveId] = game.rom }
+            /** Whose each save is that the server named. */
+            private val asked = HashMap<Long, RemoteRom>()
+            override fun push(game: CardGame, card: ByteArray, expected: ChannelSave?) = onItsWay(emulatorId, true, game.rom) {
+                onRecord(true, emulatorId, SyncRunner.keyFor(game.rom) + "@$emulatorId", game.rom.nameNoExtension, "", { said: ChannelSave? ->
+                    if (said == null) Step.STOPPED to "the server has another save by now, and did not take it" else Step.CONFIRMED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(said.md5, said.saveId)
+                }) { romm.pushCard(game, card, expected, store.deviceId) }
+            }
+            private fun <T> fetched(save: ChannelSave, move: () -> T): T = asked[save.saveId].let { rom ->
+                if (rom == null) move() else onRecord(false, emulatorId, SyncRunner.keyFor(rom) + "@$emulatorId", rom.nameNoExtension, save.md5, { _: T -> Step.RECEIVED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(save.md5, save.saveId) }, move)
+            }
+            override fun unit(save: ChannelSave) = fetched(save) { romm.downloadSave(save.saveId, null) }
+            override fun merge(save: ChannelSave, card: ByteArray) = fetched(save) { romm.mergeIntoCard(save, card, store.deviceId) }
             override fun pin(save: ChannelSave) { romm.pinSnapshot(save.snapshotId); remember(io.github.anakin06labs.pixelrelay.core.Pin(save.channelId, save.snapshotId)) }
         }
         val here = byCode(ps2Files(), { it.endsWith("@$emulatorId") }) { it.stem.uppercase() }
@@ -2510,7 +2563,7 @@ class Engine private constructor(private val context: Context) {
             val cards = cardsOf(emulator)
                 ?: run { problem = problem ?: "${emulator.label} saves are waiting: its folder cannot be reached right now."; trouble[id] = OUT_OF_REACH; return@flatMap before }
             store.setText("cards:$id", cards.joinToString("\n") { it.path })
-            Diag.detail("cards of $id: games asked for in ${listed - began}ms, cards found in ${System.currentTimeMillis() - listed}ms")
+            Diag.times("cards of $id: games asked for in ${listed - began}ms, cards found in ${System.currentTimeMillis() - listed}ms")
             // No memory card in the folder yet: the emulator makes one as its first game starts, which is too late for that game's save.
             val used = cards.ifEmpty { if (gone(id)) emptyList() else listOfNotNull(firstCard(emulator)) }.ifEmpty { return@flatMap emptyList() }
             try {
@@ -2543,7 +2596,7 @@ class Engine private constructor(private val context: Context) {
         state.value = state.value.copy(running = true)
         val runner = runCatching { library.readyFor(roms().first); cardRunner(cardGames(), emulator.emulator.id) }.getOrNull() ?: run { state.value = state.value.copy(running = false); return@atOnce }
         val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()
-        publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem)
+        publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem, PRESSED)
     }
 
     /**
@@ -2639,7 +2692,7 @@ class Engine private constructor(private val context: Context) {
 
     /** An emulator wrote a file in its folders now: whether it is a save or a save state, which is noted. */
     fun found(emulatorId: String, file: File, at: Long = System.currentTimeMillis()): Boolean =
-        runCatching { isSave(emulatorId, file) }.getOrDefault(false).also { if (it) foundIn[Emulators.familyOf(emulatorId)] = at }
+        runCatching { isSave(emulatorId, file) }.getOrDefault(false).also { if (it) { foundIn[Emulators.familyOf(emulatorId)] = at; written(emulatorId, file.name, at) } }
 
     /** Whether a file is a save or a save state of an emulator's, by its place in the emulator's folders. */
     private fun isSave(id: String, file: File): Boolean {
@@ -2843,7 +2896,7 @@ class Engine private constructor(private val context: Context) {
             val asked = android.os.SystemClock.elapsedRealtime()
             val (roms, reached) = if (only != null) gamesSeen!! to !away else roms()
             if (only == null) {
-                Diag.detail("games listed in ${android.os.SystemClock.elapsedRealtime() - asked}ms")
+                Diag.times("games listed in ${android.os.SystemClock.elapsedRealtime() - asked}ms")
                 away = !reached; refused = false; unreached.clear()
                 if (reached) gamesSeen = roms
                 library.readyFor(roms)
@@ -2862,7 +2915,7 @@ class Engine private constructor(private val context: Context) {
                 state.value.statuses.filter { it.source == null && !onCard(it.platform) }
             } else try {
                 files = root?.let { retroArch(roms, it) }
-                Diag.detail("retroarch: ready by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
+                Diag.times("retroarch: ready by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
                 inSaves(write = true) {
                     (files?.run(root!!, paused) ?: emptyList()).also { done ->
                         // What a core keeps beside a save goes with it (PR-MATCH-3). Its trouble is its own: the saves have been seen to.
@@ -2889,7 +2942,7 @@ class Engine private constructor(private val context: Context) {
             }
             raFailed = raTrouble
             if (!raTrouble && wanted(RETROARCH)) trouble.remove(RETROARCH)
-            if (wanted(RETROARCH)) Diag.detail("retroarch looked at by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
+            if (wanted(RETROARCH)) Diag.times("retroarch looked at by ${android.os.SystemClock.elapsedRealtime() - asked}ms")
             statuses = mine.map { if (it.source == null) it.unless(retroArchPlayed) else it }
                 .also { if (wanted(RETROARCH) && onlyGame == null) keptOnly = files?.takeIf { held == null }?.keptOnly.orEmpty().toList(); settling = files?.stillWriting == true || it.any { status -> status.state == GameState.WRITING } }
                 // Card games are synced by their own pass below, not as files.
@@ -2911,7 +2964,7 @@ class Engine private constructor(private val context: Context) {
                         // A core of RetroArch's that keeps no folder in RetroArch's saves has no saves there: what was said of one before does not stand (PR-FIND-1).
                         else if (it == null && savesRoot != null && !locked(store.savesFolder.orEmpty())) bundled[source.id] = emptyList()
                     }
-                    .also { if (it.getOrNull() != null) Diag.detail("${source.id} looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") }
+                    .also { if (it.getOrNull() != null) Diag.times("${source.id} looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") }
                     .onFailure {
                         // A folder its emulator has not made yet holds no saves: that is not a failure, and nothing is said.
                         if (it is NoFolderYet) bundled[source.id] = emptyList()
@@ -2960,6 +3013,7 @@ class Engine private constructor(private val context: Context) {
         // What was seen to in this look has been seen to as of its start: a write after that is still owed one.
         // A look at one game has not seen to its emulator's other saves: a write there is still owed one (PR-SYNC-5).
         if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
+        if (!cutShort && onlyGame == null) writtenSeen(asked.filterValues { it }.keys - statuses.filter { it.state == GameState.WRITING }.map { Emulators.familyOf(ownedBy(it)) }.toSet() - writing.map(Emulators::familyOf).toSet(), lookBegan)
         if (!cutShort && onlyGame == null && !away && !paused) lastSavesOf(statuses, readNow + CARD_EMULATORS.filter { !trouble.containsKey(it) } + listOfNotNull(RETROARCH.takeIf { root != null && !raFailed })) { id -> only == null || Emulators.familyOf(id) in only }
         // Before anything is told of it: Disko is drawn from this the moment the result is out.
         if (sawOpen(only)) lookedFrom = lookBegan
@@ -3049,7 +3103,7 @@ class Engine private constructor(private val context: Context) {
             store.token = token
             store.deviceId = deviceId
             store.scopes = scopes.toSet()
-            activity.add("This device was approved again on $serverUrl.")
+            activity.add("This device was approved again on ${named()}.")
             return@atOnce
         }
         firstSyncAsked = false
@@ -3065,7 +3119,7 @@ class Engine private constructor(private val context: Context) {
         forgetServer()
         // A server connected is when every emulator is looked for (PR-FIND-1).
         store.clearFlags("looked:")
-        activity.add("Connected to $serverUrl.")
+        activity.add("Connected to ${named()}.")
         publish(emptyList(), null)
     }
 
@@ -3245,16 +3299,24 @@ class Engine private constructor(private val context: Context) {
     fun movingWords(up: Boolean, title: String) = (if (up) "Uploading " else "Downloading ") + title + "."
 
     /** The server's saves, with each one that goes or comes shown on its way. */
-    private fun watched(emulatorId: String, server: SaveServer, roms: List<RemoteRom>): SaveServer = object : SaveServer by server {
+    private fun watched(emulatorId: String, server: SaveServer, roms: List<RemoteRom>, /** What its records are filed under. */ prefix: String): SaveServer = object : SaveServer by server {
         // Out of reach in the middle of a look, after it had listed its games: it is away, and the look says so
         // in its one way when it ends (PR-SYNC-4). An answer that is wrong is another matter, and is said as it is.
         override fun currentSaves() = try { server.currentSaves() } catch (error: java.io.IOException) { away = true; throw error }
         override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?, overwrite: Boolean) =
-            onItsWay(emulatorId, true, rom, fileName) { server.upload(rom, fileName, data, core, overwrite) }
+            onItsWay(emulatorId, true, rom, fileName) {
+                val md5 = RommClient.md5(data)
+                onRecord(true, emulatorId, prefix + rom.id, rom.nameNoExtension, md5, { said: UploadResult -> when (said) {
+                    is UploadResult.Stored -> Step.CONFIRMED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(md5, said.saveId)
+                    is UploadResult.Conflict -> Step.STOPPED to "the server has another save by now, and did not take it"
+                } }) { server.upload(rom, fileName, data, core, overwrite) }
+            }
                 // The other devices are told the moment it is there, not when the look is over (PR-SYNC-2).
                 .also { justSent[Emulators.familyOf(emulatorId) + "/" + rom.id] = System.currentTimeMillis(); toldOf += Emulators.familyOf(emulatorId); store.serverUrl?.let { url -> runCatching { Nudge.send(url, setOf(Emulators.familyOf(emulatorId))) } } }
         override fun download(save: io.github.anakin06labs.pixelrelay.core.RemoteSave) =
-            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }, save.fileName) { server.download(save) }.also { save.fromDeviceId?.let { from -> cameFrom[save.romId] = from } }
+            onItsWay(emulatorId, false, roms.firstOrNull { it.id == save.romId }, save.fileName) {
+                onRecord(false, emulatorId, prefix + save.romId, roms.firstOrNull { it.id == save.romId }?.nameNoExtension ?: save.fileName, save.md5, { _: ByteArray -> Step.RECEIVED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(save.md5, save.id) }) { server.download(save) }
+            }.also { save.fromDeviceId?.let { from -> cameFrom[save.romId] = from } }
     }
 
     /** The device each save fetched in the look under way was sent from, by the game's number on the server. */
@@ -3376,7 +3438,7 @@ class Engine private constructor(private val context: Context) {
 
     private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): SyncRunner {
         return SyncRunner(
-            ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms), gamesOf(source, stage),
+            ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms, "${source.id}:"), gamesOf(source, stage),
             mayWrite = { !mayHold(source.packages) }, running = { runNow(source.packages) }, startedSince = ::startedSince,
             log = ::note, moved = movedOf(source.emulator),
             // Bundles are this app's own files, one folder, each named after its game.
@@ -3553,7 +3615,7 @@ class Engine private constructor(private val context: Context) {
         statesAgain = false
         // Anything that goes wrong with save states, running out of memory on a very large one included, ends
         // that look and is noted. It never takes the app down: saves do not depend on states.
-        stateWorker.execute { val began = android.os.SystemClock.elapsedRealtime(); try { val all = statesOfAll; statesOfAll = false; val named = statesOf.toSet().also(statesOf::removeAll); if (all || named.isNotEmpty()) inOneLook { syncStates(if (all) null else named) }; Diag.detail("states" + (if (all) "" else " of $named") + " looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") } catch (error: Throwable) { runCatching { Diag.error("save states", error) } } finally { statesSeen = began; statesBusy.set(false); if (statesAgain) syncStatesSoon(emptySet()) } }
+        stateWorker.execute { val began = android.os.SystemClock.elapsedRealtime(); try { val all = statesOfAll; statesOfAll = false; val named = statesOf.toSet().also(statesOf::removeAll); if (all || named.isNotEmpty()) inOneLook { syncStates(if (all) null else named) }; Diag.times("states" + (if (all) "" else " of $named") + " looked at in ${android.os.SystemClock.elapsedRealtime() - began}ms") } catch (error: Throwable) { runCatching { Diag.error("save states", error) } } finally { statesSeen = began; statesBusy.set(false); if (statesAgain) syncStatesSoon(emptySet()) } }
     }
 
     /**
@@ -3572,7 +3634,7 @@ class Engine private constructor(private val context: Context) {
             // Not asked about in this look: what the last one found of it stands.
             if (!wanted(line.emulator)) return@flatMap stateList.value.filter { it.source == line.emulator }
             val began = android.os.SystemClock.elapsedRealtime()
-            runCatching { syncStatesOf(line, moved) }.also { Diag.detail("${line.id} states in ${android.os.SystemClock.elapsedRealtime() - began}ms") }.onFailure { if (!away && it !is java.io.IOException) { activity.add("${line.name} save states could not be synced: ${plainly(it)}"); Diag.error("states of ${line.id}", it) } }
+            runCatching { syncStatesOf(line, moved) }.also { Diag.times("${line.id} states in ${android.os.SystemClock.elapsedRealtime() - began}ms") }.onFailure { if (!away && it !is java.io.IOException) { activity.add("${line.name} save states could not be synced: ${plainly(it)}"); Diag.error("states of ${line.id}", it) } }
                 // What the last look found stands while a folder or the server cannot be reached.
                 .getOrElse { stateList.value.filter { it.source == line.emulator } }
         }
@@ -3582,6 +3644,20 @@ class Engine private constructor(private val context: Context) {
         fun waits() = stateList.value.filter { it.waitsForEmulator }.map { it.romId to it.slot }.toSet()
         val waited = waits()
         stateList.value = all
+        runCatching {
+            record.look(all.map {
+                val name = it.path?.substringAfterLast('/') ?: it.slot
+                val stands = when (it.outcome) {
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.IN_SYNC -> GameState.IN_SYNC
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.SENT -> GameState.SENT
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.RECEIVED -> GameState.RECEIVED
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.WAITING -> GameState.WAITING_FOR_SERVER
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.LOCAL_ONLY -> GameState.OTHER_COPY
+                    io.github.anakin06labs.pixelrelay.core.StateOutcome.FAILED -> GameState.FAILED
+                }
+                io.github.anakin06labs.pixelrelay.core.Recorder.Stood(STATE_KEY + stateOwner(it) + ":" + (it.romId ?: it.title) + "/" + name, stateOwner(it), it.title + ", save state " + name, stands, it.outcome.name + ", " + it.detail)
+            }, compared = !away)
+        }.onFailure { Diag.error("the record of the save states", it) }
         runCatching { statesInPlay(all) }.onFailure { Diag.error("the game being played", it) }
         // The saves were looked at before this, and Disko was told of those: a state that waits, or waits no longer, is told now (PR-DISKO-1.5).
         if (waits() != waited) OpenDisko.refresh(context, this)
@@ -3624,11 +3700,14 @@ class Engine private constructor(private val context: Context) {
             override fun states() = statesListed ?: romm.states().also { statesListed = it }
             override fun upload(rom: RemoteRom, fileName: String, data: ByteArray, core: String?): io.github.anakin06labs.pixelrelay.core.RemoteState {
                 runCatching { OpenDisko.moving(owner, true, shortTitle(rom.nameNoExtension), rom.id) }
-                return romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs).also { statesListed = null }
+                val md5 = RommClient.md5(data)
+                return onRecord(true, owner, STATE_KEY + "$owner:${rom.id}/$fileName", rom.nameNoExtension + ", save state $fileName", md5, { said: io.github.anakin06labs.pixelrelay.core.RemoteState -> Step.CONFIRMED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(md5, said.id) }) {
+                    romm.uploadState(rom.id, fileName, data, core, store.deviceId, filedAs)
+                }.also { statesListed = null }
             }
             override fun download(state: io.github.anakin06labs.pixelrelay.core.RemoteState): ByteArray {
                 runCatching { library.flow.value.games.firstOrNull { it.rom?.id == state.romId }?.let { OpenDisko.moving(owner, false, shortTitle(it.title), state.romId) } }
-                return romm.downloadState(state.id)
+                return onRecord(false, owner, STATE_KEY + "$owner:${state.romId}/${state.fileName}", state.fileName, "", { data: ByteArray -> Step.RECEIVED to io.github.anakin06labs.pixelrelay.core.Recorder.tie(RommClient.md5(data), state.id) }) { romm.downloadState(state.id) }
             }
         }
     }
@@ -3904,7 +3983,7 @@ class Engine private constructor(private val context: Context) {
             }
             result = result?.let { level(source, stage, listOf(it)); if (it.state == GameState.FAILED) it else told(source, stage, it) }
             if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
-            publish(state.value.statuses.map { one -> result?.takeIf { one.key == it.key && one.source == source.id } ?: one }, state.value.problem)
+            publish(state.value.statuses.map { one -> result?.takeIf { one.key == it.key && one.source == source.id } ?: one }, state.value.problem, PRESSED)
             return@atOnce result
         }
         val root = savesRoot ?: return@atOnce null
@@ -3920,11 +3999,12 @@ class Engine private constructor(private val context: Context) {
             }.getOrNull()
         if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
         val statuses = state.value.statuses.map { if (result != null && it.key == result.key) result else it }
-        publish(statuses, state.value.problem)
+        publish(statuses, state.value.problem, PRESSED)
         result
     }
 
-    private fun publish(all: List<GameStatus>, problem: String?) {
+    private fun publish(all: List<GameStatus>, problem: String?, /** What was asked for by the player, for the record. */ by: String = "") {
+        if (problem != store.lastProblem) Diag.note("Look: " + (problem ?: "no problem"))
         runCatching { noteLive(state.value.statuses, all) }
         // An emulator's first look is behind it once its saves have been listed: from then on a new save is its own doing (PR-SYNC-5).
         runCatching { for (id in all.map(::ownedBy).distinct()) if (!store.flag("base:$id")) store.setFlag("base:$id", true) }
@@ -3934,6 +4014,12 @@ class Engine private constructor(private val context: Context) {
         // Nothing of an emulator that is not installed is shown, counted or asked about, whatever a look has found of it (PR-MATCH-5.6).
         val statuses = known(all.filter { lookedAfter(it) && !gone(ownedBy(it)) })
         runCatching { StatusCache.write(statusFile, statuses) }
+        runCatching {
+            record.look(statuses.filter { it.detail != SyncRunner.NOT_ASKED }.map {
+                val moved = it.state == GameState.SENT || it.state == GameState.RECEIVED
+                io.github.anakin06labs.pixelrelay.core.Recorder.Stood(it.key, ownedBy(it), it.title, it.state, it.detail, if (moved) io.github.anakin06labs.pixelrelay.core.Recorder.tie(ledger.look(it.key)?.syncedMd5) else "")
+            }, compared = !away, by = by)
+        }.onFailure { Diag.error("the record of the saves", it) }
         // Saves that stand as they stood are handed on as the same list, for the same reason as the games (PR-SCREEN-5).
         state.value = Snapshot(state.value.statuses.takeIf { it == statuses } ?: statuses, false, store.lastRunMillis, problem, settling = settling)
     }
@@ -3948,6 +4034,7 @@ class Engine private constructor(private val context: Context) {
      * every emulator's save states, and its lists of games, are forgotten. The versions kept on this device stay.
      */
     private fun forgetServer() {
+        record.left("the server was changed") { true }
         ledger.forgetServer()
         // In turn with the looks at the states, or one under way would write the old records back.
         stateWorker.execute { runCatching { stateLedger.forgetServer(); context.filesDir.listFiles { file -> STATE_BOOK.matches(file.name) }?.forEach { io.github.anakin06labs.pixelrelay.core.StateLedger(it).forgetServer() } } }
@@ -4048,6 +4135,12 @@ class Engine private constructor(private val context: Context) {
         /** A newer save waits for the emulator to be closed: said the same way at every level (PR-FIND-7.2). */
         internal const val NEWER_WAITS = "Newer save found"
         const val RETROARCH = "retroarch"
+        private const val NAMED = "server-"
+        private val SERVER_NAMED = Regex("(?<= )server-([0-9a-f]{1,8})(?=\\.$)")
+        /** In the record: a choice, a restore, or a repair, which the player pressed. */
+        private const val PRESSED = "the player's press"
+        /** What the record calls a save state by, before its emulator, its game and its slot. */
+        private const val STATE_KEY = "state:"
         /**
          * Systems of which an emulator reads one file or another as its library opens, and whose saves are not synced for it: such
          * a file is not called the game being played, nor are other games' saves spoken of then (PR-DISKO-1.7).

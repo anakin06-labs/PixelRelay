@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /*
  * The app's own icons (PR-SCREEN-3): rounded, drawn for it on a 24 by 24 grid. They are modern on
@@ -254,6 +255,18 @@ fun SignMark(sign: Sign, size: Dp, modifier: Modifier = Modifier, /** What is re
         modifier.size(size).then(if (spoken.isNullOrEmpty()) Modifier else Modifier.semantics { contentDescription = spoken }).drawBehind { drawCircle(circle) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { PixelIcon(sign.icon, size * 0.62f, shape, Modifier.graphicsLayer { rotationZ = turned?.value ?: 0f }) }
+}
+
+/** Work going on, as an arc that turns, where a row is to say so in words as well. It stands still where nothing on the screen may move. */
+@Composable
+internal fun WorkingCircle() {
+    val turned = if (LocalMoving.current) androidx.compose.animation.core.rememberInfiniteTransition(label = "working").animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(Sign.TURN_MILLIS, easing = androidx.compose.animation.core.LinearEasing)), label = "working") else null
+    val track = Px.Border; val lit = Px.Accent
+    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        val line = 2.25.dp.toPx(); val at = androidx.compose.ui.geometry.Offset(line / 2, line / 2); val round = androidx.compose.ui.geometry.Size(size.width - line, size.height - line)
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(line, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(track, 0f, 360f, false, at, round, style = stroke); drawArc(lit, 225f + (turned?.value ?: 0f), 90f, false, at, round, style = stroke)
+    }
 }
 
 /** The mark (PR-SCREEN-3): beside the line it belongs to, never on a picture. Spoken as the engine's mark is. */

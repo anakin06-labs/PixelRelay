@@ -1642,18 +1642,34 @@ class Engine private constructor(private val context: Context) {
      * moved or written. Where it was the emulator's only one, its saves are looked for anew (PR-FIND-1).
      */
     private fun giveBack() {
-        if (besideGames) return
-        val theirs = retroArchs.ifEmpty { return }
+        if (!besideGames) retroArchs.ifEmpty { null }?.let(::giveBack)
+        for (id in store.chosenIds()) if (id != RETROARCH && store.chosen(id) == true) SaveSources.under(id).forEach(::letGoOfTheirs)
+    }
+
+    /** What an emulator's saves in these folders go by. Null when one of the folders cannot be read now: what is not known is not gone. */
+    private fun namesIn(source: SaveSource, folders: List<String>): Set<String>? =
+        folders.flatMap { folder -> (runCatching { treeAt(folder)?.files()?.keys }.getOrNull() ?: return null).mapNotNull { path -> nameOf(source, path) } }.toSet()
+
+    /**
+     * What was recorded of a save that was seen in a folder of RetroArch's alone is none of the emulator's saves: it is not missed, and not put
+     * back anywhere. Told only once every folder of its own can be read, and until then nothing is let go of.
+     */
+    private fun letGoOfTheirs(source: SaveSource) {
+        val seen = store.text("notits:${source.id}")?.split('\n')?.filter { it.isNotEmpty() }?.ifEmpty { null } ?: return
+        val own = namesIn(source, homesOf(source.emulator).ifEmpty { return }) ?: return
+        for (name in seen - own) for (key in recordsOf(source, name)) ledger.edit(key) { it.sourcePath = null; it.uploadedHash = null; it.syncedMd5 = null; it.pending = null; it.held = null; it.conflict = null }
+        store.setText("notits:${source.id}", "")
+    }
+
+    private fun giveBack(theirs: Set<String>) {
         for (id in store.chosenIds()) {
             if (id == RETROARCH || store.chosen(id) != true || store.flag("pointed:$id")) continue
             val homes = homesOf(id); val wrong = homes.filter { holdsRetroArchs(it, theirs) }.ifEmpty { null } ?: continue
             Diag.now("$id: ${wrong.joinToString { shortPlace(it) }} is RetroArch's, and is let go of")
             val kept = homes.drop(1) - wrong.toSet()
             for (source in SaveSources.under(id)) {
-                fun namesIn(folders: List<String>) = folders.flatMap { folder -> runCatching { treeAt(folder)?.files()?.keys }.getOrNull().orEmpty().mapNotNull { path -> nameOf(source, path) } }.toSet()
-                // What was recorded of a save that was seen there alone is none of its saves: it is not missed, and not put back anywhere.
-                val gone = namesIn(wrong) - namesIn(homes - wrong.toSet())
-                for (name in gone) for (key in recordsOf(source, name)) ledger.edit(key) { it.sourcePath = null; it.uploadedHash = null; it.syncedMd5 = null; it.pending = null; it.held = null; it.conflict = null }
+                val seen = namesIn(source, wrong).orEmpty() + store.text("notits:${source.id}").orEmpty().split('\n')
+                store.setText("notits:${source.id}", seen.filter { it.isNotEmpty() }.distinct().joinToString("\n"))
                 wrong.forEach(homeBook(source.id)::leave)
             }
             if (homes.first() !in wrong) { store.setText("homes:$id", kept.joinToString("\n")); continue }
@@ -2445,17 +2461,20 @@ class Engine private constructor(private val context: Context) {
                     val folder = if (hit.folder.isEmpty()) place else "$place/${hit.folder}"
                     source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
                 }
+                // The folders it was seen to save in, wherever they are, and those picked for one game.
+                for (folder in homesOf(id)) source.treeIn(this, folder)?.let { homes.alike(it) }?.forEach { found += "$folder\t$it" }
+                for ((key, folder) in gameHomes(id)) source.treeIn(this, folder)?.let { homes.alike(io.github.anakin06labs.pixelrelay.core.OneGameTree(key, it)) }?.forEach { found += "$folder\t$it" }
             }
             alike[id] = found
         }.onFailure { Diag.error("copies of saves looked for", it) }
     }
 
-    /** Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. */
+    /**
+     * Whether a game's files in two folders were the same as its emulator was opened, and [other]'s was not written since. What an emulator saves goes
+     * on from what lay in that very folder, whichever way the folder came into use: seen to be another save, or not seen, it is not the next version of [other]'s (PR-SAFE-2).
+     */
     private fun wereSame(source: SaveSource, key: String, home: String, other: String): Boolean =
-        (alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } ||
-            // A folder picked for this game inside the emulator: the game is played from it now, so what the emulator saves there is
-            // the next version of the game's save, and is judged as any save it writes is: is it progress? (PR-FIND-2, PR-SAFE-2)
-            gameHomes(source.emulator)[key]?.let { sameFolder(it, home) } == true) && !sawWritten(source, key, other)
+        alike[source.emulator].orEmpty().let { "$home\t$key" in it && "$other\t$key" in it } && !sawWritten(source, key, other)
 
     /** Whether a game's file in one of an emulator's folders was seen to change while it was last open. */
     private fun sawWritten(source: SaveSource, key: String, home: String): Boolean =

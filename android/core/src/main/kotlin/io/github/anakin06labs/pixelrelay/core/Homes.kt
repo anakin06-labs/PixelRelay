@@ -163,7 +163,8 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
             // Another file of this game's that was not known, or was changed as well: neither is the other's next version.
             // Noted, so that it is asked about once.
             val others = homes.map { it.first }.filter { it != home && filesOf(key, it).isNotEmpty() && (it == now || book.levelOf(key, it) != null) }
-                .filter { book.levelOf(key, home) == null || changed(key, it) != null }
+                // Nor is it where the file here was an older one, not brought up to date yet: what was written goes on from that.
+                .filter { book.levelOf(key, home) == null || changed(key, it) != null || home != now && !book.isEven(key, home) }
             if (others.any { other -> !same(key, home, other) && runCatching { !bytes(key, home).contentEquals(bytes(key, other)) }.getOrDefault(true) }) {
                 apart += key; note(apart)
                 for (one in others + home) book.level(key, one, filesOf(key, one).values.max())

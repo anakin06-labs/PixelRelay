@@ -72,7 +72,7 @@ class GameScreenTest {
         assertEquals(1, sides().count { it == "In use" }); assertTrue("Restored" !in sides(), sides().toString())
         // Undone: the save that was replaced is put back.
         val replaced = rows().first { it.name.endsWith("Restore") }
-        stage.tap(replaced)
+        stage.finger(replaced.seen.let { androidx.compose.ui.geometry.Offset(it.right - it.width * 0.05f, it.center.y) })
         stage.until("the save that was replaced is back") { stage.settle(300); inUse() == 43.toByte() }
     }
 
@@ -124,6 +124,48 @@ class GameScreenTest {
         assertTrue(game().isFile, "the only copy that can be reached was deleted")
         assertTrue(stage.has("Delete"), "the game's page was left")
         assertNull(stage.lost(), stage.lost())
+    }
+
+    @Test
+    fun `a finger restores a save by its button alone, however it touches the row besides or scrolls over it, and the controller by A on the row`() {
+        stage.library(); val wrong = mutableListOf<String>()
+        for (size in Size.entries) for (list in listOf(false, true)) {
+            stage.engine.store.setFlag("emu:list", list); if (list) { stage.open("emu|retroarch", size); stage.press(Key.RIGHT) } else stage.open(gamePage("gba/Game.gba", "retroarch"), size); stage.settle(1_500)
+            val where = "$size, list $list"; val was = inUse(); fun row() = rows().first { it.name.endsWith("Restore") && it.seen.height > it.bounds.height - 2 }
+            fun at(across: Float, down: Float) = row().seen.let { androidx.compose.ui.geometry.Offset(it.left + it.width * across, it.top + it.height * down) }
+            for (across in listOf(0.03f, 0.3f, 0.6f)) { stage.finger(at(across, 0.5f)); stage.settle(2_000); if (inUse() != was || rows().any { it.name.endsWith("Restored") }) wrong += "$where: a touch at $across of the row restored it" }
+            // Scrolling, begun beside the button and on it, and a finger that slides off the button.
+            for (across in listOf(0.3f, 0.95f)) for (far in listOf(-120f, 120f)) { val from = at(across, 0.5f); stage.finger(from, from.copy(y = from.y + far)); stage.settle(2_000); if (inUse() != was) wrong += "$where: scrolling from $across restored" }
+            stage.finger(at(0.95f, 0.5f), at(0.5f, 0.5f)); stage.settle(2_000); if (inUse() != was) wrong += "$where: a finger that slid off the button restored"
+            // The button takes a finger over the whole height of its row, which is no less than 48 dp.
+            if (row().bounds.height / stage.density < 48f) wrong += "$where: the row is ${row().bounds.height / stage.density} dp high"
+            stage.finger(at(0.95f, 0.06f)); stage.until("the button restores, $where") { stage.settle(400); inUse() != was }; stage.settle(2_500)
+            val now = inUse(); stage.press(Key.DOWN); if (list && !on().startsWith("Save")) stage.press(Key.RIGHT); var most = 8; while (!on().endsWith("Restore") && most-- > 0) stage.press(Key.DOWN); stage.press(Key.A); stage.until("A restores, $where") { stage.settle(400); inUse() != now }; stage.settle(2_500)
+        }
+        none(wrong)
+    }
+
+    @Test
+    fun `a finger scrolls the list of saves wherever on a row it begins, slowly and as a fling, and restores none`() {
+        // A minute between two saves, so that each row has a name of its own.
+        stage.server.began = System.currentTimeMillis() / 1000 - 86_400
+        stage.library(); val slot = stage.server.saves.last { it.romId == 5L && it.fileName.endsWith(".srm") }.slot; val wrong = mutableListOf<String>(); val far = mutableListOf<String>()
+        for (one in 0..13) stage.server.hold(5, slot, "Game.srm", ByteArray(400) { (50 + one).toByte() }); stage.until("the newest is here") { stage.engine.sync(); inUse() == 63.toByte() }
+        for (size in Size.entries) for (list in listOf(false, true)) {
+            stage.engine.store.setFlag("emu:list", list); if (list) { stage.open("emu|retroarch", size); stage.press(Key.RIGHT) } else stage.open(gamePage("gba/Game.gba", "retroarch"), size); stage.settle(1_500)
+            for (across in listOf(0.03f, 0.3f, 0.6f, 0.95f)) for ((how, every) in listOf("slow" to 40L, "a fling" to 4L)) for (up in listOf(true, false)) {
+                val where = "$size, list $list, $how from $across, ${if (up) "up" else "down"}"; val was = inUse()
+                // One that is whole on the screen and earlier than the one in use, touched in the middle of its height.
+                val seen = rows().filter { it.name.endsWith("Restore") && it.seen.height > it.bounds.height - 2 }; val row = if (up) seen.lastOrNull() else seen.firstOrNull(); if (row == null) { wrong += "$where: no save is whole on the screen"; continue }
+                // How far the row itself went up; one that is no longer drawn has gone far.
+                fun place() = rows().firstOrNull { it.name == row.name }?.let { -it.bounds.top } ?: Float.NaN
+                val from = row.seen.let { androidx.compose.ui.geometry.Offset(it.left + it.width * across, it.center.y) }; val before = place()
+                stage.finger(from, from.copy(y = from.y + if (up) -120f else 120f), every); stage.settle(1_500); val moved = (place() - before).let { if (it.isNaN()) (if (up) 999f else -999f) else it }
+                far += "$where: ${moved.toInt()}"; if (if (up) moved < 40f else moved > -40f) wrong += "$where: the list moved by $moved, from $before"
+                if (inUse() != was || rows().any { it.name.endsWith("Restored") }) wrong += "$where: a save was restored"
+            }
+        }
+        println(far.joinToString("\n")); none(wrong)
     }
 
     @Test

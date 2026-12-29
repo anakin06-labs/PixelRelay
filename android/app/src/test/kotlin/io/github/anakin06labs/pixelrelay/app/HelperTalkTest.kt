@@ -145,15 +145,18 @@ class HelperTalkTest {
     private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 0)
 
     @Test
-    fun `with Start pressed on the PC the games go both ways in one run, and before it nothing moves`() {
+    fun `with Copy games pressed on the PC the games go the way that was chosen, and before it nothing moves`() {
         val helper = helper(); val mover = mover(helper)
         val run = assertNotNull(mover.prepare()); mover.open(run)
         until("the helper knows this handheld") { helper.hello != null }; Thread.sleep(300)
         assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); assertTrue(helper.received.isEmpty() && helper.fetched.isEmpty())
         assertEquals("Made-up Handheld", helper.hello!!.getString("name"))
-        helper.started = true
+        // To the server first: nothing comes down in that run. Then, with the page still open, the consoles ticked on the PC.
+        helper.take = emptySet(); helper.started = true
         until("the run is over") { mover.state.value.ended }
-        assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(4, mover.state.value.arrived); assertEquals(4, mover.state.value.total)
+        assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertTrue(helper.fetched.isEmpty())
+        until("the helper has the handheld again") { helper.hellos == 2 }; helper.take = setOf("snes"); helper.started = true
+        until("the other way is over") { helper.fetched.size == 2 && mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(2 to 2, mover.state.value.let { it.arrived to it.total }); assertEquals(2, helper.received.size)
         // A folder that lies in another linked one is not listed beside it.
         engine.library.addFolder(File(games, "gba").path); assertEquals(2, engine.library.romsRoots.size); assertEquals(listOf(games.path), engine.library.shownRoots.map { it.path })
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(bytes(7)) && File(games, "snes/Fourth.sfc").readBytes().contentEquals(bytes(9)))
@@ -211,7 +214,7 @@ class HelperTalkTest {
     }
 
     @Test
-    fun `leaving the page before Start ends the looking, and once games move they go on without it`() {
+    fun `leaving the page before Copy games ends the looking, and once games move they go on without it`() {
         val helper = helper(); val mover = mover(helper)
         mover.open(mover.prepare()!!); until("it is found") { helper.hello != null }
         mover.leave(); helper.started = true; Thread.sleep(300)

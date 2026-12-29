@@ -3211,7 +3211,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `the app carries no copy of the server setup, and no page hands one over from its own files`() {
+    fun `the app carries no copy of PixelRelay Helper, and no page hands one over from its own files`() {
         // The newest helper is always the one on the project's page: that is where the app fetches it from (PR-SETUP-4.4).
         assertEquals("github.com/anakin06-labs/PixelRelay", ServerGuideWords.ADDRESS)
         assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe", HelperFetcher.address(ServerGuideWords.ADDRESS))

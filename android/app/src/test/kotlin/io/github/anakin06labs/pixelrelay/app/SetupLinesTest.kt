@@ -100,7 +100,7 @@ class SetupLinesTest {
     // ---- PR-SETUP-4 ----
 
     @Test
-    fun `with no internet the server setup's card says so and has Retry, and nothing is said that is not true yet`() {
+    fun `with no internet and no whole file the helper's card says so and has Retry, and nothing is said that is not true yet`() {
         assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
         for (state in listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed"))) {

@@ -35,7 +35,7 @@ class GameLibraryTest {
     // ---- PR-SETUP-3.8: what goes with the helper ----
 
     @Test
-    fun `every game the server lacks goes to the server, every game missing here can come from any console, and a game that is several files here stays`() {
+    fun `every game missing on either side can be copied, whatever its console, and a game that is several files here stays`() {
         val disc = LibraryGame("psx", "Disc Game (USA)", LocalGame("psx", "Disc Game (USA).cue", "$card/psx/Disc Game (USA).cue", 700, singleFile = false, members = listOf("Disc Game (USA).bin")), null)
         val games = listOf(here("gba", "Mine (USA) [!].gba", 40), here("nds", "Über Spiel.nds", 77), both("gba", "On Both.gba"), disc, there("snes", "Só Lá.sfc", 8), there("gc", "Cube.rvz", 9), there("psx", "Two Discs", 900, single = false))
         val content = GamePackage.build(games, console = { if (it == "nds") "nintendo-ds" else it }, parts = { listOf(RemoteFile(1, "a.chd", "", 500), RemoteFile(2, "b.chd", "", 400)) })
@@ -51,7 +51,7 @@ class GameLibraryTest {
     // ---- PR-SETUP-4.4 to 4.6: fetching the server setup ----
 
     @Test
-    fun `the server setup is fetched from the project's page into the handheld's storage, kept when it is the newest, and without it the page goes no further than Retry`() {
+    fun `PixelRelay Helper is fetched from the project's page into the handheld's storage, kept when it is the newest, and without a whole one the page goes no further than Retry`() {
         assertEquals("https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe", HelperFetcher.address(ServerGuideWords.ADDRESS))
         var body = "@echo off\r\nrem a made-up server setup, first\r\n".toByteArray(); var tag = "\"one\""; var gets = 0
         // A made-up page on this machine alone: the newest file under one address, which leads on to where the file is.
@@ -143,7 +143,7 @@ class GameLibraryTest {
     // ---- PR-SETUP-3.12, PR-SCREEN-5: from Settings ----
 
     @Test
-    fun `the server setup is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
+    fun `PixelRelay Helper is fetched from somewhere else only by a debug build, and only from this handheld itself`() {
         val own = "http://127.0.0.1:8793/PixelRelay-Helper.exe"
         assertEquals(own, HelperFetcher.trial(own, debuggable = true))
         assertNull(HelperFetcher.trial(own, debuggable = false), "a build that is published takes no other address")

@@ -122,7 +122,7 @@ class SetupScreenTest {
     }
 
     @Test
-    fun `the page of the server setup stays on the screen once the new server is found, and Continue lights up`() {
+    fun `the page for a player without a server stays on the screen once the new server is found, and Continue lights up`() {
         val there = java.util.concurrent.atomic.AtomicBoolean()
         Discovery.neighborsForTest = { listOf("192.0.2.5") }
         Discovery.lookForTest = { url, _ -> if (there.get() && url == "http://192.0.2.5:8080") FoundServer(url, "5.5.2", fresh = false) else null }

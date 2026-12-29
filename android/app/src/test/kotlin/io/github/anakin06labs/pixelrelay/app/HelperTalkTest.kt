@@ -41,6 +41,7 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
     val early = java.util.concurrent.CopyOnWriteArrayList<String>()
     val fetched = java.util.concurrent.CopyOnWriteArrayList<String>()
     @Volatile var hello: JSONObject? = null
+    @Volatile var hellos = 0
 
     init { kotlin.concurrent.thread(isDaemon = true) { while (!door.isClosed) runCatching { door.accept().use(::talk) } } }
 
@@ -60,9 +61,9 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
             val what = said.getString("say")
             if (!started && what !in setOf("hello", "ask")) early += what
             if (what in setOf("send", "fetch", "end") && said.optString("key") != "k") { early += "without the key"; return }
-            if (moved >= stopAfter && what in setOf("send", "fetch")) return
+            if (moved >= stopAfter && what in setOf("send", "fetch")) { started = false; return }
             when (what) {
-                "hello" -> { hello = said; say(line, "state" to "ready") }
+                "hello" -> { hellos++; hello = said; say(line, "state" to "ready") }
                 "ask" -> if (!started) say(line, "state" to "ready") else {
                     val ups = (0 until hello!!.getJSONArray("up").length()).filter { name("up", it) !in library && !received.containsKey(name("up", it)) }
                     val downs = (0 until hello!!.getJSONArray("down").length()).toList()
@@ -80,12 +81,12 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
                     val which = name("down", said.getInt("game")); fetched += which
                     val bytes = library.getValue(which)
                     say(line, "state" to "go")
-                    if (which == cutOff) { line.getOutputStream().write(bytes, 0, bytes.size / 2); return }
+                    if (which == cutOff) { started = false; line.getOutputStream().write(bytes, 0, bytes.size / 2); return }
                     val sum = MessageDigest.getInstance("SHA-256").digest(bytes).also { if (which == damaged) it[0] = (it[0] + 1).toByte() }
                     line.getOutputStream().run { write(bytes); write(sum); flush() }
                 }
                 "got" -> { if (said.getBoolean("ok")) moved++; say(line, "ok" to true) }
-                "end" -> { say(line, "state" to if (moved >= total) "done" else "stopped"); return }
+                "end" -> { started = false; say(line, "state" to if (moved >= total) "done" else "stopped"); return }
             }
         }
     }
@@ -165,7 +166,7 @@ class HelperTalkTest {
         until("it stopped") { mover.state.value.ended }
         assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)
         assertEquals(1, File(games, "snes").listFiles()!!.size); assertEquals(emptyList(), halves())
-        mover.leave(); helper.stopAfter = Int.MAX_VALUE; val before = helper.fetched.toList()
+        mover.leave(); helper.stopAfter = Int.MAX_VALUE; helper.started = true; val before = helper.fetched.toList()
         // What an app that was closed in the middle left behind.
         here("snes/Fourth.sfc${GamePackage.PARTIAL}", bytes(9, 100))
         mover.open(mover.prepare(setOf("snes"))!!)
@@ -182,7 +183,7 @@ class HelperTalkTest {
         until("it is over") { mover.state.value.ended }
         assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage)
         assertEquals(listOf("Third.sfc"), File(games, "snes").list()!!.toList()); assertEquals(2, helper.received.size)
-        mover.leave(); helper.damaged = ""; helper.cutOff = "snes/Fourth.sfc"
+        mover.leave(); helper.damaged = ""; helper.cutOff = "snes/Fourth.sfc"; helper.started = true
         mover.open(mover.prepare(setOf("snes"))!!)
         until("the line was cut") { mover.state.value.ended }
         assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(listOf("Third.sfc"), File(games, "snes").list()!!.toList())
@@ -210,6 +211,27 @@ class HelperTalkTest {
         mover.leave(); assertTrue(mover.state.value.moving); held.countDown()
         until("the run is over") { mover.state.value.stage == MoveState.Stage.DONE }
         assertEquals(4, mover.state.value.arrived)
+    }
+
+    @Test
+    fun `with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins`() {
+        val helper = helper().apply { started = true; stopAfter = 1 }; val mover = mover(helper); mover.open(mover.prepare(setOf("snes"))!!); until("it stopped") { mover.state.value.ended }
+        until("the helper has the handheld again") { helper.hellos == 2 }; assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)
+        assertEquals(1, helper.hello!!.getJSONArray("down").length(), "the list is the one from before the run")
+        helper.stopAfter = Int.MAX_VALUE; helper.started = true; until("the rest is over") { mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(3, mover.state.value.arrived); assertEquals(1, mover.state.value.here["snes"])
+        // After a run that went to its end as well: "Copy more" finds it.
+        until("it is back once more") { helper.hellos == 3 }; assertEquals(MoveState.Stage.DONE, mover.state.value.stage)
+        // The page is left: nobody looks any more.
+        mover.leave(); assertEquals(MoveState.Stage.NONE, mover.state.value.stage); Thread.sleep(400); assertEquals(3, helper.hellos)
+    }
+
+    @Test
+    fun `a page left while games are copied is not looked for after the run, and one opened again meanwhile is`() {
+        val helper = helper(); val mover = mover(helper); val held = java.util.concurrent.atomic.AtomicReference(java.util.concurrent.CountDownLatch(1)); server.trouble = { if ("tasks/scan" in it) held.get().await(10, java.util.concurrent.TimeUnit.SECONDS); null }
+        val run = mover.prepare(setOf("snes"))!!; mover.open(run); helper.started = true; until("games move") { mover.state.value.moving }; mover.leave(); held.get().countDown(); until("the run is over") { mover.state.value.ended }
+        Thread.sleep(400); assertEquals(1, helper.hellos); mover.leave()
+        here("gba/New one.gba", bytes(21)); engine.library.refreshNow(); held.set(java.util.concurrent.CountDownLatch(1)); mover.open(mover.prepare(setOf("psx"))!!); helper.started = true; until("games move again") { mover.state.value.moving }
+        mover.leave(); mover.open(run); assertTrue(mover.state.value.moving, "opening the page ended the run"); held.get().countDown(); until("it is back after the run") { helper.hellos == 3 }; mover.leave()
     }
 
     // ---- the page's own downloads, PR-SETUP-3.4, PR-SETUP-3.18 ----

@@ -312,6 +312,9 @@ internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     val now by mover.state.collectAsState()
     // The run is kept for the picture while the page closes.
     val content = (now.run ?: remember { mover.state.value.run } ?: return).content
+    // The player is at the PC now, and the helper lets a handheld go that falls asleep.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val leave = { mover.leave(); session.helping = false }
     BackHandler { leave() }
     val main = MovePage.main(now)

@@ -3550,6 +3550,9 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1724 | app | PR-SETUP-1.14 | Setup opened again is a page and not a state of the app - sync goes on, B leads back, and closed there the app opens on Home |
 | TC-SETUP-1725 | app | PR-SETUP-1.13 | another server connected in setup waits for Sync there, one connected from Settings does not, and nothing else in the app undoes setup |
 | TC-SETUP-1726 | app | PR-SETUP-5.3 | Reset app takes the server, the folders, Unlock and the earlier saves, leaves every save and game as it was, and the app opens at More with Connect |
+| TC-SETUP-1727 | app | PR-SETUP-3.8 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
+| TC-SETUP-1728 | app | PR-SETUP-3.22 | a page left while games are copied is not looked for after the run, and one opened again meanwhile is |
+| TC-SETUP-1729 | app | PR-SETUP-3.8 | the handheld stays awake while the helper's page is open, and the library is read again after it, whichever way the games came |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 

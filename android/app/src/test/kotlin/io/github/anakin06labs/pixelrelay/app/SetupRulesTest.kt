@@ -176,7 +176,7 @@ class SetupRulesTest {
         val library = source("Library.kt")
         assertTrue("comparedWith = store.serverUrl.takeIf { reached }" in library && "state.update { it.copy(hereRead = local.size, readSoFar = null, unknown = unknown) }" in library)
         val page = part("Setup.kt", "private fun LibraryPage(")
-        assertTrue("if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading) session.compare()" in page)
+        assertTrue("if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading || afterHelper) session.compare()" in page)
         assertFalse("refreshNow()" in page || "library.refresh()" in page, "the page reads the games every time it is opened")
     }
 

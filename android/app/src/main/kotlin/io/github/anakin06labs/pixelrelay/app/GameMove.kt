@@ -131,7 +131,7 @@ class UploadReport(private val run: GamePackage.Run, private val scan: () -> Str
  * Fetches the newest helper from the project's page into the handheld's storage (PR-SETUP-4.4). The app carries no
  * copy: with no internet, or with no such file on the page, it goes no further than "Retry" (PR-SETUP-4.5, PR-SETUP-4.6),
  * and says which of the two it is.
- * A file that is the newest already is kept. [known] and [remember] keep what the page said of the file last fetched;
+ * With no internet the one fetched before is used, when it is still there. A file that is the newest already is kept. [known] and [remember] keep what the page said of the file last fetched;
  * [visible] hands the file to Android's index, so that a PC sees it.
  */
 class HelperFetcher(
@@ -155,7 +155,12 @@ class HelperFetcher(
         val link = try {
             (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true; setRequestProperty("Accept-Encoding", "identity"); setRequestProperty("User-Agent", "PixelRelay") }
                 .also { connection -> connection.connect(); val answer = connection.responseCode; if (answer != 200) { connection.disconnect(); return HelperFetch.State.Failed(refused(answer)) } }
-        } catch (error: Exception) { return HelperFetch.State.NoInternet }
+        } catch (error: Exception) {
+            // The one fetched before does as well, when it is whole: its size is the last part of what was kept of it.
+            val whole = file.isFile && known()?.substringAfterLast('|')?.toLongOrNull().let { it != null && it > 0 && it == file.length() }
+            if (whole) visible(file)
+            return if (whole) HelperFetch.State.Fetched else HelperFetch.State.NoInternet
+        }
         try {
             val length = link.contentLengthLong
             // What the page says of its file: the same as last time, with that file still here, and nothing is fetched again.

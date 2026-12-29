@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Set up game library on the screen, read and pressed as a player does (docs/ux/uxr/16_setup_library.py). */
@@ -33,7 +34,7 @@ class GameLibraryScreenTest {
         var asked: Set<String>? = null
         var run: GamePackage.Run? = null
         override fun prepare(down: Set<String>): GamePackage.Run? { asked = down; return run }
-        override fun open(run: GamePackage.Run) { state.value = MoveState(MoveState.Stage.WAITING, run) }
+        override fun open(run: GamePackage.Run) { if (!state.value.moving) state.value = MoveState(MoveState.Stage.WAITING, run) }
         override fun leave() { if (!state.value.moving) state.value = MoveState() }
     }
 
@@ -112,6 +113,21 @@ class GameLibraryScreenTest {
         assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
         row("Alpha"); row("Gamma")
         assertEquals(before, files(), "a file was moved or deleted")
+    }
+
+    @Test
+    fun `the handheld stays awake while the helper's page is open, and the library is read again after it, whichever way the games came`() {
+        val mover = Mover(); LibraryStep.mover = mover; stage.library(); stage.open("library"); stage.settle(1_000)
+        fun awake(view: android.view.View = stage.activity.window.decorView): Boolean = view.keepScreenOn || (view as? android.view.ViewGroup)?.let { all -> (0 until all.childCount).any { awake(all.getChildAt(it)) } } == true
+        fun use() { mover.run = GamePackage.run(GamePackage.build(stage.engine.library.flow.value.games, emptySet(), { it }, { emptyList() }), emptyList()); stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage == MoveState.Stage.WAITING }; stage.settle() }
+        assertFalse(awake()); use(); assertTrue(awake(), "the handheld falls asleep while the player is at the PC")
+        // Games came by cable, and one went from the PC to the server: the app is told of neither.
+        File(stage.games, "nds/By Cable.nds").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 9 }) }; stage.server.games += FakeServer.Game(900, "psx", "New Disc", "New Disc.chd")
+        fun known() = stage.engine.library.flow.value.games.map { it.title }
+        stage.press(Key.B); stage.until("both are known") { "By Cable" in known() && "New Disc" in known() }; stage.settle(1_000); assertFalse(awake(), "the handheld is kept awake without the page"); assertTrue(stage.begins("PlayStation") != null, stage.describe())
+        // Copied on after the page was left: known when the page is opened the next time.
+        File(stage.games, "nds/Later.nds").writeBytes(ByteArray(64) { 8 }); stage.open("home"); stage.open("library"); stage.until("the later one is known") { "Later" in known() }
+        assertEquals(emptyList(), faults(1))
     }
 
     // PR-SETUP-1.4

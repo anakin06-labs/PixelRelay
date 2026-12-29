@@ -91,9 +91,11 @@ class GameLibraryTest {
             // The file was taken away on the handheld: fetched again, though the page says the same.
             file.delete()
             assertEquals(HelperFetch.State.Fetched, fetch.fetchNow()); assertTrue(file.readBytes().contentEquals(body))
-            // No internet: nothing answers. The page goes no further than "Retry"; the file from before is not what the page shows.
-            web.stop(0)
-            assertEquals(HelperFetch.State.NoInternet, fetch.fetchNow())
+            // No internet: nothing answers. The one fetched before is used, whole as it is; a piece of one, or none, and the page goes no further than "Retry".
+            web.stop(0); shown.clear()
+            assertEquals(HelperFetch.State.Fetched, fetch.fetchNow()); assertEquals(listOf(file), shown); assertTrue(file.readBytes().contentEquals(body))
+            file.writeBytes(body.copyOf(10)); assertEquals(HelperFetch.State.NoInternet, fetch.fetchNow())
+            file.delete(); assertEquals(HelperFetch.State.NoInternet, fetch.fetchNow())
             fetch.fetch(); assertEquals(HelperFetch.State.NoInternet, fetch.state.value)
         } finally { runCatching { web.stop(0) } }
         // Any other reason is said as the one reason, with "Retry".

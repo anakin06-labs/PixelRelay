@@ -291,6 +291,8 @@ object LibraryStep {
 
     /** What moves games with the helper: given when the app starts. */
     @Volatile var mover: GameMover? = null
+    /** How often the helper's page was opened since the app started. */
+    @Volatile var helped = 0
 
     enum class Phase { READING, COMPARING, NOT_REACHED, TILES, UNKNOWN }
 

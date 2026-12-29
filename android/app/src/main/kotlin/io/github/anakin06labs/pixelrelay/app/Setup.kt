@@ -123,7 +123,7 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** Reads the games on this handheld and compares them with the server. Once at a time. */
     fun compare() {
         if (asked) return
-        asked = true; reading = true; notPrepared = false
+        asked = true; reading = true; notPrepared = false; readAfter = LibraryStep.helped
         scope.launch {
             val watch = launch { engine.library.flow.dropWhile { !(it.loading && it.hereRead == null) }.first { it.hereRead != null }; reading = false }
             withContext(Dispatchers.IO) { runCatching { engine.library.refreshNow() } }
@@ -181,15 +181,20 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     /** "Use helper": its page opens, and nothing moves yet. While the helper is at work the page opens as the move stands. */
     fun useHelper(down: Set<String>) {
         val mover = LibraryStep.mover ?: return
-        if (mover.state.value.moving) { helping = true; return }
+        mover.state.value.let { now -> if (now.moving) { now.run?.let(mover::open); helped(); return } }
         if (preparing) return
         preparing = true
         scope.launch {
             val run = withContext(Dispatchers.IO) { mover.prepare(down) }
             preparing = false
-            if (run == null) notPrepared = true else { mover.open(run); helping = true }
+            if (run == null) notPrepared = true else { mover.open(run); helped() }
         }
     }
+
+    private fun helped() { LibraryStep.helped++; helping = true }
+    /** Up to which opening of the helper's page the games were read again: it brings them in ways the app is not told of, from the PC to the server and by cable. */
+    var readAfter = 0
+        private set
 
     // ---- Your saves ----
     var running by mutableStateOf(false)
@@ -929,7 +934,9 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val compared = library.read && server != null && library.comparedWith == server
     LaunchedEffect(Unit) {
         // Also when the games are being read this moment, as after another folder was chosen: the page waits for that, and shows it.
-        if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading) session.compare()
+        // While games move their tiles are shown as they come, and the library is read at the end of the run.
+        val afterHelper = session.readAfter != LibraryStep.helped && !move.moving
+        if (LibraryStep.looksAgain(compared, roots, session.comparedFolders) || library.loading || afterHelper) session.compare()
         else if (session.comparedFolders == null) session.comparedFolders = roots
     }
     val inSetup = next != null

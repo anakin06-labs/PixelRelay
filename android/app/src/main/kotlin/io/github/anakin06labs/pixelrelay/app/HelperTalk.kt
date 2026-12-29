@@ -33,7 +33,10 @@ interface GameMover {
     /** Works out what goes each way for the ticked consoles [down]. Null when the server did not say what it holds. Not for the main thread. */
     fun prepare(down: Set<String>): GamePackage.Run?
 
-    /** The helper's page is open, for this run: the helper is looked for until it answers. */
+    /**
+     * The helper's page is open, for this run: the helper is looked for until it answers, and again after each run, with what there is to
+     * move by then. While games move the page only shows them.
+     */
     fun open(run: GamePackage.Run)
 
     /** The page is left: the looking ends, and so does what the page said of a run that is over. A move goes on. */
@@ -53,8 +56,13 @@ class HelperMover(
     /** The one talk that counts, and its connection. */
     private class Turn { @Volatile var over = false; @Volatile var socket: Socket? = null }
     private var turn: Turn? = null
+    /** The page is open. */
+    @Volatile private var open = false
+    /** The consoles the page asked for last. */
+    @Volatile private var wanted = emptySet<String>()
 
     override fun prepare(down: Set<String>): GamePackage.Run? = runCatching {
+        wanted = down
         val games = engine.library.flow.value.games
         val client = engine.client()
         // The server's own folder for each system: the one with the most games, where it has several.
@@ -63,6 +71,7 @@ class HelperMover(
     }.onFailure { Diag.error("what the helper is to move", it) }.getOrNull()
 
     @Synchronized override fun open(run: GamePackage.Run) {
+        open = true
         if (now.value.moving) return
         turn?.let { it.over = true; close(it.socket) }
         now.value = MoveState(MoveState.Stage.WAITING, run)
@@ -71,6 +80,7 @@ class HelperMover(
     }
 
     @Synchronized override fun leave() {
+        open = false
         if (now.value.moving) return
         turn?.let { it.over = true; close(it.socket) }
         turn = null
@@ -86,7 +96,8 @@ class HelperMover(
         return true
     }
 
-    private fun talk(mine: Turn, run: GamePackage.Run) {
+    private fun talk(mine: Turn, first: GamePackage.Run) {
+        var run = first
         while (!mine.over) {
             val moved = Moved()
             val whole = try {
@@ -102,7 +113,12 @@ class HelperMover(
                 if (moved.began) Diag.error("the move with the helper", error)
                 false
             }
-            if (moved.began) return end(mine, run, moved, whole)
+            if (moved.began) {
+                end(mine, run, moved, whole)
+                // The page is open still: the player may go on at the PC, with "Copy more" or with what is left. The page keeps what this run came to until then.
+                do { if (!open || mine.over) return; runCatching { Thread.sleep(apart) }; val next = prepare(wanted); if (next != null) run = next } while (next == null)
+                continue
+            }
             // No helper there, or it is at work with another handheld: it is looked for again for as long as the page is open.
             if (!mine.over) runCatching { Thread.sleep(apart) }
         }
@@ -174,7 +190,7 @@ class HelperMover(
             val key = go.getString("key"); val ups = ints(go, "up"); val downs = ints(go, "down")
             val coming = downs.sumOf { content.download[it].bytes }
             // From here on the move goes on whatever page is open.
-            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming) }) throw IOException("left")
+            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, run = run, here = emptyMap(), arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming) }) throw IOException("left")
             moved.began = true; moved.up = go.getInt("arrived") > 0
             hold(true)
             // What a run that was cut off left behind (PR-SETUP-3.23).

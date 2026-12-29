@@ -5547,6 +5547,42 @@ class EngineRulesTest {
         val swapped = all(); slots("Second.ps2", "Older.ps2"); repeat(3) { engine.sync() }; assertEquals(swapped, all()); assertEquals(listOf("Second.ps2", "Older.ps2"), engine.cardPaths("armsx2").map { File(it).name }); assertEquals(2, lines.sent.size)
     }
 
+    @Test
+    fun `a PS2 card that is missing in a slot is made again with its own saves, whatever the other slot holds, and what is out of reach is not taken for missing`() {
+        val racer = "BASLUS-20001"; val chaser = "BASLUS-20002"; val discs = listOf(8L to "Racer", 9L to "Chaser").associate { (id, name) -> id to Triple(name, if (id == 8L) racer else chaser, ps2Disc("SLUS_200.0${id - 7}")) }
+        File(games, "ps2").mkdirs(); for ((id, one) in discs) { server.games += FakeServer.Game(id, "ps2", one.first); server.gameData[one.first] = one.third; File(games, "ps2/${one.first}.iso").writeBytes(one.third) }
+        addGames(games.path); engine.library.refreshNow(); Foreground.frontForTest = { "home" }
+        fun card(vararg saves: Pair<String, Int>) = io.github.anakin06labs.pixelrelay.core.CardBuilder.card(saves.associate { (target, seed) -> "$target-X" to mapOf("icon.sys" to ByteArray(600) { 1 }, "data" to ByteArray(3000) { if (it < 3) seed.toByte() else 5 }) })
+        for ((id, names) in mapOf("armsx2" to ("mcd001.ps2" to "mcd002.ps2"), "nethersx2" to ("Mcd001.ps2" to "Mcd002.ps2"))) {
+            val lines = CardLines(id, discs); Engine.transport = lines; val emulator = app(id, id); Engine.installedForTest = { listOf(emulator) }; val cards = File(games, "$id/files/memcards").apply { mkdirs() }
+            val first = File(cards, names.first); val second = File(cards, names.second); fun put(file: File, what: ByteArray) = file.apply { writeBytes(what); setLastModified(System.currentTimeMillis() - 600_000) }
+            fun slots(one: Boolean = true, two: Boolean = true) = File(cards.parentFile, "PCSX2-Android.ini").writeText("[MemoryCards]\nSlot1_Enable = $one\nSlot1_Filename = ${names.first}\nSlot2_Enable = $two\nSlot2_Filename = ${names.second}\n")
+            fun on(file: File) = file.takeIf { it.isFile }?.readBytes()?.let { seedOn(it, racer) to seedOn(it, chaser) }
+            fun looks(what: String, so: () -> Boolean) { until("$id, $what: ${on(first)} ${on(second)} " + engine.savesOf(id).map { it.title + " " + it.state + " " + it.detail + " " + it.path }) { engine.sync(); !engine.snapshot.value.running && so() }; repeat(2) { engine.sync() }; assertTrue(so(), "$id, $what: it did not stay so") }
+            slots(); put(first, card(racer to 1, chaser to 1)); put(second, card()); engine.give(id, cards.invariantSeparatorsPath, id)
+            looks("both go up") { lines.holds(8) == 1 && lines.holds(9) == 1 }; val sent = lines.sent.size; val empty = second.readBytes()
+            // The first alone is deleted, and the second is there and empty.
+            assertTrue(first.delete()); looks("the first is there again, with both") { on(first) == (1 to 1) && engine.savesOf(id).all { it.state == GameState.IN_SYNC && it.path == first.path } }; assertContentEquals(empty, second.readBytes(), "$id: the second card was written")
+            // Two cards that are there: a save stays on the one it is on, and one that was on none goes to the first.
+            put(first, card(racer to 1)); put(second, card(chaser to 1)); looks("each is followed where it is") { engine.savesOf(id).associate { it.title to it.path } == mapOf("Racer" to first.path, "Chaser" to second.path) }
+            lines.put(9, card(chaser to 3)); looks("it stays on the second") { on(second) == (null to 3) && on(first) == (1 to null) }
+            assertTrue(second.delete()); looks("the second is there again") { on(second) == (null to 3) && on(first) == (1 to null) }
+            // Nothing is made while the folder is out of reach, and none of it is lost.
+            val away = File(cards.parentFile, "away"); assertTrue(cards.renameTo(away)); repeat(2) { engine.sync() }; assertFalse(cards.exists(), "$id: a folder was made in the place of one out of reach"); assertTrue(away.renameTo(cards)); looks("as it was") { on(second) == (null to 3) && on(first) == (1 to null) }
+            // No card at all, as after its data was deleted, and as after it was installed again and has made its folder: each save comes back on the card it was on, also while it is open at its menu.
+            for (front in listOf("home", emulator.packageName)) { assertTrue(first.delete() && second.delete()); Foreground.frontForTest = { front }; looks("no card at all, $front in front") { on(first) == (1 to null) && on(second) == (null to 3) && engine.savesOf(id).all { it.state == GameState.IN_SYNC } }; Foreground.frontForTest = { "home" } }
+            // Open with the other slot's card in it, it may play: nothing is written, and the games are not called synced until the card is there.
+            put(first, card(racer to 1, chaser to 3)); put(second, card()); looks("both on the first") { engine.savesOf(id).all { it.path == first.path && it.state == GameState.IN_SYNC } }
+            assertTrue(second.delete()); looks("an empty card is not made for nothing") { on(first) == (1 to 3) && !second.exists() }; put(second, card())
+            assertTrue(first.delete()); Foreground.frontForTest = { emulator.packageName }; repeat(3) { engine.sync() }; assertFalse(first.exists(), "$id: written under an open emulator")
+            assertTrue(engine.savesOf(id).isNotEmpty() && engine.savesOf(id).none(engine::calledSynced), "$id: called synced with no save on a card: " + engine.savesOf(id).map { it.title + " " + it.state }); Foreground.frontForTest = { "home" }
+            looks("closed, it is there again") { on(first) == (1 to 3) }; assertContentEquals(card(), second.readBytes())
+            // The first slot is off: its card is not made, and both saves are on the second.
+            slots(one = false); assertTrue(first.delete()); looks("all on the slot that is on") { on(second) == (1 to 3) }; assertFalse(first.exists(), "$id: a card was made for a slot that is off"); assertEquals(sent, lines.sent.size, "$id: something was sent")
+            engine.store.setFlag("skip:$id", true)
+        }
+    }
+
     /** A GameCube disc of one code, told from another by [fill]. */
     private fun cube(name: String, fill: Int) = File(roms, "ngc/$name").apply { parentFile.mkdirs(); writeBytes(ByteArray(2_000) { fill.toByte() }.also { "GZLE01".toByteArray().copyInto(it) }) }
     private fun dolphin(): File {

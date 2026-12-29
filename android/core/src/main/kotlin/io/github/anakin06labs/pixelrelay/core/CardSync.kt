@@ -87,11 +87,11 @@ class CardOnce(private val card: CardFile, private val kept: MutableMap<String, 
  * The card of an emulator that has not made one yet: it reads as a new, empty card does, and is there once a save has been
  * put on it (PR-FIND-1). An emulator makes its card as the first game starts, which is too late for that game.
  */
-class FirstCard(private val card: CardFile) : CardFile by card {
+class FirstCard(private val card: CardFile, /** No card is in any slot. */ private val alone: Boolean = true) : CardFile by card {
     override val made: Boolean get() = card.stat() != null
     override fun stat(): Pair<Long, Long>? = card.stat() ?: (Ps2Card.NEW_SIZE.toLong() to 0L)
-    /** Without a card no game has been started, however long the emulator has been open: nothing has the card in use. */
-    override fun emulatorRunning(): Boolean = made && card.emulatorRunning()
+    /** Without any card no game has been started, however long the emulator has been open: nothing has the card in use. */
+    override fun emulatorRunning(): Boolean = (made || !alone) && card.emulatorRunning()
     override fun read(): ByteArray = if (card.stat() != null) card.read() else ByteArray(Ps2Card.NEW_SIZE) { 0xFF.toByte() }
 }
 

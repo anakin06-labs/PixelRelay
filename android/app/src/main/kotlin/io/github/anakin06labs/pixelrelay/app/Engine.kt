@@ -392,6 +392,10 @@ class Engine private constructor(private val context: Context) {
         // What counts is what the last look could see: its folder may have been deleted with it a moment ago, and that look still holds.
         val unknown = away || writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || waiting(id) || trouble.containsKey(id)
         store.setText("owed:$id", (saves.filter { it.state !in THERE && it.state != GameState.WAITING_FOR_EMULATOR }.map { it.key } + listOfNotNull("?".takeIf { unknown })).joinToString("\n"))
+        // Whether every last save of it was read: a file seen to be written since, or one that could not be read, is not among what the app kept.
+        store.setFlag("owedRead:$id", !(writePending(id) || id == RETROARCH && retroArchHeld != null || needsUnlock(id) || given(id)?.let { locked(it) && !reachable(it) } == true ||
+            waiting(id) || trouble.containsKey(id) || saves.any { it.state == GameState.WRITING }))
+        store.setText("owedSent:$id", "")
         store.setText("owedStates:$id", stateList.value.filter { stateOwner(it) == id && it.path != null && it.romId != null && it.outcome in STATE_OWED && !it.waitsForEmulator }.joinToString("\n") { "${it.romId}/${it.slot}" })
         store.setText("left:$id", ""); store.setText("leftSaves:$id", ""); store.setFlag("leftRead:$id", false)
         store.setFlag("settled:$id", false); store.setFlag("hidden:$id", false); store.setFlag("gone:$id", true)
@@ -408,8 +412,8 @@ class Engine private constructor(private val context: Context) {
     /** Installed again: it is looked after as before, with its history, and what is missing comes from the server. */
     private fun cameBack(id: String) {
         Diag.note("$id is installed again")
-        for (flag in listOf("gone:", "hidden:", "settled:", "leftRead:")) store.setFlag(flag + id, false)
-        for (text in listOf("missing:", "left:", "leftSaves:", "owed:", "owedStates:")) store.setText(text + id, "")
+        for (flag in listOf("gone:", "hidden:", "settled:", "leftRead:", "owedRead:")) store.setFlag(flag + id, false)
+        for (text in listOf("missing:", "left:", "leftSaves:", "owed:", "owedSent:", "owedStates:")) store.setText(text + id, "")
     }
 
     /** Its sync was off: nothing goes up (PR-MATCH-5.11). Whether its saves are still here is looked at; what cannot be seen is not said to be. */
@@ -428,9 +432,35 @@ class Engine private constructor(private val context: Context) {
         for (id in store.chosenIds()) if (gone(id) && !store.flag("settled:$id") && seen(id)) {
             val mine = statuses.filter { ownedBy(it) == id }
             val owed = store.text("owed:$id").orEmpty().split('\n').filter { it.isNotEmpty() }
-            val arrived = owed.all { key -> mine.any { (key == "?" || it.key == key) && it.state in THERE } }
+            // What went from the copy kept here is there as well; and with every save read before it went, nothing else is owed.
+            val sent = store.text("owedSent:$id").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
+            val named = owed - "?"; val allSent = named.isNotEmpty() && sent.containsAll(named) && store.flag("owedRead:$id")
+            val arrived = owed.all { key -> key in sent || key == "?" && allSent || mine.any { (key == "?" || it.key == key) && it.state in THERE } }
             val now = if (mine.any { it.state in STILL_TO_GO }) Left.GOING else if (!arrived || mine.any { it.needsUser || it.state == GameState.FAILED }) Left.PART else Left.SERVER
-            store.setText("leftSaves:$id", now.name); store.setFlag("leftRead:$id", id in read)
+            store.setText("leftSaves:$id", now.name); store.setFlag("leftRead:$id", id in read || allSent)
+        }
+    }
+
+    /**
+     * The saves that went with an emulator's own storage, and that the app had read before: the copy it kept goes to the server by itself
+     * (PR-MATCH-5). Only what was owed as the emulator went, and only what this look did not find in its place. Nothing is written here.
+     */
+    private fun sendOwed(roms: List<RemoteRom>, statuses: List<GameStatus>) {
+        for (id in store.chosenIds()) if (gone(id) && !skipped(id) && !store.flag("settled:$id")) {
+            val sent = store.text("owedSent:$id").orEmpty().split('\n').filter { it.isNotEmpty() }
+            val owed = store.text("owed:$id").orEmpty().split('\n').filter { it.isNotEmpty() && it != "?" && it !in sent }
+            val still = owed.filter { key -> statuses.none { it.key == key && it.state != GameState.WAITING_FOR_EMULATOR } }
+            val now = still.filter { key ->
+                runCatching {
+                    val source = SaveSources.of(key.substringBefore(':'))
+                    when {
+                        id in CARD_EMULATORS -> cardRunner(cardGames(), id).sendOwed(key)
+                        source != null -> sourceRunner(source, roms, null).sendOwed(key, stagingDir(source))
+                        else -> savesRoot?.let { retroArch(roms, it).sendOwed(key, it) } == true
+                    }
+                }.onFailure { Diag.error("a last save of $id", it) }.getOrDefault(false)
+            }
+            if (now.isNotEmpty()) store.setText("owedSent:$id", (sent + now).joinToString("\n"))
         }
     }
 
@@ -535,14 +565,14 @@ class Engine private constructor(private val context: Context) {
     private fun shared(status: GameStatus): GameStatus = status.game?.let(sharers::get).orEmpty().let { if (it == status.also) status else status.copy(also = it) }
 
     /** What one line of saves goes by: the bundle a save is in says its game's key. */
-    private fun gamesOf(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): GamesHere {
+    private fun gamesOf(source: SaveSource, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging?): GamesHere {
         val systems = { system: String -> source.platforms == null || system in source.platforms }
         // Named after its game: the key is the name of the game's file.
-        if (source.gameFiles == ANY_FILE) return named(byName(systems)) { stage.keyOfBundle(it) }
+        if (source.gameFiles == ANY_FILE) return named(byName(systems)) { stage?.keyOfBundle(it) }
         val first = firstTitles(source)
         val games = mutableMapOf<String, MutableList<LocalGame>>()
         for ((game, keys) in codesOn(source.id, source.platforms, library.onDevice.orEmpty(), source.gameKeys)) for (key in keys) games.getOrPut(first[key] ?: key) { mutableListOf() }.let { if (game !in it) it += game }
-        return byCode(games, { it.startsWith("${source.id}:") }) { save -> stage.keyOfBundle(save.relativePath) }
+        return byCode(games, { it.startsWith("${source.id}:") }) { save -> stage?.keyOfBundle(save.relativePath) }
     }
 
     /** The same games, asked about a save under the name [name] gives for its file. */
@@ -3014,6 +3044,7 @@ class Engine private constructor(private val context: Context) {
         // A look at one game has not seen to its emulator's other saves: a write there is still owed one (PR-SYNC-5).
         if (!cutShort && onlyGame == null) asked.forEach { (family, seenTo) -> if (seenTo) lookedAtFor[family] = lookBegan }
         if (!cutShort && onlyGame == null) writtenSeen(asked.filterValues { it }.keys - statuses.filter { it.state == GameState.WRITING }.map { Emulators.familyOf(ownedBy(it)) }.toSet() - writing.map(Emulators::familyOf).toSet(), lookBegan)
+        if (!cutShort && only == null && !away && !paused) gamesSeen?.let { sendOwed(it, statuses) }
         if (!cutShort && onlyGame == null && !away && !paused) lastSavesOf(statuses, readNow + CARD_EMULATORS.filter { !trouble.containsKey(it) } + listOfNotNull(RETROARCH.takeIf { root != null && !raFailed })) { id -> only == null || Emulators.familyOf(id) in only }
         // Before anything is told of it: Disko is drawn from this the moment the result is out.
         if (sawOpen(only)) lookedFrom = lookBegan
@@ -3436,7 +3467,7 @@ class Engine private constructor(private val context: Context) {
      */
     private fun codeBook(id: String) = File(context.filesDir, "codes4-$id.txt")
 
-    private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>, stage: io.github.anakin06labs.pixelrelay.core.BundleStaging): SyncRunner {
+    private fun sourceRunner(source: SaveSource, roms: List<RemoteRom>, /** Null for one whose files are gone. */ stage: io.github.anakin06labs.pixelrelay.core.BundleStaging?): SyncRunner {
         return SyncRunner(
             ledger, roms.filter { source.platforms == null || io.github.anakin06labs.pixelrelay.core.Systems.canon(it.platform) in source.platforms }, watched(source.emulator, server(slotOf(source)), roms, "${source.id}:"), gamesOf(source, stage),
             mayWrite = { !mayHold(source.packages) }, running = { runNow(source.packages) }, startedSince = ::startedSince,

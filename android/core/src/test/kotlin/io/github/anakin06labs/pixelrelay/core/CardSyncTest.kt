@@ -727,4 +727,20 @@ class CardSyncTest {
         assertTrue(kept.held < 900_000, "${kept.held} bytes are held"); assertTrue(card.contentEquals(kept.bytes())); assertTrue(card.contentEquals(kept.bytes()))
         val none = CardOnce.Kept(0L to 1L, ByteArray(0)); assertEquals(0, none.bytes()!!.size)
     }
+
+    @Test
+    fun `a card's last save that never went up is sent from the copy kept here, without its card, and over no other save`() {
+        val server = Server(); val a = Device(server); a.save(saveOf(burnout, 1) + saveOf(gta, 2)); a.sync(); a.sync()
+        val before = server.current.getValue(1).first
+        // Played with the server away, and the card gone with its emulator after that.
+        server.reachable = false; a.save(played(saveOf(burnout, 1)) + saveOf(gta, 2)); a.sync(); assertFailsWith<IllegalStateException> { a.runner.sendOwed("rom:1") }
+        server.reachable = true; val card = a.card
+        assertTrue(a.runner.sendOwed("rom:1")); assertContentEquals(played(saveOf(burnout, 1)).getValue("BASLUS-21242-X").getValue("data"), parse(server.current.getValue(1).second).getValue("BASLUS-21242-X").getValue("data"))
+        assertContentEquals(card, a.card, "the card here was written"); assertTrue(server.current.getValue(1).first.saveId != before.saveId)
+        // Once there it is owed no more, and the other game of the card owes nothing.
+        assertTrue(!a.runner.sendOwed("rom:1") && !a.runner.sendOwed("rom:2"))
+        // Another handheld was faster.
+        server.reachable = false; a.save(played(saveOf(burnout, 1), 2) + saveOf(gta, 2)); a.sync(); server.reachable = true; val theirs = server.put(burnout, saveOf(burnout, 9))
+        assertTrue(!a.runner.sendOwed("rom:1")); assertEquals(theirs, server.current.getValue(1).first)
+    }
 }

@@ -605,6 +605,23 @@ class CardSyncRunner(
         return stored
     }
 
+    /**
+     * The same as [SyncRunner.sendOwed] for a save that was on a memory card: the server is given the copy of the card kept with that
+     * version, and takes this game's save from it. False too for one whose card was not kept.
+     */
+    fun sendOwed(key: String): Boolean {
+        val game = byKey[key] ?: return false
+        val record = ledger.record(key) ?: return false
+        if (pausedNow() || !SyncRunner.owes(ledger, key, game.rom, device.here(game.rom)) || !stillHere(game)) return false
+        val hash = ledger.unsent(key)?.takeIf { ledger.hasCard(key, it) } ?: return false
+        val blob = ledger.readVersion(key, hash)
+        if (Ps2Card.hasNoData(Ps2Card(ledger.cardWith(key, hash) ?: return false).foldersOf(game.saveTarget))) return false
+        val theirs = server.current(game)
+        if (theirs != null && theirs.md5 != record.syncedMd5) return false
+        if (record.uploadedHash?.let { doubts(key, it, blob).isNotEmpty() } == true) return false
+        return sendKept(game, hash, theirs) != null
+    }
+
     /** Whether the game's file here is the one it was compared as, read again now. */
     private fun stillHere(game: CardGame): Boolean = (device.here(game.rom) as? Where.Here)?.let { device.still(it.game.path) } != false
 

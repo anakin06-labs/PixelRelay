@@ -584,6 +584,32 @@ class SyncRunner(
         return "Here: ${mine.size} bytes. On the server: ${server.sizeBytes} bytes" + (if (at.isNotBlank()) ", sent $at UTC." else ".")
     }
 
+    // ---- a save whose emulator was taken off this device, with the save ----
+
+    /**
+     * Sends the version kept here of a save that was read whole and never reached the server, when its file is gone with its emulator
+     * (PR-MATCH-5). By the rules of every other upload: for the game it was made in, over nothing the server got since, and not one that is
+     * held, holds nothing, or looks wrong. Nothing is written on this device. True once the server has it. Throws when the server says nothing.
+     */
+    fun sendOwed(key: String, savesRoot: File): Boolean {
+        val rom = romOf(key) ?: return false
+        val record = ledger.record(key) ?: return false
+        if (pausedNow() || record.sourcePath == null || !owes(ledger, key, rom, where(rom))) return false
+        val hash = ledger.unsent(key) ?: return false
+        val data = ledger.readVersion(key, hash)
+        val theirs = server.currentSaves().also { onServer = it }[rom.id]
+        // The server took it, and its answer did not arrive.
+        if (theirs != null && theirs.md5 == RommClient.md5(data)) { settle(key, hash, theirs.md5); return true }
+        if (theirs != null && theirs.md5 != record.syncedMd5) return false
+        val base = record.uploadedHash?.let { ledger.readVersion(key, it) }
+        if (base != null && Suspicion.reasons(base, data, settings).isNotEmpty()) return false
+        // Closer to what a fetch had replaced than to what was fetched: old progress, which a player has to be asked about (PR-SYNC-2).
+        val replaced = record.replacedHash?.let { runCatching { ledger.readVersion(key, it) }.getOrNull() }
+        if (base != null && replaced != null && Suspicion.rewritten(replaced, data).first < Suspicion.rewritten(base, data).first) return false
+        val file = File(savesRoot, record.sourcePath!!)
+        return send(rom, local(savesRoot, record, file), key, Captured(hash, data, false), overwrite = false) { state, detail -> statusOf(rom, key, record, state, detail) }.state == GameState.SENT
+    }
+
     // ---- one game, save no longer on the device ----
 
     private fun status(rom: RemoteRom, state: GameState, detail: String, path: String? = null) = GameStatus(keyOf(rom), rom.nameNoExtension, rom.platform, path, state, detail)
@@ -1115,6 +1141,16 @@ class SyncRunner(
         const val LEFT = "left:"
         /** Unchanged since the two last agreed, and the server did not say what it has now. */
         const val NOT_ASKED = "Up to date when the server was last reached."
+        /**
+         * Whether a save kept here may go to the server without its file: nothing waits for the player about it, and [rom] is the very game
+         * it was made in, by the signature of the game's file here, or, with that gone, by what the server's file was when the two last agreed.
+         */
+        internal fun owes(ledger: BackupLedger, key: String, rom: RemoteRom, where: Where): Boolean {
+            val record = ledger.record(key) ?: return false
+            if (record.conflict != null || record.held != null) return false
+            return when (where) { is Where.Here -> record.game != null && where.game.signature == record.game; Where.NotHere -> record.there != null && rom.isStill(record.there); Where.Unknown -> false }
+        }
+
         fun keyFor(rom: RemoteRom): String = "rom:${rom.id}"
 
         /**

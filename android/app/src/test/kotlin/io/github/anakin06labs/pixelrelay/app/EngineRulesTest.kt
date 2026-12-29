@@ -1056,13 +1056,63 @@ class EngineRulesTest {
         }
     }
 
+    /** PokeDaisy is taken off with its own storage, and with a last save of [last] in it that was read and has not gone up. */
+    private fun goneUnsent(last: ByteArray = ByteArray(400) { 99 }) {
+        server.saves.clear(); server.down = false; twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; lookNow(); lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), soFar())
+        server.down = true; pokeFile.writeBytes(last); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); lookNow(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy")
+    }
+    private fun pokeThere(last: ByteArray) = server.saves.count { it.romId == 5L && "pokedaisy" in it.slot && String(it.data, Charsets.ISO_8859_1).contains(String(last, Charsets.ISO_8859_1)) }
+
+    @Test
+    fun `a last save that went with its emulator's own storage goes up by itself from the copy the app kept, and nothing is written here`() {
+        val last = ByteArray(400) { 99 }; goneUnsent(last); assertEquals(0, pokeThere(last)); assertFalse("on your server" in note(), note())
+        // The app is started anew twice before the server answers.
+        repeat(2) {
+            engine = Engine.forTest(RuntimeEnvironment.getApplication()); engine.unlockedForTest = true; engine.pairedForTest = true; engine.presentForTest = { apps[it] }; engine.treeForTest = { null }
+            engine.library.refreshNow(); lookNow(); assertEquals(0, pokeThere(last)); assertFalse(engine.canHide("pokedaisy"), "it can be hidden before it is known what becomes of its save")
+        }
+        // Paused, nothing goes.
+        server.down = false; engine.store.pausedAll = true; repeat(2) { lookNow() }; assertEquals(0, pokeThere(last)); engine.store.pausedAll = false
+        lookNow(); assertEquals(1, pokeThere(last), soFar()); lookNow(); assertEquals("1 game · saves on your server", note()); assertTrue(engine.safeThere("pokedaisy"))
+        assertFalse(pokeFile.parentFile.exists(), "something was written for it"); assertTrue(ofPoke().isEmpty())
+        val steps = engine.record.lines().filter { it.key == "pokedaisy:5" }.map { it.step }.takeLast(2); assertEquals(listOf(io.github.anakin06labs.pixelrelay.core.Step.SENT, io.github.anakin06labs.pixelrelay.core.Step.CONFIRMED), steps)
+        val sent = server.uploads; repeat(3) { lookNow() }; assertEquals(sent, server.uploads, "it went up again"); assertTrue(engine.store.flag("settled:pokedaisy"))
+        // Installed again, its save comes back from the server.
+        engine.treeForTest = null; inAppStorage { pokeFile.parentFile.apply { mkdirs() } }; install("pokedaisy", true); repeat(3) { lookNow() }; assertTrue(pokeFile.isFile && pokeFile.readBytes().contentEquals(last), soFar()); assertEquals(1, pokeThere(last)); assertTrue(engine.snapshot.value.needUser.isEmpty())
+    }
+
+    @Test
+    fun `the copy kept of a save whose emulator is gone never goes over another save, and one that looks wrong stays`() {
+        // The other handheld has saved since.
+        val last = ByteArray(400) { 99 }; goneUnsent(last); val line = server.saves.last { "pokedaisy" in it.slot }; server.hold(5, line.slot, line.fileName, io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf("Game.sav" to ByteArray(400) { 55 })))
+        server.down = false; val sent = server.uploads; repeat(3) { lookNow() }; assertEquals(0, pokeThere(last)); assertEquals(sent, server.uploads); assertEquals("Some saves may not be on server", note())
+        assertTrue(engine.ledger.look("pokedaisy:5")!!.versions.isNotEmpty(), "the copy here is gone"); install("pokedaisy", true); lookNow()
+        // Much smaller, and with nothing in it: never judged, as the server was away.
+        for (wrong in listOf(ByteArray(8) { 99 }, ByteArray(400))) {
+            assertTrue(io.github.anakin06labs.pixelrelay.core.Suspicion.reasons(ByteArray(400) { 77 }, wrong).isNotEmpty())
+            goneUnsent(wrong); server.down = false; val before = server.uploads; repeat(3) { lookNow() }; assertEquals(before, server.uploads, "${wrong.size} bytes went up"); install("pokedaisy", true); lookNow()
+        }
+        // Held already: the question it waits with is not answered for the player.
+        server.saves.clear(); server.down = false; twoEmulators(); inAppStorage { pokeFile.parentFile }; engine.pairedForTest = true; lookNow(); pokeFile.writeBytes(ByteArray(400)); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); lookNow(); assertEquals(GameState.HELD, ofPoke().single().state)
+        pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy"); val before = server.uploads; repeat(3) { lookNow() }; assertEquals(before, server.uploads); assertEquals("Some saves may not be on server", note())
+    }
+
+    @Test
+    fun `installed again before the server is back, its last save is put back and goes up once, with no question`() {
+        val last = ByteArray(400) { 99 }; goneUnsent(last); pokeFile.parentFile.mkdirs(); install("pokedaisy", true); repeat(2) { lookNow() }
+        server.down = false; repeat(4) { lookNow() }; settled(pokeFile.parentFile); lookNow()
+        assertTrue(pokeFile.readBytes().contentEquals(last), soFar()); assertEquals(1, pokeThere(last), soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty()); assertTrue(engine.calledSynced(ofPoke().single()))
+    }
+
     @Test
     fun `a last save that went with its emulator is never said to be on the server, and its card can be hidden all the same`() {
         // Its own storage was deleted with it; its storage is there and Unlock was never done; the folder picked for it was deleted.
         for ((at, way) in listOf("storage deleted", "locked", "folder deleted").withIndex()) {
             server.saves.clear(); server.down = false; twoEmulators(); var there: File? = pokeFile.parentFile
             if (way != "folder deleted") { inAppStorage { there }; engine.pairedForTest = true; lookNow(); lookNow(); assertTrue(engine.calledSynced(ofPoke().single()), "$way: " + soFar()) }
-            pokeFile.writeBytes(ByteArray(400) { (100 + at).toByte() }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); server.down = true; lookNow()
+            pokeFile.writeBytes(ByteArray(400) { (100 + at).toByte() }); pokeFile.setLastModified(System.currentTimeMillis() - 300_000); server.down = true
+            // It was seen to be written, and no look has read it: nothing of it is kept, so nothing of it can go up.
+            if (way == "locked") lookNow() else engine.wrote("pokedaisy")
             if (way == "locked") { there = null; engine.pairedForTest = false } else pokeFile.parentFile.deleteRecursively()
             uninstall("pokedaisy"); assertFalse("on your server" in note(), "$way: ${note()}"); server.down = false; repeat(3) { lookNow() }
             if (way == "locked") {
@@ -1070,6 +1120,8 @@ class EngineRulesTest {
                 assertFalse("on your server" in note(), note()); there = pokeFile.parentFile; engine.pairedForTest = true; until("it goes up") { lookNow(); engine.safeThere("pokedaisy") }; assertEquals("1 game · saves on your server", note())
             } else { mayBeHidden(way); assertFalse(pokeFile.exists(), "$way: something was written for it") }
             install("pokedaisy", true); lookNow(); engine.treeForTest = null; engine.pairedForTest = null
+            // A folder just written in is left alone for two seconds.
+            Thread.sleep(2_100)
         }
         // Everything was on the server before its storage went: that is said, though nothing can be read any more.
         server.saves.clear(); twoEmulators(); pokeFile.parentFile.deleteRecursively(); uninstall("pokedaisy"); repeat(2) { lookNow() }; assertEquals("1 game · saves on your server", note())

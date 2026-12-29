@@ -1302,6 +1302,9 @@ class Engine private constructor(private val context: Context) {
         // Another folder has yet to be seen written to by its emulator, and what was found of the old one is not true of it.
         if (before != folder) { store.setFlag("live:$emulatorId", false); store.setFlag("alone:$emulatorId", false); store.setFlag("base:$emulatorId", false) }
         if (before != folder) forgetHomes(emulatorId)
+        // Its save states lie beside its saves, and go with them, unless they were given a folder of their own.
+        if (before != null && before != folder && emulatorId != RETROARCH && store.text("src:states:$emulatorId").isNullOrEmpty())
+            StateLines.of(emulatorId)?.let { line -> stateWorker.execute { runCatching { io.github.anakin06labs.pixelrelay.core.StateLedger(stateBook(line)).moved() } } }
         // The place pointed at may be anywhere above the saves (PR-FIND-1): they are looked for below it, at the next look.
         if (emulatorId != RETROARCH) {
             store.setText("several:$emulatorId", "")
@@ -2337,6 +2340,7 @@ class Engine private constructor(private val context: Context) {
         for (found in installed) {
             val id = found.emulator.id
             noteInstall(id, found)
+            if (store.chosen(id) == true && !skipped(id) && !unplaced(id) && homesOf(id).size > 1) livesElsewhere(id)?.let { moveTo(id, found.label, it) }
             if (!store.flag("again:$id") || skipped(id) || store.chosen(id) != true) continue
             // It has saved since in the very folder it had: that settles it. A save seen anywhere else does not.
             if (live(id) && savedHereSince(id)) { store.setFlag("again:$id", false); continue }
@@ -2485,13 +2489,14 @@ class Engine private constructor(private val context: Context) {
         fun what(n: Int) = if (card) (if (n == 1) "1 memory card" else "$n memory cards") else (if (n == 1) "1 save" else "$n saves")
         if (hits.isEmpty()) return
         // Installed again, and seen to save: the folder it saves in now is where all its saves are, and the one it had is left as it is
-        // (PR-FIND-2.5). In more than one, or in none that holds a game that is here, nothing is known yet.
-        if (written && unplaced(id)) {
+        // (PR-FIND-2.5). In more than one, or in none that holds a game that is here, nothing is known yet. The same for one that was seen to save
+        // in a folder with its own folders around it: it lives there now, whole (PR-FIND-2.2).
+        if (written && !card) {
             val other = hits.map { it.first }.filter { folder -> homesOf(id).firstOrNull()?.let { sameFolder(it, folder) } != true }
-            if (other.isEmpty()) return markLive(id)
-            val now = other.singleOrNull()?.takeIf { hits.size == 1 && savesAGame(id, it) } ?: return
-            saidMoves += id; give(id, now, label, byHand = false); markLive(id)
-            return activity.add("$label: saves are now in ${shortPlace(now)}, where it saved last.", about(null, id))
+            if (unplaced(id) && other.isEmpty()) return markLive(id)
+            val now = other.singleOrNull()?.takeIf { hits.size == 1 && savesAGame(id, it) }
+            if (now != null && (unplaced(id) || store.chosen(id) == true && !looking(id) && livesIn(id, now))) return moveTo(id, label, now)
+            if (unplaced(id)) return
         }
         // An emulator whose saves are known, seen to save in another folder: that game is followed there, and the others stay (PR-FIND-2).
         if (written && !card && store.chosen(id) == true && !looking(id) && severalPlaces(id).isEmpty() && !movedWhole(id, hits)) {
@@ -2528,6 +2533,21 @@ class Engine private constructor(private val context: Context) {
             pointed -> activity.add("$label: ${what(saves)} found in ${shortPlace(folder)}.")
             else -> { activity.add("$label: ${what(saves)} found in ${shortPlace(folder)}. Its saves are synced from now on."); newlyLive(id) }
         }
+    }
+
+    private fun livesIn(id: String, folder: String): Boolean = !locked(folder) && FirstRun.of(id)?.around(folder) != null
+
+    /** All of an emulator's saves are looked after in the folder it was seen to save in; the one before is left as it is. */
+    private fun moveTo(id: String, label: String, folder: String) {
+        saidMoves += id; give(id, folder, label, byHand = false); markLive(id)
+        activity.add("$label: saves are now in ${shortPlace(folder)}, where it saved last.", about(null, id))
+    }
+
+    /** Of the folders an emulator was seen to save in, the one it lives in now when that is not its own: noted by an earlier version for one game alone. */
+    private fun livesElsewhere(id: String): String? {
+        fun newest(folder: String) = runCatching { treeAt(folder)?.files().orEmpty().filter { (path, at) -> !io.github.anakin06labs.pixelrelay.core.OwnWrites.has("$folder/$path", at) && SaveSources.under(id).any { it.keyOf(path) != null } }.values.maxOrNull() }.getOrNull() ?: 0L
+        val other = homesOf(id).drop(1).filter { livesIn(id, it) }.maxByOrNull(::newest) ?: return null
+        return other.takeIf { newest(it) > (given(id)?.let(::newest) ?: 0L) }
     }
 
     /** Whether an emulator's folder holds no save any more, and it was seen to save in one other: everything of it is there now (PR-FIND-2). */

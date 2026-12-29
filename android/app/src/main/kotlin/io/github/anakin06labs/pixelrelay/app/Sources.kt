@@ -380,6 +380,16 @@ class FirstRun(
     /** Where it makes its folders when the user picks this one: right in it, or in one of its own called [inside], unless the picked one is called so. */
     fun homeIn(picked: String): String = picked.trimEnd('/').let { if (inside.isEmpty() || java.io.File(it).name.equals(inside, ignoreCase = true)) it else "$it/$inside" }
 
+    /**
+     * Where the emulator lives when it saves in [folder]: the folder that has its own folders in it, around the saves (PR-FIND-2.2). Null where
+     * they are not there, and for one that makes nothing but its saves folder: that alone may be one game's own (PR-FIND-2.6).
+     */
+    fun around(folder: String): String? {
+        if (signs.none { it != saves }) return null
+        val base = if (saves.isEmpty()) folder.trimEnd('/') else java.io.File(folder).takeIf { it.name.equals(saves, ignoreCase = true) }?.parent ?: return null
+        return base.takeIf { signs.all { java.io.File(base, it).isDirectory } }
+    }
+
     /** The one place where a folder that was picked is judged: where its own folders are, once the emulator has made them. Null before. */
     fun madeIn(picked: String): String? = homeIn(picked).takeIf { base -> signs.all { java.io.File(base, it).isDirectory } }
 

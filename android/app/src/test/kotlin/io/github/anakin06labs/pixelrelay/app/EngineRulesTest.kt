@@ -877,7 +877,7 @@ class EngineRulesTest {
     }
 
     @Test
-    fun `an emulator installed again that saves in its old folder goes on there, and one that was not installed again is followed as before`() {
+    fun `an emulator installed again that saves in its old folder goes on there, and a place without its own folders around it stays that one game's`() {
         for (again in listOf(true, false)) {
             val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
             try {
@@ -886,11 +886,49 @@ class EngineRulesTest {
                     val now = System.currentTimeMillis() - 1_000; engine.installedAtForTest = { now }; engine.grantsForTest = null; repeat(2) { engine.sync() }; assertTrue(engine.unplaced("ppsspp"), "settled with no save since")
                     savedIn(root, "old", "ULUS10102", 63, psp); assertFalse(engine.unplaced("ppsspp"), soFar()); assertEquals("old", pspSays(psp).getValue("folder")); assertEquals("SYNCED", pspSays(psp).getValue("tile"))
                 } else {
-                    shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; engine.grantsForTest = null; savedIn(root, "new", "ULUS10102", 64, psp)
+                    engine.grantsForTest = null; savedIn(root, "new", "ULUS10102", 64, psp)
                     assertEquals(listOf("old", "new"), engine.homesOf("ppsspp").map { File(it).parentFile.parentFile.name }); assertEquals("old", pspSays(psp).getValue("folder")); assertEquals(64, sixIn(root, "new")[1]); assertEquals(32, sixIn(root, "old")[1])
                 }
             } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
         }
+    }
+
+    @Test
+    fun `a folder changed inside the emulator is followed whole by the first save there, and changing it back puts no older save or state over a newer one`() {
+        val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
+        fun state(where: String) = File(root, "$where/PSP/PPSSPP_STATE/ULUS10101_1.00_0.ppst")
+        fun made(where: String, byte: Int, ago: Long) = state(where).apply { parentFile.mkdirs(); writeBytes(ByteArray(900) { byte.toByte() }); setLastModified(System.currentTimeMillis() - ago) }
+        /** The state the server has of the first game, by the byte it is made of. */
+        fun there() = server.states.values.filter { "\"rom_id\":31," in it }.map { one -> (1..9).firstOrNull { io.github.anakin06labs.pixelrelay.core.RommClient.md5(ByteArray(900) { _ -> it.toByte() }) in one } ?: 0 }
+        fun quiet() { repeat(3) { engine.sync(); Thread.sleep(300); until("the states are looked at") { !engine.busy } } }
+        try {
+            val psp = sixHere(root); savedIn(root, "old", "ULUS10101", 71, psp); made("old", 5, 500_000); quiet(); assertEquals(5, there().last(), soFar()); engine.grantsForTest = null
+            // Its memory stick is another folder now, in which it makes its folders at once. One game is saved in there.
+            File(root, "new/PSP/PPSSPP_STATE").mkdirs()
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; savedIn(root, "new", "ULUS10102", 72, psp)
+            assertEquals("new", pspSays(psp).getValue("folder"), soFar()); assertEquals(listOf(71, 72, 33, 34, 35, 36), sixIn(root, "new"), soFar()); assertEquals(listOf(71, 32, 33, 34, 35, 36), sixIn(root, "old"))
+            engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); quiet(); assertEquals("SYNCED", pspSays(psp).getValue("tile")); assertEquals(1, engine.homesOf("ppsspp").size)
+            assertEquals(5, state("new").readBytes()[0].toInt(), "its save states did not come along"); made("new", 6, 100_000); quiet(); assertEquals(6, there().last())
+            // And back again: what lies there is older than what the server has by now.
+            savedIn(root, "old", "ULUS10103", 73, psp); assertEquals("old", pspSays(psp).getValue("folder"), soFar()); assertEquals(listOf(71, 72, 73, 34, 35, 36), sixIn(root, "old"), soFar())
+            assertEquals("ULUS10103", engine.snapshot.value.needUser.single().title.removePrefix("Six ")); engine.choose(engine.snapshot.value.needUser.single(), Choice.MINE); quiet()
+            fun newest(code: String) = server.saves.last { it.romId == six.getValue(code) }.data.count { one -> one == (if (code == "ULUS10102") 72 else 73).toByte() }
+            assertTrue(newest("ULUS10102") > 250 && newest("ULUS10103") > 250, "an older save went over the newer one"); assertEquals(6, there().last(), "an older save state went over the newer one"); assertEquals(6, state("old").readBytes()[0].toInt())
+            assertEquals("SYNCED", pspSays(psp).getValue("tile"), soFar()); assertEquals(listOf(71, 72, 33, 34, 35, 36), sixIn(root, "new"), "the folder that was left was changed")
+            // An earlier version of the app had noted the other folder for the one game alone.
+            sixSave(root, "new", "ULUS10104", 74, ago = 500); engine.store.setText("homes:ppsspp", File(root, "new/PSP/SAVEDATA").invariantSeparatorsPath); engine.sync(); assertEquals("new", pspSays(psp).getValue("folder")); assertEquals(1, engine.homesOf("ppsspp").size)
+        } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
+    }
+
+    @Test
+    fun `an emulator lives where its own folders lie around the saves, by what is there, and a saves folder alone says nothing of its others`() {
+        val top = Files.createTempDirectory("lives").toFile(); fun at(path: String, vararg beside: String) = File(top, path).also { it.mkdirs(); for (one in beside) File(it.parentFile, one).mkdirs() }.path
+        fun lives(id: String, path: String) = FirstRun.of(id)?.around(path) != null
+        assertTrue(lives("ppsspp", at("any name/SAVEDATA", "SYSTEM"))); assertFalse(lives("ppsspp", at("copies/SAVEDATA"))); assertFalse(lives("ppsspp", at("loose")))
+        assertTrue(lives("azahar", at("3ds/sdmc", "nand", "config"))); assertFalse(lives("azahar", at("else/sdmc", "nand")))
+        File(top, "wii/GC").mkdirs(); assertTrue(lives("dolphin", File(top, "wii").path)); assertFalse(lives("dolphin", at("cards")))
+        // These two make nothing but the saves folder, which any place could have; the others have no such folders or save beside their games.
+        for (id in listOf("pokedaisy", "peanuts", "gopher64", "melonds")) assertFalse(lives(id, at("$id/saves")), id)
     }
 
     /** What the player picks for PPSSPP, and where its saves are then: it makes "PSP" in the folder picked, unless that is called so itself. */

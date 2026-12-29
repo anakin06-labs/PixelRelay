@@ -211,6 +211,8 @@ private data class StateRecord(
     var there: String? = null,
     /** What the slot held before, here or on the server, newest last: one of these found again is an older state, not a new one (PR-STATE-1). */
     var earlier: List<String> = emptyList(),
+    /** The states are kept in another folder since: that the file is not in that one says nothing of its having been deleted. */
+    var elsewhere: Boolean = false,
 )
 
 @Serializable
@@ -258,6 +260,10 @@ class StateLedger(private val file: File) {
         book.states[key] = record.copy(path = path, size = file.sizeBytes, modified = file.modifiedMillis); save()
     }
     fun forgetServer() { book.states.clear(); save() }
+    /** The emulator keeps its states in another folder now. What each slot held stays known, so that an older state found there is told from a new one. */
+    fun moved() { if (book.states.isEmpty()) return; book.states.values.forEach { it.elsewhere = true }; save() }
+    /** Whether the state the server has in this slot was here and was deleted here. */
+    internal fun deletedHere(key: String, mark: String): Boolean = book.states[key]?.let { it.serverMd5 == mark && !it.elsewhere } == true
 
     private fun save() {
         file.parentFile?.mkdirs()
@@ -386,7 +392,7 @@ class StateSyncRunner(
             fun status(outcome: StateOutcome, detail: String, path: String? = null) =
                 StateStatus(rom.id, rom.nameNoExtension, rom.platform, slot, path, outcome, detail, theirs.sizeBytes, theirs.updatedAtMillis, true)
             // It was here and was deleted here: that one is not brought back. One made since is another state, and is (PR-STATE-1).
-            if (ledger.record(key)?.second == theirs.mark) continue
+            if (ledger.deletedHere(key, theirs.mark)) continue
             val here = (this.games.here(rom) as? Where.Here)?.game ?: continue
             // A state is put in the folder it sat in on the device that sent it, as a save is: at the top of
             // the states folder when it sat there. Nothing is worked out about which folder the emulator

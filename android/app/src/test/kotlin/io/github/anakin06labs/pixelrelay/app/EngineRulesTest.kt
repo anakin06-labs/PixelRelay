@@ -1192,6 +1192,74 @@ class EngineRulesTest {
         engine.give("pokedaisy", path, "PokeDaisy", byHand = false); engine.store.setFlag("live:pokedaisy", true)
     }
 
+    /** The device's own debugging service: [answers] are what the next connections come to, and the last one stays. Null opens. */
+    private class Device(var wifi: Boolean = true, vararg answers: Exception?) : DeviceWay {
+        val next = answers.toMutableList(); var tries = 0; val pauses = mutableListOf<Long>()
+        override fun port(context: android.content.Context) = 37_000.takeIf { wifi }
+        override fun pairingPort(context: android.content.Context) = 38_000
+        override fun shell(port: Int, command: String, connectMillis: Int, answerMillis: Int): String {
+            if (port == 5555) throw java.net.ConnectException("Connection refused")
+            tries++; (if (next.size > 1) next.removeAt(0) else next.first())?.let { throw it }; return "ok\n"
+        }
+        override fun pair(port: Int, code: String) { if (code != "123456") throw java.io.IOException("Pairing required or trust missing"); next.clear(); next += null }
+        override fun pause(millis: Long) { pauses += millis }
+    }
+    private val turnedDown get() = javax.net.ssl.SSLProtocolException("Read error: ssl=0x7a: Failure in SSL library, usually a protocol error\nerror:10000416:SSL routines:OPENSSL_internal:SSLV3_ALERT_CERTIFICATE_UNKNOWN")
+    /** Unlock was done on this device, whose debugging service is [device]. */
+    private fun unlockedOn(device: Device, then: (android.app.Application) -> Unit) {
+        val app = RuntimeEnvironment.getApplication(); File(app.noBackupFilesDir, "bridge-key.pem").apply { parentFile?.mkdirs(); writeText("key") }
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        ProtectedAccess.wayForTest = device; ProtectedAccess.shut = false; engine.unlockedForTest = null; engine.pairedForTest = null; try { then(app) } finally { ProtectedAccess.wayForTest = null; ProtectedAccess.shut = false; engine.treeForTest = null }
+    }
+
+    @Test
+    fun `only a key that the device turns down twice takes Unlock away, and nothing that may be a matter of Wi-Fi does`() {
+        // What the sign-in says of the key, however it is wrapped, and what says nothing of it.
+        assertTrue(DeviceWay.refused(turnedDown)); assertTrue(DeviceWay.refused(java.io.IOException("x", turnedDown))); assertTrue(DeviceWay.refused(javax.net.ssl.SSLHandshakeException("certificate_unknown")))
+        val unclear = listOf(java.net.ConnectException("Connection refused"), java.net.SocketTimeoutException("timeout"), java.io.EOFException(), java.io.IOException("Connection reset"), javax.net.ssl.SSLException("EOF during handshake"),
+            javax.net.ssl.SSLException("Channel closed during handshake"), java.io.IOException("TLS handshake timeout"), java.io.IOException("certificate_unknown"))
+        for (one in unclear) {
+            assertFalse(DeviceWay.refused(one), one.toString())
+            unlockedOn(Device(true, one)) { app -> repeat(3) { assertNull(ProtectedAccess.atPort(app) { "open" }) }; assertTrue(ProtectedAccess.paired(app), one.toString()); assertTrue(ProtectedAccess.shut, one.toString()) }
+        }
+        // No Wi-Fi since a restart: no port. Out of reach, and not locked; with Wi-Fi it opens.
+        Device(false, null).let { device -> unlockedOn(device) { app ->
+            repeat(3) { assertNull(ProtectedAccess.atPort(app) { "open" }) }; assertTrue(ProtectedAccess.paired(app) && ProtectedAccess.shut); assertEquals(0, device.tries)
+            device.wifi = true; assertEquals("open", ProtectedAccess.atPort(app) { "open" }); assertTrue(ProtectedAccess.paired(app)); assertFalse(ProtectedAccess.shut)
+        } }
+        // Once may be chance.
+        unlockedOn(Device(true, turnedDown, null)) { app -> assertEquals("open", ProtectedAccess.atPort(app) { "open" }); assertTrue(ProtectedAccess.paired(app)); assertFalse(ProtectedAccess.shut) }
+        // Twice, with a pause between: it is locked, nothing is tried any more, and the key file is still there.
+        Device(true, turnedDown).let { device -> unlockedOn(device) { app ->
+            assertNull(ProtectedAccess.atPort(app) { "open" }); assertEquals(2, device.tries); assertTrue(device.pauses.last() >= 1_000); assertFalse(ProtectedAccess.paired(app))
+            assertNull(ProtectedAccess.atPort(app) { "open" }); assertEquals(2, device.tries); assertTrue(File(app.noBackupFilesDir, "bridge-key.pem").isFile)
+            // Kept where a restart of the app finds it. A wrong code changes nothing, the right one ends it.
+            assertTrue(app.getSharedPreferences("protected", 0).getBoolean("refused", false))
+            assertEquals(ProtectedAccess.NOT_ACCEPTED, ProtectedAccess.pair(app, "000000")); assertFalse(ProtectedAccess.paired(app))
+            assertNull(ProtectedAccess.pair(app, "123456")); assertTrue(ProtectedAccess.paired(app)); assertEquals("open", ProtectedAccess.atPort(app) { "open" })
+        } }
+        // Reset app lets go of it.
+        unlockedOn(Device(true, turnedDown)) { app -> ProtectedAccess.atPort(app) { }; assertTrue(ProtectedAccess.forget(app)); assertFalse(File(app.noBackupFilesDir, "bridge-key.pem").exists() || app.getSharedPreferences("protected", 0).getBoolean("refused", false)) }
+    }
+
+    @Test
+    fun `an emulator whose pairing was taken away in Android is locked everywhere, and unlocked again its save made meanwhile goes up`() {
+        twoEmulators(); val device = Device(true, null)
+        unlockedOn(device) { app ->
+            val own = pokeFile.parentFile; inAppStorage { ProtectedAccess.atPort(app) { own } }; repeat(2) { lookNow() }
+            fun tile() = engine.tiles().single { it.id == "pokedaisy" }
+            assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertFalse(engine.needsUnlock("pokedaisy")); val other = ofRetroArch()
+            // Taken away, and played on.
+            device.next.clear(); device.next += turnedDown; pokeFile.writeBytes(ByteArray(400) { 78 }); pokeFile.setLastModified(System.currentTimeMillis() - 90_000); val sent = server.uploads; repeat(2) { lookNow() }
+            assertEquals(Engine.TileSay.LOCKED, tile().say); assertNull(tile().mark); assertTrue(engine.needsUnlock("pokedaisy")); assertFalse(engine.allInSync("pokedaisy")); assertEquals(sent, server.uploads)
+            assertEquals(EmulatorSettings.Need.LOCKED, engine.needOf("pokedaisy")?.need); assertEquals(other, ofRetroArch(), "the other emulator was touched")
+            val rows = UnlockRows.rows(ProtectedAccess.paired(app), developer = true, wireless = false, wifi = true, notifications = true); assertEquals(3, UnlockRows.highlight(rows)); assertFalse(UnlockRows.done(rows))
+            // Unlocked again: by itself the save goes up, and nothing is asked.
+            assertNull(ProtectedAccess.pair(app, "123456")); repeat(2) { lookNow() }
+            assertEquals(Engine.Mark.SYNCED, tile().mark, soFar()); assertEquals(1, pokeThere(ByteArray(400) { 78 }), soFar()); assertTrue(engine.snapshot.value.needUser.isEmpty())
+        }
+    }
+
     @Test
     fun `an emulator whose sync was off when it was taken off keeps its gray card, says that its saves are on this device, and sends nothing`() {
         for (kept in listOf(true, false)) {
@@ -1498,8 +1566,8 @@ class EngineRulesTest {
             assertTrue(engine.reachable(folder)); assertFalse(engine.outOfReach("dolphin"))
         } finally { ProtectedAccess.shut = false; engine.pairedForTest = null }
         // What says so is the one place a connection is opened in: when no port is found or none can be opened it is shut, and once the work runs on one it is not.
-        val access = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n").substringAfter("fun <T> withDevice(").substringBefore("\n    }\n")
-        assertEquals(4, Regex("\\.use\\(reached\\(work\\)\\)").findAll(access).count()); assertFalse(".use(work)" in access)
+        val access = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Protected.kt").readText().replace("\r\n", "\n").substringAfter("fun <T> atPort(").substringBefore("\n    }\n")
+        assertEquals(4, Regex("reached\\(context, \\w+, work\\)").findAll(access).count()); assertFalse("work(" in access)
         assertTrue("val found = port ?: run { shut = true; return null }" in access && "if (!opened) shut = true" in access)
     }
 

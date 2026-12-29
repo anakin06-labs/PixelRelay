@@ -57,11 +57,11 @@ namespace PixelRelayHelper
                     catch (StoppedException) { throw; }
                     catch (GoneException) { throw; }
                     catch (RoomException) { return End.NoRoom; }
-                    catch (ReadException) { if (IsGone(one)) return End.Gone; one.Failed = "Could not be read"; }
-                    catch (IOException) { if (IsGone(one)) return End.Gone; one.Failed = one.Failed ?? "Could not be copied"; }
-                    catch (UnauthorizedAccessException) { one.Failed = "Could not be copied"; }
-                    catch (NotSupportedException) { one.Failed = "Could not be copied"; }
-                    catch (COMException) { if (IsGone(one)) return End.Gone; one.Failed = "Could not be copied"; }
+                    catch (ReadException) { if (IsGone(one)) return End.Gone; one.Failed = "Read error"; }
+                    catch (IOException) { if (IsGone(one)) return End.Gone; one.Failed = one.Failed ?? "Copy error"; }
+                    catch (UnauthorizedAccessException) { one.Failed = "Copy error"; }
+                    catch (NotSupportedException) { one.Failed = "Copy error"; }
+                    catch (COMException) { if (IsGone(one)) return End.Gone; one.Failed = "Copy error"; }
                 }
                 return End.Done;
             }
@@ -80,7 +80,7 @@ namespace PixelRelayHelper
         void One(Move game)
         {
             IPlace place = game.On.Place;
-            if (place.There(game.To)) { game.Failed = "Another game has its name"; throw new IOException("there"); }
+            if (place.There(game.To)) { game.Failed = "Name used by another game"; throw new IOException("there"); }
             if (!Fits(game.On, game.Size)) throw new RoomException();
             string folder = Path.GetDirectoryName(game.To), partial = game.To + Names.Partial, down = game.On.Root;
             if (!place.There(folder)) foreach (string name in folder.Substring(down.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)) { down = down.TrimEnd('\\') + "\\" + name; if (!place.There(down)) place.MakeFolder(down); }

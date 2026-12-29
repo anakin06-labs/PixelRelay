@@ -164,7 +164,7 @@ namespace PixelRelayHelper
         {
             // Seven and a half: a part of the memory is Windows' own before it counts.
             const long most = 7L << 30, least = 3L << 30; if (f.Memory < most) s.LittleMemory = f.Memory;
-            string why = !f.Is64 ? "It has 32-bit Windows. Docker needs 64-bit." : f.IsServer ? "It has Windows Server. Docker Desktop does not run on it." : f.Memory < least ? "It has " + Words.Size(f.Memory) + " of memory. That is too little for a server." : !f.Virtualizes && f.Allowed == true && f.Able == false ? "Its processor cannot do the virtualization Docker needs." : null;
+            string why = !f.Is64 ? "32-bit Windows \u00B7 64-bit required" : f.IsServer ? "Windows Server \u00B7 Not supported by Docker Desktop" : f.Memory < least ? "Memory: " + Words.Size(f.Memory) + " \u00B7 Not sufficient" : !f.Virtualizes && f.Allowed == true && f.Able == false ? "Processor \u00B7 Virtualization not supported" : null;
             if (why != null) { s.Fit = Answer.CannotRun; s.Why = why; } else if (f.Build < Ten || (f.Build >= Eleven && f.Build < ElevenNow)) s.Fit = Answer.WindowsTooOld;
         }
 
@@ -203,7 +203,7 @@ namespace PixelRelayHelper
         {
             m.EndOldSetup(); asked = null; Facts f = m.Facts(); if (Off(f)) return Answer.Bios;
             Settle(with); bool network = with.Handhelds && !m.Firewall().LetsIn(DockersOwn, port, false); string words = Rights.Words(!f.Features, !WslReady(f), network ? port : 0, 0); if (words.Length == 0) return Answer.Ok;
-            if (f.MayNotAsk) return Answer.Forbidden; write("With administrator rights: " + words); Asked one = m.WithRights(words); if (one.Began == Answer.Ok) asked = one; return one.Began;
+            if (f.MayNotAsk) return Answer.Forbidden; write("Administrator part: " + words); Asked one = m.WithRights(words); if (one.Began == Answer.Ok) asked = one; return one.Began;
         }
         /// <summary>Off in the PC's own settings: only where nothing runs on it is that known.</summary>
         static bool Off(Facts f) { return !f.Virtualizes && f.Allowed == false; }
@@ -213,7 +213,7 @@ namespace PixelRelayHelper
             Rights.Said said = Rights.Said.Good;
             if (asked != null)
             {
-                int? code = asked.Ends(); asked = null; Rights.Said? read = code == null ? null : Rights.Read(code.Value); write("That part ended with " + (code == null ? "nothing" : read == null ? code.Value.ToString() : read + (Rights.Tool(code.Value) == 0 ? "" : ", tool " + Rights.Tool(code.Value))));
+                int? code = asked.Ends(); asked = null; Rights.Said? read = code == null ? null : Rights.Read(code.Value); write("Administrator part ended: " + (code == null ? "nothing" : read == null ? code.Value.ToString() : read + (Rights.Tool(code.Value) == 0 ? "" : ", tool " + Rights.Tool(code.Value))));
                 if (read == null || (read & (Rights.Said.FeatureFailed | Rights.Said.NotUnderstood)) != 0) return Answer.Failed; if ((read & Rights.Said.WslFailed) != 0) return Online() ? Answer.Failed : Answer.NoInternet; said = read.Value;
             }
             Facts f = m.Facts(); if (f.Virtualizes && f.Features && WslReady(f) && (said & Rights.Said.RestartNeeded) == 0) { Then(with, 0); return Answer.Ok; } if (Off(f)) return Answer.Bios;
@@ -231,7 +231,7 @@ namespace PixelRelayHelper
         {
             try
             {
-                FindDocker(!with.OwnDocker); if (docker == null) { if (!with.Agreed) return Answer.Failed; Answer said = Install(write); if (said != Answer.Ok) return said; FindDocker(false); if (docker == null) { write("Docker is not where it should be"); return Answer.Failed; } }
+                FindDocker(!with.OwnDocker); if (docker == null) { if (!with.Agreed) return Answer.Failed; Answer said = Install(write); if (said != Answer.Ok) return said; FindDocker(false); if (docker == null) { write("Docker not found after installation"); return Answer.Failed; } }
                 string system; if (!DockerRuns(out system)) { Answer said = isDesktop ? StartDocker(write) : Answer.DockerClosed; if (said != Answer.Ok) return said; DockerRuns(out system); }
                 if (system == "windows") return Answer.DockerForWindows; if (!AskDocker("compose version").Good) return Answer.DockerTooOld; return Answer.Ok;
             }
@@ -246,11 +246,11 @@ namespace PixelRelayHelper
             string winget = m.OnPath("winget.exe");
             if (winget != null)
             {
-                Ran ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended with 0x" + ran.Code.ToString("X8"));
-                Answer said = OfWinget(ran); if (said != Answer.Failed) return said; write("Fetching Docker from docker.com instead");
+                Ran ran = m.Do(Tool.Winget, winget, "install --exact --id Docker.DockerDesktop --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --override \"" + Quietly + "\"", 0); write("winget ended: 0x" + ran.Code.ToString("X8"));
+                Answer said = OfWinget(ran); if (said != Answer.Failed) return said; write("Downloading Docker from docker.com");
             }
             string file = Path.Combine(m.Own, "PixelRelay", "Docker Desktop Installer.exe"); Answer got = m.Fetch("https://desktop.docker.com/win/main/" + (m.Facts().IsArm ? "arm64" : "amd64") + "/Docker%20Desktop%20Installer.exe", file, "Docker Inc"); if (got != Answer.Ok) return got;
-            Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 0); write("Docker's installer ended with " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
+            Ran end = m.Do(Tool.DockerInstaller, file, Quietly, 0); write("Docker installer ended: " + end.Code); return end.Good ? Answer.Ok : end.Code == Rights.Restart ? Answer.RestartForDocker : Answer.Failed;
         }
 
         /// <summary>What winget's numbers mean. Those that are not here lead to Docker's own page.</summary>
@@ -275,7 +275,7 @@ namespace PixelRelayHelper
         /// <summary>Opens Docker and waits until it answers. While its window waits for the player, no time runs.</summary>
         Answer StartDocker(Action<string> write)
         {
-            string system; if (!DockerOpen) { write("Opening Docker"); if (!m.Do(Tool.Docker, docker, "desktop start --detach", 1).Good && !m.Show(Desktop)) return Answer.Failed; }
+            string system; if (!DockerOpen) { write("Starting Docker"); if (!m.Do(Tool.Docker, docker, "desktop start --detach", 1).Good && !m.Show(Desktop)) return Answer.Failed; }
             bool seen = false; int gone = 0, waited = 0, all = 0; const int each = 3000, most = 8 * 60 * 1000, settles = 20000;
             while (true)
             {
@@ -283,7 +283,7 @@ namespace PixelRelayHelper
                 Ran why = AskDocker("info --format \"{{.ServerVersion}}\""); if (Regex.IsMatch(why.Said, "access is denied|permission denied", RegexOptions.IgnoreCase)) return Answer.DockerNoEntry;
                 // Its first moments are its own: what it has not written down yet is no question to the player.
                 all += each; asks = all < settles ? Asking.Nothing : Asks(); if (asks == Asking.Nothing) waited += each;
-                if (DockerOpen) { seen = true; gone = 0; } else if (++gone >= (seen ? 5 : 20)) { write("Docker is not open any more"); return Answer.DockerClosed; }
+                if (DockerOpen) { seen = true; gone = 0; } else if (++gone >= (seen ? 5 : 20)) { write("Docker closed"); return Answer.DockerClosed; }
                 if (waited >= most) return Answer.DockerSilent;
             }
         }
@@ -319,7 +319,7 @@ namespace PixelRelayHelper
             {
                 its = boxes.FirstOrDefault(b => b.File.Split(',').Any(f => f.Equals(server.Path, StringComparison.OrdinalIgnoreCase))); project = its != null && its.Project.Length > 0 ? its.Project : server.IsOurs ? server.Name : null;
                 // The folder was moved or given another name: a file of ours still says where it was.
-                string moved = server.IsOurs ? server.At(server.Folder) : null; if (moved != null) { m.Write(server.Path, moved); server = ServerFile.In(with.Folder); changed = true; write("The server's folder was moved"); }
+                string moved = server.IsOurs ? server.At(server.Folder) : null; if (moved != null) { m.Write(server.Path, moved); server = ServerFile.In(with.Folder); changed = true; write("Server folder moved"); }
                 // The one line of ours that says who can reach it, when the player changed that. A server of somebody else stays as it is.
                 if (server.IsOurs && server.Port > 0 && server.OnlyHere == with.Handhelds) { m.Write(server.Path, server.For(with.Handhelds)); server = ServerFile.In(with.Folder); changed = true; }
             }
@@ -330,7 +330,7 @@ namespace PixelRelayHelper
             if (!ran.Good && its == null && server.IsOurs && server.Port > 0 && Regex.IsMatch(ran.Said, "port is already allocated|ports are not available|address already in use", RegexOptions.IgnoreCase))
             {
                 // Another program took the port meanwhile. This server was never reached at it, so it gets another.
-                write("Port " + port + " is taken"); int other = FreePort(port); if (other == 0) return Answer.Failed; m.Write(server.Path, Regex.Replace(server.Text, @"(?m)^(\s*- ""(?:127\.0\.0\.1:)?)" + port + ":8080\"", x => x.Groups[1].Value + other + ":8080\"")); server = ServerFile.In(with.Folder); port = with.Port = other; ran = m.Do(Tool.Docker, docker, compose + "up -d", 30);
+                write("Port " + port + " in use"); int other = FreePort(port); if (other == 0) return Answer.Failed; m.Write(server.Path, Regex.Replace(server.Text, @"(?m)^(\s*- ""(?:127\.0\.0\.1:)?)" + port + ":8080\"", x => x.Groups[1].Value + other + ":8080\"")); server = ServerFile.In(with.Folder); port = with.Port = other; ran = m.Do(Tool.Docker, docker, compose + "up -d", 30);
             }
             if (!ran.Good) { write(Last(ran.Said)); return OfDocker(ran); }
             if (port <= 0) port = PortOf(server); for (int waited = 0; waited < 6 * 60 * 1000; waited += 4000)
@@ -363,7 +363,7 @@ namespace PixelRelayHelper
         Answer Network(Kept with, Action<string> write)
         {
             m.StartWithWindows(with.StartWithWindows ? with.Folder : null); Net net = m.Net();
-            if (with.Handhelds && net != null && !m.Firewall().LetsIn(DockersOwn, port, net.Public)) write("Handhelds are kept out: the network is " + (net.Public ? "public" : "private")); return Answer.Ok;
+            if (with.Handhelds && net != null && !m.Firewall().LetsIn(DockersOwn, port, net.Public)) write("Handheld access blocked: network " + (net.Public ? "public" : "private")); return Answer.Ok;
         }
 
         public Answer Allow(Kept with)

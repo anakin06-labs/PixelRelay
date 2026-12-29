@@ -187,10 +187,10 @@ namespace PixelRelayHelper
 
         public string Choose(IntPtr owner, Device on, out string why)
         {
-            why = null; Shell.IItem device; if (!portables().TryGetValue(on.Name, out device)) { why = on.Name + " is not connected any more."; return null; }
+            why = null; Shell.IItem device; if (!portables().TryGetValue(on.Name, out device)) { why = on.Name + " not connected"; return null; }
             Shell.IDialog ask = (Shell.IDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")));
             // Folders, and also those that are on no drive.
-            uint had; ask.GetOptions(out had); ask.SetOptions((had | 0x20) & ~0x40u); ask.SetTitle("Choose the games folder on " + on.Name); try { ask.SetFolder(device); } catch (COMException) { }
+            uint had; ask.GetOptions(out had); ask.SetOptions((had | 0x20) & ~0x40u); ask.SetTitle("Select game folder on " + on.Name); try { ask.SetFolder(device); } catch (COMException) { }
             int said = ask.Show(owner); if (said < 0) return null; Shell.IItem at; ask.GetResult(out at);
             List<string> names = new List<string>();
             while (at != null)
@@ -200,7 +200,7 @@ namespace PixelRelayHelper
             }
             return Not(on, out why);
         }
-        static string Not(Device on, out string why) { why = "Choose a folder on " + on.Name + "."; return null; }
+        static string Not(Device on, out string why) { why = "Folder not on " + on.Name; return null; }
 
         // ---- the files of one handheld ----
 

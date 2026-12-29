@@ -98,10 +98,8 @@ namespace PixelRelayHelper
         {
             string run = "docker compose -p " + name + " -f \"" + file + "\" ";
             return string.Join("\r\n", new[] {
-                "Your RomM server", "================", "", "On this PC it is at http://localhost:" + port, "For your handhelds: open PixelRelay Helper and choose Set up server. It shows the address of today.", "",
-                "Your games are in " + folder + "\\library", "Your saves are in " + folder + "\\assets", "Games that you put in yourself appear once you choose Scan in RomM.", "",
-                "RomM runs in Docker. This PC has to be on, and you have to be signed in to Windows.", "If the server does not answer, open PixelRelay Helper and choose Set up server. It starts it again.", "",
-                "This server is yours to look after:", "  Stop it:    " + run + "stop", "  Start it:   " + run + "up -d", "  Update it:  change the version after \"rommapp/romm:\" in the settings file, then start it.", "  Remove it:  " + run + "down", "              Your games and saves stay in the folder until you delete them.", "", "RomM's own guide: https://docs.romm.app", "" });
+                "RomM server", "===========", "", "Address on this PC:   http://localhost:" + port, "Address for handhelds: PixelRelay Helper, Set up server", "", "Games:  " + folder + "\\library", "Saves:  " + folder + "\\assets", "", "New games in the folder: Scan in RomM", "Server not responding:   PixelRelay Helper, Set up server",
+                "Requirements:            PC on, signed in to Windows, Docker running", "", "Commands", "  Stop:    " + run + "stop", "  Start:   " + run + "up -d", "  Update:  new version after \"rommapp/romm:\" in the settings file, then Start", "  Remove:  " + run + "down", "           Games and saves remain in the folder", "", "RomM guide: https://docs.romm.app", "" });
         }
     }
 }

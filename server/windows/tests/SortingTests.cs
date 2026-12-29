@@ -107,7 +107,7 @@ static class SortingTests
         {
             foreach (string one in new[] { "none", "zlib", "lzma", "huff", "cd" }) Put(one + ".chd", Disc(one + ".chd").Plus(1)); Put("psp.chd", Disc("psp.chd")); Put("psp.cso", Disc("psp.cso"));
             Plan plan = Look().Plan(Shelf.OfServer(Server)); foreach (string one in new[] { "none", "zlib", "lzma", "huff", "cd" }) Check(one, plan.Go.Any(m => m.Title == one && m.Console == "ps2"));
-            Check("and the PSP's", plan.Go.Count(m => m.Console == "psp") == 1 && plan.Stays.Any(s => s.Reason == "Another game has its name"));
+            Check("and the PSP's", plan.Go.Count(m => m.Console == "psp") == 1 && plan.Stays.Any(s => s.Reason == "Name used by another game"));
         });
 
         Case("A file's name does not mislead", delegate
@@ -121,10 +121,10 @@ static class SortingTests
             foreach (string console in games.Keys) for (int n = 0; n < endings.Length; n++)
             {
                 string name = console + n + endings[n], why = Why(plan, name);
-                if (!File.Exists(Path.Combine(roms, console, name)) && (why == null || !why.StartsWith("Has to end in ."))) wrong.Add(name + ": " + why);
+                if (!File.Exists(Path.Combine(roms, console, name)) && (why == null || !why.StartsWith("Required extension: ."))) wrong.Add(name + ": " + why);
             }
             Check("each goes to its own console, or the ending it needs is said " + string.Join("; ", wrong), wrong.Count == 0);
-            Check("with the right ending", Why(plan, "zipped.nup") == "Has to end in .zip" && Why(plan, "Game Boy.iso") == "Has to end in .z64");
+            Check("with the right ending", Why(plan, "zipped.nup") == "Required extension: .zip" && Why(plan, "Game Boy.iso") == "Required extension: .z64");
             Check("where nothing in it says what it is, its ending does", File.Exists(Path.Combine(roms, "atari2600", "Game Boy.a26")) && File.Exists(Path.Combine(roms, "tg16", "Zipped old one.zip")));
             Check("and never the rest of its name", plan.Asks.Count == 1 && plan.Asks[0].Files.SequenceEqual(new[] { "Super Nintendo.bin" }));
         });
@@ -148,14 +148,14 @@ static class SortingTests
                 "switch/loose [" + id + "][v0]/loose [" + id + "][v0].nsp", "switch/loose [" + id + "][v0]/update/loose [" + update + "][v65536].nsp", "switch/loose [" + id + "][v0]/dlc/loose extra [" + dlc + "][v0].nsp",
                 "switch/Kart/Kart.xci", "switch/Kart/update/v-kart_v131072.nsp", "switch/Kart/dlc/Kart - Pack (DLC).nsp",
                 "switch/A [0100000000010000][v0]/A [0100000000010000][v0].nsp", "switch/A [0100000000010000][v0]/update/A up [0100000000010800][v65536].nsp", "switch/B [0100000000020000][v0].nsp", "switch/Alone.xci" }, Tree(roms));
-            Same("an update whose game is not known needs a look", new[] { "another game (Update).nsp", "some (Update).nsp" }, plan.Stays.Select(s => s.Name)); Check("with its reason", plan.Stays.All(s => s.Reason == "Update without its game") && plan.NeedLook == 2);
+            Same("an update whose game is not known needs a look", new[] { "another game (Update).nsp", "some (Update).nsp" }, plan.Stays.Select(s => s.Name)); Check("with its reason", plan.Stays.All(s => s.Reason == "Update without game") && plan.NeedLook == 2);
         });
 
         Case("A 3DS game has its updates and DLC with it", delegate
         {
             Func<string, byte[]> title = kind => Bytes(0x3000, 0, Hex("20200000000000000000000000000000000b0000"), 0x2040 + 0x18C, Hex(kind));
             Put("N3DS/Dragon.cci", Bytes(4096, 0x100, Text("NCSD"), 0x108, Hex("00f1180000000400"))); Put("N3DS/one.cia", title("0004000e0018f100")); Put("N3DS/two.cia", title("0004008c0018f100")); Put("N3DS/lost.cia", title("0004000e00aaaa00"));
-            Plan plan = Organize(); Same("by what they say of themselves", new[] { "3ds/Dragon/Dragon.cci", "3ds/Dragon/update/one.cia", "3ds/Dragon/dlc/two.cia" }, Tree(roms)); Check("one of another game stays", Why(plan, "lost.cia") == "Update without its game");
+            Plan plan = Organize(); Same("by what they say of themselves", new[] { "3ds/Dragon/Dragon.cci", "3ds/Dragon/update/one.cia", "3ds/Dragon/dlc/two.cia" }, Tree(roms)); Check("one of another game stays", Why(plan, "lost.cia") == "Update without game");
         });
 
         Case("What cannot be told is asked, and what is there is passed over (B38)", delegate
@@ -167,7 +167,7 @@ static class SortingTests
             Put("x/Twice.gb", gb); Put("y/Twice.gb", gb.Plus(1)); Dictionary<string, string> before = All(pile);
             Plan plan = Organize();
             Same("only what is known and new is copied", new[] { "gba/Have.gba", "gba/Kept.zip", "gb/Twice.gb" }, Tree(roms)); Check("what was there is as it was", File.ReadAllText(Path.Combine(roms, "gba", "Have.gba")) == "the one that is there"); Check("the pile is as it was", Same(before, All(pile)));
-            Check("each that stays has its reason", Why(plan, "many.zip") == "Several games in one file" && Why(plan, "Gone.cue") == "Disc file missing" && Why(plan, "broken.chd") == "Damaged" && Why(plan, "empty.gba") == "Empty" && Why(plan, "Have.gba") == "Another game has its name" && plan.Stays.Count(s => s.Reason == "Another game has its name") == 2);
+            Check("each that stays has its reason", Why(plan, "many.zip") == "Several games in one file" && Why(plan, "Gone.cue") == "Disc file missing" && Why(plan, "broken.chd") == "Damaged" && Why(plan, "empty.gba") == "Empty" && Why(plan, "Have.gba") == "Name used by another game" && plan.Stays.Count(s => s.Reason == "Name used by another game") == 2);
             Check("one that is there under another name needs no look", Why(plan, "Same by another name.zip") == null && plan.Have == 1 && plan.NeedLook == 6 + 3);
             Same("a folder is asked for once", new[] { "ARCADE: fight.zip race.zip", "Things: odd.zip" }, plan.Asks.Select(a => a.Name + ": " + string.Join(" ", a.Files))); Check("with what its name may mean", plan.Asks.First(a => a.Name == "ARCADE").Suggested.Id == "arcade" && plan.Asks.First(a => a.Name == "Things").Suggested == null);
             Check("the suggestion is not taken without a word", !Directory.Exists(Path.Combine(roms, "arcade")));
@@ -178,7 +178,7 @@ static class SortingTests
         {
             Put("misc/a.bin", Bytes(5000)); Put("misc/b.bin", Bytes(6000)); Sorting it = Look(); string at = Path.Combine(pile, "misc"); Func<Plan> plan = () => it.Plan(Shelf.OfServer(Server));
             Check("asked", plan().NeedLook == 2 && plan().Go.Count == 0); it.Answer(at, "atari2600"); Check("answered", plan().Go.All(m => m.Console == "atari2600") && plan().Go.Count == 2 && plan().NeedLook == 0 && plan().Asks[0].Answer == "atari2600");
-            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason.StartsWith("Has to end in ."))); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
+            it.Answer(at, "gba"); Check("changed", plan().Go.All(m => m.Console == "gba") && plan().Go.Count == 2); it.Answer(at, "switch"); Check("an answer its files cannot be is said", plan().Go.Count == 0 && plan().Stays.Count == 2 && plan().Stays.All(s => s.Reason.StartsWith("Required extension: ."))); it.Answer(at, null); Check("taken back", plan().NeedLook == 2 && plan().Go.Count == 0);
         });
 
         Case("A game that is there is known by its files, never by its name", delegate
@@ -201,7 +201,7 @@ static class SortingTests
             Func<int, byte[]> title = tag => Text("PFS0").Concat(new byte[12]).Concat(Enumerable.Range(0, 4080).Select(i => (byte)(i * 5 + tag))).ToArray();
             There(roms, "switch/Game/Game.nsp", title(1)); There(roms, "switch/Game/update/U.nsp", title(2)); There(roms, "switch/Other/Other.nsp", title(5));
             Put("Mine [0100ABC000120000].nsp", title(1)); Put("Second/Second [0100ABC000340000].nsp", title(5)); Put("Second/Second [0100ABC000340800][v65536].nsp", title(6)); List<string> before = Tree(roms);
-            Plan plan = Organize(); Same("nothing is added to what is there", before, Tree(roms)); Check("one is there, the other is said to be there in part", plan.Have == 1 && plan.Stays.Single().Reason == "On your server, but not all of it" && plan.NeedLook == 2);
+            Plan plan = Organize(); Same("nothing is added to what is there", before, Tree(roms)); Check("one is there, the other is said to be there in part", plan.Have == 1 && plan.Stays.Single().Reason == "Incomplete on server" && plan.NeedLook == 2);
         });
 
         Case("What is wrong with a file is said, and it stays (B38)", delegate
@@ -212,7 +212,7 @@ static class SortingTests
             Put("both/a.bin", Psx(1)); Put("both/b.nup", gba); Put("both/x.cue", Text("FILE \"a.bin\" BINARY\nFILE \"b.nup\" BINARY\n"));
             string held = Put("GBA/held.gba", gba.Plus(3)); Plan plan;
             using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) plan = Organize("Switch=switch", "ARCADE=arcade");
-            foreach (string[] one in new[] { new[] { "packed.rar", "Has to be extracted" }, new[] { "packed too.zip", "Has to be extracted" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "Shut.iso", "Encrypted disc" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "Cannot be opened" } })
+            foreach (string[] one in new[] { new[] { "packed.rar", "Extraction required" }, new[] { "packed too.zip", "Extraction required" }, new[] { "pair.zip", "Several games in one file" }, new[] { "Short.m3u", "Disc file missing" }, new[] { "nothing.gba", "Empty" }, new[] { "Shut.iso", "Encrypted disc" }, new[] { "x.cue", "Files of different consoles" }, new[] { "held.gba", "File not readable" } })
                 Check(one[0] + ": " + Why(plan, one[0]), Why(plan, one[0]) == one[1]);
             Same("the rest goes", new[] { "gba/fine.zip", "arcade/board.7z", "ps3/Open.iso" }, Tree(roms));
         });
@@ -267,7 +267,7 @@ static class SortingTests
         Case("Long paths, long names, and names in other letters (B44)", delegate
         {
             string deep = "deep/" + new string('n', 120) + "/" + new string('m', 110) + ".gba"; Put(deep, gba.Plus(3)); Put("\u30bc\u30eb\u30c0 & Pok\u00e9mon's 100% [!].gba", gba); Put(new string('x', 245) + ".gba", gba.Plus(4));
-            Plan plan = Organize(); Same("they are copied", new[] { "gba/" + new string('m', 110) + ".gba", "gba/\u30bc\u30eb\u30c0 & Pok\u00e9mon's 100% [!].gba" }, Tree(roms)); Check("one that leaves no room for the name it is written under stays", plan.Stays.Single().Reason == "Name is too long");
+            Plan plan = Organize(); Same("they are copied", new[] { "gba/" + new string('m', 110) + ".gba", "gba/\u30bc\u30eb\u30c0 & Pok\u00e9mon's 100% [!].gba" }, Tree(roms)); Check("one that leaves no room for the name it is written under stays", plan.Stays.Single().Reason == "Name too long");
         });
 
         Case("What an earlier run left half is begun again", delegate
@@ -293,8 +293,8 @@ static class SortingTests
         {
             Put("A.gba", gba); Put("B.gba", gba.Plus(1)); Put("C.gba", gba.Plus(2)); string gone = Put("D.gba", gba.Plus(4)); string longer = Put("E.gba", gba.Plus(5, 5)); Shelf shelf = Shelf.OfServer(Server); Plan plan = Look().Plan(shelf);
             There(roms, "gba/B.gba", Text("mine")); File.Delete(gone); File.WriteAllBytes(longer, gba.Plus(5, 5, 5)); End end = Copy(plan, shelf);
-            Check("the run ends, with the others copied", end == End.Done && plan.Go.Count(m => m.Arrived) == 2); Check("the one that is there stays", File.ReadAllText(Path.Combine(roms, "gba", "B.gba")) == "mine" && plan.Go.First(m => m.Title == "B").Failed == "Another game has its name");
-            Check("one that cannot be read, or has changed, is said", plan.Go.First(m => m.Title == "D").Failed == "Could not be read" && plan.Go.First(m => m.Title == "E").Failed == "Could not be read"); Same("nothing half is left", new[] { "gba/A.gba", "gba/B.gba", "gba/C.gba" }, Tree(roms));
+            Check("the run ends, with the others copied", end == End.Done && plan.Go.Count(m => m.Arrived) == 2); Check("the one that is there stays", File.ReadAllText(Path.Combine(roms, "gba", "B.gba")) == "mine" && plan.Go.First(m => m.Title == "B").Failed == "Name used by another game");
+            Check("one that cannot be read, or has changed, is said", plan.Go.First(m => m.Title == "D").Failed == "Read error" && plan.Go.First(m => m.Title == "E").Failed == "Read error"); Same("nothing half is left", new[] { "gba/A.gba", "gba/B.gba", "gba/C.gba" }, Tree(roms));
         });
 
         // ---- a handheld by cable ----
@@ -325,7 +325,7 @@ static class SortingTests
             There(sd, "GBA/There.gba", gba.Plus(1)); There(sd, "GBA/Taken.gba", gba.Plus(2, 2)); Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Dictionary<string, string> before = All(roms);
             Plan plan = FromServer.Plan(Server, shelf, delegate { }); End end = Copy(plan, shelf);
             Same("each keeps its folder's name", new[] { "GBA/One.gba", "GBA/There.gba", "GBA/Taken.gba", "Nintendo - Game Boy/Boy.gb", "PS1/Set/a.chd", "PS1/Set/sub/b.chd", "n64/None.z64" }, Tree(sd));
-            Check("one is there, one name is taken", end == End.Done && plan.Have == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Another game has its name"); Check("the server is as it was", Same(before, All(roms)));
+            Check("one is there, one name is taken", end == End.Done && plan.Have == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Name used by another game"); Check("the server is as it was", Same(before, All(roms)));
         });
 
         Case("A console without a folder on the handheld gets one with its first game, and not before", delegate
@@ -352,8 +352,8 @@ static class SortingTests
         Case("A copy that is not the same does not get its name, and a full handheld ends the run (B44 B56 B61)", delegate
         {
             StandIn pocket = new StandIn("Pocket", Path.Combine(home, "pocket")) { Wrong = true }; Places.Set(p => pocket); string sd = Path.Combine(home, "pocket", "ROMs"); Directory.CreateDirectory(Path.Combine(sd, "gba")); There(roms, "gba/One.gba", gba); There(roms, "gba/" + new string('\u30bc', 90) + ".gba", gba.Plus(1));
-            Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Plan plan = FromServer.Plan(Server, shelf, delegate { }); Check("a name too long for the handheld stays", plan.Go.Count == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Name is too long");
-            Check("said as failed", Copy(plan, shelf) == End.Done && plan.Go[0].Failed == "Could not be copied" && Tree(sd).Count == 0); Check("the console's folder may stay, empty", Directory.Exists(Path.Combine(sd, "gba"))); pocket.Wrong = false; pocket.Room = 1000; plan.Go[0].Failed = null; Check("no room", Copy(plan, shelf) == End.NoRoom && !Copying.Fits(shelf, 4096) && Tree(sd).Count == 0);
+            Shelf shelf = Shelf.OfHandheld(pocket.Root + "\\ROMs"); Plan plan = FromServer.Plan(Server, shelf, delegate { }); Check("a name too long for the handheld stays", plan.Go.Count == 1 && plan.Stays.Count == 1 && plan.Stays[0].Reason == "Name too long");
+            Check("said as failed", Copy(plan, shelf) == End.Done && plan.Go[0].Failed == "Copy error" && Tree(sd).Count == 0); Check("the console's folder may stay, empty", Directory.Exists(Path.Combine(sd, "gba"))); pocket.Wrong = false; pocket.Room = 1000; plan.Go[0].Failed = null; Check("no room", Copy(plan, shelf) == End.NoRoom && !Copying.Fits(shelf, 4096) && Tree(sd).Count == 0);
         });
 
         Case("Thousands of files are told apart quickly", delegate

@@ -90,8 +90,8 @@ namespace PixelRelayHelper
             string rest = string.Join(" ", some.GetRange(most - 1, some.Count - most + 1).ToArray()); some.RemoveRange(most - 1, some.Count - most + 1); some.Add(Fit(rest, size, true, room)); return some.ToArray();
         }
 
-        /// <summary>A text on as many lines as it needs.</summary>
-        public static List<string> Wrapped(string text, float size, bool bold, float room) { return Broken(text, size, room, bold); }
+        /// <summary>A text on as many lines as it needs. Where it has an end of a line, a new one begins.</summary>
+        public static List<string> Wrapped(string text, float size, bool bold, float room) { List<string> all = new List<string>(); foreach (string line in text.Split('\n')) all.AddRange(Broken(line, size, room, bold)); return all; }
 
         static List<string> Broken(string text, float size, float room, bool bold = true)
         {

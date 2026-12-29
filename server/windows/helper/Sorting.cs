@@ -227,8 +227,8 @@ namespace PixelRelayHelper
         Plan Make(Shelf shelf)
         {
             Plan plan = new Plan(); Dictionary<string, Ask> asks = new Dictionary<string, Ask>(StringComparer.OrdinalIgnoreCase);
-            foreach (string at in closed) plan.Stays.Add(new Stay { Name = Path.GetFileName(at.TrimEnd('\\')), Reason = "Cannot be opened" });
-            foreach (string name in misnamed) plan.Stays.Add(new Stay { Name = name, Reason = "Windows does not take its name", Files = { name } });
+            foreach (string at in closed) plan.Stays.Add(new Stay { Name = Path.GetFileName(at.TrimEnd('\\')), Reason = "File not readable" });
+            foreach (string name in misnamed) plan.Stays.Add(new Stay { Name = name, Reason = "Name not allowed in Windows", Files = { name } });
             foreach (Sorted g in games)
             {
                 g.Console = told[g][0]; g.Why = told[g][1];
@@ -242,7 +242,7 @@ namespace PixelRelayHelper
                 if (g.Why == null && g.Console != null) Place(g, shelf, plan);
                 if (g.Why == null) continue;
                 Found worst = g.Why.Contains("another ending") ? g.Files.FirstOrDefault(f => f.Fit != null && (f.What == 'g' || f.Pack != null)) ?? g.First : g.First;
-                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("your server", "your handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList() });
+                plan.Stays.Add(new Stay { Name = worst.Name, Reason = shelf.OnHandheld ? Reason(g.Why, worst.Fit).Replace("on server", "on handheld") : Reason(g.Why, worst.Fit), Files = g.Files.Select(f => f.Name).ToList() });
             }
             return plan;
         }
@@ -273,13 +273,13 @@ namespace PixelRelayHelper
         public static string Reason(string why, string ending)
         {
             foreach (string[] one in new[] {
-                new[] { "which console", "Console unknown" }, new[] { "looked into", "This kind of file is not known" }, new[] { "be opened", "Cannot be opened" }, new[] { "different consoles", "Files of different consoles" },
-                new[] { "damaged|not be read|no disc|not known", "Damaged" }, new[] { "is empty", "Empty" }, new[] { "archive to extract", "Has to be extracted" }, new[] { "more than one game", "Several games in one file" },
-                new[] { "encrypted", "Encrypted disc" }, new[] { "same name|there twice", "Two files with one name" }, new[] { "whether it is", "Game, update or DLC unknown" }, new[] { "without some of", "On your server, but not all of it" },
-                new[] { "too long", "Name is too long" }, new[] { "has its name", "Another game has its name" }, new[] { "is an update", "Update without its game" }, new[] { "is DLC", "DLC without its game" },
+                new[] { "which console", "Console unknown" }, new[] { "looked into", "File type unknown" }, new[] { "be opened", "File not readable" }, new[] { "different consoles", "Files of different consoles" },
+                new[] { "damaged|not be read|no disc|not known", "Damaged" }, new[] { "is empty", "Empty" }, new[] { "archive to extract", "Extraction required" }, new[] { "more than one game", "Several games in one file" },
+                new[] { "encrypted", "Encrypted disc" }, new[] { "same name|there twice", "Duplicate file name" }, new[] { "whether it is", "Game, update or DLC unknown" }, new[] { "without some of", "Incomplete on server" },
+                new[] { "too long", "Name too long" }, new[] { "has its name", "Name used by another game" }, new[] { "is an update", "Update without game" }, new[] { "is DLC", "DLC without game" },
                 new[] { "in another place", "Disc in another folder" }, new[] { "not there", "Disc file missing" } })
                 if (Regex.IsMatch(why, one[0])) return one[1];
-            return why.Contains("another ending") ? "Has to end in ." + ending : "Not sorted";
+            return why.Contains("another ending") ? "Required extension: ." + ending : "Not sorted";
         }
 
         // ---- which folders may be looked through ----
@@ -297,8 +297,8 @@ namespace PixelRelayHelper
         /// <summary>Why a folder is not looked through for the server, or null. Without the server's own folder only the folder itself counts.</summary>
         public static string Not(string folder, string server)
         {
-            if (server != null && Below(folder, server)) return "These games are on your server already.";
-            return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Choose a folder, not the whole drive." : null;
+            if (server != null && Below(folder, server)) return "Source is the server library";
+            return folder.TrimEnd('\\').Equals(Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.OrdinalIgnoreCase) ? "Windows drive not supported \u00B7 Select a folder" : null;
         }
         static bool Below(string path, string folder) { return (path.TrimEnd('\\') + "\\").StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
     }
@@ -345,9 +345,9 @@ namespace PixelRelayHelper
                     string name = one.Folder ? one.Name : Path.GetFileNameWithoutExtension(one.Name), why = null;
                     Shelf.Match same = handheld.Find(id, files.OrderBy(f => f.Path.Count(c => c == '\\')).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase));
                     if (same != null && same.Whole) { plan.Have++; continue; }
-                    if (same != null) why = "On your handheld, but not all of it";
-                    else if (!handheld.Place.CanName(one.Name) || files.Any(f => !handheld.Place.CanName(f.Name))) why = "Name is too long";
-                    else if (!handheld.Claim(id, name)) why = "Another game has its name";
+                    if (same != null) why = "Incomplete on handheld";
+                    else if (!handheld.Place.CanName(one.Name) || files.Any(f => !handheld.Place.CanName(f.Name))) why = "Name too long";
+                    else if (!handheld.Claim(id, name)) why = "Name used by another game";
                     if (why != null) { plan.Stays.Add(new Stay { Name = one.Name, Reason = why, Files = files.Select(f => f.Name).ToList() }); continue; }
                     handheld.Add(id, name, files, null);
                     plan.Go.Add(new Move { Title = name, Console = id, Folder = one.Folder, To = to + "\\" + one.Name, Pieces = files.Select(f => new Piece { From = f.Path, Below = f.Path.Substring(one.Path.Length).TrimStart('\\'), Size = f.Size }).ToList() });

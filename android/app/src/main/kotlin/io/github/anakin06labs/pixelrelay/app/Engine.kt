@@ -1551,10 +1551,117 @@ class Engine private constructor(private val context: Context) {
     internal fun homeBook(sourceId: String) = homeBooks.getOrPut(sourceId) { io.github.anakin06labs.pixelrelay.core.HomeBook(File(context.filesDir, "homes-$sourceId.txt")) }
     private fun forgetHomes(emulatorId: String) { store.setText("homes:$emulatorId", ""); SaveSources.under(emulatorId).forEach { homeBook(it.id).clear() } }
 
-    /** When an emulator was last open: until now, while it is. Null when that was not seen. */
-    private fun session(emulatorId: String): LongRange? = store.text("open:$emulatorId")?.split('\t')?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 }
-        // What it writes as it is left comes a moment after.
-        ?.let { (from, to) -> from..(if (to == 0L) Long.MAX_VALUE else to + 10_000) }
+    /** From when until when an emulator was last open, as it was noted: until 0 while it is. */
+    private fun opened(emulatorId: String): Pair<Long, Long>? = store.text("open:$emulatorId")?.split('\t')?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
+    /** When an emulator was last open: until now, while it is. Null when that was not seen. It ends where another is opened: what is written from then on may be that one's. */
+    private fun session(emulatorId: String): LongRange? = opened(emulatorId)
+        // What it writes as it is left comes a moment after. A card keeps the time of a file to two seconds.
+        ?.let { (from, to) -> from..minOf(if (to == 0L) Long.MAX_VALUE else to + 10_000, nextOpened(emulatorId)?.minus(2_000) ?: Long.MAX_VALUE) }
+
+    /** An emulator that came to the front, or was left, at a moment. */
+    private class Front(val at: Long, val id: String, val opened: Boolean)
+    /** What was in front one after the other, the newest last. Kept over an end of this app. */
+    private fun fronts(): List<Front> = store.text("fronts").orEmpty().split('\n').mapNotNull { line -> line.split('\t').takeIf { it.size == 3 }?.let { Front(it[0].toLongOrNull() ?: return@mapNotNull null, it[1], it[2] == "1") } }
+    @Synchronized private fun noteFronts(vararg new: Front) = store.setText("fronts", (fronts() + new).takeLast(40).joinToString("\n") { "${it.at}\t${it.id}\t" + if (it.opened) "1" else "0" })
+    /** An emulator that was open from [openedAt] has been left. Told a second time of the same use, it was left when it was told first. */
+    private fun noteLeft(id: String, openedAt: Long, now: Long) {
+        val last = fronts().lastOrNull { it.id == id }
+        when { last?.opened == true -> noteFronts(Front(now, id, false)); last == null || last.at < openedAt -> noteFronts(Front(openedAt, id, true), Front(now, id, false)) }
+    }
+    /** When another emulator was opened after this one was. Null while none was. */
+    private fun nextOpened(id: String): Long? = fronts().let { all -> all.indexOfLast { it.opened && it.id == id }.takeIf { it >= 0 }?.let { at -> all.drop(at + 1).firstOrNull { it.opened && it.id != id }?.at } }
+    /** The emulator before this one, and when it was left. Null for none. */
+    private fun leftBefore(id: String): Front? = fronts().let { all -> all.indexOfLast { it.opened && it.id == id }.takeIf { it >= 0 }?.let { at -> all.take(at).lastOrNull { !it.opened && it.id != id } } }
+    /** Whether an emulator names its saves as this file is: it may have written it as it was finishing. */
+    private fun namesSo(id: String, path: String): Boolean = if (id == RETROARCH) io.github.anakin06labs.pixelrelay.core.SaveScanner.SAVE_EXTENSIONS.any { path.endsWith(it, ignoreCase = true) }
+        else layoutOf(id)?.let { count -> runCatching { io.github.anakin06labs.pixelrelay.core.SaveFinder.find(listOf(path.replace('\\', '/').trim('/')), count).isNotEmpty() }.getOrDefault(true) } ?: true
+
+    /**
+     * Of the files that were written, those an emulator wrote itself (PR-FIND-2, PR-SAFE-1): the one place that says so. A file counts while that
+     * emulator was open and no other was, or still finishing; the moments after it was left count until the next one is opened. A file in which
+     * another's save is followed is never this one's, whichever the two are and whenever it was written, unless the player pointed at the folder.
+     */
+    private fun ownWork(id: String, files: Map<String, Long>, dated: (String) -> Boolean = { true }): Map<String, Long> {
+        val open = session(id); val last = leftBefore(id); val theirs = if (store.flag("pointed:$id")) { _ -> false } else followedByAnother(id)
+        return files.filter { (path, at) -> (!dated(path) || (open == null || at in open) && !(last != null && at < last.at + 10_000 && namesSo(last.id, path))) && !theirs(path) }
+    }
+
+    /**
+     * Tells of a file, by its whole path, whether another emulator's save is followed in it: by that one's records, and never by the
+     * folder alone, as several emulators may save beside the games (PR-FIND-1).
+     */
+    internal fun followedByAnother(id: String): (String) -> Boolean {
+        val retro by lazy { if (id == RETROARCH) emptySet() else retroArchs }
+        val cards by lazy { ledger.records().filter { (key, record) -> record.isCard && !key.endsWith("@$id") }.mapNotNull { it.value.sourcePath?.let(::plainPath) }.toSet() }
+        fun of(one: String) = SaveSources.under(one).map { it to homesOf(one).map(::plainPath) }
+        val others by lazy { store.chosenIds().filter { it != id && it != RETROARCH && store.chosen(it) == true && !looking(it) }.flatMap(::of) }
+        val own by lazy { of(id) }
+        // RetroArch's are asked for only of a file that lies where its saves are.
+        val base = if (besideGames) null else (given(RETROARCH) ?: savesRoot?.path)?.let(::plainPath)
+        fun List<Pair<SaveSource, List<String>>>.have(path: String, plain: String) =
+            any { (source, homes) -> homes.any { home -> plain.startsWith("$home/") && follows(source, home, path.replace('\\', '/').trim('/').drop(home.length + 1)) } }
+        return { path -> plainPath(path).let { plain ->
+            // One that both follow already, as an earlier version left them, stays with both: neither may lose it.
+            (base == null || plain.startsWith("$base/")) && plain in retro || plain in cards || others.have(path, plain) && !own.have(path, plain)
+        } }
+    }
+
+    /** Whether an emulator's save is followed in this file of one of its folders: one of a game that has a record, read from there. */
+    private fun follows(source: SaveSource, home: String, below: String): Boolean {
+        val key = nameOf(source, below) ?: return false
+        if (homeBook(source.id).mainOf(key)?.let { plainPath(it) != home } == true) return false
+        val game = runCatching { keysOf(source)[key]?.rom?.id }.getOrNull()
+        return game != null && ledger.look("${source.id}:$game")?.sourcePath != null || recordsOf(source, key).any { it.substringAfter(':').toLongOrNull() != null }
+    }
+    /** What an emulator's save goes by, from its file as it lies in the folder. */
+    private fun nameOf(source: SaveSource, below: String): String? = runCatching { source.named(listOf(below))(below)?.let(source.finder) ?: source.finder(below) }.getOrNull()
+    /** The records of an emulator's saves that go by this name. */
+    private fun recordsOf(source: SaveSource, name: String): List<String> =
+        ledger.records().filter { (key, record) -> key.startsWith(source.id + ":") && record.sourcePath?.substringBeforeLast('.') == name }.keys.toList()
+
+    private fun plainPath(path: String) = path.replace('\\', '/').trim('/').lowercase()
+    /** The files RetroArch's saves are followed in, by its own records. */
+    private val retroArchs: Set<String> get() {
+        val beside = if (besideGames) besideTree() else null; val base = given(RETROARCH) ?: savesRoot?.path
+        if (store.chosen(RETROARCH) != true || beside == null && base == null) return emptySet()
+        return ledger.records().filter { (key, record) -> !record.isCard && (':' !in key || key.startsWith("rom:") && '@' !in key) }
+            .mapNotNull { (_, record) -> record.sourcePath?.let { runCatching { beside?.at(it) ?: File(base!!, it) }.getOrNull() }?.takeIf { it.isFile }?.let { plainPath(it.path) } }.toSet()
+    }
+
+    /**
+     * Whether an emulator's saves may be looked after in a folder: not in one RetroArch's saves are followed in, as all in it would be
+     * taken from RetroArch. A folder of its own inside RetroArch's is its own. One the player pointed at is taken at their word.
+     */
+    private fun mayLiveIn(id: String, folder: String): Boolean = store.flag("pointed:$id") || !holdsRetroArchs(folder)
+    // Beside the games, one folder has the saves of several emulators.
+    private fun holdsRetroArchs(folder: String, theirs: Set<String> = retroArchs): Boolean = !besideGames && plainPath(folder).let { base -> theirs.any { it.startsWith("$base/") } }
+
+    /**
+     * A folder of RetroArch's that was taken for another emulator's is RetroArch's again, before anything is compared: nothing in it is
+     * moved or written. Where it was the emulator's only one, its saves are looked for anew (PR-FIND-1).
+     */
+    private fun giveBack() {
+        if (besideGames) return
+        val theirs = retroArchs.ifEmpty { return }
+        for (id in store.chosenIds()) {
+            if (id == RETROARCH || store.chosen(id) != true || store.flag("pointed:$id")) continue
+            val homes = homesOf(id); val wrong = homes.filter { holdsRetroArchs(it, theirs) }.ifEmpty { null } ?: continue
+            Diag.now("$id: ${wrong.joinToString { shortPlace(it) }} is RetroArch's, and is let go of")
+            val kept = homes.drop(1) - wrong.toSet()
+            for (source in SaveSources.under(id)) {
+                fun namesIn(folders: List<String>) = folders.flatMap { folder -> runCatching { treeAt(folder)?.files()?.keys }.getOrNull().orEmpty().mapNotNull { path -> nameOf(source, path) } }.toSet()
+                // What was recorded of a save that was seen there alone is none of its saves: it is not missed, and not put back anywhere.
+                val gone = namesIn(wrong) - namesIn(homes - wrong.toSet())
+                for (name in gone) for (key in recordsOf(source, name)) ledger.edit(key) { it.sourcePath = null; it.uploadedHash = null; it.syncedMd5 = null; it.pending = null; it.held = null; it.conflict = null }
+                wrong.forEach(homeBook(source.id)::leave)
+            }
+            if (homes.first() !in wrong) { store.setText("homes:$id", kept.joinToString("\n")); continue }
+            store.moved = store.moved + id
+            if (kept.isNotEmpty()) { store.setText("src:$id", kept.first()); store.setText("homes:$id", kept.drop(1).joinToString("\n")) }
+            else { store.setText("src:$id", ""); store.setText("homes:$id", ""); store.undecide(id); due(id, 0) }
+        }
+    }
 
     private fun markLive(emulatorId: String) { if (!store.flag("live:$emulatorId")) store.setFlag("live:$emulatorId", true) }
 
@@ -1889,8 +1996,9 @@ class Engine private constructor(private val context: Context) {
         if (startedUnseen[id]?.let { runOf(found.packageName) != it } == true) startedUnseen.remove(id)
         val first = openedHere.add(id); if (first) maybeUnseen(found)
         // Opened again before it was known whether it had saved: it is compared with how things were at first.
-        val still = asOpened.containsKey(id) || first && wasPlaying[id] != null && session(id)?.last == Long.MAX_VALUE
-        store.setText("open:$id", "${(if (still) session(id)?.first else null) ?: (at - 5_000)}\t0")
+        val still = asOpened.containsKey(id) || first && wasPlaying[id] != null && opened(id)?.second == 0L
+        store.setText("open:$id", "${(if (still) opened(id)?.first else null) ?: (at - 5_000)}\t0")
+        noteFronts(Front(at, id, true))
         changedIn.remove(id)
         if (!asOpened.containsKey(id) && store.paired && Emulators.synced(id) && id != RETROARCH && !skipped(id)) runCatching { filesOf(id, found) }.onSuccess { asOpened[id] = it; noteAlike(id, it.keys) }
         // Disko's switch is about Disko alone: the emulator is looked at all the same, and the light is null (PR-SYNC-1).
@@ -2274,11 +2382,12 @@ class Engine private constructor(private val context: Context) {
      * true when no new save was seen yet, and it is to be asked once more, as the [last] time. One whose saves are not found
      * yet, or whose folder got no new save while it was open, is looked for: by what changed while it was open.
      */
-    fun used(emulatorId: String, openedAt: Long, last: Boolean = true): Boolean {
+    fun used(emulatorId: String, openedAt: Long, last: Boolean = true, now: Long = System.currentTimeMillis()): Boolean {
         if (openIs?.emulator?.id == emulatorId) keepPlaying()
+        noteLeft(emulatorId, openedAt, now)
         if (!Emulators.synced(emulatorId) || skipped(emulatorId) || emulatorId == RETROARCH) return false
         placeOwed += emulatorId
-        store.setText("open:$emulatorId", "${minOf(openedAt, session(emulatorId)?.first ?: openedAt)}\t${System.currentTimeMillis()}")
+        store.setText("open:$emulatorId", "${minOf(openedAt, opened(emulatorId)?.first ?: openedAt)}\t$now")
         noteChanges(emulatorId)
         val known = store.chosen(emulatorId) == true && !looking(emulatorId)
         // A save written in its folder while it was open: the emulator was seen saving there (PR-SYNC-5).
@@ -2311,8 +2420,11 @@ class Engine private constructor(private val context: Context) {
     /** What changed while an emulator was open, whatever date it has: some date a save back. This app's own writes are left out. */
     private fun noteChanges(id: String) {
         val before = asOpened[id] ?: return
+        // Another was opened since: what changed after that may be its doing, whatever date it has.
+        if (changedIn.containsKey(id) && nextOpened(id) != null) return
+        val until = nextOpened(id)?.minus(2_000) ?: Long.MAX_VALUE
         val now = runCatching { filesOf(id, installedHere().firstOrNull { it.emulator.id == id }) }.getOrNull() ?: return
-        changedIn[id] = now.filter { (path, at) -> before[path] != at && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }.keys
+        changedIn[id] = now.filter { (path, at) -> before[path] != at && at <= until && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }.keys
     }
 
     /** The games whose save was, as an emulator was opened, one and the same in the folder it is followed in and in another: "folder, tab, game". */
@@ -2626,14 +2738,16 @@ class Engine private constructor(private val context: Context) {
                 val files = listed.getOrPut(place) { runCatching { treeAt(place)?.files() }.getOrNull() } ?: return@flatMap emptyList()
                 reached = true
                 // After a use, only what changed while it was open: a save written then is the emulator's own doing.
-                val paths = if (since > 0) files.filter { (path, at) -> (at >= since || "$place/$path" in changedIn[id].orEmpty()) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has("$place/$path", at) }.keys else files.keys
+                val changed = changedIn[id].orEmpty()
+                val paths = if (since > 0) ownWork(id, files.filter { (path, at) -> (at >= since || "$place/$path" in changed) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has("$place/$path", at) }.mapKeys { "$place/${it.key}" }) { it !in changed }.keys.map { it.removePrefix("$place/") }.toSet() else files.keys
                 val saves = paths.filter { path -> besideASave(id, path) { it in files } }
                 Diag.detail("$id: ${files.size} files in ${shortPlace(place)}, ${paths.size} " + if (since > 0) "changed" else "looked at")
                 io.github.anakin06labs.pixelrelay.core.SaveFinder.find(saves, count).map { (if (it.folder.isEmpty()) place else "$place/${it.folder}") to it.saves }
             }.distinctBy { it.first }
             // What only looks like its saves is not taken (PR-FIND-1): a folder known to be another emulator's is that one's, and where
-            // RetroArch keeps its saves beside the games, a save beside a game says nothing until this emulator is seen to write one.
-            if (!store.flag("pointed:$id")) hits = hits.filterNot { (folder, _) -> ownerOf(folder).let { it != null && Emulators.familyOf(it) != Emulators.familyOf(id) } || since == 0L && besideGames && store.chosen(RETROARCH) == true && library.romsRoots.any { sameFolder(it.path, folder) || folder.startsWith(it.path.trimEnd('/') + "/") } }
+            // RetroArch keeps its saves beside the games, a save beside a game says nothing until this emulator is seen to write one. After a use
+            // the files themselves say whose they are, see [ownWork]: two emulators may save in one folder.
+            if (!store.flag("pointed:$id")) hits = hits.filterNot { (folder, _) -> since == 0L && ownerOf(folder).let { it != null && Emulators.familyOf(it) != Emulators.familyOf(id) } || since == 0L && besideGames && store.chosen(RETROARCH) == true && library.romsRoots.any { sameFolder(it.path, folder) || folder.startsWith(it.path.trimEnd('/') + "/") } }
             // Of the folders with saves of one whose folder is picked, only those Android names: any other may be a copy the player keeps (PR-FIND-1).
             if (since == 0L && !store.flag("pointed:$id")) FirstRun.of(id)?.takeIf { it.anywhere }?.let { first ->
                 grantedNow(listOfNotNull(found?.packageName).ifEmpty { Emulators.known.firstOrNull { it.id == id }?.packages.orEmpty() })?.let { picked ->
@@ -2675,7 +2789,7 @@ class Engine private constructor(private val context: Context) {
 
     /** Whether the rest of the device holds a save an emulator wrote while it was open. Found, a look is owed that takes it up. */
     private fun searchDevice(id: String, since: Long, packageName: String?, count: (List<String>) -> Int, reached: Boolean): Boolean {
-        val written = changedOnDevice(since, packageName).filter { (path, at) -> at in (session(id) ?: since..Long.MAX_VALUE) && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) }
+        val written = ownWork(id, changedOnDevice(since, packageName).filter { (path, at) -> !io.github.anakin06labs.pixelrelay.core.OwnWrites.has(path, at) })
         val hits = io.github.anakin06labs.pixelrelay.core.SaveFinder.find(written.keys.filter { path -> besideASave(id, path) { File(it).exists() } }.map { it.removePrefix("/") }, count).map { "/" + it.folder to it.saves }
         Diag.detail("$id: ${written.size} files changed on the device, saves in ${hits.size} folders")
         // None in a folder the emulator's own layout knows: a folder picked for the game that was played, inside the emulator (PR-FIND-2).
@@ -2715,7 +2829,8 @@ class Engine private constructor(private val context: Context) {
     private fun savesAGame(id: String, folder: String): Boolean = SaveSources.under(id).any { source ->
         // A game is known to this emulator by the code read from its file, or, where a save is named after its game, by the file's own name.
         val games = runCatching { keysOf(source).keys }.getOrDefault(emptySet()) +
-            library.onDevice.orEmpty().flatMap { listOf(it) + it.discs }.map { File(it.path).nameWithoutExtension }
+            // A game of a console it does not play is none of its games, whatever the file is called.
+            library.onDevice.orEmpty().filter { game -> (source.platforms ?: source.states?.systems).let { it == null || game.system in it || io.github.anakin06labs.pixelrelay.core.Systems.of(game.system) == null } }.flatMap { listOf(it) + it.discs }.map { File(it.path).nameWithoutExtension }
         if (games.isEmpty()) return@any true
         // Each file is asked about as it lies in the folder and as it lies below it: emulators name a save either way.
         val files = runCatching { treeAt(folder)?.files()?.keys }.getOrNull() ?: return@any true
@@ -2726,7 +2841,8 @@ class Engine private constructor(private val context: Context) {
     }
 
     /** What a look found for one emulator. [written] when it went by what changed while the emulator was open. */
-    private fun settleFound(id: String, label: String, hits: List<Pair<String, Int>>, written: Boolean) {
+    private fun settleFound(id: String, label: String, found: List<Pair<String, Int>>, written: Boolean) {
+        val hits = found.filter { (folder, _) -> mayLiveIn(id, folder) }
         // Installed again: what lies on the storage says nothing of the folder it will use.
         if (!written && store.flag("again:$id")) return
         // A folder given before the app looked by itself: trusted when the look finds its saves there alone, and never moved by it.
@@ -3414,6 +3530,7 @@ class Engine private constructor(private val context: Context) {
         // Emulators are looked for before anything else: with none found yet, this is what finds the first (PR-FIND-1).
         // What RetroArch's settings say is known before anything is searched for: where it keeps its saves decides what a look-alike may be (PR-FIND-1).
         if (store.paired && only == null && hasAllFilesAccess()) runCatching { followRetroArch() }
+        if (store.paired && hasAllFilesAccess()) runCatching { giveBack() }.onFailure { Diag.error("folders that are RetroArch's", it) }
         if (store.paired && only == null) { readGrants(); runCatching { lookForSaves() }.onFailure { Diag.error("finding saves", it) }
             runCatching { for (found in installedHere()) lookForPicked(found.emulator.id, listOf(found.packageName)) }.onFailure { Diag.error("folders picked for one game", it) } }
         // An emulator that was left without a save where it is known to save may have been pointed at another folder: it is

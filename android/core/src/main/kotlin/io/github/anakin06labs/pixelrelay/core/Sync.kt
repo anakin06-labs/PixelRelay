@@ -647,6 +647,21 @@ class SyncRunner(
     private fun status(rom: RemoteRom, state: GameState, detail: String, path: String? = null) = GameStatus(keyOf(rom), rom.nameNoExtension, rom.platform, path, state, detail)
 
     /**
+     * The save of a game that lies in its place with something in it, though the look did not list it: its folder fell out of the look for
+     * some reason. Null when there is none, and for a file that is not known to be this game's.
+     */
+    private fun unlisted(rom: RemoteRom, file: File, savesRoot: File): LocalSave? {
+        if (!file.isFile || runCatching { Suspicion.hasNoData(file.readBytes()) }.getOrDefault(false)) return null
+        return localAt(file, savesRoot).takeIf { (whose(it) as? Whose.Game)?.rom?.id == rom.id }
+    }
+
+    /** Such a save is judged as any other: against what was last agreed, so that a newer one is sent, and two that changed are asked about. */
+    private fun there(rom: RemoteRom, save: LocalSave, remote: Map<Long, RemoteSave>?, paused: Boolean): GameStatus {
+        if (!planning) log("${rom.nameNoExtension}: the save is here, though the look at its folder did not find it")
+        return present(rom, save, remote, paused, (where(rom) as? Where.Here)?.game?.signature)
+    }
+
+    /**
      * A save that was here and is not any more is put back (PR-SAFE-4): the server's, or the last one kept here when the server
      * has none. Null when nothing can be said of it now.
      */
@@ -661,6 +676,8 @@ class SyncRunner(
             }
             is Where.Here -> {}
         }
+        // Only a file that is not there is missing (PR-SAFE-1).
+        record.sourcePath?.let { unlisted(rom, File(savesRoot, it), savesRoot) }?.let { return there(rom, it, remote, paused) }
         if (record.uploadedHash == null && record.syncedMd5 == null && record.versions.isEmpty()) return status(rom, GameState.EMPTY, "No save yet.")
         if (paused) return status(rom, GameState.PAUSED, "Paused. The save is not on this device; it will be put back.")
         if (remote == null) return status(rom, GameState.WAITING_FOR_SERVER, "The save is not on this device. It will be put back when the server can be reached.")
@@ -675,6 +692,7 @@ class SyncRunner(
         if (unsent == null) remote[rom.id]?.let { return arriving(rom, it, savesRoot, scan) }
         val last = unsent ?: record.uploadedHash?.takeIf { hash -> record.versions.any { it.hash == hash } } ?: record.versions.lastOrNull()?.hash ?: return status(rom, GameState.EMPTY, "No save yet.")
         val target = placeKept(rom, record, savesRoot)
+        unlisted(rom, target, savesRoot)?.let { return there(rom, it, remote, paused) }
         if (target.exists() && !freeFor(rom, target, savesRoot)) return null
         val relative = target.relativeTo(savesRoot).invariantSeparatorsPath
         if (planning) return status(rom, GameState.RECEIVED, "The last save kept on this device will be put back.", relative)
@@ -812,6 +830,8 @@ class SyncRunner(
         if (!safeFileName(target.name)) return status(GameState.FAILED, "It cannot be put in place: the game's name on the server cannot be used as a file name here.")
         // Only where the emulator would open it for this game and for no other.
         if (!games.opens(rom, localAt(target, savesRoot))) return null
+        // A save of this game is there already, whatever kept the look from it: it is compared, and never written over as one that is missing (PR-SAFE-1).
+        unlisted(rom, target, savesRoot)?.let { return there(rom, it, onServer ?: mapOf(rom.id to server), pausedNow()) }
         // A file already sits where this save would go and is not this game's. It is written over only when nothing is lost by it.
         if (target.exists() && !freeFor(rom, target, savesRoot)) return null
         val relative = target.relativeTo(savesRoot).invariantSeparatorsPath

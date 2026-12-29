@@ -771,8 +771,13 @@ on the server. Ordinary progress is not held up by this.
 
 **Details.**
 - **PR-SAFE-3.1** A save in use that went back to an earlier version, was wiped, lost some
-  of its files or was replaced by a new game is not sent until the user has decided.
-- **PR-SAFE-3.2** Ordinary progress is never held.
+  of its files or was replaced by a new game is not sent until the user has decided. Only what
+  the save held before can be lost: what is new in it is never a reason to hold it.
+- **PR-SAFE-3.2** Ordinary progress is never held, and neither is a game's first real save,
+  whatever the emulator or the game made at the first start: a file filled with one value, an
+  empty card, a header. A file that is nothing but its filling is no save. It is not sent, and
+  a real save goes over it without a question. A small file that a game itself fills evenly is
+  a part of its save and is sent with it.
 
 #### PR-SAFE-4 PixelRelay never deletes a save
 **Requirement.** The app has no option to delete a save, on a device or on the
@@ -1290,8 +1295,9 @@ does the same thing on every page, and what the controller is on is always marke
   never into the bar or onto what belongs to it under the bar. On one page it glides from one
   thing to the next, and a press on the way sends it on from where it is. It passes over
   things that cannot be stood on, however many there are, to the next that can. Up and down in
-  a grid keep to the column, however fast they are pressed. When another
-  page, tab or section comes, it is on its thing from the start.
+  a grid move it at the press and keep to the column, however fast they are pressed. While a
+  direction is held it is seen all the time. When another page, tab or section comes, it is on
+  its thing from the start.
 - **PR-SCREEN-7.2** A button does the same thing on every page, and Y does what the page has
   for finding something in its list: Search where games are listed, Filter on Activity.
   Everything in the bar has a button of its own, shows its letter on itself and can be

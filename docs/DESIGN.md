@@ -982,6 +982,23 @@ its contents and not by their place, and an encrypted or compressed one, which c
 throughout whenever it is written, is not judged this way at all. Every version is kept
 in either case.
 
+**Only what was there before can be lost** (`Suspicion.lost`). How much of a save changed is
+measured over the data it held before. So a save that grew has lost nothing, and a first real
+save is not held, whatever stood in the file. A save that held less than 512 bytes of data is not
+judged by how much of it changed, as so little changes as a whole in ordinary play.
+
+**Empty space is whatever fills the file** (`Suspicion.emptyIn`). Emulators and games make a file
+at a game's first start and fill it with a value of their own. In a file of the size of a memory
+chip or a card, a power of two from 512 bytes up, the value that makes up at least half of it is
+filling, as 0x00 and 0xFF are in every file. A file of nothing else holds no save
+(`Suspicion.hasNoData`). One with a few real bytes in it is a save. In a file of any other size
+only 0x00 and 0xFF are empty: a game wrote it itself, and an even value in it can be data. Where a
+change is measured, a long stretch of one value in a chip's file counts as empty too, so that
+clearing it is no loss. No emulator has a rule of its own.
+
+A game that was only started on a device without a connection, and saved in on another, can have
+two files with something in them. That is a conflict, and it is asked about once (PR-SAFE-2).
+
 ## PR-SAFE-4 PixelRelay never deletes a save
 
 **Nothing in the app deletes a save.** There is no button for it and no code behind one,
@@ -1198,9 +1215,10 @@ the button. The games ticked are handed to the frame (`PageCards.ticked`), and t
 bottom card says how many are chosen, their size, the room left and where they go, with
 the button "Download". A game that is downloading or waiting cannot be ticked.
 
-**Up and down in the grid** go to a card by its place in the list, also when that card is not
-made yet. Pressed again on the way, the highlight goes on from where it was going, so it stays
-in its column.
+**Up and down in the grid** go to a card by its place in the list. The card has the highlight at
+the press itself, also one that was not made yet (`Made.goTo`), and the grid scrolls after it. So
+the highlight stays in its column at any speed, and is drawn in every frame while a direction is
+held.
 
 **Search.** Search on an emulator's page looks through that emulator's games on all
 three tabs, played games first (`EmulatorPage.found`). Search on Home looks through the

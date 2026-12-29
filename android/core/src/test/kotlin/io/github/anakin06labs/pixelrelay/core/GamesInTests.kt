@@ -32,9 +32,9 @@ fun SyncRunner(
     startedSince: (RemoteRom, Long) -> Boolean = { _, _ -> false }, log: (String) -> Unit = {},
     wanted: (RemoteRom) -> Boolean = { true }, nameHere: (RemoteRom) -> String? = { null },
     emptyLayout: SaveLayout? = null, keyPrefix: String = "rom:", playsFrom: PlaysFrom? = null, choose: (List<LocalGame>, LocalSave) -> LocalGame? = { _, _ -> null },
-    only: Long? = null,
+    only: Long? = null, anothers: (File) -> Boolean = { false },
 ) = SyncRunner(ledger, roms, server, gamesByName(choose) { onDevice(roms, nameHere, wanted) }, settings, mayWrite = mayWrite, running = running,
-    startedSince = startedSince, log = log, emptyLayout = emptyLayout, keyPrefix = keyPrefix, playsFrom = playsFrom, only = only)
+    startedSince = startedSince, log = log, emptyLayout = emptyLayout, keyPrefix = keyPrefix, playsFrom = playsFrom, only = only, anothers = anothers)
 
 fun hereOf(roms: List<RemoteRom>) = roms.map { it.nameNoExtension to Systems.canon(it.platform) }
 

@@ -48,7 +48,7 @@ CHAPTERS = [
   ('UX-EMU-31', 'In the list view the list of games and the saves on the right scroll apart. Each scrolls only while the highlight is in it. The game\'s details stay.', '', ''),
  ]),
  ('What a press does', [
-  ('UX-EMU-32', 'In the grid the highlight stands on the game cards. Up and down keep to the column, however fast they are pressed. A on a card under "Played" or "On device" opens that game\'s page.', 'PR-SCREEN-7', ''),
+  ('UX-EMU-32', 'In the grid the highlight stands on the game cards. Up and down move it at the press and keep to the column, however fast they are pressed, and it is seen all the time while one of them is held. A on a card under "Played" or "On device" opens that game\'s page.', 'PR-SCREEN-7', ''),
   ('UX-EMU-33', 'In the list view the highlight stands on the games on the left, and the right side follows it.', 'PR-SCREEN-7', ''),
   ('UX-EMU-34', 'In the list view, right moves the highlight from a game to its details: "Delete" or "Download", "Also in", and under them the saves. Left moves it back to the game. A on a game does the same as right.', 'PR-SCREEN-7, PR-GAME-6', ''),
   ('UX-EMU-35', 'B: goes back to Home (UX-ALL-16, UX-ALL-27). While Search is open, one press of B closes Search first, also while the keyboard is up.', 'PR-SCREEN-7', ''),

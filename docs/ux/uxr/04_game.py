@@ -41,7 +41,7 @@ CHAPTERS = [
   ('UX-GAME-28', 'A choice, a running download and every stop are shown by the bottom card. No block stands above the list.', 'PR-SCREEN-5', ''),
   ('UX-GAME-29', 'Two different saves. The card shows the game, then "Two different saves" and "Pick the one to keep". To press: the two saves, each a tile with "Save" and its time, and under it its device and its size (UX-ALL-44). With the press the card goes and the game\'s mark is the arrow, until the choice is carried out.', 'PR-SAFE-2.2, PR-SAFE-2.5, PR-SCREEN-4', ''),
   ('UX-GAME-30', 'The same two saves are the top two rows of the list, with nothing on their right side.', 'PR-SAFE-2', ''),
-  ('UX-GAME-31', 'A save that changed in a way that looks wrong is held. The card is the same, with the same two tiles. Only the first line changes. It is one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save".', 'PR-SAFE-3.1', ''),
+  ('UX-GAME-31', 'A save that changed in a way that looks wrong is held. A game\'s first real save never is, whatever stood in its file before. The card is the same, with the same two tiles. Only the first line changes. It is one of six: "Blank save", "Smaller save", "Missing files", "Major change", "Different format", "Older save".', 'PR-SAFE-3.1', ''),
   ('UX-GAME-32', 'For a held save the second tile is the save last synced: its day and time, and "Last synced" in the place of the device.', 'PR-SAFE-3', ''),
   ('UX-GAME-33', 'After the choice both saves stay in the list.', 'PR-SAFE-2.2', ''),
   ('UX-GAME-34', 'A disc is downloading. The card shows the game, the disc and its size, such as "Disc 2 · 560 MB", then "Downloading" with a bar. To press: "Cancel".', 'PR-GAME-4', ''),

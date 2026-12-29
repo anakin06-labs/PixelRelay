@@ -260,7 +260,7 @@ class SetupRulesTest {
         val stopped = SavesStep.cards(home, SavesStep.Phase.NOT_REACHED, inHand = "azahar", done = setOf("retroarch", "ppsspp"))
         assertEquals(listOf(Sign.SYNCED, Sign.LOCKED, null, null), stopped.map { it.sign }); assertEquals(listOf(false, false, true, true), stopped.map { it.dim })
         assertEquals("I can't reach your server.", SavesStep.disko(SavesStep.Phase.NOT_REACHED, 4, 0, 0).second)
-        assertTrue(SavesStep.unreached(listOf(Engine.Tile("x", "X", null, Engine.AWAY, true)))); assertFalse(SavesStep.unreached(listOf(Engine.Tile("x", "X", Engine.Mark.SYNCED, "All synced", false))))
+        assertTrue(SavesStep.unreached(listOf(tileOf("x", "X", null, Engine.AWAY, true)))); assertFalse(SavesStep.unreached(listOf(tileOf("x", "X", Engine.Mark.SYNCED, "All synced", false))))
     }
 
     @Test

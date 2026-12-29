@@ -16,7 +16,7 @@ object GamePage {
     const val STAY = "Saves stay on this device"
 
     /** The line where no save is listed: none before they are [known], and never "none" while the server could not be asked. */
-    fun none(known: Boolean, reached: Boolean): String? = if (!known) null else if (reached) NO_SAVES else EmulatorPage.AWAY
+    fun none(known: Boolean, standing: LookEnd): String? = if (!known) null else standing.words.ifEmpty { NO_SAVES }
 
     /** Where something of a game lies (PR-SCREEN-3): what it is, the storage it is on, and every folder on the way to it. No storage for what is on the server. */
     data class Way(val label: String, val storage: PxIcon?, val steps: List<String>) {

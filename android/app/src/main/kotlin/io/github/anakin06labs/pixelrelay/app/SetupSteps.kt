@@ -548,7 +548,7 @@ object SavesStep {
     }
 
     /** The server did not answer during the sync: what the emulators' cards say of it, as Home would. */
-    fun unreached(tiles: List<Engine.Tile>): Boolean = tiles.any { it.words == Engine.AWAY || it.words == Engine.REFUSED }
+    fun unreached(tiles: List<Engine.Tile>): Boolean = tiles.any { it.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.REFUSED, Engine.TileSay.FAILED) }
 
     /** One emulator's card: the same card as on Home, with no mark until it was checked, dimmed while it is not reached yet. */
     data class Card(val id: String, val name: String, val sign: Sign?, val dim: Boolean)

@@ -184,6 +184,8 @@ enum class StateWait {
     EMULATOR,
     /** It is still being written. */
     WRITING,
+    /** It is larger than what is sent, and never goes. */
+    TOO_LARGE,
 }
 
 /** A newer state is on the server and comes once the emulator is closed: until then the game is not in step. */
@@ -398,7 +400,7 @@ class StateSyncRunner(
             val relative = if (into.isNullOrEmpty()) name else "$into/$name"
             statuses += try {
                 if (relative in paths) continue
-                if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.")
+                if (theirs.sizeBytes > maxBytes) status(StateOutcome.WAITING, "Too large to download.").copy(waits = StateWait.TOO_LARGE)
                 else if (!mayWrite()) status(StateOutcome.WAITING, ARRIVES_ON_CLOSE).copy(waits = StateWait.EMULATOR)
                 else if (!this.games.still(here.path)) status(StateOutcome.WAITING, CHANGED_GAME)
                 else {
@@ -423,7 +425,7 @@ class StateSyncRunner(
 
     private fun one(folder: StateFolder, rom: RemoteRom, state: LocalState, key: String, theirs: RemoteState?, name: String, game: String?, status: (StateOutcome, String, Boolean) -> StateStatus): StateStatus {
         val file = StateStamp(state.sizeBytes, state.modifiedMillis)
-        if (file.sizeBytes > maxBytes) return status(StateOutcome.WAITING, "Too large to upload.", theirs != null)
+        if (file.sizeBytes > maxBytes) return status(StateOutcome.WAITING, "Too large to upload.", theirs != null).copy(waits = StateWait.TOO_LARGE)
         // One that stands as it was last left has not been touched, however new it is: it may have arrived a moment ago.
         if (clock() - file.modifiedMillis in 0 until quietMillis && ledger.known(key, file) == null) return status(StateOutcome.WAITING, "Still being written.", theirs != null).copy(waits = StateWait.WRITING)
         val base = ledger.record(key)

@@ -137,6 +137,23 @@ object Reach {
 
 class RommException(val code: Int, message: String) : Exception(message)
 
+/** What answered is no RomM: the sign-in page of a hotel, or a router's own page. The server was not reached. */
+class NotRomM(message: String) : java.io.IOException(message)
+
+/** What an error says of the server (PR-SYNC-4): that it did not answer, that it answered with an error, or that it does not know this device. */
+enum class Answer { NONE, ERROR, REFUSED }
+
+/** What [error] says of the server. Null for one that is not about the server: a fault of the app itself, or of a file on this device. */
+fun answerOf(error: Throwable): Answer? = when {
+    error is RommException && (error.code == 401 || error.code == 403) -> Answer.REFUSED
+    // Sent on to another page, or an answer that has nothing in it a RomM would say: something else answered in its place.
+    error is RommException && (error.code == 0 || error.code in 300..399 || error.code == 511) -> Answer.NONE
+    error is RommException -> Answer.ERROR
+    error is java.io.FileNotFoundException || error is java.nio.file.FileSystemException -> null
+    error is java.io.IOException -> Answer.NONE
+    else -> null
+}
+
 data class PairingStart(
     /** Secret the app keeps and polls with. Never shown. */
     val deviceCode: String,
@@ -320,7 +337,7 @@ class RommClient(
     }
 
     fun platforms(): List<RemotePlatform> =
-        parse(get("/api/platforms")).jsonArray.map { it.jsonObject }.map {
+        listIn(parse(get("/api/platforms")), "consoles").map { it.jsonObject }.map {
             RemotePlatform(
                 id = it.long("id"),
                 folder = it.string("fs_slug"),
@@ -942,7 +959,7 @@ class RommClient(
         return mapOf("Authorization" to "Bearer $value", "Accept" to "application/json")
     }
 
-    private fun parse(response: HttpResponse): JsonElement = runCatching { json.parseToJsonElement(response.text) }.onFailure { unusable() }.getOrThrow()
+    private fun parse(response: HttpResponse): JsonElement = runCatching { json.parseToJsonElement(response.text) }.getOrElse { unusable(); throw NotRomM("the answer is not one of RomM's") }
 
     private fun unusable() { (transport as? AskedOnce)?.forget() }
 

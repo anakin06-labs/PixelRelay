@@ -59,19 +59,19 @@ internal fun restorable(row: HistoryRow, reached: Boolean): Boolean {
 }
 
 /** Puts a save of a game's history back as the one in use; the save it replaces is kept first (PR-SAFE-5). Null when done, else why not. */
-internal fun Engine.restore(row: HistoryRow): String? {
-    val status = row.status ?: return "This save cannot be restored"
+internal fun Engine.restore(row: HistoryRow): NotRestored? {
+    val status = row.status ?: return NotRestored.other("This save cannot be restored")
     // A game still open would write its own save back over the restored one.
-    restoreBlocked(status)?.let { return it }
+    if (restoreBlocked(status) != null) return NotRestored.OPEN
     // A copy on this device is used when there is one: it needs no server.
-    return if (row.localHash != null && (!Engine.onCard(status.platform) || row.server == null)) restoreKeptVersion(status, row.localHash) else restoreServerVersion(status, row.server ?: return "This save cannot be restored")
+    return if (row.localHash != null && (!Engine.onCard(status.platform) || row.server == null)) restoreKeptVersion(status, row.localHash) else restoreServerVersion(status, row.server ?: return NotRestored.other("This save cannot be restored"))
 }
 
 /** How a restore ended: done, not begun because the game is still open, or failed for one reason. */
 sealed interface RestoreEnd {
     object Done : RestoreEnd
     object GameOpen : RestoreEnd
-    data class Failed(val why: String) : RestoreEnd
+    data class Failed(val why: NotRestored) : RestoreEnd
 }
 
 /** Restores a save of a game's history, and says how it ended (PR-SAFE-5). A game that is still open is not a failure: nothing was tried. */
@@ -79,7 +79,7 @@ internal fun Engine.restoreEnd(row: HistoryRow): RestoreEnd {
     val status = row.status
     if (status != null && restoreBlocked(status) != null) return RestoreEnd.GameOpen
     val why = restore(row) ?: return RestoreEnd.Done
-    return if (why.startsWith("Close ")) RestoreEnd.GameOpen else RestoreEnd.Failed(why)
+    return if (why.kind == NotRestored.Kind.OPEN) RestoreEnd.GameOpen else RestoreEnd.Failed(why)
 }
 
 /** A time as the server writes it, in milliseconds. Zero when it cannot be read. */
@@ -146,15 +146,16 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
     val mine = engine.thisDeviceName()
     // Where a version was made is fixed when it is made. It is noted the first time the version is seen, because the
     // server's oldest record of it can be dropped later, and a restore sends it again from here. Only the server's record
-    // of who sent a version settles it; this device's own list cannot tell a save it made from one it fetched.
-    fun madeHere(content: String, server: Boolean?): Boolean {
+    // of who sent a version settles it; this device's own list cannot tell a save it made from one it fetched. One that never was on the
+    // server was made here. Of any other nothing is known, and no device is named (PR-SCREEN-3.8).
+    fun madeHere(content: String, server: Boolean?, hash: String?): Boolean? {
         engine.store.text("from:${status.key}:$content")?.let { return it == "1" }
         if (server != null) engine.store.setText("from:${status.key}:$content", if (server) "1" else "0")
-        return server ?: true
+        return server ?: true.takeIf { hash != null && hash != record?.uploadedHash && hash !in record?.uploadedHashes.orEmpty() && hash !in record?.agreedBefore.orEmpty() }
     }
     // Another device's name is noted the same way: the copy left on the server may be one that a third device, or this one, sent again.
-    fun sentFrom(content: String, first: ServerVersion?): String? {
-        if (madeHere(content, first?.own)) return THIS_DEVICE
+    fun sentFrom(content: String, first: ServerVersion?, hash: String?): String? {
+        if (madeHere(content, first?.own, hash) == true) return THIS_DEVICE
         val noted = "by:${status.key}:$content"
         engine.store.text(noted)?.let { return it }
         return first?.takeIf { !it.own }?.device?.also { engine.store.setText(noted, it) } ?: first?.let { "Another device" }
@@ -180,12 +181,12 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
         if (made > 0 && made != remembered) engine.store.setText("made:$content", made.toString())
         rows += HistoryRow(
             "s$content${status.key}", false, nameOf(content, latest.fileName), if (onCard) owner else madeBy(latest), made,
-            sentFrom(content, first), latest.sizeBytes, current, status, local?.hash, latest,
+            sentFrom(content, first, local?.hash), latest.sizeBytes, current, status, local?.hash, latest,
         )
     }
     for ((local, md5) in locals) if (local.hash !in used) rows += HistoryRow(
         "l${local.hash}${status.key}", false, nameOf(md5, null), folder ?: owner, local.seenAtMillis,
-        if (md5 == null) THIS_DEVICE else sentFrom(md5, null), local.sizeBytes, local.hash == inUse, status, local.hash,
+        if (md5 == null) THIS_DEVICE else sentFrom(md5, null, local.hash), local.sizeBytes, local.hash == inUse, status, local.hash,
     )
     return rows
 }

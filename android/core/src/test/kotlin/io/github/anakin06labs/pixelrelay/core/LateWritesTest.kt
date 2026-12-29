@@ -167,9 +167,14 @@ class LateWritesTest {
         assertEquals(GameState.CONFLICT, a.runner.keepMine("rom:1", a.saves).state); assertContentEquals(newer, server.current)
         assertEquals(RommClient.md5(newer), a.ledger.record("rom:1")!!.conflict!!.serverMd5)
         assertEquals(GameState.SENT, a.runner.keepMine("rom:1", a.saves).state); assertContentEquals(further(v(1)), server.current)
-        // Out of reach, the question stays.
-        a.play(further(v(1), 2)); server.put(further(v(1), 6)); a.sync(); server.reachable = false
-        a.runner.keepMine("rom:1", a.saves); assertTrue(a.ledger.record("rom:1")!!.conflict != null)
+        // Out of reach, the choice is kept: carried out once the server answers, and asked again when it has another save by then.
+        for (moved in listOf(true, false)) {
+            val mine = further(v(1), if (moved) 2 else 3); val sixth = further(v(1), if (moved) 6 else 8)
+            a.play(mine); server.put(sixth); assertEquals(GameState.CONFLICT, a.sync()); server.reachable = false
+            assertEquals(GameState.WAITING_FOR_SERVER, a.runner.keepMine("rom:1", a.saves).state); assertEquals(GameState.WAITING_FOR_SERVER, a.sync()); assertContentEquals(sixth, server.current)
+            if (moved) server.put(further(v(1), 7)); server.reachable = true
+            assertEquals(if (moved) GameState.CONFLICT else GameState.SENT, a.sync()); assertContentEquals(if (moved) further(v(1), 7) else mine, server.current)
+        }
     }
 
     @Test

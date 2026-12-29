@@ -220,8 +220,8 @@ class DiskoBubblesTest {
 
     @Test
     fun `how the engine says a save stands is one of the bubble's states`() {
-        fun light(kind: Engine.Light.Kind, line: String, press: Engine.Light.Press? = null) = Engine.Light(kind, "Game", line, press = press, game = "gba/Game.gba")
-        fun stand(light: Engine.Light, state: GameState? = null, conflict: Boolean = false, away: Boolean = false) = DiskoBubbles.stand(light, state, conflict, away).first
+        fun light(kind: Engine.Light.Kind, line: String, press: Engine.Light.Press? = null) = Engine.Light(kind, "Game", line, sayOf(line), press = press, game = "gba/Game.gba")
+        fun stand(light: Engine.Light, state: GameState? = null, conflict: Boolean = false, away: Boolean = false) = DiskoBubbles.stand(light, state, conflict, awayIf(away)).first
         assertEquals(Stand.SYNCED, stand(light(Engine.Light.Kind.SAFE, "Synced"), GameState.IN_SYNC)); assertEquals(Stand.NO_SAVE, stand(light(Engine.Light.Kind.SAFE, "No saves")))
         assertEquals(Stand.UP, stand(light(Engine.Light.Kind.UP, "Uploading"))); assertEquals(Stand.DOWN, stand(light(Engine.Light.Kind.DOWN, "Downloading")))
         assertEquals(Stand.TWO, stand(light(Engine.Light.Kind.NEEDS, "Save conflict", Engine.Light.Press.REVIEW), GameState.CONFLICT))
@@ -235,9 +235,9 @@ class DiskoBubblesTest {
         assertEquals(Stand.FAILED, stand(light(Engine.Light.Kind.NEEDS, "Sync failed", Engine.Light.Press.REVIEW), GameState.FAILED))
         assertEquals(Stand.FOUND, stand(light(Engine.Light.Kind.WAITING, Engine.Light.FOUND), GameState.WRITING)); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking"))); assertEquals(Stand.CHECKING, stand(light(Engine.Light.Kind.WAITING, "Checking the server")))
         assertEquals(Stand.AWAY, stand(light(Engine.Light.Kind.WAITING, "Server cannot be reached"), GameState.WAITING_FOR_SERVER, away = true))
-        assertEquals(Stand.NOT_SYNCED to "Paused", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "Sync is paused", Engine.Light.Press.RESUME), null, false, false))
-        assertEquals(Stand.NOT_SYNCED to "Sync off", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, Engine.Light.OFF), GameState.PAUSED, false, false))
-        assertEquals(Stand.NOT_SYNCED to "", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "This save file is not synced", Engine.Light.Press.OPEN), null, false, false))
+        assertEquals(Stand.NOT_SYNCED to "Paused", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "Sync is paused", Engine.Light.Press.RESUME), null, false, LookEnd.FINE))
+        assertEquals(Stand.NOT_SYNCED to "Sync off", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, Engine.Light.OFF), GameState.PAUSED, false, LookEnd.FINE))
+        assertEquals(Stand.NOT_SYNCED to "", DiskoBubbles.stand(light(Engine.Light.Kind.WAITING, "This save file is not synced", Engine.Light.Press.OPEN), null, false, LookEnd.FINE))
     }
 
     // ---- PR-DISKO-2 ----
@@ -254,7 +254,7 @@ class DiskoBubblesTest {
         // A save that needs a decision: the game's name and what the matter is; for one held back, what looks wrong. No button; a press opens the game's page.
         val two = GameStatus("rom:1", "Armored Core 3 (USA)", "ps2", "x", GameState.CONFLICT, "")
         assertEquals(Notes.Note("Armored Core 3", "Two different saves", null, gamePage("ps2/Armored Core 3.iso", "pcsx2")), Notes.decision(two, "pcsx2", "ps2/Armored Core 3.iso"))
-        assertEquals("Blank save", Notes.decision(two.copy(state = GameState.HELD, detail = "The save is blank."), "pcsx2", null).text)
+        assertEquals("Blank save", Notes.decision(two.copy(state = GameState.HELD, detail = "The save is blank."), "pcsx2", null, io.github.anakin06labs.pixelrelay.core.Doubt.BLANK).text)
         assertEquals("emu|pcsx2", Notes.decision(two, "pcsx2", null).route)
         // An emulator that now syncs: its name, and a press opens its page. No button.
         assertEquals(Notes.Note("melonDS", "Saves sync from now on", null, "emu|melonds"), Notes.syncsNow("melonds", "melonDS"))

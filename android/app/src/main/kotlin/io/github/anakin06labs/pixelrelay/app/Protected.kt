@@ -154,6 +154,9 @@ object ProtectedAccess {
         }
     }
 
+    /** What a wrong code is answered with: it is asked for once more. */
+    const val NOT_ACCEPTED = "Android did not accept that code"
+
     /** Pairs with the code Android is showing, then grants this app what it needs to manage the connection itself. */
     fun pair(context: Context, code: String): String? {
         configure(context)
@@ -161,7 +164,7 @@ object ProtectedAccess {
         try {
             runBlocking { Kadb.pair(LOOPBACK, pairingPort, code, "PixelRelay") }
         } catch (error: Exception) {
-            return "Android did not accept that code"
+            return NOT_ACCEPTED
         }
         var port: Int? = null
         repeat(6) { if (port == null) { Thread.sleep(1_000); port = wirelessPort(context) } }
@@ -528,7 +531,7 @@ class PairingService : Service() {
                 finish(Stage.Done)
                 runCatching { StayRunning.ensure(this) }
                 Engine.get(this).sync()
-            } else if (problem.startsWith("Android did not accept")) {
+            } else if (problem == ProtectedAccess.NOT_ACCEPTED) {
                 set(Stage.CodeNeeded)
             } else {
                 finish(Stage.Failed(problem))

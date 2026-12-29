@@ -255,13 +255,14 @@ private fun App(engine: Engine, startPage: Int?, startScreen: String, skipSetup:
     androidx.compose.runtime.LaunchedEffect(screen) { if (cameTo[0] != screen) { cameTo[0] = screen; updater.passed() } }
     val facts = FolderCards.without(screen, known.copy(ticked = PageCards.ticked.takeIf { onEmulator != null }, notDeleted = PageCards.notDeleted, notRestored = PageCards.notRestored, gameOpen = PageCards.gameOpen, update = update.takeIf { it !is UpdateState.Ready || offered } ?: UpdateState.None))
     val up = BottomCards.first(facts, onEmulator, onGame, if (screen == "settings") SettingsParts.carries(SettingsParts.shown) else emptySet())
-    // At the end of a move the card says "Synced" for a moment, and goes.
-    var moved by remember { mutableStateOf<BottomCards.Card?>(null) }
-    var justMoved by remember { mutableStateOf<BottomCards.Card?>(null) }
-    androidx.compose.runtime.LaunchedEffect(up?.takeIf { it.kind == BottomCards.Kind.MOVING }) {
-        if (up?.kind == BottomCards.Kind.MOVING) moved = up
-        else moved?.let { last -> moved = null; justMoved = BottomCards.synced(last); kotlinx.coroutines.delay(BottomCards.SYNCED_MILLIS); justMoved = null }
+    // A save that the server confirmed, or that was put in place, is called synced for a moment. That a move is over says nothing (PR-SYNC-5).
+    val ended by engine.ended.collectAsState()
+    var over by remember { mutableStateOf<Engine.Ended?>(null) }
+    androidx.compose.runtime.LaunchedEffect(ended) {
+        val left = BottomCards.SYNCED_MILLIS - (System.currentTimeMillis() - (ended ?: return@LaunchedEffect).atMillis)
+        if (left > 0) { over = ended; kotlinx.coroutines.delay(left); over = null }
     }
+    val justMoved = over?.let { BottomCards.synced(it, onEmulator, onGame) }
     // While the keyboard is open the card stands aside: what is typed for stays in view.
     val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     val card = FolderCards.over(screen, BottomCards.up(BottomCards.shown(up, justMoved), screen, typing))

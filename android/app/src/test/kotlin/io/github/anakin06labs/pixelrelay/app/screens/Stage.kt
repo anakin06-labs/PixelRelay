@@ -95,6 +95,8 @@ class Stage(private val rule: ComposeTestRule) {
         private set
     private var controller: ActivityController<MainActivity>? = null
     private val app get() = RuntimeEnvironment.getApplication()
+    /** How calmly things are shown: at once, unless a test gives the real numbers and a clock of its own. */
+    var calm: () -> io.github.anakin06labs.pixelrelay.core.Calm = { io.github.anakin06labs.pixelrelay.core.Calm(0, 0, 0) }
     private var page = "page"
     private var size = Size.NOVA
     private var light = false
@@ -119,7 +121,7 @@ class Stage(private val rule: ComposeTestRule) {
         Warnings.cancel()
         MainActivity.wanted.value = null
         forgetPages()
-        engine = Engine.forTest(app)
+        engine = Engine.forTest(app, calm())
         // The list of emulators is not fetched from the network in a test.
         Emulators.listForTest = { null }
         io.github.anakin06labs.pixelrelay.app.Updates.quietForTest = true

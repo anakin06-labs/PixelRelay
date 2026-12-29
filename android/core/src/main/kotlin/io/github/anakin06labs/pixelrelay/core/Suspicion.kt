@@ -18,6 +18,36 @@ data class SuspicionSettings(
     val minCheckedSize: Int = 512,
 )
 
+/**
+ * What makes a changed save look wrong, the plainest first (PR-SAFE-3). The kind travels with a save that is held: what a screen says
+ * goes by it, and never by the words of the record.
+ */
+@kotlinx.serialization.Serializable
+enum class Doubt {
+    /** It holds nothing any more. */ BLANK,
+    /** It is much smaller. */ SMALLER,
+    /** A part of it is gone, and nothing else in it changed. */ MISSING,
+    /** Nearly all of it changed at once. */ CHANGED,
+    /** Another emulator's save was added behind it. */ FORMAT,
+    /** It went back to one that was there before. */ OLDER;
+
+    companion object {
+        /** The kind of a reason that an earlier version of the app put into its record as words alone. Null when none of its reasons read like it. */
+        fun read(reason: String): Doubt? = when {
+            "blank" in reason -> BLANK
+            "shrank" in reason -> SMALLER
+            "no longer there" in reason -> MISSING
+            "changed in one step" in reason -> CHANGED
+            "different format" in reason -> FORMAT
+            "went back" in reason -> OLDER
+            else -> null
+        }
+    }
+}
+
+/** One thing that speaks against a save being ordinary progress: its kind, and the record's words for it. */
+class Suspect(val doubt: Doubt, val said: String)
+
 object Suspicion {
     /**
      * Says why going from [previous] to [new] looks like a restart or a damaged
@@ -25,12 +55,15 @@ object Suspicion {
      *
      * File times are never consulted: a newer file is not further progress.
      */
-    fun reasons(before: ByteArray, after: ByteArray, settings: SuspicionSettings = SuspicionSettings()): List<String> {
+    fun reasons(before: ByteArray, after: ByteArray, settings: SuspicionSettings = SuspicionSettings()): List<String> = suspects(before, after, settings).map { it.said }
+
+    /** The same, each with its kind. */
+    fun suspects(before: ByteArray, after: ByteArray, settings: SuspicionSettings = SuspicionSettings()): List<Suspect> {
         val (previous, new) = alike(before, after)
-        val reasons = mutableListOf<String>()
+        val reasons = mutableListOf<Suspect>()
         // Empty space at the end is not part of a save: an emulator may write it one time and not the next.
         if (previous.isNotEmpty() && new.size < dataEnd(previous) * settings.shrinkShare) {
-            reasons += "the save shrank from ${previous.size} to ${new.size} bytes"
+            reasons += Suspect(Doubt.SMALLER, "the save shrank from ${previous.size} to ${new.size} bytes")
         }
         // Many real saves are mostly filler, so a wiped save is also caught when the previous one was sparse.
         val wiped = hasNoData(new) && !hasNoData(previous)
@@ -41,16 +74,16 @@ object Suspicion {
             (previous.isEmpty() || blankShare(previous, width) < settings.blankShare)
         // One that was cut short and still holds data is smaller, not blank.
         if (new.isNotEmpty() && (wiped || nowMostlyBlank && reasons.isEmpty())) {
-            reasons += "the save is now almost entirely blank"
+            reasons += Suspect(Doubt.BLANK, "the save is now almost entirely blank")
         }
         // Measured over the bytes that hold data, not the whole file: a small save inside a large,
         // mostly empty file would otherwise never look rewritten.
         val (share, dataBytes) = rewritten(before, after)
         if (dataBytes >= settings.minCheckedSize && share >= settings.rewrittenShare) {
-            reasons += "${(share * 100).toInt()}% of the save's data changed in one step"
+            reasons += Suspect(Doubt.CHANGED, "${(share * 100).toInt()}% of the save's data changed in one step")
         }
-        if (onlyLost(before, after)) reasons += "part of the save is no longer there, and nothing else in it changed"
-        if (addedBehind(previous, new)) reasons += "another emulator's save was added behind it, which is a different format"
+        if (onlyLost(before, after)) reasons += Suspect(Doubt.MISSING, "part of the save is no longer there, and nothing else in it changed")
+        if (addedBehind(previous, new)) reasons += Suspect(Doubt.FORMAT, "another emulator's save was added behind it, which is a different format")
         return reasons
     }
 

@@ -89,18 +89,18 @@ object HomePage {
      * folder is to be chosen. That a game is missing on the server is said on that game, never here.
      */
     fun sign(tile: Engine.Tile, choose: Set<String> = emptySet()): Sign = when {
-        tile.words == Engine.NOT_INSTALLED -> Sign.GONE
-        tile.words == "Off" || tile.words == "Paused" -> Sign.PAUSED
-        tile.words == Engine.NEEDS_UNLOCK -> Sign.LOCKED
-        tile.id in choose || tile.words == Engine.OUT_OF_REACH || tile.words == Engine.NEEDS_USAGE || tile.words == Engine.REFUSED -> Sign.NEEDS
-        tile.words == "Save once to start" || tile.words == Engine.LAST_SAVE || tile.words == "No saves yet" -> Sign.WAITING
-        tile.words == Engine.AWAY -> Sign.AWAY
+        tile.say == Engine.TileSay.GONE -> Sign.GONE
+        tile.say == Engine.TileSay.OFF || tile.say == Engine.TileSay.PAUSED -> Sign.PAUSED
+        tile.say == Engine.TileSay.LOCKED -> Sign.LOCKED
+        tile.id in choose || tile.say in setOf(Engine.TileSay.UNREACHABLE, Engine.TileSay.STATES_UNREACHABLE, Engine.TileSay.USAGE, Engine.TileSay.REFUSED) -> Sign.NEEDS
+        tile.say in setOf(Engine.TileSay.SAVE_ONCE, Engine.TileSay.LAST_SAVE, Engine.TileSay.NO_SAVES) -> Sign.WAITING
+        tile.say in setOf(Engine.TileSay.NO_ANSWER, Engine.TileSay.FAILED, Engine.TileSay.NO_FILES, Engine.TileSay.UNTOLD) -> Sign.AWAY
         tile.mark == Engine.Mark.NEEDS -> Sign.NEEDS
-        tile.words == Engine.NEWER_WAITS -> Sign.NEWER
+        tile.say == Engine.TileSay.NEWER -> Sign.NEWER
         tile.mark == Engine.Mark.GOING -> Sign.CHECKING
         tile.mark == Engine.Mark.SYNCED -> Sign.SYNCED
         // Not read yet: it is being checked.
-        tile.words.isEmpty() -> Sign.CHECKING
+        tile.say == Engine.TileSay.UNREAD -> Sign.CHECKING
         // It could not be synced, and the app tries again by itself: nothing for the player to do.
         else -> Sign.AWAY
     }
@@ -201,7 +201,7 @@ fun HomeScreen(engine: Engine, open: (String) -> Unit) {
                 val emulator = game.lastIn(engine.library)
                 HomePage.Last(
                     game.key, gamePage(game.key, engine.library.pageOwner(game)), shortTitle(game.title), game.system,
-                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else if (emulator != null && engine.stirring(emulator) && engine.signOf(game) == Sign.SYNCED) Sign.CHECKING else engine.signOf(game)?.let { if (emulator != null && cardFacts.unread(emulator)) Sign.NEEDS else it },
+                    HomePage.lastLine(game.at, ::savedLong, ::savedDay), if (emulator != null && engine.skipped(emulator)) null else engine.signOf(game)?.let { if (emulator != null && cardFacts.unread(emulator)) Sign.NEEDS else it },
                 ) to game
             }
         }?.also { lastGame = it.second }?.first.also { keptLast = it }

@@ -136,7 +136,8 @@ internal class GameView(
     /** Its saves and save states in this emulator, the newest first. Null until they have been read. */
     val rows: List<HistoryRow>?,
     /** Whether the server could be asked for them. */
-    val reached: Boolean,
+    /** What the server said when it was asked for this game's saves. */
+    val standing: LookEnd,
     /** Its saves are still being asked for: that there are none is not known yet. */
     val asking: Boolean,
     val saves: List<GameStatus>,
@@ -192,7 +193,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val statesFolder by produceState<String?>(null, states, owner) {
         value = withContext(Dispatchers.IO) { states.filter { it.path != null && stateOwner(it) == owner }.maxByOrNull { it.atMillis }?.let { runCatching { engine.statePlace(it) }.getOrNull() } }
     }
-    var reached by remember(key) { mutableStateOf(true) }
+    var asked by remember(key) { mutableStateOf(LookEnd.FINE) }
     var asking by remember(key) { mutableStateOf(true) }
     val history by produceState<GameHistory?>(null, saves, states, discs.map { it.rom?.id }, snapshot.lastRunMillis, owner) {
         if (entry == null) return@produceState
@@ -201,8 +202,8 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
         if (ids.isEmpty() && saves.none { Engine.onCard(it.platform) }) { asking = false; return@produceState }
         // Asked once the highlight has rested on the game: in the list view it passes over many.
         delay(250)
-        val read = withContext(Dispatchers.IO) { engine.serverHistory(ids, saves) }
-        reached = read != null
+        val answer = withContext(Dispatchers.IO) { engine.askHistory(ids, saves) }; val read = answer.getOrNull()
+        asked = answer.exceptionOrNull()?.let(LookEnd::of) ?: LookEnd.FINE
         if (read != null) {
             engine.historySeen[key] = read
             value = withContext(Dispatchers.IO) { runCatching { historyFor(engine, owner, saves, states, read) }.getOrNull() } ?: value
@@ -230,11 +231,11 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
     val unsupported = limited && game?.played != true && history?.rows.isNullOrEmpty()
     return GameView(
         key, owner, entry, shortTitle(title), title, entry.system,
-        if (unsupported && !downloading) Sign.UNSUPPORTED else GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || !reached || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
+        if (unsupported && !downloading) Sign.UNSUPPORTED else GamePage.sign(off, game?.played == true, mark, downloading, LocalCardFacts.current.unread(owner), unsaid = asking || asked != LookEnd.FINE || !history?.rows.isNullOrEmpty()), game?.takeIf { it.played }?.at?.let { savedLong(it) }.orEmpty(),
         GamePage.about(entry.system, (here.ifEmpty { discs }).sumOf { it.sizeBytes }, here.size, discs.size),
         GamePage.ways((here.firstOrNull() ?: discs.firstOrNull())?.local?.path?.let { java.io.File(it).parentFile?.invariantSeparatorsPath }, savesFolder.takeIf { !unsupported }, statesFolder.takeIf { !unsupported }),
         GamePage.delete(here.size), GamePage.download(discs.size, discs.count { it.canFetch }, downloading),
-        GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), reached, asking, mine, discs,
+        GamePage.others(owner, history?.also.orEmpty()), history?.rows?.distinctBy(GamePage::rowId), asked, asking, mine, discs,
         missing = discs.isNotEmpty() && discs.none { it.onServer }, unsupported = unsupported,
     )
 }
@@ -249,7 +250,7 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
     restoring.running = id
     scope.background {
         val began = System.currentTimeMillis()
-        val end = runCatching { engine.restoreEnd(row) }.getOrElse { RestoreEnd.Failed("The save could not be put back") }
+        val end = runCatching { engine.restoreEnd(row) }.getOrElse { RestoreEnd.Failed(NotRestored.other("")) }
         // Long enough to be seen: the work itself often takes under a second.
         Thread.sleep((1_200L - (System.currentTimeMillis() - began)).coerceIn(0, 1_200))
         val save = BottomCards.GameSave(view.title, row.name, row.status)
@@ -355,7 +356,7 @@ internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restori
         UnderPieces(top = CardGap - 2.dp, bottom = foot) { padding ->
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(Look.RowGap)) {
                 items(rows, key = { GamePage.rowId(it) }) { row ->
-                    val right = GamePage.right(row, restoring.running, restoring.done, ids, view.reached)
+                    val right = GamePage.right(row, restoring.running, restoring.done, ids, view.standing == LookEnd.FINE)
                     SaveRow(row, right, small) { if (right == GamePage.Right.RESTORE) restoreNow(engine, scope, restoring, view, row) }
                 }
             }
@@ -544,7 +545,7 @@ internal fun LineWords(text: String, color: androidx.compose.ui.graphics.Color, 
 /** The place of a game's saves while none are listed: still reading, the server away, or none there. */
 @Composable
 internal fun NoSaves(view: GameView) {
-    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.reached)
+    val line = if (view.unsupported) GamePage.STAY else GamePage.none(view.rows != null && !view.asking, view.standing)
     if (line == null) Reading("Reading the saves") else Words(line, Look.Body, color = Px.Dim)
 }
 

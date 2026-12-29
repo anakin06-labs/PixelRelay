@@ -1,6 +1,9 @@
-// PixelRelay Helper: copies games between this PC, a handheld and the server's games folder, each into its console's folder
-// (PR-PROJECT-2). One window, nothing to install. It changes no setting of Windows, keeps nothing for the next time, and
-// sends nothing to anybody but the handheld.
+// PixelRelay Helper: sets up a RomM server on this PC (PR-SETUP-4), and copies games between this PC, a handheld and the
+// server's games folder, each into its console's folder (PR-PROJECT-2). One window, nothing to install. Copying changes no
+// setting of Windows and sends nothing to anybody but the handheld. Setting up changes only what its pages say, after Install.
+//
+// Started by itself, never by a person: "-Rights <words>" for what needs an administrator (Rights.cs), and with Windows
+// "-Start -Root <folder>", which opens the server there and shows nothing.
 //
 // For trying it out (a double-click uses none of them):
 //   -Library <folder>   the server's games folder, in place of looking for it
@@ -52,7 +55,7 @@ namespace PixelRelayHelper
             Desk desk = new Desk(new Cable());
             if (library != null) desk.Server = helper.Folder = GamesFolder.Of(library);
             Application.AddMessageFilter(new Clicks());
-            Window window = new Window(desk, helper, null, library == null) { Blocked = () => new Machine(true).Firewall().KeepsOut(Application.ExecutablePath), Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
+            Window window = new Window(desk, helper, new PcSetup(new Machine(false)), library == null) { Blocked = () => new Machine(true).Firewall().KeepsOut(Application.ExecutablePath), Listens = () => helper.TryListen(here ? IPAddress.Loopback : IPAddress.Any, port) };
             // What nobody thought of has a page of its own in place of Windows' message. A thread that failed waits there, for after its end Windows would end the program.
             Application.ThreadException += delegate(object from, ThreadExceptionEventArgs e) { window.Fails(e.Exception); };
             AppDomain.CurrentDomain.UnhandledException += delegate(object from, UnhandledExceptionEventArgs e) { try { window.BeginInvoke((Action)delegate { window.Fails(e.ExceptionObject as Exception ?? new Exception("unknown")); }); } catch (InvalidOperationException) { return; } Thread.Sleep(Timeout.Infinite); };

@@ -2111,6 +2111,73 @@ class EngineRulesTest {
         assertEquals("peanuts", engine.ownerOf(File(card, "saves/Peanuts/Mina").invariantSeparatorsPath))
     }
 
+    private val picks = listOf("Mina" to 0x0100ABCD12340000L, "Second" to 0x0100ABCD12350000L, "Third" to 0x0100ABCD12360000L)
+    private fun code(game: String) = "%016X".format(picks.toMap().getValue(game))
+    /** A save that holds something: every byte the same is taken for an empty one. */
+    private fun body(byte: Int) = ByteArray(400) { (byte + it % 5).toByte() }
+    private fun packed(game: String, byte: Int) = io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(mapOf(code(game) + "/save.dat" to body(byte)))
+    /**
+     * Peanuts Native with three games, saved in its app storage [ago] milliseconds ago each, and a folder that was picked for one of them before this
+     * app came: under a name that says nothing, with the emulator's mark beside it since 100 seconds and [there] in it. Null: it is picked later.
+     */
+    private fun pickedBefore(ago: Map<String, Long>, there: Int?, then: (InstalledEmulator, File, () -> Unit) -> Unit) {
+        for ((at, one) in picks.withIndex()) {
+            val file = java.nio.ByteBuffer.allocate(0x80 + 0x30 + 0x40 + 10).order(java.nio.ByteOrder.LITTLE_ENDIAN); file.putInt(0, 0x0150554E); file.putLong(8, 0x80); file.putInt(0x48, 1); file.putLong(0xB0, one.second)
+            File(games, "switch/${one.first}.nup").apply { parentFile.mkdirs(); writeBytes(file.array()) }; if (server.games.none { it.id == 31L + at }) server.games += FakeServer.Game(31L + at, "switch", one.first)
+        }
+        val root = Files.createTempDirectory("own").toFile(); val path = "/storage/emulated/0/Android/data/${packagesOf("peanuts").first()}/files/saves"; val card = Files.createTempDirectory("card").toFile()
+        engine.treeForTest = { if (it.startsWith(path)) io.github.anakin06labs.pixelrelay.core.FileTree(File(root.path + it.removePrefix(path)).apply { mkdirs() }) else null }; engine.pairedForTest = true
+        for ((game, before) in ago) { save(root, "${code(game)}/save.dat", 1).apply { writeBytes(body(10 + 10 * picks.indexOfFirst { it.first == game })); setLastModified(System.currentTimeMillis() - before) }; File(root, code(game) + ".lock").createNewFile() }
+        val folder = File(card, "my things/x"); fun pick() { File(folder, "save.dat").apply { parentFile.mkdirs(); writeBytes(body(there ?: 60)); setLastModified(System.currentTimeMillis() - 90_000) }; File(folder.path + ".lock").apply { createNewFile(); setLastModified(System.currentTimeMillis() - 100_000) } }
+        if (there != null) pick(); engine.grantsForTest = { packages -> if (folder.isDirectory && packages.any { it.startsWith("app.peanuts") }) listOf(folder.invariantSeparatorsPath) else emptyList() }
+        val app = app("peanuts", "Peanuts Native"); Engine.installedForTest = { listOf(app) }; addGames(games.path); engine.library.refreshNow(); engine.give("peanuts", path, "Peanuts Native", byHand = false); engine.store.setFlag("live:peanuts", true)
+        try { then(app, folder) { pick() } } finally { engine.treeForTest = null; engine.pairedForTest = null; engine.grantsForTest = null; engine.changedForTest = null }
+    }
+    private fun ofPeanuts() = engine.snapshot.value.statuses.filter { it.source == "peanuts" }.associate { it.title to engine.standOf(it) }
+    private fun peanutsSays() = engine.tiles().single { it.id == "peanuts" }.let { it.mark to it.say }
+
+    @Test
+    fun `a folder picked for one game before this app came is that game's by the save in it, and a different one is asked about`() {
+        // It holds an older save of Mina, known on the server; the emulator's own storage holds the newer one that came from there.
+        server.games += FakeServer.Game(31, "switch", "Mina"); for (byte in listOf(44, 10)) server.hold(31, "pixelrelay-peanuts", "Mina.prsave", packed("Mina", byte))
+        pickedBefore(mapOf("Mina" to 200_000L, "Second" to 200_000L, "Third" to 200_000L), there = 44) { _, folder, _ ->
+            engine.sync(); assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar())
+            val one = engine.snapshot.value.needUser.single(); assertEquals("Mina", one.title); assertEquals(Engine.Mark.NEEDS, peanutsSays().first); for (game in listOf("Second", "Third")) assertEquals(io.github.anakin06labs.pixelrelay.core.Stand.SYNCED, ofPeanuts()[game]?.stand, game)
+            assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(44)), "it was written over unasked")
+            engine.choose(one, Choice.THEIRS); repeat(2) { engine.sync() }; assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(10)), "what was picked did not come to the folder the game reads"); assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+        }
+    }
+
+    @Test
+    fun `while it is not known for which game a folder was picked only the games saved since are called synced, and one save in that game settles it for all`() {
+        pickedBefore(mapOf("Mina" to 200_000L, "Second" to 50_000L, "Third" to 200_000L), there = 60) { app, folder, _ ->
+            repeat(2) { engine.sync() }; assertTrue(engine.gameHomes("peanuts").isEmpty()); assertEquals(3, server.saves.count { it.romId in 31L..33L }, "a save did not go up"); assertTrue(engine.snapshot.value.needUser.isEmpty())
+            val unseen = io.github.anakin06labs.pixelrelay.core.Because.UNSEEN; val proven = io.github.anakin06labs.pixelrelay.core.Because.PROVEN
+            fun how() = picks.map { ofPeanuts()[it.first]?.because }
+            assertEquals(listOf(unseen, proven, unseen), how(), soFar()); assertFalse(peanutsSays().first == Engine.Mark.SYNCED); assertFalse(engine.allInSync("peanuts")); assertNull(engine.needOf("peanuts"))
+            assertTrue(File(folder, "save.dat").readBytes().contentEquals(body(60)))
+            // A new start of the app knows it still.
+            engine.sync(); assertEquals(listOf(unseen, proven, unseen), how())
+            // Mina is played: what it saves is written in the picked folder.
+            val opened = System.currentTimeMillis(); engine.atOpen(app, opened); started("Mina"); File(folder, "save.dat").writeBytes(body(61))
+            engine.changedForTest = { folder.walkTopDown().filter { it.isFile }.associate { it.invariantSeparatorsPath.let { p -> if (p.startsWith("/")) p else "/$p" } to it.lastModified() } }
+            engine.used("peanuts", opened); repeat(3) { engine.sync() }
+            assertEquals(mapOf(code("Mina") to folder.invariantSeparatorsPath), engine.gameHomes("peanuts"), soFar()); assertEquals(proven, ofPeanuts()["Second"]?.because); assertEquals(proven, ofPeanuts()["Third"]?.because, "one game's folder is known, and the others are still in doubt")
+        }
+    }
+
+    @Test
+    fun `a folder that is picked later is seen as the emulator is opened, and one that is no save's folder says nothing`() {
+        pickedBefore(picks.associate { it.first to 200_000L }, there = null) { app, folder, pick ->
+            repeat(2) { engine.sync() }; assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+            // Given to the emulator, with no mark of its own beside it: games, or anything.
+            folder.mkdirs(); File(folder, "readme.txt").writeText("x"); engine.atOpen(app); assertEquals(Engine.Mark.SYNCED, peanutsSays().first)
+            pick(); engine.atOpen(app); assertFalse(peanutsSays().first == Engine.Mark.SYNCED, "called synced from a folder the game may not read")
+            // The pick is taken back.
+            File(folder.path + ".lock").delete(); engine.sync(); assertEquals(Engine.Mark.SYNCED, peanutsSays().first, soFar())
+        }
+    }
+
     @Test
     fun `a folder that only looks like an emulator's saves is not taken for them`() {
         val number = "0100ABCD12340000"; val far = Files.createTempDirectory("peanuts").toFile()

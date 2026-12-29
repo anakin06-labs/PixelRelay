@@ -4869,6 +4869,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SCREEN-1730 | app | PR-SCREEN-5 | a name longer than its place fades at its end and is never cut hard, on a card, a row and a folder's card |
 | TC-SCREEN-2007 | app | PR-SCREEN-5.7 | a row that arrives leaves the highlight on the row it stands on, on the first and further down, also when it is the same thing once more |
 | TC-SCREEN-2009 | app | PR-SCREEN-5.7 | at a cold start Last played stands there with the first cards and the highlight on it, and nothing moves when the games have been read |
+| TC-SCREEN-2011 | app | PR-SCREEN-5.7 | at the very first opening the game last played may come after the emulators, and the highlight is on it unless the player went to an emulator, which stays theirs |
 | TC-SCREEN-2010 | app | PR-SCREEN-5.7 | a game last played that is gone at the next start takes its card with it, and a highlight the player moved stays on its emulator |
 
 #### TS-SCREEN-5.2 By hand

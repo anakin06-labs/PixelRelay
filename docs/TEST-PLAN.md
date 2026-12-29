@@ -2999,6 +2999,16 @@ for the build at hand. Results are not kept in this document.
 | TC-SAFE-083 | pc | PR-SAFE-3 | a held save the user declined does not come back when the file goes missing |
 | TC-SAFE-084 | pc | PR-SAFE-3 | a save that is held does not come back when the file goes missing |
 | TC-SAFE-1218 | pc | PR-SAFE-3 | a save cut short that still holds data is smaller, and one that holds nothing is blank |
+| TC-SAFE-2007 | pc | PR-SAFE-3.2 | a new save that is nothing but filler and is then cleared or written in for the first time is ordinary progress |
+| TC-SAFE-2008 | pc | PR-SAFE-3.2 | the first minute of a game that was never saved in does not send the filled file, holds nothing and asks nothing |
+| TC-SAFE-2009 | pc | PR-SAFE-3.2 | a real save on the server goes over the filled file without a question, and nothing is held where an earlier version had sent one |
+| TC-SAFE-2010 | pc | PR-SAFE-3.1 | a real save that is wiped is held, whatever it is wiped with and whatever its empty space is made of |
+| TC-SAFE-2011 | pc | PR-SAFE-3.2 | a file of nothing but filling holds nothing, whatever it is filled with, and one with a few real bytes is a save |
+| TC-SAFE-2012 | pc | PR-SAFE-3.2 | a handheld where the game was only opened gives way to the save of the one where it was played, with nothing asked, whichever came first |
+| TC-SAFE-2013 | pc | PR-SAFE-3.2 | an untouched file that is on the server already gives way to a real save, and is never put over one |
+| TC-SAFE-2014 | pc | PR-SAFE-3.2 | the first real save on an empty card or behind a game's header goes up with nothing held, and a full one replaced by another is held |
+| TC-SAFE-2015 | pc | PR-SAFE-3.2 | whatever a new save is filled with and whatever header stands in it, its first real save is never held, and a real one that is lost always is |
+| TC-SAFE-2016 | pc | PR-SAFE-3.2 | a small real save in such a file is sent, and two of them are asked about |
 
 ### PR-SAFE-4 PixelRelay never deletes a save
 

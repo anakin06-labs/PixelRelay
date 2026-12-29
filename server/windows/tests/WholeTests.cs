@@ -109,8 +109,8 @@ static class WholeTests
             string at = null;
             Case("The server's folder was moved, and Docker is " + (open ? "open" : "closed"), delegate { at = Ours(In("Games\\RomM"), m.RomM, true); new PcSetup(m).Remembered = new Kept { Folder = m.RomM, Port = 8080, Agreed = true, Beside = "data" }; m.StartWithWindows(m.RomM); m.Did.Clear(); if (open) m.Opened = m.Up = true; }, delegate
             {
-                Open(); Press("Next"); if (!open) Press("Install"); Check("its data is seen, and nothing is made yet", Title(Old) && Files.Length == 1 && !Rule); Check("the folder can be shown", Can(Fresh) && Can("Existing server"));
-                choose = In("Nothing here"); Press("Existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Existing server"); Check("the right one is the server", Title(Next) && Text("under") == "Server stopped"); Press("Start");
+                Open(); Press("Next"); if (!open) Press("Install"); Check("its data is seen, and nothing is made yet", Title(Old) && Files.Length == 1 && !Rule); Check("the folder can be shown", Can(Fresh) && Can("Use existing server"));
+                choose = In("Nothing here"); Press("Use existing server"); Check("one with no server in it is a new place", Title(Folder) && Text("hint").StartsWith("New folder")); Press("Next"); Title(Old); choose = In("Games\\RomM"); Press("Use existing server"); Check("the right one is the server", Title(Next) && Text("under") == "Server stopped"); Press("Start");
                 Check("it is started where it is now, under its own name, and no second one is made", (Title(Ready) || Title(Account)) && Files.Length == 1 && m.All.Contains("-p pixelrelay-romm -f") && File.ReadAllText(at).Contains(In("Games\\RomM").Replace('\\', '/') + "/library:"));
             });
         }

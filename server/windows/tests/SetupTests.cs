@@ -75,7 +75,7 @@ static class SetupTests
         Case("Another Docker, and an old server's data (A21 A85)", p => p.There.OtherDocker = true, delegate
         {
             Open(); Press("Next"); Check("which one is asked", Title("Existing Docker found") && Can("Use existing Docker")); Press("Use existing Docker"); Check("the one that is there", Title(Next)); Press("Back"); Press("Next"); Press("Install Docker Desktop"); Check("or Docker Desktop beside it", Title(Next)); Press(Terms); Press("Install"); Title(Account); Check("what was chosen was handed over", pc.Remembered.OwnDocker);
-            Shut(); pc = new MadeUpPc(); pc.There.OldData = true; Window0(); Open(); Press("Next"); Check("the old one cannot be used, and nothing of it is deleted", Title("Previous server data found") && window.Part("Use existing server") == null && Row("Install new server").Contains("Previous data kept")); Press("Install new server"); Check("another one", Title(Next) && pc.All == "");
+            Shut(); pc = new MadeUpPc(); pc.There.OldData = true; Window0(); Open(); Press("Next"); Check("the old one cannot be used, and nothing of it is deleted", Title("Previous server data found") && Row("Use existing server") == "Use existing server. Select server location" && Row("Install new server").Contains("Previous data kept")); Press("Install new server"); Check("another one", Title(Next) && pc.All == "");
         });
 
         Case("What is written down has no name of the Windows user in it", null, delegate

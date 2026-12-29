@@ -203,7 +203,7 @@ namespace PixelRelayHelper
         /// <summary>Whether Windows has to be asked, by how the PC is and what the player chose.</summary>
         bool Permits { get { return found.AsksForFeatures || (found.AsksForNetwork && kept.Handhelds); } }
         bool Its { get { return found.Server != null && Same(found.Server, kept.Folder); } }
-        const string Another = "Existing Docker found", Old = "Previous server data found", There = "Existing server found", Fresh = "Install new server", Server0 = "Existing server", Access = "Handheld access";
+        const string Another = "Existing Docker found", Old = "Previous server data found", There = "Existing server found", Fresh = "Install new server", Server0 = "Use existing server", Access = "Handheld access";
         /// <summary>What has to be asked before the steps are shown, or null.</summary>
         string Question() { return found.Server != null && !Same(found.Server, spot.Folder) && spot.Is != SpotIs.Server ? There : found.OldData && spot.Is != SpotIs.Server ? Old : found.OtherDocker && !found.Docker ? Another : null; }
         const string OfOld = "data"; string There0 { get { return found.Server ?? OfOld; } }
@@ -320,7 +320,7 @@ namespace PixelRelayHelper
                         else if (what == "Next") { if (found.Fit != Answer.Ok) { Fail(found.Fit); break; } at = Question() == null ? At.Next : At.Already; Settle(); }
                         break;
                     case At.Already:
-                        if (what == "Back") at = At.Folder; else if (what == "Use existing server") { kept.Folder = found.Server; Access0(); Settle(); at = At.Next; } else if (what == Fresh) { kept.Folder = spot.Folder; kept.Beside = There0; Access0(); Settle(); at = At.Next; } else if (what == Server0) after = Choose; else if (what == "Use existing Docker" || what == "Install Docker Desktop") { kept.OwnDocker = what != "Use existing Docker"; at = At.Next; }
+                        if (what == "Back") at = At.Folder; else if (what == Server0 && found.Server == null) after = Choose; else if (what == Server0) { kept.Folder = found.Server; Access0(); Settle(); at = At.Next; } else if (what == Fresh) { kept.Folder = spot.Folder; kept.Beside = There0; Access0(); Settle(); at = At.Next; } else if (what == "Use existing Docker" || what == "Install Docker Desktop") { kept.OwnDocker = what != "Use existing Docker"; at = At.Next; }
                         break;
                     case At.Next:
                         // Beside a server that runs no second one is offered.
@@ -424,8 +424,8 @@ namespace PixelRelayHelper
         {
             string what = Question(); Guide g = new Guide { Title = what, Under = what == Another ? "Select Docker" : what == Old ? "Folder and password missing" : "Select server", Says = "Look what I found." }.Foot(null, false, "Back");
             if (what == Another) return g.Choice("Use existing Docker", "No installation", "Select").Choice("Install Docker Desktop", "Separate", "Select");
-            if (what == Old) return g.Choice(Fresh, "Previous data kept", "Select").Choice(Server0, "Settings kept", "Change");
-            return g.Choice("Use existing server", found.Server + " \u00B7 No changes", "Select").Choice(Fresh, "Separate folder", "Select");
+            if (what == Old) return g.Choice(Fresh, "Previous data kept", "Select").Choice(Server0, "Select server location", "Change");
+            return g.Choice(Server0, found.Server + " \u00B7 No changes", "Select").Choice(Fresh, "Separate folder", "Select");
         }
 
         /// <summary>Below the first a drive is too full to go on; below the second its room is said in orange.</summary>

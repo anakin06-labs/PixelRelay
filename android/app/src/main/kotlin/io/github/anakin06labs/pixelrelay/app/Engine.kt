@@ -2253,7 +2253,8 @@ class Engine private constructor(private val context: Context) {
             statesFolderOf(emulatorId)?.let(::stateFolderAt)?.files()?.let { files -> io.github.anakin06labs.pixelrelay.core.StateScanner.scan(files, kind.parse, kind.sentAs).any { it.modifiedMillis >= openedAt } }
         }.getOrNull() == true
         if (madeState) Diag.detail("$emulatorId made a save state where its states are known to be")
-        if (!known || severalPlaces(emulatorId).isNotEmpty() || (wrote == false && !madeState) || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
+        // Installed again, and the folder it had is gone with it: where it saves now is known from nothing but what it wrote.
+        if (!known || severalPlaces(emulatorId).isNotEmpty() || (wrote == null && unplaced(emulatorId)) || (wrote == false && !madeState) || (wrote == true && !wroteGame(emulatorId, openedAt))) due(emulatorId, openedAt)
         val done = last || (wrote == true && wroteGame(emulatorId, openedAt))
         store.setFlag("wide:$emulatorId", last)
         if (done) asOpened.remove(emulatorId)
@@ -2366,24 +2367,49 @@ class Engine private constructor(private val context: Context) {
         val own = Storage.roots().flatMap { root -> packages.map { "${root.path}/Android/data/$it/${first.own}" } }
         val there = thereOf(own.flatMap { base -> listOf(base) + first.signs.map { "$base/$it" } }).orEmpty().toSet()
         val bases = own.filter { base -> base in there && first.signs.all { "$base/$it" in there } }.toMutableList()
-        if (first.anywhere) {
-            // Where a folder sits says nothing about whose it is (PR-FIND-1): one inside the folder RetroArch saves in is looked at like any
-            // other. Only what a core of RetroArch's own keeps there is RetroArch's, see [coreFolders].
-            val cores = coreFolders(Emulators.familyOf(id)).map { it.lowercase() }.toSet()
-            bases += (Storage.roots() + library.romsRoots).filter { it.isDirectory }.flatMap { root ->
-                root.walkTopDown().maxDepth(FIRST_RUN_DEPTH).onEnter { it.name != "Android" }
-                    .filter { it.isDirectory && it.path.lowercase() !in cores && first.signs.all { sign -> File(it, sign).isDirectory } }
-                    // One known to be another emulator's own, by more than its place inside RetroArch's saves folder, is that one's.
-                    .filter { ownerOf(it.path).let { owner -> owner == null || owner == RETROARCH || Emulators.familyOf(owner) == Emulators.familyOf(id) } }.map { it.path }.toList()
-            }.distinctBy { runCatching { File(it).canonicalPath }.getOrDefault(it) }
+        if (first.anywhere) grantedNow(packages)?.let { picked ->
+            // Android's record comes first and alone: the folder that was picked for it, or its own storage. No folder that only looks like one is
+            // taken beside it, and none at all where it names none (PR-FIND-1): that may be a copy the player keeps.
+            val made = picked.mapNotNull(first::madeIn).distinct()
+            return (made.singleOrNull()?.takeIf { bases.isEmpty() } ?: inUse(first, (made + bases).distinct()) ?: made.singleOrNull() ?: bases.singleOrNull()?.takeIf { made.isEmpty() })?.let(first::savesIn)
         }
-        // The folder the user gave the emulator in Android's own picker is its folder: Android says so, and nothing that only looks
-        // like one counts beside it (PR-FIND-1).
-        if (first.anywhere) grantedTo(packages).mapNotNull(first::madeIn).distinct().singleOrNull()?.let { return first.savesIn(it) }
+        if (first.anywhere) bases += onCard(id, first)
         // A folder left from an earlier setup looks the same: the one in use is the one the emulator writes in as it is opened (PR-FIND-1).
         val used = bases.singleOrNull() ?: bases.takeIf { it.isNotEmpty() }?.map { base -> File(base).list().orEmpty().toSet() }?.reduce { one, other -> one intersect other }
             ?.let { common -> bases.filter { writtenSinceOpened(id, it, common) } }?.singleOrNull()
         return used?.let(first::savesIn)
+    }
+
+    /** The folders on this device's storage that look like the ones an emulator makes, whose folder the user picks. */
+    private fun onCard(id: String, first: FirstRun): List<String> {
+        // Where a folder sits says nothing about whose it is (PR-FIND-1): one inside the folder RetroArch saves in is looked at like any
+        // other. Only what a core of RetroArch's own keeps there is RetroArch's, see [coreFolders].
+        val cores = coreFolders(Emulators.familyOf(id)).map { it.lowercase() }.toSet()
+        return (Storage.roots() + library.romsRoots).filter { it.isDirectory }.flatMap { root ->
+            root.walkTopDown().maxDepth(FIRST_RUN_DEPTH).onEnter { it.name != "Android" }
+                .filter { it.isDirectory && it.path.lowercase() !in cores && first.signs.all { sign -> File(it, sign).isDirectory } }
+                // One known to be another emulator's own, by more than its place inside RetroArch's saves folder, is that one's.
+                .filter { ownerOf(it.path).let { owner -> owner == null || owner == RETROARCH || Emulators.familyOf(owner) == Emulators.familyOf(id) } }.map { it.path }.toList()
+        }.distinctBy { runCatching { File(it).canonicalPath }.getOrDefault(it) }
+    }
+
+    /**
+     * Where a folder that was picked is now, when it was renamed or moved by hand: Android's record still has it under the name it had. It is known
+     * by its saves: every one that was synced is in it just as it was. An older copy the player keeps is not it (PR-FIND-2).
+     */
+    private fun renamedTo(id: String, found: InstalledEmulator, was: String): String? {
+        val first = FirstRun.of(id) ?: return null; val picked = grantedNow(listOf(found.packageName)) ?: return null
+        if (picked.none { sameFolder(first.savesIn(first.homeIn(it)), was) }) return null
+        val saves = savesOf(id).filter { it.path != null && it.state in SYNCED }.mapNotNull { one -> ledger.look(one.key)?.uploadedHash?.let { one.key to it } }.toMap().ifEmpty { return null }
+        return onCard(id, first).map(first::savesIn).filter { folder ->
+            runCatching {
+                val there = SaveSources.under(id).flatMap { source ->
+                    val tree = source.treeIn(this, folder) ?: return@flatMap emptyList(); val games = keysOf(source); val whole = source.wholeKeyOf(this)
+                    tree.files().keys.groupBy(whole).mapNotNull { (key, files) -> games[key]?.rom?.id?.let { rom -> "${source.id}:$rom" to BackupLedger.sha256(io.github.anakin06labs.pixelrelay.core.SaveBundle.pack(files.associateWith(tree::read))) } }
+                }.toMap()
+                saves.all { (key, hash) -> there[key] == hash }
+            }.getOrDefault(false)
+        }.singleOrNull()
     }
 
     /** Whether RetroArch's own record of what it has played names this core (PR-FIND-1). False when the record cannot be read. */
@@ -2525,10 +2551,11 @@ class Engine private constructor(private val context: Context) {
         // are now (PR-FIND-2). Where they were says nothing of whose they are. Not while the storage it was on is out: that is no move.
         for (found in installed) {
             val id = found.emulator.id
-            if (id == RETROARCH || store.chosen(id) != true || FirstRun.of(id)?.anywhere != true) continue
+            // One that was installed again has no folder yet: it is known by the one that is picked for it, or by a save, and never by a guess (PR-FIND-2.5).
+            if (id == RETROARCH || store.chosen(id) != true || FirstRun.of(id)?.anywhere != true || store.flag("again:$id")) continue
             val was = given(id)?.ifEmpty { null } ?: continue
             if (locked(was) || File(was).isDirectory || Storage.roots().none { was.startsWith(it.path) && it.isDirectory }) continue
-            val now = firstRun(id, found)?.takeIf { it != was } ?: continue
+            val now = firstRun(id, found)?.takeIf { !sameFolder(it, was) } ?: renamedTo(id, found, was) ?: continue
             activity.add("${found.label}: its saves folder was moved.")
             takeFirstRun(id, found.label, now)
         }
@@ -2563,6 +2590,12 @@ class Engine private constructor(private val context: Context) {
             // What only looks like its saves is not taken (PR-FIND-1): a folder known to be another emulator's is that one's, and where
             // RetroArch keeps its saves beside the games, a save beside a game says nothing until this emulator is seen to write one.
             if (!store.flag("pointed:$id")) hits = hits.filterNot { (folder, _) -> ownerOf(folder).let { it != null && Emulators.familyOf(it) != Emulators.familyOf(id) } || since == 0L && besideGames && store.chosen(RETROARCH) == true && library.romsRoots.any { sameFolder(it.path, folder) || folder.startsWith(it.path.trimEnd('/') + "/") } }
+            // Of the folders with saves of one whose folder is picked, only those Android names: any other may be a copy the player keeps (PR-FIND-1).
+            if (since == 0L && !store.flag("pointed:$id")) FirstRun.of(id)?.takeIf { it.anywhere }?.let { first ->
+                grantedNow(listOfNotNull(found?.packageName).ifEmpty { Emulators.known.firstOrNull { it.id == id }?.packages.orEmpty() })?.let { picked ->
+                    val may = picked.map { first.savesIn(first.homeIn(it)) }; hits = hits.filter { (folder, _) -> locked(folder) || may.any { sameFolder(it, folder) } }
+                }
+            }
             // Not known yet where it saves: the folder it made when it was opened says so before there is a save in it (PR-FIND-1). Among
             // several folders with saves it is the one; an emulator whose own storage it is saves there unless seen elsewhere (PR-FIND-2).
             if (store.chosen(id) == null && !store.flag("pointed:$id")) firstRun(id, found)?.let { made ->
@@ -2650,6 +2683,8 @@ class Engine private constructor(private val context: Context) {
 
     /** What a look found for one emulator. [written] when it went by what changed while the emulator was open. */
     private fun settleFound(id: String, label: String, hits: List<Pair<String, Int>>, written: Boolean) {
+        // Installed again: what lies on the storage says nothing of the folder it will use.
+        if (!written && store.flag("again:$id")) return
         // A folder given before the app looked by itself: trusted when the look finds its saves there alone, and never moved by it.
         if (store.flag("confirm:$id") && !written) {
             store.setFlag("confirm:$id", false)
@@ -2723,7 +2758,7 @@ class Engine private constructor(private val context: Context) {
      * missing or cannot be read, two of one time, or a save it made since in the folder that is followed. [ask]: Android's record is read again.
      */
     private fun livesNow(id: String, packages: List<String>, ask: Boolean): String? {
-        val first = FirstRun.of(id)?.takeIf { it.anywhere } ?: return null; val tells = first.tells ?: return null; val own = given(id) ?: return null
+        val first = FirstRun.of(id)?.takeIf { it.anywhere } ?: return null; if (first.tells == null) return null; val own = given(id) ?: return null
         if (store.chosen(id) != true || skipped(id) || gone(id) || unplaced(id) || looking(id) || severalPlaces(id).isNotEmpty()) return null
         if (ask) {
             val picked = grantedNow(packages) ?: return null
@@ -2734,15 +2769,23 @@ class Engine private constructor(private val context: Context) {
         val here = if (first.saves.isEmpty()) own else File(own).takeIf { it.name.equals(first.saves, ignoreCase = true) }?.parent ?: return null
         val places = placesOf(id).filter { !sameFolder(it, here) } + here
         if (places.size < 2 || !ask && places.any(::locked)) return null
+        val (now, at) = newestOf(first, places) ?: return null; if (sameFolder(now, here)) return null
+        val saved = runCatching { SaveSources.under(id).any { (it.tree(this) as? io.github.anakin06labs.pixelrelay.core.HomesTree)?.writtenSince(at + 2_000)?.isNotEmpty() == true } }.getOrDefault(true)
+        return first.savesIn(now).takeIf { !saved }
+    }
+
+    /** Of these places the one the emulator uses, by the file it keeps for itself (PR-FIND-2.2). Null where the files do not say. */
+    private fun inUse(first: FirstRun, places: List<String>): String? = newestOf(first, places)?.first
+
+    private fun newestOf(first: FirstRun, places: List<String>): Pair<String, Long>? {
+        val tells = first.tells ?: return null; if (places.size < 2) return null
         fun writtenAt(base: String): Long? {
             val at = if (locked(base)) runCatching { treeAt(File(base, tells).parent.replace('\\', '/'))?.files()?.get(File(tells).name) }.getOrNull() else File(base, tells).lastModified()
             return at?.takeIf { it > 0 && !io.github.anakin06labs.pixelrelay.core.OwnWrites.has("$base/$tells", it) }
         }
         val dates = places.associateWith { writtenAt(it) ?: return null }.entries.sortedByDescending { it.value }
         // A card keeps the time of a file to two seconds.
-        val (now, at) = dates.first(); if (sameFolder(now, here) || at - dates[1].value <= 2_000) return null
-        val saved = runCatching { SaveSources.under(id).any { (it.tree(this) as? io.github.anakin06labs.pixelrelay.core.HomesTree)?.writtenSince(at + 2_000)?.isNotEmpty() == true } }.getOrDefault(true)
-        return first.savesIn(now).takeIf { !saved }
+        return dates.first().takeIf { it.value - dates[1].value > 2_000 }?.toPair()
     }
 
     /** Follows each of these emulators to the folder it uses now. True when one uses another than it did. */

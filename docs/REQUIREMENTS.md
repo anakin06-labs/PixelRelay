@@ -197,11 +197,13 @@ is on the PC already is used and left as it is.
   what it means to turn it off.
 - **PR-SETUP-4.10** The server gets a folder of its own inside the one the player chose,
   unless a server is in it already. A folder the server cannot use is refused with its one
-  reason before anything is installed.
-- **PR-SETUP-4.11** What is there already is not installed or set up again. The player
-  chooses whether a server that is found is used or another is set up beside it. Nothing in
-  a server that is there is changed, and no other program's files, containers or data are
-  touched or deleted.
+  reason before anything is installed, and so is a drive with less than 5 GB free, for the
+  server or for Docker. It puts nothing on the Desktop.
+- **PR-SETUP-4.11** What is there already is not installed or set up again. While a server
+  runs, "Set up server" leads to its address. Of one that is found and does not run, the
+  player chooses whether it is used or another is set up beside it. Nothing in a server that
+  is there is changed, and no other program's files, containers or data are touched or
+  deleted.
 - **PR-SETUP-4.12** Only what Windows allows an administrator alone runs with those rights:
   turning on Windows' features, the rule in the firewall and the kind of the network. All
   else, Docker and the server with it, belongs to the person who is signed in.

@@ -24,18 +24,19 @@ CHAPTERS = [
   ('UX-HELP-77', 'When the folder is on another drive than Windows, a line says where Docker itself goes, with the free room there, as in "Docker itself goes on C:. 143 GB free."', 'PR-SETUP-4.10', ''),
  ], [('helper', '2', 'Where the server keeps games and saves')]),
  ('A folder that does not fit', [
-  ('UX-HELP-78', 'What is wrong with a folder stands in one line under the field, in the accent color, and "Next" is dim until another is chosen: "This drive is nearly full: 2 GB free. Choose another."', 'PR-SETUP-4.10', ''),
+  ('UX-HELP-78', 'What is wrong with a folder stands in one line under the field, in the accent color, and "Next" is dim until another is chosen: "This drive is nearly full: 2 GB free. Choose another." A drive is nearly full with less than 5 GB free. When it is the drive Docker goes to, the line is "C: is nearly full: 3 GB free. Docker goes there.", and "Next" is dim as well. "Choose another" is said only where another folder helps.', 'PR-SETUP-4.10', ''),
+  ('UX-HELP-145', 'With 5 to 20 GB free the measured room stands in the accent color and "Next" is lit. No line says how much is needed.', 'PR-SETUP-4.10, PR-PROJECT-2.22', ''),
   ('UX-HELP-79', 'The other lines are "Another program\'s server is in this folder. Choose another folder.", "Choose a drive of this PC." for a network folder, "Choose a drive that stays in this PC." for a stick or a card, and "You cannot write in this folder."', 'PR-SETUP-4.10', ''),
   ('UX-HELP-80', 'Two lines warn and leave "Next" lit: "This drive takes no file over 4 GB.", and "OneDrive would copy your games to the internet. Choose a folder outside it."', 'PR-SETUP-4.10', ''),
  ], [('helper', '10', 'One line under the field says what is wrong')]),
  ('A server that is there already', [
-  ('UX-HELP-81', 'When a server runs on this PC already, "Set up server" shows the four steps with their ticks and leads to "Your server is ready", with the address of today.', 'PR-SETUP-4.11, PR-SETUP-4.15', ''),
-  ('UX-HELP-82', 'When a server is found in another folder than the chosen one, the page "You have a server already" asks "Which one do you want?" It has two rows: "Use it", as in "It is in C:\\RomM. Nothing in it is changed.", and "Set up another", "Both stay on this PC, each in its own folder.", with the button "New one".', 'PR-SETUP-4.11', ''),
+  ('UX-HELP-81', 'While a server runs on this PC, "Set up server" shows the four steps with their ticks and leads to "Your server is ready", with the address of today. A second one is not offered beside it.', 'PR-SETUP-4.11, PR-SETUP-4.15', ''),
+  ('UX-HELP-82', 'When a server is found that does not run, or that lies in another folder than the chosen one, the page "You have a server already" asks "Which one do you want?" It has two rows: "Use it", as in "It is in C:\\RomM. Nothing in it is changed.", and "Set up another", "Both stay on this PC, each in its own folder.", with the button "New one".', 'PR-SETUP-4.11', ''),
   ('UX-HELP-83', 'The same page says "You have another Docker" when Docker is there from another program, and "An old server\'s data is still in Docker" when the folder of an earlier server was deleted. In the second case only "Set up another" can be chosen. Nothing is deleted.', 'PR-SETUP-4.11', ''),
  ], [('helper', '11', 'You have a server already')]),
  ('What happens next, and why', [
   ('UX-HELP-84', '"What happens next" lists the four steps before anything is done, each with one line that says why: "Turn on virtualization", "Docker needs it to run. Your PC may have to restart."; "Install Docker", "The program your server runs in."; "Install RomM", "The server itself. It keeps your games and saves."; "Make your account", "You sign in to your server with it."', 'PR-SETUP-4.9', ''),
-  ('UX-HELP-85', 'The line under the heading is "Windows asks for your permission first. Then most of it runs by itself." When the player is no administrator of this PC, it says that Windows asks for an administrator\'s password.', 'PR-SETUP-4.8, PR-SETUP-4.12', ''),
+  ('UX-HELP-85', 'The line under the heading is "Windows asks for your permission first. Then most of it runs by itself." When the player is no administrator of this PC, it says that Windows asks for an administrator\'s password. When nothing that is left needs an administrator, the line is "Most of it runs by itself."', 'PR-SETUP-4.8, PR-SETUP-4.12', ''),
   ('UX-HELP-86', '"I agree to Docker\'s terms" has a tick box that is empty to start with, and "Read", which opens the terms in the browser. "Install" is dim until it is ticked.', 'PR-SETUP-4.9', ''),
   ('UX-HELP-87', 'A step that is done already has its tick. With Docker on this PC its row says "Already on this PC." and there are no terms to agree to. When everything is there and only stopped, the main button is "Start".', 'PR-SETUP-4.11', ''),
   ('UX-HELP-88', 'When this PC has little memory, one line says how much it has and that the server may be slow.', 'PR-SETUP-4.13', ''),
@@ -58,7 +59,7 @@ CHAPTERS = [
   ('UX-HELP-99', 'The helper does not open by itself after the restart. "Set up server" goes on at the step it was at. When the PC was shut down and not restarted, the same page stands there again.', 'PR-SETUP-4.3', ''),
  ], [('helper', '7', 'The restart, when Windows needs one')]),
  ('Virtualization that is off in the PC itself', [
-  ('UX-HELP-100', 'When virtualization is off in the PC\'s own settings, "Turn on virtualization" says so before anything is installed: "It is off in your PC\'s own settings, called BIOS. Only you can change it there." Three rows say how: "Press Restart", "Look for \'Virtualization\'", "Save and exit".', 'PR-SETUP-4.13', ''),
+  ('UX-HELP-100', 'When virtualization is off in the PC\'s own settings, "Turn on virtualization" says so before anything is installed: "It is off in your PC\'s own settings, called BIOS. Only you can change it there." Three rows say how: "Press Restart", "Your PC restarts and opens the BIOS. Take a photo of this page first."; "Look for \'Virtualization\'", "Save and exit".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-101', 'The second row names what it may be called, "Intel VT-x or AMD SVM". Under the rows stands "Is this PC encrypted? Have its recovery key ready."', 'PR-SETUP-4.13', ''),
   ('UX-HELP-102', '"Restart" has Windows ask for permission and then opens the BIOS. On a PC that cannot open it that way, the first row says which key to press as the PC starts.', 'PR-SETUP-4.13', ''),
   ('UX-HELP-103', 'When it is still off afterward, the heading is "It is still off", with the same rows.', 'PR-SETUP-4.13', ''),
@@ -87,7 +88,7 @@ CHAPTERS = [
   ('UX-HELP-118', '"Your organization does not allow it": "Its rules for this PC stopped the installation." The main button is "Close".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-119', '"Virtualization does not start": "Another program may keep it off: a security program or an emulator." The main button is "Try again".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-120', '"Another installation is running": "Let it end, then try again." The main button is "Try again".', 'PR-SETUP-4.13', ''),
-  ('UX-HELP-121', '"C: is full": the line has the free room that was measured. The main button is "Try again".', 'PR-SETUP-4.13', ''),
+  ('UX-HELP-121', '"C: is full": "Docker goes there. Make room, then try again." The main button is "Try again".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-122', '"Docker is set to Windows programs": "Your server needs Linux programs." The main button is "Switch". The helper does not switch it without that press, since other programs may need it.', 'PR-SETUP-4.13', ''),
   ('UX-HELP-123', '"Docker is too old": "Update it in its window, then try again." The main button is "Show Docker".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-124', '"Docker does not let you in": "Sign in to Windows as the person who installed it." The main button is "Close".', 'PR-SETUP-4.13', ''),
@@ -105,7 +106,7 @@ CHAPTERS = [
   ('UX-HELP-132', 'The kind that is chosen has its icon and its frame in the accent color. The kind chosen in "From" is dim in "To". When "From" is changed to what "To" has, "To" loses its choice and its folder.', 'PR-PROJECT-2.8', ''),
   ('UX-HELP-133', 'With nothing chosen a field says "Pick one above". "Find games" is dim until both halves have a kind and a folder.', 'PR-PROJECT-2.8', ''),
   ('UX-HELP-134', 'The field of the server is filled in with the folder the helper found, as in "C:\\RomM\\library". When it found none it says "Choose your server\'s folder". The server may be on another PC, when its folder can be opened in Windows.', 'PR-PROJECT-2.19', ''),
-  ('UX-HELP-135', 'A handheld\'s field has its name and its folder, as in "Pocket Duo · ROMs". When the folder of one console was chosen, such as "GBA", the folder above it is taken, and the field shows that one.', 'PR-PROJECT-2.16', ''),
+  ('UX-HELP-135', 'A handheld\'s field has its name and its folder, as in "Pocket Duo · ROMs". Over Wi-Fi it has no folder and says "Nova · Wi-Fi". When the folder of one console was chosen, such as "GBA", the folder above it is taken, and the field shows that one.', 'PR-PROJECT-2.16', ''),
   ('UX-HELP-136', '"Find games" looks through the folder and leads to what was found. "Back" leads to the start page. The choices stay until the program is closed.', 'PR-PROJECT-2.8', ''),
  ], [('helper', '18', 'From and To'), ('helper', '19', 'Nothing chosen yet'), ('helper', '20', 'From the server: it is dim in To')]),
  ('A folder that cannot be used', [
@@ -170,6 +171,7 @@ CHAPTERS = [
   ('UX-HELP-143', 'When the games went to the server, "Choose Scan in RomM to see them" stands at the foot, with "Open RomM", which opens it in the browser.', 'PR-PROJECT-2.12', ''),
   ('UX-HELP-63', 'A game that cannot be copied does not end the run. At the end the count has both numbers, as in "409 of 412 copied", and so has its console, as in "6 of 9".', 'PR-PROJECT-2.20', ''),
   ('UX-HELP-64', 'At the foot stand then the files to check, as in "3 to check", with "Show". Each game that was not copied is among them with its one reason, such as "Could not be read".', 'PR-PROJECT-2.20, PR-PROJECT-2.3', ''),
+  ('UX-HELP-146', 'When games went to the server and some were not copied, the foot has the files to check with "Show" at the left, and "Open RomM", "Copy more" and "Close" at the right. That RomM needs a scan stands in the bar: "Choose Scan there" is the line under "RomM", in the place of the free room.', 'PR-PROJECT-2.12, PR-PROJECT-2.20', ''),
   ('UX-HELP-34', '"Copy more" leads to "From" and "To". "Close" closes the window.', 'PR-PROJECT-2.7', ''),
  ], [('helper', '33', 'Done, and how to see them in RomM'), ('helper', '34', 'Done, and some games were not copied')]),
  ('Mouse and keyboard', [

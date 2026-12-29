@@ -221,7 +221,7 @@ SET = ('Setup', [
   ('Next', 0, 'Clicks Next, or presses Enter', 'What happens next, and why', 'hw3'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The start page', 'hw1'),
   ('?', 'Can the folder be used?', [('yes', 'A line says what happens to it, with the free room', None), ('no', 'One line says what is wrong, and Next is dim', 'hw10')]),
-  ('?', 'Is a server in another folder?', [('yes', 'The player is asked which one', 'hw11'), ('no', 'It goes on', None)]),
+  ('?', 'Is a server there that does not run?', [('yes', 'The player is asked which one', 'hw11'), ('no', 'It goes on', None)]),
   ('?', 'Can this PC run it?', [('yes', 'It goes on', 'hw3'), ('no', 'The page for a known problem says the one reason', 'hw15')])]),
  ('hw10', 'PixelRelay Helper: a folder that does not fit', 'helper', '10', [
   ('Change', 0, 'Clicks Change', 'Windows\' own window for choosing a folder opens. With one that fits, Next is lit', 'hw2'),
@@ -359,6 +359,7 @@ SET = ('Setup', [
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None),
   ('?', 'Where did the games go?', [('to the server', 'The line about Scan stands at the foot', None), ('to a handheld', 'The foot has only the two buttons', None)])]),
  ('hw34', 'PixelRelay Helper: done, some not copied', 'helper', '34', [
+  ('Open RomM', 0, 'Clicks Open RomM', 'RomM opens in the browser. Scan there shows the games that were copied', None),
   ('Show', 0, 'Clicks Show', 'The files to check. Each game that was not copied is there with its reason', 'hw29'),
   ('Copy more', 0, 'Clicks Copy more', 'From and To', 'hw18'),
   ('Close', 0, 'Clicks Close, or presses Enter', 'The window closes', None)]),

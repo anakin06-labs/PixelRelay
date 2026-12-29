@@ -256,10 +256,12 @@ Windows user's own application folder: the folder, the two options, the agreemen
 terms, and that a restart was asked for. The helper does not start itself after a restart.
 
 **The server.** It gets a folder of its own with its settings, and passwords made up on the
-spot. RomM's own three folders are made and no console folder: RomM's setup makes those. The
-start at sign-in is an entry of the Windows user, asks nothing and needs no administrator
-rights. The server still needs someone to be signed in to Windows. The version of RomM is the
-one that was last tried (PR-PROJECT-3). RomM says itself whether it has an account.
+spot. RomM's own three folders are made and no console folder: RomM's setup makes those. A
+`README.txt` about the server lies in that folder too, and nothing is put on the Desktop.
+The start at sign-in is an entry of the Windows user, asks nothing and needs no
+administrator rights. The server still needs someone to be signed in to Windows. The version
+of RomM is the one that was last tried (PR-PROJECT-3). RomM says itself whether it has an
+account.
 
 **What belongs to somebody else.** A settings file that is not RomM's is not taken for a server.
 A RomM that is there is started as it is, with its settings kept, and never gets a second one

@@ -942,14 +942,14 @@ for the build at hand. Results are not kept in this document.
 
 **TC-SETUP-2002.** The server gets a folder of its own, and one it cannot use is refused with its reason.
 
-**Precondition.** A PC with a folder of games, a USB stick, a network folder, a folder the Windows user cannot write in, a folder with another program's "docker-compose.yml", and a drive that is nearly full.
+**Precondition.** A PC with a folder of games, a USB stick, a network folder, a folder the Windows user cannot write in, a folder with another program's "docker-compose.yml", a drive with less than 5 GB free, and one with between 5 and 20 GB free. In a second run the drive with Windows has less than 5 GB free.
 
 **Steps.**
 
 1. Choose "Set up server". Choose each of these folders in turn with "Change" and read the line under the field.
-2. Choose the folder with games, go on, and look at the field and later at the folder.
+2. Choose the folder with games, go on to the end, and look at the field, the folder and the Desktop.
 
-**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, and no file that was there changed.
+**Expected result.** Each folder that cannot be used has its one reason under the field, and "Next" is dim. With less than 5 GB free it names the measured room. When that is the drive Docker goes to, it says so and does not say to choose another, whichever folder is chosen. With 5 to 20 GB the room stands in orange, and "Next" is lit. For the folder with games the field shows a new folder inside it. Nothing of the server lies between the games, no file that was there changed, and nothing new is on the Desktop.
 
 **TC-SETUP-2003.** A server and a Docker that are there are used as they are, and nothing of theirs changes.
 
@@ -958,11 +958,11 @@ for the build at hand. Results are not kept in this document.
 **Steps.**
 
 1. Choose "Set up server" with the server running and read the page.
-2. Stop the server, choose "Set up server" again with another folder, and read the page. Press "Use it".
-3. Do it again with "New one" and finish the setup.
-4. Compare with the record.
+2. Stop the server, choose "Set up server" again and read the page. Press "Use it".
+3. Stop the server once more, choose "New one", and finish the setup.
+4. Start the first server again and compare with the record.
 
-**Expected result.** With the server running the four steps have their ticks and the address stands there. Otherwise the page says "You have a server already" and where it is. "Use it" starts that one. With "New one" both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
+**Expected result.** With the server running the four steps have their ticks, the address stands there, and no second server is offered. With it stopped the page says "You have a server already" and where it is. "Use it" starts that one. With "New one" both are there, each in its own folder, and both answer. Docker was not installed again. The first server's settings, its accounts and the other program's container are as they were.
 
 **TC-SETUP-2004.** On a PC with another administrator the server belongs to the person who is signed in.
 
@@ -982,7 +982,7 @@ for the build at hand. Results are not kept in this document.
 
 **Steps.**
 
-1. Turn virtualization off there, start the setup, and follow the page.
+1. Turn virtualization off there, start the setup, read the page with its first step, and follow it.
 2. Cut the internet while Docker is fetched. Read the page, press "Details", give the internet back, and press "Try again".
 3. Do the same while RomM is fetched.
 4. Close Docker while the account is awaited, and read the page.
@@ -997,7 +997,7 @@ for the build at hand. Results are not kept in this document.
 
 1. Set the server up with "Let my handhelds connect" on. Read the last page, and open its address in the handheld's browser.
 2. Press "Allow" and try again.
-3. Set up another server with the option off, and open its address on the PC and on the handheld.
+3. Stop the server in Docker, set up another with "New one" and the option off, and open its address on the PC and on the handheld.
 
 **Expected result.** While the network is public the page says that handhelds cannot reach the server yet, and why. After "Allow" the handheld opens it. With the option off the PC opens the server and the handheld does not, and the page names no address for handhelds.
 
@@ -1022,7 +1022,7 @@ for the build at hand. Results are not kept in this document.
 2. Press "Cancel" again, then "Stop". Close the window and open it again. Choose "Set up server".
 3. Close the window with its X while RomM is fetched.
 
-**Expected result.** "Stop here?" says what is done and stays, and what Windows finishes by itself. "Go on" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. No half installation is left that keeps it from going on.
+**Expected result.** "Stop here?" says what is done and stays, and what Windows finishes by itself. "Go on" changes nothing. After "Stop", and after the window was closed, what is done has its tick and the rest is done when the setup goes on. When nothing that is left needs an administrator, "What happens next" says only "Most of it runs by itself." No half installation is left that keeps it from going on.
 
 ### PR-SETUP-5 Another server gets everything
 
@@ -5071,7 +5071,7 @@ for the build at hand. Results are not kept in this document.
 3. Press "Copy more". Choose "Handheld" and "Server", pick the handheld again, and copy its games.
 4. Choose "PC" and "Handheld" and press "Browse".
 
-**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else in the window changes until it is picked. No folder is asked for. Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. From the PC the list has no handheld over Wi-Fi.
+**Expected result.** The row of the handheld comes by itself with "Wi-Fi", and nothing else in the window changes until it is picked. No folder is asked for, and the field has the handheld's name and "Wi-Fi". Only the games of the ticked console are on the handheld, in the folders it has for them, and its two games are on the server. No other file was touched. From the PC the list has no handheld over Wi-Fi.
 
 **TC-PROJECT-021.** Games in folders on the PC need no handheld, and the player's own files stay where they are.
 
@@ -5235,7 +5235,7 @@ for the build at hand. Results are not kept in this document.
 2. Read the window when it is done, and press "Show".
 3. Close the other program. Press "Back" and "Copy more", and copy the folder again.
 
-**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with its one reason. No file of it is on the server under its name. The second run copies that one game.
+**Expected result.** The run goes on to its end. The count says "11 of 12 copied", the console says how many of its games were, and "Show" has the game with its one reason. The server's part of the bar says "Choose Scan there" under "RomM", and "Open RomM" at the foot opens it. No file of it is on the server under its name. The second run copies that one game.
 
 **TC-PROJECT-2013.** While it looks the helper says so, and when nothing is left to copy it says that too.
 
@@ -5845,7 +5845,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-02 | manual | UX-HELP-07 to UX-HELP-08 | Start |
 | TC-UX-HELP-03 | manual | UX-HELP-71 to UX-HELP-73 | The scene beside the pages of Set up server |
 | TC-UX-HELP-04 | manual | UX-HELP-74 to UX-HELP-77 | Set up server: where it goes |
-| TC-UX-HELP-05 | manual | UX-HELP-78 to UX-HELP-80 | A folder that does not fit |
+| TC-UX-HELP-05 | manual | UX-HELP-78, UX-HELP-145, UX-HELP-79 to UX-HELP-80 | A folder that does not fit |
 | TC-UX-HELP-06 | manual | UX-HELP-81 to UX-HELP-83 | A server that is there already |
 | TC-UX-HELP-07 | manual | UX-HELP-84 to UX-HELP-89 | What happens next, and why |
 | TC-UX-HELP-08 | manual | UX-HELP-90 to UX-HELP-92 | Options |
@@ -5866,7 +5866,7 @@ One suite per page of the UXR guide. A test case covers one part of the page: th
 | TC-UX-HELP-23 | manual | UX-HELP-47 to UX-HELP-48 | To a handheld: which consoles |
 | TC-UX-HELP-24 | manual | UX-HELP-16 to UX-HELP-18, UX-HELP-142, UX-HELP-19 | The files to check |
 | TC-UX-HELP-25 | manual | UX-HELP-28 to UX-HELP-31, UX-HELP-62, UX-HELP-68, UX-HELP-67, UX-HELP-32 | Copying |
-| TC-UX-HELP-26 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63 to UX-HELP-64, UX-HELP-34 | Done |
+| TC-UX-HELP-26 | manual | UX-HELP-33, UX-HELP-143, UX-HELP-63 to UX-HELP-64, UX-HELP-146, UX-HELP-34 | Done |
 | TC-UX-HELP-27 | manual | UX-HELP-50 to UX-HELP-53, UX-HELP-144 | Mouse and keyboard |
 | TC-UX-HELP-28 | manual | UX-HELP-35 to UX-HELP-39 | The look of the window |
 
@@ -6668,8 +6668,8 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 4. When "Can the folder be used?" is answered "yes": A line says what happens to it, with the free room.
 5. When "Can the folder be used?" is answered "no": One line says what is wrong, and Next is dim. The screen is then "PixelRelay Helper: a folder that does not fit".
-6. When "Is a server in another folder?" is answered "yes": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
-7. When "Is a server in another folder?" is answered "no": It goes on.
+6. When "Is a server there that does not run?" is answered "yes": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
+7. When "Is a server there that does not run?" is answered "no": It goes on.
 8. When "Can this PC run it?" is answered "yes": It goes on. The screen is then "PixelRelay Helper: what happens next".
 9. When "Can this PC run it?" is answered "no": The page for a known problem says the one reason. The screen is then "PixelRelay Helper: a known problem".
 
@@ -7029,9 +7029,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 **Steps and expected results.**
 
-1. Clicks Show: The files to check. Each game that was not copied is there with its reason. The screen is then "PixelRelay Helper: the files to check".
-2. Clicks Copy more: From and To. The screen is then "PixelRelay Helper: copy games".
-3. Clicks Close, or presses Enter: The window closes.
+1. Clicks Open RomM: RomM opens in the browser. Scan there shows the games that were copied.
+2. Clicks Show: The files to check. Each game that was not copied is there with its reason. The screen is then "PixelRelay Helper: the files to check".
+3. Clicks Copy more: From and To. The screen is then "PixelRelay Helper: copy games".
+4. Clicks Close, or presses Enter: The window closes.
 
 ### The app's pages
 

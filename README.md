@@ -141,7 +141,7 @@ One mark says how an emulator's saves stand:
 | A gray hourglass | The emulator waits for its first save |
 | A gray pause sign | Sync is off for this emulator |
 | A gray card, "Not installed" | The emulator was uninstalled. Its saves stay on your server; the minus hides the card |
-| A gray cloud, struck through | The server is not reached, or a sync did not go through; the app tries again by itself |
+| A gray cloud, struck through | The server is not reached, or a sync did not go through: the app tries again by itself. Or a game has several saves here, and which one is in use is not known yet |
 | A red lock | Its saves are locked by Android: [Unlock](#protected-saves) |
 | A red exclamation | Something needs you: open the emulator |
 

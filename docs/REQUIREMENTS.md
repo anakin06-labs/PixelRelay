@@ -532,8 +532,9 @@ none of its saves is lost. Installed again, it goes on where it was.
 - **PR-MATCH-5.6** Nothing in the app leads to it or counts it: not the way from a game to
   another emulator, not Search, no count, no mark, no card and no notification. An entry in
   Activity stays, and says that it is not installed.
-- **PR-MATCH-5.7** Installed again, it is back by itself, hidden or not, with its history,
-  and the saves it is missing come from the server.
+- **PR-MATCH-5.7** Installed again, it is back by itself, hidden or not, with its history, and
+  the saves it is missing come from the server. A last save that had not gone up yet is put
+  back, and goes up without a question.
 - **PR-MATCH-5.8** No other emulator is touched by any of this.
 
 **Exceptions.**
@@ -542,8 +543,9 @@ none of its saves is lost. Installed again, it goes on where it was.
 - **PR-MATCH-5.10** Where Android deletes an emulator's own storage with it, a save that had
   not reached the server yet goes up from the version the app itself kept, once the server
   answers. A kept version that the server cannot take, because another device saved meanwhile,
-  stays on this device in the app. Lost is only a save that the app never got to read before,
-  and one whose kept version is removed by Reset app before the server is back.
+  or that looks wrong (PR-SAFE-3), stays on this device in the app. Lost is only a save that
+  the app never got to read before, and one whose kept version is removed by Reset app before
+  the server is back.
 - **PR-MATCH-5.11** Where the emulator's sync was off, nothing goes up: its saves stay on
   the device, the app says so, and the card can be hidden like any other.
 - **PR-MATCH-5.12** A last save that waits for a choice, that cannot be read, that fails or
@@ -618,10 +620,11 @@ server.
 
 **Details.**
 - **PR-SYNC-4.1** The app finds out in seconds that the server cannot be reached, and asks
-  again. A short break of the connection is not shown: a save made in it stays on its way until
-  it is through or the break has lasted. A break that lasts is said once, everywhere together,
-  and so is its end. While the server is known to be away, a new save says so from the
-  beginning. A press on Sync has its answer as soon as its own tries are over.
+  again. An answer that is an error counts as none. A short break of the connection is not
+  shown: a save made in it stays on its way until it is through or the break has lasted. A
+  break that lasts is said once, everywhere together, and so is its end. While the server is
+  known to be away, a new save says so from the beginning. A press on Sync has its answer as
+  soon as its own tries are over.
 - **PR-SYNC-4.2** Saves are recorded and go when it is back.
 - **PR-SYNC-4.3** An answer that cannot be understood is never taken for an empty server.
 
@@ -637,14 +640,17 @@ forth while nothing has happened.
 - **PR-SYNC-5.1** A save is called synced only with proof: the server confirmed that exact
   save, for that exact game, or was asked and has the same one as its newest, and the app
   knows that it is the file the emulator uses. Without proof it is not called synced.
+  Of a game with several saves here, of which none is known to be the one in use, none is
+  called synced, and neither is its emulator.
 - **PR-SYNC-5.2** When the folder, the server or the save cannot be looked at, that is said
-  instead; of the server only when the break lasts (PR-SYNC-4.1).
+  instead; of the server only when the break lasts (PR-SYNC-4.1). That Android gives the app
+  no files is said at once.
 - **PR-SYNC-5.3** One place in the app decides how a save, a save on a memory card and a save
   state stand. Every other place shows that decision and makes none of its own: a game, an
   emulator's card, an emulator's page, the bottom card, Disko, the notification and Activity.
 - **PR-SYNC-5.4** What is seen changes only when the result has changed. A look in the
   background is not seen: that saves are being checked is shown only after the user's own
-  press, or where nothing is known yet.
+  press, where nothing is known yet, and for a save that is on its way.
 - **PR-SYNC-5.5** Patience is for the connection alone, never for the save: "Synced" is taken
   away the moment the save changes on the device, and is never said early.
 - **PR-SYNC-5.6** A transfer that failed is tried again before it is said. Until then the save
@@ -707,6 +713,8 @@ Both saves stay in the history.
 - **PR-SAFE-2.2** The user chooses which to continue with, and both stay in the history. A
   choice made while the server cannot be reached is kept and carried out when it is back. If
   one of the two saves has changed since, the user is asked again.
+- **PR-SAFE-2.4** The server's save can be chosen when it is empty, too. The one here is kept
+  in the history first.
 - **PR-SAFE-2.3** When an emulator goes back to a folder it used before, an older save in it
   that the server already has from this device is not a conflict: it is brought up to date.
 
@@ -1037,7 +1045,8 @@ needs the user still reaches them, as a notification.
 **Details.**
 - **PR-DISKO-2.1** Outside an emulator, the app shows only notifications: one silent line
   that names the last save that moved, a save that needs a decision, and once for each
-  emulator that it now syncs.
+  emulator that it now syncs; and that Android gives the app no files, for as long as that is
+  so.
 - **PR-DISKO-2.2** Where Disko may not appear over an emulator, what needs the user is a
   notification.
 
@@ -1344,8 +1353,9 @@ every test and named check passed on that exact build.
   writes before users meet them.
 - **PR-PROJECT-3.3** Every requirement here has a test. Whatever has one definite expected
   result is tested by automation: what a page shows, where a press or a controller button
-  leads, the layout at each supported screen size, and how smoothly the pages move. A check by
-  a person is kept for what needs a person's judgment or a hand on the device.
+  leads, the layout at each supported screen size, and how smoothly the pages move. A measured
+  movement counts only when it ended on the page and the thing it had to. A check by a person
+  is kept for what needs a person's judgment or a hand on the device.
 - **PR-PROJECT-3.4** A version passes three gates, in this order, on that exact build before
   it is released. First, every automated test passes. Second, every page and every move
   between pages is looked at on a handheld by a reviewer who did not build it: against the

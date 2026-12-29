@@ -50,6 +50,9 @@ All notable changes to this project are documented here. The format follows
 - **The status changes only when something has changed.** A look in the background and a short
   break of the connection are not shown.
 - **A choice between two saves made without the server is kept** and carried out when it is back.
+  An empty save of the server's can be chosen as well.
+- **A notification says when file access is off,** and leads to where it is allowed.
+- **A save of which it is not known where it was made** names no device.
 
 ### Added: updates
 

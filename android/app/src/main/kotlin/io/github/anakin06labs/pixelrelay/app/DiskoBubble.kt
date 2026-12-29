@@ -352,7 +352,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
     val away = snapshot.standing.away
     val games = library.flow.value.games
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
-    val mine = snapshot.statuses.filter { ownerOf(it) == id }
+    val mine = snapshot.statuses.filter { ownerOf(it) == id }.map(::shownAs)
     fun gameOf(status: GameStatus) = status.game?.let { path -> games.firstOrNull { it.local?.path == path } } ?: romIdOf(status)?.let { rom -> games.firstOrNull { it.rom?.id == rom && it.here } }
     val looked = chosen(id) && !skipped(id)
     val matter = when {
@@ -384,7 +384,7 @@ internal fun Engine.diskoFacts(found: InstalledEmulator, light: Engine.Light?, k
         if (light.unsupported) return@let DiskoBubbles.GameFacts(game.key, light.title, "", DiskoBubbles.Stand.UNSUPPORTED, console = Systems.fullName(game.system))
         val status = statusInPlay(id, game.key)
         val name = light.title
-        val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null }.getOrDefault(false) } == true
+        val conflict = status?.let { runCatching { ledger.look(it.key)?.conflict != null && !decided(it) }.getOrDefault(false) } == true
         val (stand, why) = DiskoBubbles.stand(light, status?.state, conflict, snapshot.standing)
         val asked = status?.takeIf { stand == DiskoBubbles.Stand.TWO || stand == DiskoBubbles.Stand.HELD }?.let { if (it.needsUser) it else it.copy(state = if (conflict) GameState.CONFLICT else GameState.HELD) }
         when {

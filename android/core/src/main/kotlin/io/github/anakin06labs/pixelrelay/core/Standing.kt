@@ -146,6 +146,9 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
         return wanted
     }
 
+    /** The player decided about a save: what comes of that is shown at once. */
+    @Synchronized fun pressed(key: String, so: Verdict) { shown[key] = Shown(so, clock()) }
+
     /** A try that failed is over: it counts as one of those that are made before it is said. True while another is to be made soon. */
     @Synchronized fun failed(key: String): Boolean = shown[key]?.let { ++it.tries < TRIES } ?: false
 

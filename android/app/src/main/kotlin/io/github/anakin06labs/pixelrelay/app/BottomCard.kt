@@ -411,7 +411,7 @@ internal fun Engine.cardFacts(context: android.content.Context, kept: Map<String
     fun ownerOf(status: GameStatus) = library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status))
     val away = snapshot.standing.away
     return BottomCards.Facts(
-        decisions = snapshot.needUser.map { BottomCards.Decision(it, kept[tilesKey(it)] ?: saveTiles(it), ownerOf(it), doubtOf(it)) },
+        decisions = snapshot.needUser.filterNot(::decided).map { BottomCards.Decision(it, kept[tilesKey(it)] ?: saveTiles(it), ownerOf(it), doubtOf(it)) },
         // The save that waits is asked for once, and not while the server is out of reach.
         newer = snapshot.statuses.filter { it.state == GameState.WAITING_FOR_EMULATOR }.map { BottomCards.Newer(it, (kept[tilesKey(it)] ?: if (away) emptyList() else listOfNotNull(newerTile(it))).firstOrNull(), ownerOf(it), canRestart()) },
         failedSyncs = snapshot.statuses.filter { standOf(it)?.because == io.github.anakin06labs.pixelrelay.core.Because.FAILED }.map { BottomCards.Failed(it, ownerOf(it)) },

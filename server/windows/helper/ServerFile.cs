@@ -83,7 +83,7 @@ namespace PixelRelayHelper
         {
             string password = Secret(24), root = Secret(24), key = Secret(32), at = Place(folder);
             string[] lines = {
-                Ours + " Helper. This is your RomM server's own settings file.", "# RomM's guide to every setting: https://docs.romm.app", "volumes:", "  mysql_data:", "  romm_resources:", "  romm_redis_data:", "",
+                Ours + " Helper. RomM server settings.", "# RomM guide: https://docs.romm.app", "volumes:", "  mysql_data:", "  romm_resources:", "  romm_redis_data:", "",
                 "services:", "  romm:", "    image: rommapp/romm:" + version, "    container_name: " + name, "    restart: unless-stopped", "    environment:", "      - DB_HOST=romm-db", "      - DB_NAME=romm", "      - DB_USER=romm-user", "      - DB_PASSWD=" + password,
                 "      - ROMM_AUTH_SECRET_KEY=" + key, "      - HASHEOUS_API_ENABLED=true", "      - SCAN_WORKERS=4", "      - WEB_SERVER_CONCURRENCY=2", "    volumes:", "      - romm_resources:/romm/resources", "      - romm_redis_data:/redis-data",
                 "      - \"" + at + "/library:/romm/library\"", "      - \"" + at + "/assets:/romm/assets\"", "      - \"" + at + "/config:/romm/config\"", "    ports:", "      - \"" + (handhelds ? "" : "127.0.0.1:") + port + ":8080\"",

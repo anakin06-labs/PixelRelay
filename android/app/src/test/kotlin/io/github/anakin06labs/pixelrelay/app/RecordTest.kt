@@ -138,6 +138,26 @@ class RecordTest {
     }
 
     @Test
+    fun `four hours of a game whose file is opened without a pause are in the routine from their first minute`() {
+        Diag.detail("the evening begins"); val from = System.currentTimeMillis()
+        // Beside it what an hour of the rest is made of, by a log of a handheld: some 620 lines.
+        for (n in 0 until 36_000) { val at = from + n * 400L; engine.gameFile("switch/Mina the Hollower.nsp", "/a/Mina the Hollower.nsp", true, at); engine.gameFile("switch/Mina the Hollower.nsp", "/a/Mina the Hollower.nsp", false, at + 20); if (n % 14 == 0) Diag.detail("retroarch: each save seen to in 994ms, and some more of the usual length, line $n") }
+        val routine = report().getValue("routine.txt"); assertTrue("the evening begins" in routine, "${routine.lines().size} lines"); assertTrue("Mina the Hollower.nsp opened 150, let go of 150" in routine)
+    }
+
+    @Test
+    fun `an app's version that looks like an address stays, and every address is taken out`() {
+        val packages = org.robolectric.Shadows.shadowOf(app.packageManager); val joey = Emulators.known.first { it.id == "joey64" }; val own = joey.packages.first()
+        packages.installPackage(android.content.pm.PackageInfo().apply { packageName = own; versionName = "0.9.4.2"; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = own } })
+        Engine.installedForTest = { listOf(InstalledEmulator(joey, own, "Joey64", null)) }
+        Diag.note("asked 192.0.2.7 and 192.0.2.8:8080 and http://198.51.100.7:3000/api and http://nas.local/x, 0.9.4.2 too"); Diag.detail("Failed to connect to box.home/203.0.113.9:80")
+        val all = report(); assertTrue("  $own 0.9.4.2" in all.getValue("about.txt"), all.getValue("about.txt")); assertTrue("$own 0.9.4.2:" in all.getValue("state.txt"))
+        val text = all.values.joinToString("\n"); for (secret in listOf("192.0.2.", "198.51.100", "203.0.113", "nas.local", "box.home")) assertFalse(secret in text, secret)
+        // In a line of the log nothing says that it is a version.
+        assertFalse("0.9.4.2" in all.getValue("technical.txt")); assertFalse('\u0001' in text)
+    }
+
+    @Test
     fun `nothing of the record leaves the device before Share`() {
         save("Game", 3); picked(); engine.sync(); Diag.written()
         val shared = File(app.cacheDir, "share"); shared.deleteRecursively(); engine.sync(); assertFalse(shared.exists())

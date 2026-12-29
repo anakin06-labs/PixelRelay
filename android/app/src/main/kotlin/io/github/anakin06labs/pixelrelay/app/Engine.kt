@@ -1516,12 +1516,13 @@ class Engine private constructor(private val context: Context) {
      */
     fun gameFile(game: String, file: String, opened: Boolean, at: Long = System.currentTimeMillis()) {
         val ours = if (opened) io.github.anakin06labs.pixelrelay.core.OwnReads.has(file, at).also { if (it) openedByUs += file } else openedByUs.remove(file) || io.github.anakin06labs.pixelrelay.core.OwnReads.has(file, at)
-        // Noted once for each run of the same: a game read from its disc would fill the notes.
-        "$game ${if (opened) "opened" else "let go of"}${if (ours) ", by this app" else ""}".let { if (it != lastFile) { lastFile = it; Diag.detail("game file: $it") } }
+        fileNotes.take(game + if (ours) ", by this app," else "", opened, at)?.let(Diag::detail)
         if (!ours) if (opened) play.opened(game, at) else play.closed(game, at)
     }
 
-    @Volatile private var lastFile = ""
+    private val fileNotes = io.github.anakin06labs.pixelrelay.core.GameFileNotes()
+    /** Writes down what was seen of the games' files and is not in the notes yet. */
+    internal fun noteFiles() { fileNotes.rest()?.let(Diag::detail) }
 
     /** For the notes: what is known of the files in use, when no game is told from them. */
     fun toldFrom(emulatorId: String): String = "$emulatorId, opened ${System.currentTimeMillis() - openedAt} ms ago, told ${started(emulatorId)}, kept ${wasPlaying[emulatorId]?.second}${noted?.let { ", noted ${it.game}" }.orEmpty()}: " + play.describe(openedAt - 3_000)

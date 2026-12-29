@@ -81,6 +81,19 @@ class GameInPlayTest {
     }
 
     @Test
+    fun `an evening of a game whose file is opened without a pause leaves room in the notes, and what was seen is still told`() {
+        val notes = GameFileNotes(); val lines = mutableListOf<String>(); val hours = 4 * 3_600_000L; var at = 0L
+        for (n in 0 until 170) { notes.take("switch/$n", true, n * 5L)?.let(lines::add); notes.take("switch/$n", false, n * 5L + 2)?.let(lines::add) }
+        while (at < hours) { at += 400; notes.take("switch/Mina", true, at)?.let(lines::add); notes.take("switch/Mina", false, at + 20)?.let(lines::add) }
+        notes.rest()?.let(lines::add); assertNull(notes.rest())
+        assertEquals(true, lines.size in 200..260, "${lines.size} lines"); assertEquals(true, lines.sumOf { it.length + 40 } < 64_000, "${lines.sumOf { it.length }}")
+        assertEquals(true, "171 in all" in lines.first() && "switch/Mina opened" in lines.first(), lines.first()); assertEquals("game files: switch/Mina opened 150, let go of 150, after 0 to 59620 ms", lines[5])
+        assertEquals(hours / 400, lines.sumOf { Regex("Mina opened (\\d+)").find(it)!!.groupValues[1].toLong() })
+        // A clock that was set back begins a new line, and loses nothing.
+        notes.take("gba/a", true, 5_000); assertEquals("game files: gba/a opened 1, let go of 0, after 0 to 0 ms", notes.take("gba/a", false, 1_000))
+    }
+
+    @Test
     fun `a game file this app opens is told apart from one an emulator opens, for that moment only`() {
         val file = java.io.File.createTempFile("game", ".iso").apply { writeBytes(ByteArray(40_000) { it.toByte() }); deleteOnExit() }
         assertEquals(false, OwnReads.has(file.path))

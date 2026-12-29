@@ -245,6 +245,7 @@ class SyncService : Service() {
                 // For the notes: this look every second was held up, or no game is told while an emulator is open.
                 if (ranAt > 0 && now - ranAt > 4_000) Diag.detail("the watch on the open app was held up for ${now - ranAt} ms")
                 ranAt = now
+                if (opened != null && playing == null && now - openedAt > 12_000 && now - notedAt > NO_GAME_NOTED) { notedAt = now; Diag.detail("no game told: $opened, Disko over ${OpenDisko.emulator}; " + OpenDisko.emulator?.let(engine::toldFrom)) }
                 // RetroArch closes its game without leaving the screen it was played on, and notes that.
                 // A game of a folder Android tells nothing of: how the emulator was opened, or RetroArch's own list, names it.
                 if (opened != null && (playing == null || engine.supposed || OpenDisko.emulator == Engine.RETROARCH) && !askingList && now - openedAt > 1_500) { askingList = true; scope.launch(Dispatchers.IO) { runCatching { engine.askWhatRuns() }.onFailure { Diag.error("what runs", it) }; askingList = false } }
@@ -254,7 +255,7 @@ class SyncService : Service() {
                     if (on != gameScreen) { gameScreen = on; OpenDisko.refresh(this@SyncService, engine) }
                 } else if (opened == null) gameScreen = false
                 // Another game in the same emulator, or the first one: Disko shows how that one stands (PR-DISKO-1).
-                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
+                if (opened != null) OpenDisko.emulator?.let(engine::playing).let { if (it != playing) { playing = it; engine.noteFiles(); Diag.detail("game being played: $it"); OpenDisko.refresh(this@SyncService, engine); scope.launch(Dispatchers.IO) { runCatching { engine.noteRunning() }.onFailure { Diag.error("the running game", it) } } } }
                 // A newer save is waiting for its emulator to be closed: it is put in place the moment that
                 // emulator is no longer running, not at the next regular look.
                 val held = runCatching { engine.heldBy() }.getOrDefault(emptyList())
@@ -415,6 +416,8 @@ class SyncService : Service() {
         private const val AGAIN_MILLIS = 30_000L
         /** How often an open emulator behind the unlock is asked whether it has saved. */
         private const val PEEK_MILLIS = 2_000L
+        /** How often it is noted that no game is told while an emulator is open. */
+        private const val NO_GAME_NOTED = 60_000L
         private const val CLOSED_MILLIS = 6_000L
         /** Longer than the while after a reading in which the games are not read again. */
         private const val GAMES_CHANGED_MILLIS = 5_500L

@@ -126,6 +126,38 @@ class GameInPlay(private val apartMillis: Long = 1_500) {
 }
 
 /**
+ * What the watch on the games' folders is told, as the notes keep it. Some emulators open their game's file many times a second for as
+ * long as it runs, and some look into every game they have: a line for each would leave no room for the rest of an evening. So one line
+ * stands for a while of it, with how often each file was opened and let go of, and when first and last.
+ */
+class GameFileNotes(private val whileMillis: Long = 60_000) {
+    private class Seen(val from: Long) { var opened = 0; var closed = 0; var to = from }
+    private val seen = LinkedHashMap<String, Seen>()
+    private var since = 0L
+
+    /** One file was opened or let go of. Gives back the line of the while before, once that is over. */
+    @Synchronized
+    fun take(file: String, opened: Boolean, at: Long): String? {
+        val line = if (seen.isNotEmpty() && at - since !in 0 until whileMillis) rest() else null
+        if (seen.isEmpty()) since = at
+        seen.getOrPut(file) { Seen(at) }.run { if (opened) this.opened++ else closed++; to = at }
+        return line
+    }
+
+    /** The line of what was not told yet, or null. */
+    @Synchronized
+    fun rest(): String? {
+        if (seen.isEmpty()) return null
+        // The last ones used say which game was started; of a long list the rest is a number.
+        val told = seen.entries.sortedBy { it.value.to }.takeLast(TOLD)
+        val line = "game files" + (if (seen.size > told.size) ", ${seen.size} in all" else "") + ": " + told.joinToString("; ") { (file, one) -> "$file opened ${one.opened}, let go of ${one.closed}, after ${one.from - since} to ${one.to - since} ms" }
+        seen.clear(); return line
+    }
+
+    private companion object { const val TOLD = 4 }
+}
+
+/**
  * The game files this app opens itself, to tell what is in them. A watch on a folder is not told who opened a file, and one the app
  * looked into is not a game being started (PR-DISKO-1.7). It counts only for the moment in which the watch is told of it.
  */

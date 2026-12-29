@@ -373,7 +373,7 @@ class CardSyncRunner(
                 .let { hash -> ledger.keepCard(key, hash) { one.parsed.only { it.length >= 2 + CODE && codeOf(it).equals(code, ignoreCase = true) } } }
             if (here?.signature != null && ledger.record(key)?.game == null) ledger.edit(key) { it.game = here.signature }
         }
-        return if (whose is Whose.Later) GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.WAITING_FOR_SERVER, "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = here?.path)
+        return if (whose is Whose.Later) GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.WAITING_FOR_SERVER, "Recorded on this device. It will be uploaded when its game has been compared with the server's.", game = here?.path, uncompared = true)
         else GameStatus(key, here?.stem ?: code, here?.system ?: "ps2", one.card.path, GameState.NO_GAME, if (here == null) "Its game was not found on this device." else "This game is not on the server.", game = here?.path)
     }
 

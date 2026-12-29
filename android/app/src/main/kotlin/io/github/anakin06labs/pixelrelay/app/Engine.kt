@@ -811,6 +811,8 @@ class Engine private constructor(private val context: Context) {
     /** Whether a break goes on that is not said yet. */
     /** Every question of the last whole look had its answer, and none since went without. */
     val reached: Boolean get() = heard == LookEnd.FINE && standing == LookEnd.FINE && !broken
+    /** Asks the server one small question. True when it answers. Not for the main thread. */
+    fun answers(): Boolean { io.github.anakin06labs.pixelrelay.core.Reach.forget(); return runCatching { client().platforms() }.isSuccess }
     val inBreak: Boolean get() = heard != LookEnd.FINE && standing == LookEnd.FINE
 
     private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "calm").apply { isDaemon = true } }
@@ -836,7 +838,7 @@ class Engine private constructor(private val context: Context) {
         // It went up in the look under way, and nothing was written since: the server has it, before the look is over.
         val there = !status.needsUser && justSent[Emulators.familyOf(owner) + "/" + romIdOf(status)]?.let { it >= (wroteIn[Emulators.familyOf(owner)] ?: 0L) } == true
         val now = if (there && status.state in STILL_GOING) status.copy(state = GameState.SENT) else status
-        val so = Standing.of(now, Known(!unplaced(owner), status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
+        val so = Standing.of(now, Known(library.flow.value.loading, !unplaced(owner), status.seen ?: trusted(owner), !trouble.containsKey(owner) && !outOfReach(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE, !there && written(status, owner), if (there) null else onItsWayNow(owner, romIdOf(status)))) ?: return null
         return calm.show(calmKey(status), so).also { planShown() }
     }
 
@@ -846,7 +848,7 @@ class Engine private constructor(private val context: Context) {
     /** The same for a save state. */
     fun standOf(one: io.github.anakin06labs.pixelrelay.core.StateStatus): Verdict? {
         val owner = stateOwner(one)
-        val so = Standing.of(one, Known(!unplaced(owner), true, !statesLost(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE)) ?: return null
+        val so = Standing.of(one, Known(false, !unplaced(owner), true, !statesLost(owner) && standing != LookEnd.NO_FILES, standing != LookEnd.FINE)) ?: return null
         return calm.show(calmKey(one), so).also { planShown() }
     }
 

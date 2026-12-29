@@ -50,6 +50,13 @@ class HomeBook(private val file: File?) {
     /** The save itself has changed: no copy is the same any more. */
     @Synchronized fun uneven(key: String) { if (even.removeAll { it.first == key }) save() }
 
+    /** A folder that is none of the emulator's: nothing seen in it is kept. */
+    @Synchronized fun leave(home: String) {
+        val gone = main.filterValues { it == home }.keys.toList(); main -= gone.toSet(); seen -= gone.toSet(); saw -= gone.toSet()
+        level.keys.removeAll { it.second == home }; even.removeAll { it.second == home }; if (latest == home) latest = null
+        save()
+    }
+
     /** Everything known is forgotten: the folders were changed by hand. */
     @Synchronized fun clear() { main.clear(); seen.clear(); saw.clear(); level.clear(); even.clear(); latest = null; save() }
 
@@ -67,6 +74,8 @@ class HomeBook(private val file: File?) {
  * @param homes the folders, each by its name: the emulator's own first, then every other it was seen to save in.
  */
 class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val keyOf: (String) -> String?, private val book: HomeBook,
+    /** Whether a file of a folder is one another emulator's save is followed in: found beside this one's, it is not taken. */
+    private val anothers: (home: String, path: String) -> Boolean = { _, _ -> false },
     /** Whether a save never seen written, in a folder other than the emulator's own, is one of a game here: such a folder may hold much else. */
     private val counts: (String) -> Boolean = { true }) : SaveTree {
     init { require(homes.isNotEmpty()) }
@@ -101,7 +110,7 @@ class HomesTree(private val homes: List<Pair<String, SaveTree>>, private val key
 
     override fun files(): Map<String, Long> {
         list()
-        return keys().filter { key -> filesOf(key, first.first).isNotEmpty() || book.mainOf(key) != null || counts(key) }.flatMap { key -> filesOf(key, homeOf(key)).entries.map { it.key to it.value } }.toMap() + listing().getValue(first.first).filterKeys { keyOf(it) == null }
+        return keys().filter { key -> filesOf(key, first.first).isNotEmpty() || book.mainOf(key) != null || counts(key) }.filter { key -> homeOf(key).let { home -> filesOf(key, home).keys.none { anothers(home, it) } } }.flatMap { key -> filesOf(key, homeOf(key)).entries.map { it.key to it.value } }.toMap() + listing().getValue(first.first).filterKeys { keyOf(it) == null }
     }
 
     private fun at(path: String): SaveTree = keyOf(path)?.let { tree(homeOf(it)) } ?: first.second

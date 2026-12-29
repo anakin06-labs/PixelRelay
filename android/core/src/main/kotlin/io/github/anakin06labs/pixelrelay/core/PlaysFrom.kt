@@ -84,7 +84,7 @@ class BesideTree(private val folders: List<File>) : SaveTree {
         ?.let { prefix(it.index) + file.relativeTo(it.value).invariantSeparatorsPath }
 
     /** The file or folder a path of this tree stands for: the top of a further games folder too. */
-    internal fun at(path: String): File {
+    fun at(path: String): File {
         val at = folders.indices.drop(1).firstOrNull { "$path/".startsWith(prefix(it)) } ?: return File(folders[0], path)
         return File(folders[at], "$path/".removePrefix(prefix(at)).trimEnd('/'))
     }

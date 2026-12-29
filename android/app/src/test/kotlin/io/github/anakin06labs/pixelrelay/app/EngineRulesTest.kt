@@ -2264,9 +2264,125 @@ class EngineRulesTest {
             val far = Files.createTempDirectory("far-$id").toFile(); written(far, path, 7)
             SaveSources.under(id).firstOrNull()?.marker?.invoke(path)?.let { File(far, it).createNewFile() }
             engine.changedForTest = { far.walkTopDown().filter { it.isFile }.associate { "/" + it.invariantSeparatorsPath.removePrefix("/") to it.lastModified() } }
-            engine.used(id, System.currentTimeMillis() - 1_000); engine.sync()
+            // Each is used long after the one before was left.
+            engine.store.setText("fronts", ""); engine.used(id, System.currentTimeMillis() - 1_000); engine.sync()
             assertTrue(engine.given(id)?.contains(far.name) == true, "$id: ${engine.given(id)}")
         }
+    }
+
+
+
+
+
+    /** A save of each emulator as it lays it out, in a folder of its own. */
+    private val layoutOfEach = mapOf(
+        "ppsspp" to "ULUS10025DATA00/DATA.BIN", "azahar" to "Nintendo 3DS/${"0".repeat(32)}/${"0".repeat(32)}/title/00040000/000edf00/data/00000001/main",
+        "dolphin" to "GC/USA/Card A/69-GGEE-beyond.gci", "pokedaisy" to "Some Game.srm", "melonds" to "Some Game.sav", "gopher64" to "Some Game-${"A".repeat(64)}.eep",
+        "armsx2" to "mcd001.ps2", "nethersx2" to "Mcd001.ps2", "peanuts" to "0100ABCD12340000/save.dat",
+    )
+    /** Every file below these folders that was changed since a moment, as the search of the device lists them. */
+    private fun deviceIs(vararg folders: File) { engine.changedForTest = { since -> folders.flatMap { it.walkTopDown().filter { one -> one.isFile && one.lastModified() >= since } }.associate { "/" + it.invariantSeparatorsPath.removePrefix("/") to it.lastModified() } } }
+    private fun writtenAt(file: File, at: Long, byte: Int) = file.apply { parentFile.mkdirs(); writeBytes(ByteArray(400) { byte.toByte() }); setLastModified(at) }
+    private fun same(one: String?, other: File) = one != null && File(one).canonicalPath == other.canonicalPath
+
+    /** PokeDaisy and RetroArch with two saves each app follows, RetroArch's in a folder for each core, all in step. */
+    private fun pokeAndRetroArch(): File {
+        twoEmulators(); val third = save(saves, "Snes9x/Third.srm", 6); lookNow(); until("RetroArch's saves are in step") { lookNow(); server.saves.any { it.romId == 7L } && !engine.busy }
+        assertEquals(GameState.IN_SYNC, engine.snapshot.value.statuses.single { it.title == "Third" }.also { lookNow() }.let { engine.snapshot.value.statuses.single { one -> one.title == "Third" }.state }); return third
+    }
+
+    @Test
+    fun `what RetroArch writes 28 seconds after another emulator was left is RetroArch's, though that one is asked about again after it`() {
+        val third = pokeAndRetroArch(); val poke = app("pokedaisy", "PokeDaisy"); val homes = engine.homesOf("pokedaisy"); val base = System.currentTimeMillis() - 300_000
+        deviceIs(saves, pokeFile.parentFile)
+        // Recorded on a handheld: opened, left after 40.4 s, RetroArch opened 19.5 s later, its save written 8.8 s after that and dated to the second, asked again 2.2 s later.
+        engine.atOpen(poke, base); assertTrue(engine.used("pokedaisy", base - 5_000, last = false, now = base + 40_406)); lookNow()
+        engine.atOpen(app(Engine.RETROARCH, "RetroArch"), base + 59_932); writtenAt(third, (base + 68_737) / 1_000 * 1_000, 91)
+        engine.used("pokedaisy", base - 5_000, last = true, now = base + 70_936); repeat(3) { lookNow() }
+        assertEquals(homes, engine.homesOf("pokedaisy"), "RetroArch's folder was taken for PokeDaisy's: " + soFar())
+        until("RetroArch's new save goes up") { lookNow(); server.saves.last { it.romId == 7L }.data.let { it.contentEquals(third.readBytes()) || third.readBytes().contentEquals(io.github.anakin06labs.pixelrelay.core.SaveBundle.unpack(it).values.first()) } }
+        assertTrue(engine.snapshot.value.statuses.none { it.state == GameState.WAITING_FOR_EMULATOR }, soFar()); assertEquals(91, third.readBytes()[0].toInt()); assertEquals(1, ofPoke().size, soFar())
+    }
+
+    @Test
+    fun `a file is of the emulator that alone was open when it was written, whichever two follow each other 5, 20 or 40 seconds apart`() {
+        val all = layoutOfEach.keys + Engine.RETROARCH; assertEquals(emptySet(), Emulators.known.map { it.id }.filter(Emulators::synced).toSet() - all)
+        engine.presentForTest = { null }; Engine.installedForTest = { all.map { app(it, it) } }; val wrong = mutableListOf<String>(); var round = 0
+        for (gap in listOf(5, 20, 40)) for (first in all) for (second in all) {
+            if (first == second) continue
+            val places = all.associateWith { Files.createTempDirectory("of-$it-").toFile() }; val ra = places.getValue(Engine.RETROARCH); deviceIs(*places.values.toTypedArray()); round++
+            for (id in all) { engine.store.undecide(id); for (key in listOf("src", "homes", "several", "open")) engine.store.setText("$key:$id", ""); engine.store.setText("due:$id", "-1"); engine.store.setFlag("looked:$id", true) }
+            engine.store.setText("fronts", ""); engine.give(Engine.RETROARCH, ra.path, "RetroArch", byHand = false)
+            val base = System.currentTimeMillis() - 400_000; val left = base + 60_000; val next = left + gap * 1_000
+            fun home(id: String) = if (id == Engine.RETROARCH) File(ra, "mGBA") else places.getValue(id)
+            fun saves(id: String, at: Long) { val path = layoutOfEach[id] ?: "New Game.srm"; writtenAt(File(home(id), path), at, 7); SaveSources.under(id).firstOrNull()?.marker?.invoke(path)?.let { writtenAt(File(home(id), it), at, 1) } }
+            val steps = sortedMapOf<Long, MutableList<() -> Unit>>(); fun at(time: Long, what: () -> Unit) { steps.getOrPut(time) { mutableListOf() } += what }
+            // The first finishes writing two seconds after it was left; the second writes while it is open.
+            at(base) { engine.atOpen(app(first, first), base) }; at(left) { engine.used(first, base - 5_000, last = false, now = left) }; at(left + 2_000) { saves(first, left + 2_000) }
+            at(next) { engine.atOpen(app(second, second), next) }; at(next + 9_000) { saves(second, next + 9_000) }; at(left + 30_000) { engine.used(first, base - 5_000, last = true, now = left + 30_000); repeat(2) { engine.sync() } }
+            at(next + 60_000) { engine.used(second, next - 5_000, last = false, now = next + 60_000) }; at(next + 90_000) { engine.used(second, next - 5_000, last = true, now = next + 90_000); repeat(2) { engine.sync() } }
+            steps.values.forEach { it.forEach { step -> step() } }
+            for (id in listOf(first, second)) if (id != Engine.RETROARCH && engine.given(id)?.contains(home(id).name) != true || id != Engine.RETROARCH && engine.homesOf(id).size > 1)
+                wrong += "$first, $gap s, $second: $id is in ${engine.homesOf(id).map { it.replace('\\', '/').takeLast(60) }}"
+        }
+        assertEquals(emptyList(), wrong, "of $round")
+    }
+
+    @Test
+    fun `a folder of RetroArch's that an earlier version took for another emulator's is RetroArch's again at the first look, with no file written`() {
+        val third = pokeAndRetroArch(); save(saves, "mGBA/Other.srm", 8); until("the other is in step") { lookNow(); server.saves.any { it.romId == 6L } && !engine.busy }
+        val own = engine.given("pokedaisy")!!; val folder = third.parentFile.invariantSeparatorsPath; val sent = server.uploads
+        fun taken(main: Boolean) {
+            if (main) engine.store.setText("src:pokedaisy", folder) else engine.store.setText("homes:pokedaisy", folder)
+            engine.homeBook("pokedaisy").use("Third", folder); engine.homeBook("pokedaisy").saw("Third", third.lastModified())
+        }
+        fun files() = listOf(saves, pokeFile.parentFile).flatMap { it.walkTopDown().filter(File::isFile) }.associate { it.path to (it.lastModified() to it.readBytes().toList()) }
+        // Beside its own, as it was found on a handheld. RetroArch's save is a newer one than the server's.
+        taken(main = false); writtenAt(third, System.currentTimeMillis() - 200_000, 92)
+        // Recorded as well: a save of PokeDaisy's put in there, of a game RetroArch has in another folder. It stays, and is nobody's.
+        val stray = writtenAt(File(third.parentFile, "Other.sav"), System.currentTimeMillis() - 100_000, 44); engine.ledger.capture("pokedaisy:6", stray, "Other.prsave")
+        val was = files(); lookNow()
+        fun other() = engine.snapshot.value.statuses.filter { it.title == "Other" }.map { Triple(it.source, it.path, it.state) }
+        assertEquals(listOf(Triple(null, "mGBA/Other.srm", GameState.IN_SYNC)), other(), soFar()); assertEquals(null, engine.ledger.look("pokedaisy:6")?.sourcePath)
+        assertEquals(listOf(own), engine.homesOf("pokedaisy")); assertEquals(was, files(), "a file was written"); assertTrue(engine.snapshot.value.needUser.isEmpty(), soFar())
+        until("the newer save goes up") { lookNow(); server.uploads == sent + 1 && !engine.busy }; assertEquals(was, files()); assertEquals(null, engine.homeBook("pokedaisy").mainOf("Third"))
+        assertTrue(engine.snapshot.value.statuses.none { it.state in setOf(GameState.WAITING_FOR_EMULATOR, GameState.CONFLICT) }, soFar())
+        // In place of its own: it is looked for anew, and RetroArch's save stays RetroArch's.
+        taken(main = true); lookNow(); assertFalse(same(engine.given("pokedaisy"), third.parentFile), "${engine.given("pokedaisy")}"); lookNow()
+        assertEquals(was, files()); assertEquals(GameState.IN_SYNC, engine.snapshot.value.statuses.single { it.title == "Third" }.state, soFar())
+    }
+
+    @Test
+    fun `beside the games, a save that is followed for one emulator is never taken for another's, and each one's own is found`() = besideTheGames("melonds", "pokedaisy")
+
+    @Test
+    fun `and the other way round, a save that is followed for one emulator beside the games is never taken for another's`() = besideTheGames("pokedaisy", "melonds")
+
+    private fun besideTheGames(first: String, second: String) {
+        val theirs = "Followed by $first"; val mine = "Mine of $second"
+        val here = Files.createTempDirectory("beside").toFile(); val roms = File(here, "nds").apply { mkdirs() }; Engine.installedForTest = { listOf(app("melonds", "melonDS"), app("pokedaisy", "PokeDaisy")) }; deviceIs(here)
+        for (id in listOf(first, second)) { engine.store.undecide(id); for (key in listOf("src", "homes", "several", "open")) engine.store.setText("$key:$id", ""); engine.store.setText("due:$id", "-1"); engine.store.setFlag("looked:$id", true); engine.homeBook(id).clear() }
+        engine.store.setText("fronts", ""); val base = System.currentTimeMillis() - 500_000; val left = base + 60_000; val own = Files.createTempDirectory("own-$second").toFile()
+        for ((at, name) in listOf(theirs, mine).withIndex()) { if (server.games.none { it.name == name }) server.games += FakeServer.Game(77L + at, "nds", name); File(roms, "$name.nds").writeBytes(contents(name)); server.gameData[name] = contents(name) }
+        addGames(here.path); engine.library.refreshNow(); engine.give(first, roms.path, first, byHand = false); engine.give(second, own.path, second, byHand = false)
+        val followed = writtenAt(File(roms, "$theirs.sav"), base - 100_000, 5); until("the save of $first is followed") { engine.sync(); engine.ledger.records().any { (key, record) -> key == "$first:77" && record.sourcePath != null } }
+        // The first one's save is written while the second alone is open: by the first in the background, or by hand.
+        engine.atOpen(app(second, second), base); writtenAt(followed, base + 30_000, 6)
+        engine.used(second, base - 5_000, last = false, now = left); engine.used(second, base - 5_000, last = true, now = left + 30_000); repeat(2) { engine.sync() }
+        assertEquals(listOf(own.canonicalPath), engine.homesOf(second).map { File(it).canonicalPath }, "$first follows it, and $second took it. $first in ${engine.homesOf(first)}, its records ${engine.ledger.records().filter { it.key.startsWith("$first:") }.map { it.key + " " + it.value.sourcePath }}, " + soFar())
+        // One of its own in the very same folder is found there, and the followed one stays the first one's.
+        engine.atOpen(app(second, second), base + 200_000); writtenAt(File(roms, "$mine.sav"), base + 230_000, 7)
+        engine.used(second, base + 195_000, last = false, now = base + 240_000); engine.used(second, base + 195_000, last = true, now = base + 270_000); repeat(2) { engine.sync() }
+        assertTrue(engine.homesOf(second).any { File(it).canonicalPath == roms.canonicalPath }, "$second saved beside its game, and was not found: ${engine.homesOf(second)}")
+        assertTrue(engine.ledger.records().none { (key, record) -> key.startsWith("$second:") && record.sourcePath == "$theirs.prsave" }, "$second follows the save of $first as well")
+    }
+
+    @Test
+    fun `an emulator that saves in a folder of its own inside RetroArch's is still found there`() {
+        val third = pokeAndRetroArch(); Engine.installedForTest = { listOf(app(Engine.RETROARCH, "RetroArch"), app("ppsspp", "PPSSPP")) }; deviceIs(saves)
+        val base = System.currentTimeMillis() - 300_000; val psp = app("ppsspp", "PPSSPP"); engine.atOpen(psp, base); writtenAt(File(saves, "psp/PSP/SAVEDATA/ULUS10025DATA00/DATA.BIN"), base + 20_000, 7)
+        engine.used("ppsspp", base - 5_000, last = false, now = base + 40_000); engine.used("ppsspp", base - 5_000, last = true, now = base + 70_000); repeat(3) { engine.sync() }
+        assertTrue(engine.given("ppsspp")?.replace('\\', '/')?.contains("saves") == true && "psp" in engine.given("ppsspp")!!, "${engine.given("ppsspp")}: " + soFar()); assertTrue(third.isFile)
     }
 
     @Test

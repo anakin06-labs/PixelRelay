@@ -42,10 +42,19 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
     val fetched = java.util.concurrent.CopyOnWriteArrayList<String>()
     @Volatile var hello: JSONObject? = null
     @Volatile var hellos = 0
+    /** The consoles ticked in the window, what it answers to "hello", and the room it was told of with each question. */
+    @Volatile var take = setOf("snes")
+    @Volatile var answer = "ready"
+    val free = java.util.concurrent.CopyOnWriteArrayList<Long>()
+    /** The last game is held back until this is let go. */
+    @Volatile var gate: java.util.concurrent.CountDownLatch? = null
 
     init { kotlin.concurrent.thread(isDaemon = true) { while (!door.isClosed) runCatching { door.accept().use(::talk) } } }
 
     override fun close() = door.close()
+    @Volatile private var line: Socket? = null
+    /** The connection breaks. */
+    fun drop() { line?.close() }
 
     private fun say(to: Socket, vararg said: Pair<String, Any>) {
         val body = JSONObject().also { one -> said.forEach { (name, value) -> one.put(name, value) } }.toString().toByteArray()
@@ -55,18 +64,20 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
     private fun name(list: String, at: Int): String = hello!!.getJSONArray(list).getJSONObject(at).let { it.getString("console") + "/" + it.getString("name") }
 
     private fun talk(line: Socket) {
+        this.line = line
         val from = DataInputStream(line.getInputStream()); var moved = 0; var total = 0
         while (true) {
             val said = JSONObject(String(ByteArray(from.readInt()).also(from::readFully)))
             val what = said.getString("say")
             if (!started && what !in setOf("hello", "ask")) early += what
+            if (what in setOf("hello", "ask")) free += said.optLong("free", -1)
             if (what in setOf("send", "fetch", "end") && said.optString("key") != "k") { early += "without the key"; return }
             if (moved >= stopAfter && what in setOf("send", "fetch")) { started = false; return }
             when (what) {
-                "hello" -> { hellos++; hello = said; say(line, "state" to "ready") }
+                "hello" -> { hellos++; hello = said; say(line, "state" to answer); if (answer != "ready") return }
                 "ask" -> if (!started) say(line, "state" to "ready") else {
                     val ups = (0 until hello!!.getJSONArray("up").length()).filter { name("up", it) !in library && !received.containsKey(name("up", it)) }
-                    val downs = (0 until hello!!.getJSONArray("down").length()).toList()
+                    val downs = (0 until hello!!.getJSONArray("down").length()).filter { name("down", it).substringBefore('/') in take }
                     total = ups.size + downs.size
                     say(line, "state" to "go", "key" to "k", "total" to total, "arrived" to 0, "up" to JSONArray(ups), "down" to JSONArray(downs))
                 }
@@ -83,7 +94,7 @@ private class StandInHelper(private val library: Map<String, ByteArray>, private
                     say(line, "state" to "go")
                     if (which == cutOff) { started = false; line.getOutputStream().write(bytes, 0, bytes.size / 2); return }
                     val sum = MessageDigest.getInstance("SHA-256").digest(bytes).also { if (which == damaged) it[0] = (it[0] + 1).toByte() }
-                    line.getOutputStream().run { write(bytes); write(sum); flush() }
+                    line.getOutputStream().run { write(bytes, 0, bytes.size / 2); flush(); gate?.await(10, java.util.concurrent.TimeUnit.SECONDS); write(bytes, bytes.size / 2, bytes.size - bytes.size / 2); write(sum); flush() }
                 }
                 "got" -> { if (said.getBoolean("ok")) moved++; say(line, "ok" to true) }
                 "end" -> { started = false; say(line, "state" to if (moved >= total) "done" else "stopped"); return }
@@ -131,20 +142,18 @@ class HelperTalkTest {
     fun tearDown() { helper?.close(); LibraryStep.mover = null; Engine.installedForTest = null; Engine.transport = null; Engine.filesAllowed = null }
 
     private fun helper(): StandInHelper = StandInHelper(pc, server).also { helper = it }
-    private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30)
+    private fun mover(helper: StandInHelper) = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 0)
 
     @Test
     fun `with Start pressed on the PC the games go both ways in one run, and before it nothing moves`() {
         val helper = helper(); val mover = mover(helper)
-        val run = assertNotNull(mover.prepare(setOf("snes"))); mover.open(run)
+        val run = assertNotNull(mover.prepare()); mover.open(run)
         until("the helper knows this handheld") { helper.hello != null }; Thread.sleep(300)
-        assertEquals(MoveState.Stage.WAITING, mover.state.value.stage); assertTrue(helper.received.isEmpty() && helper.fetched.isEmpty())
+        assertEquals(MoveState.Stage.CONNECTED, mover.state.value.stage); assertTrue(helper.received.isEmpty() && helper.fetched.isEmpty())
         assertEquals("Made-up Handheld", helper.hello!!.getString("name"))
         helper.started = true
         until("the run is over") { mover.state.value.ended }
         assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(4, mover.state.value.arrived); assertEquals(4, mover.state.value.total)
-        // Only what was moved is said to be: one way may be left out in the helper's window.
-        assertEquals("All moved.", MovePage.disko(mover.state.value).second); assertEquals("Your picks are moved.", MovePage.disko(mover.state.value.copy(arrived = 2, total = 2)).second)
         // A folder that lies in another linked one is not listed beside it.
         engine.library.addFolder(File(games, "gba").path); assertEquals(2, engine.library.romsRoots.size); assertEquals(listOf(games.path), engine.library.shownRoots.map { it.path })
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(bytes(7)) && File(games, "snes/Fourth.sfc").readBytes().contentEquals(bytes(9)))
@@ -162,14 +171,14 @@ class HelperTalkTest {
     @Test
     fun `stopped in the middle, the games that arrived stay, half ones go, and the next run moves only what is left`() {
         val helper = helper().apply { started = true; stopAfter = 1 }; val mover = mover(helper)
-        mover.open(mover.prepare(setOf("snes"))!!)
+        mover.open(mover.prepare()!!)
         until("it stopped") { mover.state.value.ended }
         assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)
         assertEquals(1, File(games, "snes").listFiles()!!.size); assertEquals(emptyList(), halves())
         mover.leave(); helper.stopAfter = Int.MAX_VALUE; helper.started = true; val before = helper.fetched.toList()
         // What an app that was closed in the middle left behind.
         here("snes/Fourth.sfc${GamePackage.PARTIAL}", bytes(9, 100))
-        mover.open(mover.prepare(setOf("snes"))!!)
+        mover.open(mover.prepare()!!)
         until("the rest is over") { mover.state.value.ended }
         assertEquals(MoveState.Stage.DONE, mover.state.value.stage); assertEquals(3, mover.state.value.arrived)
         assertEquals(1, helper.fetched.drop(before.size).size, "a game that was here was fetched again")
@@ -179,12 +188,13 @@ class HelperTalkTest {
     @Test
     fun `a game that arrives damaged or is cut off is not kept, and the others are`() {
         val helper = helper().apply { started = true; damaged = "snes/Fourth.sfc" }; val mover = mover(helper)
-        mover.open(mover.prepare(setOf("snes"))!!)
+        mover.open(mover.prepare()!!)
         until("it is over") { mover.state.value.ended }
-        assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage)
+        // It went to its end, and one game did not: that is no stop.
+        assertEquals(MoveState.Stage.SOME, mover.state.value.stage); assertEquals(3 to 4, mover.state.value.let { it.arrived to it.total })
         assertEquals(listOf("Third.sfc"), File(games, "snes").list()!!.toList()); assertEquals(2, helper.received.size)
         mover.leave(); helper.damaged = ""; helper.cutOff = "snes/Fourth.sfc"; helper.started = true
-        mover.open(mover.prepare(setOf("snes"))!!)
+        mover.open(mover.prepare()!!)
         until("the line was cut") { mover.state.value.ended }
         assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(listOf("Third.sfc"), File(games, "snes").list()!!.toList())
         assertFalse(engine.library.flow.value.games.single { it.title == "Fourth" }.here)
@@ -194,7 +204,7 @@ class HelperTalkTest {
     fun `a file of the same name that is another game is never replaced by one that comes`() {
         val own = bytes(77, 900); here("snes/Third.sfc", own); engine.library.refreshNow()
         val helper = helper().apply { started = true }; val mover = mover(helper)
-        mover.open(mover.prepare(setOf("snes"))!!)
+        mover.open(mover.prepare()!!)
         until("it is over") { mover.state.value.ended }
         assertTrue(File(games, "snes/Third.sfc").readBytes().contentEquals(own), "the game that was here is gone")
         assertTrue(File(games, "snes").listFiles()!!.any { it.name != "Third.sfc" && it.readBytes().contentEquals(bytes(7)) }, "the game that came is not here: " + File(games, "snes").list()!!.toList())
@@ -203,21 +213,55 @@ class HelperTalkTest {
     @Test
     fun `leaving the page before Start ends the looking, and once games move they go on without it`() {
         val helper = helper(); val mover = mover(helper)
-        mover.open(mover.prepare(setOf("snes"))!!); until("it is found") { helper.hello != null }
+        mover.open(mover.prepare()!!); until("it is found") { helper.hello != null }
         mover.leave(); helper.started = true; Thread.sleep(300)
         assertEquals(MoveState.Stage.NONE, mover.state.value.stage); assertTrue(helper.received.isEmpty() && helper.fetched.isEmpty())
         val held = java.util.concurrent.CountDownLatch(1); server.trouble = { if ("tasks/scan" in it) held.await(10, java.util.concurrent.TimeUnit.SECONDS); null }
-        mover.open(mover.prepare(setOf("snes"))!!); until("games move") { mover.state.value.moving }
+        mover.open(mover.prepare()!!); until("games move") { mover.state.value.moving }
         mover.leave(); assertTrue(mover.state.value.moving); held.countDown()
         until("the run is over") { mover.state.value.stage == MoveState.Stage.DONE }
         assertEquals(4, mover.state.value.arrived)
     }
 
     @Test
+    fun `the helper is told of every console and of the free room, one game that cannot be read is left out, and without a games folder nothing is to come`() {
+        server.games += FakeServer.Game(14, "psx", "In Pieces", "In Pieces").apply { files += Triple(1L, "a.chd", bytes(3)) }; engine.library.refreshNow(); server.trouble = { if (it == "GET /api/roms/14") io.github.anakin06labs.pixelrelay.core.HttpResponse(500, ByteArray(0)) else null }
+        val helper = helper(); val mover = mover(helper); mover.open(assertNotNull(mover.prepare(), "one game that cannot be read closes the page")); until("the helper knows this handheld") { helper.free.size > 2 }
+        val down = helper.hello!!.getJSONArray("down").let { all -> (0 until all.length()).map { all.getJSONObject(it).getString("name") } }
+        assertEquals(setOf("Third.sfc", "Fourth.sfc", "Disc.chd"), down.toSet()); assertTrue(helper.free.all { it > 1_000_000 }, "the free room is not said: ${helper.free}"); mover.leave()
+        for (root in engine.library.romsRoots.map { it.path }) engine.library.removeFolder(root); engine.library.refreshNow()
+        assertEquals(0, assertNotNull(mover.prepare()).content.download.size)
+    }
+
+    @Test
+    fun `what the helper answers is told apart, that it is connected, that another handheld is on, and that its version is another`() {
+        val helper = helper().apply { answer = "busy" }; val mover = mover(helper); mover.open(mover.prepare()!!); until("it is busy") { mover.state.value.stage == MoveState.Stage.BUSY }; Thread.sleep(200); assertEquals(MoveState.Stage.BUSY, mover.state.value.stage)
+        helper.answer = "other"; until("it is another version") { mover.state.value.stage == MoveState.Stage.OTHER }; helper.answer = "ready"; until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }
+        helper.close(); helper.drop(); until("it is looked for again") { mover.state.value.stage == MoveState.Stage.WAITING }; mover.leave()
+    }
+
+    @Test
+    fun `the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming`() {
+        val gate = java.util.concurrent.CountDownLatch(1); val helper = helper().apply { take = setOf("psx"); this.gate = gate }; val mover = mover(helper); mover.open(mover.prepare()!!); helper.started = true
+        until("half of the one game has come") { mover.state.value.let { it.moving && it.bytes > 20_000 } }; mover.state.value.let { assertEquals(0, it.arrived); assertTrue(MovePage.fraction(it)!! in 0.1f..0.9f, "$it"); assertEquals(mapOf("psx" to 1), it.expected) }
+        val tiles = LibraryTiles.tiles(engine.library.flow.value.games, { true }, emptyMap(), mover.state.value).associate { it.system to it.kind }
+        assertEquals(LibraryTiles.Kind.HELPER, tiles["psx"]); assertEquals(LibraryTiles.Kind.OPEN, tiles["snes"], "a console nobody chose is shown as coming"); gate.countDown(); until("it is over") { mover.state.value.ended }; mover.leave()
+    }
+
+    @Test
+    fun `games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists`() {
+        val helper = helper(); val mover = HelperMover(engine, "Made-up Handheld", helper.port, host = { "127.0.0.1" }, silence = 5_000, apart = 30, every = 100)
+        mover.open(mover.prepare()!!); until("it is connected") { mover.state.value.stage == MoveState.Stage.CONNECTED }; until("the server was asked to look") { server.asked.any { it == "POST /api/tasks/scan" } }
+        Thread.sleep(300); assertNull(mover.state.value.onServer, "games are said to be new that were there before"); val before = server.games.size
+        server.copiedOnPc("gba", "From the PC.gba"); until("the new game is seen") { mover.state.value.onServer == before + 1 }
+        until("the helper has the new list") { helper.hello!!.getJSONArray("down").toString().contains("From the PC.gba") }; mover.leave(); val asked = server.asked.size; Thread.sleep(400); assertEquals(asked, server.asked.size, "the server is asked on without the page")
+    }
+
+    @Test
     fun `with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins`() {
-        val helper = helper().apply { started = true; stopAfter = 1 }; val mover = mover(helper); mover.open(mover.prepare(setOf("snes"))!!); until("it stopped") { mover.state.value.ended }
+        val helper = helper().apply { started = true; stopAfter = 1 }; val mover = mover(helper); mover.open(mover.prepare()!!); until("it stopped") { mover.state.value.ended }
         until("the helper has the handheld again") { helper.hellos == 2 }; assertEquals(MoveState.Stage.STOPPED, mover.state.value.stage); assertEquals(1, mover.state.value.arrived)
-        assertEquals(1, helper.hello!!.getJSONArray("down").length(), "the list is the one from before the run")
+        assertEquals(2, helper.hello!!.getJSONArray("down").length(), "the list is the one from before the run")
         helper.stopAfter = Int.MAX_VALUE; helper.started = true; until("the rest is over") { mover.state.value.stage == MoveState.Stage.DONE }; assertEquals(3, mover.state.value.arrived); assertEquals(1, mover.state.value.here["snes"])
         // After a run that went to its end as well: "Copy more" finds it.
         until("it is back once more") { helper.hellos == 3 }; assertEquals(MoveState.Stage.DONE, mover.state.value.stage)
@@ -228,9 +272,9 @@ class HelperTalkTest {
     @Test
     fun `a page left while games are copied is not looked for after the run, and one opened again meanwhile is`() {
         val helper = helper(); val mover = mover(helper); val held = java.util.concurrent.atomic.AtomicReference(java.util.concurrent.CountDownLatch(1)); server.trouble = { if ("tasks/scan" in it) held.get().await(10, java.util.concurrent.TimeUnit.SECONDS); null }
-        val run = mover.prepare(setOf("snes"))!!; mover.open(run); helper.started = true; until("games move") { mover.state.value.moving }; mover.leave(); held.get().countDown(); until("the run is over") { mover.state.value.ended }
+        val run = mover.prepare()!!; mover.open(run); helper.started = true; until("games move") { mover.state.value.moving }; mover.leave(); held.get().countDown(); until("the run is over") { mover.state.value.ended }
         Thread.sleep(400); assertEquals(1, helper.hellos); mover.leave()
-        here("gba/New one.gba", bytes(21)); engine.library.refreshNow(); held.set(java.util.concurrent.CountDownLatch(1)); mover.open(mover.prepare(setOf("psx"))!!); helper.started = true; until("games move again") { mover.state.value.moving }
+        here("gba/New one.gba", bytes(21)); engine.library.refreshNow(); held.set(java.util.concurrent.CountDownLatch(1)); helper.take = setOf("psx"); mover.open(mover.prepare()!!); helper.started = true; until("games move again") { mover.state.value.moving }
         mover.leave(); mover.open(run); assertTrue(mover.state.value.moving, "opening the page ended the run"); held.get().countDown(); until("it is back after the run") { helper.hellos == 3 }; mover.leave()
     }
 
@@ -274,10 +318,9 @@ class HelperTalkTest {
         fun lit(page: LibraryTiles.Page) = LibraryStep.main(LibraryStep.Phase.TILES, page.ticked.isNotEmpty(), page.fits, inSetup = true)
         assertEquals(Main("Download", true), lit(page(setOf("snes"), 100_000))); assertEquals(Main("Download", false), lit(page(setOf("snes"), 99_999)))
         // Fifty thousand bytes more are already on their way.
-        val coming = page(setOf("snes"), 100_000).copy(left = 50_000); assertEquals(Main("Download", false), lit(coming)); assertFalse(coming.helper)
+        val coming = page(setOf("snes"), 100_000).copy(left = 50_000); assertEquals(Main("Download", false), lit(coming)); 
         val none = page(setOf("psx"), null) { Systems.canon(it) != "psx" }
         assertFalse(none.tiles.single { it.system == "psx" }.pressable); assertEquals(emptySet(), none.ticked); assertEquals(Main("Next", true), lit(none))
-        // Nothing to bring down is no reason to keep the helper from what the server lacks.
-        assertTrue(none.helper); assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false))
+        assertNull(LibraryStep.main(LibraryStep.Phase.TILES, ticked = false, fits = true, inSetup = false))
     }
 }

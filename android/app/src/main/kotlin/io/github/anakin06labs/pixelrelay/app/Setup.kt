@@ -179,13 +179,13 @@ internal class SetupSession(private val engine: Engine, context: Context, privat
     var notPrepared by mutableStateOf(false)
 
     /** "Use helper": its page opens, and nothing moves yet. While the helper is at work the page opens as the move stands. */
-    fun useHelper(down: Set<String>) {
+    fun useHelper() {
         val mover = LibraryStep.mover ?: return
         mover.state.value.let { now -> if (now.moving) { now.run?.let(mover::open); helped(); return } }
         if (preparing) return
         preparing = true
         scope.launch {
-            val run = withContext(Dispatchers.IO) { mover.prepare(down) }
+            val run = withContext(Dispatchers.IO) { mover.prepare() }
             preparing = false
             if (run == null) notPrepared = true else { mover.open(run); helped() }
         }
@@ -954,7 +954,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val asked = remember(library.games, library.active.size, library.transfers.size) { engine.library.comingDown().keys }
     val going = remember(library.transfers, asked, byKey) { LibraryTiles.going(byKey, library.transfers, asked) }
     val counts = going.mapValues { (_, one) -> one.copy(left = 0) }
-    val tiles = remember(library.games, counts, move) { LibraryTiles.tiles(library.games, { engine.library.owner(it) != Library.OTHER }, counts, move) }
+    val tiles = remember(library.games, counts, move.moving, move.expected, move.here) { LibraryTiles.tiles(library.games, { engine.library.owner(it) != Library.OTHER }, counts, move) }
     val free = remember(library.games, roots, going.values.sumOf { it.arrived }, move.arrived) { engine.library.freeBytes() }
     val whole = remember(roots) { engine.library.romsRoot?.totalSpace?.takeIf { it > 0 } }
     val page = LibraryTiles.Page(tiles, missing, roots.isNotEmpty(), session.ticked, free, going.values.sumOf { it.left } + (if (move.moving) move.coming else 0), up, move)
@@ -967,8 +967,8 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             else -> session.watched = session.watched - tile.system
         }
     }
-    val helper = Main(LibraryStep.HELPER, phase == LibraryStep.Phase.TILES && page.helper && LibraryStep.mover != null && !session.preparing)
-    session.missing?.takeIf { system -> phase == LibraryStep.Phase.TILES && missing.any { it.system == system } }?.let { return MissingPage(engine, session, step, it, helper.lit) { session.useHelper(page.ticked) } }
+    val helper = Main(LibraryStep.HELPER, phase == LibraryStep.Phase.TILES && LibraryStep.mover != null)
+    session.missing?.takeIf { system -> phase == LibraryStep.Phase.TILES && missing.any { it.system == system } }?.let { return MissingPage(engine, session, step, it, helper.lit) { session.useHelper() } }
     BackHandler(enabled = step != null) { back() }
 
     val at = LibraryStep.highlight(phase, page, inSetup)
@@ -991,7 +991,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
             }
         },
         helper = helper.takeIf { phase == LibraryStep.Phase.TILES }, helperFocus = if (start == LibraryStep.At.HELPER) key else null,
-        onHelperFocus = { onHelper = it }, onHelper = { session.useHelper(page.ticked) },
+        onHelperFocus = { onHelper = it }, onHelper = { session.useHelper() },
     ) {
         val here = remember(library.games) { library.games.count { it.here } }
         val strip = if (phase == LibraryStep.Phase.UNKNOWN) LibraryStep.found(here, unknown.size)

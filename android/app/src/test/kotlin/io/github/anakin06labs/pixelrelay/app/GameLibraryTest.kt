@@ -35,13 +35,13 @@ class GameLibraryTest {
     // ---- PR-SETUP-3.8: what goes with the helper ----
 
     @Test
-    fun `every game the server lacks goes to the server, only the ticked consoles' games come here, and a game that is several files here stays`() {
+    fun `every game the server lacks goes to the server, every game missing here can come from any console, and a game that is several files here stays`() {
         val disc = LibraryGame("psx", "Disc Game (USA)", LocalGame("psx", "Disc Game (USA).cue", "$card/psx/Disc Game (USA).cue", 700, singleFile = false, members = listOf("Disc Game (USA).bin")), null)
         val games = listOf(here("gba", "Mine (USA) [!].gba", 40), here("nds", "Über Spiel.nds", 77), both("gba", "On Both.gba"), disc, there("snes", "Só Lá.sfc", 8), there("gc", "Cube.rvz", 9), there("psx", "Two Discs", 900, single = false))
-        val content = GamePackage.build(games, setOf("snes", "psx"), console = { if (it == "nds") "nintendo-ds" else it }, parts = { listOf(RemoteFile(1, "a.chd", "", 500), RemoteFile(2, "b.chd", "", 400)) })
+        val content = GamePackage.build(games, console = { if (it == "nds") "nintendo-ds" else it }, parts = { listOf(RemoteFile(1, "a.chd", "", 500), RemoteFile(2, "b.chd", "", 400)) })
         assertEquals(listOf("$card/gba/Mine (USA) [!].gba" to "gba", "$card/nds/Über Spiel.nds" to "nintendo-ds"), content.upload.map { it.path to it.console })
-        assertEquals(listOf("Two Discs" to 2, "Só Lá.sfc" to 0), content.download.map { it.rom.fileName to it.parts.size })
-        assertEquals(117L, content.upBytes); assertEquals(908L, content.downBytes)
+        assertEquals(listOf("Cube.rvz" to 0, "Two Discs" to 2, "Só Lá.sfc" to 0), content.download.map { it.rom.fileName to it.parts.size })
+        assertEquals(117L, content.upBytes); assertEquals(917L, content.downBytes)
     }
 
     // ---- PR-SETUP-3.9: counting what arrives ----

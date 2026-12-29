@@ -31,9 +31,9 @@ class GameLibraryScreenTest {
     /** A stand-in for the talk with the helper: the page is what is looked at here. */
     private class Mover : GameMover {
         override val state = MutableStateFlow(MoveState())
-        var asked: Set<String>? = null
+        override val name = "Made-up Handheld"
         var run: GamePackage.Run? = null
-        override fun prepare(down: Set<String>): GamePackage.Run? { asked = down; return run }
+        override fun prepare(): GamePackage.Run? = run
         override fun open(run: GamePackage.Run) { if (!state.value.moving) state.value = MoveState(MoveState.Stage.WAITING, run) }
         override fun leave() { if (!state.value.moving) state.value = MoveState() }
     }
@@ -56,9 +56,9 @@ class GameLibraryScreenTest {
         stage.tap("B Back")
         // The helper is asked for the console that is ticked, and its page says what goes each way.
         val games = stage.engine.library.flow.value.games
-        mover.run = GamePackage.run(GamePackage.build(games, setOf("gba"), { it }, { emptyList() }), emptyList())
-        stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage == MoveState.Stage.WAITING }; stage.settle()
-        assertEquals(setOf("gba"), mover.asked); stage.picture("helper"); found += faults()
+        mover.run = GamePackage.run(GamePackage.build(games, { it }, { emptyList() }), emptyList())
+        stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage != MoveState.Stage.NONE }; stage.settle()
+        stage.picture("helper"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.MOVING, arrived = 3, total = 7); stage.settle(); stage.picture("helper-moving"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.STOPPED); stage.settle(); stage.tap("Continue")
         stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
@@ -119,7 +119,7 @@ class GameLibraryScreenTest {
     fun `the handheld stays awake while the helper's page is open, and the library is read again after it, whichever way the games came`() {
         val mover = Mover(); LibraryStep.mover = mover; stage.library(); stage.open("library"); stage.settle(1_000)
         fun awake(view: android.view.View = stage.activity.window.decorView): Boolean = view.keepScreenOn || (view as? android.view.ViewGroup)?.let { all -> (0 until all.childCount).any { awake(all.getChildAt(it)) } } == true
-        fun use() { mover.run = GamePackage.run(GamePackage.build(stage.engine.library.flow.value.games, emptySet(), { it }, { emptyList() }), emptyList()); stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage == MoveState.Stage.WAITING }; stage.settle() }
+        fun use() { mover.run = GamePackage.run(GamePackage.build(stage.engine.library.flow.value.games, { it }, { emptyList() }), emptyList()); stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage != MoveState.Stage.NONE }; stage.settle() }
         assertFalse(awake()); use(); assertTrue(awake(), "the handheld falls asleep while the player is at the PC")
         // Games came by cable, and one went from the PC to the server: the app is told of neither.
         File(stage.games, "nds/By Cable.nds").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64) { 9 }) }; stage.server.games += FakeServer.Game(900, "psx", "New Disc", "New Disc.chd")

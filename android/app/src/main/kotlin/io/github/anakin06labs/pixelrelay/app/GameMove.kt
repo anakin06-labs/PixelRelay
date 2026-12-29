@@ -45,14 +45,15 @@ object GamePackage {
         else !game.here && game.onServer && game.rom!!.fileName.isNotEmpty()
 
     /**
-     * What goes in one run: every game missing on the server, and the games of the consoles that are ticked ([down]).
-     * [console] gives the server's folder name for a system, [parts] the files of a game the server keeps as a folder.
+     * What can go: every game missing on the server, and every game this handheld lacks, unless it has no games folder to put
+     * them in ([download]). [console] gives the server's folder name for a system, [parts] the files of a game the server keeps
+     * as a folder: one without any is left out.
      */
-    fun build(games: List<LibraryGame>, down: Set<String>, console: (String) -> String, parts: (RemoteRom) -> List<RemoteFile>): Content = Content(
+    fun build(games: List<LibraryGame>, console: (String) -> String, parts: (RemoteRom) -> List<RemoteFile>, download: Boolean = true): Content = Content(
         games.filter { offered(it, true) }.map { Up(it.local!!.path, it.local!!.sizeBytes, console(it.system)) }.sortedBy { it.path },
-        games.filter { offered(it, false) && it.system in down }.map { game ->
+        games.filter { download && offered(it, false) }.mapNotNull { game ->
             val rom = game.rom!!
-            Down(game.key, game.system, rom.platform, rom, if (rom.singleFile) emptyList() else parts(rom).also { check(it.isNotEmpty()) { "the server lists no files for ${rom.fileName}" } })
+            if (rom.singleFile) Down(game.key, game.system, rom.platform, rom) else parts(rom).takeIf { it.isNotEmpty() }?.let { Down(game.key, game.system, rom.platform, rom, it) }
         }.sortedWith(compareBy({ it.console }, { it.rom.fileName })),
     )
 
@@ -76,10 +77,32 @@ data class MoveState(
     val here: Map<String, Int> = emptyMap(),
     /** What is still to come to this handheld, in bytes. */
     val coming: Long = 0,
+    /** The games of this run that come to this handheld, by system. */
+    val expected: Map<String, Int> = emptyMap(),
+    /** How many bytes of this run have moved, of how many. */
+    val bytes: Long = 0, val allBytes: Long = 0,
+    /** How many games the server has, once that is more than when the page was opened: they came from the PC. */
+    val onServer: Int? = null,
 ) {
-    enum class Stage { NONE, WAITING, MOVING, DONE, STOPPED }
-    val moving: Boolean get() = stage == Stage.MOVING
-    val ended: Boolean get() = stage == Stage.DONE || stage == Stage.STOPPED
+    enum class Stage {
+        NONE, WAITING,
+        /** The helper is there, and this handheld is in its list. */
+        CONNECTED,
+        /** Another handheld is on. */
+        BUSY,
+        /** The helper is of another version, and the two do not talk. */
+        OTHER,
+        MOVING,
+        /** The games are copied, and the server looks through its library. */
+        READING,
+        DONE,
+        /** It went to its end, and some games were not copied: the helper says which. */
+        SOME,
+        /** It was stopped in the helper, or the connection broke. */
+        STOPPED,
+    }
+    val moving: Boolean get() = stage == Stage.MOVING || stage == Stage.READING
+    val ended: Boolean get() = stage == Stage.DONE || stage == Stage.SOME || stage == Stage.STOPPED
 }
 
 /** The helper's page (drawings 4.14 to 4.17): what it says at every stage. */
@@ -99,14 +122,13 @@ object MovePage {
     }
 
     /** How full the bar is while games move; null while it only waits. */
-    fun fraction(now: MoveState): Float? = if (!now.moving || now.total == 0) null else now.arrived.toFloat() / now.total
+    fun fraction(now: MoveState): Float? = if (now.stage != MoveState.Stage.MOVING) null else if (now.allBytes > 0) (now.bytes.toFloat() / now.allBytes).coerceIn(0f, 1f) else if (now.total > 0) now.arrived.toFloat() / now.total else null
 
     /** "Continue" is dim until the helper is done, or has stopped. */
     fun main(now: MoveState): Main = Main("Continue", now.ended)
 
     fun disko(now: MoveState): Pair<Mood, String> = when (now.stage) {
-        // One way was left out in the helper's window: what was not picked stayed where it is.
-        MoveState.Stage.DONE -> Mood.DONE to if (now.run?.content?.let { now.total < it.upload.size + it.download.size } == true) "Your picks are moved." else "All moved."
+        MoveState.Stage.DONE -> Mood.DONE to "All copied."
         MoveState.Stage.STOPPED -> Mood.ALERT to "It stopped early."
         MoveState.Stage.MOVING -> Mood.CARRY to "Bringing them over."
         else -> Mood.HAPPY to "One trip to your PC."

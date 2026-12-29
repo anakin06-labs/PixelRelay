@@ -441,7 +441,7 @@ object LibraryTiles {
     fun tiles(games: List<LibraryGame>, plays: (String) -> Boolean, going: Map<String, Going>, move: MoveState): List<Tile> = games.filter { it.onServer }.groupBy { it.system }.map { (system, all) ->
         val name = Systems.fullName(system)
         val lacks = all.filter { GamePackage.offered(it, false) }
-        val down = going[system]; val helped = move.takeIf { it.moving }?.run?.content?.download?.count { it.system == system } ?: 0
+        val down = going[system]; val helped = move.takeIf { it.moving }?.expected?.get(system) ?: 0
         when {
             helped > 0 -> Tile(system, name, Kind.HELPER, helped, arrived = move.here[system] ?: 0, waiting = (move.here[system] ?: 0) == 0)
             down != null -> Tile(system, name, Kind.DOWNLOADING, down.games, arrived = down.arrived, waiting = !down.begun)
@@ -464,8 +464,6 @@ object LibraryTiles {
         val fits: Boolean = free == null || bytes <= free - left
         val goingDown: Boolean get() = tiles.any { it.kind == Kind.DOWNLOADING || it.kind == Kind.HELPER }
         val allHere: Boolean get() = tiles.isNotEmpty() && missing.isEmpty() && tiles.all { it.kind == Kind.HERE }
-        /** "Use helper" (UX-SLIB-96, UX-SLIB-105): while the helper moves games it opens its page again. */
-        val helper: Boolean get() = move.moving || ((ticked.isNotEmpty() || up > 0) && fits)
 
         /** The place of the room: what is free, or with consoles ticked what they take of it. */
         fun room(storage: String): String = when {

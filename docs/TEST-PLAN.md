@@ -429,7 +429,7 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-043 | app | PR-SETUP-3 | two new devices with different games need no first sync between them |
 | TC-SETUP-044 | app | PR-SETUP-3.14 | the first sync says where it stands - the emulator in hand, and which one it is of how many |
 | TC-SETUP-617 | app | PR-SETUP-3.14 | while the first sync runs each card gains its mark in turn, the button reads Syncing, and B does nothing |
-| TC-SETUP-902 | app | PR-SETUP-3.8 | every game the server lacks goes to the server, only the ticked consoles' games come here, and a game that is several files here stays |
+| TC-SETUP-902 | app | PR-SETUP-3.8 | every game the server lacks goes to the server, every game missing here can come from any console, and a game that is several files here stays |
 | TC-SETUP-912 | pc | PR-SETUP-3.9 | a game that is still arriving is not a game - a name ending in pixelrelay-partial is never listed |
 | TC-SETUP-1003 | pc | PR-SETUP-3 | the server is asked to look at its games folder again for the systems named, and the job is over when it ended either way |
 | TC-SETUP-1037 | app | PR-SETUP-3.15 | where emulators are locked, Unlock is offered on the last step once, for all of them together |
@@ -3553,6 +3553,10 @@ for the build at hand. Results are not kept in this document.
 | TC-SETUP-1727 | app | PR-SETUP-3.8 | with its page still open the handheld is back after a run, with what is left, and what the run came to is said until the next one begins |
 | TC-SETUP-1728 | app | PR-SETUP-3.22 | a page left while games are copied is not looked for after the run, and one opened again meanwhile is |
 | TC-SETUP-1729 | app | PR-SETUP-3.8 | the handheld stays awake while the helper's page is open, and the library is read again after it, whichever way the games came |
+| TC-SETUP-1730 | app | PR-SETUP-3.8 | the helper is told of every console and of the free room, one game that cannot be read is left out, and without a games folder nothing is to come |
+| TC-SETUP-1731 | app | PR-SETUP-3.21 | what the helper answers is told apart, that it is connected, that another handheld is on, and that its version is another |
+| TC-SETUP-1732 | app | PR-SETUP-3.8 | the bar goes by what has come and the count by whole games, and only the consoles of this run are shown as coming |
+| TC-SETUP-1733 | app | PR-SETUP-3.8 | games copied from the PC to the server are seen at the server itself, which is asked to look through its library, and the helper then has the new lists |
 | TC-GAME-1015 | app | PR-GAME-6.4 | deleting a game only asks the server what it holds, and changes nothing there |
 | TC-GAME-1016 | app | PR-GAME-6.5 | a deleted game is listed as the server's, and comes back whole when it is downloaded again |
 

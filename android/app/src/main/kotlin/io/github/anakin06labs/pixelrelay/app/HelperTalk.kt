@@ -30,8 +30,11 @@ import java.security.MessageDigest
 interface GameMover {
     val state: StateFlow<MoveState>
 
-    /** Works out what goes each way for the ticked consoles [down]. Null when the server did not say what it holds. Not for the main thread. */
-    fun prepare(down: Set<String>): GamePackage.Run?
+    /** The name this handheld has in the helper's list. */
+    val name: String
+
+    /** Works out what can go each way: which way it is, and which consoles, is chosen in the helper. Null when the server did not say what it holds. Not for the main thread. */
+    fun prepare(): GamePackage.Run?
 
     /**
      * The helper's page is open, for this run: the helper is looked for until it answers, and again after each run, with what there is to
@@ -44,30 +47,47 @@ interface GameMover {
 }
 
 class HelperMover(
-    private val engine: Engine, private val called: String, private val port: Int = PORT,
+    private val engine: Engine, called: String, private val port: Int = PORT,
     /** The PC the server runs on: the helper is on that one, and nothing is typed (PR-SETUP-3.21). */
     private val host: () -> String? = { engine.store.serverUrl?.let { address -> runCatching { java.net.URI(address).host }.getOrNull() } },
     /** Told when games begin to move, and when they no longer do. */
     private val hold: (Boolean) -> Unit = {},
     private val silence: Int = SILENCE_MILLIS, private val apart: Long = 1_000,
+    /** How often the server is asked to look through its library while the page waits. 0: never. */
+    private val every: Long = 120_000,
 ) : GameMover {
+    // As the helper shows it.
+    override val name = called.filterNot(Char::isISOControl).take(48).trim().ifEmpty { "Handheld" }
     private val now = MutableStateFlow(MoveState())
     override val state: StateFlow<MoveState> get() = now
     /** The one talk that counts, and its connection. */
-    private class Turn { @Volatile var over = false; @Volatile var socket: Socket? = null }
+    private class Turn {
+        @Volatile var over = false
+        @Volatile var socket: Socket? = null
+        /** The server has other games than the lists say: they are made anew. */
+        @Volatile var renew = false
+        /** How many games the server had when it was last counted. */
+        @Volatile var had: Int? = null
+    }
     private var turn: Turn? = null
     /** The page is open. */
     @Volatile private var open = false
-    /** The consoles the page asked for last. */
-    @Volatile private var wanted = emptySet<String>()
+    /** The files of each game the server keeps as a folder, by its number and size: the server is asked about each of them only once. */
+    private val parts = java.util.concurrent.ConcurrentHashMap<Pair<Long, Long>, List<io.github.anakin06labs.pixelrelay.core.RemoteFile>>()
+    /** One look of the server through its library at a time. */
+    private val scans = Any()
 
-    override fun prepare(down: Set<String>): GamePackage.Run? = runCatching {
-        wanted = down
+    override fun prepare(): GamePackage.Run? = runCatching {
         val games = engine.library.flow.value.games
         val client = engine.client()
         // The server's own folder for each system: the one with the most games, where it has several.
         val folders = client.platforms().sortedBy { it.romCount }.associate { Systems.canon(it.folder) to it.folder }
-        GamePackage.run(GamePackage.build(games, down, console = { folders[it] ?: it }, parts = { client.romFiles(it.id) }), games.mapNotNull { it.rom })
+        GamePackage.run(GamePackage.build(games, console = { folders[it] ?: it }, parts = { rom ->
+            parts.getOrPut(rom.id to rom.sizeBytes) {
+                // One the server cannot tell the files of is left out. With no answer at all there is nothing to say of any.
+                try { client.romFiles(rom.id) } catch (error: IOException) { throw error } catch (error: Exception) { Diag.error("the files of a game", error); emptyList() }
+            }
+        }, download = engine.library.romsRoots.isNotEmpty()), games.mapNotNull { it.rom })
     }.onFailure { Diag.error("what the helper is to move", it) }.getOrNull()
 
     @Synchronized override fun open(run: GamePackage.Run) {
@@ -77,6 +97,7 @@ class HelperMover(
         now.value = MoveState(MoveState.Stage.WAITING, run)
         val mine = Turn().also { turn = it }
         kotlin.concurrent.thread(name = "pixelrelay-helper-talk", isDaemon = true) { talk(mine, run) }
+        if (every > 0) kotlin.concurrent.thread(name = "pixelrelay-server-count", isDaemon = true) { count(mine) }
     }
 
     @Synchronized override fun leave() {
@@ -96,11 +117,41 @@ class HelperMover(
         return true
     }
 
+    /** How it stands with the helper, before games move. What a run came to stays until the next one begins. */
+    private fun stands(mine: Turn, stage: MoveState.Stage) = say(mine) { if (it.ended) it else it.copy(stage = stage) }
+
+    /**
+     * Games that go from the PC to the server are told of by nobody. The server is counted as the page opens and again and again, and is
+     * asked to look through its library in between: it lists what was copied only then.
+     */
+    private fun count(mine: Turn) {
+        fun look() {
+            val n = runCatching { engine.client().platforms().sumOf { it.romCount } }.getOrNull()?.toInt() ?: return
+            if (now.value.moving) return
+            val had = mine.had; mine.had = n
+            if (had != null && n > had) { mine.renew = true; say(mine) { it.copy(onServer = n) } }
+        }
+        fun idle(millis: Long) { val until = System.currentTimeMillis() + millis; while (!mine.over && System.currentTimeMillis() < until) Thread.sleep(minOf(apart, 200)) }
+        while (!mine.over) {
+            if (!now.value.moving) {
+                look()
+                synchronized(scans) {
+                    runCatching {
+                        val asked = engine.client().startScan(emptyList()); var turns = 45
+                        while (!mine.over && !now.value.moving && turns-- > 0 && !engine.client().taskEnded(asked)) idle(2_000)
+                    }
+                }
+                look()
+            }
+            idle(every)
+        }
+    }
+
     private fun talk(mine: Turn, first: GamePackage.Run) {
         var run = first
         while (!mine.over) {
             val moved = Moved()
-            val whole = try {
+            val end = try {
                 val socket = Socket().also { mine.socket = it }
                 socket.use {
                     val pc = host() ?: throw IOException("no server")
@@ -110,33 +161,48 @@ class HelperMover(
                     Line(it).run(mine, run, moved)
                 }
             } catch (error: Exception) {
-                if (moved.began) Diag.error("the move with the helper", error)
-                false
+                if (moved.began) Diag.error("the move with the helper", error) else stands(mine, MoveState.Stage.WAITING)
+                MoveState.Stage.STOPPED
             }
             if (moved.began) {
-                end(mine, run, moved, whole)
+                end(mine, run, moved, end)
                 // The page is open still: the player may go on at the PC, with "Copy more" or with what is left. The page keeps what this run came to until then.
-                do { if (!open || mine.over) return; runCatching { Thread.sleep(apart) }; val next = prepare(wanted); if (next != null) run = next } while (next == null)
+                do { if (!open || mine.over) return; runCatching { Thread.sleep(apart) }; val next = prepare(); if (next != null) run = next } while (next == null)
                 continue
             }
+            if (mine.renew) { mine.renew = false; runCatching { engine.library.refreshNow() }; prepare()?.let { run = it } }
             // No helper there, or it is at work with another handheld: it is looked for again for as long as the page is open.
             if (!mine.over) runCatching { Thread.sleep(apart) }
         }
     }
 
-    private class Moved { var began = false; var up = false; var down = false }
+    private class Moved {
+        var began = false; var up = false; var down = false
+        /** The bytes of this run, of those the games that are behind it, and what was said of them last. */
+        var all = 0L; var behind = 0L; var said = 0L
+    }
+
+    /** So much of the game in hand has moved. Said only now and then: a page follows it. */
+    private fun went(mine: Turn, moved: Moved, bytes: Long, done: Boolean = false) {
+        val at = moved.behind + bytes; if (done) moved.behind = at
+        if (at - moved.said < moved.all / 200 && !(done && at >= moved.all)) return
+        moved.said = at; say(mine) { it.copy(bytes = at) }
+    }
 
     /** The run is over. Before the page says so the server has looked through its games and they are read again, so what "Continue" leads to is right already. */
-    private fun end(mine: Turn, run: GamePackage.Run, moved: Moved, whole: Boolean) {
+    private fun end(mine: Turn, run: GamePackage.Run, moved: Moved, end: MoveState.Stage) {
         try {
-            if (moved.up) UploadReport(
+            if (moved.up) say(mine) { it.copy(stage = MoveState.Stage.READING) }
+            if (moved.up) synchronized(scans) { UploadReport(
                 run, scan = { CableLink.scan(engine, run) }, ended = { engine.client().taskEnded(it) },
                 roms = { engine.roms().let { (all, reached) -> check(reached) { "the server did not answer" }; all } },
-            ).settle()
+            ).settle() }
             engine.library.dropPartials()
             runCatching { engine.library.refreshNow() }
         } finally {
-            say(mine) { it.copy(stage = if (whole) MoveState.Stage.DONE else MoveState.Stage.STOPPED) }
+            // What this run brought to the server is not told as news again.
+            mine.had = null; mine.renew = false
+            say(mine) { it.copy(stage = end) }
             hold(false)
         }
         // The saves of games that are on both sides now. In setup nothing syncs before the player presses Sync (PR-SETUP-3.14).
@@ -165,7 +231,7 @@ class HelperMover(
         }
 
         private fun hello(content: GamePackage.Content): JSONObject = JSONObject()
-            .put("say", "hello").put("form", FORM).put("name", called).put("room", room(content))
+            .put("say", "hello").put("form", FORM).put("name", name).put("room", room(content)).also { said -> free()?.let { said.put("free", it) } }
             .put("up", JSONArray(content.upload.map { JSONObject().put("console", it.console).put("name", File(it.path).name).put("bytes", it.bytes) }))
             .put("down", JSONArray(content.download.map { game ->
                 JSONObject().put("console", game.console).put("name", game.rom.fileName).also { one ->
@@ -176,40 +242,55 @@ class HelperMover(
         /** Whether what is to come has room here. */
         private fun room(content: GamePackage.Content): Boolean = content.download.isEmpty() || (engine.library.freeBytes() ?: 0) > content.downBytes + SPARE
 
-        /** From the first word to the last. Returns whether everything the helper was to move has moved. */
-        fun run(mine: Turn, run: GamePackage.Run, moved: Moved): Boolean {
+        /** The free room where the games go: with it the helper counts what is ticked there. */
+        private fun free(): Long? = engine.library.freeBytes()
+
+        /** From the first word to the last. Returns how it ended; before games move that says nothing. */
+        fun run(mine: Turn, run: GamePackage.Run, moved: Moved): MoveState.Stage {
             val content = run.content
             tell(hello(content))
-            if (hear().optString("state") != "ready") return false
+            when (hear().optString("state")) {
+                "ready" -> stands(mine, MoveState.Stage.CONNECTED)
+                "busy" -> { stands(mine, MoveState.Stage.BUSY); return MoveState.Stage.STOPPED }
+                else -> { stands(mine, MoveState.Stage.OTHER); return MoveState.Stage.STOPPED }
+            }
             var go: JSONObject
             while (true) {
-                go = ask("ask", "room" to room(content))
+                go = ask("ask", *listOfNotNull("room" to room(content), free()?.let { "free" to it }).toTypedArray())
                 if (go.optString("state") == "go") break
+                if (mine.renew) return MoveState.Stage.STOPPED
                 Thread.sleep(apart)
             }
             val key = go.getString("key"); val ups = ints(go, "up"); val downs = ints(go, "down")
             val coming = downs.sumOf { content.download[it].bytes }
+            moved.all = coming + ups.sumOf { content.upload[it].bytes }
             // From here on the move goes on whatever page is open.
-            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, run = run, here = emptyMap(), arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming) }) throw IOException("left")
+            if (!say(mine) { it.copy(stage = MoveState.Stage.MOVING, run = run, here = emptyMap(), arrived = go.getInt("arrived"), total = go.getInt("total"), coming = coming, expected = downs.groupingBy { at -> content.download[at].system }.eachCount(), bytes = 0, allBytes = moved.all, onServer = null) }) throw IOException("left")
             moved.began = true; moved.up = go.getInt("arrived") > 0
             hold(true)
             // What a run that was cut off left behind (PR-SETUP-3.23).
             engine.library.dropPartials()
             for (at in downs) {
                 val game = content.download[at]
-                val came = fetch(key, at, game)
+                val came = fetch(key, at, game) { went(mine, moved, it) }
+                went(mine, moved, game.bytes, done = true)
                 ask("got", "key" to key, "game" to at, "ok" to came)
                 if (came) moved.down = true
                 say(mine) { it.copy(arrived = it.arrived + if (came) 1 else 0, here = if (came) it.here + (game.system to (it.here[game.system] ?: 0) + 1) else it.here, coming = it.coming - game.bytes) }
             }
-            for (at in ups) if (send(key, at, content.upload[at])) { moved.up = true; say(mine) { it.copy(arrived = it.arrived + 1) } }
-            return ask("end", "key" to key).optString("state") == "done"
+            for (at in ups) {
+                val game = content.upload[at]
+                val sent = send(key, at, game) { went(mine, moved, it) }
+                went(mine, moved, game.bytes, done = true)
+                if (sent) { moved.up = true; say(mine) { it.copy(arrived = it.arrived + 1) } }
+            }
+            return if (ask("end", "key" to key).optString("state") == "done") MoveState.Stage.DONE else MoveState.Stage.SOME
         }
 
         private fun ints(said: JSONObject, name: String): List<Int> = said.getJSONArray(name).let { all -> (0 until all.length()).map(all::getInt) }
 
         /** One game for the server. It is sent only as it was announced. */
-        private fun send(key: String, at: Int, game: GamePackage.Up): Boolean {
+        private fun send(key: String, at: Int, game: GamePackage.Up, went: (Long) -> Unit): Boolean {
             val file = File(game.path)
             if (!file.isFile || file.length() != game.bytes) return false
             file.inputStream().use { source ->
@@ -218,7 +299,7 @@ class HelperMover(
                 while (left > 0) {
                     val n = source.read(block, 0, minOf(left, block.size.toLong()).toInt())
                     if (n <= 0) throw EOFException("the game became shorter")
-                    to.write(block, 0, n); sum.update(block, 0, n); left -= n
+                    to.write(block, 0, n); sum.update(block, 0, n); left -= n; went(game.bytes - left)
                 }
                 to.write(sum.digest()); to.flush()
             }
@@ -226,7 +307,7 @@ class HelperMover(
         }
 
         /** One game for this handheld: under a partial name until it is whole, then in its place. */
-        private fun fetch(key: String, at: Int, game: GamePackage.Down): Boolean {
+        private fun fetch(key: String, at: Int, game: GamePackage.Down, went: (Long) -> Unit): Boolean {
             val library = engine.library
             if (library.hasAlready(game.rom)) return true
             val folder = library.placeOf(game.system) ?: return false
@@ -237,16 +318,19 @@ class HelperMover(
             part.deleteRecursively()
             var kept = false
             try {
-                val sums = HashMap<String, String>()
-                if (game.parts.isEmpty()) sums[""] = receive(key, at, 0, game.bytes, part) ?: return false
-                else for ((n, file) in game.parts.withIndex()) sums[file.path] = receive(key, at, n, file.sizeBytes, File(part, file.path).apply { parentFile!!.mkdirs() }) ?: return false
+                val sums = HashMap<String, String>(); var before = 0L
+                if (game.parts.isEmpty()) sums[""] = receive(key, at, 0, game.bytes, part, went) ?: return false
+                else for ((n, file) in game.parts.withIndex()) {
+                    sums[file.path] = receive(key, at, n, file.sizeBytes, File(part, file.path).apply { parentFile!!.mkdirs() }) { went(before + it) } ?: return false
+                    before += file.sizeBytes
+                }
                 kept = library.takeIn(game, folder, part, sums)
                 return kept
             } finally { if (!kept) part.deleteRecursively() }
         }
 
         /** One file into [into]. Returns its MD5, or null when it did not arrive as it was read, or this handheld would not take it. */
-        private fun receive(key: String, at: Int, file: Int, bytes: Long, into: File): String? {
+        private fun receive(key: String, at: Int, file: Int, bytes: Long, into: File, went: (Long) -> Unit): String? {
             if (ask("fetch", "key" to key, "game" to at, "file" to file).optString("state") != "go") return null
             val sum = MessageDigest.getInstance("SHA-256"); val md5 = MessageDigest.getInstance("MD5"); val block = ByteArray(BLOCK); var left = bytes
             var out = runCatching { into.outputStream() }.getOrNull()
@@ -254,7 +338,7 @@ class HelperMover(
                 while (left > 0) {
                     val n = from.read(block, 0, minOf(left, block.size.toLong()).toInt())
                     if (n < 0) throw EOFException("cut off")
-                    sum.update(block, 0, n); md5.update(block, 0, n); left -= n
+                    sum.update(block, 0, n); md5.update(block, 0, n); left -= n; went(bytes - left)
                     // After the storage refused, the rest is read and dropped: the talk goes on with the next game.
                     try { out?.write(block, 0, n) } catch (error: IOException) { runCatching { out?.close() }; out = null }
                 }

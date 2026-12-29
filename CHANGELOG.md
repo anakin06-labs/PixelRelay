@@ -112,7 +112,14 @@ All notable changes to this project are documented here. The format follows
 - **A console's games stand with an emulator that is synced,** also when one that is not is
   installed beside it.
 - **A deleted game is under "On server" alone,** also when it was played and has a save.
-- **In the grid the highlight stays in its column** however fast up and down are pressed.
+- **In the grid the highlight stays in its column** however fast up and down are pressed, and is
+  seen all the time while one of them is held.
+
+### Fixed: a game's first save
+
+- **The first real save of a game is never questioned,** whatever the emulator made as the game was
+  started for the first time.
+- **A file with nothing in it but its filling** is no save, and is not sent.
 
 ### Added: PixelRelay Helper, for the PC
 

@@ -602,7 +602,8 @@ Unlock is used for:
 emulator's settings, and under **Settings**, **Emulators**.
 
 After a restart of the device, the emulators behind Unlock wait until Wi-Fi
-has been on once, and say so.
+has been on once, and say so. When PixelRelay is taken off the paired devices in
+Android's settings, Unlock is offered again.
 
 ## What it does
 

@@ -130,4 +130,16 @@ class LastSaveTest {
         screen.take(up); screen.gone("retro", 2_000); assertNull(screen.shown(setOf("retro")))
         screen.take(Shown("retro", "Game", 3_000, true)); screen.gone("retro", 2_000); assertEquals("retro", screen.front(setOf("retro")))
     }
+
+    @Test
+    fun `an app stayed in front only while nothing came up after it`() {
+        val opened = listOf(Shown("home", "Main", 100, true), Shown("home", "Main", 190, false), Shown("retro", "Game", 200, true)); fun stayed(vararg then: Shown) = OnScreen.stayed((opened + then).asSequence(), "retro", 1_000)
+        assertEquals(true, stayed()); assertEquals(false, OnScreen.stayed(opened.asSequence(), "home", 1_000))
+        // Ended and opened again, from the launcher or straight away: another run of it.
+        assertEquals(false, stayed(Shown("home", "Main", 2_000, true), Shown("retro", "Game", 3_000, true))); assertEquals(false, stayed(Shown("retro", "Game", 3_000, true)))
+        // It went off the screen and nothing is known to have come up.
+        assertEquals(false, stayed(Shown("retro", "Game", 2_000, false))); assertEquals(false, OnScreen.stayed(emptySequence(), "retro", 1_000))
+        // What came up before the moment asked about says nothing.
+        assertEquals(true, OnScreen.stayed((listOf(Shown("retro", "Game", 10, true)) + opened).asSequence(), "retro", 1_000))
+    }
 }

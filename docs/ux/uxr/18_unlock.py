@@ -41,6 +41,7 @@ CHAPTERS = [
  ], [('setup', 'Ud', 'What Unlock is used for')]),
  ('What is not on it', [
   ('UX-UNL-27', 'The page lists no emulator. Which emulators are locked is shown by their cards where Unlock is offered.', 'PR-SETUP-2', ''),
+  ('UX-UNL-32', 'When Unlock was taken away in Android\'s settings, the page shows row 4 with its number and its button again, and Disko says the line of UX-UNL-21. Unlock is offered again everywhere it is offered before it was ever done (UX-UNL-23).', 'PR-SETUP-2.4', ''),
   ('UX-UNL-28', 'The page shows no time (UX-SUP-24), and nothing floats over it (UX-SUP-14).', 'PR-SCREEN-2.7', ''),
  ]),
 ]),

@@ -220,7 +220,8 @@ q_stamp() { q_own "stat -c %Y files/status.json" 2>/dev/null | tr -d '\r'; }
 # The detailed log, which some checks read, turns itself off after an hour: on for the next hour, whatever it was. The app is not running after it.
 q_detail() { q_kill; q_own "sed -i '/ui:detailUntil/d; s#</map>#<string name=\"ui:detailUntil\">$(( $(date +%s) + 3600 ))000</string></map>#' shared_prefs/pixelrelay.xml"; }
 q_kill() { q_sh "am force-stop $QA_PKG; for p in \$(pidof $QA_PKG); do run-as $QA_PKG kill -9 \$p; done" >/dev/null 2>&1; }
-q_off() { q_sh "am force-stop $QA_PKG; for p in \$(pidof $QA_PKG); do run-as $QA_PKG kill -STOP \$p; done" >/dev/null 2>&1; }
+# The home screen comes to the front first: Android calls an app "not responding" whose page is in front while it stands still.
+q_off() { q_sh "input keyevent KEYCODE_HOME; sleep 1; am force-stop $QA_PKG; for p in \$(pidof $QA_PKG); do run-as $QA_PKG kill -STOP \$p; done" >/dev/null 2>&1; }
 # "off" when the app is not running or stands still, "on" otherwise.
 q_power() { q_sh "s=off; for p in \$(pidof $QA_PKG); do grep -q '^State:.*T' /proc/\$p/status || s=on; done; echo \$s" | tr -d '\r'; }
 # Starts the app, which starts a pass, and waits until a pass newer than now has been written down.

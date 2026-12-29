@@ -37,6 +37,7 @@ CHAPTERS = [
   ('UX-HOME-51', 'On a handheld that stops an app which is closed, until Unlock is done. "This device", "Sync stops when closed" and "Unlock to keep it on". To press: Unlock.', 'PR-SYNC-7.2', ''),
   ('UX-HOME-24', 'The server cannot be reached, for longer than a short break (UX-ALL-74). "Server not reached", "Saves sync when it is back". Nothing to press.', 'PR-SYNC-4', ''),
   ('UX-HOME-56', 'The app itself failed, also when it tried again. "This device" with the gray crossed-out cloud, "Sync failed", "Trying again by itself". Nothing to press.', 'PR-SYNC-5.2', ''),
+  ('UX-HOME-60', 'A PS2 emulator whose memory card cannot be read: its card on Home says "Not synced" with the gray mark. No "Choose" comes up, since the folder is the right one.', 'PR-SAFE-6.2', ''),
   ('UX-HOME-25', 'A save is moving. The game, "Uploading" with its bar. Nothing to press. Once the server has confirmed the save the card says "Synced" for a moment and goes.', 'PR-SYNC-5', ''),
   ('UX-HOME-53', 'A newer version of the app is there. PixelRelay\'s picture, "PixelRelay" and "Version 0.2.2", then "Update ready" and the size, as in "24 MB". To press: Update. It comes after every card that needs the player, once a day at most, and goes when the player goes on.', 'PR-PROJECT-4.2', ''),
   ('UX-HOME-54', 'After "Update" the same card says "Downloading" with its bar. To press: Cancel. When it is done, Android\'s own window asks where Android wants an answer. With a no there the card is back as before.', 'PR-PROJECT-4.3, PR-PROJECT-4.5', ''),
@@ -54,6 +55,8 @@ CHAPTERS = [
   ('UX-HOME-31', 'An emulator that has no save yet has a gray mark with "No save yet" (UX-ALL-32).', 'PR-SCREEN-3', ''),
   ('UX-HOME-32', 'Opened for the first time after setup, Home shows nothing that setup\'s last step did not.', 'PR-SETUP-3.16', ''),
   ('UX-HOME-33', 'With no emulator found on the handheld, Home shows no cards. The bottom card says "No emulators found" and has nothing to press.', '', ''),
+  ('UX-HOME-58', 'When the app is opened, "Last played" stands there with the first cards, at once, with the highlight on it. Its mark says "Checking" until the games were read. Nothing is put before the cards later, and no card moves. When that game is gone, its card goes, and the highlight stays on the card it was moved to.', 'PR-SCREEN-5.7, PR-SCREEN-2.10', ''),
+  ('UX-HOME-59', 'An emulator that was installed again and has not saved yet has the gray hourglass with "No save yet", until it is known where it saves.', 'PR-FIND-2.5', ''),
   ('UX-HOME-34', 'Before any game was played there is no "Last played" card, and the emulator cards start first.', '', ''),
  ], [('home', '6', 'No emulator found'), ('home', '7', 'Before any game was played')]),
  ('Search', [

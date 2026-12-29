@@ -72,6 +72,7 @@ CHAPTERS = [
   ('UX-ESET-51', 'No way to delete a save, and no other way to keep a save out of sync than the "Sync" switch.', 'PR-SAFE-4.1, PR-FIND-6.3', ''),
  ]),
  ('Empty and first moments', [
+  ('UX-ESET-57', 'An emulator that was installed again names no folder until it is known where it saves now. Its rows say "Waiting for a first save" (UX-ESET-16).', 'PR-FIND-2.5', ''),
   ('UX-ESET-52', 'An emulator that has not saved yet shows its folder rows as "Waiting for a first save" (UX-ESET-16).', 'PR-FIND-1.5', ''),
   ('UX-ESET-53', 'While "Sync" is off the rows keep their folders and their buttons, and no row carries a mark. The one bottom card for this emulator says "Sync off", with the button "Turn on" (UX-EMU-65).', 'PR-FIND-6', ''),
   ('UX-ESET-54', 'An emulator that has no save states has no "Save states" row. An emulator that has them and has made none yet shows the row as waiting (UX-ESET-16).', 'PR-STATE-2', ''),

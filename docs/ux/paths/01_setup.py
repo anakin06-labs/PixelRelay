@@ -82,7 +82,8 @@ SET = ('Setup', [
  ('s4.4', 'Set up game library: server not reached', 'setup', '4.4', [
   ('Retry', 0, 'Presses Retry', 'The page compares again', 's4.3'),
   ('Next', 0, 'Presses Next', 'Appearance. Nothing is compared and nothing is downloaded', 's5'),
-  ('Back', 0, 'Presses Back', 'The server step', 's3.2c')]),
+  ('Back', 0, 'Presses Back', 'The server step', 's3.2c'),
+  ('?', 'Does the server answer again?', [('yes', 'The page compares by itself', 's4.3'), ('not yet', 'The strip goes on saying "Server not reached"', None)])]),
  ('s4.5', 'Set up game library: the consoles', 'setup', '4.5', [
   ('Game Boy Advance', 0, 'Presses A on a console under On your server', 'Its tile is ticked. The bar grows by it, and the main button is Download', 's4.6'),
   ('Sega Saturn', 0, 'Presses A on a console that says "No emulator"', 'Nothing happens. It cannot be ticked', None),
@@ -195,8 +196,9 @@ SET = ('Setup', [
  ('s6.4', 'Your saves: done', 'setup', '6.4', [
   ('Done', 0, 'Presses Done', 'Home', None)]),
  ('s6.5', 'Your saves: server not reached', 'setup', '6.5', [
-  ('Sync', 0, 'Presses Sync', 'The app carries on with the emulators not done yet', 's6.2'),
-  ('Back', 0, 'Presses Back', 'Appearance', 's5')]),
+  ('Sync', 0, 'Presses Sync', 'The app tries again', 's6.2'),
+  ('Back', 0, 'Presses Back', 'Appearance', 's5'),
+  ('?', 'Does the server answer again?', [('yes, and a look got through', 'The step has its result by itself', 's6.4'), ('not yet', 'The page stays as it is', None)])]),
  ('s6.6', 'Your saves: an emulator with no save yet', 'setup', '6.6', [
   ('Done', 0, 'Presses Done', 'Home. The emulator with the gray mark waits for its first save', None)]),
  ('s6.7', 'Your saves: no emulator found', 'setup', '6.7', [

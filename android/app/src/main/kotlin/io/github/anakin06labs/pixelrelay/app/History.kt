@@ -107,6 +107,23 @@ private fun madeBy(version: ServerVersion): String {
 /** The name of a save this app packed, read from what is in the package; null when it is not one. */
 internal fun packedName(data: ByteArray): String? = runCatching { saveNameOf(SaveBundle.unpack(data).keys) }.getOrNull()
 
+/** The save in use here: one waiting on a decision or waiting to be sent, else the last one synced. */
+private fun inUseOf(record: io.github.anakin06labs.pixelrelay.core.SaveRecord?, status: GameStatus): String? = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending
+    // A save that is only kept here, or waits to be sent: the newest version seen is the one in use, not the last one the server had.
+    ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.PAUSED }
+    ?: record?.uploadedHash
+
+/**
+ * When the save in use here was made, as its row "In use" says it: the time that stands beside "Synced" (PR-SCREEN-3.8). An earlier save
+ * that was put back keeps its own time, whatever was seen after it. Null when it is not known.
+ */
+internal fun Engine.usedAt(status: GameStatus): Long? = runCatching {
+    val record = ledger.look(status.key); val hash = inUseOf(record, status)
+    val kept = record?.versions?.toList()?.firstOrNull { it.hash == hash }?.seenAtMillis
+    val content = record?.syncedMd5?.takeIf { hash != null && hash == record.uploadedHash }?.let { store.text("made:$it")?.toLongOrNull() }
+    listOfNotNull(kept, content).filter { it > 0 }.minOrNull()
+}.getOrNull()
+
 /**
  * One save's versions, here and on the server. A row is one piece of content, however many times it has been sent:
  * restoring an old version sends it again, and that must not make it look new. So a row is dated by when its content
@@ -118,11 +135,7 @@ private fun rowsOf(engine: Engine, status: GameStatus, server: List<ServerVersio
     val onCard = Engine.onCard(status.platform)
     val packed = status.source != null && !onCard
     val owner = Emulators.nameOf(engine.library.saveOwner(Entry(status.platform.orEmpty(), status.title, null, status)))
-    // The save in use here: one waiting on a decision or waiting to be sent, else the last one synced.
-    val inUse = record?.held?.hash ?: record?.conflict?.localHash ?: record?.pending
-        // A save that is only kept here, or waits to be sent: the newest version seen is the one in use, not the last one the server had.
-        ?: record?.versions?.lastOrNull()?.hash.takeIf { status.state == GameState.NO_GAME || status.state == GameState.WAITING_FOR_SERVER || status.state == GameState.PAUSED }
-        ?: record?.uploadedHash
+    val inUse = inUseOf(record, status)
     // Copied first: a sync pass may be changing the list at this moment.
     val kept = runCatching { record?.versions.orEmpty().toList() }.getOrDefault(emptyList())
     // A memory card's save has another form on the server: which of its versions one is was noted when the two agreed. One that was

@@ -93,6 +93,9 @@ object GamePage {
     /** "Download" stands beside "Delete" only for a game in several discs, while discs are missing and none is downloading (PR-GAME-4). */
     fun download(discs: Int, missing: Int, downloading: Boolean): Boolean = discs > 1 && missing > 0 && !downloading
 
+    /** The time beside the game's mark: that of the save in use, as its row says it. Without one, when the game last saved. */
+    fun timeOf(rows: List<HistoryRow>, used: Long?, last: Long): Long = rows.firstOrNull { !it.state && it.current && it.at > 0 }?.at ?: used ?: last
+
     /** A row's first line: what it is, and when, such as "Save · 25 Dec, 10:40 PM". */
     fun rowTime(row: HistoryRow, time: (Long) -> String): String = SaveWords.first(row.state, time(row.at)).let { it.bold + it.text }
 

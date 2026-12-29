@@ -249,6 +249,17 @@ class BackupLedger(
         return at >= 0 && at < of && record.versions[at].seenAtMillis < record.versions[of].seenAtMillis
     }
 
+    /** Whether a save was made after [than], as far as is known: of two that the server had, the one it had later; else the one that was seen here later. */
+    @Synchronized
+    fun wasSince(key: String, hash: String, than: String): Boolean {
+        val record = state.saves[key] ?: return false
+        if (hash == than) return false
+        // As the server had them, the oldest first.
+        val sent = record.agreedBefore.filter { it !in record.uploadedHashes } + record.uploadedHashes.filter { it != record.uploadedHash } + listOfNotNull(record.uploadedHash)
+        if (hash in sent && than in sent) return sent.lastIndexOf(hash) > sent.lastIndexOf(than)
+        return record.versions.indexOfFirst { it.hash == hash } > record.versions.indexOfFirst { it.hash == than }
+    }
+
     /** A version seen again counts as recent, so it is not the next one dropped. */
     private fun touch(record: SaveRecord, hash: String) {
         val index = record.versions.indexOfFirst { it.hash == hash }

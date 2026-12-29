@@ -273,6 +273,63 @@ class SaveByContentsTest {
         assertEquals(GameState.IN_SYNC, a.state(rom)); assertTrue(a.ledger.record("rom:${rom.id}")!!.versions.size >= 2)
     }
 
+    @Test fun `a game renamed while one of the games folders cannot be read opens with its save the first time, and nothing is ever asked`() {
+        val rom = server.put("gba", "Zelda.gba", zelda); server.put("gba", "Metroid.gba", metroid); val key = "rom:${rom.id}"; a.gamesReadable = false
+        val file = a.game("gba/Zelda.gba", zelda); a.save("Zelda.srm", v(1)); assertEquals(GameState.SENT, a.state(rom)); now += 600_000; a.sync()
+        file.renameTo(File(a.games, "gba/Zelda3.gba")); now += 600_000
+        fun looks(state: GameState, save: ByteArray, case: String) {
+            val said = a.sync().filter { it.key == key }; assertEquals(listOf(state), said.map { it.state }, "$case: " + said.map { it.path + " " + it.state + " " + it.detail }); assertEquals("Zelda3.srm", said.single().path, case)
+            assertContentEquals(save, a.saved("Zelda3.srm"), case); assertEquals("Zelda3.srm", a.ledger.sourcePath(key), "$case: the record names the file from before"); assertContentEquals(v(1), a.saved("Zelda.srm"), "$case: the file from before was written")
+        }
+        looks(GameState.IN_SYNC, v(1), "the look after the rename"); looks(GameState.IN_SYNC, v(1), "one more")
+        var last = v(1); for (n in 1..3) { now += 600_000; last = further(last); a.save("Zelda3.srm", last); looks(GameState.SENT, last, "played $n"); looks(GameState.IN_SYNC, last, "after $n"); assertContentEquals(last, server.save(rom)) }
+        // Opened under its new name before a look had seen it: what an earlier version of the app left behind is mended too.
+        a.ledger.edit(key) { it.sourcePath = "Zelda.srm" }; looks(GameState.IN_SYNC, last, "with the record as it was left")
+        // The same with progress that is kept and not sent yet.
+        server.away = true; now += 600_000; last = further(last); a.save("Zelda3.srm", last); a.sync(); a.ledger.edit(key) { it.sourcePath = "Zelda.srm" }; server.away = false; looks(GameState.SENT, last, "progress made away from the server")
+    }
+
+    /**
+     * What a player does one after another, in any order: renames the game's file, plays, is without Wi-Fi, has the app ended, plays on another
+     * handheld, picks, restores. After each step the same is asked: the newest progress is in the file the emulator opens, it is kept, and what is
+     * called synced is on the server and in the game.
+     */
+    @Test fun `whatever a player does one after another with a game that is renamed, its newest progress is in the game and what is called synced is`() {
+        val names = listOf("Zelda", "Zelda3", "My copy", "Zelda Link"); val wrong = mutableListOf<String>(); val calm = setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)
+        for (readable in listOf(true, false)) for (seed in 1..80) {
+            fresh(); val chance = Random(seed); val rom = server.put("gba", "Zelda.gba", zelda); server.put("gba", "Metroid.gba", metroid); val key = "rom:${rom.id}"; a.gamesReadable = readable
+            var name = "Zelda"; a.game("gba/Zelda.gba", zelda); var newest = v(1); a.save("Zelda.srm", newest); a.sync(); var turn = 1; val steps = mutableListOf("a first save")
+            fun file() = a.saved("$name.srm")
+            fun told(all: List<GameStatus>) = all.filter { it.key == key }.map { it.state }
+            for (n in 1..9) {
+                now += 600_000; turn++
+                val step = listOf("renamed", "played", "played", "Wi-Fi", "app ended", "played elsewhere", "restored")[chance.nextInt(7)]
+                when (step) {
+                    "renamed" -> { val to = (names - name).random(chance); check(File(a.games, "gba/$name.gba").renameTo(File(a.games, "gba/$to.gba"))); name = to; steps += "renamed to $to" }
+                    "played" -> { newest = further(newest, turn); a.save("$name.srm", newest); steps += "played" }
+                    "Wi-Fi" -> { server.away = !server.away; steps += if (server.away) "no Wi-Fi" else "Wi-Fi is back" }
+                    "app ended" -> { a.restart(); steps += "app ended" }
+                    "played elsewhere" -> { if (server.away) continue; val theirs = further(server.save(rom) ?: continue, 40 + turn); val both = !server.save(rom)!!.contentEquals(newest); server.upload(rom, "z.srm", theirs, null, true); steps += "played elsewhere"
+                        if (both) { a.sync(); val mine = chance.nextBoolean(); steps += if (mine) "picked this device" else "picked the server's"; if (mine) a.runner().keepMine(key, a.saves) else a.runner().takeTheirs(key, a.saves); if (!mine) newest = theirs } else newest = theirs }
+                    else -> { val kept = a.ledger.record(key)!!.versions.random(chance).hash; if (a.runner().restoreVersion(key, kept, a.saves).state == GameState.FAILED) continue; newest = a.ledger.readVersion(key, kept); steps += "restored"
+                        if (file()?.contentEquals(newest) != true) { wrong += "readable $readable, $steps: it says Restored, and the game has another save"; break } }
+                }
+                var all = a.sync(); now += 600_000; all = a.sync(); val here = file(); val states = told(all)
+                val fault = when {
+                    here == null || !here.contentEquals(newest) -> "the newest progress is not in the game" + if (here != null && a.ledger.knows(key, here)) ", an older one is" else ""
+                    !a.ledger.knows(key, newest) -> "it is not kept"
+                    !server.away && states.any { it in calm } && server.save(rom)?.contentEquals(newest) != true -> "called synced, and the server has another"
+                    states.size != 1 -> "the game has ${states.size} entries"
+                    GameState.CONFLICT in states || GameState.HELD in states -> "the player is asked, though one side alone was played"
+                    !server.away && states.none { it in calm } -> "it is not synced"
+                    else -> null
+                }
+                if (fault != null) { wrong += "readable $readable, seed $seed, $steps: $fault $states"; break }
+            }
+        }
+        assertTrue(wrong.isEmpty(), "${wrong.size} of 160 ways:\n" + wrong.joinToString("\n"))
+    }
+
     /** A game's file was renamed and played on under its new name; a newer save came from elsewhere, and the player is asked. The record names the file from before. */
     private fun askedAfterRename(readable: Boolean, then: (RemoteRom, String, ByteArray, ByteArray) -> Unit) {
         val rom = server.put("gba", "Zelda.gba", zelda); server.put("gba", "Metroid.gba", metroid); val key = "rom:${rom.id}"

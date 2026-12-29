@@ -1,5 +1,6 @@
 package io.github.anakin06labs.pixelrelay.app.screens
 
+import androidx.compose.ui.geometry.Offset
 import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -559,6 +560,14 @@ class Stage(private val rule: ComposeTestRule) {
             step(48)
         }
         settle()
+    }
+
+    /** A finger goes down at [from], moves to [to] in small steps, and is lifted there: a tap where the two are one. */
+    fun finger(from: Offset, to: Offset = from) {
+        byTouch(true); touched = true; val down = android.os.SystemClock.uptimeMillis(); val steps = if (from == to) 0 else 12
+        fun send(action: Int, at: Offset, after: Long) { val event = MotionEvent.obtain(down, down + after, action, at.x, at.y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }; activity.dispatchTouchEvent(event); event.recycle(); step(16) }
+        send(MotionEvent.ACTION_DOWN, from, 0); for (n in 1..steps) send(MotionEvent.ACTION_MOVE, from + (to - from) * (n / steps.toFloat()), n * 16L)
+        send(MotionEvent.ACTION_UP, to, steps * 16L + 40); settle()
     }
 
     /**

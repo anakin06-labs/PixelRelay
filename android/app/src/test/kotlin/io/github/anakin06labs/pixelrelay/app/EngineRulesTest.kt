@@ -1858,6 +1858,12 @@ class EngineRulesTest {
         }
         addGames(games.path); engine.library.refreshNow(); engine.give("nethersx2", cards.invariantSeparatorsPath, "NetherSX2")
         until("the first save is sent") { engine.sync(); pushed.get() == 1 && !engine.snapshot.value.running }
+        // A card whose note of an unfinished writing cannot be trusted: its folder is there, so no other is asked for. It is not synced, and nothing is to press.
+        val whole = io.github.anakin06labs.pixelrelay.core.CardBuilder.console(sortedMapOf("BASLUS-20001-X" to mapOf("data" to ByteArray(3000) { 50 }))); val builder = io.github.anakin06labs.pixelrelay.core.CardBuilder
+        val good = card.readBytes(); card.writeBytes(builder.unfinished(whole, whole, 1).also { it[builder.NOTE * builder.block(whole) + 513] = 1 }); card.setLastModified(System.currentTimeMillis() - 500_000); engine.sync()
+        fun tile() = engine.tiles().single { it.id == "nethersx2" }
+        assertEquals(Engine.TileSay.TROUBLE, tile().say); assertEquals(Sign.AWAY, HomePage.sign(tile())); assertNull(engine.needOf("nethersx2")); assertFalse(engine.allInSync("nethersx2")); assertEquals(1, pushed.get())
+        card.writeBytes(good); card.setLastModified(System.currentTimeMillis() - 400_000); engine.sync(); assertEquals(Engine.Mark.SYNCED, tile().mark, soFar())
         Foreground.frontForTest = { ps2.packageName }; engine.closedAt = 0; engine.atOpen(ps2)
         // The emulator keeps its card open, so Android never says that the card was closed: the card is asked about, in an ordinary folder too.
         assertTrue(engine.peeks("nethersx2")); engine.peek("nethersx2")

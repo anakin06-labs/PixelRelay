@@ -243,7 +243,7 @@ class CardSyncRunner(
         val loaded = present.map { (card, before) ->
             val bytes = card.read()
             if (card.stat() != before) return all(GameState.WRITING, writing)
-            runCatching { Ps2Card.asSeen(bytes).let { seen -> Loaded(card, before, seen, Ps2Card(seen)) } }.getOrElse { throw SavesFolderUnavailable("the memory card is damaged and cannot be read: ${card.path}") }
+            runCatching { Ps2Card.asSeen(bytes).let { seen -> Loaded(card, before, seen, Ps2Card(seen)) } }.getOrElse { throw CardUnreadable("the memory card is damaged and cannot be read: ${card.path}") }
         }
         afterRead()
         // Whose each save on the cards is, before anything is compared: by the code its folders carry.

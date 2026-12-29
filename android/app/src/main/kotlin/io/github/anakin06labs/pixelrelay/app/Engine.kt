@@ -1262,7 +1262,7 @@ class Engine private constructor(private val context: Context) {
 
     /** What went wrong with one emulator's saves. A server that does not answer is not its trouble: that is said for all of them at once. */
     private fun inTrouble(id: String, error: Throwable) {
-        if (error is SavesFolderUnavailable) trouble[id] = TileSay.UNREACHABLE else if (!away && error !is RommException && error !is java.io.IOException) trouble[id] = TileSay.TROUBLE
+        if (error is io.github.anakin06labs.pixelrelay.core.CardUnreadable) trouble[id] = TileSay.TROUBLE else if (error is SavesFolderUnavailable) trouble[id] = TileSay.UNREACHABLE else if (!away && error !is RommException && error !is java.io.IOException) trouble[id] = TileSay.TROUBLE
     }
 
     /** Turns an emulator off (PR-FIND-6): the app stops looking after it. Its folder and its saves are left exactly as they are. */

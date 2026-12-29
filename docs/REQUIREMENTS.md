@@ -1073,7 +1073,9 @@ pressed.
   started: from the emulator's list, by any front end, or from a folder the app was not told
   of. That holds also when the emulator is handed the game on one screen and plays it on
   another, and after Android ended the app in the middle of the game and started it again:
-  then he is back by himself, with that game and with a newer save that waits for it. What
+  then he is back by himself, within seconds with that game and with a newer save that waits
+  for it, however long the games and the saves take to be read. Another game's newer save is
+  never said in its place. What
   names the game is what was seen of it, never a guess, and a game that was closed is not
   named any more, also in an emulator that shows its menu on the game's own screen where it
   notes that. He is never silent: when he cannot tell which game is played, he says that. The

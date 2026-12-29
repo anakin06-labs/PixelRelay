@@ -83,7 +83,7 @@ CHAPTERS = [
  ]),
  ('Empty and first moments', [
   ('UX-DGAME-60', 'A game that was closed is not named any more once the emulator is at its menu, also in RetroArch, which shows its menu on the game\'s own screen. Then his bubble is the emulator\'s.', 'PR-DISKO-1.7', ''),
-  ('UX-DGAME-61', 'When Android ended the app in the middle of a game, Disko comes back by himself with that game, and in red again when a newer save waits for it. Until the game is known again he names none and lists no other.', 'PR-DISKO-1.7, PR-DISKO-1.5', ''),
+  ('UX-DGAME-61', 'When Android ended the app in the middle of a game, Disko comes back by himself with that game, and in red again when a newer save waits for it. For the few seconds in which it is not known whether the emulator is still in the same run, he names none and lists no other. Then he names it, also while the games and the saves are still being read, and says "Checking" where nothing more is known yet. He never names another game or another game\'s save.', 'PR-DISKO-1.7, PR-DISKO-1.5', ''),
   ('UX-DGAME-42', 'While the emulator shows its own menu Disko speaks of the emulator (UX-DEMU-19 to UX-DEMU-26). In the first four seconds after it was opened he does not yet say that he cannot tell the game.', 'PR-DISKO-1.7', ''),
   ('UX-DGAME-43', 'For a game that has no save yet the status form shows the game\'s cover and name and the line "No save yet".', '', ''),
   ('UX-DGAME-46', 'For a game with no save yet the mark is the gray one, and "Sync" stands at the foot. When the emulator writes the first save, the line says "Save found", and the save goes up (UX-DGAME-08).', '', ''),

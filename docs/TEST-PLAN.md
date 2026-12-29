@@ -4141,6 +4141,7 @@ for the build at hand. Results are not kept in this document.
 | TC-DISKO-2003 | app | PR-DISKO-1.7 | a game started while the emulator still looks through its list is named, and one that nothing names is looked for again |
 | TC-DISKO-2004 | pc | PR-DISKO-1.7 | a game started while its list is still looked through is told by the screen it runs on, and never guessed |
 | TC-DISKO-2005 | pc | PR-DISKO-1.7 | an app stayed in front only while nothing came up after it |
+| TC-DISKO-2006 | app | PR-DISKO-1.7 | ended by Android in the middle of a game he is back with that game and what waits for it at once, whatever is read late, and though the first look never ends |
 
 #### TS-DISKO-1.2 On a handheld
 

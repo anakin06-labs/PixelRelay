@@ -1293,8 +1293,10 @@ whichever app started the game. RetroArch's own list names the file it started
 Android's record of open apps says with which file one was opened (`Grants.kt`), also where the
 emulator is handed the game on one screen and opens another for it: the task before it names the
 file then. Which game runs is noted with the run of its emulator (`Engine.noteRunning`) and the
-time, so that it is known again when Android ended the app and started it in the middle of the
-game. In the first seconds after a start the run cannot always be asked for. That is no answer
+time, the moment it is known, so that it is known again when Android ended the app and started it
+in the middle of the game, however soon after the game's start. The note has what it takes to name
+the game and to know its save (`Noted`): he speaks from it until the games are read, and does not
+wait for the first look to end. A note of an earlier opening is put away at the next one. In the first seconds after a start the run cannot always be asked for. That is no answer
 and not another run: it is asked again, less and less often, and until then nothing is named and
 no other game is listed. Where the run cannot be asked for at all, the note holds only while
 nothing came to the front since (`OnScreen.stayed`).

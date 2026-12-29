@@ -128,28 +128,36 @@ class SetupRulesTest {
 
     @Test
     fun `the server setup's page waits for the server to appear, and Continue lights up only when it is found`() {
-        assertEquals("Set up on your own Windows PC", HelperPage.LINE); assertEquals("Server setup", HelperPage.CARD)
+        val none = HelperPage.Server.NONE; val fresh = HelperPage.Server.NO_ACCOUNT; val there = HelperPage.Server.THERE; val fetched = HelperFetch.State.Fetched
+        assertEquals("Setup on a Windows PC", HelperPage.LINE); assertEquals("PixelRelay Helper", HelperPage.CARD)
         // The card's three states, and any other reason with "Retry".
         assertEquals(HelperPage.Card("Downloading", bar = true), HelperPage.card(HelperFetch.State.Fetching))
-        assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
-        assertEquals(HelperPage.Card("Internal shared storage", sign = Sign.SYNCED), HelperPage.card(HelperFetch.State.Fetched))
-        assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
+        assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
+        assertEquals(HelperPage.Card("Internal storage › PixelRelay", sign = Sign.SYNCED), HelperPage.card(fetched))
+        assertEquals(HelperPage.Card("Not enough room", button = "Retry"), HelperPage.card(HelperFetch.State.Failed(HelperFetcher.NO_ROOM)))
         // The four numbered steps appear when the file is in the handheld's storage, and not before: until then they would not be true.
-        assertEquals(listOf("Connect this handheld to your PC", "On the PC, open this handheld in File Explorer", "Copy PixelRelay-Server-Setup from Internal shared storage to the desktop", "Run PixelRelay-Server-Setup"), HelperPage.steps(HelperFetch.State.Fetched))
+        assertEquals(listOf("Connect handheld to PC" to "USB mode: File transfer", "Open handheld in File Explorer" to "", "Copy PixelRelay-Helper to PC" to "", "Open PixelRelay-Helper" to "Select: Set up server"), HelperPage.steps(fetched).map { it.title to it.line })
         for (state in listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet)) assertEquals(emptyList(), HelperPage.steps(state))
-        // One strip waits for the server. When the app sees it, the strip changes and "Continue" lights up: two things, and no more.
-        assertEquals(Strip("Waiting for your server", bar = true), HelperPage.strip(HelperFetch.State.Fetched, found = false))
-        assertEquals(Strip("Server found", sign = Sign.SYNCED), HelperPage.strip(HelperFetch.State.Fetched, found = true))
-        assertNull(HelperPage.strip(HelperFetch.State.Fetching, false)); assertNull(HelperPage.strip(HelperFetch.State.NoInternet, false))
-        assertEquals(Main("Continue", false), HelperPage.main(false)); assertEquals(Main("Continue", true), HelperPage.main(true))
+        // One strip waits for the server. A server without an account is not ready: only with one does "Continue" light up.
+        assertEquals(Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required"), HelperPage.strip(fetched, none))
+        assertEquals(Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC"), HelperPage.strip(fetched, fresh))
+        assertEquals(Strip("Server found", sign = Sign.SYNCED, line = "Cable no longer needed"), HelperPage.strip(fetched, there))
+        assertNull(HelperPage.strip(HelperFetch.State.Fetching, none)); assertNull(HelperPage.strip(HelperFetch.State.NoInternet, none))
+        assertEquals(listOf(false, false, true), listOf(none, fresh, there).map { HelperPage.main(it).lit })
+        val old = FoundServer("http://192.0.2.5:8080", "5.5.2"); val new = FoundServer("http://192.0.2.6:8080", "5.5.2", fresh = true)
+        assertEquals(listOf(none, fresh, there, there), listOf(emptyList(), listOf(new), listOf(old), listOf(new, old)).map(HelperPage::server))
         // What Disko says.
-        assertEquals("One moment. Fetching the setup.", HelperPage.disko(HelperFetch.State.Fetching, false).second); assertEquals("I can't reach the internet.", HelperPage.disko(HelperFetch.State.NoInternet, false).second)
-        assertEquals("I'll set one up with you.", HelperPage.disko(HelperFetch.State.Fetched, false).second); assertEquals("There it is. You can unplug me.", HelperPage.disko(HelperFetch.State.Fetched, true).second)
+        assertEquals(listOf("One moment.", "I'll try again.", "I'll try again."), listOf(HelperFetch.State.Fetching, HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed")).map { HelperPage.disko(it, none).second })
+        assertEquals(listOf("Let's set one up.", "Almost there.", "There it is!"), listOf(none, fresh, there).map { HelperPage.disko(fetched, it).second })
+        // No word is a sentence or speaks to the player, but for Disko's.
+        val said = listOf(HelperPage.LINE, HelperPage.CARD) + HelperPage.steps(fetched).flatMap { listOf(it.title, it.line) } + HelperPage.Server.entries.flatMap { HelperPage.strip(fetched, it)!!.let { one -> listOf(one.text, one.line) } } +
+            listOf(null, HelperFetch.State.Fetching, HelperFetch.State.NoInternet, fetched, HelperFetch.State.Failed(HelperFetcher.NO_ROOM), HelperFetch.State.Failed(HelperFetcher.FAILED), HelperFetch.State.Failed(HelperFetcher.NOT_FOUND)).map { HelperPage.card(it).line }
+        for (words in said) assertFalse(Regex("\\b(you|your|it|this|I|my)\\b|[.!?]$", RegexOption.IGNORE_CASE).containsMatchIn(words), words)
         // The app carries no copy of the server setup. What fetches it is given as the app starts; without it the card says where the
         // installer is fetched on the PC, claims nothing about the handheld's storage, and the page still waits for the server.
         assertTrue("if (HelperPage.fetch == null) HelperPage.fetch = HelperFetcher(" in source("GameLibrary.kt") && "CableLink.install(this, engine)" in source("MainActivity.kt"))
-        assertEquals(HelperPage.Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS), HelperPage.card(null))
-        assertEquals(Strip("Waiting for your server", bar = true), HelperPage.strip(null, false)); assertEquals("I'll set one up with you.", HelperPage.disko(null, false).second)
+        assertEquals(HelperPage.Card("Download on PC: ", address = ServerGuideWords.ADDRESS), HelperPage.card(null))
+        assertEquals("Waiting for server", HelperPage.strip(null, none)!!.text); assertEquals("Let's set one up.", HelperPage.disko(null, none).second)
         // "Continue" goes back to the first page of the step, where the new server is already found. It does not connect by itself.
         val page = part("Setup.kt", "private fun ServerPage(")
         assertTrue("ServerStep.Page.HELPER -> session.helper = false" in page)
@@ -286,7 +294,7 @@ class SetupRulesTest {
     @Test
     fun `on every setup page the highlight starts on what is still to do, or on the main button, and each button is named in at most two words`() {
         // The words of every main button there is.
-        val mains = listOf(WelcomeStep.MAIN, AccessStep.main(listOf(true, true, true, true, true)), ServerStep.main(ServerStep.Page.FIRST), ServerStep.main(ServerStep.Page.TYPING, "x"), HelperPage.main(true),
+        val mains = listOf(WelcomeStep.MAIN, AccessStep.main(listOf(true, true, true, true, true)), ServerStep.main(ServerStep.Page.FIRST), ServerStep.main(ServerStep.Page.TYPING, "x"), HelperPage.main(HelperPage.Server.THERE),
             LibraryStep.main(LibraryStep.Phase.TILES, false, true, true)!!, LibraryStep.main(LibraryStep.Phase.TILES, true, true, true)!!, LookStep.MAIN, UnlockRows.MAIN) +
             SavesStep.Phase.entries.map { SavesStep.main(it, 3) }
         assertEquals(SetupSteps.BUTTONS.toSet() - "Retry", mains.map { it.text }.toSet())

@@ -13,7 +13,10 @@ import io.github.anakin06labs.pixelrelay.core.Systems
  * The one strip of a setup page (PR-SCREEN-2.5): where things stand, a count where there is one, the bar while work
  * goes on, a mark when it has ended, and at most one button.
  */
-data class Strip(val text: String, val count: String = "", val bar: Boolean = false, val sign: Sign? = null, val button: String? = null)
+data class Strip(val text: String, val count: String = "", val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, /** What belongs to it, on a line of its own. */ val line: String = "")
+
+/** One numbered step on a page of the helper: what to do, and the one thing that has to be known for it. */
+data class HelperStep(val title: String, val line: String = "", /** An address, at the end of the line. */ val address: String = "")
 
 /** The main button at the foot of a setup page: what it is named for, and whether it can be pressed. */
 data class Main(val text: String, val lit: Boolean)
@@ -198,44 +201,55 @@ object ServerStep {
 }
 
 /**
- * What fetches the server setup onto this handheld (PR-SETUP-4.4): the newest one from the project's page, put where the PC
+ * What fetches PixelRelay Helper onto this handheld (PR-SETUP-4.4): the newest one from the project's page, put where the PC
  * shows it under "Internal shared storage". The page shows what it reports and starts it again on "Retry".
  */
 interface HelperFetch {
     sealed interface State {
         data object Fetching : State
         data object NoInternet : State
-        /** Any other reason, as the card says it: "No room on this handheld", "Download failed", "File not found". */
+        /** Any other reason, as the card says it: "Not enough room", "Download failed", "File not found". */
         data class Failed(val reason: String) : State
         data object Fetched : State
     }
     val state: kotlinx.coroutines.flow.StateFlow<State>
     /** Fetches the newest one, or keeps the file in storage when it is the newest. */
     fun fetch()
+    /** The same after one that failed, quietly: the page changes only when it is there. */
+    fun again() = Unit
 }
 
-/** "I need a server": the page of the server setup (PR-SETUP-4). It waits for the server to appear on the network, and follows nothing else. */
+/**
+ * "I need a server" (PR-SETUP-4): PixelRelay Helper is fetched and taken to the PC, and sets the server up there. The page waits for the
+ * server to appear on the network, and follows nothing else. Titles are names or states, lines are values or the next thing to do; only
+ * Disko talks.
+ */
 object HelperPage {
-    const val LINE = "Set up on your own Windows PC"
-    const val CARD = "Server setup"
+    const val LINE = "Setup on a Windows PC"
+    const val CARD = "PixelRelay Helper"
     const val FETCHING = "Downloading"
-    const val NO_INTERNET = "No internet"
-    const val PLACE = "Internal shared storage"
+    const val NO_INTERNET = "No internet connection"
+    /** Where a PC finds it: a folder of its own in the handheld's internal storage. */
+    const val PLACE = "Internal storage › " + GamePackage.FOLDER
     const val RETRY = "Retry"
-    /** What Disko says when it could not be fetched and the internet is not the reason. */
-    const val NOT_FETCHED = "I couldn't fetch the setup."
     val STEPS = listOf(
-        "Connect this handheld to your PC",
-        "On the PC, open this handheld in File Explorer",
-        "Copy PixelRelay-Server-Setup from Internal shared storage to the desktop",
-        "Run PixelRelay-Server-Setup",
+        // Without "File transfer" a PC sees nothing of the handheld's storage.
+        HelperStep("Connect handheld to PC", "USB mode: File transfer"),
+        HelperStep("Open handheld in File Explorer"),
+        HelperStep("Copy PixelRelay-Helper to PC"),
+        HelperStep("Open PixelRelay-Helper", "Select: Set up server"),
     )
 
-    /** What fetches it: given when the app starts. Without one the card says where the installer is fetched on the PC. */
+    /** What fetches it: given when the app starts. Without one the card says where it is fetched on the PC. */
     @Volatile var fetch: HelperFetch? = null
 
+    /** What the network shows. A server whose first account is not made yet cannot be connected. */
+    enum class Server { NONE, NO_ACCOUNT, THERE }
+
+    fun server(found: List<FoundServer>): Server = if (found.any { !it.fresh }) Server.THERE else if (found.isNotEmpty()) Server.NO_ACCOUNT else Server.NONE
+
     /** The card: the line under its name, and what stands at its right end. */
-    data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, val address: String? = null)
+    data class Card(val line: String, val bar: Boolean = false, val sign: Sign? = null, val button: String? = null, val address: String = "")
 
     fun card(state: HelperFetch.State?): Card = when (state) {
         null -> Card(ServerGuideWords.GET, address = ServerGuideWords.ADDRESS)
@@ -246,25 +260,27 @@ object HelperPage {
     }
 
     /** The four numbered steps appear when the file is in the handheld's storage: before that they would not be true. */
-    fun steps(state: HelperFetch.State?): List<String> = if (state == HelperFetch.State.Fetched) STEPS else emptyList()
+    fun steps(state: HelperFetch.State?): List<HelperStep> = if (state == HelperFetch.State.Fetched) STEPS else emptyList()
 
-    /** The waiting strip: shown once there is something to wait for, and changed when the app sees the new server. */
-    fun strip(state: HelperFetch.State?, found: Boolean): Strip? = when {
-        state != null && state != HelperFetch.State.Fetched -> null
-        found -> Strip("Server found", sign = Sign.SYNCED)
-        else -> Strip("Waiting for your server", bar = true)
+    /** How it stands: shown once there is something to wait for. */
+    fun strip(state: HelperFetch.State?, server: Server): Strip? = if (state != null && state != HelperFetch.State.Fetched) null else when (server) {
+        Server.THERE -> Strip("Server found", sign = Sign.SYNCED, line = "Cable no longer needed")
+        Server.NO_ACCOUNT -> Strip("Account required", bar = true, line = "Create in PixelRelay Helper on PC")
+        Server.NONE -> Strip("Waiting for server", bar = true, line = "Same Wi-Fi network required")
     }
 
-    /** "Continue" is dim until the server is found. */
-    fun main(found: Boolean): Main = Main("Continue", found)
+    /** "Continue" is dim until there is a server to connect. */
+    fun main(server: Server): Main = Main("Continue", server == Server.THERE)
 
-    fun disko(state: HelperFetch.State?, found: Boolean): Pair<Mood, String> = when {
-        found -> Mood.DONE to "There it is. You can unplug me."
-        state == HelperFetch.State.Fetching -> Mood.WORKING to "One moment. Fetching the setup."
-        state == HelperFetch.State.NoInternet -> Mood.ALERT to "I can't reach the internet."
-        // Any other reason: the internet is not what is missing, so he does not say it is.
-        state is HelperFetch.State.Failed -> Mood.ALERT to NOT_FETCHED
-        else -> Mood.HAPPY to "I'll set one up with you."
+    /** The server beside him gets its lights as it comes. */
+    fun prop(server: Server): Prop = when (server) { Server.NONE -> Prop.SERVER_DARK; Server.NO_ACCOUNT -> Prop.SERVER_STARTING; Server.THERE -> Prop.SERVER_ON }
+
+    fun disko(state: HelperFetch.State?, server: Server): Pair<Mood, String> = when {
+        state == HelperFetch.State.Fetching -> Mood.CARRY to "One moment."
+        state is HelperFetch.State.Failed || state == HelperFetch.State.NoInternet -> Mood.HAPPY to "I'll try again."
+        server == Server.THERE -> Mood.DONE to "There it is!"
+        server == Server.NO_ACCOUNT -> Mood.HAPPY to "Almost there."
+        else -> Mood.HAPPY to "Let's set one up."
     }
 }
 
@@ -286,8 +302,9 @@ object LibraryStep {
     const val RETRY = "Retry"
     const val DOWNLOAD = "Download"
     const val HELPER = "Use helper"
-    const val PREPARING = "Reading what to move"
-    const val HELPER_SAYS = "My helper moves games over Wi-Fi."
+    const val PREPARING = "Preparing game list"
+    const val HELPER_SAYS = "My helper copies games from your PC."
+    const val EMPTY_SAYS = "Games on your PC? My helper copies them."
 
     /** What moves games with the helper: given when the app starts. */
     @Volatile var mover: GameMover? = null
@@ -375,7 +392,7 @@ object LibraryStep {
             !page.folder -> At.CREATE
             page.goingDown -> if (inSetup) At.MAIN else At.TILE
             page.open.isNotEmpty() -> At.TILE
-            page.up > 0 -> At.HELPER
+            page.up > 0 || page.nothing -> At.HELPER
             inSetup -> At.MAIN
             else -> At.BACK
         }
@@ -395,6 +412,7 @@ object LibraryStep {
             page.open.isNotEmpty() -> Mood.HAPPY to if (inSetup) "Pick what you want here." else "Your server has more games."
             page.missing.isNotEmpty() -> Mood.HAPPY to "Your server needs these."
             page.allHere -> Mood.DONE to "All in place."
+            page.nothing -> Mood.HAPPY to EMPTY_SAYS
             else -> Mood.HAPPY to "Here's where your games stand."
         }
     }
@@ -464,6 +482,9 @@ object LibraryTiles {
         val fits: Boolean = free == null || bytes <= free - left
         val goingDown: Boolean get() = tiles.any { it.kind == Kind.DOWNLOADING || it.kind == Kind.HELPER }
         val allHere: Boolean get() = tiles.isNotEmpty() && missing.isEmpty() && tiles.all { it.kind == Kind.HERE }
+
+        /** Neither the server nor this handheld has a game. */
+        val nothing: Boolean get() = tiles.isEmpty() && missing.isEmpty()
 
         /** The place of the room: what is free, or with consoles ticked what they take of it. */
         fun room(storage: String): String = when {

@@ -101,14 +101,14 @@ class SetupLinesTest {
 
     @Test
     fun `with no internet the server setup's card says so and has Retry, and nothing is said that is not true yet`() {
-        assertEquals(HelperPage.Card("No internet", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
+        assertEquals(HelperPage.Card("No internet connection", button = "Retry"), HelperPage.card(HelperFetch.State.NoInternet))
         assertEquals(HelperPage.Card("No room on this handheld", button = "Retry"), HelperPage.card(HelperFetch.State.Failed("No room on this handheld")))
         for (state in listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("Download failed"))) {
             // No steps to follow with a file that is not there, and nothing is waited for.
-            assertTrue(HelperPage.steps(state).isEmpty()); assertNull(HelperPage.strip(state, found = false))
-            // With no internet he says so; for any other failure he says only that he could not fetch it.
-            assertEquals(Mood.ALERT to (if (state == HelperFetch.State.NoInternet) "I can't reach the internet." else "I couldn't fetch the setup."), HelperPage.disko(state, found = false))
-            assertEquals(Main("Continue", false), HelperPage.main(found = false))
+            assertTrue(HelperPage.steps(state).isEmpty()); assertNull(HelperPage.strip(state, HelperPage.Server.NONE))
+            // The reason stands on the card; Disko says what goes on.
+            assertEquals("I'll try again.", HelperPage.disko(state, HelperPage.Server.NONE).second)
+            assertEquals(Main("Continue", false), HelperPage.main(HelperPage.Server.NONE))
         }
         // Retry is on the card only then.
         assertEquals(listOf(HelperFetch.State.NoInternet, HelperFetch.State.Failed("No room on this handheld")), fetches.filter { HelperPage.card(it).button != null })
@@ -156,7 +156,7 @@ class SetupLinesTest {
         for (found in 0..3) { assertTrue(ServerStep.strip(searching = true, found = found).bar); assertFalse(ServerStep.strip(searching = false, found = found).bar) }
         assertEquals(listOf(false, true, false, false, false), fetches.map { HelperPage.card(it).bar })
         // The helper's page waits with the bar until the server is found.
-        assertTrue(HelperPage.strip(HelperFetch.State.Fetched, found = false)!!.bar); assertFalse(HelperPage.strip(HelperFetch.State.Fetched, found = true)!!.bar)
+        for (server in HelperPage.Server.entries) assertEquals(server != HelperPage.Server.THERE, HelperPage.strip(HelperFetch.State.Fetched, server)!!.bar)
         // And the main button is not lit while the work it waits for goes on.
         assertFalse(SavesStep.main(SavesStep.Phase.SYNCING, 4).lit); assertFalse(SavesStep.backLit(SavesStep.Phase.SYNCING))
         for (phase in listOf(LibraryStep.Phase.READING, LibraryStep.Phase.COMPARING)) assertFalse(LibraryStep.main(phase, ticked = false, fits = true, inSetup = true)!!.lit)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -240,95 +241,75 @@ internal fun ConsolePage(engine: Engine, session: SetupSession, step: Int?, fold
 }
 
 
-// ---- the helper's page (drawings 4.14 to 4.17) ----
+// ---- the pages of the helper: "I need a server" and "Use helper" ----
 
-private val HANDHELD = listOf(
-    ".XXXXXXXXXXXXXXXXXX.", "XXXXXXXXXXXXXXXXXXXX", "XXXXAAAAAAAAAAAAXXXX", "XGXXAAAAAAAAAAAAXXGX", "GGGXAAAAAAAAAAAAXGXG",
-    "XGXXAAAAAAAAAAAAXXGX", "XXXXAAAAAAAAAAAAXXXX", "XXXXXXXXXXXXXXXXXXXX", ".XXXXXXXXXXXXXXXXXX.",
-)
-private val FLOPPY = listOf(
-    "XXXXXXXXXXXX..", "XAAWWWWWWXAAX.", "XAAWWWWXWXAAAX", "XAAWWWWXWXAAAX", "XAAWWWWWWXAAAX", "XAAAAAAAAAAAAX", "XAAAAAAAAAAAAX",
-    "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XAWWWWWWWWWWAX", "XXXXXXXXXXXXXX",
-)
-private val SERVER = listOf(
-    "XXXXXXXXXXXXXX", "XWWWWWWWWWWWWX", "XWAWWWGGGGGGWX", "XWWWWWWWWWWWWX", "XXXXXXXXXXXXXX", "XWWWWWWWWWWWWX", "XWAWWWGGGGGGWX",
-    "XWWWWWWWWWWWWX", "XXXXXXXXXXXXXX", "XWWWWWWWWWWWWX", "XWAWWWGGGGGGWX", "XWWWWWWWWWWWWX", "XXXXXXXXXXXXXX",
-)
-private val ARROW = listOf("X..", "XX.", "XXX", "XX.", "X..")
-
-/** One pixel picture in whole points, with its name under it. */
+/** One card of these pages: what stands before it, its title and the line that belongs to it, and what stands at its end. */
 @Composable
-private fun Picture(picture: List<String>, name: String, under: String = "") {
-    Column(Modifier.widthIn(min = 64.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Canvas(Modifier.size(width = 64.dp, height = 44.dp)) {
-            val cell = kotlin.math.floor(minOf(size.width / 20f, size.height / 13f)).coerceAtLeast(1f)
-            val left = kotlin.math.floor((size.width - cell * picture[0].length) / 2); val top = kotlin.math.floor((size.height - cell * picture.size) / 2)
-            picture.forEachIndexed { y, row -> row.forEachIndexed { x, c ->
-                val color = when (c) { 'X' -> if (Px.dark) Color(0xFF6A6A74) else Color(0xFF2A2A2A); 'A' -> Px.Accent; 'W' -> Color.White; 'G' -> Color(0xFF9A9A9A); else -> null }
-                if (color != null) drawRect(color, Offset(left + x * cell, top + y * cell), Size(cell, cell))
-            } }
-        }
-        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, softWrap = false, maxLines = 1)
-        Text(under, color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, softWrap = false, maxLines = 1)
-    }
-}
-
-/** A dotted arrow away from the helper, with what goes that way under it. A way nothing goes carries no numbers (UX-SLIB-98). */
-@Composable
-private fun Way(left: Boolean, games: Int, bytes: Long, modifier: Modifier) {
-    Column(modifier.padding(top = 19.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-            val cell = 2.dp.toPx(); val color = if (games > 0) Px.Accent else Px.Dim.copy(alpha = 0.5f)
-            val head = cell * 3; val middle = cell * 2
-            var x = if (left) head + cell * 2 else 0f; val end = if (left) size.width else size.width - head - cell * 2
-            while (x + cell * 2 <= end) { drawRect(color, Offset(x, middle), Size(cell * 2, cell)); x += cell * 4 }
-            ARROW.forEachIndexed { y, row -> row.forEachIndexed { n, c -> if (c == 'X') drawRect(color, Offset(if (left) (2 - n) * cell else size.width - head + n * cell, y * cell), Size(cell, cell)) } }
-        }
-        Text(if (games > 0) LibraryStep.games(games).uppercase() else "", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, softWrap = false, maxLines = 1)
-        Text(if (games > 0) MoveChoice.size(bytes) else "", color = Px.Dim, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp, softWrap = false, maxLines = 1)
-    }
-}
-
-/** One numbered step, ticked once it is done. */
-@Composable
-private fun Step(number: Int, text: String, under: String?, done: Boolean) {
-    Row(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (done) SignMark(Sign.SYNCED, 20.dp, spoken = "Done")
-        else Box(Modifier.size(20.dp).drawBehind { drawCircle(Px.PanelHi) }, contentAlignment = Alignment.Center) { Text("$number", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp) }
+internal fun HelperCard(title: String, line: String = "", address: String = "", lead: (@Composable () -> Unit)? = null, focus: Any? = null, onClick: (() -> Unit)? = null, end: @Composable () -> Unit = {}) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Row(
+        Modifier.fillMaxWidth().takesHighlight(focus).rowCard(focused).then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick) else Modifier.semantics(mergeDescendants = true) { })
+            .heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        lead?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(text, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp)
-            if (under != null) Text(under, color = Px.Accent, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, maxLines = 1)
+            Text(title, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp)
+            if (line.isNotEmpty() || address.isNotEmpty()) Text(
+                androidx.compose.ui.text.buildAnnotatedString { append(line); if (address.isNotEmpty()) { pushStyle(androidx.compose.ui.text.SpanStyle(color = Px.Accent)); append(address); pop() } },
+                color = Px.Dim, fontFamily = AppFont, fontSize = Look.Body, lineHeight = 16.sp,
+            )
         }
+        end()
+    }
+}
+
+/** A numbered step, ticked once it is done. */
+@Composable
+internal fun HelperStepCard(number: Int, step: HelperStep, done: Boolean = false) = HelperCard(step.title, step.line, step.address, lead = {
+    if (done) SignMark(Sign.SYNCED, 22.dp, spoken = "Done")
+    else Box(Modifier.size(22.dp).drawBehind { drawCircle(Px.PanelHi) }, contentAlignment = Alignment.Center) { Text("$number", color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 14.sp) }
+})
+
+/** How it stands, at the foot of these pages: always two lines, and the bar or the tick. */
+@Composable
+internal fun HelperStrip(strip: Strip, fraction: Float? = null) = HelperCard(strip.text, strip.line) {
+    if (strip.bar) { if (fraction != null) PixelBar(fraction, Modifier.width(83.dp)) else WorkingBar(Modifier.width(83.dp)) }
+    strip.sign?.let { SignMark(it, 19.5.dp, spoken = null) }
+}
+
+/** Between which places games are copied: PC, server and handheld. */
+@Composable
+private fun Places() {
+    @Composable fun place(icon: PxIcon, name: String) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        PixelIcon(icon, 30.dp, Px.Ink)
+        Text(name, color = Px.Ink, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Small, lineHeight = 15.sp, maxLines = 1, softWrap = false)
+    }
+    @Composable fun way(modifier: Modifier) { val color = Px.Accent; Canvas(modifier.padding(horizontal = 15.dp).height(48.dp)) { drawLine(color, Offset(0f, 15.dp.toPx()), Offset(size.width, 15.dp.toPx()), 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 3.dp.toPx()))) } }
+    Row(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 27.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        place(PxIcon.Pc, "PC"); way(Modifier.weight(1f)); place(PxIcon.Server, "Server"); way(Modifier.weight(1f)); place(PxIcon.Handheld, "Handheld")
     }
 }
 
 /**
- * PixelRelay Helper's page (PR-SETUP-3.8, PR-SETUP-3.21): a picture of what goes where, two steps, and how it stands. The
- * helper is looked for as long as the page is open. Back is always lit: a move goes on without the page (PR-SETUP-3.22).
+ * "Use helper" (PR-SETUP-3.8, PR-SETUP-3.21): one page for every way games are copied, as the way is chosen on the PC. Three steps, and
+ * how it stands. The helper is looked for as long as the page is open. A copy goes on without the page (PR-SETUP-3.22).
  */
 @Composable
 internal fun MoveHelperPage(session: SetupSession, step: Int?) {
     val mover = LibraryStep.mover ?: return
     val now by mover.state.collectAsState()
-    // The run is kept for the picture while the page closes.
-    val content = (now.run ?: remember { mover.state.value.run } ?: return).content
     // The player is at the PC now, and the helper lets a handheld go that falls asleep.
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val leave = { mover.leave(); session.helping = false }
     BackHandler { leave() }
-    val main = MovePage.main(now)
-    SetupPage(MovePage.disko(now), Prop.BOOKS, MovePage.HEADING, MovePage.LINE, step, leave, main, if (main.lit) now.stage else null, onMain = leave) {
-        Row(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 10.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Picture(HANDHELD, "HANDHELD")
-            Way(true, content.download.size, content.downBytes, Modifier.weight(1f))
-            Picture(FLOPPY, "HELPER", "ON YOUR PC")
-            Way(false, content.upload.size, content.upBytes, Modifier.weight(1f))
-            Picture(SERVER, "SERVER")
-        }
-        val begun = now.moving || now.ended
-        Step(1, MovePage.GET, ServerGuideWords.ADDRESS, begun)
-        Step(2, MovePage.START, null, begun)
-        SetupStrip(MovePage.strip(now), fraction = MovePage.fraction(now))
+    SetupPage(MovePage.disko(now), Prop.SERVER_ON, MovePage.HEADING, MovePage.LINE, step, leave, MovePage.MAIN, Unit, onMain = leave) {
+        // With larger text the picture gives way, so that how it stands is in view: nothing here takes the highlight, and the page could not be scrolled.
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.05f) Places()
+        val done = MovePage.ticked(now)
+        for ((at, one) in MovePage.STEPS.withIndex()) HelperStepCard(at + 1, if (at == 2) one.copy(line = one.line + mover.name) else one, at < done)
+        HelperStrip(MovePage.strip(now), MovePage.fraction(now))
     }
 }

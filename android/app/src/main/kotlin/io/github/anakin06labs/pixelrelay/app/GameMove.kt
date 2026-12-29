@@ -11,14 +11,16 @@ import java.io.File
 /*
  * Moving games with PixelRelay Helper (PR-SETUP-3.8, PR-SETUP-3.9), apart from how its pages are drawn: what goes each
  * way, what the helper's page says while the games move, and how the games that went up are looked for on the server.
- * The talk with the helper is in HelperTalk.kt. How the server setup is fetched is here too (PR-SETUP-4.4).
+ * The talk with the helper is in HelperTalk.kt. How the helper is fetched is here too (PR-SETUP-4.4).
  */
 
 /** What goes each way in one run (PR-SETUP-3.8, PR-PROJECT-2.7). */
 object GamePackage {
-    /** The folder in the handheld's internal shared storage a PC finds the server setup in. */
+    /** The folder in the handheld's internal shared storage a PC finds PixelRelay Helper in. */
     const val FOLDER = "PixelRelay"
-    const val HELPER = "PixelRelay-Server-Setup.cmd"
+    const val HELPER = "PixelRelay-Helper.exe"
+    /** What an earlier version of the app put there in its place. */
+    const val OLD_HELPER = "PixelRelay-Server-Setup.cmd"
     /** What a game still arriving is named with: it gets its own name only once whole, and is no game until then. */
     const val PARTIAL = ".pixelrelay-partial"
 
@@ -105,33 +107,63 @@ data class MoveState(
     val ended: Boolean get() = stage == Stage.DONE || stage == Stage.SOME || stage == Stage.STOPPED
 }
 
-/** The helper's page (drawings 4.14 to 4.17): what it says at every stage. */
+/** The helper's page: what it says at every stage. Titles are states, lines are values or the next thing to do; only Disko talks. */
 object MovePage {
     const val HEADING = "PIXELRELAY HELPER"
-    const val LINE = "Moves games over Wi-Fi"
-    const val GET = "On your server's PC, download the helper"
-    const val START = "Open PixelRelay Helper and press Start"
+    const val LINE = "Game transfer by Wi-Fi or cable"
+    val STEPS = listOf(
+        HelperStep("Open PixelRelay Helper on server PC", "Download: ", ServerGuideWords.ADDRESS),
+        HelperStep("Select Copy games", "Set From and To"),
+        HelperStep("Select this handheld", "Wi-Fi name: "),
+    )
 
-    fun strip(now: MoveState): Strip = "%,d of %,d".format(now.arrived, now.total).let { count ->
+    private fun copied(n: Int) = LibraryStep.games(n) + " copied"
+    /** Games that came to the server from the PC: said only while this handheld has nothing else to say. */
+    private fun fromPc(now: MoveState) = now.onServer != null && (now.stage == MoveState.Stage.WAITING || now.stage == MoveState.Stage.BUSY)
+
+    fun strip(now: MoveState): Strip = "%,d of %,d games".format(now.arrived, now.total).let { count ->
         when (now.stage) {
-            MoveState.Stage.DONE -> Strip("Done", sign = Sign.SYNCED)
-            MoveState.Stage.STOPPED -> Strip("Stopped · $count")
-            MoveState.Stage.MOVING -> Strip("Moving · $count", bar = true)
-            else -> Strip("Waiting for the helper", bar = true)
+            MoveState.Stage.MOVING -> Strip("Copying", bar = true, line = count)
+            MoveState.Stage.READING -> Strip("Updating server library", bar = true, line = copied(now.arrived))
+            MoveState.Stage.DONE -> Strip("Complete", sign = Sign.SYNCED, line = copied(now.arrived))
+            MoveState.Stage.SOME -> Strip("$count copied", line = "%,d failed · Details on PC".format(now.total - now.arrived))
+            MoveState.Stage.STOPPED -> Strip("Stopped", line = "$count copied")
+            else -> if (fromPc(now)) Strip("Server library updated", sign = Sign.SYNCED, line = LibraryStep.games(now.onServer!!)) else when (now.stage) {
+                MoveState.Stage.CONNECTED -> Strip("Helper connected", sign = Sign.SYNCED, line = "Next: select this handheld on PC")
+                MoveState.Stage.BUSY -> Strip("Helper in use", bar = true, line = "Another handheld connected")
+                MoveState.Stage.OTHER -> Strip("Helper update required", bar = true, line = "Download the latest version")
+                else -> Strip("Waiting for helper", bar = true, line = "Alternative: USB cable")
+            }
         }
     }
 
-    /** How full the bar is while games move; null while it only waits. */
+    /** How many of the steps are done, as far as the helper itself says so. */
+    fun ticked(now: MoveState): Int = when (now.stage) {
+        MoveState.Stage.NONE, MoveState.Stage.WAITING, MoveState.Stage.OTHER -> 0
+        MoveState.Stage.BUSY -> if (fromPc(now)) 0 else 1
+        // It takes handhelds only once "Copy games" and "Handheld" were chosen in it.
+        MoveState.Stage.CONNECTED -> 2
+        else -> 3
+    }
+
+    /** How full the bar is while games are copied, by their size; null while it only waits. */
     fun fraction(now: MoveState): Float? = if (now.stage != MoveState.Stage.MOVING) null else if (now.allBytes > 0) (now.bytes.toFloat() / now.allBytes).coerceIn(0f, 1f) else if (now.total > 0) now.arrived.toFloat() / now.total else null
 
-    /** "Continue" is dim until the helper is done, or has stopped. */
-    fun main(now: MoveState): Main = Main("Continue", now.ended)
+    /** "Continue" is always lit: it leads back to the library, and of a copy by cable the app is told nothing. */
+    val MAIN = Main("Continue", true)
 
     fun disko(now: MoveState): Pair<Mood, String> = when (now.stage) {
-        MoveState.Stage.DONE -> Mood.DONE to "All copied."
-        MoveState.Stage.STOPPED -> Mood.ALERT to "It stopped early."
         MoveState.Stage.MOVING -> Mood.CARRY to "Bringing them over."
-        else -> Mood.HAPPY to "One trip to your PC."
+        MoveState.Stage.READING -> Mood.CARRY to "Almost there."
+        MoveState.Stage.DONE -> Mood.DONE to "All copied."
+        MoveState.Stage.SOME -> Mood.HAPPY to "%,d to check.".format(now.total - now.arrived)
+        MoveState.Stage.STOPPED -> Mood.HAPPY to "It stopped early."
+        else -> if (fromPc(now)) Mood.DONE to "New games!" else when (now.stage) {
+            MoveState.Stage.CONNECTED -> Mood.DONE to "It sees me!"
+            MoveState.Stage.BUSY -> Mood.HAPPY to "I'll wait my turn."
+            MoveState.Stage.OTHER -> Mood.HAPPY to "It needs an update."
+            else -> Mood.HAPPY to "One trip to your PC."
+        }
     }
 }
 
@@ -165,14 +197,22 @@ class HelperFetcher(
     override val state: StateFlow<HelperFetch.State> get() = now
     @Volatile private var going = false
 
-    override fun fetch() {
+    override fun fetch() = begin(quiet = false)
+    override fun again() = begin(quiet = true)
+
+    private fun begin(quiet: Boolean) {
         synchronized(this) { if (going) return; going = true }
-        now.value = HelperFetch.State.Fetching
+        if (!quiet) now.value = HelperFetch.State.Fetching
         start { try { now.value = fetchNow() } finally { going = false } }
     }
 
     /** One fetch, from start to end. Not for the main thread. */
-    fun fetchNow(): HelperFetch.State {
+    fun fetchNow(): HelperFetch.State = fetchFile().also {
+        // Once the helper is there whole the script of an earlier version goes, by its very name: two files for the PC side by side would only be asked about.
+        if (it == HelperFetch.State.Fetched) File(folder, GamePackage.OLD_HELPER).let { old -> if (old.isFile && old.delete()) visible(old) }
+    }
+
+    private fun fetchFile(): HelperFetch.State {
         val file = File(folder, GamePackage.HELPER)
         val link = try {
             (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true; setRequestProperty("Accept-Encoding", "identity"); setRequestProperty("User-Agent", "PixelRelay") }
@@ -204,7 +244,7 @@ class HelperFetcher(
     }
 
     companion object {
-        const val NO_ROOM = "No room on this handheld"
+        const val NO_ROOM = "Not enough room"
         const val FAILED = "Download failed"
         const val NOT_FOUND = "File not found"
         /**

@@ -5,6 +5,7 @@ import io.github.anakin06labs.pixelrelay.app.FakeServer
 import io.github.anakin06labs.pixelrelay.app.GameMover
 import io.github.anakin06labs.pixelrelay.app.GamePackage
 import io.github.anakin06labs.pixelrelay.app.LibraryStep
+import io.github.anakin06labs.pixelrelay.app.MovePage
 import io.github.anakin06labs.pixelrelay.app.MoveState
 import io.github.anakin06labs.pixelrelay.app.Storage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,13 +55,13 @@ class GameLibraryScreenTest {
         // The missing games, by name.
         stage.tap(stage.begins("Game Boy Advance 1 game")!!); stage.settle(); assertTrue(stage.words().any { it.text == Stage.MISSING }, stage.describe()); stage.picture("missing"); found += faults()
         stage.tap("B Back")
-        // The helper is asked for the console that is ticked, and its page says what goes each way.
+        // The helper's page opens over it, and what is ticked is ticked still when it is left.
         val games = stage.engine.library.flow.value.games
         mover.run = GamePackage.run(GamePackage.build(games, { it }, { emptyList() }), emptyList())
         stage.tap("Use helper"); stage.until("the helper's page is there") { mover.state.value.stage != MoveState.Stage.NONE }; stage.settle()
         stage.picture("helper"); found += faults()
         mover.state.value = mover.state.value.copy(stage = MoveState.Stage.MOVING, arrived = 3, total = 7); stage.settle(); stage.picture("helper-moving"); found += faults()
-        mover.state.value = mover.state.value.copy(stage = MoveState.Stage.STOPPED); stage.settle(); stage.tap("Continue")
+        mover.state.value = mover.state.value.copy(stage = MoveState.Stage.STOPPED); stage.settle(); stage.tap("Continue"); stage.settle(1_500)
         stage.tap("Download"); stage.until("the games are here") { Stage.THERE.all { title -> File(stage.games, "gba/$title.gba").isFile } }
         stage.settle(); stage.picture("arrived"); found += faults()
         assertEquals(emptyList(), found.distinct())
@@ -113,6 +114,79 @@ class GameLibraryScreenTest {
         assertEquals(listOf(alpha, gamma), roots(), "Change on the second folder did not put the chosen one in its place")
         row("Alpha"); row("Gamma")
         assertEquals(before, files(), "a file was moved or deleted")
+    }
+
+    /** A button at the foot: with the highlight on it, it has its letter. */
+    private fun foot(name: String) = stage.things().firstOrNull { it.name == name || it.name == "A $name" }
+    /** Goes to "Use helper" with the controller and presses it. */
+    private fun useHelper() {
+        stage.until("Use helper is there") { stage.settle(200); foot("Use helper") != null }
+        var most = 20; while (most-- > 0 && on() != "A Use helper") { val was = on(); stage.press(Key.DOWN); if (on() == was) stage.press(Key.RIGHT) }
+        assertEquals("A Use helper", on(), stage.describe()); stage.press(Key.A)
+    }
+
+    /** Everything the helper's page can show: a state, Disko's line, how many steps are ticked, and the two lines at the foot. */
+    private class Shown(val name: String, val state: MoveState, val disko: String, val ticks: Int, val title: String, val line: String)
+    private val states = MoveState(MoveState.Stage.WAITING).let { at ->
+        val over = at.copy(total = 308, allBytes = 1_000)
+        listOf(
+            Shown("waiting", at, "One trip to your PC.", 0, "Waiting for helper", "Alternative: USB cable"),
+            Shown("connected", at.copy(stage = MoveState.Stage.CONNECTED), "It sees me!", 2, "Helper connected", "Next: select this handheld on PC"),
+            Shown("copying", over.copy(stage = MoveState.Stage.MOVING, arrived = 88, bytes = 290), "Bringing them over.", 3, "Copying", "88 of 308 games"),
+            Shown("reading", over.copy(stage = MoveState.Stage.READING, arrived = 308), "Almost there.", 3, "Updating server library", "308 games copied"),
+            Shown("complete", over.copy(stage = MoveState.Stage.DONE, arrived = 308), "All copied.", 3, "Complete", "308 games copied"),
+            Shown("one-game", at.copy(stage = MoveState.Stage.DONE, arrived = 1, total = 1), "All copied.", 3, "Complete", "1 game copied"),
+            Shown("some", over.copy(stage = MoveState.Stage.SOME, arrived = 305), "3 to check.", 3, "305 of 308 games copied", "3 failed · Details on PC"),
+            Shown("stopped", over.copy(stage = MoveState.Stage.STOPPED, arrived = 88), "It stopped early.", 3, "Stopped", "88 of 308 games copied"),
+            Shown("server", at.copy(onServer = 412), "New games!", 0, "Server library updated", "412 games"),
+            Shown("busy", at.copy(stage = MoveState.Stage.BUSY), "I'll wait my turn.", 1, "Helper in use", "Another handheld connected"),
+            Shown("version", at.copy(stage = MoveState.Stage.OTHER), "It needs an update.", 0, "Helper update required", "Download the latest version"),
+        )
+    }
+
+    @Test
+    fun `the helper's page shows every state as it is drawn, on both screens, in setup and from Settings, and with larger text nothing is lost`() {
+        val mover = Mover(); LibraryStep.mover = mover; stage.library(); val wrong = mutableListOf<String>(); mover.run = GamePackage.run(GamePackage.build(stage.engine.library.flow.value.games, { it }, { emptyList() }), emptyList())
+        try {
+            for (text in listOf(1f, 1.3f, 1.6f)) for (size in Size.entries) for (setup in listOf(false, true)) {
+                if (setup && text > 1f) continue
+                org.robolectric.RuntimeEnvironment.setFontScale(text); stage.engine.store.setupDone = !setup; mover.state.value = MoveState()
+                if (setup) stage.open("home", size) { putExtra("setupPage", 3) } else stage.open("library", size); stage.settle(1_500)
+                useHelper(); stage.until("the helper's page is there") { mover.state.value.stage != MoveState.Stage.NONE }; stage.settle(600)
+                if (on() != "A Continue") wrong += "$size: the page opens on '${on()}'"
+                for (one in states) {
+                    if ((setup || text > 1f) && one.name !in setOf("waiting", "copying")) continue
+                    val how = "$size, x$text${if (setup) ", setup" else ""}, ${one.name}"
+                    mover.state.value = one.state; stage.settle(400); val said = stage.words().filter { it.seen.height >= it.bounds.height - 1 }.map { it.text }; stage.picture("helper-${one.name}" + (if (setup) "-setup" else "") + if (text > 1f) "-x$text" else "")
+                    for (want in listOf("PIXELRELAY HELPER", "Game transfer by Wi-Fi or cable", one.disko, one.title, one.line, "Open PixelRelay Helper on server PC", "Select Copy games", "Set From and To", "Select this handheld", "Wi-Fi name: Made-up Handheld")) if (want !in said) wrong += "$how: '$want' is not to be seen"
+                    if (said.none { "github.com/anakin06-labs/PixelRelay" in it }) wrong += "$how: the address is missing"
+                    if (stage.things().count { it.described == "Done" } != one.ticks) wrong += "$how: ${stage.things().count { it.described == "Done" }} steps are ticked, not ${one.ticks}"
+                    if (setup != ("4 of 6" in said)) wrong += "$how: the counter"
+                    if (foot("Continue")?.let { it.pressable && !it.dimmed } != true) wrong += "$how: Continue cannot be pressed"
+                    if (text == 1f) wrong += faults(1).map { "$how: $it" }
+                }
+                stage.press(Key.A); stage.settle(1_500); if (stage.words().none { it.text == "SET UP GAME LIBRARY" }) wrong += "$size: Continue does not lead back to the library"
+            }
+        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
+        assertTrue(wrong.isEmpty(), wrong.distinct().joinToString("\n"))
+    }
+
+    @Test
+    fun `no word on the page of the helper is a sentence or speaks to the player, but for Disko's`() {
+        val said = states.flatMap { listOf(it.title, it.line) } + states.flatMap { MovePage.strip(it.state).let { strip -> listOf(strip.text, strip.line) } } + MovePage.STEPS.flatMap { listOf(it.title, it.line) } + listOf(MovePage.LINE, LibraryStep.PREPARING)
+        for (words in said) { assertFalse(Regex("\\b(you|your|it|I|my|me)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words), words); assertFalse(words.endsWith(".") || words.endsWith("!") || words.endsWith("?"), words) }
+        for (one in states) assertEquals(one.disko to (one.title to one.line), MovePage.disko(one.state).second to MovePage.strip(one.state).let { it.text to it.line }, one.name)
+    }
+
+    @Test
+    fun `Use helper can be pressed whatever is ticked, missing or there, and with an empty server it has the highlight and Disko says what it is for`() {
+        val mover = Mover(); LibraryStep.mover = mover; stage.library(); stage.open("library")
+        fun lit() { stage.until("the library is read") { stage.settle(200); foot("Use helper") != null }; assertTrue(foot("Use helper")!!.let { it.pressable && !it.dimmed }, stage.describe()) }
+        lit(); stage.tap(stage.begins("Game Boy Advance 6 games")!!); stage.settle(); lit()
+        // Nothing on either side.
+        stage.server.games.clear(); stage.games.walkTopDown().filter { it.isFile }.forEach { it.delete() }; stage.engine.library.refreshNow(); stage.open("home"); stage.open("library"); stage.settle(1_500); lit(); stage.picture("empty-server")
+        val said = stage.words().map { it.text }; assertEquals("A Use helper", on()); assertTrue("Games on your PC? My helper copies them." in said, "$said"); assertFalse("Missing on server" in said, "a group with nothing in it")
+        assertEquals(emptyList(), faults(1))
     }
 
     @Test

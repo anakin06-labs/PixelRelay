@@ -761,7 +761,7 @@ internal object PendingCode {
 
 /** Where the installer for a server is fetched, as the page says it. The address is the project's own page, which does not change. */
 object ServerGuideWords {
-    const val GET = "On the PC, open this page and download it"
+    const val GET = "Download on PC: "
     const val ADDRESS = "github.com/anakin06-labs/PixelRelay"
 }
 
@@ -823,16 +823,16 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
     val servers = ServerStep.ordered(link.found)
     val fetch = HelperPage.fetch
     val fetched = fetch?.state?.collectAsState()?.value
-    val found = servers.isNotEmpty()
+    val seen = HelperPage.server(servers); val found = seen == HelperPage.Server.THERE
     val main = when {
-        page == ServerStep.Page.HELPER -> HelperPage.main(found)
+        page == ServerStep.Page.HELPER -> HelperPage.main(seen)
         page == ServerStep.Page.TYPING -> ServerStep.main(page, link.address, link.busy)
         next == null -> null
         else -> ServerStep.main(page)
     }
-    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, found) else ServerStep.disko(page, servers.size, link.lapsed)
+    val disko = if (page == ServerStep.Page.HELPER) HelperPage.disko(fetched, seen) else ServerStep.disko(page, servers.size, link.lapsed)
     SetupPage(
-        disko, Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
+        disko, if (page == ServerStep.Page.HELPER) HelperPage.prop(seen) else Prop.SERVER_ON, if (step == null) ServerStep.ALONE else ServerStep.HEADING, if (page == ServerStep.Page.HELPER) HelperPage.LINE else ServerStep.LINE, step,
         up, main, if (main?.lit == true && page != ServerStep.Page.TYPING) page.name + found else null, field = page == ServerStep.Page.TYPING,
         onMain = {
             when (page) {
@@ -875,13 +875,16 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
             ServerStep.Page.HELPER -> {
                 LaunchedEffect(Unit) { fetch?.fetch() }
                 val card = HelperPage.card(fetched)
-                SetupRow(
-                    PxIcon.Terminal, HelperPage.CARD, card.line, small = card.address, sign = card.sign, bar = card.bar, button = card.button,
-                    focus = card.button, onClick = if (card.button != null) ({ fetch?.fetch(); Unit }) else null,
-                )
-                // Words only: none has a button and none is ticked.
-                HelperSteps(HelperPage.steps(fetched))
-                HelperPage.strip(fetched, found)?.let { SetupStrip(it) }
+                // One that failed is tried again by itself too, for as long as the page is open.
+                LaunchedEffect(card.button) { while (card.button != null) { delay(15_000); fetch?.again() } }
+                HelperCard(HelperPage.CARD, card.line, card.address, lead = { PixelIcon(PxIcon.Pc, 26.dp, Px.Dim) }, focus = card.button, onClick = if (card.button != null) ({ fetch?.fetch(); Unit }) else null) {
+                    if (card.bar) WorkingBar(Modifier.width(83.dp))
+                    card.sign?.let { SignMark(it, 19.5.dp) }
+                    card.button?.let { ButtonLook(it) }
+                }
+                // Words only: the app does not see what is done on the PC, and none is ticked.
+                for ((at, one) in HelperPage.steps(fetched).withIndex()) HelperStepCard(at + 1, one)
+                HelperPage.strip(fetched, seen)?.let { HelperStrip(it) }
             }
             ServerStep.Page.FIRST -> {
                 val target = ServerStep.highlight(servers)
@@ -897,18 +900,6 @@ private fun ServerPage(engine: Engine, session: SetupSession, refresh: Int, step
                 SetupStrip(ServerStep.strip(link.searching, servers.size))
                 Trouble(link.message)
             }
-        }
-    }
-}
-
-/** The server setup's four numbered steps (PR-SETUP-4.4): words only. */
-@Composable
-internal fun HelperSteps(steps: List<String>) {
-    if (steps.isEmpty()) return
-    Column(Modifier.fillMaxWidth().pixelPanel(Px.Card, shadow = false, corner = Look.RowCorner).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        for ((at, words) in steps.withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("${at + 1}", color = Px.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = Look.Line, lineHeight = 17.sp)
-            Text(words, color = Px.Ink, fontFamily = AppFont, fontSize = Look.Line, lineHeight = 17.sp, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -974,7 +965,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
     val at = LibraryStep.highlight(phase, page, inSetup)
     val main = LibraryStep.main(phase, page.ticked.isNotEmpty(), page.fits, inSetup)
     var onHelper by remember { mutableStateOf(false) }
-    val disko = if (onHelper && helper.lit) Mood.HAPPY to LibraryStep.HELPER_SAYS else LibraryStep.disko(phase, page, inSetup, session.arrived)
+    val disko = if (onHelper && helper.lit && !page.nothing) Mood.HAPPY to LibraryStep.HELPER_SAYS else LibraryStep.disko(phase, page, inSetup, session.arrived)
     val firstTile = remember(tiles) { tiles.indexOfFirst { it.pressable } }
     // The highlight goes where [at] says as the page opens, when "Create" has made the folder, and when a download begins. While tiles are ticked it stays with the player.
     var began by remember { mutableIntStateOf(0) }
@@ -1032,7 +1023,7 @@ private fun LibraryPage(engine: Engine, session: SetupSession, step: Int?, back:
                         else session.ticked = if (tile.system in session.ticked) session.ticked - tile.system else session.ticked + tile.system
                     }
                 }
-                GroupLabel(LibraryStep.MISSING) { MissingMark(missing.isEmpty()) }
+                if (!page.nothing) GroupLabel(LibraryStep.MISSING) { MissingMark(missing.isEmpty()) }
                 TileRows(missing) { _, line, place -> MissingConsole(line, place) { session.missing = line.system } }
                 // A folder that was left as it is can still be answered here.
                 unknownRows()

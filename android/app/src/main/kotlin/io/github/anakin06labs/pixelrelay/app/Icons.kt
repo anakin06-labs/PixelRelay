@@ -78,6 +78,7 @@ enum class PxIcon(vararg val pieces: Piece) {
     // ---- the sections, and what is on a page ----
     Grid(line(2.0, box(3.4, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 3.4, 6.6, 6.6, 1.4)), line(2.0, box(3.4, 14.0, 6.6, 6.6, 1.4)), line(2.0, box(14.0, 14.0, 6.6, 6.6, 1.4))),
     Server(fill(box(2.5, 3.6, 19.0, 7.4, 2.2)), fill(box(2.5, 13.0, 19.0, 7.4, 2.2)), cut(round(6.8, 7.3, 1.4)), cut(round(6.8, 16.7, 1.4))),
+    Pc(fill(box(1.8, 3.6, 20.4, 13.4, 2.4)), cut(box(4.2, 6.0, 15.6, 8.6, 0.9)), fill(box(9.6, 16.6, 4.8, 2.8, 0.2)), fill(box(7.0, 19.0, 10.0, 2.2, 1.0))),
     Clock(fill(round(12.0, 12.0, 9.6)), cutLine(2.4, "M12 6.6V12l3.6 2.4")),
     Web(fill(round(12.0, 12.0, 9.8)), cutLine(1.7, "M2.2 12h19.6M12 2.2c-5 5.2-5 14.4 0 19.6M12 2.2c5 5.2 5 14.4 0 19.6")),
     Gear(line(1.9, wheel()), line(2.0, round(12.0, 12.0, 3.1))),

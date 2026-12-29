@@ -49,6 +49,8 @@ enum class Prop {
     SERVER_OFF,
     /** The same server, plugged in, its lights on. */
     SERVER_ON,
+    /** Plugged in and dark: there is none yet. And with two of its lights, as it is nearly ready. */
+    SERVER_DARK, SERVER_STARTING,
     DRAWER, DRAWER_LOCKED, DRAWER_OPEN,
     PADLOCK, PADLOCK_OPEN,
     /** A game on a screen. */
@@ -86,14 +88,14 @@ fun StageProp(prop: Prop, modifier: Modifier = Modifier) {
         }
         when (prop) {
             Prop.NONE -> Unit
-            Prop.SERVER_OFF, Prop.SERVER_ON -> {
-                val on = prop == Prop.SERVER_ON
+            Prop.SERVER_OFF, Prop.SERVER_ON, Prop.SERVER_DARK, Prop.SERVER_STARTING -> {
+                val on = prop != Prop.SERVER_OFF; val lights = when (prop) { Prop.SERVER_ON -> 3; Prop.SERVER_STARTING -> 2; else -> 0 }
                 val x = w * 0.34f
                 box(x, 0f, w * 0.62f, h, body)
                 for (i in 0..2) {
                     val y = h * (0.12f + i * 0.27f)
                     drawRect(Color.Black, Offset(x + w * 0.09f, y), Size(w * 0.44f, h * 0.17f))
-                    drawRect(if (on && (i != tick % 3 || tick % 2 == 0)) accent else Color(0xFF444444), Offset(x + w * 0.42f, y + h * 0.05f), Size(w * 0.06f, w * 0.06f))
+                    drawRect(if (i < lights && (i != tick % 3 || tick % 2 == 0)) accent else Color(0xFF444444), Offset(x + w * 0.42f, y + h * 0.05f), Size(w * 0.06f, w * 0.06f))
                 }
                 // The cable: loose on the floor, or run into the server.
                 val cy = h * 0.72f

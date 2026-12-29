@@ -1,22 +1,25 @@
-// The one window (PR-PROJECT-2.9): the handheld, the games folder, the games to move and the status, then its buttons. The
-// parts stay in their places in every state. What it says is worked out in Words, from one picture of how things stand.
+// The one window. Setting up has Disko at the left and the words at the right. Copying has a page for from and to, and then the
+// same bar at the top (from where, how far, to where), what it holds in the middle, and its buttons at the foot. A page is made from a Scene, which says how everything stands at that moment, and from nothing else.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace PixelRelayHelper
 {
-    /// <summary>What the window says of each state.</summary>
+    /// <summary>What the window says.</summary>
     public static class Words
     {
-        public const string Title = "PixelRelay Helper", Nobody = "No handheld", OpenIt = "Open Use helper on it", Connected = "Connected", NotFound = "Not found";
+        public const string Title = "PixelRelay Helper";
 
-        public static string Games(int n) { return n == 1 ? "1 game" : n.ToString("N0", CultureInfo.InvariantCulture) + " games"; }
+        public static string Number(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
+        public static string Games(int n) { return Number(n) + (n == 1 ? " game" : " games"); }
+        public static string Files(int n) { return Number(n) + (n == 1 ? " file" : " files"); }
 
         /// <summary>A size as the app says it.</summary>
         public static string Size(long bytes)
@@ -28,223 +31,525 @@ namespace PixelRelayHelper
             return bytes > 0 ? Math.Max(1, bytes >> 10) + " KB" : "0 MB";
         }
 
-        static string Of(int arrived, int total) { return arrived.ToString("N0", CultureInfo.InvariantCulture) + " of " + Games(total); }
+        public static string Free(long bytes) { return bytes == long.MaxValue ? "" : Size(bytes) + " free"; }
+        public static string Stopped(int arrived, int total) { return "Stopped \u00B7 " + Number(arrived) + " of " + Number(total); }
+        public static string Copied(int arrived, int total) { return arrived == total ? Number(total) + " copied" : Number(arrived) + " of " + Number(total) + " copied"; }
+    }
 
-        public static string Status(Picture p)
+    /// <summary>The first page and those of the setup, from and to, which handheld, what was found and what became of it, and what is to be checked.</summary>
+    public enum Page { Start, Setup, Ends, Which, Work, Check, Failed }
+
+    public enum Kind0 { None, Pc, Handheld, Server }
+
+    /// <summary>One side of the way as the player chose it.</summary>
+    public sealed class Side0
+    {
+        public Kind0 Kind; public List<string> Folders = new List<string>(); public Device On; public bool Air;
+        /// <summary>Why what was chosen cannot be used, or null.</summary>
+        public string Wrong;
+        public bool Set { get { return Kind != Kind0.None && (Air || Folders.Count > 0) && Wrong == null; } }
+    }
+
+    /// <summary>Everything a page is made from.</summary>
+    public sealed class Scene
+    {
+        public Page Page; public Guide Guide; public View View = new View(); public Side0 From = new Side0(), To = new Side0();
+        /// <summary>What is wrong with the way that was chosen, or null.</summary>
+        public string Wrong;
+        public List<Device> Cable = new List<Device>(); public string Air; public bool NoAir, NoCableOnly, Blocked;
+        public string Server; public string Opens; public long ServerFree = long.MaxValue;
+        public List<Ask> Asks = new List<Ask>(); public List<Stay> Stays = new List<Stay>();
+    }
+
+    public sealed class Window : Form
+    {
+        /// <summary>Its size at a display scale of 100 percent.</summary>
+        public const int Wide = 784, High = 560;
+        const int Margin0 = 36, Inner = Wide - 2 * Margin0, Body = 208, Foot = 484;
+        // The pages with Disko: he has the left, the words the right.
+        const int Beside = 280, Words1 = Wide - 36 - Beside;
+
+        readonly Desk desk; readonly Helper helper; readonly Setup setup; readonly Func<Scene> scene; readonly Timer timer = new Timer { Interval = 150 }; readonly ToolTip tip = new ToolTip();
+        readonly Bar bar = new Bar(); readonly List<Drawn> parts = new List<Drawn>();
+        Scroller middle; Press main, back; string made; bool stopping, changed, asked, noAir;
+        // Where the player is, what was chosen, and what is kept while a page is open.
+        Page page = Page.Start; Side0 from = new Side0(), to = new Side0(), choosing; List<Ask> asks = new List<Ask>(); List<Stay> stays = new List<Stay>(); View ended;
+
+        // Windows' own windows that this one opens. The tests answer in their place.
+        internal Func<string, bool, string[]> Folders; internal Action<string> Says, Opens; internal bool Quiet = false; internal Func<bool> Listens, Blocked = () => false; DateTime blockedAt; volatile bool blocked;
+
+        public Window(Desk desk, Helper helper, ISetupPc pc, bool find) : this()
         {
-            switch (p.Stand)
+            this.desk = desk; this.helper = helper; scene = Now;
+            Folders = delegate(string title, bool several) { try { return PixelRelay.FolderWindow.Ask(Handle, title, several); } catch (COMException) { return new string[0]; } };
+            Says = delegate(string what) { MessageBox.Show(this, what, Words.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); };
+            Opens = delegate(string what) { try { System.Diagnostics.Process.Start(what); } catch (System.ComponentModel.Win32Exception) { } };
+            Listens = delegate { return helper.TryListen(System.Net.IPAddress.Any, Helper.Port); };
+            if (pc != null) setup = new Setup(pc) { Leaves = delegate { Go(Page.Start); }, Closes = delegate { asked = true; Close(); }, Copies = CopyAfterSetup, Clip = text => Clip(text), Asks = delegate { string[] one = Folders("Select server location", false); return one.Length == 0 ? null : one[0]; } };
+            timer.Tick += delegate { Refresh0(); }; timer.Start();
+            if (find) new System.Threading.Thread(delegate() { GamesFolder found = GamesFolder.Find(); if (desk.Server == null && found != null) Serve(found); }) { IsBackground = true }.Start();
+            Refresh0();
+        }
+
+        /// <summary>A window that shows one scene and does nothing: for pictures of the pages.</summary>
+        public Window(Scene one) : this() { scene = () => one; Refresh0(); }
+
+        Window()
+        {
+            Text = Words.Title; try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (IOException) { }
+            FormBorderStyle = FormBorderStyle.None; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None; KeyPreview = true;
+            BackColor = Style.Page; DoubleBuffered = true; ClientSize = new Size(Style.S(Wide), Style.S(High));
+            Corner less = new Corner(false), close = new Corner(true); less.At(726, 0, 24, 40); close.At(750, 0, 34, 40); less.Click += delegate { WindowState = FormWindowState.Minimized; }; close.Click += delegate { Close(); };
+            bar.At(Margin0, 52, Inner, 112); bar.MouseMove += delegate(object at, MouseEventArgs e) { Tell(bar, bar.Whole(e.X)); };
+            Controls.Add(bar); Controls.Add(less); Controls.Add(close);
+        }
+
+        void Serve(GamesFolder found) { desk.Server = found; helper.Folder = found; }
+
+        // ---- how it stands ----
+
+        bool Air { get { return from.Air || to.Air; } }
+
+        Scene Now()
+        {
+            // The server's folder may be found while the page is open already.
+            foreach (Side0 side in new[] { from, to }) if (side.Kind == Kind0.Server && side.Folders.Count == 0 && desk.Server != null) side.Folders.Add(desk.Server.Root);
+            if (page == Page.Failed) return new Scene { Page = page, Guide = Broken() };
+            // Over Wi-Fi all is as by cable, but for who does the copying. Once it is done it stays on the page when the handheld has gone.
+            View view = desk.View;
+            if (Air && (page == Page.Work || page == Page.Check))
             {
-                case Stand.Ready: return p.NoRoom != null ? "Not enough room on " + p.NoRoom : p.Again ? "Stopped \u00B7 " + Of(p.AgainArrived, p.AgainTotal) : "Ready";
-                case Stand.Moving: return Of(p.Arrived, p.Total);
-                case Stand.Done: return "Done \u00B7 " + Games(p.Total);
-                case Stand.Stopped: return "Stopped \u00B7 " + Of(p.Arrived, p.Total);
-                default: return "Waiting for a handheld";
+                View air = ended ?? helper.View((from.Air ? from : to).On.Name); air.OnServer = view.OnServer; if (air.Stage == Stage.Done) ended = air;
+                if (ended == null && desk.Server != null && desk.IsMissing(desk.Server.Root)) { air.ServerGone = air.Gone = true; air.CanCopy = false; if (air.Stage == Stage.Ready) air.Stage = Stage.Stopped; }
+                view = air;
+            }
+            bool names = page == Page.Ends || (page == Page.Work && Air); desk.Watching = names || page == Page.Which || (page == Page.Work && view.Gone) ? 1000 : 0;
+            if (names) desk.Watch(from.Folders.Concat(to.Folders).Concat(Air && desk.Server != null ? new[] { desk.Server.Root } : new string[0]).Distinct().ToList());
+            // Windows' firewall may keep this program from being reached, since somebody once said no. It is looked at beside the window, and again while the list is open.
+            if (page == Page.Which && (DateTime.UtcNow - blockedAt).TotalSeconds > 3) { blockedAt = DateTime.UtcNow; System.Threading.ThreadPool.QueueUserWorkItem(delegate { blocked = Blocked(); }); }
+            if (view.Stage != Stage.Copying) stopping = false;
+            Picture one = helper.Look(); GamesFolder server = desk.Server;
+            return new Scene { Page = page, Guide = page == Page.Start ? Setup.First() : page == Page.Setup ? setup.Show() : page == Page.Failed ? Broken() : null, View = view, From = from, To = to, Wrong = page == Page.Ends ? Wrong() : null, Cable = desk.Connected, Air = one.Connected ? one.Handheld : null, NoAir = noAir, Blocked = blocked, NoCableOnly = from.Kind == Kind0.Pc && choosing == to,
+                Server = server == null ? null : server.Library, Opens = opens, ServerFree = desk.ServerFree, Asks = asks, Stays = stays };
+        }
+        string opens; bool barShown;
+
+        void Go(Page next) { page = next; ended = null; Refresh0(); }
+
+        /// <summary>What is wrong with the way as it was chosen: the first thing, from left to right.</summary>
+        string Wrong()
+        {
+            foreach (Side0 one in new[] { from, to })
+            {
+                if (one.Wrong != null) return one.Wrong; if (!one.Set) continue;
+                if (one.Air) { Picture there = helper.Look(); if (!there.Connected || there.Handheld != one.On.Name) return one.On.Name + " not connected \u00B7 Open Use helper in PixelRelay"; continue; }
+                string gone = one.Folders.FirstOrDefault(desk.IsMissing); if (gone == null) continue;
+                return one.Kind == Kind0.Handheld ? (desk.Connected.Any(d => d.Root == one.On.Root) ? "Folder not found" : one.On.Name + " not connected") : "Folder not found \u00B7 " + (one.Kind == Kind0.Server ? desk.Server.Library : gone);
+            }
+            return from.Kind != Kind0.Pc || !from.Set ? null : from.Folders.Select(f => Sorting.Not(f, to.Kind == Kind0.Server && desk.Server != null ? desk.Server.Root : null)).FirstOrDefault(w => w != null);
+        }
+
+        // ---- making a page ----
+
+        /// <summary>What has to be the same for the parts of a page to stay as they are; only what they say changes.</summary>
+        static string Kind(Scene s)
+        {
+            string key = s.Page + "|" + s.View.Way + "|";
+            switch (s.Page)
+            {
+                case Page.Start: case Page.Setup: case Page.Failed: return key + s.Guide;
+                case Page.Which: return key + string.Join(",", s.Cable.Select(d => d.Root).ToArray()) + "|" + s.Air + "|" + s.NoAir + "|" + s.Blocked + "|" + s.NoCableOnly;
+                case Page.Work: return key + s.View.Stage + "|" + string.Join(",", Tiles(s).Select(t => t.Id).ToArray()) + "|" + (s.View.ToCheck > 0) + "|" + s.View.Have + "|" + s.Opens;
+                case Page.Check: return key + s.Asks.Count + "|" + s.Stays.Count;
+                default: return key;
             }
         }
-    }
 
-    static class Style
-    {
-        public static readonly Color Page = Color.FromArgb(0xF3, 0xF1, 0xEC), Ink = Color.FromArgb(0x1A, 0x1A, 0x1A), Soft = Color.FromArgb(0x6B, 0x6B, 0x6B), Dim = Color.FromArgb(0xA5, 0xA2, 0x9A),
-            Line = Color.FromArgb(0xCF, 0xCC, 0xC4), Edge = Color.FromArgb(0xB9, 0xB6, 0xAE), Accent = Color.FromArgb(0xE8, 0x87, 0x1E), Track = Color.FromArgb(0xDE, 0xDB, 0xD3),
-            Fill = Color.FromArgb(0xF3, 0xB8, 0x71), Good = Color.FromArgb(0xCF, 0xE5, 0xC2), Green = Color.FromArgb(0x4C, 0x9F, 0x3A), Grey = Color.FromArgb(0xB5, 0xB2, 0xAA);
-        public static float Scale = 1;
-        public static int S(float n) { return (int)Math.Round(n * Scale); }
-        public static Font Body, Bold, Small, Pixel;
+        static List<Tile> Tiles(Scene s) { return s.View.Tiles.Where(t => !s.View.ToHandheld || s.View.Stage == Stage.Ready || t.Ticked).ToList(); }
 
-        public static GraphicsPath Round(RectangleF r, float corner)
+        /// <summary>A part of the page that is shown, by its name.</summary>
+        internal Drawn Part(string name) { return parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == name); }
+        internal IEnumerable<Drawn> Every() { return parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()); }
+        internal Page Here { get { return page; } }
+        internal string Told { get { return bar.AccessibleName; } }
+        internal Setup Setting { get { return setup; } }
+
+        internal void Refresh0()
         {
-            float d = corner * 2; GraphicsPath path = new GraphicsPath();
-            path.AddArc(r.X, r.Y, d, d, 180, 90); path.AddArc(r.Right - d, r.Y, d, d, 270, 90); path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure(); return path;
+            Scene s = scene(); string kind = Kind(s);
+            if (kind != made) { made = kind; Make(s); }
+            Say(s);
         }
 
-        public static void Panel(Graphics g, Rectangle at, Color fill, Color edge, float width, float corner)
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias; float w = width * Scale;
-            using (GraphicsPath path = Round(new RectangleF(at.X + w / 2, at.Y + w / 2, at.Width - w - 0.5f, at.Height - w - 0.5f), corner * Scale))
-            using (Brush brush = new SolidBrush(fill)) using (Pen pen = new Pen(edge, w)) { g.FillPath(brush, path); g.DrawPath(pen, path); }
-        }
+        T Put<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); parts.Add(one); Controls.Add(one); return one; }
+        Press Button(string text, bool isMain, bool small, float x, float y, EventHandler does) { Press one = Put(new Press(text, isMain, small), x, y, Press.Wide(text, small), small ? 36 : 48); one.Name = text; one.Click += does; return one; }
+        /// <summary>A button whose right edge is here.</summary>
+        Press ButtonTo(string text, bool isMain, bool small, float right, float y, EventHandler does) { return Button(text, isMain, small, right - Press.Wide(text, small), y, does); }
+        void Tell(Control on, string text) { if (tip.GetToolTip(on) != (text ?? "")) tip.SetToolTip(on, text); }
 
-        public static void Say(Graphics g, string text, Font font, Rectangle at, Color color, TextFormatFlags how)
+        void Make(Scene s)
         {
-            TextRenderer.DrawText(g, text, font, at, color, how | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-        }
-    }
-
-    abstract class Drawn : Control
-    {
-        protected Drawn() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); TabStop = false; BackColor = Style.Page; AccessibleRole = AccessibleRole.StaticText; }
-        protected void Set(ref string what, string text) { if (what == text) return; what = text; Invalidate(); }
-    }
-
-    /// <summary>A field that states one thing: a dot where there is one, the text, and a small line at its right end.</summary>
-    sealed class Field : Drawn
-    {
-        string text = "", right = ""; bool? on; bool path;
-        public void Show(bool? dot, string said, string end, bool isPath) { if (dot != on) { on = dot; Invalidate(); } path = isPath; Set(ref text, said); Set(ref right, end); AccessibleName = said + " " + end; }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Style.Panel(e.Graphics, ClientRectangle, Color.White, Style.Line, 1, 6);
-            int x = Style.S(11), end = Width - Style.S(11);
-            if (on.HasValue) { int d = Style.S(9); using (Brush b = new SolidBrush(on.Value ? Style.Green : Style.Grey)) e.Graphics.FillEllipse(b, x, (Height - d) / 2, d, d); x += d + Style.S(8); }
-            if (right.Length > 0)
+            SuspendLayout(); string had = ActiveControl is Drawn ? ActiveControl.Name : "";
+            foreach (Drawn one in parts) { Controls.Remove(one); one.Dispose(); } parts.Clear(); middle = null; main = back = null;
+            // A window that is not shown yet calls every part of it not visible: what it shows is kept beside that.
+            bar.Visible = barShown = s.Page == Page.Work || s.Page == Page.Check;
+            switch (s.Page)
             {
-                int w = TextRenderer.MeasureText(e.Graphics, right, Style.Small, Size.Empty, TextFormatFlags.NoPadding).Width;
-                Style.Say(e.Graphics, right, Style.Small, new Rectangle(end - w, 0, w, Height), Style.Soft, TextFormatFlags.VerticalCenter); end -= w + Style.S(8);
+                case Page.Start: case Page.Setup: case Page.Failed: MakeGuide(s.Guide); break;
+                case Page.Ends: MakeEnds(); break;
+                case Page.Which: MakeWhich(s); break;
+                case Page.Check: MakeCheck(s); break;
+                default: MakeWork(s, s.View.Stage); break;
             }
-            Style.Say(e.Graphics, text, Style.Body, new Rectangle(x, 0, end - x, Height), Style.Ink, TextFormatFlags.VerticalCenter | (path ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis));
+            // Tab goes on from where it was when that is still there, else from the page's first part.
+            Drawn again = had.Length == 0 ? null : parts.Concat(middle == null ? new Drawn[0] : middle.All<Drawn>()).FirstOrDefault(p => p.Name == had && p.CanSelect); ActiveControl = again;
+            ResumeLayout(); Invalidate(true);
         }
-    }
 
-    /// <summary>The status: its words, over a bar that fills while games move and is green when they are done.</summary>
-    sealed class Bar : Drawn
-    {
-        string text = ""; float part; bool good;
-        public void Show(string said, float filled, bool done) { if (filled != part || done != good) { part = filled; good = done; Invalidate(); } Set(ref text, said); AccessibleName = said; }
-        protected override void OnPaint(PaintEventArgs e)
+        // ---- the pages with Disko ----
+
+        /// <summary>Tells the page what was pressed: the first page leads on, any other is the setup's.</summary>
+        void Pressed0(string what)
         {
-            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath path = Style.Round(new RectangleF(0, 0, Width - 1, Height - 1), 5 * Style.Scale))
+            if (page == Page.Failed) { if (what == "Close") { asked = true; Close(); } else if (what == "Details") details = true; else if (what == "Copy") Clip(failure); if (!IsDisposed) Refresh0(); return; }
+            if (page == Page.Start) { if (what == "Copy games") Go(Page.Ends); else if (setup != null) { page = Page.Setup; setup.Begin(); } }
+            else setup.Press(what);
+            if (!IsDisposed) Refresh0();
+        }
+        // ---- when the program itself fails ----
+
+        string failure; bool details; internal Action<string> Clip = delegate(string text) { try { Clipboard.SetText(text); } catch (ExternalException) { } };
+        /// <summary>Something went wrong that nobody thought of. The page says so, and the program can only be closed: what it would do next is not known.</summary>
+        internal void Fails(Exception error)
+        {
+            if (failure != null) return; failure = Setup.Clean(error.ToString()); if (desk != null) desk.Stop(); helper.Stop(); page = Page.Failed; Refresh0();
+        }
+        Guide Broken()
+        {
+            Guide g = new Guide { Title = "Program error", Under = "Copying stopped \u00B7 Copied games complete", Says = "Hm. That is new to me." };
+            if (!details) return g.Foot("Close", true, "Details"); g.Bits.Add(new Bit { Kind = BitKind.Log, Text = string.Join("\n", failure.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4).ToArray()) }); g.Bits.Add(new Bit { Kind = BitKind.Buttons, Buttons = new[] { "Copy" } }); return g.Foot("Close", true);
+        }
+
+        T Named<T>(T one, string name) where T : Pressed { one.Name = name; one.Click += delegate { Pressed0(name); }; return one; }
+
+        void MakeGuide(Guide g)
+        {
+            Stagehand disko = Put(new Stagehand(), 0, 36, 250, High - 36); disko.Name = "disko"; disko.Show(g.Says, g.Lights, g.Carries, g.Wired);
+            float y = 60; y = Text0(g.Title, 28, 36, true, Style.Ink, y, "title") + 4; if (g.Under.Length > 0) y = Text0(g.Under, 16, 23, false, Style.Soft, y, "under"); y += 18; BitKind last = BitKind.Label;
+            foreach (Bit one in g.Bits)
             {
-                using (Brush b = new SolidBrush(good ? Style.Good : Style.Track)) g.FillPath(b, path);
-                if (part > 0) { g.SetClip(path); using (Brush b = new SolidBrush(Style.Fill)) g.FillRectangle(b, 0, 0, Width * part, Height); g.ResetClip(); }
+                // Under a row its own space below is part of the space there.
+                if ((one.Kind == BitKind.Hint || one.Kind == BitKind.Warn) && last == BitKind.Row) y -= 7; if (one.Kind == BitKind.Row && last == BitKind.Field) y += 12; last = one.Kind;
+                Bit bit = one; string button = bit.Buttons.FirstOrDefault();
+                switch (bit.Kind)
+                {
+                    case BitKind.Card: Put(Named(new Card(bit.Icon, bit.Text, bit.Under), bit.Text), Beside, y, Words1, 104).Enabled = desk == null || setup != null || bit.Text == "Copy games"; y += 116; break;
+                    case BitKind.Label: y = Text0(bit.Text, 16, 19, true, Style.Ink, y, "label") + 8; break;
+                    case BitKind.Hint: y = Text0(bit.Text, 15, 20, false, Style.Soft, y + 8, "hint"); break;
+                    case BitKind.Warn: y = Text0(bit.Text, 15, 20, true, Style.Ask, y + 8, "warn"); break;
+                    case BitKind.Field:
+                    {
+                        float wide = Press.Wide(button, true); Press press = Put(Named(new Press(button, false, true) { On = Style.Well }, button), Beside + Words1 - 10 - wide, y + 9, wide, 36);
+                        Field field = Put(new Field(18, true) { Aside = wide + 18 }, Beside, y, Words1, 54); field.Name = "field"; field.Show(bit.Text, bit.Text.Contains("\\"), false); if (field.Cut) Tell(field, bit.Text); y += 54; break;
+                    }
+                    case BitKind.Row:
+                    {
+                        float right = bit.On != null ? 56 : button != null ? Press.Wide(button, true) : 0; Step row = new Step(bit.Text, bit.Under, bit.Mark, bit.Number, bit.Faint, right, Words1); float high = row.High;
+                        if (bit.On != null) Put(Named(new Switch(bit.Text, bit.On.Value), bit.Text), Beside + Words1 - 14 - 52, y + (high - 36) / 2, 56, 36); else if (button != null) Put(Named(new Press(button, false, true) { On = Style.Card, AccessibleName = button + ", " + bit.Text }, bit.Text), Beside + Words1 - 16 - right, y + (high - 36) / 2, right, 36);
+                        Put(row, Beside, y, Words1, high).Name = "row " + bit.Text; y += high + 7; break;
+                    }
+                    case BitKind.Agree:
+                    {
+                        float wide = Style.Wide(bit.Text, 16, true) + 44; Put(Named(new Agree(bit.Text, bit.On == true), bit.Text), Beside - 4, y, wide, 32); Put(Named(new Link(button), button), Beside + wide, y + 4, Style.Wide(button, 16, true) + 9, 24); y += 35; break;
+                    }
+                    case BitKind.Progress: Put(new Progress(bit.Far), Beside, y + 7, Words1, 10).Name = "progress"; y += 24; break;
+                    case BitKind.Log: Put(new Written(bit.Text.Split('\n')), Beside, y + 4, Words1, 100).Name = "log"; y += 104; break;
+                    case BitKind.Buttons: { float x = Beside; foreach (string name in bit.Buttons) { float wide = Press.Wide(name, true); Put(Named(new Press(name, false, true), name), x, y + 10, wide, 36); x += wide + 10; } y += 46; break; }
+                }
             }
-            Style.Say(g, text, Style.Body, ClientRectangle, Style.Ink, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+            float left = Beside; foreach (string name in g.Left) { string its = name; Press one = Button(name, false, false, left, Foot, delegate { Pressed0(its); }); if (name == "Back") back = one; left += Press.Wide(name, false) + 12; }
+            if (g.Right != null) { Press one = ButtonTo(g.Right, g.RightIsMain, false, Beside + Words1, Foot, delegate { Pressed0(g.Right); }); one.Enabled = g.Can; if (g.RightIsMain) main = one; }
         }
-    }
 
-    sealed class Press : Button
-    {
-        readonly bool main;
-        public Press(string text, bool main) { Text = text; this.main = main; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); BackColor = Style.Page; Cursor = Cursors.Hand; }
-        protected override void OnPaint(PaintEventArgs e)
+        float Text0(string text, float size, float line, bool bold, Color ink, float y, string name) { Words0 one = new Words0(text, size, line, bold, ink, Words1); float high = one.High; Put(one, Beside, y, Words1, high).Name = name; return y + high; }
+
+        // ---- from and to ----
+
+        void MakeTitle(string text) { Line one = Put(new Line(28, true, -1), Margin0, 56, Inner, 36); one.Name = "title"; one.Show(text, Style.Ink, false); }
+
+        void MakeEnds()
         {
-            e.Graphics.Clear(Style.Page);
-            Color fill = main ? (Enabled ? Style.Accent : Color.FromArgb(0xEF, 0xC7, 0x9A)) : Color.White;
-            Style.Panel(e.Graphics, ClientRectangle, fill, main ? fill : Style.Edge, 1, 6);
-            if (Focused && ShowFocusCues) { Rectangle r = ClientRectangle; r.Inflate(-Style.S(4), -Style.S(4)); ControlPaint.DrawFocusRectangle(e.Graphics, r); }
-            Style.Say(e.Graphics, Text, main ? Style.Bold : Style.Body, ClientRectangle, main ? Color.White : Enabled ? Style.Ink : Style.Dim, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            MakeTitle("Copy games"); MakeSide("From", Margin0, new[] { Kind0.Pc, Kind0.Handheld, Kind0.Server }); MakeSide("To", Margin0 + 366, new[] { Kind0.Handheld, Kind0.Server });
+            Put(new Line(16, true, -1), Margin0, 366, Inner, 20).Name = "wrong";
+            back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Start); }); main = ButtonTo("Find games", true, false, Margin0 + Inner, Foot, delegate { Find(); });
         }
-    }
 
-    /// <summary>One direction: which way, how many games, how much, and its tick.</summary>
-    sealed class Way : CheckBox
-    {
-        string count = "", size = ""; bool lit;
-        public Way() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); AutoCheck = false; BackColor = Style.Page; }
-        public void Show(string way, string games, string much, bool ticked, bool can, bool dim)
+        static string Called(Kind0 kind) { return kind == Kind0.Pc ? "PC" : kind.ToString(); }
+
+        void MakeSide(string name, float x, Kind0[] kinds)
         {
-            if (Text == way && count == games && size == much && Checked == ticked && Enabled == can && lit == !dim) return;
-            Text = way; count = games; size = much; Checked = ticked; Enabled = can; lit = !dim; AccessibleName = way + " " + games + " " + much; Invalidate();
+            // What lies on the panel is put before it: Windows shows the first one on top.
+            float wide = (302 - 10 * (kinds.Length - 1)) / (float)kinds.Length, at = x + 22; foreach (Kind0 one in kinds) { Kind0 kind = one; Pick pick = Put(new Pick(kind.ToString(), Called(kind), name), at, 162, wide, 104); pick.Name = name + " " + Called(kind); pick.Click += delegate { Take(name == "From", kind); }; at += wide + 10; }
+            float browse = Press.Wide("Browse", false); Press press = Put(new Press("Browse", false, false) { On = Style.Bar }, x + 324 - browse, 284, browse, 44); press.Name = name + " Browse"; press.AccessibleName = "Browse " + name; press.Click += delegate { Browse(name == "From" ? from : to); };
+            Put(new Field(16, false) { On = Style.Bar }, x + 22, 284, 302 - browse - 10, 44).Name = name + " folder"; Put(new Side(name), x, 116, 346, 234).Name = name;
         }
-        protected override void OnPaint(PaintEventArgs e)
+
+        void SayEnds(Scene s)
         {
-            Graphics g = e.Graphics; g.Clear(Style.Page);
-            Style.Panel(g, ClientRectangle, Color.White, Checked ? Style.Accent : Style.Line, Checked ? 2 : 1, 8);
-            int box = Style.S(18), x = Style.S(11), y = Style.S(9), h = Style.S(18); Rectangle tick = new Rectangle(Width - Style.S(9) - box, Style.S(9), box, box);
-            Style.Panel(g, tick, Checked ? Style.Accent : Color.White, Checked ? Style.Accent : Style.Edge, 1, 4);
-            if (Checked) using (Pen pen = new Pen(Color.White, 1.8f * Style.Scale)) g.DrawLines(pen, new[] { new PointF(tick.X + box * 0.26f, tick.Y + box * 0.52f), new PointF(tick.X + box * 0.43f, tick.Y + box * 0.7f), new PointF(tick.X + box * 0.75f, tick.Y + box * 0.3f) });
-            Style.Say(g, Text, Style.Bold, new Rectangle(x, y, tick.X - x - Style.S(4), h), lit ? Style.Ink : Style.Dim, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-            Style.Say(g, count, Style.Small, new Rectangle(x, y + h, Width - x, h), lit ? Style.Soft : Style.Dim, TextFormatFlags.VerticalCenter);
-            Style.Say(g, size, Style.Small, new Rectangle(x, y + 2 * h, Width - x, h), lit ? Style.Soft : Style.Dim, TextFormatFlags.VerticalCenter);
-            if (Focused && ShowFocusCues) { Rectangle r = ClientRectangle; r.Inflate(-Style.S(4), -Style.S(4)); ControlPaint.DrawFocusRectangle(g, r); }
-        }
-    }
-
-    public sealed class HelperWindow : Form
-    {
-        readonly Helper helper;
-        readonly Field handheld = new Field(), folder = new Field();
-        readonly Way toPc = new Way(), toHandheld = new Way();
-        readonly Bar status = new Bar();
-        readonly Press change = new Press("Change", false), start = new Press("Start", true), close = new Press("Close", false), stop = new Press("Stop", false);
-        readonly Timer timer = new Timer { Interval = 250 };
-        string named; bool looked;
-
-        [DllImport("gdi32.dll")] static extern IntPtr AddFontMemResourceEx(IntPtr font, uint length, IntPtr reserved, out uint count);
-        static readonly PrivateFontCollection fonts = new PrivateFontCollection();
-
-        static Font PixelFont(float size)
-        {
-            using (Stream from = typeof(HelperWindow).Assembly.GetManifestResourceStream("silkscreen_bold.ttf"))
+            foreach (string name in new[] { "From", "To" })
             {
-                byte[] all = new byte[from.Length]; from.Read(all, 0, all.Length);
-                // Kept for as long as the window is there: Windows reads the letters from it.
-                IntPtr at = Marshal.AllocCoTaskMem(all.Length); Marshal.Copy(all, 0, at, all.Length); uint count;
-                fonts.AddMemoryFont(at, all.Length); AddFontMemResourceEx(at, (uint)all.Length, IntPtr.Zero, out count);
+                Side0 side = name == "From" ? s.From : s.To; foreach (Pick one in parts.OfType<Pick>().Where(p => p.Name.StartsWith(name + " "))) one.Show(one.Name == name + " " + Called(side.Kind) && side.Kind != Kind0.None, name == "From" || s.From.Kind == Kind0.None || one.Name != "To " + Called(s.From.Kind));
+                Field field = (Field)parts.First(p => p.Name == name + " folder"); string says = Folder(s, side); bool has = side.Air || side.Folders.Count > 0; field.Show(says, has && !side.Air && side.Kind != Kind0.Handheld && side.Folders.Count == 1, !has);
+                // A handheld's name is not cut: where both do not fit, its folder is told on the pointer alone.
+                if (side.Kind == Kind0.Handheld && has && field.Cut) field.Show(side.On.Name, false, false); Tell(field, !has ? null : side.Air ? says : side.Kind == Kind0.Server ? s.Server : side.Kind == Kind0.Handheld ? side.Folders[0].Substring(Places.Handheld.Length) : string.Join("\n", side.Folders.ToArray()));
+                parts.First(p => p.Name == name + " Browse").Enabled = side.Kind != Kind0.None;
             }
-            FontFamily family = fonts.Families[0];
-            return new Font(family, size, family.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold, GraphicsUnit.Pixel);
+            ((Line)parts.First(p => p.Name == "wrong")).Show(s.Wrong ?? "", Style.Ask, false); main.Enabled = s.From.Set && s.To.Set && s.Wrong == null;
         }
 
-        public HelperWindow(Helper helper, bool find)
+        static string Folder(Scene s, Side0 side)
         {
-            this.helper = helper; looked = !find;
-            using (Graphics g = CreateGraphics()) Style.Scale = g.DpiX / 96f;
-            Style.Body = new Font("Segoe UI", 13 * Style.Scale, GraphicsUnit.Pixel); Style.Bold = new Font("Segoe UI Semibold", 13 * Style.Scale, GraphicsUnit.Pixel);
-            Style.Small = new Font("Segoe UI", 12 * Style.Scale, GraphicsUnit.Pixel); Style.Pixel = PixelFont(13 * Style.Scale);
-            Text = Words.Title; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None;
-            BackColor = Style.Page; DoubleBuffered = true; ClientSize = new Size(Style.S(341), Style.S(358));
-            Put(handheld, 14, 33, 313, 34); Put(folder, 14, 100, 226, 34); Put(change, 248, 100, 79, 34);
-            Put(toPc, 14, 167, 152, 72); Put(toHandheld, 174, 167, 153, 72); Put(status, 14, 272, 313, 26);
-            Put(start, 135, 310, 92, 34); Put(close, 235, 310, 92, 34); Put(stop, 235, 310, 92, 34);
-            change.Click += delegate { Choose(); };
-            toPc.Click += delegate { helper.Tick(true, !toPc.Checked); Draw(); };
-            toHandheld.Click += delegate { helper.Tick(false, !toHandheld.Checked); Draw(); };
-            start.Click += delegate { if (helper.Start(named)) { Draw(); stop.Focus(); } };
-            stop.Click += delegate { helper.Stop(); };
-            close.Click += delegate { Close(); };
-            timer.Tick += delegate { Draw(); }; timer.Start();
-            if (find) new System.Threading.Thread(delegate() { GamesFolder found = GamesFolder.Find(); if (helper.Folder == null) helper.Folder = found; looked = true; }) { IsBackground = true }.Start();
-            Draw();
+            if (side.Kind == Kind0.None) return "No selection"; if (side.Air) return side.On.Name + " \u00B7 Wi-Fi";
+            if (side.Folders.Count == 0) return side.Kind == Kind0.Handheld ? "Select handheld" : "Select folder";
+            if (side.Kind == Kind0.Server) return side.Wrong != null ? side.Folders[0] : s.Server; if (side.Kind == Kind0.Handheld) return side.On.Name + " \u00B7 " + side.Folders[0].Substring(side.Folders[0].LastIndexOf('\\') + 1);
+            return side.Folders.Count == 1 ? side.Folders[0] : side.Folders.Count + " folders";
         }
 
-        void Put(Control one, int x, int y, int w, int h) { one.Bounds = new Rectangle(Style.S(x), Style.S(y), Style.S(w), Style.S(h)); Controls.Add(one); }
-
-        /// <summary>Everything the window shows, from one picture. The parts never move.</summary>
-        void Draw()
+        /// <summary>A kind was picked for a side. What was chosen for another kind there is let go, and the same kind on the other side with it.</summary>
+        void Take(bool isFrom, Kind0 kind)
         {
-            Picture p = helper.Look(); bool moving = p.Stand == Stand.Moving, ready = p.Stand == Stand.Ready;
-            named = p.Handheld;
-            handheld.Show(p.Connected, p.Connected ? p.Handheld : Words.Nobody, p.Connected ? Words.Connected : Words.OpenIt, false);
-            folder.Show(null, p.Folder ?? (looked ? Words.NotFound : ""), "", true);
-            Show(toPc, "To this PC", p.Connected, p.UpGames, p.UpBytes, p.Up, ready);
-            Show(toHandheld, "To " + (p.Connected ? p.Handheld : "handheld"), p.Connected, p.DownGames, p.DownBytes, p.Down, ready);
-            status.Show(Words.Status(p), moving && p.Total > 0 ? p.Arrived / (float)p.Total : 0, p.Stand == Stand.Done);
-            change.Enabled = !moving; start.Enabled = p.CanStart; start.Visible = close.Visible = !moving; stop.Visible = moving;
+            Side0 side = isFrom ? from : to; if (side.Kind == kind) return; Side0 now = new Side0 { Kind = kind }; if (kind == Kind0.Server && desk.Server != null) now.Folders.Add(desk.Server.Root);
+            if (isFrom) { from = now; if (to.Kind == kind || (kind == Kind0.Pc && to.Air)) to = to.Kind == kind ? new Side0() : new Side0 { Kind = to.Kind }; } else to = now;
+            Refresh0();
         }
 
-        static void Show(Way way, string name, bool there, int games, long bytes, bool ticked, bool ready)
+        void Browse(Side0 side)
         {
-            bool some = there && games > 0;
-            way.Show(name, there ? Words.Games(games) : "\u2013", some ? Words.Size(bytes) : "", some && ticked, some && ready, !some);
+            if (side.Kind == Kind0.Handheld) { choosing = side; if (!NoWifi(side)) noAir = !Listens(); Go(Page.Which); return; }
+            string[] chosen = Folders(side.Kind == Kind0.Server ? "Select RomM library" : "Select game folders", side.Kind == Kind0.Pc); if (chosen.Length == 0) return;
+            side.Wrong = null;
+            if (side.Kind == Kind0.Pc) { side.Folders = new List<string>(); foreach (string one in chosen) { string not; side.Folders = Sorting.With(side.Folders, one, null, out not); if (not != null) { side.Folders.Add(one); break; } } }
+            else { GamesFolder found = GamesFolder.Of(chosen[0]); if (found == null) { side.Folders = new List<string> { chosen[0] }; side.Wrong = "Not a RomM library"; } else { Serve(found); side.Folders = new List<string> { found.Root }; } }
+            Refresh0();
+        }
+        // The talk over Wi-Fi knows the server's games alone: from the PC a handheld is reached by cable.
+        bool NoWifi(Side0 side) { return side == to && from.Kind == Kind0.Pc; }
+
+        void MakeWhich(Scene s)
+        {
+            MakeTitle("Select handheld"); middle = Put(new Scroller(), Margin0, 116, Inner + 16, Foot - 116 - 12); float y = 0;
+            foreach (Device one in s.Cable) { Device device = one; Wide row = Middle(new Wide(one.Name, "Cable", false), 0, y, Inner, 72); row.Name = one.Root; row.Click += delegate { ByCable(device); }; y += 82; }
+            if (s.Air != null && !s.NoCableOnly) { string name = s.Air; Wide row = Middle(new Wide(name, "Wi-Fi", false), 0, y, Inner, 72); row.Name = "air"; row.Click += delegate { choosing.On = new Device { Name = name }; choosing.Air = true; choosing.Wrong = null; choosing.Folders = new List<string>(); Go(Page.Ends); }; y += 82; }
+            if (y == 0) { Middle(new Wide("No handheld found", "Searching", true), 0, 0, Inner, 72).Name = "none"; y = 82; }
+            y += 4; How("Cable:", "USB mode File transfer", ref y); if (s.NoCableOnly) How("Wi-Fi:", "Not available from PC", ref y); else if (s.NoAir) How("Wi-Fi:", "Port in use by another program", ref y); else if (s.Blocked) How("Wi-Fi:", "Blocked by Windows firewall \u00B7 Allow PixelRelay Helper", ref y); else How("Wi-Fi:", "Use helper in PixelRelay", ref y);
+            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { Go(Page.Ends); });
+        }
+        void How(string what, string says, ref float y) { float wide = Style.Wide(what, 16, true); Middle(new Line(16, true, -1), 0, y, wide + 2, 26).Show(what, Color.White, false); Middle(new Line(16, false, -1), wide + 5, y, Inner - wide - 5, 26).Show(says, Style.Soft, false); y += 26; }
+
+        void ByCable(Device device)
+        {
+            string why, chosen = desk.Choose(Handle, device, out why); if (chosen == null && why == null) return;
+            choosing.On = device; choosing.Air = false; choosing.Wrong = why; choosing.Folders = chosen == null ? new List<string>() : new List<string> { choosing == to ? FromServer.GamesFolderOf(chosen) : chosen }; Go(Page.Ends);
         }
 
-        void Choose()
+        void Find()
         {
-            using (FolderBrowserDialog ask = new FolderBrowserDialog { Description = "The server's games folder", ShowNewFolderButton = false })
+            // A server that somebody else of this PC set up may not take anything from this person.
+            if (to.Kind == Kind0.Server && desk.Server != null && !desk.Server.MayWrite()) { to.Wrong = "No write access"; Refresh0(); return; }
+            Way way = from.Kind == Kind0.Pc ? to.Kind == Kind0.Server ? Way.PcToServer : Way.PcToHandheld : from.Kind == Kind0.Handheld ? Way.HandheldToServer : Way.ServerToHandheld; opens = to.Kind == Kind0.Server && !from.Air && desk.Server != null ? desk.Server.Address() : null;
+            if (Air) { desk.Begin(way, null); helper.Folder = desk.Server; helper.Take(from.Air); }
+            else desk.Begin(way, from.On ?? to.On, from.Kind == Kind0.Server ? null : from.Folders, Desk.ToHandheld(way) ? to.Folders[0] : null);
+            Go(Page.Work);
+        }
+
+        void CopyAfterSetup()
+        {
+            GamesFolder its = GamesFolder.Served(setup.Folder); if (its != null) Serve(its); from = new Side0(); to = new Side0 { Kind = Kind0.Server }; if (desk.Server != null) to.Folders.Add(desk.Server.Root); Go(Page.Ends);
+        }
+
+        T Middle<T>(T one, float x, float y, float w, float h) where T : Drawn { one.At(x, y, w, h); middle.Put(one); return one; }
+
+        void MakeWork(Scene s, Stage stage)
+        {
+            List<Tile> tiles = Tiles(s); bool ticks = s.View.ToHandheld && stage == Stage.Ready;
+            middle = Put(new Scroller(), Margin0, Body - Plate.Above, Inner + 16, Foot - Body); middle.TabStop = false; float y = 0;
+            for (int i = 0; i < tiles.Count; i += 5)
             {
-                if (helper.Folder != null) ask.SelectedPath = helper.Folder.Root;
-                if (ask.ShowDialog(this) == DialogResult.OK) { helper.Folder = GamesFolder.Of(ask.SelectedPath); looked = true; }
+                List<Plate> row = tiles.Skip(i).Take(5).Select(t => new Plate(t.Id, ticks)).ToList(); int lines = row.Max(p => p.NameLines); float high = Plate.Above + 88 + 20 * lines;
+                for (int n = 0; n < row.Count; n++) { Plate one = Middle(row[n], n * Inner / 5f, y, Inner / 5f, high); if (ticks) one.Click += delegate { if (Air) helper.Tick(one.Id); else desk.Tick(one.Id); Refresh0(); }; }
+                y += high + 10;
             }
-            Draw();
+            middle.Fits(y - 10);
+            if (tiles.Count == 0 && stage == Stage.Ready) { middle.Visible = false; Put(new Line(16, false, 0), Margin0, Body + 100, Inner, 24).Show(Nothing(s), Style.Soft, false).Name = "nothing"; }
+
+            float right = Margin0 + Inner, left = Margin0;
+            if (stage == Stage.Copying)
+            {
+                Press stop = ButtonTo("Stop", false, false, right, Foot, delegate { stopping = true; if (Air) helper.Stop(); else desk.Stop(); Refresh0(); });
+                Put(new Line(16, false, -1), left, Foot, right - left - Press.Wide("Stop", false) - 24, 48).Name = "now"; return;
+            }
+            if (stage == Stage.Done)
+            {
+                main = ButtonTo("Close", true, false, right, Foot, delegate { Close(); }); right -= Press.Wide("Close", false) + 12;
+                ButtonTo("Copy more", false, false, right, Foot, delegate { Go(Page.Ends); }); if (s.View.ToCheck > 0) MakeToCheck(s.View.ToCheck, left);
+                // Where the files to check have the foot, the scan is said in the bar.
+                if (Scans(s))
+                {
+                    string at = s.Opens; bool foot = s.View.ToCheck == 0; float wide = 0; const string says = "Next: Scan in RomM";
+                    if (foot) { wide = (float)Math.Ceiling(Style.Wide(says, 16, false)) + 1; Line said = Put(new Line(16, false, -1), left, Foot, wide, 48); said.Name = "scan"; said.Show(says, Style.Ink, false); }
+                    if (at != null && foot) Button("Open RomM", false, true, left + wide + 11, Foot + 6, delegate { Opens(at); }); else if (at != null) ButtonTo("Open RomM", false, false, right - Press.Wide("Copy more", false) - 12, Foot, delegate { Opens(at); });
+                }
+                return;
+            }
+            back = Button("Back", false, false, left, Foot, delegate { BackToEnds(); }); left += Press.Wide("Back", false) + 12;
+            bool halfway = stage == Stage.Stopped && s.View.All > 0; if (s.View.FromPc && !halfway) { Button("Add folder", false, false, left, Foot, delegate { AddFolders(); }); left += Press.Wide("Add folder", false) + 12; }
+            main = ButtonTo("Copy games", true, false, right, Foot, delegate { if (Air ? helper.Start(helper.Look().Handheld) : desk.Copy()) Refresh0(); }); right -= Press.Wide("Copy games", false) + 12; if (halfway) return;
+            if (s.View.ToCheck > 0) { float w = Style.Wide(Words.Number(s.View.ToCheck) + " to check", 16, false) + 12 + Press.Wide("Show", true); MakeToCheck(s.View.ToCheck, (left + right - w) / 2); }
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        float MakeToCheck(int count, float x)
         {
-            base.OnPaint(e);
-            Label(e.Graphics, "HANDHELD", 10); Label(e.Graphics, "GAMES FOLDER", 77); Label(e.Graphics, "GAMES TO MOVE", 144); Label(e.Graphics, "STATUS", 249);
+            string text = Words.Number(count) + " to check"; float w = (float)Math.Ceiling(Style.Wide(text, 16, false)) + 1; Line said = Put(new Line(16, false, -1), x, Foot, w, 48); said.Name = "check"; said.Show(text, Style.Ink, false);
+            Button("Show", false, true, x + w + 11, Foot + 6, delegate { asks = desk.Asks; stays = desk.Stays; changed = false; Go(Page.Check); }); return x + w + 11 + Press.Wide("Show", true);
         }
 
-        static void Label(Graphics g, string text, int y)
+        /// <summary>RomM shows games it has not looked for itself only after a scan. Over Wi-Fi the app asks it for that.</summary>
+        static bool Scans(Scene s) { return s.View.Stage == Stage.Done && s.View.Arrived > 0 && (s.View.Way == Way.PcToServer || (s.View.Way == Way.HandheldToServer && !s.From.Air)); }
+
+        static string Nothing(Scene s)
         {
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            float w; using (Brush ink = new SolidBrush(Style.Ink)) { w = g.MeasureString(text, Style.Pixel, PointF.Empty, StringFormat.GenericTypographic).Width; g.DrawString(text, Style.Pixel, ink, Style.S(14), Style.S(y + 1), StringFormat.GenericTypographic); }
-            using (Pen line = new Pen(Style.Line, Style.Scale)) g.DrawLine(line, Style.S(14) + w + Style.S(8), Style.S(y + 9), Style.S(327), Style.S(y + 9));
+if (s.View.Have > 0) return "No games to copy \u00B7 " + Words.Games(s.View.Have) + (s.View.ToHandheld ? " already on handheld" : " already on server");
+            return "No games in folder";
         }
 
-        protected override void OnFormClosed(FormClosedEventArgs e) { timer.Stop(); helper.Dispose(); base.OnFormClosed(e); }
+        /// <summary>The most rows the page "to check" has: more are only counted.</summary>
+        const int MostRows = 400;
+
+        void MakeCheck(Scene s)
+        {
+            middle = Put(new Scroller(), Margin0, Body, Inner + 16, Foot - Body - 8); float y = 0; int n = 0, all = s.Asks.Count + s.Stays.Count;
+            foreach (Ask one in s.Asks.Take(MostRows))
+            {
+                Ask ask = one; Row row = new Row(one.Name, Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files), null, ++n == all);
+                Choice choice = new Choice(one.Name, one.Suggested); choice.At(Inner - 200, 14, 200, 36); choice.Name = one.Folder; choice.Show(one.Answer); choice.Picked += delegate(string id) { ask.Answer = id; changed = true; desk.Answer(ask.Folder, id); };
+                row.Controls.Add(choice); Middle(row, 0, y, Inner, 64); y += 64;
+            }
+            foreach (Stay one in s.Stays.Take(Math.Max(0, MostRows - n))) { bool many = one.Files.Count > 1; Middle(new Row(one.Name, many ? Words.Files(one.Files.Count) + " \u00B7 " + Few(one.Files) : null, one.Reason, ++n == all), 0, y, Inner, many ? 64 : 52); y += many ? 64 : 52; }
+            if (n < all) { Middle(new Row(Words.Number(all - n) + " more", null, "", true), 0, y, Inner, 52); y += 52; }
+            middle.Fits(y); back = Button("Back", false, false, Margin0, Foot, delegate { if (changed) desk.Look(); Go(Page.Work); });
+        }
+        static string Few(List<string> files) { return string.Join(", ", files.Take(4).ToArray()); }
+
+        // ---- what the parts say ----
+
+        void Say(Scene s)
+        {
+            if (s.Page == Page.Ends) { SayEnds(s); return; } if (s.Page != Page.Work && s.Page != Page.Check) return;
+            View v = s.View; Cell server = new Cell { Kind = "Server", Icon = "Server", Name = "RomM", Whole = s.Server }, pocket = new Cell { Kind = "Handheld", Icon = "Handheld", Name = v.Handheld == null ? "" : v.Handheld.Name }, pc = new Cell { Kind = "This PC", Icon = "Pc" }; pocket.Whole = pocket.Name;
+            string one0 = v.Sources.Count == 0 ? "" : v.Sources[0]; bool long0 = Style.Wide(one0, 20, true) > 124; string leaf = Path.GetFileName(one0.TrimEnd('\\'));
+            pc.Name = v.Sources.Count > 1 ? v.Sources.Count + " folders" : long0 && leaf.Length > 0 ? leaf : one0; pc.Under = v.Size > 0 ? Words.Size(v.Size) : ""; pc.Whole = string.Join("\n", v.Sources.ToArray());
+            pocket.Under = v.ToHandheld ? Words.Free(v.Free) : Words.Free(v.FreeFrom); server.Under = v.ToHandheld ? v.OnServer < 0 ? "" : Words.Games(v.OnServer) : Words.Free(v.Stage == Stage.Looking ? s.ServerFree : v.Free);
+            if (Scans(s) && v.ToCheck > 0) server.Under = "Scan required";
+            if (v.ToHandheld && v.NoRoom) { pocket.Name = "Too full"; pocket.Asks = true; } else if (v.NoRoom) { server.Name = "Too full"; server.Asks = true; }
+            // The side that is gone is the one that says so. From a PC to a handheld it is the PC when the handheld is there.
+            if (v.Gone && v.ServerGone) { server.Under = "Not found"; server.UnderAsks = true; }
+            else if (v.Gone && (v.Way == Way.PcToServer || (v.Way == Way.PcToHandheld && s.Cable.Any(d => v.Handheld != null && d.Root == v.Handheld.Root)))) { pc.Under = "Not found"; pc.UnderAsks = true; }
+            else if (v.Gone) { pocket.Under = "Not connected"; pocket.UnderAsks = true; }
+            Cell from = v.FromPc ? pc : v.Way == Way.HandheldToServer ? pocket : server, to = v.ToHandheld ? pocket : server; string count; double far = 0;
+            if (s.Page == Page.Check) { int n = s.Asks.Sum(a => a.Files.Count) + s.Stays.Sum(x => Math.Max(1, x.Files.Count)); bar.Show(from, to, 0, Words.Number(n) + " to check", false); return; }
+            far = v.Stage == Stage.Done ? 1 : v.Stage == Stage.Copying || v.Stage == Stage.Stopped ? v.Far : 0;
+            count = v.Stage == Stage.Looking ? "Searching" + (v.Files > 0 ? " \u00B7 " + Words.Files(v.Files) : "") : v.Stage == Stage.Copying ? Words.Number(v.Arrived) + " of " + Words.Number(v.Games) : v.Stage == Stage.Stopped ? (v.All == 0 ? "" : Words.Stopped(v.Arrived, v.Games)) : v.Stage == Stage.Done ? Words.Copied(v.Arrived, v.Games)
+                : (v.ToHandheld || v.NoRoom) && v.Games > 0 ? Words.Games(v.Games) + " \u00B7 " + Words.Size(v.Size) : Words.Games(v.Games);
+            SayTiles(Tiles(s), v.Stage, v.ToHandheld && v.Stage == Stage.Ready); SayNow(v.Now ?? ""); if (main != null && v.Stage != Stage.Done) main.Enabled = v.CanCopy;
+            foreach (Press one in parts.OfType<Press>()) { if (one.Name == "Add folder") one.Enabled = v.Stage != Stage.Looking && !v.Gone; if (one.Name == "Stop") one.Enabled = !stopping; }
+            bar.Show(from, to, far, count, v.Stage == Stage.Copying);
+        }
+
+        void SayNow(string text) { Line now = parts.FirstOrDefault(p => p.Name == "now") as Line; if (now != null) now.Show(text, Style.Soft, false); }
+
+        void SayTiles(List<Tile> tiles, Stage stage, bool ticks)
+        {
+            if (middle == null) return; bool part = stage == Stage.Copying || stage == Stage.Stopped || stage == Stage.Done; Dictionary<string, Plate> plates = middle.All<Plate>().ToDictionary(p => p.Id);
+            foreach (Tile one in tiles) { Plate plate; if (plates.TryGetValue(one.Id, out plate)) plate.Show(part && one.Done < one.Count && (one.Done > 0 || stage == Stage.Done) ? Words.Number(one.Done) + " of " + Words.Number(one.Count) : Words.Games(one.Count), !part || one.Done > 0, ticks && one.Ticked); }
+        }
+
+        // ---- what the player does ----
+
+        /// <summary>Back from what was found: to from and to, as they were chosen. What arrived stays.</summary>
+        void BackToEnds() { if (!Air) desk.Begin(Way.PcToServer, null); if (desk.Server != null) desk.Server = desk.Server; Go(Page.Ends); }
+
+        void AddFolders()
+        {
+            string[] chosen = Folders("Select game folders", true); if (chosen.Length == 0) return;
+            string why = desk.Add(chosen); from.Folders = desk.View.Sources; Refresh0(); if (why != null) Says(why);
+        }
+
+        // ---- keyboard, mouse and the window itself ----
+
+        protected override bool ProcessDialogKey(Keys key) { return Key(key) || base.ProcessDialogKey(key); }
+        protected override bool ShowWithoutActivation { get { return Quiet; } }
+
+        internal bool Key(Keys key)
+        {
+            Keys plain = key & Keys.KeyCode;
+            if (plain == Keys.Tab && (key & (Keys.Control | Keys.Alt)) == 0) { bool first = !Drawn.Framed; Drawn.Framed = true; SelectNextControl(ActiveControl, (key & Keys.Shift) == 0, true, true, true); if (first) Invalidate(true); return true; }
+            if (key == Keys.Enter)
+            {
+                // Enter is the main button's, unless Tab went to another one.
+                Pressed on = ActiveControl as Pressed; if (Drawn.Framed && on != null && (on is Press || on is Card || on is Choice)) on.Press(); else if (main != null) main.Press();
+                return true;
+            }
+            if (key == Keys.Escape) { if (back != null) back.Press(); return true; }
+            return middle != null && middle.Key(key);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e) { if (middle != null) middle.Wheel(e.Delta); base.OnMouseWheel(e); }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        protected override void OnPaint(PaintEventArgs e) { DrawPage(e.Graphics); }
+        void DrawPage(Graphics g)
+        {
+            Style.Behind(g, 0, 0, Width, Height); Pixels.Floppy(g, 16, 10, 20); Style.Say(g, Words.Title, 14, false, Style.Title, 49, 0, 300, 40, -1);
+        }
+
+        /// <summary>The page as a picture, without a window.</summary>
+        public Bitmap Picture()
+        {
+            Bitmap picture = new Bitmap(ClientSize.Width, ClientSize.Height);
+            using (Graphics g = Graphics.FromImage(picture)) { DrawPage(g); foreach (Drawn one in Controls.OfType<Drawn>().Reverse()) if (one == bar && !barShown) continue; else if (parts.IndexOf(one) < 0 || one != middle || !(middle.All<Drawn>().Count() == 0)) one.Picture(g); }
+            return picture;
+        }
+
+        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.Style |= 0x20000 | 0x80000; p.ClassStyle |= 0x20000; return p; } }
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); int round = 2; try { DwmSetWindowAttribute(Handle, 33, ref round, 4); } catch (DllNotFoundException) { } }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            // The line at the top moves the window, as in any other.
+            if (m.Msg == 0x84 && m.Result == (IntPtr)1) { Point at = PointToClient(new Point(unchecked((int)(long)m.LParam))); if (at.Y < Style.S(40)) m.Result = (IntPtr)2; }
+        }
+
+        internal bool AsksFirst(CloseReason why) { return !asked && page == Page.Setup && why == CloseReason.UserClosing && setup.AsksToClose(); }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e); if (e.Cancel || desk == null) return;
+            // While the server is being built the player is asked first; when Windows itself shuts down, nobody is.
+            if (AsksFirst(e.CloseReason)) { e.Cancel = true; Refresh0(); return; }
+            // What is on its way is dropped first, so that nothing half is left.
+            timer.Stop(); Hide(); if (setup != null) setup.Dispose(); helper.Dispose(); desk.Dispose();
+        }
+    }
+
+    /// <summary>A click with the mouse, wherever it is, ends the time of the frame.</summary>
+    sealed class Clicks : IMessageFilter
+    {
+        public bool PreFilterMessage(ref Message m)
+        {
+            if ((m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0xA1) && Drawn.Framed) { Drawn.Framed = false; foreach (Form one in Application.OpenForms) one.Invalidate(true); }
+            return false;
+        }
     }
 }

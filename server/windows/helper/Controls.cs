@@ -1,0 +1,480 @@
+// The parts of the window. Each draws itself on the page behind it. Mouse: a part that can be pressed gets lighter under the
+// pointer. Keyboard: Tab goes from one to the next, Space presses it, and a thin frame shows where it is, only after Tab.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace PixelRelayHelper
+{
+    abstract class Drawn : Control
+    {
+        /// <summary>Whether the keyboard is in use: then what it is on has a frame.</summary>
+        public static bool Framed;
+
+        protected Drawn()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); SetStyle(ControlStyles.Selectable, false);
+            TabStop = false; AccessibleRole = AccessibleRole.StaticText;
+        }
+
+        public Drawn At(float x, float y, float w, float h) { Bounds = Rectangle.FromLTRB(Style.S(x), Style.S(y), Style.S(x + w), Style.S(y + h)); return this; }
+        /// <summary>Its size in the measures of 100 percent.</summary>
+        protected float W { get { return Width / Style.Scale; } }
+        protected float H { get { return Height / Style.Scale; } }
+
+        /// <summary>The color it lies on, where that is not the page.</summary>
+        public Color? On;
+
+        public abstract void Draw(Graphics g);
+        void Page(Graphics g) { if (On != null) { g.Clear(On.Value); return; } Point at = Location; for (Control up = Parent; up != null && !(up is Form); up = up.Parent) at.Offset(up.Location); Style.Behind(g, at.X, at.Y, Width, Height); }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        protected override void OnPaint(PaintEventArgs e) { Page(e.Graphics); Draw(e.Graphics); }
+
+        /// <summary>Draws it and what is in it, for a picture of a page that is not shown.</summary>
+        public void Picture(Graphics g)
+        {
+            GraphicsState before = g.Save(); g.TranslateTransform(Left, Top); g.SetClip(new Rectangle(0, 0, Width, Height), CombineMode.Intersect);
+            GraphicsState inner = g.Save(); Draw(g); g.Restore(inner);
+            foreach (Drawn one in Controls.OfType<Drawn>().Reverse()) if (one.Top < Height && one.Bottom > 0) one.Picture(g);
+            g.Restore(before);
+        }
+
+        protected bool Set<T>(ref T was, T now) { if (EqualityComparer<T>.Default.Equals(was, now)) return false; was = now; Invalidate(); return true; }
+    }
+
+    /// <summary>A part that can be pressed, with the mouse, with Space, or by a screen reader.</summary>
+    abstract class Pressed : Drawn
+    {
+        protected bool Up, Down;
+        protected Pressed() { SetStyle(ControlStyles.Selectable, true); SetStyle(ControlStyles.StandardDoubleClick, false); TabStop = true; Cursor = Cursors.Hand; AccessibleRole = AccessibleRole.PushButton; }
+
+        public void Press() { if (Enabled) OnClick(EventArgs.Empty); }
+        protected bool HasFrame { get { ContainerControl window = Framed ? FindForm() : null; return window != null && window.ActiveControl == this; } }
+        protected override void OnMouseEnter(EventArgs e) { Set(ref Up, true); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { Set(ref Up, false); Set(ref Down, false); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { Set(ref Down, true); Focus(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { Set(ref Down, false); base.OnMouseUp(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Up = Down = false; Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) { e.Handled = true; Press(); } base.OnKeyDown(e); }
+
+        /// <summary>For parts with a tick, whether it is on; null for the others.</summary>
+        protected virtual bool? Ticked { get { return null; } }
+        protected override AccessibleObject CreateAccessibilityInstance() { return new Voice(this); }
+        sealed class Voice : ControlAccessibleObject
+        {
+            readonly Pressed of; public Voice(Pressed of) : base(of) { this.of = of; }
+            public override string DefaultAction { get { return of.Ticked == null ? "Press" : of.Ticked.Value ? "Uncheck" : "Check"; } }
+            public override void DoDefaultAction() { of.Press(); }
+            public override AccessibleStates State { get { return base.State | (of.Ticked == true ? AccessibleStates.Checked : 0) | (of.Enabled ? 0 : AccessibleStates.Unavailable); } }
+        }
+    }
+
+    /// <summary>A button: at most two words. The main one is filled with the accent.</summary>
+    sealed class Press : Pressed
+    {
+        readonly bool main, small;
+        public Press(string text, bool main, bool small) { Text = text; AccessibleName = text; this.main = main; this.small = small; }
+        /// <summary>How wide a button with this text is.</summary>
+        public static float Wide(string text, bool small) { return (float)Math.Ceiling(Style.Wide(text, 16, true)) + (small ? 36 : 52); }
+        public override void Draw(Graphics g)
+        {
+            Color fill = main ? (Up ? Style.AccentUp : Style.Accent) : Up ? Style.CardUp : Style.Card, border = main ? fill : Up ? Style.BorderUp : Style.Border, ink = Style.Ink, under = On ?? Style.Page;
+            if (!Enabled) { fill = Style.Mix(under, Style.Card, 0.4f); border = Style.Mix(under, Style.Border, 0.4f); ink = Style.Mix(under, Style.Ink, 0.4f); }
+            else if (Down) fill = Style.Mix(fill, Style.Page, 0.15f);
+            Style.Panel(g, 0, 0, W, H, small ? 12 : 14, fill, border, 2);
+            Style.Say(g, Text, 16, true, ink, 0, 0, W, H, 0);
+            if (HasFrame) Style.Frame(g, 3, 3, W - 6, H - 6, small ? 9 : 11);
+        }
+    }
+
+    /// <summary>One of the two buttons in the window's corner.</summary>
+    sealed class Corner : Pressed
+    {
+        readonly bool close; public Corner(bool close) { this.close = close; AccessibleName = close ? "Close" : "Minimize"; TabStop = false; SetStyle(ControlStyles.Selectable, false); Cursor = Cursors.Default; }
+        public override void Draw(Graphics g)
+        {
+            if (Up) Style.Fill(g, close ? Style.Hex(0xC42B1C) : Style.CardUp, 0, 0, W, H);
+            g.SmoothingMode = SmoothingMode.AntiAlias; float x = 13, y = 20, r = 4.8f;
+            using (Pen pen = new Pen(Up ? Color.White : Style.Title, 1.4f * Style.Scale))
+                if (close) { g.DrawLine(pen, (x - r) * Style.Scale, (y - r) * Style.Scale, (x + r) * Style.Scale, (y + r) * Style.Scale); g.DrawLine(pen, (x - r) * Style.Scale, (y + r) * Style.Scale, (x + r) * Style.Scale, (y - r) * Style.Scale); }
+                else Style.Fill(g, pen.Color, x - 4, y - 0.5f, 8, 1.2f);
+        }
+    }
+
+    /// <summary>One line of text. A path gives way in its middle, anything else at its end; the whole of it is told on the pointer.</summary>
+    sealed class Line : Drawn
+    {
+        string text = ""; Color color; bool path; readonly float size; readonly int side; readonly bool bold;
+        public Line(float size, bool bold, int side) { this.size = size; this.bold = bold; this.side = side; AccessibleName = ""; }
+        public Line Show(string said, Color ink, bool isPath) { path = isPath; Set(ref color, ink); if (Set(ref text, said ?? "")) AccessibleName = text; return this; }
+        public bool Cut { get { return Style.Wide(text, size, bold) > W; } }
+        public override void Draw(Graphics g) { Style.Say(g, path ? Style.FitPath(text, size, bold, W) : Style.Fit(text, size, bold, W), size, bold, color, 0, 0, W, H, side); }
+    }
+
+    /// <summary>One end of the way: what it is, its name, and its size or room. It is orange while it waits for the player.</summary>
+    struct Cell { public string Kind, Icon, Name, Under; public bool Asks, UnderAsks; public string Whole; }
+
+    /// <summary>The bar at the top of every page: from where, Disko on the line with one count under it, and to where.</summary>
+    sealed class Bar : Drawn
+    {
+        Cell from, to; float at; string count = ""; bool carries;
+        const float CellWide = 226, Line0 = 248, LineWide = 216, H0 = 112;
+
+        /// <summary>Disko stands so far along the line, from 0 to 1, and the way behind him is orange.</summary>
+        public void Show(Cell a, Cell b, double far, string said, bool parcel)
+        {
+            Set(ref from, a); Set(ref to, b); Set(ref at, (float)Math.Round(far, 3)); Set(ref carries, parcel); Set(ref count, said ?? "");
+            string all = "From " + Told(a) + ". To " + Told(b) + ". " + count; if (AccessibleName != all) AccessibleName = all;
+        }
+        static string Told(Cell c) { return string.Join(", ", new[] { c.Kind, c.Whole ?? c.Name, c.Asks && c.Whole != null && c.Whole != c.Name ? c.Name : null, c.Under }.Where(t => !string.IsNullOrEmpty(t)).ToArray()); }
+        /// <summary>What is cut short in a cell, for the pointer, or null.</summary>
+        public string Whole(int x) { Cell c = x < Style.S(CellWide) ? from : x > Width - Style.S(CellWide) ? to : new Cell(); return c.Whole != null && c.Whole != c.Name ? c.Whole : null; }
+
+        public override void Draw(Graphics g)
+        {
+            Style.Panel(g, 0, 0, W, H, 20, Style.Bar, Style.Rim, 2);
+            Style.Fill(g, Style.Rim, 224, 2, 2, H - 4); Style.Fill(g, Style.Rim, W - 226, 2, 2, H - 4);
+            One(g, from, 22); One(g, to, W - 204);
+            float line = 71, wide = Pixels.DiskoWide, x = Line0 + at * (LineWide - wide), until = at <= 0 ? 0 : at * (LineWide - wide) + wide / 2;
+            Style.Dashes(g, Style.Ahead, Line0, line, LineWide, LineWide); Style.Dashes(g, Style.Accent, Line0, line, LineWide, until);
+            Pixels.Disko(g, x, 72, carries);
+            Style.Say(g, count, 16, true, Style.Ink, CellWide, 81, W - 2 * CellWide, 22, 0);
+        }
+
+        static void One(Graphics g, Cell c, float x)
+        {
+            if (c.Kind == null) return;
+            if (c.Icon != null) Icons.Draw(g, c.Icon, x, 34, 44, c.Asks ? Style.Accent : Style.Ink, Style.Bar);
+            else
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath path = Style.Round(Style.R(x + 1, 35, 42, 42), 11 * Style.Scale)) using (Pen pen = new Pen(Style.Faint, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) g.DrawPath(pen, path);
+            }
+            // A long name goes on two lines, and gets smaller before a letter of it is left out.
+            float size, line; string[] name = Style.Lines(c.Name ?? "", 124, new[] { new float[] { 20, 26, 1 }, new float[] { 20, 24, 2 }, new float[] { 16, 20, 2 }, new float[] { 16, 19, 3 }, new float[] { 13, 15, 4 } }, out size, out line);
+            bool under = !string.IsNullOrEmpty(c.Under); float left = x + 60, y = (H0 - 16 - line * name.Length - (under ? 20 : 0)) / 2; string kind = c.Kind.ToUpperInvariant();
+            // Its letters stand a little apart.
+            for (int i = 0; i < kind.Length; i++) Style.Say(g, kind[i].ToString(), 13, true, Style.Label, left + Style.Wide(kind.Substring(0, i), 13, true) + 0.8f * i, y, 60, 16, -1);
+            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], size, true, c.Asks ? Style.Ask : Style.Ink, left, y + 16 + i * line, 124, line, -1);
+            float small = under && Style.Wide(c.Under, 16, false) > 130 ? 15 : 16; if (under) Style.Say(g, Style.Fit(c.Under, small, false, 132), small, false, c.UnderAsks ? Style.Ask : Style.Soft, left, y + 16 + line * name.Length, 130, 20, -1);
+        }
+    }
+
+    /// <summary>A console with its games: an icon on a plate in its color, gray until its first game has arrived. Some have a tick.</summary>
+    sealed class Plate : Pressed
+    {
+        public readonly string Id; readonly Console console; readonly string[] name; readonly bool ticks; bool lit = true, ticked; string count = "";
+        public const float Above = 8;
+        public Plate(string id, bool ticks)
+        {
+            Id = id; Name = "console " + id; console = Consoles.Of(id) ?? new Console { Id = id, Label = id, Kind = Kind.Cartridge, Color = Style.Faint }; this.ticks = ticks; name = Lines(console.Label);
+            if (!ticks) { TabStop = false; SetStyle(ControlStyles.Selectable, false); Cursor = Cursors.Default; AccessibleRole = AccessibleRole.StaticText; } else AccessibleRole = AccessibleRole.CheckButton;
+        }
+        /// <summary>A name that is wider than its place is written on two lines.</summary>
+        static string[] Lines(string label)
+        {
+            // The widest name that stands on one line fills its place. Any other as wide would touch it.
+            float room = label == "Game Boy Advance" ? 142 : 132; if (Style.Wide(label, 16, true) <= room) return new[] { label };
+            for (int at = label.LastIndexOf(' '); at > 0; at = label.LastIndexOf(' ', at - 1)) if (Style.Wide(label.Substring(0, at), 16, true) <= room) return new[] { label.Substring(0, at), Style.Fit(label.Substring(at + 1), 16, true, room) };
+            return new[] { Style.Fit(label, 16, true, room) };
+        }
+        public int NameLines { get { return name.Length; } }
+        public void Show(string said, bool on, bool tick) { Set(ref count, said); Set(ref lit, on); Set(ref ticked, tick); AccessibleName = console.Label + ", " + said; }
+        protected override bool? Ticked { get { return ticks ? ticked : (bool?)null; } }
+        protected override void OnMouseEnter(EventArgs e) { if (ticks) base.OnMouseEnter(e); }
+        public override void Draw(Graphics g)
+        {
+            bool dim = ticks && !ticked; float x = (W - 60) / 2, t = dim ? (Up ? 0.92f : 0.75f) : !lit ? 0.62f : 1; Func<Color, Color> over = c => Style.Mix(Style.Page, c, t);
+            Color plate = over(lit ? Style.Mix(console.Color, Style.Page, 0.18f) : Style.Off); if (Up && !dim) plate = Style.Mix(plate, Color.White, 0.12f);
+            Style.Panel(g, x, Above, 60, 60, 17, plate, plate, 0); Icons.Draw(g, console.Kind.ToString(), x + 13, Above + 13, 34, over(lit ? Color.White : Style.OffIcon), plate);
+            for (int i = 0; i < name.Length; i++) Style.Say(g, name[i], 16, true, over(Style.Ink), 0, Above + 68 + 20 * i, W, 20, 0);
+            Style.Say(g, count, 16, false, over(Style.Soft), 0, Above + 68 + 20 * name.Length, W, 20, 0);
+            if (ticks) Style.Tick(g, W / 2 + 20, 0, 24, ticked, Up);
+            if (HasFrame) Style.Frame(g, 0, 0, W, H, 12);
+        }
+    }
+
+    /// <summary>A handheld in the list of those that are there, or the place of one that is not there yet.</summary>
+    sealed class Wide : Pressed
+    {
+        readonly string right; readonly bool none;
+        public Wide(string text, string right, bool none)
+        {
+            this.right = right; this.none = none; Text = text; AccessibleName = text + ", " + right;
+            if (none) { TabStop = false; SetStyle(ControlStyles.Selectable, false); Cursor = Cursors.Default; AccessibleRole = AccessibleRole.StaticText; }
+        }
+        protected override void OnMouseEnter(EventArgs e) { if (!none) base.OnMouseEnter(e); }
+        public override void Draw(Graphics g)
+        {
+            Color fill = Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f);
+            Style.Panel(g, 0, 0, W, H, 20, fill, none ? fill : Up ? Style.RimUp : Style.Rim, 2);
+            if (none) using (GraphicsPath path = Style.Round(Style.R(1, 1, W - 2, H - 2), 19 * Style.Scale)) using (Pen pen = new Pen(Style.Rim, 2 * Style.Scale) { DashPattern = new[] { 2f, 1.6f } }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pen, path); }
+            Icons.Draw(g, "Handheld", 26, (H - 40) / 2, 40, none ? Style.OffIcon : Style.Ink, fill);
+            // A long name of a handheld is written smaller, not cut.
+            float room = W - 82 - Style.Wide(right, 16, false) - 50, size = Style.Wide(Text, 20, true) <= room ? 20 : 16;
+            Style.Say(g, Style.Fit(Text, size, true, room), size, true, none ? Style.Label : Style.Ink, 82, 0, W, H, -1); Style.Say(g, right, 16, false, Style.Soft, 0, 0, W - 26, H, 1);
+            if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
+        }
+    }
+
+    // ---- from and to ----
+
+    /// <summary>The panel one side of the way is chosen on.</summary>
+    sealed class Side : Drawn
+    {
+        readonly string label; public Side(string label) { this.label = label; AccessibleName = label; }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, 22, Style.Bar, Style.Rim, 2); string all = label.ToUpperInvariant(); for (int i = 0; i < all.Length; i++) Style.Say(g, all[i].ToString(), 13, true, Style.Label, 22 + Style.Wide(all.Substring(0, i), 13, true) + 0.8f * i, 22, 60, 16, -1); }
+    }
+
+    /// <summary>What a side can be: the PC, a handheld or the server.</summary>
+    sealed class Pick : Pressed
+    {
+        readonly string icon; bool chosen;
+        public Pick(string icon, string text, string side) { this.icon = icon; Text = text; AccessibleName = side + " " + text; AccessibleRole = AccessibleRole.RadioButton; On = Style.Bar; }
+        public void Show(bool on, bool can) { Set(ref chosen, on); Enabled = can; }
+        protected override bool? Ticked { get { return chosen; } }
+        public override void Draw(Graphics g)
+        {
+            Color fill = chosen ? Style.Chosen : Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f); float t = Enabled ? 1 : 0.35f; Func<Color, Color> over = c => Style.Mix(Style.Bar, c, t); fill = over(fill);
+            Style.Panel(g, 0, 0, W, H, 16, fill, over(chosen ? Style.Accent : Up ? Style.RimUp : Style.Rim), 2); Icons.Draw(g, icon, (W - 40) / 2, 19, 40, over(chosen ? Style.Accent : Style.Soft), fill);
+            Style.Say(g, Text, 16, true, over(chosen ? Color.White : Style.Soft), 0, 67, W, 19, 0); if (HasFrame) Style.Frame(g, 4, 4, W - 8, H - 8, 12);
+        }
+    }
+
+    /// <summary>A folder that was chosen, or what is to be done to choose one. The whole of it is told on the pointer.</summary>
+    sealed class Field : Drawn
+    {
+        string text = ""; bool path, hint; readonly float full; readonly bool bold; public float Aside = 18; float size { get { return path || Style.Wide(text, full, bold) <= Room ? full : full - 3; } }
+        public Field(float size, bool bold) { full = size; this.bold = bold; }
+        public void Show(string said, bool isPath, bool isHint) { Set(ref path, isPath); Set(ref hint, isHint); if (Set(ref text, said ?? "")) AccessibleName = text; }
+        float Room { get { return W - 18 - Aside; } }
+        public bool Cut { get { return Style.Wide(text, size, bold) > Room; } }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, bold ? 16 : 14, Style.Well, Style.Ahead, 2); Style.Say(g, path ? Style.FitPath(text, size, bold, Room) : Style.Fit(text, size, bold, Room), size, bold, hint ? Style.Label : Style.Ink, bold ? 20 : 18, 0, W, H, -1); }
+    }
+
+    // ---- the pages with Disko at their left ----
+
+    /// <summary>Disko and the server he builds: one light for each part that is done, and a cable once it runs.</summary>
+    sealed class Stagehand : Drawn
+    {
+        string says = ""; int lights; bool carries, wired;
+        public void Show(string said, int on, bool parcel, bool cable) { Set(ref lights, on); Set(ref carries, parcel); Set(ref wired, cable); if (Set(ref says, said ?? "")) AccessibleName = "Disko: " + says; }
+        public override void Draw(Graphics g)
+        {
+            // Its own top is 36 below the window's.
+            const float foot = 400; Style.Fill(g, Style.Edge, W - 2, 0, 2, H); Pixels.Name(g, 28, 24); Style.Fill(g, Style.Hex(0x050505), 18, foot, 212, 4);
+            if (wired) Style.Fill(g, Style.Hex(0xD9D6D0), 100, foot - 27, 40, 5); Pixels.Disko(g, 26, foot, carries, 78 / 10.6f);
+            const float cell = 126 / 34f, x = 134, y = foot - 126; Action<Color, float, float, float, float> box = (c, a, b, w, h) => Style.Fill(g, c, x + a * cell, y + b * cell, w * cell, h * cell);
+            box(Color.Black, 1, 1, 21, 33); box(Color.Black, 0, 0, 21, 33); box(Style.Hex(0x2B2A31), 1, 1, 19, 31);
+            for (int k = 0; k < 4; k++) { box(Color.Black, 3, 3 + k * 7, 15, 5); box(k < lights ? Style.Accent : Style.Hex(0x3B3A40), 15, 5 + k * 7, 2, 1.6f); }
+            List<string> lines = Style.Wrapped(says, 15, true, 154); float wide = lines.Max(l => Style.Wide(l, 15, true)) + 26, high = 16 + 20 * lines.Count, top = 264 - high;
+            if (says.Length == 0) return; Style.Panel(g, 24, top, wide, high, 14, Style.Paper, Style.Paper, 0); Style.Fill(g, Style.Paper, 50, 264, 12, 8); for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], 15, true, Style.OnPaper, 37, top + 8 + 20 * i, 160, 20, -1);
+        }
+    }
+
+    /// <summary>One of the two cards of the first page.</summary>
+    sealed class Card : Pressed
+    {
+        readonly string icon; readonly List<string> under;
+        public Card(string icon, string text, string says) { this.icon = icon; Text = text; under = Style.Wrapped(says, 16, false, 468 - 44 - 68); AccessibleName = text + ". " + says; }
+        public override void Draw(Graphics g)
+        {
+            Color fill = Up ? Style.CardUp : Style.Card; if (Down) fill = Style.Mix(fill, Style.Page, 0.15f); float y = (H - 28 - 22 * under.Count) / 2;
+            Color ink = Style.Ink, soft = Style.Soft; if (!Enabled) { fill = Style.Mix(Style.Page, fill, 0.4f); ink = Style.Mix(Style.Page, ink, 0.4f); soft = Style.Mix(Style.Page, soft, 0.4f); }
+            Style.Panel(g, 0, 0, W, H, 20, fill, Up ? Style.RimUp : Style.Rim, 2); Icons.Draw(g, icon, 22, (H - 52) / 2, 52, ink, fill); Style.Say(g, Text, 20, true, ink, 90, y, W, 26, -1);
+            for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 16, false, soft, 90, y + 28 + 22 * i, W, 22, -1); if (HasFrame) Style.Frame(g, 5, 5, W - 10, H - 10, 15);
+        }
+    }
+
+    /// <summary>Some lines of text.</summary>
+    sealed class Words0 : Drawn
+    {
+        readonly List<string> lines; readonly float size, line; readonly bool bold; readonly Color ink;
+        public Words0(string text, float size, float line, bool bold, Color ink, float room) { this.size = size; this.line = line; this.bold = bold; this.ink = ink; lines = Style.Wrapped(text, size, bold, room); AccessibleName = text; }
+        public float High { get { return line * lines.Count; } }
+        public override void Draw(Graphics g) { for (int i = 0; i < lines.Count; i++) Style.Say(g, lines[i], size, bold, ink, 0, i * line, W, line, -1); }
+    }
+
+    /// <summary>How far a row of a page is: it has a number until its turn, turns while it is at work, and has a green tick when it is done.</summary>
+    public enum Mark { None, Number, Works, Done }
+
+    /// <summary>One row: what it is, and under it one line that says what it is for.</summary>
+    sealed class Step : Drawn
+    {
+        readonly string title, number; readonly List<string> under; readonly Mark mark; readonly float t, right; static float turn; readonly Timer turns;
+        public Step(string title, string says, Mark mark, string number, bool faint, float right, float wide)
+        {
+            this.title = title; this.number = number; this.mark = mark; this.right = right; t = faint ? 0.5f : 1; under = Style.Wrapped(says, 15, false, wide - Lead - 16 - (right == 0 ? 0 : right + 28));
+            AccessibleName = title + ". " + says + (mark == Mark.Done ? " Done." : mark == Mark.Works ? " At work." : "");
+            if (mark == Mark.Works) { turns = new Timer { Interval = 40 }; turns.Tick += delegate { turn = (turn + 14) % 360; Invalidate(new Rectangle(Style.S(14), 0, Style.S(34), Height)); }; }
+        }
+        public float High { get { return Math.Max(57, 16 + 22 + 20 * under.Count); } }
+        float Lead { get { return mark == Mark.None ? 16 : 58; } }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (turns != null) turns.Enabled = Visible; }
+        protected override void Dispose(bool all) { if (all && turns != null) turns.Dispose(); base.Dispose(all); }
+        public override void Draw(Graphics g)
+        {
+            Color fill = Style.Mix(Style.Page, Style.Card, t); Func<Color, Color> over = c => Style.Mix(fill, c, t); Style.Panel(g, 0, 0, W, H, 17, fill, Style.Mix(Style.Page, Style.Rim, t), 2); float y = (H - 28) / 2;
+            if (mark == Mark.Works)
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; RectangleF ring = Style.R(18, y + 2, 24, 24);
+                using (Pen pen = new Pen(Style.Ahead, 4 * Style.Scale)) g.DrawEllipse(pen, ring); using (Pen pen = new Pen(Style.Accent, 4 * Style.Scale)) g.DrawArc(pen, ring, 45 + turn, 270);
+            }
+            else if (mark != Mark.None)
+            {
+                Color dot = mark == Mark.Done ? Style.Good : over(Style.Number); Style.Panel(g, 16, y, 28, 28, 14, dot, dot, 0);
+                if (mark == Mark.Number) Style.Say(g, number, 15, true, over(Color.White), 16, y, 28, 28, 0);
+                else { g.SmoothingMode = SmoothingMode.AntiAlias; Func<float, float, PointF> at = (a, b) => new PointF((16 + a) * Style.Scale, (y + b) * Style.Scale); using (Pen pen = new Pen(Color.White, 2.2f * Style.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { at(9.4f, 14.6f), at(12.7f, 18.2f), at(18.8f, 10) }); }
+            }
+            float top = (H - 22 - 20 * under.Count) / 2; Style.Say(g, title, 17, true, over(Style.Ink), Lead, top, W, 22, -1); for (int i = 0; i < under.Count; i++) Style.Say(g, under[i], 15, false, over(Style.Soft), Lead, top + 22 + 20 * i, W, 20, -1);
+        }
+    }
+
+    /// <summary>On or off.</summary>
+    sealed class Switch : Pressed
+    {
+        readonly bool on; public Switch(string text, bool on) { this.on = on; Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.CheckButton; On = Style.Card; }
+        protected override bool? Ticked { get { return on; } }
+        public override void Draw(Graphics g)
+        {
+            Color fill = on ? Up ? Style.AccentUp : Style.Accent : Up ? Style.BorderUp : Style.Border; Style.Panel(g, 4, 4, W - 8, H - 8, (H - 8) / 2, fill, fill, 0);
+            Style.Panel(g, on ? W - 29 : 7, 7, 22, 22, 11, Color.White, Color.White, 0); if (HasFrame) Style.Frame(g, 0, 0, W, H, H / 2);
+        }
+    }
+
+    /// <summary>A tick with its sentence.</summary>
+    sealed class Agree : Pressed
+    {
+        readonly bool on; public Agree(string text, bool on) { this.on = on; Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.CheckButton; }
+        protected override bool? Ticked { get { return on; } }
+        public override void Draw(Graphics g) { Style.Tick(g, 4, 4, 24, on, Up); Style.Say(g, Text, 16, true, Style.Ink, 40, 4, W, 24, -1); if (HasFrame) Style.Frame(g, 0, 0, W, H, 9); }
+    }
+
+    /// <summary>A word that leads to a page in the browser.</summary>
+    sealed class Link : Pressed
+    {
+        public Link(string text) { Text = text; AccessibleName = text; AccessibleRole = AccessibleRole.Link; }
+        public override void Draw(Graphics g) { Style.Say(g, Text, 16, true, Up ? Style.AccentUp : Style.Ask, 4, 0, W, H, -1); if (HasFrame) Style.Frame(g, 0, 0, W, H, 6); }
+    }
+
+    /// <summary>How far all of it is.</summary>
+    sealed class Progress : Drawn
+    {
+        readonly double far; public Progress(double far) { this.far = far; AccessibleRole = AccessibleRole.ProgressBar; AccessibleName = (int)(far * 100) + " percent"; }
+        public override void Draw(Graphics g) { Style.Panel(g, 0, 0, W, H, H / 2, Style.Rim, Style.Rim, 0); if (far > 0) Style.Panel(g, 0, 0, (float)Math.Max(H, W * far), H, H / 2, Style.Accent, Style.Accent, 0); }
+    }
+
+    /// <summary>The last lines of what was written down.</summary>
+    sealed class Written : Drawn
+    {
+        readonly List<string> lines; static Font font;
+        public Written(IEnumerable<string> lines) { this.lines = lines.ToList(); AccessibleName = string.Join("\n", this.lines.ToArray()); }
+        public override void Draw(Graphics g)
+        {
+            Style.Panel(g, 0, 0, W, H, 14, Style.Hex(0x0B0A09), Style.Rim, 2); if (font == null) font = new Font("Consolas", 13 * Style.Scale, FontStyle.Regular, GraphicsUnit.Pixel);
+GraphicsState before = g.Save(); g.SetClip(Style.R(16, 0, W - 32, H), CombineMode.Intersect); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            using (Brush ink = new SolidBrush(Style.Soft)) for (int i = 0; i < lines.Count; i++) g.DrawString(lines[i], font, ink, 16 * Style.Scale, (12 + 20 * i) * Style.Scale, StringFormat.GenericTypographic); g.Restore(before);
+        }
+    }
+
+    /// <summary>One row of the page "to check": what it is, and at its right the reason, or room for a choice.</summary>
+    sealed class Row : Drawn
+    {
+        readonly string name, under, reason; readonly bool last;
+        public Row(string name, string under, string reason, bool last) { this.name = name; this.under = under; this.reason = reason; this.last = last; AccessibleName = name + (under == null ? "" : ", " + under) + (reason == null ? "" : ", " + reason); }
+        public override void Draw(Graphics g)
+        {
+            float right = reason == null ? 200 : Style.Wide(reason, 16, false), room = W - right - 16, y = (H - 1 - (under == null ? 22 : 44)) / 2;
+            Style.Say(g, Style.Fit(name, 16, true, room), 16, true, Style.Ink, 0, y, room, 22, -1); if (under != null) Style.Say(g, Style.Fit(under, 16, false, room), 16, false, Style.Soft, 0, y + 22, room, 22, -1);
+            if (reason != null) Style.Say(g, reason, 16, false, Style.Soft, 0, (H - 23) / 2, W, 22, 1);
+            if (!last) Style.Fill(g, Style.Rim, 0, H - 1, W, 1);
+        }
+    }
+
+    /// <summary>The choice of a console: it opens a list, in which letters lead to a name.</summary>
+    sealed class Choice : Pressed
+    {
+        readonly Console first; string picked; public event Action<string> Picked;
+        /// <summary>The console that is suggested stands first in the list. It is not chosen by that.</summary>
+        public Choice(string what, Console suggested) { first = suggested; Text = what; AccessibleRole = AccessibleRole.ComboBox; Say(); }
+        void Say() { AccessibleName = "Console for " + Text + ", " + (picked == null ? "not chosen" : Consoles.Label(picked)); }
+        public void Show(string id) { if (Set(ref picked, id)) Say(); }
+        public override void Draw(Graphics g)
+        {
+            Style.Panel(g, 0, 0, W, H, 12, Up || Down ? Style.CardUp : Style.Card, Up ? Style.BorderUp : Style.Border, 2);
+            Color ink = picked == null ? Style.Soft : Style.Ink; Style.Say(g, Style.Fit(picked == null ? "Console" : Consoles.Label(picked), 16, true, W - 56), 16, true, ink, 18, 0, W, H, -1);
+            g.SmoothingMode = SmoothingMode.AntiAlias; float x = W - 25, y = H / 2; using (Brush b = new SolidBrush(ink)) g.FillPolygon(b, new[] { new PointF((x - 3.5f) * Style.Scale, (y - 2.5f) * Style.Scale), new PointF((x + 3.5f) * Style.Scale, (y - 2.5f) * Style.Scale), new PointF(x * Style.Scale, (y + 3) * Style.Scale) });
+            if (HasFrame) Style.Frame(g, 3, 3, W - 6, H - 6, 9);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Down || e.KeyCode == Keys.F4) { e.Handled = true; Press(); } base.OnKeyDown(e); }
+        protected override bool IsInputKey(Keys key) { return key == Keys.Down || base.IsInputKey(key); }
+
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            List<Console> all = Consoles.All.OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase).ToList(); if (first != null) { all.Remove(first); all.Insert(0, first); }
+            ListBox list = new ListBox { DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = Style.S(32), BorderStyle = BorderStyle.None, BackColor = Style.Card, IntegralHeight = false, Size = new Size(Width, Style.S(32) * 8), AccessibleName = AccessibleName };
+            foreach (Console one in all) list.Items.Add(one.Label); list.SelectedIndex = Math.Max(0, all.FindIndex(c => c.Id == picked));
+            list.DrawItem += delegate(object from, DrawItemEventArgs d)
+            {
+                if (d.Index < 0) return; bool on = (d.State & DrawItemState.Selected) != 0; using (Brush b = new SolidBrush(on ? Style.Border : Style.Card)) d.Graphics.FillRectangle(b, d.Bounds);
+                d.Graphics.TranslateTransform(d.Bounds.X, d.Bounds.Y); Style.Say(d.Graphics, all[d.Index].Label, 16, all[d.Index].Id == picked, Style.Ink, 18, 0, d.Bounds.Width / Style.Scale, 32, -1); d.Graphics.ResetTransform();
+            };
+            // Windows' own slide would be a light one: it lies outside the frame, and a small one of the window's own shows the place.
+            Panel frame = new Panel { Size = list.Size, BackColor = Style.Card }; list.Width += SystemInformation.VerticalScrollBarWidth + 2; Panel slide = new Panel { BackColor = Style.Border, Width = Style.S(4), Left = Width - Style.S(7), Enabled = false };
+            Action place = delegate { int seen = frame.Height / list.ItemHeight; slide.Height = Math.Max(Style.S(24), frame.Height * seen / all.Count); slide.Top = (frame.Height - slide.Height) * list.TopIndex / Math.Max(1, all.Count - seen); };
+            frame.Controls.Add(slide); frame.Controls.Add(list); place(); list.DrawItem += delegate { place(); };
+            ToolStripControlHost host = new ToolStripControlHost(frame) { Margin = Padding.Empty, Padding = Padding.Empty, AutoSize = false, Size = frame.Size };
+            ToolStripDropDown open = new ToolStripDropDown { Padding = new Padding(1), Margin = Padding.Empty, BackColor = Style.Border, DropShadowEnabled = true, AutoSize = true }; open.Items.Add(host);
+            Action<int> choose = delegate(int at) { if (at < 0) return; open.Close(ToolStripDropDownCloseReason.ItemClicked); Show(all[at].Id); if (Picked != null) Picked(all[at].Id); };
+            list.MouseMove += delegate(object from, MouseEventArgs m) { int at = list.IndexFromPoint(m.Location); if (at >= 0 && at != list.SelectedIndex) list.SelectedIndex = at; };
+            list.MouseClick += delegate(object from, MouseEventArgs m) { choose(list.IndexFromPoint(m.Location)); };
+            list.KeyDown += delegate(object from, KeyEventArgs k) { if (k.KeyCode == Keys.Enter || k.KeyCode == Keys.Space) { k.Handled = true; k.SuppressKeyPress = true; choose(list.SelectedIndex); } };
+            open.Closed += delegate { if (IsHandleCreated) BeginInvoke((Action)delegate { open.Dispose(); if (!IsDisposed && CanFocus) Focus(); }); };
+            open.Show(this, new Point(0, Height + Style.S(4))); list.Focus();
+        }
+    }
+
+    /// <summary>What a page holds between the bar and its foot. When it is longer than its place it scrolls: wheel, keys, or the slide at its right.</summary>
+    sealed class Scroller : Drawn
+    {
+        sealed class Sheet : Drawn { public Sheet() { AccessibleRole = AccessibleRole.Client; } public override void Draw(Graphics g) { } }
+        readonly Sheet sheet = new Sheet(); int held = -1; bool up;
+        const float Slide = 16;
+        public Scroller() { AccessibleRole = AccessibleRole.Client; Controls.Add(sheet); }
+
+        public void Put(Drawn one) { sheet.Controls.Add(one); Drawn on = one.Controls.OfType<Drawn>().FirstOrDefault() ?? one; on.GotFocus += delegate { if (Framed) Reach(one); }; }
+        public IEnumerable<T> All<T>() where T : Drawn { return sheet.Controls.OfType<Drawn>().SelectMany(c => new[] { c }.Concat(c.Controls.OfType<Drawn>())).OfType<T>(); }
+        /// <summary>How high all of it is.</summary>
+        public void Fits(float high) { sheet.Bounds = new Rectangle(0, sheet.Top, Width - Style.S(Slide), Math.Max(Style.S(high), 1)); Go(sheet.Top); }
+        bool Long { get { return sheet.Height > Height; } }
+        void Go(int top) { top = Math.Max(Math.Min(0, Height - sheet.Height), Math.Min(0, top)); if (top == sheet.Top) return; sheet.Top = top; sheet.Invalidate(true); Invalidate(); }
+        public int Top0 { get { return sheet.Top; } set { Go(value); } }
+        void Reach(Control one) { if (one.Top + sheet.Top < 0) Go(-one.Top); else if (one.Bottom + sheet.Top > Height) Go(Height - one.Bottom); }
+        public void Wheel(int turns) { Go(sheet.Top + turns * Style.S(60) / 120); }
+        public bool Key(Keys key)
+        {
+            if (!Long) return false;
+            switch (key) { case Keys.Down: Go(sheet.Top - Style.S(60)); return true; case Keys.Up: Go(sheet.Top + Style.S(60)); return true; case Keys.PageDown: Go(sheet.Top - Height); return true; case Keys.PageUp: Go(sheet.Top + Height); return true; case Keys.Home: Go(0); return true; case Keys.End: Go(int.MinValue / 2); return true; }
+            return false;
+        }
+
+        RectangleF Thumb() { float high = Math.Max(Style.S(28), Height * (float)Height / sheet.Height), at = (Height - high) * -sheet.Top / Math.Max(1, sheet.Height - Height); return new RectangleF(Width - Style.S(8), at, Style.S(6), high); }
+        public override void Draw(Graphics g)
+        {
+            if (!Long) return; g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath path = Style.Round(Thumb(), 3 * Style.Scale)) using (Brush b = new SolidBrush(up || held >= 0 ? Style.BorderUp : Style.Border)) g.FillPath(b, path);
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { if (Long && e.X >= Width - Style.S(Slide)) { RectangleF t = Thumb(); held = e.Y >= t.Top && e.Y <= t.Bottom ? e.Y - (int)t.Top : (int)t.Height / 2; Drag(e.Y); } base.OnMouseDown(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { Set(ref up, Long && e.X >= Width - Style.S(Slide)); if (held >= 0) Drag(e.Y); base.OnMouseMove(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { held = -1; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnMouseLeave(EventArgs e) { Set(ref up, false); base.OnMouseLeave(e); }
+        void Drag(int y) { float high = Thumb().Height; Go(-(int)((y - held) / Math.Max(1f, Height - high) * (sheet.Height - Height))); }
+    }
+}

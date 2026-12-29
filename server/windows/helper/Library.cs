@@ -43,17 +43,8 @@ namespace PixelRelayHelper
         /// <summary>A console's folder name, as RomM writes it.</summary>
         public static bool IsConsole(string name) { return name != null && Folder.IsMatch(name) && !name.EndsWith(".") && IsFile(name); }
 
-        /// <summary>The consoles whose folder may be made when the server has none yet: RomM's own names for them.</summary>
-        public static readonly string[] Consoles = {
-            "gb", "gbc", "gba", "nes", "snes", "n64", "nds", "3ds", "ngc", "wii", "wiiu", "switch", "psx", "ps2", "ps3", "psp", "psvita",
-            "genesis", "sms", "gamegear", "saturn", "dc", "segacd", "sega32", "tg16", "neogeoaes", "arcade", "atari2600", "atari7800",
-            "lynx", "neo-geo-pocket", "neo-geo-pocket-color", "wonderswan", "wonderswan-color", "virtualboy" };
-
-        public static bool Known(string console)
-        {
-            foreach (string one in Consoles) if (string.Equals(one, console, StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
-        }
+        /// <summary>Whether a folder of this name is a console's. Only for those one is made when the server has none yet.</summary>
+        public static bool Known(string console) { return Consoles.OfFolder(console) != null; }
     }
 
     /// <summary>Windows' own way to look at, make and name files: also for long paths, and never over a file that is there.</summary>
@@ -142,22 +133,37 @@ namespace PixelRelayHelper
         }
 
         /// <summary>
-        /// The folder of a console's games: the one the library has, by its name there; else a new one, for a console this
-        /// program knows. Null for any other name: a handheld never says where a folder is made.
+        /// The folder of a console's games: the one of this name, else the one the library has for the same console under another
+        /// of its names, else a new one with the server's own name, for a console this program knows. Null for any other name: a
+        /// handheld never says where a folder is made.
         /// </summary>
         public string Console(string console, bool make)
         {
             if (!Names.IsConsole(console)) return null;
-            string at = null;
-            try { foreach (string one in Directory.GetDirectories(Root)) if (Same(Path.GetFileName(one), console)) at = one; }
+            Console known = Consoles.OfServerFolder(console); string at = null; int best = int.MaxValue;
+            try
+            {
+                foreach (string one in Directory.GetDirectories(Root))
+                {
+                    string name = Path.GetFileName(one); int rank = Same(name, console) ? -1 : known != null && Consoles.OfServerFolder(name) == known ? Consoles.Rank(known, name) : int.MaxValue;
+                    if (rank < best && (!Inside || Files.IsFolder(Path.Combine(one, "roms")))) { best = rank; at = one; }
+                }
+            }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
-            if (at != null && (!Inside || Files.IsFolder(Path.Combine(at, "roms")))) return Inside ? Path.Combine(at, "roms") : at;
-            if (!make || !Names.Known(console)) return null;
-            at = at ?? Path.Combine(Root, console.ToLowerInvariant());
+            if (at == null && make) return MadeFor(console);
+            if (at == null) return null;
             if (Inside) at = Path.Combine(at, "roms");
-            Files.MakeFolder(at);
             return at;
+        }
+
+        string MadeFor(string console) { string at = Files.IsFolder(Root) ? New(console) : null; if (at != null) Files.MakeFolder(at); return at; }
+
+        /// <summary>Where the folder of a console goes that the library has none for, or null for a name that is no console's.</summary>
+        public string New(string console)
+        {
+            Console known = Names.IsConsole(console) ? Consoles.OfServerFolder(console) : null; if (known == null) return null;
+            string at = Path.Combine(Root, known.OnServer); return Inside ? Path.Combine(at, "roms") : at;
         }
 
         /// <summary>What an earlier run began and did not finish is taken away, in every console's folder.</summary>
@@ -174,6 +180,14 @@ namespace PixelRelayHelper
             }
         }
 
+        /// <summary>Whether this person may put something there. It is tried, with a folder that is gone again at once.</summary>
+        public bool MayWrite()
+        {
+            string mine = Path.Combine(Root, ".helper" + Guid.NewGuid().ToString("N").Substring(0, 8) + Names.Partial);
+            // One that is gone is not built up anew: that it is gone is said later, by its own word.
+            if (!Files.IsFolder(Root)) return true; try { Directory.CreateDirectory(Files.Long(mine)); Directory.Delete(Files.Long(mine)); return true; } catch (UnauthorizedAccessException) { return false; } catch (IOException) { return !Files.IsFolder(Root); }
+        }
+
         // ---- finding it ----
 
         /// <summary>The library folder a server's settings file names, or null. The file is only read.</summary>
@@ -181,6 +195,22 @@ namespace PixelRelayHelper
         {
             Match match = Regex.Match(settings, @"^\s*-\s*""?([^""\r\n]+?):/romm/library""?\s*$", RegexOptions.Multiline);
             return match.Success ? match.Groups[1].Value.Replace('/', '\\') : null;
+        }
+
+        /// <summary>The library as people name it: the folder RomM is given, with the consoles' folders in it or in its folder roms.</summary>
+        public string Library { get { return Inside ? Root : Path.GetDirectoryName(Root) ?? Root; } }
+
+        /// <summary>Where RomM is opened in the browser on this PC, by the settings file beside the library, or null where that does not say it. The file is only read.</summary>
+        public string Address()
+        {
+            for (string at = Library; at != null; at = Path.GetDirectoryName(at))
+            {
+                string settings = Path.Combine(at, "docker-compose.yml");
+                try { if (File.Exists(settings)) { string all = File.ReadAllText(settings); Match port = Regex.Match(all, @"^\s*-\s*[""']?(?:[0-9.]+:)?(\d{1,5}):8080[""']?\s*$", RegexOptions.Multiline); return all.Contains("rommapp/romm") && port.Success ? "http://localhost:" + port.Groups[1].Value : null; } }
+                catch (IOException) { return null; }
+                catch (UnauthorizedAccessException) { return null; }
+            }
+            return null;
         }
 
         /// <summary>The games folder of a server whose settings file is in this folder, or null.</summary>

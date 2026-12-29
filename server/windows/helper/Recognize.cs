@@ -1,48 +1,5 @@
-@echo off
-rem PixelRelay: puts the games you already have into RomM's folders. Double-click to run.
-rem Everything below the marker line is PowerShell; this top part only starts it.
-setlocal
-title PixelRelay: organize games
-set "PR_SELF=%~f0"
-set "PR_ARGS=%*"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -Raw -LiteralPath $env:PR_SELF) -split '(?m)^#PSSTART.*$',2)[1]"
-set "PR_CODE=%ERRORLEVEL%"
-echo.
-if not defined PR_NOPAUSE pause
-exit /b %PR_CODE%
-#PSSTART ---------------------------------------------------------------------------------------
-
-# What this does, in order:
-#   1. asks which folders your games are in, and where RomM's games folder is;
-#   2. looks at every file there to see which console it is for (it only reads);
-#   3. says what has to be put right first, and looks again once it is;
-#   4. asks about what it could not tell, once for each folder;
-#   5. shows what goes where in a few lines; the rest is in the .log beside it. When you say yes, it
-#      moves the games that passed every check. From another drive they are copied, and yours stay.
-# It never renames, replaces or deletes a game. What it cannot tell stays where it is. Run it again
-# to undo the last run. It uses no internet connection.
-
-$ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-
-# ---- options (for testing; a double-click uses none of them) ----
-$opt = @{ Source = @(); Library = $null; Answer = @(); Preview = $false; Yes = $false; Undo = $false; Desktop = $null }
-$tokens = @([regex]::Matches([string]$env:PR_ARGS, '"([^"]*)"|(\S+)') | ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } })
-for ($i = 0; $i -lt $tokens.Count; $i++) {
-    switch -Regex ($tokens[$i]) {
-        '^-Source$'  { $i++; $opt.Source += $tokens[$i] }
-        '^-Library$' { $i++; $opt.Library = $tokens[$i] }
-        '^-Answer$'  { $i++; $opt.Answer += $tokens[$i] }
-        '^-Desktop$' { $i++; $opt.Desktop = $tokens[$i] }
-        '^-Preview$' { $opt.Preview = $true }
-        '^-Yes$'     { $opt.Yes = $true }
-        '^-Undo$'    { $opt.Undo = $true }
-    }
-}
-$asks = -not $opt.Yes -and -not $opt.Preview
-
-Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-Add-Type -ReferencedAssemblies System.IO.Compression, System.IO.Compression.FileSystem, System.Core -TypeDefinition @'
+// What a game file is, told by what is in it: which console it is for, which files are one game, and what is wrong with them.
+// Discs are read as the disc they hold, whatever way they are packed. Nothing here writes, moves or deletes.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -66,7 +23,7 @@ public abstract class Image : IDisposable {
     protected static long BE64(byte[] b, int i) { return ((long)(uint)BE32(b, i) << 32) | (uint)BE32(b, i + 4); }
 
     public static Image Open(string path) {
-        var file = new FileStream(Files.Long(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var file = Files.Open(path);
         try {
             var plain = new Plain(file);
             string magic = plain.Length >= 8 ? Encoding.ASCII.GetString(plain.Read(0, 8)) : "";
@@ -323,30 +280,18 @@ class Lzma {
     }
 }
 
-// ---- Windows' own way to move and copy: also for long paths, and never over a file that is there ----
+// ---- reading a file, on this PC or on a handheld; nothing here writes ----
 
 public static class Files {
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool MoveFileExW(string from, string to, int flags);
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CopyFileW(string from, string to, bool failIfThere);
+    /// Opens the files that are not on this PC; null for one that is.
+    public static Func<string, Stream> Elsewhere;
     public static string Long(string path) { return path.StartsWith(@"\\?\") ? path : path.StartsWith(@"\\") ? @"\\?\UNC\" + path.Substring(2) : @"\\?\" + path; }
-    public static void Move(string from, string to) { if (!MoveFileExW(Long(from), Long(to), 0)) throw new System.ComponentModel.Win32Exception(); }
-    public static void Copy(string from, string to) {
-        // What an earlier run that was cut off left of its own is not a file of the user's: it is begun again.
-        string part = to + ".pixelrelay-partial";
-        if (File.Exists(Long(part))) File.Delete(Long(part));
-        if (!CopyFileW(Long(from), Long(part), true)) throw new System.ComponentModel.Win32Exception();
-        if (!MoveFileExW(Long(part), Long(to), 0)) throw new System.ComponentModel.Win32Exception();
-    }
-    public static bool There(string path) { return File.Exists(Long(path)); }
-    public static void MakeFolder(string path) { Directory.CreateDirectory(Long(path)); }
-    public static long Size(string path) { return new FileInfo(Long(path)).Length; }
-    // Only ever an empty folder: Windows refuses any other.
-    public static void DropEmpty(string path) { try { Directory.Delete(Long(path), false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-    public static void Delete(string path) { File.Delete(Long(path)); }
+    public static Stream Open(string path) { return (Elsewhere == null ? null : Elsewhere(path)) ?? new FileStream(Long(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite); }
+    public static List<string> Lines(string path) { var all = new List<string>(); using (var r = new StreamReader(Open(path), Encoding.UTF8)) for (string t; (t = r.ReadLine()) != null;) all.Add(t); return all; }
     static int Fill(Stream s, byte[] b) { int n = 0, k; while (n < b.Length && (k = s.Read(b, n, b.Length - n)) > 0) n += k; return n; }
     // Whether two files hold the same, to the last byte. A few places are looked at first, so that two large discs are read whole only when they agree there.
     public static bool Same(string a, string b) {
-        using (var x = new FileStream(Long(a), FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var y = new FileStream(Long(b), FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+        using (var x = Open(a)) using (var y = Open(b)) {
             if (x.Length != y.Length) return false;
             byte[] p = new byte[65536], q = new byte[65536];
             for (int i = 0; i < 5; i++) { x.Position = y.Position = Math.Max(0, Math.Min(x.Length - p.Length, x.Length / 4 * i)); int n = Fill(x, p); if (Fill(y, q) != n) return false; for (int k = 0; k < n; k++) if (p[k] != q[k]) return false; }
@@ -448,6 +393,8 @@ public static class Look {
         if (console == "n64") return Has(h, 0, 0x37) ? "v64" : Has(h, 0, 0x40) ? "n64" : "z64";
         return Opens.ContainsKey(console) && !Opens[console].StartsWith("cue") ? Opens[console].Split(' ')[0] : "iso";
     }
+    /// An ending that no game has: a note, a picture, a program, a save.
+    public static bool IsNever(string ext) { return Never.Contains(ext); }
     public static bool IsBeside(string ext) { return Beside.Contains(ext); }
     static string Ascii(byte[] b, int at, int n) { return at + n <= b.Length ? Encoding.ASCII.GetString(b, at, n) : ""; }
     static bool Has(byte[] b, int at, params int[] v) { if (at + v.Length > b.Length) return false; for (int i = 0; i < v.Length; i++) if (b[at + i] != v[i]) return false; return true; }
@@ -461,6 +408,8 @@ public static class Look {
         catch (InvalidOperationException) { f.What = 'u'; f.Console = null; f.Why = "is an archive to extract"; }
         catch (UnauthorizedAccessException) { f.What = 'u'; f.Console = null; f.Why = "could not be opened"; }
         catch (NotSupportedException) { f.What = 'u'; f.Console = null; f.Why = "cannot be looked into"; }
+        // Another program has it open for itself alone: that says nothing of the file.
+        catch (IOException e) { f.What = 'u'; f.Console = null; int code = Marshal.GetHRForException(e) & 0xFFFF; f.Why = code == 32 || code == 33 ? "could not be opened" : "could not be read, or is damaged"; }
         catch (Exception) { f.What = 'u'; f.Console = null; f.Why = "could not be read, or is damaged"; }
         return f;
     }
@@ -491,7 +440,7 @@ public static class Look {
     }
 
     static void Zip(Found f) {
-        using (var s = new FileStream(Files.Long(f.Path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (var s = Files.Open(f.Path))
         using (var z = new ZipArchive(s, ZipArchiveMode.Read)) {
             // Programs are kept this way too.
             if (z.Entries.Any(e => e.FullName == "META-INF/MANIFEST.MF")) { f.What = 'n'; return; } if (z.Entries.Any(e => e.FullName == "sce_sys/param.sfo")) { f.What = 'g'; f.Console = "psvita"; return; }
@@ -516,7 +465,7 @@ public static class Look {
     }
     public static List<Tuple<string, string, long>> List(string path) {
         var all = new List<Tuple<string, string, long>>();
-        using (var s = new Plain(new FileStream(Files.Long(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))) {
+        using (var s = new Plain(Files.Open(path))) {
             int tail = (int)Math.Min(s.Length, 66000); var b = s.Read(s.Length - tail, tail); int at = tail - 22; while (at >= 0 && !Has(b, at, 80, 75, 5, 6)) at--; if (at < 0) return all;
             int size = BitConverter.ToInt32(b, at + 12); long from = BitConverter.ToUInt32(b, at + 16); if (size < 0 || size > 1 << 24 || from + size > s.Length) return all;
             var c = s.Read(from, size); int p = 0;
@@ -645,19 +594,8 @@ public static class Sort {
     static readonly HashSet<string> Plain = new HashSet<string> { "switch", "nintendo", "nsw", "ns", "n", "ds", "cia", "cci", "game", "games", "rom", "roms", "my", "new", "folder", "all", "nsp", "xci", "nsz", "xcz", "full", "set", "collection", "backup", "backups", "other", "misc", "download", "downloads", "update", "updates", "dlc", "dlcs", "base", "the", "and" };
     static bool Pile(string name) { return Regex.Split(name.ToLowerInvariant(), "[^a-z]+").All(w => w.Length == 0 || Plain.Contains(w)); }
 
-    public static IEnumerable<string[]> Walk(string root, string except) {
-        var next = new Stack<string>(); next.Push(root);
-        while (next.Count > 0) {
-            string at = next.Pop(); FileInfo[] files = null; DirectoryInfo[] folders = null; bool closed = false;
-            try { var d = new DirectoryInfo(Files.Long(at)); files = d.GetFiles(); folders = d.GetDirectories(); } catch (Exception) { closed = true; }
-            if (closed) { yield return new[] { at, null }; continue; }
-            foreach (var f in files) if ((f.Attributes & (FileAttributes.System | FileAttributes.ReparsePoint)) == 0) yield return new[] { at.TrimEnd('\\') + "\\" + f.Name, f.Length.ToString() };
-            foreach (var d in folders.Reverse()) { string p = at.TrimEnd('\\') + "\\" + d.Name; if ((d.Attributes & (FileAttributes.System | FileAttributes.ReparsePoint)) == 0 && !p.Equals(except, StringComparison.OrdinalIgnoreCase)) next.Push(p); }
-        }
-    }
-
     static IEnumerable<string> Named(Found list) {
-        foreach (string raw in File.ReadAllLines(Files.Long(list.Path), Encoding.UTF8)) {
+        foreach (string raw in Files.Lines(list.Path)) {
             string t = raw.Trim(); if (t.Length == 0) continue;
             if (list.Ext == ".m3u") { if (!t.StartsWith("#")) yield return t; }
             else if (list.Ext == ".cue") { var m = Regex.Match(t, @"^FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase); if (m.Success) yield return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value; }
@@ -725,431 +663,3 @@ public static class Sort {
     }
 }
 }
-'@
-
-# ---- the consoles, by the folder names RomM knows. The first is used for a new folder ----
-$consoles = @(
-    @('nes', 'NES', 'famicom', 'nintendo entertainment system', 'fc'), @('fds', 'Famicom Disk System'), @('snes', 'SNES', 'super nintendo', 'super famicom', 'sfc'), @('n64', 'Nintendo 64'), @('ngc', 'GameCube', 'gc', 'gamecube', 'game cube'), @('wii', 'Wii'), @('wiiu', 'Wii U'), @('switch', 'Switch', 'nintendo switch', 'nsw'),
-    @('gb', 'Game Boy', 'gameboy'), @('gbc', 'Game Boy Color', 'gameboy color'), @('gba', 'Game Boy Advance', 'gameboy advance'), @('nds', 'Nintendo DS', 'ds'), @('3ds', 'Nintendo 3DS', 'n3ds'), @('virtualboy', 'Virtual Boy'), @('pokemini', 'Pokemon Mini'),
-    @('psx', 'PlayStation', 'ps1', 'ps', 'playstation 1'), @('ps2', 'PlayStation 2'), @('ps3', 'PlayStation 3'), @('psp', 'PSP', 'playstation portable'), @('psvita', 'PS Vita', 'vita'),
-    @('genesis', 'Sega Genesis / Mega Drive', 'megadrive', 'mega drive', 'sega genesis', 'md'), @('sms', 'Master System', 'mastersystem', 'ms'), @('gamegear', 'Game Gear', 'gg'), @('segacd', 'Sega CD', 'megacd', 'mega cd'), @('sega32', 'Sega 32X', 'sega32x', '32x'), @('saturn', 'Saturn', 'sega saturn'), @('dc', 'Dreamcast', 'dreamcast'),
-    @('arcade', 'Arcade', 'mame', 'fbneo', 'fba', 'cps1', 'cps2', 'cps3'), @('neogeo', 'Neo Geo', 'neogeoaes'), @('neogeocd', 'Neo Geo CD', 'neo-geo-cd'), @('ngp', 'Neo Geo Pocket', 'neo-geo-pocket'), @('ngpc', 'Neo Geo Pocket Color', 'neo-geo-pocket-color'), @('tg16', 'PC Engine / TurboGrafx-16', 'pcengine', 'pc engine', 'pce', 'turbografx'),
-    @('atari2600', 'Atari 2600', 'atari'), @('atari5200', 'Atari 5200'), @('atari7800', 'Atari 7800'), @('lynx', 'Atari Lynx', 'atarilynx'), @('jaguar', 'Atari Jaguar', 'atarijaguar'), @('wonderswan', 'WonderSwan', 'wswan'), @('wonderswan-color', 'WonderSwan Color', 'wswanc', 'wonderswancolor'), @('xbox', 'Xbox'), @('3do', '3DO')
-)
-# Names that mean a console to people, but another one, or none, to RomM: never taken for its folder in the library.
-$notFolders = @('fc', 'sfc', 'famicom', 'ds', 'ps1', 'md', 'ms', 'gg', 'pce', 'atari', 'mame', 'fbneo', 'fba', '32x', 'vita', 'nsw', 'gameboy', 'cps1', 'cps2', 'cps3')
-$label = @{}; $wordsOf = @{}
-foreach ($c in $consoles) { $label[$c[0]] = $c[1]; foreach ($w in @($c[0], $c[1]) + @($c | Select-Object -Skip 2)) { $wordsOf[(($w.ToLowerInvariant() -replace '[^a-z0-9]+', ' ').Trim())] = $c[0] } }
-function Get-Console([string]$text, [bool]$whole) {
-    # The console a name stands for: the whole of it, or else the longest part of it that is one.
-    if (-not $whole) { $text = $text -replace '\([^)]*\)|\[[^\]]*\]', ' ' }
-    $t = ($text.ToLowerInvariant() -replace '[^a-z0-9]+', ' ').Trim()
-    if ($wordsOf.ContainsKey($t)) { return $wordsOf[$t] }
-    if ($whole) { return $null }
-    $best = @($wordsOf.Keys | Where-Object { (' ' + $t + ' ').Contains(' ' + $_ + ' ') } | Sort-Object Length -Descending)
-    if ($best.Count) { return $wordsOf[$best[0]] }
-    return $null
-}
-
-# ---- what is written down: beside this file when that folder can be written, else in the temp folder ----
-$beside = Split-Path -Parent $env:PR_SELF
-$probe = Join-Path $beside 'PixelRelay-Game-Organizer.log'
-try { Add-Content -LiteralPath $probe -Value '' -ErrorAction Stop } catch { $beside = $env:TEMP }
-$logFile = Join-Path $beside 'PixelRelay-Game-Organizer.log'
-$leftFile = Join-Path $beside 'PixelRelay-Game-Organizer-Left.txt'
-$undoFile = Join-Path $beside 'PixelRelay-Game-Organizer-Undo.txt'
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-function Log([string]$text) { [IO.File]::AppendAllText($logFile, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text + "`r`n", $utf8) }
-function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color; Log $text }
-function Step([string]$text) { Write-Host ''; Write-Host ('== ' + $text) -ForegroundColor Cyan; Log ('== ' + $text) }
-function Stop-Here([string]$text, [int]$code = 1) { Write-Host ''; Write-Host $text -ForegroundColor Yellow; Log ('STOPPED: ' + $text); exit $code }
-function Ask-Yes([string]$question) { if ($opt.Yes) { return $true }; $answer = Read-Host ($question + ' (Y/N)'); Log ($question + ' -> ' + $answer); return $answer -match '^\s*y' }
-function Show-Size([long]$bytes) { if ($bytes -ge 1GB) { return ('{0:N1} GB' -f ($bytes / 1GB)) }; if ($bytes -ge 1MB) { return ('{0:N0} MB' -f ($bytes / 1MB)) }; return ('{0:N0} KB' -f [Math]::Ceiling($bytes / 1KB)) }
-function Pick-Folders([string]$title, [bool]$several) {
-    Add-Type -AssemblyName System.Windows.Forms
-    $owner = New-Object System.Windows.Forms.Form; $owner.TopMost = $true
-    try { return @([PixelRelay.FolderWindow]::Ask($owner.Handle, $title, $several)) } finally { $owner.Dispose() }
-}
-function Full([string]$path) { $p = [IO.Path]::GetFullPath($path); if ($p.Length -gt 3) { $p = $p.TrimEnd('\') }; return $p }
-
-# ---- the screen: counts are in tables, what to do is in numbered steps, and what to know is in points ----
-function Heading([string]$text, [string]$color = 'White') { Write-Host ''; Say $text.ToUpperInvariant() $color }
-function Field([string]$name, $value, [string]$color = 'Gray') { Say ('   {0,-16}{1}' -f $name, $value) $color }
-function Point([string]$text, [string]$color = 'Gray') { Say ('   - ' + $text) $color }
-function Row([int[]]$widths, $cells, [string]$color = 'Gray') {
-    # A width below zero is a number's: set to the right.
-    $line = '   '; for ($i = 0; $i -lt $widths.Count; $i++) { $w = [Math]::Abs($widths[$i]); $t = [string]$cells[$i]; if ($t.Length -gt $w) { $t = $t.Substring(0, $w - 2) + '..' }; $line += $(if ($widths[$i] -lt 0) { $t.PadLeft($w) } else { $t.PadRight($w) }) + '  ' }
-    Say $line.TrimEnd() $color
-}
-function Pick-Key([string]$question, [string]$key) { $typed = Read-Host $question; Log ($question + ' -> ' + $typed); return $typed -match ('^\s*' + $key) }
-function Reason([string]$why) {
-    switch -Regex ($why) {
-        'which console' { return 'Console unknown' } 'looked into' { return 'Format not supported' } 'opened' { return 'File locked' } 'damaged|not be read|no disc|not known' { return 'File damaged' } 'is empty' { return 'File empty' }
-        'archive to extract|more than one game' { return 'Extract the archive' } 'another ending' { return 'Change the file ending' } 'encrypted' { return 'Decrypt the disc' } 'different consoles' { return 'Mixed consoles' } 'same name|there twice' { return 'Duplicate file' } 'whether it is' { return 'Game, update or DLC unknown' }
-        'without some of' { return 'In RomM, but not all of it' } 'has its name' { return 'Name is taken: rename it' } 'is an update' { return 'Update without its game' } 'is DLC' { return 'DLC without its game' } 'in another place' { return 'Disc in another folder' } 'not there' { return 'Disc file missing' }
-    }
-    return 'Not sorted'
-}
-
-# ---- where RomM is: its settings are beside the library, and say which port it is on ----
-function Find-RomM {
-    $found = @{ Address = $null; Starter = $null; Settings = $null; Tried = $null }; $ports = @(); $where = 'localhost'
-    if ($library.StartsWith('\\')) { return $found }
-    $root = Split-Path -Parent (Split-Path -Parent $library)
-    foreach ($name in @('docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml')) {
-        if (-not $root -or $found.Settings) { break }
-        $file = Join-Path $root $name; if (-not (Test-Path -LiteralPath $file)) { continue }
-        $match = [regex]::Match([IO.File]::ReadAllText($file), '(?m)^\s*-\s*["'']?(?:([\d.]+):)?(\d+):8080\b'); if ($match.Success) { $found.Settings = $file; $ports = @($match.Groups[2].Value); if ($match.Groups[1].Success -and $match.Groups[1].Value -ne '0.0.0.0') { $where = $match.Groups[1].Value }; $found.Tried = 'http://' + $where + ':' + $ports[0] }
-    }
-    if ($found.Settings) { $starter = Join-Path $root 'PixelRelay-Server-Setup.cmd'; if (Test-Path -LiteralPath $starter) { $found.Starter = $starter } } else { $ports = @(8080, 3000, 80, 8081, 8082) }
-    foreach ($port in $ports) {
-        $at = "http://${where}:$port"
-        try { if ((Invoke-WebRequest -Uri "$at/api/heartbeat" -UseBasicParsing -TimeoutSec 4).Content -match '"VERSION"') { $found.Address = $at; break } } catch { }
-    }
-    return $found
-}
-
-# ---- a way back to RomM once this window is closed: a shortcut on the Desktop. One that is there is left as it is ----
-function Add-Shortcut([string]$address) {
-    $desktop = if ($opt.Desktop) { $opt.Desktop } elseif ($asks) { [Environment]::GetFolderPath('Desktop') } else { $null }
-    if (-not $address -or -not $desktop) { return $false }
-    $file = Join-Path $desktop 'RomM.url'
-    try {
-        if (-not (Test-Path -LiteralPath $file)) { [IO.File]::WriteAllText($file, "[InternetShortcut]`r`nURL=$address`r`n") }
-        return [IO.File]::ReadAllText($file) -match ('(?m)^URL=' + [regex]::Escape($address) + '/?\s*$')
-    } catch { Log ('No shortcut: ' + $_.Exception.Message); return $false }
-}
-
-# ---- undo ----
-function Undo-Last {
-    $lines = @([IO.File]::ReadAllLines($undoFile, $utf8) | Where-Object { $_ }); [Array]::Reverse($lines)
-    $back = 0; $kept = @(); $folders = @()
-    foreach ($line in $lines) {
-        $p = $line.Split("`t")
-        if ($p[0] -eq 'folder') { $folders += $p[1]; continue }
-        try {
-            if (-not [PixelRelay.Files]::There($p[2])) { throw 'It is no longer there.' }
-            if ($p[0] -eq 'move') {
-                [PixelRelay.Files]::MakeFolder((Split-Path -Parent $p[1])); [PixelRelay.Files]::Move($p[2], $p[1])
-            } else {
-                # A copy this helper made goes only while the file it was made from is still there, the same to the last byte.
-                if (-not [PixelRelay.Files]::There($p[1]) -or -not [PixelRelay.Files]::Same($p[1], $p[2])) { throw 'The file it was copied from has changed or gone, so the copy stays.' }
-                [PixelRelay.Files]::Delete($p[2])
-            }
-            $back++
-        } catch { $kept += $line; Field 'Not undone' ($p[2] + '  (' + $_.Exception.Message + ')') 'Yellow' }
-    }
-    foreach ($f in $folders) { [PixelRelay.Files]::DropEmpty($f) }
-    if ($kept.Count) { [Array]::Reverse($kept); [IO.File]::WriteAllLines($undoFile, [string[]]$kept, $utf8) } else { [IO.File]::Delete($undoFile) }
-    Heading 'Undo result' 'Green'; Field 'Files restored' $back; Field 'Not restored' $kept.Count
-}
-
-Write-Host ''; Write-Host 'PixelRelay: organize games for RomM' -ForegroundColor White
-if ($opt.Undo) {
-    if (-not (Test-Path -LiteralPath $undoFile)) { Stop-Here 'No previous run to undo.' }
-    if (Ask-Yes 'Undo the previous run?') { Undo-Last }
-    exit 0
-}
-if ($asks -and (Test-Path -LiteralPath $undoFile)) {
-    $when = (Get-Item -LiteralPath $undoFile).LastWriteTime.ToString('d MMM yyyy, HH:mm'); $count = @([IO.File]::ReadAllLines($undoFile, $utf8) | Where-Object { $_ -match '^(move|copy)\t' }).Count
-    Heading 'Previous run'; Field 'Date' $when; Field 'Files moved' $count
-    Write-Host ''; if (Pick-Key 'Press Enter to start a new run, or type U to undo the previous run' 'u') { Undo-Last; exit 0 }
-}
-
-# ---- 1: where from, and where to ----
-Step 'Step 1 of 5: Select folders'
-$sources = @($opt.Source)
-if (-not $sources.Count) {
-    Say 'Select the folders that contain your games. A folder window will open.'
-    Write-Host ''
-    Say '   1. Click a main folder once, for example "PlayStation 1". You do not need to open it.'
-    Say '   2. To select more than one folder, hold Ctrl and click each one.'
-    Say '   3. Click Select Folder.'
-    Write-Host ''
-    Say 'All subfolders are included automatically.'
-    Write-Host ''
-    while ($true) {
-        $picked = @(Pick-Folders 'Select your main game folders. Subfolders are included.' $true); $sources += $picked
-        foreach ($one in $picked) { Field 'Selected' $one 'White' }
-        if (-not $picked.Count -or $opt.Yes -or -not (Pick-Key 'Press Enter to continue, or type A to add more folders' 'a')) { break }
-    }
-    if (-not $sources.Count) { Stop-Here 'No folder selected. Nothing was changed.' 0 }
-}
-$library = $opt.Library
-if (-not $library) {
-    $library = 'C:\RomM\library\roms'
-    $is = Test-Path -LiteralPath $library; if ($is) { Write-Host ''; Say 'Your games will be moved to this RomM folder:'; Say ('   ' + $library) 'White'; $is = Ask-Yes 'Is this the correct folder?' }
-    if (-not $is) { $library = @(Pick-Folders "Select RomM's games folder (named roms)" $false)[0]; Field 'RomM folder' $library 'White' }
-    if (-not $library) { Stop-Here 'No folder selected. Nothing was changed.' 0 }
-}
-$library = Full $library
-foreach ($in in @('library\roms', 'roms')) { if ((Split-Path -Leaf $library) -ne 'roms' -and (Test-Path -LiteralPath (Join-Path $library $in))) { $library = Join-Path $library $in } }
-if (-not (Test-Path -LiteralPath $library -PathType Container)) { Stop-Here "Folder not found: $library" }
-if ((Split-Path -Leaf $library) -ne 'roms') { Stop-Here "Not a RomM games folder (must be named roms): $library" }
-# A folder inside another that was chosen is looked through once.
-$sources = @($sources | ForEach-Object { Full $_ } | Sort-Object { $_.Length }, { $_ } -Unique); $kept = @()
-foreach ($s in $sources) {
-    if (-not (Test-Path -LiteralPath $s -PathType Container)) { Stop-Here "Folder not found: $s" }
-    if (($s + '\').StartsWith($library + '\', 'OrdinalIgnoreCase')) { Stop-Here "Folder is already inside RomM: $s" }
-    if ($s.TrimEnd('\') -eq $env:SystemDrive) { Stop-Here 'Whole Windows drive not supported. Select a folder.' }
-    if (-not @($kept | Where-Object { ($s + '\').StartsWith($_.TrimEnd('\') + '\', 'OrdinalIgnoreCase') }).Count) { $kept += $s }
-}
-$sources = $kept
-
-# ---- 2 and 3: look, and say what has to be put right first. Once it is, look again ----
-$fixes = @(
-    @('Extract these archives', 'archive to extract|more than one game', @('Emulators cannot open these archives.', 'Extract each one into the folder it is in. If you have already extracted it, you can ignore it.')),
-    @('Change these file endings', 'another ending', @('The ending does not match what is in the file, so emulators will not open it.', 'Rename each file so that it has the correct ending.')),
-    @('Decrypt these discs', 'encrypted', @('Emulators cannot open an encrypted PlayStation 3 disc.', 'Decrypt each one with the tool and the key you have for it.')),
-    @('Add the missing files', '^names (a|no)|was not found', @('A playlist names a disc that is not there, or an update or DLC has no game.', 'Put the missing file in the same folder as the file listed here.')),
-    @('Replace these files', 'damaged|is empty|be read$', @('These files are empty or damaged.', 'Get a new copy of each one.')),
-    @('Check access to these files', 'be opened', @('These files could not be opened.', 'Close any program that is using them.')),
-    @('Check these files', 'different consoles|same name|there twice|whether it is', @('It is not clear which game these files belong to.', 'Put each game, with its own updates and DLC, in a folder of its own.'))
-)
-function Show-Fix([string]$title, $text, $titles, $rows) {
-    $rows = @($rows); Heading "$title ($($rows.Count))" 'Yellow'; foreach ($t in $text) { Say ('   ' + $t) }
-    $w = @(56, 28, 16); Row $w $titles 'DarkGray'; foreach ($x in ($rows | Select-Object -First 6)) { Row $w $x.Cells }; if ($rows.Count -gt 6) { Row $w @("(+$($rows.Count - 6) more)") }
-}
-function Words([string]$name) { return @([regex]::Matches(($name -replace '\([^)]*\)|\[[^\]]*\]', ' ').ToLowerInvariant(), '[\p{L}\p{N}]{2,}') | ForEach-Object { $_.Value }) }
-function Show-Fixes {
-    $n = 0
-    foreach ($fix in $fixes) {
-        $of = @($games | Where-Object { $_.Why -match $fix[1] }); if (-not $of.Count) { continue }; $n += $of.Count
-        if ($fix[1] -eq 'another ending') { Show-Fix $fix[0] $fix[2] @('File', 'Detected console', 'Correct ending') @($of | ForEach-Object { $b = @($_.Files | Where-Object { $_.Fit -and $_.What -eq 'g' -or $_.Pack })[0]; if (-not $b) { $b = $_.First }; @{ Cells = @($b.Name, $label[$_.Console], ('.' + $b.Fit)) } }) }
-        else { Show-Fix $fix[0] $fix[2] @('File', 'Folder') @($of | ForEach-Object { @{ Cells = @($_.First.Name, (Split-Path -Leaf $_.First.Folder)) } }) }
-    }
-    # These can move as they are.
-    $own = @($games | Where-Object { $_.Console -and -not $_.Why -and -not $_.Alone -and $_.First.Kind -ge 0 })
-    $named = @($own | Where-Object { $a = Words $_.Name; $b = Words $_.First.Stem; $b.Count -gt $a.Count -and -not @($a | Where-Object { $_ -in $b -or ($b -join '').Contains($_) -or $_.Contains($b -join '') }).Count })
-    if ($named.Count) { $n += $named.Count; Show-Fix 'Rename these folders' @('Recommended. RomM uses the folder name to find the cover and details of a game.', 'Rename each folder to the name of its game.') @('Game', 'Folder') @($named | ForEach-Object { @{ Cells = @($_.First.Stem, $_.Name) } }) }
-    $many = @($own | Where-Object { @($_.Files | Where-Object { $_.Kind -eq 1 }).Count -gt 1 })
-    if ($many.Count) { $n += $many.Count; Show-Fix 'Keep only the newest update' @('Recommended. These games have more than one update, and only the newest is needed.', 'Move the others out of the folder.') @('Game', 'Folder', 'Updates') @($many | ForEach-Object { @{ Cells = @($_.First.Stem, (Split-Path -Leaf $_.First.Folder), @($_.Files | Where-Object { $_.Kind -eq 1 }).Count) } }) }
-    return $n
-}
-while ($true) {
-    Step 'Step 2 of 5: Scan'
-    $all = New-Object 'System.Collections.Generic.List[PixelRelay.Found]'
-    foreach ($s in $sources) {
-        if (-not (Test-Path -LiteralPath $s -PathType Container)) { Stop-Here "Folder not found: $s" }
-        foreach ($entry in [PixelRelay.Sort]::Walk($s, $library)) {
-            if ($null -eq $entry[1]) { Field 'Not readable' $entry[0] 'Yellow'; continue }
-            $all.Add([PixelRelay.Look]::File($entry[0], $s, [long]$entry[1]))
-            if ($all.Count % 250 -eq 0) { Write-Host ("`r$($all.Count) files") -NoNewline }
-        }
-    }
-    Write-Host "`r" -NoNewline; Field 'Files scanned' $all.Count
-    if (-not $all.Count) { Stop-Here ('No files found: ' + ($sources -join ', ')) 0 }
-    $games = @([PixelRelay.Sort]::Games($all))
-    Step 'Step 3 of 5: Fix problems'
-    if (-not (Show-Fixes)) { Say 'No problems found.' 'Green'; break }
-    if (-not $asks) { break }
-    Write-Host ''; Say 'Fix these before you continue. This window can stay open while you do.' 'White'
-    Say '   - To scan again after fixing them, press Enter.'
-    Say '   - To continue without fixing them, type C. Files with a problem will stay where they are,'
-    Say '     except those marked Recommended.'
-    if (Pick-Key 'Press Enter to scan again, or type C to continue' 'c') { break }
-}
-
-# ---- 4: ask about what could not be told ----
-$open = @($games | Where-Object { -not $_.Console -and $_.Why -match 'which console|looked into' } | Group-Object { $_.First.Folder })
-if ($open.Count -and $asks) { Step 'Step 4 of 5: Identify the console'; Say 'The console could not be detected for the files below. Enter the console for each folder.' }
-foreach ($group in $open) {
-    $folder = $group.Name; $root = $group.Group[0].First.Root; $says = $null
-    foreach ($a in $opt.Answer) { $k, $v = $a.Split('=', 2); if ((Full (Join-Path $root $k)) -eq $folder) { $says = Get-Console $v $true } }
-    if ($asks) {
-        $guess = $null; for ($p = $folder; $p.Length -ge $root.Length -and -not $guess; $p = Split-Path -Parent $p) { $guess = Get-Console (Split-Path -Leaf $p) $false; if ($p -eq $root) { break } }
-        Write-Host ''; Field 'Folder' $folder 'White'; Field 'Files' $group.Count
-        Field 'Examples' ((@($group.Group | Select-Object -First 3 | ForEach-Object { $_.First.Name })) -join ', '); Field 'Suggested' $(if ($guess) { $label[$guess] } else { '-' })
-        while ($true) {
-            $typed = Read-Host $(if ($guess) { "   Type Y for $($label[$guess]), type another console, or press Enter to skip" } else { '   Type the console, or press Enter to skip' })
-            Log ("$folder -> $typed")
-            if (-not $typed.Trim()) { break }
-            $says = if ($guess -and $typed -match '^\s*y(es)?\s*$') { $guess } else { Get-Console $typed $true }
-            if ($says) { break }
-            Say "   `"$typed`" is not a recognized console. Use one of these names:" 'Yellow'; Say ('   ' + (($consoles | ForEach-Object { $_[0] }) -join ', '))
-        }
-    }
-    if ($says) { foreach ($g in $group.Group) { $g.Console = $says; $g.Why = [PixelRelay.Look]::Check($g) } }
-}
-
-# ---- 5: the plan ----
-$folderOf = @{}; $there = @{}; $keys = @{}; $sizes = @{}; $moves = New-Object System.Collections.ArrayList
-# A game is told by what is in its files, whatever they are called. A playlist or a disc sheet only names the others.
-function Is-List([string]$path) { return [IO.Path]::GetExtension($path) -in '.m3u', '.cue', '.gdi' }
-function Keep-Game([string]$c, [string]$name, $files, [bool]$new) {
-    $files = @($files | Where-Object { -not (Is-List $_.Path) }); if (-not $files.Count) { return }
-    $game = [pscustomobject]@{ Name = $name; Files = $files; New = $new; Whole = $true }
-    foreach ($size in @($files | ForEach-Object { $_.Size } | Select-Object -Unique)) { $k = "$c|$size"; if (-not $sizes.ContainsKey($k)) { $sizes[$k] = New-Object System.Collections.ArrayList }; [void]$sizes[$k].Add($game) }
-}
-function Find-Same([string]$c, $files) {
-    # The game that has these very files, there or on its way there. Where games have updates and DLC, it may have more: RomM keeps
-    # those with it. One that has the game itself and not all that is with it here is then given too, as not whole. One that cannot be read is not known to be the same.
-    $files = @($files | Where-Object { -not (Is-List $_.Path) }); if (-not $files.Count) { return $null }
-    $part = $null; $adds = $c -in 'switch', '3ds'
-    foreach ($one in @($sizes["$c|$($files[0].Size)"])) {
-        if (-not $one) { continue }
-        $left = New-Object System.Collections.ArrayList; foreach ($f in $one.Files) { [void]$left.Add($f) }
-        $n = 0
-        foreach ($f in $files) { $hit = $null; foreach ($o in $left) { if ($o.Size -eq $f.Size) { try { if ([PixelRelay.Files]::Same($f.Path, $o.Path)) { $hit = $o; break } } catch { } } }; if ($hit) { $n++; $left.Remove($hit) } elseif ($n -eq 0) { break } }
-        if ($n -eq $files.Count -and ($adds -or -not $left.Count)) { return $one }
-        if ($adds -and $n -gt 0 -and -not $part) { $part = [pscustomobject]@{ Name = $one.Name; New = $one.New; Whole = $false } }
-    }
-    return $part
-}
-function Open-Console([string]$c) {
-    # The library's own folder for a console, and what is in it.
-    if ($folderOf.ContainsKey($c)) { return }
-    $names = @($consoles | Where-Object { $_[0] -eq $c } | ForEach-Object { @($_[0]) + @($_ | Select-Object -Skip 2) } | Where-Object { $_ -notin $notFolders -and $_ -notmatch ' ' })
-    $have = @(Get-ChildItem -LiteralPath $library -Directory -Force | Where-Object { $_.Name -in $names })
-    $pick = @($have | Sort-Object { [Array]::IndexOf($names, $_.Name.ToLowerInvariant()) } | Select-Object -First 1)
-    $folderOf[$c] = Join-Path $library $(if ($pick.Count) { $pick[0].Name } else { $c })
-    $set = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase); $there[$c] = $set
-    foreach ($dir in $have) { foreach ($e in (New-Object IO.DirectoryInfo ([PixelRelay.Files]::Long($dir.FullName))).GetFileSystemInfos()) {
-        $isDir = ($e.Attributes -band [IO.FileAttributes]::Directory) -ne 0
-        [void]$set.Add($(if ($isDir) { $e.Name } else { [IO.Path]::GetFileNameWithoutExtension($e.Name) }))
-        if ($isDir) { Keep-Game $c $e.Name @([PixelRelay.Sort]::Walk((Join-Path $dir.FullName $e.Name), '') | Where-Object { $_[1] } | ForEach-Object { [pscustomobject]@{ Path = $_[0]; Size = [long]$_[1] } }) $false }
-        else { Keep-Game $c $e.Name @([pscustomobject]@{ Path = (Join-Path $dir.FullName $e.Name); Size = [long]$e.Length }) $false }
-        if (-not $isDir -and $e.Extension -eq '.zip') { try { $in = @([PixelRelay.Look]::List($e.FullName) | Where-Object { $_.Item3 -gt 0 }); if ($in.Count -eq 1) { $keys["$c|$($in[0].Item2)|$($in[0].Item3)"] = $e.Name } } catch { } }
-    } }
-}
-# What this run itself puts there, to tell a second copy from a game RomM has.
-$new = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-foreach ($g in $games) {
-    if (-not $g.Console -or $g.Why) { continue }
-    $c = $g.Console; Open-Console $c
-    $name = if ($g.Alone) { $g.First.Stem } else { $g.Name }
-    if ($g.First.Key -and $keys.ContainsKey($g.First.Key)) { $g.Why = $(if ($new.Contains($g.First.Key)) { 'is a second copy of ' } else { 'is the same game as ' }) + $keys[$g.First.Key]; continue }
-    # The game itself first, then what is with it.
-    $same = Find-Same $c (@($g.First) + @($g.Files | Where-Object { $_ -ne $g.First }))
-    if ($same -and -not $same.Whole) { $g.Why = 'is there already without some of its files, as ' + $same.Name; continue }
-    if ($same) { $g.Why = $(if ($same.New) { 'is a second copy of ' } else { 'is the same game as ' }) + $same.Name; continue }
-    # Another game under a name that is taken: nothing is renamed here, so that is left to the user.
-    if (-not $there[$c].Add($name)) { $g.Why = 'a different game there has its name'; continue }
-    Keep-Game $c $name $g.Files $true; if ($g.First.Key) { $keys[$g.First.Key] = $g.First.Name; [void]$new.Add($g.First.Key) }
-    $base = if ($g.Alone) { $folderOf[$c] } else { Join-Path $folderOf[$c] $name }
-    foreach ($f in $g.Files) { [void]$moves.Add([pscustomobject]@{ File = $f; To = $base + '\' + $(if ($g.Alone) { $f.Name } else { $g.To[$f] }); Copy = ([IO.Path]::GetPathRoot($f.Path) -ne [IO.Path]::GetPathRoot($library)) }) }
-}
-$go = @($games | Where-Object { $_.Console -and -not $_.Why }); $have = @($games | Where-Object { $_.Why -match 'same game as' }); $twice = @($games | Where-Object { $_.Why -match '^is a second copy' }); $stay = @($games | Where-Object { $_.Why -and $_.Why -notmatch 'same game as|^is a second copy' }); $not = @($all | Where-Object { $_.What -eq 'n' })
-$copied = @($moves | Where-Object { $_.Copy }); $need = [long]0; foreach ($m in $copied) { $need += $m.File.Size }
-
-# Every file, for the record. It is not for reading: the user is shown the few lines below.
-$text = New-Object System.Collections.Generic.List[string]
-foreach ($m in $moves) { $text.Add('PLAN  ' + $m.File.Path + '  ->  ' + $m.To) }
-foreach ($g in $have + $twice) { foreach ($f in $g.Files) { $text.Add('HAVE  ' + $f.Path + '  ' + $g.Why) } }
-foreach ($f in $not) { $text.Add('NOT A GAME  ' + $f.Path) }
-[IO.File]::AppendAllLines($logFile, $text, $utf8)
-
-# What the user's own folders say otherwise. The file decides; this is only what is worth a look.
-$odd = New-Object System.Collections.ArrayList; $named = @{}
-foreach ($g in $go) {
-    $b = $g.First; $folder = $b.Folder
-    if (-not $named.ContainsKey($folder)) {
-        $n = $null; for ($p = $folder; $p.Length -ge $b.Root.Length -and -not $n; $p = Split-Path -Parent $p) { $n = Get-Console (Split-Path -Leaf $p) $false; if ($p -eq $b.Root) { break } }
-        $named[$folder] = $n
-    }
-    # A folder of the game's own is named after the game, not after a console.
-    if ($named[$folder] -and $named[$folder] -ne $g.Console -and ($g.Alone -or $g.Name -ne (Split-Path -Leaf $folder))) { [void]$odd.Add([pscustomobject]@{ Game = $g; Set = "$folder|$($g.Console)"; Yours = $label[$named[$folder]]; Is = $label[$g.Console] }) }
-}
-function Show-Rows([int[]]$widths, $titles, $sets, [scriptblock]$cells) {
-    # A few rows at the most, the largest first.
-    Row $widths $titles 'DarkGray'; $sets = @($sets); foreach ($set in ($sets | Select-Object -First 6)) { Row $widths (& $cells $set) }
-    if ($sets.Count -gt 6) { $more = 0; foreach ($set in ($sets | Select-Object -Skip 6)) { $more += $set.Count }; Row $widths @("(+$more more)") }
-}
-function Sum-Size($list) { $n = [long]0; foreach ($g in $list) { $n += $g.Size }; return Show-Size $n }
-function Count-Files($list) { $n = 0; foreach ($g in $list) { $n += $g.Files.Count }; return $n }
-
-Step 'Step 5 of 5: Review'
-# Every file that was scanned is in one of these rows, always the same ones, so they add up to the total.
-$haveFiles = Count-Files $have; $twiceFiles = Count-Files $twice; $stayFiles = Count-Files $stay; $verb = $(if ($copied.Count -and $copied.Count -eq $moves.Count) { 'copy' } else { 'move' })
-$w = @(28, -7, -7, -10)
-Heading 'Summary'
-Row $w @('Status', 'Games', 'Files', 'Size') 'DarkGray'
-Row $w @("Safe to $verb", $go.Count, $moves.Count, (Sum-Size $go)) 'White'
-Row $w @('Already in RomM', $have.Count, $haveFiles, (Sum-Size $have))
-Row $w @('Duplicate', $twice.Count, $twiceFiles, (Sum-Size $twice))
-Row $w @('Action needed', '-', $stayFiles, (Sum-Size $stay)) $(if ($stayFiles) { 'Yellow' } else { 'Gray' })
-Row $w @('Not a game', '-', ($all.Count - $moves.Count - $haveFiles - $twiceFiles - $stayFiles), (Sum-Size $not))
-Row $w @('Total', '-', $all.Count, (Sum-Size $all)) 'White'
-if ($go.Count) {
-    Heading 'By console'
-    Row ($w + 16) @('Console', 'Games', 'Files', 'Size', 'RomM folder') 'DarkGray'
-    foreach ($set in ($go | Group-Object Console | Sort-Object Count -Descending)) { Row ($w + 16) @($label[$set.Name], $set.Count, (Count-Files $set.Group), (Sum-Size $set.Group), (Split-Path -Leaf $folderOf[$set.Name])) }
-}
-if ($odd.Count) {
-    Heading "Check these games ($($odd.Count))" 'Yellow'
-    Say '   The detected console is different from the folder the game is in. The detected console will be used.'
-    Show-Rows @(44, 26, 26) @('Game', 'Your folder', 'Detected console') ($odd | Group-Object Set | Sort-Object Count -Descending) { param($x) $n = $x.Group[0].Game.First.Stem; if ($x.Count -gt 1) { $n = $(if ($n.Length -gt 34) { $n.Substring(0, 32) + '..' } else { $n }) + " (+$($x.Count - 1))" }; @($n, $x.Group[0].Yours, $x.Group[0].Is) }
-}
-if ($stay.Count) {
-    Heading "Action needed ($stayFiles)" 'Yellow'
-    Say '   These files did not pass every check, so they will stay where they are.'
-    Show-Rows @(28, -6, 28, 32) @('Folder', 'Files', 'Reason', 'Example') ($stay | Group-Object { $_.First.Folder + '|' + (Reason $_.Why) } | Sort-Object Count -Descending) { param($x) @((Split-Path -Leaf $x.Group[0].First.Folder), (Count-Files $x.Group), (Reason $x.Group[0].Why), $x.Group[0].First.Name) }
-    # Only what is left for the user is written in a list of its own.
-    $text = New-Object System.Collections.Generic.List[string]; $text.Add('ACTION NEEDED'); $text.Add("RomM folder: $library")
-    foreach ($set in ($stay | Group-Object { $_.First.Folder })) { $text.Add(''); $text.Add("Folder: $($set.Name)"); foreach ($g in $set.Group) { foreach ($f in $g.Files) { $text.Add('   ' + (Reason $g.Why).PadRight(30) + $f.Path.Substring($set.Name.TrimEnd('\').Length).TrimStart('\') + $(if ($g.Why -match 'another ending' -and $f.Fit) { "   -> .$($f.Fit) ($($label[$g.Console]))" })) } } }
-    [IO.File]::WriteAllLines($leftFile, $text, $utf8); Say "   The full list is saved in $(Split-Path -Leaf $leftFile)."
-} else { [IO.File]::Delete($leftFile) }
-if ($opt.Preview -or -not $go.Count) { Write-Host ''; Say $(if ($go.Count) { 'Preview only. No files were moved.' } else { 'There are no new games to move.' }) 'White'; exit 0 }
-Heading "Safe to $verb" 'Green'
-Say "   $(if ($go.Count -eq 1) { 'This game' } else { "All $($go.Count) games" }) passed every check:"
-Point 'The console is known.'
-Point 'Emulators for that console can open this type of file.'
-Point 'Discs, updates and DLC are together with their game.'
-Point 'RomM does not have the game yet.'
-Say '   The games are not played as part of this, so a faulty copy can still pass.'
-Heading "Before you $verb" 'Yellow'
-if ($verb -eq 'copy') { Point 'Your games are on another drive, so they will be copied. The originals will stay where they are.' } else {
-    Point 'Your games will be moved, not copied. They will no longer be in their current folders.'
-    if ($copied.Count) { Point "$($copied.Count) files are on another drive. These will be copied, and the originals will stay." }
-}
-Point 'You can undo only the most recent run. Once you move more games, this run can no longer be undone.'
-Point 'No files will be renamed, overwritten or deleted.'
-if ($copied.Count) {
-    try { $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($library))).AvailableFreeSpace; Point "Copying needs $(Show-Size $need). $(Show-Size $free) is free."; if ($need + 1GB -gt $free) { Stop-Here 'Not enough free space. Nothing was moved.' } } catch [System.ArgumentException] { }
-}
-Write-Host ''
-if (-not (Ask-Yes "$($verb.Substring(0, 1).ToUpperInvariant() + $verb.Substring(1)) $($go.Count) $(if ($go.Count -eq 1) { 'game' } else { 'games' })?")) { Write-Host ''; Say 'Canceled. No files were moved.' 'White'; exit 0 }
-
-# ---- do it. What was done is written down before the next file, so it can be undone from anywhere ----
-# The record of the run before is replaced by the first file that goes, and not before: a run that moves nothing leaves it.
-$done = 0; $failed = 0; $made = @(); $begun = $false
-function Write-Undo([string]$line) { if ($script:begun) { [IO.File]::AppendAllText($undoFile, $line, $utf8) } else { [IO.File]::WriteAllText($undoFile, $line, $utf8) }; $script:begun = $true }
-foreach ($m in $moves) {
-    try {
-        $new = @(); for ($p = Split-Path -Parent $m.To; $p.Length -gt $library.Length -and -not [IO.Directory]::Exists([PixelRelay.Files]::Long($p)); $p = Split-Path -Parent $p) { $new = @($p) + $new }
-        foreach ($p in $new) { [PixelRelay.Files]::MakeFolder($p); $made += "folder`t$p`r`n" }
-        if ($m.Copy) { [PixelRelay.Files]::Copy($m.File.Path, $m.To) } else { [PixelRelay.Files]::Move($m.File.Path, $m.To) }
-        Write-Undo (($made -join '') + $(if ($m.Copy) { 'copy' } else { 'move' }) + "`t$($m.File.Path)`t$($m.To)`r`n"); $done++; $made = @()
-        if ($done % 25 -eq 0) { Write-Host ("`r$done of $($moves.Count) files") -NoNewline }
-    } catch {
-        # A folder made for a file that then could not go is let go of again.
-        for ($i = $made.Count - 1; $i -ge 0; $i--) { [PixelRelay.Files]::DropEmpty($made[$i].Trim().Split("`t")[1]) }; $made = @()
-        $failed++; Write-Host ''; Field 'Failed' "$($m.File.Path)  ($($_.Exception.Message))" 'Yellow' }
-}
-Write-Host "`r" -NoNewline
-Heading 'Result' 'Green'
-Field $(if ($verb -eq 'copy') { 'Files copied' } else { 'Files moved' }) $done
-Field 'Failed' $failed $(if ($failed) { 'Yellow' } else { 'Gray' })
-Heading 'Next steps'
-$romm = Find-RomM
-if ($romm.Address) {
-    Say "   RomM is running on this PC, at $($romm.Address)"
-    Say '   1. Open RomM and sign in.'
-} elseif ($romm.Starter) {
-    Say "   RomM did not answer at $($romm.Tried)"
-    Say "   1. Double-click $($romm.Starter) to start it."
-} elseif ($romm.Settings) {
-    Say "   RomM did not answer at $($romm.Tried)"
-    Say '   1. Open Docker Desktop and start RomM there.'
-} else { Say '   1. Open RomM in your browser, at the address you use for it.' }
-Say '   2. Choose Scan. Your games appear in RomM once it has finished.'
-if ($done -and (Add-Shortcut $(if ($romm.Address) { $romm.Address } else { $romm.Tried }))) { Write-Host ''; Say 'To open RomM later, use the RomM shortcut on your Desktop.' 'Green' }
-Write-Host ''
-Say 'To undo this run, type U now. After you close this window, you can still undo it:'
-Say "open $(Split-Path -Leaf $env:PR_SELF) again and type U when asked."
-if ($asks -and $done) {
-    Write-Host ''
-    if (Pick-Key $(if ($romm.Address) { 'Press Enter to open RomM, or type U to undo' } else { 'Press Enter to finish, or type U to undo' }) 'u') { Undo-Last }
-    elseif ($romm.Address) { Start-Process $romm.Address }
-}
-exit 0

@@ -4,15 +4,17 @@
 // handheld asks and this program answers. A message is its length (four bytes, the highest first) and that many bytes of
 // JSON. A file is its bytes, as many as was said, and after them the SHA-256 of what was read, 32 bytes.
 //
-//   hello  the handheld's name, whether it has room, and the two lists of games: for each its console, its name and its
-//          size, and for a game the server keeps as a folder each of its files.
+//   hello  the handheld's name, whether it has room, its free room in bytes ("free", which may be left out), and two lists of games: "up", those it has and the server lacks, and
+//          "down", those the server has and it lacks; for each its console, its name and its size, and for a game the server keeps as a folder each of its files.
 //          Answer: ready, busy (another handheld is on) or other (another form of this talk).
-//   ask    how it stands. Until Start is pressed: ready. After it: go, with the run's key and what is to move each way.
+//   ask    how it stands, with "room" and "free" as they are by now. Until Start is pressed: ready. After it: go, with the run's key and what is to move. One run goes one way: the other list is empty.
 //   send   one game for this PC: go, then the game, then whether it was kept.
 //   fetch  one file of a game for the handheld: go, then the file.
 //   got    a game for the handheld has arrived whole there, or was left.
 //   still  the handheld is at work on what it has: the connection stays.
-//   end    the handheld has been through both lists.
+//   end    the handheld has been through what was to move.
+//
+// Which way games go, and to a handheld which consoles, is chosen in this program's window.
 //
 // Before Start only hello and ask are answered, and nothing on this PC is read for the handheld or written. Start is for the
 // handheld the window names and for one run: every message after it carries the key made for that run. A file is only ever one
@@ -53,17 +55,23 @@ namespace PixelRelayHelper
     {
         public Stand Stand;
         public string Handheld, Folder;
+        /// <summary>The free room on the handheld, or -1 when it did not say.</summary>
+        public long Free = -1;
         public bool Connected;
-        public int UpGames, DownGames, Arrived, Total;
-        public long UpBytes, DownBytes;
-        /// <summary>Which directions are ticked.</summary>
-        public bool Up, Down;
-        /// <summary>The side that has no room for what is ticked, as the window names it, or null.</summary>
+        /// <summary>Whether games go to the server; else they go to the handheld.</summary>
+        public bool ToServer;
+        /// <summary>The games of this way, to a handheld those of the ticked consoles; how much that is; how many have arrived; and all games of this way.</summary>
+        public int Total, Arrived, All; public long Bytes;
+        /// <summary>The side that has no room for that: the handheld's name, or "this PC"; or null.</summary>
         public string NoRoom;
         public bool CanStart;
         /// <summary>The last run was stopped early, and this handheld is back: Start moves what is left.</summary>
         public bool Again;
         public int AgainArrived, AgainTotal;
+        /// <summary>The game that is on its way, and how much of it has come, from 0 to 1.</summary>
+        public string Now; public double Part;
+        /// <summary>For each console of this way, by its id: how many games there are, how many have arrived, and whether it is ticked. Only when asked for.</summary>
+        public Dictionary<string, int[]> Consoles;
     }
 
     /// <summary>The talk went wrong: this handheld is let go.</summary>
@@ -76,8 +84,8 @@ namespace PixelRelayHelper
         public const int Form = 1;
         const int LongestHello = 32 * 1024 * 1024, LongestMessage = 64 * 1024;
         const int MostGames = 60000, MostParts = 5000, MostAtOnce = 8;
-        /// <summary>Room that is left on the disk whatever is moved.</summary>
-        public const long Spare = 64L * 1024 * 1024;
+        /// <summary>Room that is left whatever is moved: on this PC, where the server runs, and on the handheld.</summary>
+        public const long Spare = 1L << 30, SpareThere = 1L << 28;
 
         /// <summary>How long a handheld may be silent, in milliseconds.</summary>
         public int Silence = 30000, SilenceBeforeHello = 5000;
@@ -91,19 +99,20 @@ namespace PixelRelayHelper
 
         // What the window shows and sets, all of it under the gate.
         GamesFolder folder;
-        bool wantUp = true, wantDown = true;
-        string name;
+        bool toServer = true; readonly HashSet<string> ticked = new HashSet<string>();
+        string name, ticksOf;
         TcpClient on;
         List<Game> up = new List<Game>(), down = new List<Game>();
-        long upBytes, downBytes;
-        bool roomThere = true;
+        bool roomThere = true; long freeThere = -1;
         Stand stand = Stand.Waiting;
+        // The game on its way. Only looked at, so it needs no gate.
+        volatile Game now; long nowBytes;
         /// <summary>Start was pressed, and the run has not ended.</summary>
         bool started;
         bool stop;
         string key;
         // What the run before this one came to, when it was stopped early, and whose it was.
-        string stoppedOf; int stoppedArrived, stoppedTotal;
+        string stoppedOf; bool stoppedToServer; Picture stopped;
 
         // ---- the window's side ----
 
@@ -113,7 +122,15 @@ namespace PixelRelayHelper
             set { lock (gate) if (!started) folder = value; }
         }
 
-        public void Tick(bool upward, bool ticked) { lock (gate) if (!started && stand == Stand.Ready) { if (upward) wantUp = ticked; else wantDown = ticked; } }
+        /// <summary>Which way games go. What was ticked before, and what a run before came to, is forgotten.</summary>
+        public void Take(bool upward) { lock (gate) { if (started) return; ticked.Clear(); toServer = upward; stoppedOf = null; if (stand == Stand.Done || stand == Stand.Stopped) stand = on == null ? Stand.Waiting : stand; } }
+
+        /// <summary>To a handheld: a console is taken along, or no longer.</summary>
+        public void Tick(string console) { lock (gate) if (!started && stand == Stand.Ready && !toServer && !ticked.Remove(console)) ticked.Add(console); }
+
+        /// <summary>The console a folder of the server is for, as the window knows it.</summary>
+        static string Id(string folder) { Console one = PixelRelayHelper.Consoles.OfFolder(folder ?? ""); return one == null ? (folder ?? "").ToLowerInvariant() : one.Id; }
+        List<Game> Chosen() { return toServer ? up : down.FindAll(g => ticked.Contains(Id(g.Console))); }
 
         /// <summary>Start: the consent, for the handheld the window named and for one run.</summary>
         public bool Start(string handheld)
@@ -130,25 +147,52 @@ namespace PixelRelayHelper
         /// <summary>Stop: whole games stay, the one on its way is dropped.</summary>
         public void Stop() { TcpClient one; lock (gate) { if (!started) return; stop = true; one = on; } Close(one); }
 
-        public Picture Look()
+        public Picture Look() { return Look(false); }
+
+        public Picture Look(bool consoles)
         {
-            Picture p = new Picture(); GamesFolder at;
+            Picture p = new Picture(); GamesFolder at; Game going = now;
+            if (going != null) { p.Now = going.Name; p.Part = going.Bytes == 0 ? 0 : Math.Min(1, Interlocked.Read(ref nowBytes) / (double)going.Bytes); }
             lock (gate)
             {
                 at = folder;
-                p.Stand = stand; p.Handheld = name; p.Connected = on != null; p.Folder = at == null ? null : at.Root;
-                p.UpGames = up.Count; p.DownGames = down.Count; p.UpBytes = upBytes; p.DownBytes = downBytes;
-                p.Up = wantUp && up.Count > 0; p.Down = wantDown && down.Count > 0;
-                p.Total = (p.Up ? up.Count : 0) + (p.Down ? down.Count : 0);
-                foreach (Game one in up) if (one.Arrived) p.Arrived++;
-                foreach (Game one in down) if (one.Arrived) p.Arrived++;
+                p.Stand = stand; p.Handheld = name; p.Connected = on != null; p.Free = freeThere; p.Folder = at == null ? null : at.Root; p.ToServer = toServer;
+                List<Game> all = toServer ? up : down, chosen = Chosen(); p.All = all.Count; p.Total = chosen.Count; p.Bytes = Bytes(chosen);
+                foreach (Game one in chosen) if (one.Arrived) p.Arrived++;
+                if (consoles) p.Consoles = Count(all);
                 if (stand != Stand.Ready) return p;
-                p.Again = stoppedOf != null && stoppedOf == name; p.AgainArrived = stoppedArrived; p.AgainTotal = stoppedTotal;
-                if (p.Down && !roomThere) p.NoRoom = name;
+                p.Again = stoppedOf != null && stoppedOf == name && stoppedToServer == toServer; if (p.Again) { p.AgainArrived = stopped.Arrived; p.AgainTotal = stopped.Total; if (consoles) p.Consoles = stopped.Consoles; }
+                if (!toServer && p.Total > 0 && (freeThere < 0 ? !roomThere : freeThere - SpareThere < p.Bytes)) p.NoRoom = name;
             }
-            if (at != null && p.Up && Free(at.Root) - Spare < p.UpBytes) p.NoRoom = "this PC";
+            if (at != null && p.ToServer && p.Total > 0 && Free(at.Root) - Spare < p.Bytes) p.NoRoom = "this PC";
             p.CanStart = at != null && p.Total > 0 && p.NoRoom == null;
             return p;
+        }
+
+        /// <summary>How it stands with one handheld, as the window shows it for every other way as well.</summary>
+        public View View(string handheld)
+        {
+            Picture p = Look(true); View v = new View { Way = p.ToServer ? Way.HandheldToServer : Way.ServerToHandheld, Handheld = new Device { Name = handheld }, Stage = Stage.Stopped }; bool its = p.Handheld == handheld;
+            GamesFolder at = Folder; if (at != null) v.Free = Free(at.Root); long there = p.Free < 0 || !its ? long.MaxValue : p.Free; if (p.ToServer) v.FreeFrom = there; else v.Free = there;
+            // Until it comes, or comes back, there is nothing to say of its games.
+            v.Gone = !its || !p.Connected; if (!its || p.Stand == Stand.Waiting) return v;
+            v.Stage = p.Stand == Stand.Moving ? Stage.Copying : p.Stand == Stand.Done ? Stage.Done : p.Stand == Stand.Stopped || p.Again ? Stage.Stopped : Stage.Ready; if (v.Stage == Stage.Done) v.Gone = false;
+            v.All = p.All; v.Games = p.Again ? p.AgainTotal : p.Total; v.Arrived = p.Again ? p.AgainArrived : p.Arrived; v.Size = p.Bytes; v.Now = p.Now == null ? null : Path.GetFileNameWithoutExtension(p.Now); v.Part = p.Part;
+            v.NoRoom = p.NoRoom != null; v.CanCopy = p.Stand == Stand.Ready && p.CanStart;
+            foreach (KeyValuePair<string, int[]> one in p.Consoles) v.Tiles.Add(new Tile { Id = one.Key, Count = one.Value[0], Done = one.Value[1], Ticked = one.Value[2] == 1 });
+            v.Tiles.Sort((a, b) => a.Count != b.Count ? b.Count - a.Count : string.Compare(PixelRelayHelper.Consoles.Label(a.Id), PixelRelayHelper.Consoles.Label(b.Id), StringComparison.OrdinalIgnoreCase)); return v;
+        }
+
+        Dictionary<string, int[]> Count(List<Game> games)
+        {
+            Dictionary<string, int[]> of = new Dictionary<string, int[]>(), byFolder = new Dictionary<string, int[]>();
+            foreach (Game one in games)
+            {
+                int[] n; string folder = one.Console ?? "";
+                if (!byFolder.TryGetValue(folder, out n)) { string id = Id(folder); if (!of.TryGetValue(id, out n)) of[id] = n = new[] { 0, 0, ticked.Contains(id) ? 1 : 0 }; byFolder[folder] = n; }
+                n[0]++; if (one.Arrived) n[1]++;
+            }
+            return of;
         }
 
         // ---- the handheld's side ----
@@ -161,6 +205,9 @@ namespace PixelRelayHelper
             listener.Start(MostAtOnce);
             new Thread(Accept) { IsBackground = true, Name = "waits for a handheld" }.Start();
         }
+
+        /// <summary>Begins to wait for handhelds, once. False when another program has the port.</summary>
+        public bool TryListen(IPAddress address, int port) { if (listener != null) return true; try { Listen(address, port); return true; } catch (SocketException) { listener = null; return false; } }
 
         public int ListensAt { get { return ((IPEndPoint)listener.LocalEndpoint).Port; } }
 
@@ -208,8 +255,8 @@ namespace PixelRelayHelper
                 {
                     if (on == null && !closed)
                     {
-                        mine = true; on = client; name = called; up = goesUp; down = goesDown; upBytes = Bytes(up); downBytes = Bytes(down);
-                        roomThere = Flag(hello, "room"); wantUp = wantDown = true; stand = Stand.Ready; stop = false; key = null;
+                        mine = true; on = client; name = called; up = goesUp; down = goesDown; if (called != ticksOf) ticked.Clear(); ticksOf = called;
+                        roomThere = Flag(hello, "room"); freeThere = Room(hello); stand = Stand.Ready; stop = false; key = null;
                     }
                 }
                 Say(stream, "state", mine ? "ready" : "busy");
@@ -225,32 +272,33 @@ namespace PixelRelayHelper
             finally
             {
                 Close(client);
-                Picture last = mine ? Look() : null;
+                Picture last = mine ? Look(true) : null;
                 if (mine)
                 {
+                    now = null;
                     if (last.Stand == Stand.Moving) Ended(false, last);
                     lock (gate)
                     {
                         on = null; key = null;
-                        if (stand == Stand.Ready) { stand = Stand.Waiting; name = null; up = new List<Game>(); down = new List<Game>(); upBytes = downBytes = 0; }
+                        if (stand == Stand.Ready) { stand = Stand.Waiting; name = null; up = new List<Game>(); down = new List<Game>(); }
                     }
                     Awake(false);
                 }
             }
         }
 
-        static long Bytes(List<Game> games) { long n = 0; foreach (Game one in games) n += one.Bytes; return n; }
+        internal static long Bytes(List<Game> games) { long n = 0; foreach (Game one in games) n += one.Bytes; return n; }
 
         /// <summary>A handheld's name as the window shows it: letters that can be seen, and not many.</summary>
-        static string Called(string text)
+        internal static string Called(string text)
         {
             StringBuilder said = new StringBuilder();
-            foreach (char c in text ?? "") if (!char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format && said.Length < 32) said.Append(c);
+            foreach (char c in text ?? "") if (!char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format && said.Length < 48) said.Append(c);
             string name = said.ToString().Trim();
             return name.Length == 0 ? "Handheld" : name;
         }
 
-        static List<Game> Games(Dictionary<string, object> hello, string list, bool folders)
+        internal static List<Game> Games(Dictionary<string, object> hello, string list, bool folders)
         {
             List<Game> games = new List<Game>(); IList all = List(hello, list);
             if (all.Count > MostGames) throw new TalkException("too many games");
@@ -291,6 +339,7 @@ namespace PixelRelayHelper
                 {
                     if (closed || stop) throw new TalkException("stopped");
                     if (what == "ask" && said.ContainsKey("room")) roomThere = Flag(said, "room");
+                    if (what == "ask" && Room(said) >= 0) freeThere = Room(said);
                     begins = started && !runs; now = stand == Stand.Done ? "done" : stand == Stand.Stopped ? "stopped" : "ready";
                 }
                 if (what == "ask" && !runs) { if (begins) { runs = true; Begin(stream); } else Say(stream, "state", now); continue; }
@@ -304,9 +353,10 @@ namespace PixelRelayHelper
                     case "got":
                         Game got = Pick(down, said);
                         lock (gate) { if (Flag(said, "ok")) got.Arrived = true; else got.Left = true; }
+                        now = null;
                         Say(stream, "ok", true); break;
                     case "end":
-                        Picture end = Look();
+                        Picture end = Look(true);
                         Ended(end.Arrived >= end.Total, end);
                         runs = false; Awake(false);
                         Say(stream, "state", end.Arrived >= end.Total ? "done" : "stopped"); break;
@@ -321,7 +371,7 @@ namespace PixelRelayHelper
             lock (gate)
             {
                 stand = whole ? Stand.Done : Stand.Stopped; key = null; started = false;
-                stoppedOf = whole ? null : name; stoppedArrived = last.Arrived; stoppedTotal = last.Total;
+                stoppedOf = whole ? null : name; stoppedToServer = toServer; stopped = last;
             }
         }
 
@@ -340,14 +390,14 @@ namespace PixelRelayHelper
         void Begin(NetworkStream stream)
         {
             byte[] random = new byte[32]; using (RandomNumberGenerator source = RandomNumberGenerator.Create()) source.GetBytes(random);
-            string fresh = Hex(random); GamesFolder at; bool upward, downward;
-            lock (gate) { key = fresh; at = folder; upward = wantUp; downward = wantDown; }
+            string fresh = Hex(random); GamesFolder at; HashSet<Game> chosen;
+            lock (gate) { key = fresh; at = folder; chosen = new HashSet<Game>(Chosen()); }
             Awake(true);
             at.DropPartials();
             List<object> goUp = new List<object>(), goDown = new List<object>();
             for (int i = 0; i < up.Count; i++)
             {
-                Game game = up[i]; bool arrived = false, left = !upward || game.Unusable;
+                Game game = up[i]; bool arrived = false, left = !chosen.Contains(game) || game.Unusable;
                 if (!left)
                 {
                     string place = PlaceOf(at, game, false);
@@ -358,10 +408,10 @@ namespace PixelRelayHelper
             }
             for (int i = 0; i < down.Count; i++)
             {
-                Game game = down[i]; bool left = !downward || game.Unusable;
+                Game game = down[i]; bool left = !chosen.Contains(game) || game.Unusable;
                 if (!left) { string place = PlaceOf(at, game, false); left = place == null || !IsAsSaid(place, game); }
                 if (!left) goDown.Add(i);
-                lock (gate) game.Left = left;
+                lock (gate) { game.Arrived = false; game.Left = left; }
             }
             Picture now = Look();
             Dictionary<string, object> answer = new Dictionary<string, object>();
@@ -375,10 +425,10 @@ namespace PixelRelayHelper
             return console == null ? null : Path.Combine(console, game.Name);
         }
 
-        static string FileOf(string place, Game game, int file) { return game.Folder ? Path.Combine(place, game.Parts[file].Path.Replace('/', '\\')) : place; }
+        internal static string FileOf(string place, Game game, int file) { return game.Folder ? Path.Combine(place, game.Parts[file].Path.Replace('/', '\\')) : place; }
 
         /// <summary>Whether every file of a game is at its place, each with the size that was said.</summary>
-        static bool IsAsSaid(string place, Game game)
+        internal static bool IsAsSaid(string place, Game game)
         {
             for (int i = 0; i < game.Parts.Count; i++)
             {
@@ -420,7 +470,7 @@ namespace PixelRelayHelper
                 if (to != null)
                 {
                     bool whole = false;
-                    try { Say(stream, "state", "go"); why = Receive(stream, to, game.Bytes); whole = why == null; }
+                    try { now = game; Interlocked.Exchange(ref nowBytes, 0); Say(stream, "state", "go"); why = Receive(stream, to, game.Bytes); whole = why == null; }
                     finally { try { to.Dispose(); } catch (IOException) { whole = false; why = why ?? "write"; } if (!whole) Files.DropPartial(part); }
                     if (whole)
                     {
@@ -429,13 +479,16 @@ namespace PixelRelayHelper
                     }
                 }
             }
+            // The server's folder went away: the run ends, and its games did not fail one by one.
+            if (why != null && Copying.IsGone(at.Root)) throw new TalkException("the folder is gone");
             lock (gate) { if (why == null) game.Arrived = true; else game.Left = true; }
+            now = null;
             Dictionary<string, object> answer = new Dictionary<string, object>(); answer["ok"] = why == null; if (why != null) answer["why"] = why;
             Send(stream, answer);
         }
 
         /// <summary>Reads exactly the bytes that were announced, and their sum after them. Returns why they were not kept, or null.</summary>
-        static string Receive(Stream stream, FileStream to, long bytes)
+        string Receive(Stream stream, FileStream to, long bytes)
         {
             string why = null; byte[] block = new byte[1 << 17];
             using (SHA256 sha = new SHA256CryptoServiceProvider())
@@ -444,7 +497,7 @@ namespace PixelRelayHelper
                 {
                     int n = stream.Read(block, 0, (int)Math.Min(block.Length, left));
                     if (n <= 0) throw new TalkException("cut off");
-                    left -= n; sha.TransformBlock(block, 0, n, null, 0);
+                    left -= n; sha.TransformBlock(block, 0, n, null, 0); Interlocked.Add(ref nowBytes, n);
                     // After the disk refused, the rest is read and dropped, so that the answer is heard.
                     if (why == null) try { to.Write(block, 0, n); } catch (IOException error) { why = Refused(error); }
                 }
@@ -471,17 +524,18 @@ namespace PixelRelayHelper
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            if (from == null) { Say(stream, "state", "none"); return; }
+            if (from == null) { if (Copying.IsGone(Folder.Root)) throw new TalkException("the folder is gone"); Say(stream, "state", "none"); return; }
             using (from)
             using (SHA256 sha = new SHA256CryptoServiceProvider())
             {
+                if (now != game) { Interlocked.Exchange(ref nowBytes, 0); now = game; }
                 Say(stream, "state", "go");
                 byte[] block = new byte[1 << 17];
                 for (long left = bytes; left > 0;)
                 {
                     int n = from.Read(block, 0, (int)Math.Min(block.Length, left));
                     if (n <= 0) throw new TalkException("the file became shorter");
-                    stream.Write(block, 0, n); sha.TransformBlock(block, 0, n, null, 0); left -= n;
+                    stream.Write(block, 0, n); sha.TransformBlock(block, 0, n, null, 0); left -= n; Interlocked.Add(ref nowBytes, n);
                 }
                 sha.TransformFinalBlock(block, 0, 0);
                 stream.Write(sha.Hash, 0, 32); stream.Flush();
@@ -525,20 +579,22 @@ namespace PixelRelayHelper
 
         static void Say(Stream stream, string what, object how) { Dictionary<string, object> one = new Dictionary<string, object>(); one[what] = how; Send(stream, one); }
 
-        static string Text(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) ? one as string : null; }
+        internal static string Text(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) ? one as string : null; }
         static bool Flag(Dictionary<string, object> said, string name) { object one; return said.TryGetValue(name, out one) && one is bool && (bool)one; }
-        static long Number(Dictionary<string, object> said, string name)
+        internal static long Number(Dictionary<string, object> said, string name)
         {
             object one; if (!said.TryGetValue(name, out one)) return -1;
             return one is int ? (int)one : one is long ? (long)one : -1;
         }
+        /// <summary>The free room as the handheld says it. It is only shown, so what is no size is as if it was not said.</summary>
+        internal static long Room(Dictionary<string, object> said) { long n = Number(said, "free"); return n < 0 || n > 1L << 50 ? -1 : n; }
         static long Size(Dictionary<string, object> said)
         {
             long n = Number(said, "bytes");
             if (n < 0 || n > 1L << 40) throw new TalkException("not a size");
             return n;
         }
-        static IList List(Dictionary<string, object> said, string name)
+        internal static IList List(Dictionary<string, object> said, string name)
         {
             object one; if (!said.TryGetValue(name, out one) || one == null) return new object[0];
             IList list = one as IList; if (list == null) throw new TalkException("not a list"); return list;

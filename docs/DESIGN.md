@@ -103,7 +103,7 @@ still open and moves to the next open row as one ticks itself.
 
 **Server.** The page is one of five (`ServerStep.Page`): the first page with the servers
 found on the network, typing an address, the code to approve, connected, or the page of
-the server setup. A code that was refused or ran out is said on its row, and a new one is
+"I need a server". A code that was refused or ran out is said on its row, and a new one is
 asked for only by its button. The code's button opens RomM's own page in the browser.
 
 **A page never moves on by itself.** When what the player waited for has happened, a
@@ -218,11 +218,9 @@ by itself (`SetupLibraryPage`, route `library`). There it has no "Next".
 
 ## PR-SETUP-4 A server can be set up without knowing how
 
-**The server setup.** `server/windows/PixelRelay-Server-Setup.cmd` is one `.cmd` file that
-carries its PowerShell. It sets up a RomM server. Copying and sorting games is the work of
-PixelRelay Helper, a program of its own with a window (PR-PROJECT-2). The server
-setup reaches the PC by the cable, because at that moment there is no server and so no
-address the app could call.
+**PixelRelay Helper does it.** "Set up server" is one of its two features (PR-PROJECT-2). It
+reaches the PC by the cable, because at that moment there is no server and so no address the
+app could call.
 
 **The app fetches it.** `HelperFetcher` downloads the newest one from the latest
 release on the project's page into the handheld's internal shared storage and says
@@ -234,26 +232,46 @@ this handheld", or "Download failed". The file is written under the temporary na
 and renamed once whole. The four numbered steps for the PC appear only once the file
 is in storage.
 
-**The app does not follow the server setup's work.** On "I need a server" it waits for a
+**The app does not follow the helper's work.** On "I need a server" it waits for a
 server to appear on the network (`ServerLink.watch`), says "Server found", and lights
 "Continue".
 
-**The server job.** It checks the PC, installs Docker Desktop when there is none (and
-carries on by itself after a restart of Windows), makes a folder for RomM with its
-settings and passwords made up on the spot, starts RomM, and ends with what is left for
-the user, in order: the account, then the handheld. It makes RomM's own three folders
-and no console folder: RomM's setup makes those. It asks once whether the server should
-start when the user signs in to Windows, and then sees to it itself, with an entry of
-its own that runs the server setup with `-Start`. Run that way it only starts the server: it
-asks nothing, installs nothing and needs no administrator rights. Docker Desktop is
-found wherever it was installed. A RomM that is already set up is started as it is,
-with its settings kept. The server still needs someone to sign in to Windows.
+**The order.** This PC, permission, virtualization, a restart if Windows needs one, Docker,
+RomM, the network, the account. Virtualization comes before Docker, which does not run without
+it. Whether it runs already is asked first, because Windows says that the PC's own setting is
+off while it is in use. What is there is not done again.
+
+**Each step answers with a fixed result,** and the window has a page for each. It never reads
+the sentences of another program. A result nobody foresaw leads to one page that names the step
+and shows the log.
+
+**Two sets of rights.** What needs an administrator, Windows' features, the rule in the
+firewall and the kind of the network, is a small part of its own that is started once and named
+to Windows. The window and all else run as the person who is signed in, so that Docker, the
+server and the games belong to that person.
+
+**What it keeps.** The PC itself says how far the setup is: the features, Docker, the settings
+file, the containers and RomM's answer. What the PC cannot say is kept in one small file in the
+Windows user's own application folder: the folder, the two options, the agreement to Docker's
+terms, and that a restart was asked for. The helper does not start itself after a restart.
+
+**The server.** It gets a folder of its own with its settings, and passwords made up on the
+spot. RomM's own three folders are made and no console folder: RomM's setup makes those. The
+start at sign-in is an entry of the Windows user, asks nothing and needs no administrator
+rights. The server still needs someone to be signed in to Windows. The version of RomM is the
+one that was last tried (PR-PROJECT-3). RomM says itself whether it has an account.
+
+**What belongs to somebody else.** A settings file that is not RomM's is not taken for a server.
+A RomM that is there is started as it is, with its settings kept, and never gets a second one
+beside it without being asked. A database whose settings are gone is left alone, and the new
+server gets another name. A port that another program uses, or that Windows keeps, is passed over.
+
+**Who can reach it.** With "Let my handhelds connect" on, the firewall has a rule for the
+server's port on private networks. With it off, the port is tied to this PC, because Docker has
+rules of its own that would let other devices in.
 
 It never changes the settings or the database of a RomM that is there, and sends nothing
 about the PC anywhere.
-
-**Its tests.** `server/windows/tests/Run-Tests.ps1` reads the file and runs it as
-a dry run from a made-up folder. It never starts the setup.
 
 ## PR-SETUP-5 Another server gets everything
 
@@ -1541,10 +1559,14 @@ folder.
 
 ## PR-PROJECT-2 PixelRelay Helper puts every game in its right folder
 
-**One program with three jobs.** `server/windows/helper` is one window: games in folders on
-the PC to the server, games on a handheld to the server, games on the server to a handheld. It
-is opened, used and closed, and writes no settings. It is about games and RomM: nothing in it
-depends on the app, and the app fills it in when it is there.
+**One program with two features.** `server/windows/helper` is one window: "Set up server"
+(PR-SETUP-4) and "Copy games". It is opened, used and closed, and "Copy games" writes no
+settings. It is about games and RomM: nothing in it depends on the app.
+
+**The player says from where and to where.** From the PC, a handheld or the server, to a handheld
+or the server, one way at a time. The pages are the same for everybody: what the helper finds
+fills a field or a list, and never opens a page or starts anything. Windows' question about the
+network comes only once a handheld is wanted.
 
 **It never guesses a console.** What console a game is for is read from what is in the file.
 Where that says nothing, an ending that only one console's games have decides; the rest of
@@ -1566,32 +1588,29 @@ reason, and the run goes on. Only Stop, a handheld that is gone and a full targe
 next run copies what is left.
 
 **Where a game goes.** On the server into the folder of its console, in either of RomM's two
-layouts, `roms/<console>` and `<console>/roms`. The helper finds the games folder where it can,
-and asks for it on opening where it cannot. The player can choose another. On a handheld into
-the folder that is there for the console. A folder is known by any of the console's names in the
-app's own table. A new one on the server has the server's name for the console
-(`neo-geo-pocket`), and one on a handheld the short name of that table (`ngp`). It is
-made when the console's first game is copied, and not before, with PixelRelay on the handheld
-or without.
+layouts, `roms/<console>` and `<console>/roms`. The helper fills in the games folder where it
+finds it, and the player can choose another. On a handheld into the folder that is there for the
+console. A folder is known by any of the console's names in the app's own table. A new one on
+the server has the server's name for the console (`neo-geo-pocket`), and one on a handheld the
+short name of that table (`ngp`). It is made when the console's first game is copied, and not
+before.
 
-**Two ways to a handheld.** Over Wi-Fi the app calls the helper (PR-SETUP-3). By cable the helper
-reads and writes the handheld through Windows' own way to a device in Android's "File transfer"
-mode, with no developer setting. The storage of the device and its SD card are both there. While
-the handheld's USB is set to charging only, Windows lists no storage, and the window says what to
-choose. With several connected, the player picks one. With PixelRelay on the handheld the
-consoles and folders come from the app either way. By cable it leaves them in a file on
-internal storage, `PixelRelay/helper.json`: what it says over Wi-Fi at the start, the folder of
-each console, and the free room. The file is there only while "Use helper" is open. Without
-PixelRelay, or with that page closed, the player chooses the games folder and, for games from
-the server, the consoles.
+**Two ways to a handheld.** By cable the helper reads and writes the handheld through Windows' own
+way to a device in Android's "File transfer" mode, with no developer setting. The storage of the
+device and its SD card are both there. While the handheld's USB is set to charging only, Windows
+lists no storage, and the handheld is not in the list. Over Wi-Fi the app calls the helper
+(PR-SETUP-3) and says which games the handheld has and where its console folders are; the helper
+decides what goes. Games in a folder on the PC go to a handheld by cable only.
 
 **What came from outside is checked before it is used.** A console is one plain folder name, and no
 name leads out of the games folder. Room is checked where the games go before the first copy;
 when the games do not all fit, none is copied.
 
 **The window** has the look of the app's dark theme, with one set of measures (the guide's page on
-the helper). It carries Roboto and its license. Every page has the same bar: from where, to
-where, and Disko on the line between them with one count. While games are copied he is as far
+the helper). It carries Roboto and its license. The pages of "Set up
+server" have Disko and his server at the left and the words at the right. From what was found
+until the copying is done every page has the same bar: from where, to where, and Disko on the
+line between them with one count. While games are copied he is as far
 along the line as they are, so there is no other progress bar. The icons are the app's own.
 
 **Mouse and keyboard, no controller.** Nothing is marked when a page opens, unlike in the app.
@@ -1605,8 +1624,8 @@ test reads the README's table of emulators and fails when a row names other kind
 the app does.
 
 **New versions of RomM are tried first.** `server/romm-version.txt` names the RomM
-version that was last tried; it is the version the server setup installs. `server/try-romm.py`
-starts a throwaway server of a given version, with the settings the server setup writes, and
+version that was last tried; it is the version PixelRelay Helper installs. `server/try-romm.py`
+starts a throwaway server of a given version, with the settings PixelRelay Helper writes, and
 runs the app's own server code against it.
 
 **The release report.** `android/qa/check.sh` runs the checks and prints one report for

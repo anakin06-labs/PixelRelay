@@ -20,7 +20,7 @@ later version.
 
 1. `bash android/qa/check.sh` runs the checks that need no device. Minutes.
    Then `python server/try-romm.py <version>` with the version in
-   `server/romm-version.txt`, which is what the server setup installs. A newer RomM goes
+   `server/romm-version.txt`, which is what PixelRelay Helper installs. A newer RomM goes
    into that file once it has passed here; every week GitHub tries the newest one.
 2. Plug in the test device by USB, back up its saves, and run
    `bash android/qa/check.sh --device`. About an hour. It changes the saves
@@ -48,13 +48,12 @@ later version.
    each with the game file types that `Sources.kt` names for it.
 3. Build the signed app and `PixelRelay-Helper.exe`, and run
    `python android/qa/apk-private.py --final` with the names of the very files that will be
-   attached, the server setup among them. It opens each one and refuses private data, names and folders of the computer it
+   attached. It opens each one and refuses private data, names and folders of the computer it
    was built on, a debug or test build, and an app signed with the debug key. Anything but
    "nothing private" for every file stops the release. A file that is built again is searched again.
 4. Commit, tag `vX.Y.Z`, push, and attach the signed app
-   and two files for the PC to the release: `PixelRelay-Server-Setup.cmd` of
-   `server/windows`, and `PixelRelay-Helper.exe`, which `server/windows/helper/build.cmd`
-   makes. The README links to them by name. The release is the latest one and no prerelease:
+   and one file for the PC to the release: `PixelRelay-Helper.exe`, which
+   `server/windows/helper/build.cmd` makes. The README links to it by name. The release is the latest one and no prerelease:
    the app offers no other.
 5. On a device that has the version before it, press Update in the app. It must find this
    version, install that very file and come back by itself. Saves, folders and the sign-in

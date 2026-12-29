@@ -61,19 +61,19 @@
   </tr>
   <tr>
     <td><b>What you need</b></td>
-    <td valign="top">A PC at home, on Windows 10 or 11.</td>
+    <td valign="top">A Windows PC at home. PixelRelay Helper looks whether it can run the server.</td>
     <td valign="top">An Android handheld, on Android 13 or newer.<br><br>A <a href="#supported-emulators">supported emulator</a>.</td>
     <td valign="top">The handheld and the server on the same network.<br><br>Your games, on the handheld or on the server.</td>
   </tr>
   <tr>
     <td><b>What you do</b></td>
-    <td valign="top">1. Run the server setup on the PC.<br>2. Make your RomM account.<br>3. Add your games to RomM.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
+    <td valign="top">1. Open PixelRelay Helper on the PC and choose <b>Set up server</b>.<br>2. Make your RomM account.<br>3. Choose <b>Copy games</b>.<br><br><p align="center"><a href="#set-up-the-server"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
     <td valign="top">1. Download the APK on your handheld.<br>2. Allow the install when Android asks.</td>
     <td valign="top">1. Allow access.<br>2. Connect to RomM.<br>3. Set up the game library.<br>4. Press Sync.<br><br><p align="center"><a href="#connect-the-app"><img alt="Read the guide" height="52" src="docs/img/button-guide.svg"></a></p></td>
   </tr>
   <tr>
     <td><b>Get it</b></td>
-    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd"><img alt="Download the server setup" height="68" src="docs/img/button-server.svg"></a></td>
+    <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe"><img alt="Download PixelRelay Helper" height="68" src="docs/img/button-server.svg"></a></td>
     <td align="center"><a href="https://github.com/anakin06-labs/PixelRelay/releases/latest"><img alt="Download the APK" height="68" src="docs/img/button-download.svg"></a><br><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.anakin06labs.pixelrelay%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fanakin06-labs%2FPixelRelay%22%2C%22author%22%3A%22anakin06-labs%22%2C%22name%22%3A%22PixelRelay%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D"><img alt="Get it on Obtainium" height="68" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"></a></td>
     <td></td>
   </tr>
@@ -365,33 +365,44 @@ different game, and the two do not share a save.
 
 ## Set up the server
 
-PixelRelay keeps your saves and games on [RomM](https://romm.app), a free server you run
-on a computer at home. If you have none, PixelRelay's server setup makes one on a
-Windows 10 or 11 PC.
+PixelRelay keeps your saves and games on [RomM](https://romm.app), a server you run
+on a computer at home. If you have none, [PixelRelay Helper](#pixelrelay-helper) sets one
+up on your Windows PC.
 
-1. **Get [`PixelRelay-Server-Setup.cmd`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Server-Setup.cmd) onto the PC.**
+1. **Get [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe) onto the PC.**
    Download it there. Or, in the app, choose **Set up** under **I need a
    server**: the app downloads the newest one into the handheld's internal
    shared storage, in the folder `PixelRelay`. Connect the handheld to the PC,
    open it in File Explorer, and copy the file to the desktop.
-2. **Double-click it.**
-3. **Let it work.** Windows asks once for permission. The setup says what it
-   is about to do and asks before it installs anything. It installs Docker
-   Desktop if the PC has none; Windows may restart once, and the setup
-   carries on by itself afterward. If Docker asks you to sign in, skip that.
-4. **Answer its last question.** It asks whether RomM should start when you
-   sign in to Windows. Say yes, and the server is back after every restart.
+2. **Open it and choose Set up server.** It is not signed, so Windows may show
+   **Windows protected your PC**: choose **More info**, then **Run anyway**. Where Windows'
+   Smart App Control is on, it may not open at all.
+3. **Choose where the server keeps your games and saves.** It looks whether the
+   folder and the PC can do it, and says so when they cannot.
+4. **Read what happens next,** agree to Docker's terms, and press **Install**.
 
-### After the setup finishes
+| Step | Why |
+| --- | --- |
+| Turn on virtualization | Docker needs it to run. Your PC may have to restart. |
+| Install Docker | The program your server runs in. |
+| Install RomM | The server itself. It keeps your games and saves. |
+| Make your account | You sign in to your server with it. |
 
-1. **Make your RomM account** on the page that opens. RomM first asks which
-   consoles you have games for, and makes a folder for each.
-2. **Add your games** with [PixelRelay Helper](#pixelrelay-helper), from folders on
-   your PC or from a handheld. Or put them in those folders yourself, in
-   `C:\RomM\library\roms` unless you chose another place, then choose **Scan** in RomM.
-3. **Connect your handheld.** Open PixelRelay: it finds the new server by itself.
+Under **Options** you can turn off that the server starts when you sign in to Windows, and
+that your handhelds can connect to it.
 
-**To open RomM later,** use the **RomM** shortcut the setup puts on the PC's Desktop.
+**After a restart,** open PixelRelay Helper again and choose **Set up server**. It goes on
+where it was. The same goes for when you closed it.
+
+**A server or a Docker that is there already** is used as it is. Nothing in it is changed.
+
+### After it is set up
+
+1. **Add your games** with **Copy games**, from folders on your PC or from a handheld. Or put
+   them in RomM's folders yourself, in `C:\RomM\library\roms` unless you chose another
+   place. Then choose **Scan** in RomM.
+2. **Connect your handheld.** Open PixelRelay: it looks for the server by itself. If it does
+   not find it, type the address. **Set up server** shows the current one.
 
 **For your handhelds to sync,** the PC has to be on and you have to be signed in to
 Windows.
@@ -423,35 +434,38 @@ PC, by your own copy or with [PixelRelay Helper](#pixelrelay-helper).
 
 ## PixelRelay Helper
 
-A small program for your Windows PC that copies games, each into the right folder
-for its console. You open it, use it and close it.
+One small program for your Windows PC with two features. Use either, or both. You open
+it, use it and close it.
 
-| From | To | You need |
-| --- | --- | --- |
-| **This PC**: any folders of yours, sorted or not | Your server | Nothing else |
-| **Handheld**: the games your server lacks | Your server | PixelRelay on it, or a cable |
-| **Server** | Your handheld, each game into its console's folder | PixelRelay on it, or a cable |
+| | |
+| --- | --- |
+| **Set up server** | Makes your own RomM server on this PC: [Set up the server](#set-up-the-server) |
+| **Copy games** | Copies games between your PC, your handhelds and your server, each into the right folder for its console |
 
-1. On the PC that holds your server's games, download
-   [`PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
-   and open it. It is not signed, so Windows may show **Windows protected your
-   PC**: choose **More info**, then **Run anyway**. If it does not find your
-   server's games folder, it asks for it first.
-2. Choose where your games are. For games on the PC, choose their folder. The
-   folders inside it are searched too, and **Add folder** adds another.
-3. Look at what was found, by console. The files it cannot place are counted, as
-   in "11 to check", and are behind **Show**: it asks for the console of a folder,
-   and says why a file stays.
-4. Press **Copy games**.
+[Download `PixelRelay-Helper.exe`](https://github.com/anakin06-labs/PixelRelay/releases/latest/download/PixelRelay-Helper.exe)
 
-**With PixelRelay on your handheld** everything is filled in. Press **Use helper** in
-[Set up game library](#the-game-library), and the helper shows what goes each way,
-over Wi-Fi or by cable.
-Over Wi-Fi, choose **Allow** when Windows asks about the network.
+### Copy games
 
-**Without PixelRelay** the helper works too, by cable: choose **File transfer** on the
-handheld, then its games folder in the helper. For games from your server, tick the
-consoles you want.
+| From | To |
+| --- | --- |
+| **PC**: any folder of yours, sorted or not | Your server, or a handheld by cable |
+| **Handheld** | Your server |
+| **Server** | A handheld |
+
+1. Choose **Copy games**, then **From** and **To**. **Browse** chooses the folder. Your
+   server's folder is filled in when it is found.
+2. At **Handheld**, **Browse** lists the handhelds that are there. Pick yours.
+   - **By cable:** choose **File transfer** on the handheld, then its games folder in
+     the helper.
+   - **Over Wi-Fi:** open **Use helper** in PixelRelay, in
+     [Set up game library](#the-game-library). Choose **Allow** when Windows asks about the
+     network. The helper has to be open on the PC your server is on.
+3. Press **Find games**. The folders inside yours are searched too, and **Add folder**
+   adds another on the PC.
+4. Look at what was found, by console. To a handheld, tick the consoles you want. The
+   files it cannot place are counted, as in "11 to check", and are behind **Show**: it
+   asks for the console of a folder, and says why a file stays.
+5. Press **Copy games**.
 
 What it does:
 
@@ -463,7 +477,7 @@ What it does:
   end the run, and **Show** says why.
 - After **Stop**, or a cable pulled out, the games that arrived whole stay, and
   the next run copies the rest.
-- It remembers nothing, and never changes RomM's settings or its database.
+- It never changes the settings or the database of a RomM that is there.
 
 RomM shows new games once it has looked through its library. PixelRelay asks it to
 while **Use helper** is open in the app; otherwise choose **Scan** in RomM.
@@ -505,8 +519,8 @@ steps:
    and **Usage access**.
 3. **Server.** The app looks for your server on your network; you can also
    type its address. It shows a code, and **Open** opens RomM's page in the
-   browser, where you sign in and approve the code. With no server yet, **I need a server** fetches the
-   [server setup](#set-up-the-server) and waits until the new server is found.
+   browser, where you sign in and approve the code. With no server yet, **I need a server** fetches
+   [PixelRelay Helper](#set-up-the-server) and waits until the new server is found.
 4. **Set up game library.** The app reads the games on the handheld, compares
    them with the server, and shows [your consoles](#the-game-library). Tick
    the ones you want here. The step is optional, and can be done later.
@@ -553,9 +567,9 @@ behind one silent notification.
 meanwhile. Untick a console to stop it.
 
 **Use helper** has [PixelRelay Helper](#pixelrelay-helper) on the server's PC copy
-games over Wi-Fi or by cable, both ways in one run: the ticked consoles to the handheld,
-and all the missing games to the server. While your server has no games at all,
-the same button is the way to bring them from folders on your PC.
+games over Wi-Fi or by cable, to the handheld or to the server. You say which way in the
+helper. While your server has no games at all, the same button is the way to bring them
+from folders on your PC.
 
 A folder of games whose console the app cannot tell is asked about in this
 step, and can be left as it is.
@@ -774,10 +788,11 @@ Do not:
 - PixelRelay has no account of its own, no analytics and no adverts.
 - **Your saves and games go to your RomM server and nowhere else.** The app never
   sees your RomM password; you approve the device in RomM itself.
-- PixelRelay Helper, the small Windows program that copies games, talks on the network
-  only to your handheld, at home. No game is copied before you press **Copy games** in it.
-- When you ask for the server setup, the app fetches it from this project's GitHub
-  page.
+- PixelRelay Helper, the small Windows program, talks on the network only to your
+  handheld and your server, at home, and fetches Docker and RomM when you have it set up a
+  server. No game is copied before you press **Copy games** in it.
+- When you ask for a server in the app, it fetches PixelRelay Helper from this project's
+  GitHub page.
 - Once a day the app downloads the list of emulators it knows from this project's
   GitHub page. Nothing about you or your games is sent with that.
 - Once a day at most, when you look at the app, it asks the same page whether there is

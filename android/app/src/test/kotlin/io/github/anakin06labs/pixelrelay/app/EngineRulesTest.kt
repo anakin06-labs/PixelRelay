@@ -1028,14 +1028,19 @@ class EngineRulesTest {
 
     @Test
     fun `a picked folder that was renamed is followed by the saves in it, and a copy with an older save is not taken for it`() {
-        for (renamed in listOf(true, false)) {
-            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root); server.games.removeAll { it.id in six.values }; server.saves.clear()
+        var byte = 70; for (asked in listOf(true, false)) for (renamed in listOf(true, false)) {
+            byte += 3; val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root); server.games.removeAll { it.id in six.values }; server.saves.clear()
             try {
-                val psp = sixHere(root); savedIn(root, "old", "ULUS10101", if (renamed) 72 else 82, psp); engine.changedForTest = { emptyMap() }; val copy = copyOf(root); val was = all(copy)
+                val psp = sixHere(root); savedIn(root, "old", "ULUS10101", byte, psp); if (!asked) { engine.grantsForTest = null; engine.pairedForTest = null }; engine.changedForTest = { emptyMap() }; val copy = copyOf(root); val was = all(copy)
                 if (renamed) assertTrue(File(root, "old").renameTo(File(root, "mine"))) else File(root, "old").deleteRecursively()
                 repeat(3) { engine.sync() }
-                if (renamed) { assertEquals("mine", pspSays(psp).getValue("folder"), soFar()); assertEquals("SYNCED", pspSays(psp).getValue("tile")) } else { assertFalse(engine.given("ppsspp")!!.contains("keep"), soFar()); assertFalse(pspSays(psp).getValue("tile") == "SYNCED") }
-                assertEquals(was, all(copy), "something was written into the player's copy")
+                if (renamed) { assertEquals("mine", pspSays(psp).getValue("folder"), "asked $asked: " + soFar()); assertEquals("SYNCED", pspSays(psp).getValue("tile")) } else { assertFalse(engine.given("ppsspp")!!.contains("keep"), "asked $asked: " + soFar()); assertFalse(pspSays(psp).getValue("tile") == "SYNCED") }
+                assertEquals(was, all(copy), "asked $asked: something was written into the player's copy")
+                // Its next save says where it is, and all of its saves go there.
+                if (!asked && !renamed) {
+                    shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; savedIn(root, "new", "ULUS10102", 95, psp)
+                    assertEquals("new", File(engine.given("ppsspp")!!).parentFile.parentFile.name, soFar()); assertEquals(listOf(byte, 95, 33, 34, 35, 36), sixIn(root, "new"), soFar()); assertEquals(was, all(copy))
+                }
             } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null; engine.changedForTest = null }
         }
     }

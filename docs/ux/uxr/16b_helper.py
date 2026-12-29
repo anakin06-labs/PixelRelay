@@ -33,9 +33,9 @@ CHAPTERS = [
  ], [('helper', '10', 'One line under the field says what is wrong')]),
  ('A server that is there already', [
   ('UX-HELP-81', 'While a server runs on this PC, "Set up server" leads to "Installation steps". The four steps have their ticks, the line under the heading is "Server running", and "Next" leads to "Server ready", with the address of today. A second server is not offered beside it.', 'PR-SETUP-4.11, PR-SETUP-4.15', ''),
-  ('UX-HELP-82', 'When a server is found that does not run, or that lies in another folder than the chosen one, the page "Existing server found" says "Select server". It has two rows, each with "Select": "Use existing server", as in "C:\\RomM · No changes", and "Install new server", "Separate folder".', 'PR-SETUP-4.11', ''),
-  ('UX-HELP-83', 'Two more pages have this form. "Existing Docker found", "Select Docker", has the rows "Use existing Docker", "No installation", and "Install Docker Desktop", "Separate". "Previous server data found", "Folder and password missing", has the one row "Install new server", "Previous data kept". Nothing is deleted.', 'PR-SETUP-4.11', ''),
- ], [('helper', '11', 'You have a server already')]),
+  ('UX-HELP-82', 'When a server is found that does not run, or that lies in another folder than the chosen one, the page "Existing server found" says "Select server". It has two rows, each with "Select": "Use existing server", as in "C:\\RomM · No changes", and "Install new server", "Separate folder". Where Docker is installed and closed, "Install" opens it before Windows is asked, and what is found only then brings this page, or one of its form, before anything is written.', 'PR-SETUP-4.11', ''),
+  ('UX-HELP-83', 'Two more pages have this form. "Existing Docker found", "Select Docker", has the rows "Use existing Docker", "No installation", and "Install Docker Desktop", "Separate". "Previous server data found", "Folder and password missing", has the rows "Install new server", "Previous data kept", with "Select", and "Use existing server", "Select server location", with "Change", which opens Windows\' own window for choosing a folder. Nothing is deleted.', 'PR-SETUP-4.11', ''),
+ ], [('helper', '11', 'You have a server already'), ('helper', '35', 'Data of an earlier server is there')]),
  ('The installation steps, each with its reason', [
   ('UX-HELP-84', '"Installation steps" lists the four steps before anything is done, each with one line on what it is for: "Virtualization", "Required by Docker · Restart may be needed"; "Docker", "Runs the server"; "RomM", "Game and save server"; "Account", "Server sign-in".', 'PR-SETUP-4.9', ''),
   ('UX-HELP-85', 'The line under the heading is "Administrator permission required". When the player is no administrator of this PC, it is "Administrator password required". When nothing that is left needs an administrator, it is "Ready to install".', 'PR-SETUP-4.8, PR-SETUP-4.12', ''),
@@ -49,7 +49,7 @@ CHAPTERS = [
   ('UX-HELP-92', '"Handheld access": "On: devices on the home network", "Off: this PC only".', 'PR-SETUP-4.14', ''),
  ], [('helper', '4', 'Two options, each with what it means')]),
  ('While it is installed', [
-  ('UX-HELP-93', 'Before it begins, "Permission required" stands with "Windows security prompt" and the row "Waiting for permission", "Prompt may be behind another window". It goes on when the player has answered Windows.', 'PR-SETUP-4.8, PR-SETUP-4.12', ''),
+  ('UX-HELP-93', 'Before it begins, "Permission required" stands with "Windows security prompt" and the row "Waiting for permission", "Prompt may be behind another window". It goes on when the player has answered Windows. After "Cancel" and "Stop" a late Yes to that question changes nothing.', 'PR-SETUP-4.8, PR-SETUP-4.12', ''),
   ('UX-HELP-94', '"Installing server" has the same four rows, and the line under the heading says which one is running, as in "Step 2 of 4". A step that is done has a green tick, the one that is running a turning ring, and those to come are paler. When the server was there and only has to start, the heading is "Starting server". When Windows takes long over the first step, the line is "Step 1 of 4 · Windows still working".', 'PR-SETUP-4.9', ''),
   ('UX-HELP-95', 'One bar under the rows moves by the steps that are done. No percentage and no time stands beside it.', 'PR-SETUP-4.9, PR-PROJECT-2.22', ''),
   ('UX-HELP-96', '"Cancel" asks first: "Stop installation?", "Resume at any time". Each row says what stays, as in "Virtualization", "Remains enabled", and "Docker", "Remains installed", or what goes on by itself: "Finishing in Windows" for virtualization, "Installation completes in Windows" or "Start continues" for Docker, and "Downloaded files remain" for RomM. The buttons are "Stop" and "Continue". Closing the window in the middle asks the same. After "Stop", the row of what is not over yet says "Finishing in Windows", or "Finishing in Docker" for RomM. No installation is broken off.', 'PR-SETUP-4.16', ''),
@@ -94,7 +94,7 @@ CHAPTERS = [
   ('UX-HELP-123', '"Docker update required": "Update in Docker window". The main button is "Show Docker".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-124', '"Docker access denied": "Installed for another Windows user". The main button is "Close".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-125', '"Docker not running": "Required by the server". The main button is "Open Docker".', 'PR-SETUP-4.13', ''),
-  ('UX-HELP-126', '"Docker start failed": "Restart recommended". The main button is "Restart now".', 'PR-SETUP-4.13', ''),
+  ('UX-HELP-126', '"Docker start failed": "Restart recommended". The main button is "Restart now", which leads to "Restart required" (UX-HELP-97). The PC restarts only from there.', 'PR-SETUP-4.13', ''),
   ('UX-HELP-127', '"Docker download unavailable": "Server busy". The main button is "Try again".', 'PR-SETUP-4.13', ''),
   ('UX-HELP-128', '"Server not responding": "First start may take longer". The main button is "Wait longer".', 'PR-SETUP-4.13', ''),
  ], [('helper', '15', 'A known problem: no internet')]),

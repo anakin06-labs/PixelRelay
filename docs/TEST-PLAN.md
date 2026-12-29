@@ -6307,36 +6307,37 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 | TC-FLOW-SETUP-059 | manual | helper 2 | PixelRelay Helper: where the server goes |
 | TC-FLOW-SETUP-060 | manual | helper 10 | PixelRelay Helper: a folder that does not fit |
 | TC-FLOW-SETUP-061 | manual | helper 11 | PixelRelay Helper: a server is there already |
-| TC-FLOW-SETUP-062 | manual | helper 3 | PixelRelay Helper: installation steps |
-| TC-FLOW-SETUP-063 | manual | helper 4 | PixelRelay Helper: options |
-| TC-FLOW-SETUP-064 | manual | helper 5 | PixelRelay Helper: permission required |
-| TC-FLOW-SETUP-065 | manual | helper 6 | PixelRelay Helper: installing |
-| TC-FLOW-SETUP-066 | manual | helper 17 | PixelRelay Helper: stop the installation |
-| TC-FLOW-SETUP-067 | manual | helper 12 | PixelRelay Helper: virtualization is off |
-| TC-FLOW-SETUP-068 | manual | helper 7 | PixelRelay Helper: the restart |
-| TC-FLOW-SETUP-069 | manual | helper 13 | PixelRelay Helper: Docker action required |
-| TC-FLOW-SETUP-070 | manual | helper 15 | PixelRelay Helper: a known problem |
-| TC-FLOW-SETUP-071 | manual | helper 16 | PixelRelay Helper: something went wrong |
-| TC-FLOW-SETUP-072 | manual | helper 8 | PixelRelay Helper: the account |
-| TC-FLOW-SETUP-073 | manual | helper 9 | PixelRelay Helper: the server is ready |
-| TC-FLOW-SETUP-074 | manual | helper 14 | PixelRelay Helper: handhelds cannot reach it yet |
-| TC-FLOW-SETUP-075 | manual | helper 19 | PixelRelay Helper: copy games, nothing chosen |
-| TC-FLOW-SETUP-076 | manual | helper 18 | PixelRelay Helper: copy games |
-| TC-FLOW-SETUP-077 | manual | helper 20 | PixelRelay Helper: copy games, from the server |
-| TC-FLOW-SETUP-078 | manual | helper 21 | PixelRelay Helper: a folder that is not there |
-| TC-FLOW-SETUP-079 | manual | helper 22 | PixelRelay Helper: which handheld |
-| TC-FLOW-SETUP-080 | manual | helper 23 | PixelRelay Helper: which handheld, none found yet |
-| TC-FLOW-SETUP-081 | manual | helper 24 | PixelRelay Helper: looking |
-| TC-FLOW-SETUP-082 | manual | helper 25 | PixelRelay Helper: what was found |
-| TC-FLOW-SETUP-083 | manual | helper 26 | PixelRelay Helper: to a handheld, consoles |
-| TC-FLOW-SETUP-084 | manual | helper 27 | PixelRelay Helper: not enough room |
-| TC-FLOW-SETUP-085 | manual | helper 28 | PixelRelay Helper: nothing to copy |
-| TC-FLOW-SETUP-086 | manual | helper 29 | PixelRelay Helper: the files to check |
-| TC-FLOW-SETUP-087 | manual | helper 30 | PixelRelay Helper: copying |
-| TC-FLOW-SETUP-088 | manual | helper 31 | PixelRelay Helper: stopped |
-| TC-FLOW-SETUP-089 | manual | helper 32 | PixelRelay Helper: cable pulled out |
-| TC-FLOW-SETUP-090 | manual | helper 33 | PixelRelay Helper: done |
-| TC-FLOW-SETUP-091 | manual | helper 34 | PixelRelay Helper: done, some not copied |
+| TC-FLOW-SETUP-062 | manual | helper 35 | PixelRelay Helper: data of an earlier server |
+| TC-FLOW-SETUP-063 | manual | helper 3 | PixelRelay Helper: installation steps |
+| TC-FLOW-SETUP-064 | manual | helper 4 | PixelRelay Helper: options |
+| TC-FLOW-SETUP-065 | manual | helper 5 | PixelRelay Helper: permission required |
+| TC-FLOW-SETUP-066 | manual | helper 6 | PixelRelay Helper: installing |
+| TC-FLOW-SETUP-067 | manual | helper 17 | PixelRelay Helper: stop the installation |
+| TC-FLOW-SETUP-068 | manual | helper 12 | PixelRelay Helper: virtualization is off |
+| TC-FLOW-SETUP-069 | manual | helper 7 | PixelRelay Helper: the restart |
+| TC-FLOW-SETUP-070 | manual | helper 13 | PixelRelay Helper: Docker action required |
+| TC-FLOW-SETUP-071 | manual | helper 15 | PixelRelay Helper: a known problem |
+| TC-FLOW-SETUP-072 | manual | helper 16 | PixelRelay Helper: something went wrong |
+| TC-FLOW-SETUP-073 | manual | helper 8 | PixelRelay Helper: the account |
+| TC-FLOW-SETUP-074 | manual | helper 9 | PixelRelay Helper: the server is ready |
+| TC-FLOW-SETUP-075 | manual | helper 14 | PixelRelay Helper: handhelds cannot reach it yet |
+| TC-FLOW-SETUP-076 | manual | helper 19 | PixelRelay Helper: copy games, nothing chosen |
+| TC-FLOW-SETUP-077 | manual | helper 18 | PixelRelay Helper: copy games |
+| TC-FLOW-SETUP-078 | manual | helper 20 | PixelRelay Helper: copy games, from the server |
+| TC-FLOW-SETUP-079 | manual | helper 21 | PixelRelay Helper: a folder that is not there |
+| TC-FLOW-SETUP-080 | manual | helper 22 | PixelRelay Helper: which handheld |
+| TC-FLOW-SETUP-081 | manual | helper 23 | PixelRelay Helper: which handheld, none found yet |
+| TC-FLOW-SETUP-082 | manual | helper 24 | PixelRelay Helper: looking |
+| TC-FLOW-SETUP-083 | manual | helper 25 | PixelRelay Helper: what was found |
+| TC-FLOW-SETUP-084 | manual | helper 26 | PixelRelay Helper: to a handheld, consoles |
+| TC-FLOW-SETUP-085 | manual | helper 27 | PixelRelay Helper: not enough room |
+| TC-FLOW-SETUP-086 | manual | helper 28 | PixelRelay Helper: nothing to copy |
+| TC-FLOW-SETUP-087 | manual | helper 29 | PixelRelay Helper: the files to check |
+| TC-FLOW-SETUP-088 | manual | helper 30 | PixelRelay Helper: copying |
+| TC-FLOW-SETUP-089 | manual | helper 31 | PixelRelay Helper: stopped |
+| TC-FLOW-SETUP-090 | manual | helper 32 | PixelRelay Helper: cable pulled out |
+| TC-FLOW-SETUP-091 | manual | helper 33 | PixelRelay Helper: done |
+| TC-FLOW-SETUP-092 | manual | helper 34 | PixelRelay Helper: done, some not copied |
 
 **TC-FLOW-SETUP-001.** Welcome.
 
@@ -7002,7 +7003,17 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Select at Install new server: The setup goes on with a folder of its own. Both stay. The screen is then "PixelRelay Helper: installation steps".
 3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 
-**TC-FLOW-SETUP-062.** PixelRelay Helper: installation steps.
+**TC-FLOW-SETUP-062.** PixelRelay Helper: data of an earlier server.
+
+**Precondition.** The screen of drawing helper 35 is shown.
+
+**Steps and expected results.**
+
+1. Clicks Select at Install new server: The setup goes on with a folder of its own. The previous data is kept. The screen is then "PixelRelay Helper: installation steps".
+2. Clicks Change at Use existing server: Windows' own window for choosing a folder opens. With the folder of that server, it is used as it is.
+3. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
+
+**TC-FLOW-SETUP-063.** PixelRelay Helper: installation steps.
 
 **Precondition.** The screen of drawing helper 3 is shown.
 
@@ -7015,8 +7026,11 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. Clicks Back, or presses Esc: The page with the folder. The screen is then "PixelRelay Helper: where the server goes".
 6. When "Is Docker on this PC already?" is answered "yes": Its row has a tick, and there are no terms to accept.
 7. When "Is Docker on this PC already?" is answered "no": The tick box is empty, and Install is dim.
+8. When "Is Docker there, but closed?" is answered "yes": Install opens it first, and looks again before anything is written.
+9. When "Is Docker there, but closed?" is answered "it finds a server": The player is asked which one. The screen is then "PixelRelay Helper: a server is there already".
+10. When "Is Docker there, but closed?" is answered "it finds data of an earlier one": The player is asked what to do with it. The screen is then "PixelRelay Helper: data of an earlier server".
 
-**TC-FLOW-SETUP-063.** PixelRelay Helper: options.
+**TC-FLOW-SETUP-064.** PixelRelay Helper: options.
 
 **Precondition.** The screen of drawing helper 4 is shown.
 
@@ -7026,7 +7040,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks the row: Its switch changes. The line says what off means.
 3. Clicks Back, or presses Esc: The installation steps. The switches stay as they are. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-064.** PixelRelay Helper: permission required.
+**TC-FLOW-SETUP-065.** PixelRelay Helper: permission required.
 
 **Precondition.** The screen of drawing helper 5 is shown.
 
@@ -7034,9 +7048,10 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 
 1. Clicks Cancel: The question whether to stop here. The screen is then "PixelRelay Helper: stop the installation".
 2. When "What does the player tell Windows?" is answered "yes": The four steps begin. The screen is then "PixelRelay Helper: installing".
-3. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
+3. When "What does the player tell Windows?" is answered "yes, but only after Cancel and Stop": Nothing is changed.
+4. When "What does the player tell Windows?" is answered "no": The page "Permission denied". Nothing was changed. The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-065.** PixelRelay Helper: installing.
+**TC-FLOW-SETUP-066.** PixelRelay Helper: installing.
 
 **Precondition.** The screen of drawing helper 6 is shown.
 
@@ -7055,7 +7070,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 11. When "Does RomM have an account?" is answered "not yet": RomM opens in the browser. The screen is then "PixelRelay Helper: the account".
 12. When "Does RomM have an account?" is answered "yes": The page with the address. The screen is then "PixelRelay Helper: the server is ready".
 
-**TC-FLOW-SETUP-066.** PixelRelay Helper: stop the installation.
+**TC-FLOW-SETUP-067.** PixelRelay Helper: stop the installation.
 
 **Precondition.** The screen of drawing helper 17 is shown.
 
@@ -7064,7 +7079,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Stop: The installation steps, where those that are done have their ticks. The screen is then "PixelRelay Helper: installation steps".
 2. Clicks Continue, or presses Enter: The installation goes on. The screen is then "PixelRelay Helper: installing".
 
-**TC-FLOW-SETUP-067.** PixelRelay Helper: virtualization is off.
+**TC-FLOW-SETUP-068.** PixelRelay Helper: virtualization is off.
 
 **Precondition.** The screen of drawing helper 12 is shown.
 
@@ -7075,7 +7090,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is it on afterward?" is answered "yes": Set up server goes on. The screen is then "PixelRelay Helper: installing".
 4. When "Is it on afterward?" is answered "no": The same page, and its heading is "Virtualization still disabled".
 
-**TC-FLOW-SETUP-068.** PixelRelay Helper: the restart.
+**TC-FLOW-SETUP-069.** PixelRelay Helper: the restart.
 
 **Precondition.** The screen of drawing helper 7 is shown.
 
@@ -7086,7 +7101,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Opened again, was the PC restarted?" is answered "yes": Set up server goes on with Docker. The screen is then "PixelRelay Helper: installing".
 4. When "Opened again, was the PC restarted?" is answered "no, or only shut down": Set up server leads to this page again.
 
-**TC-FLOW-SETUP-069.** PixelRelay Helper: Docker action required.
+**TC-FLOW-SETUP-070.** PixelRelay Helper: Docker action required.
 
 **Precondition.** The screen of drawing helper 13 is shown.
 
@@ -7097,7 +7112,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Does Docker run now?" is answered "yes": It goes on by itself with RomM. The screen is then "PixelRelay Helper: installing".
 4. When "Does Docker run now?" is answered "its window was closed": The page "Docker not running". The screen is then "PixelRelay Helper: a known problem".
 
-**TC-FLOW-SETUP-070.** PixelRelay Helper: a known problem.
+**TC-FLOW-SETUP-071.** PixelRelay Helper: a known problem.
 
 **Precondition.** The screen of drawing helper 15 is shown.
 
@@ -7107,7 +7122,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Details: The last lines of the log.
 3. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-071.** PixelRelay Helper: something went wrong.
+**TC-FLOW-SETUP-072.** PixelRelay Helper: something went wrong.
 
 **Precondition.** The screen of drawing helper 16 is shown.
 
@@ -7118,7 +7133,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. Clicks Open log: The whole log opens.
 4. Clicks Back, or presses Esc: The installation steps. The screen is then "PixelRelay Helper: installation steps".
 
-**TC-FLOW-SETUP-072.** PixelRelay Helper: the account.
+**TC-FLOW-SETUP-073.** PixelRelay Helper: the account.
 
 **Precondition.** The screen of drawing helper 8 is shown.
 
@@ -7129,7 +7144,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the account made?" is answered "yes": It goes on by itself. The screen is then "PixelRelay Helper: the server is ready".
 4. When "Is the account made?" is answered "not yet": The page waits.
 
-**TC-FLOW-SETUP-073.** PixelRelay Helper: the server is ready.
+**TC-FLOW-SETUP-074.** PixelRelay Helper: the server is ready.
 
 **Precondition.** The screen of drawing helper 9 is shown.
 
@@ -7141,7 +7156,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Can handhelds reach it?" is answered "yes": The page stays as it is.
 5. When "Can handhelds reach it?" is answered "no": A row says why, with a button. The screen is then "PixelRelay Helper: handhelds cannot reach it yet".
 
-**TC-FLOW-SETUP-074.** PixelRelay Helper: handhelds cannot reach it yet.
+**TC-FLOW-SETUP-075.** PixelRelay Helper: handhelds cannot reach it yet.
 
 **Precondition.** The screen of drawing helper 14 is shown.
 
@@ -7151,7 +7166,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Copy games, or presses Enter: From where, and to where. The screen is then "PixelRelay Helper: copy games".
 3. Clicks Close: The window closes. On this PC the server works.
 
-**TC-FLOW-SETUP-075.** PixelRelay Helper: copy games, nothing chosen.
+**TC-FLOW-SETUP-076.** PixelRelay Helper: copy games, nothing chosen.
 
 **Precondition.** The screen of drawing helper 19 is shown.
 
@@ -7163,7 +7178,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is the server's folder found?" is answered "yes": It is filled in as soon as Server is chosen.
 5. When "Is the server's folder found?" is answered "no": The field says "Select folder".
 
-**TC-FLOW-SETUP-076.** PixelRelay Helper: copy games.
+**TC-FLOW-SETUP-077.** PixelRelay Helper: copy games.
 
 **Precondition.** The screen of drawing helper 18 is shown.
 
@@ -7179,7 +7194,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 8. When "Can the folder be used?" is answered "yes": Find games is lit.
 9. When "Can the folder be used?" is answered "no": One line says why. The screen is then "PixelRelay Helper: a folder that is not there".
 
-**TC-FLOW-SETUP-077.** PixelRelay Helper: copy games, from the server.
+**TC-FLOW-SETUP-078.** PixelRelay Helper: copy games, from the server.
 
 **Precondition.** The screen of drawing helper 20 is shown.
 
@@ -7189,7 +7204,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Server in To, while it is chosen in From: Nothing. It is dim.
 3. Clicks Back, or presses Esc: The start page. The screen is then "PixelRelay Helper: start".
 
-**TC-FLOW-SETUP-078.** PixelRelay Helper: a folder that is not there.
+**TC-FLOW-SETUP-079.** PixelRelay Helper: a folder that is not there.
 
 **Precondition.** The screen of drawing helper 21 is shown.
 
@@ -7200,7 +7215,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 3. When "Is the folder there again?" is answered "yes": The line goes, and Find games is lit. The screen is then "PixelRelay Helper: copy games".
 4. When "Is the folder there again?" is answered "no": Find games stays dim.
 
-**TC-FLOW-SETUP-079.** PixelRelay Helper: which handheld.
+**TC-FLOW-SETUP-080.** PixelRelay Helper: which handheld.
 
 **Precondition.** The screen of drawing helper 22 is shown.
 
@@ -7210,7 +7225,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks a handheld over Wi-Fi: No folder is asked for. PixelRelay knows its console folders. The screen is then "PixelRelay Helper: copy games, from the server".
 3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-080.** PixelRelay Helper: which handheld, none found yet.
+**TC-FLOW-SETUP-081.** PixelRelay Helper: which handheld, none found yet.
 
 **Precondition.** The screen of drawing helper 23 is shown.
 
@@ -7222,7 +7237,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Is its USB set to charging only?" is answered "yes": Windows shows none of its storage, and no row comes.
 5. When "Is its USB set to charging only?" is answered "no": Its row comes.
 
-**TC-FLOW-SETUP-081.** PixelRelay Helper: looking.
+**TC-FLOW-SETUP-082.** PixelRelay Helper: looking.
 
 **Precondition.** The screen of drawing helper 24 is shown.
 
@@ -7234,7 +7249,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "What is there to copy?" is answered "every game is there already": The page says "No games to copy". The screen is then "PixelRelay Helper: nothing to copy".
 5. When "What is there to copy?" is answered "no games": The line says "No games in folder".
 
-**TC-FLOW-SETUP-082.** PixelRelay Helper: what was found.
+**TC-FLOW-SETUP-083.** PixelRelay Helper: what was found.
 
 **Precondition.** The screen of drawing helper 25 is shown.
 
@@ -7247,7 +7262,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Room for the games?" is answered "yes": Copy games is lit.
 6. When "Room for the games?" is answered "no": The side they go to says "Too full", and Copy games is dim. The screen is then "PixelRelay Helper: not enough room".
 
-**TC-FLOW-SETUP-083.** PixelRelay Helper: to a handheld, consoles.
+**TC-FLOW-SETUP-084.** PixelRelay Helper: to a handheld, consoles.
 
 **Precondition.** The screen of drawing helper 26 is shown.
 
@@ -7260,7 +7275,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 5. When "Is a console ticked, and does it fit?" is answered "none is ticked": Copy games is dim.
 6. When "Is a console ticked, and does it fit?" is answered "it does not fit": The handheld's part says "Too full", and Copy games is dim until a tick is taken off.
 
-**TC-FLOW-SETUP-084.** PixelRelay Helper: not enough room.
+**TC-FLOW-SETUP-085.** PixelRelay Helper: not enough room.
 
 **Precondition.** The screen of drawing helper 27 is shown.
 
@@ -7269,7 +7284,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy games: Nothing. It is dim.
 2. Clicks Back, or presses Esc: From and To. Nothing was copied. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-085.** PixelRelay Helper: nothing to copy.
+**TC-FLOW-SETUP-086.** PixelRelay Helper: nothing to copy.
 
 **Precondition.** The screen of drawing helper 28 is shown.
 
@@ -7279,7 +7294,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Clicks Show: The files to check. The screen is then "PixelRelay Helper: the files to check".
 3. Clicks Back, or presses Esc: From and To, as they were. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-086.** PixelRelay Helper: the files to check.
+**TC-FLOW-SETUP-087.** PixelRelay Helper: the files to check.
 
 **Precondition.** The screen of drawing helper 29 is shown.
 
@@ -7289,7 +7304,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 2. Reads the reason of a file: Nothing to press. The file stays where it is.
 3. Clicks Back, or presses Esc: The page from which Show was pressed. The screen is then "PixelRelay Helper: what was found".
 
-**TC-FLOW-SETUP-087.** PixelRelay Helper: copying.
+**TC-FLOW-SETUP-088.** PixelRelay Helper: copying.
 
 **Precondition.** The screen of drawing helper 30 is shown.
 
@@ -7303,7 +7318,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 6. When "Is every game copied?" is answered "all but some": The run went on without them. Each has its reason behind Show. The screen is then "PixelRelay Helper: done, some not copied".
 7. When "Is every game copied?" is answered "not yet": He goes on along the line with the count, and each console gets its color with its first game.
 
-**TC-FLOW-SETUP-088.** PixelRelay Helper: stopped.
+**TC-FLOW-SETUP-089.** PixelRelay Helper: stopped.
 
 **Precondition.** The screen of drawing helper 31 is shown.
 
@@ -7312,7 +7327,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Clicks Copy games, or presses Enter: It goes on with what is left. The screen is then "PixelRelay Helper: copying".
 2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-089.** PixelRelay Helper: cable pulled out.
+**TC-FLOW-SETUP-090.** PixelRelay Helper: cable pulled out.
 
 **Precondition.** The screen of drawing helper 32 is shown.
 
@@ -7321,7 +7336,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 1. Connects the cable again: Copy games is lit, and goes on with what is left. The screen is then "PixelRelay Helper: stopped".
 2. Clicks Back, or presses Esc: From and To. The games that were copied stay. The screen is then "PixelRelay Helper: copy games".
 
-**TC-FLOW-SETUP-090.** PixelRelay Helper: done.
+**TC-FLOW-SETUP-091.** PixelRelay Helper: done.
 
 **Precondition.** The screen of drawing helper 33 is shown.
 
@@ -7333,7 +7348,7 @@ One test case per sheet of the UX flow. Its steps are the presses and events of 
 4. When "Where did the games go?" is answered "to the server": The line about Scan stands at the foot.
 5. When "Where did the games go?" is answered "to a handheld": The foot has only the two buttons.
 
-**TC-FLOW-SETUP-091.** PixelRelay Helper: done, some not copied.
+**TC-FLOW-SETUP-092.** PixelRelay Helper: done, some not copied.
 
 **Precondition.** The screen of drawing helper 34 is shown.
 

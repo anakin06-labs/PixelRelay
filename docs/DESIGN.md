@@ -262,6 +262,20 @@ Windows' own Linux layer, the restart into the BIOS, the rule in the firewall an
 network. The window and all else run as the person who is signed in, so that Docker, the
 server and the games belong to that person.
 
+**A Yes that comes too late does nothing.** Windows' question cannot be taken back, and it may be
+answered long after the player pressed Cancel. So the program holds a mark in Windows for each
+question (`Wanted.cs`, a named event with a number of its own), and the part with administrator
+rights looks for it before each thing it does. Cancel, Stop, a newer question and the end of the
+program take the mark away. Without it, or where it cannot be read, nothing is done. The mark
+says only that the question is still wanted. What is to be done stands in the words Windows
+showed.
+
+**Docker that is closed is opened first.** What it holds cannot be seen while it is closed. So
+the press on Install opens it before Windows is asked, and the program looks once more before
+anything is written. A server, or the data of an earlier one, that shows only then is asked
+about like any other. Where Docker is missing, or Windows' features are off, it cannot be opened
+first, and Windows is asked at the start.
+
 **What it keeps.** The PC itself says how far the setup is: the features, Docker, the settings
 file, the containers and RomM's answer. What the PC cannot say is kept in one small file in the
 Windows user's own application folder: the folder, the two options, the agreement to Docker's

@@ -247,20 +247,25 @@ SET = ('Setup', [
   ('Select', 0, 'Clicks Select at Use existing server', 'Nothing in it is changed. The page with its address', 'hw9'),
   ('Select', 1, 'Clicks Select at Install new server', 'The setup goes on with a folder of its own. Both stay', 'hw3'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page with the folder', 'hw2')]),
+ ('hw35', 'PixelRelay Helper: data of an earlier server', 'helper', '35', [
+  ('Select', 0, 'Clicks Select at Install new server', 'The setup goes on with a folder of its own. The previous data is kept', 'hw3'),
+  ('Change', 0, 'Clicks Change at Use existing server', 'Windows\' own window for choosing a folder opens. With the folder of that server, it is used as it is', None),
+  ('Back', 0, 'Clicks Back, or presses Esc', 'The page with the folder', 'hw2')]),
  ('hw3', 'PixelRelay Helper: installation steps', 'helper', '3', [
   ('Accept Docker terms', 0, 'Clicks the tick box', 'Install lights up', None),
   ('View', 0, 'Clicks View', 'Docker\'s terms open in the browser', None),
   ('Options', 0, 'Clicks Options', 'The two options', 'hw4'),
   ('Install', 0, 'Clicks Install, once it is lit', 'Windows asks for permission', 'hw5'),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The page with the folder', 'hw2'),
-  ('?', 'Is Docker on this PC already?', [('yes', 'Its row has a tick, and there are no terms to accept', None), ('no', 'The tick box is empty, and Install is dim', None)])]),
+  ('?', 'Is Docker on this PC already?', [('yes', 'Its row has a tick, and there are no terms to accept', None), ('no', 'The tick box is empty, and Install is dim', None)]),
+  ('?', 'Is Docker there, but closed?', [('yes', 'Install opens it first, and looks again before anything is written', None), ('it finds a server', 'The player is asked which one', 'hw11'), ('it finds data of an earlier one', 'The player is asked what to do with it', 'hw35')])]),
  ('hw4', 'PixelRelay Helper: options', 'helper', '4', [
   ('Start with Windows', 0, 'Clicks the row', 'Its switch changes. The line says what off means', None),
   ('Handheld access', 0, 'Clicks the row', 'Its switch changes. The line says what off means', None),
   ('Back', 0, 'Clicks Back, or presses Esc', 'The installation steps. The switches stay as they are', 'hw3')]),
  ('hw5', 'PixelRelay Helper: permission required', 'helper', '5', [
   ('Cancel', 0, 'Clicks Cancel', 'The question whether to stop here', 'hw17'),
-  ('?', 'What does the player tell Windows?', [('yes', 'The four steps begin', 'hw6'), ('no', 'The page "Permission denied". Nothing was changed', 'hw15')])]),
+  ('?', 'What does the player tell Windows?', [('yes', 'The four steps begin', 'hw6'), ('yes, but only after Cancel and Stop', 'Nothing is changed', None), ('no', 'The page "Permission denied". Nothing was changed', 'hw15')])]),
  ('hw6', 'PixelRelay Helper: installing', 'helper', '6', [
   ('Cancel', 0, 'Clicks Cancel, or closes the window', 'The question whether to stop here', 'hw17'),
   ('?', 'Is virtualization on in the PC itself?', [('yes', 'It goes on', None), ('no', 'The page says how to turn it on', 'hw12')]),

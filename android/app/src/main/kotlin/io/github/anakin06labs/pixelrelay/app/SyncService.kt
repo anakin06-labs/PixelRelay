@@ -385,6 +385,8 @@ class SyncService : Service() {
         for (source in SaveSources.all) add(source.emulator, below(listOfNotNull(engine.treeOf(source)?.path), 14))
         // A folder picked for one game inside its emulator is watched as the emulator's own is (PR-FIND-2).
         for (id in SaveSources.all.map { it.emulator }.distinct()) add(id, below(engine.gameHomes(id).values.toList(), 6))
+        // Another folder that was picked for an emulator: what it keeps for itself there is written as that one comes into use (PR-FIND-2.2).
+        for (id in SaveSources.all.map { it.emulator }.distinct()) add(id, below(engine.watchedPlaces(id), 1))
         for (card in engine.cardEmulators()) add(card.emulator.id, below(listOfNotNull(engine.given(card.emulator.id)), 9))
         // Every other emulator's save states folder, where it is an ordinary one: a state made goes as a save does (PR-STATE-1).
         if (engine.statesOn) for (line in StateLines.all) if (engine.chosen(line.emulator)) add(line.emulator, below(listOfNotNull(engine.statesFolderOf(line.emulator)), 4))

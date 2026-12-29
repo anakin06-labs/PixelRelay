@@ -99,8 +99,8 @@ object GamePage {
     /** A row's first line: what it is, and when, such as "Save · 25 Dec, 10:40 PM". */
     fun rowTime(row: HistoryRow, time: (Long) -> String): String = SaveWords.first(row.state, time(row.at)).let { it.bold + it.text }
 
-    /** Its second line: the device it came from, and its size. What made it stands there where no device is known. */
-    fun rowFrom(row: HistoryRow): String = SaveWords.second(row.device?.ifEmpty { null } ?: row.by, size(row.sizeBytes))
+    /** Its second line: the device it came from, and its size. Where no device is known none is said, and nothing else in its place (PR-SCREEN-3.8). */
+    fun rowFrom(row: HistoryRow): String = SaveWords.second(row.device, size(row.sizeBytes))
 
     /** Its third line, on the game's page alone: the file's real name, and what made it, such as "Mcd001.ps2 · ARMSX2". */
     fun rowFile(row: HistoryRow): String = listOf(row.name, row.by).filter { it.isNotEmpty() }.joinToString(" · ")

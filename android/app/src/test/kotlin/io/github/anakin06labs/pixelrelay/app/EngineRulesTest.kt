@@ -749,17 +749,19 @@ class EngineRulesTest {
         assertTrue(failed.isEmpty(), "${failed.size} of 24 layouts:\n" + failed.joinToString("\n"))
     }
 
-    /** PPSSPP with one game, saving in "old" on the card, whose save [byte] is on the server. Then it is installed again: [install] is when Android says it was. */
+    /** PPSSPP with one game, given the folder "old" on the card, in which it makes its own, whose save [byte] is on the server. Then it is installed again: [install] is when Android says it was. */
     private fun pspHere(root: File, byte: Int): InstalledEmulator {
         val games = File(root, "ROMs"); server.games += FakeServer.Game(24, "psp", "Disc"); server.gameData["Disc"] = pspDisc("ULUS10025")
         File(games, "psp/Disc.iso").apply { parentFile.mkdirs(); writeBytes(pspDisc("ULUS10025")) }; addGames(games.path); engine.library.refreshNow()
         val psp = app("ppsspp", "PPSSPP"); Engine.installedForTest = { listOf(psp) }; anew("ppsspp"); engine.installedAtForTest = { 1_000 }
-        shapes.getValue("ppsspp").first.forEach { File(root, "old/$it").mkdirs() }; pspSave(root, "old", byte); engine.grantsForTest = { listOf(File(root, "old").path) }
-        assertEquals(File(root, "old/SAVEDATA"), foundAt("ppsspp")); engine.sync(); assertTrue(server.saves.any { it.romId == 24L }, soFar()); assertTrue(engine.calledSynced(engine.snapshot.value.statuses.single { it.source == "ppsspp" }))
+        shapes.getValue("ppsspp").first.forEach { File(root, "old/PSP/$it").mkdirs() }; pspSave(root, "old", byte); engine.grantsForTest = { listOf(File(root, "old").path) }
+        assertEquals(File(root, "old/PSP/SAVEDATA"), foundAt("ppsspp")); engine.sync(); assertTrue(server.saves.any { it.romId == 24L }, soFar()); assertTrue(engine.calledSynced(engine.snapshot.value.statuses.single { it.source == "ppsspp" }))
         return psp
     }
-    private fun pspFile(root: File, where: String) = File(root, "$where/SAVEDATA/ULUS10025SAVE000/DATA.BIN")
+    private fun pspFile(root: File, where: String) = File(root, "$where/PSP/SAVEDATA/ULUS10025SAVE000/DATA.BIN")
     private fun pspSave(root: File, where: String, byte: Int, ago: Long = 600_000) = pspFile(root, where).apply { parentFile.mkdirs(); writeBytes(ByteArray(300) { byte.toByte() }); setLastModified(System.currentTimeMillis() - ago) }
+    /** Nothing is known of PPSSPP from the case before. */
+    private fun pspUnknown() { anew("ppsspp"); for (flag in listOf("again", "live", "base", "alone")) engine.store.setFlag("$flag:ppsspp", false); engine.store.setText("installed:ppsspp", "") }
     private fun pspStatus() = engine.snapshot.value.statuses.single { it.source == "ppsspp" }
 
     @Test
@@ -769,12 +771,12 @@ class EngineRulesTest {
             val psp = pspHere(root, 3); val history = engine.snapshot.value.statuses.size
             engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { emptyList() }
             // Installed, and no folder picked yet: the old one is not looked after as its own, and nothing is called synced.
-            engine.sync(); assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.calledSynced(pspStatus()), "called synced in a folder it may not use any more")
+            engine.sync(); assertEquals(File(root, "old/PSP/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.calledSynced(pspStatus()), "called synced in a folder it may not use any more")
             // Opened, the player picks another folder, and the emulator makes its own in it. Known while it is open, before a game was played.
             engine.atOpen(psp); assertTrue(engine.peeks("ppsspp")); assertFalse(engine.madeItsFolders("ppsspp"))
-            shapes.getValue("ppsspp").first.forEach { File(root, "new/$it").mkdirs() }; engine.grantsForTest = { listOf(File(root, "new").path) }
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; engine.grantsForTest = { listOf(File(root, "new").path) }
             assertTrue(engine.madeItsFolders("ppsspp")); engine.sync()
-            assertEquals(File(root, "new/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.madeItsFolders("ppsspp"), "it is looked for without end")
+            assertEquals(File(root, "new/PSP/SAVEDATA"), File(engine.given("ppsspp")!!)); assertFalse(engine.madeItsFolders("ppsspp"), "it is looked for without end")
             repeat(2) { engine.sync() }; assertTrue(pspFile(root, "new").isFile, "the server's save is not in the new folder: " + soFar()); assertTrue(pspFile(root, "new").readBytes().all { it == 3.toByte() })
             assertTrue(engine.calledSynced(pspStatus())); assertEquals(history, engine.snapshot.value.statuses.size)
             // The old folder is as it was, and what changes in it is nobody's.
@@ -787,9 +789,9 @@ class EngineRulesTest {
         val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root)
         try {
             pspHere(root, 3); val sent = server.uploads
-            shapes.getValue("ppsspp").first.forEach { File(root, "new/$it").mkdirs() }; pspSave(root, "new", 7, ago = 40L * 86_400_000)
+            shapes.getValue("ppsspp").first.forEach { File(root, "new/PSP/$it").mkdirs() }; pspSave(root, "new", 7, ago = 40L * 86_400_000)
             engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { listOf(File(root, "new").path) }; repeat(2) { engine.sync() }
-            assertEquals(File(root, "new/SAVEDATA"), File(engine.given("ppsspp")!!)); assertEquals(sent, server.uploads, "an older save went up as progress")
+            assertEquals(File(root, "new/PSP/SAVEDATA"), File(engine.given("ppsspp")!!)); assertEquals(sent, server.uploads, "an older save went up as progress")
             assertTrue(pspFile(root, "new").readBytes().all { it == 7.toByte() }, "a save was written over without a word"); assertTrue(pspStatus().needsUser, soFar())
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
     }
@@ -804,12 +806,44 @@ class EngineRulesTest {
             engine.atOpen(psp); assertFalse(engine.madeItsFolders("ppsspp"))
             // Installed again, and the same folder picked.
             engine.installedAtForTest = { 2_000 }; engine.grantsForTest = { listOf(File(root, "old").path) }; engine.sync()
-            assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!)); assertTrue(engine.calledSynced(pspStatus()), soFar()); assertEquals(sent, server.uploads)
+            assertEquals(File(root, "old/PSP/SAVEDATA"), File(engine.given("ppsspp")!!)); assertTrue(engine.calledSynced(pspStatus()), soFar()); assertEquals(sent, server.uploads)
             // Once more, with Android's record out of reach: nothing is known, so nothing is called synced until it saves.
-            engine.installedAtForTest = { 3_000 }; engine.grantsForTest = null; engine.sync(); assertFalse(engine.calledSynced(pspStatus())); assertEquals(File(root, "old/SAVEDATA"), File(engine.given("ppsspp")!!))
+            engine.installedAtForTest = { 3_000 }; engine.grantsForTest = null; engine.sync(); assertFalse(engine.calledSynced(pspStatus())); assertEquals(File(root, "old/PSP/SAVEDATA"), File(engine.given("ppsspp")!!))
             pspSave(root, "old", 4, ago = 20_000); engine.sync(); assertTrue(server.uploads > sent); engine.sync(); assertTrue(engine.calledSynced(pspStatus()), "its own save did not settle it: " + soFar())
             engine.grantsForTest = { error("asked again") }; engine.sync()
         } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+    }
+
+    /** What the player picks for PPSSPP, and where its saves are then: it makes "PSP" in the folder picked, unless that is called so itself. */
+    private val picked = listOf("card/Emulation" to "card/Emulation/PSP", "card/PSP" to "card/PSP", "card/psp" to "card/psp")
+
+    @Test
+    fun `an emulator is found where it makes its folders in the one the player picked, whether it was installed again or is new, and whatever lies beside`() {
+        for ((given, base) in picked) for (mixed in listOf(false, true)) for (again in listOf(true, false)) {
+            val root = Files.createTempDirectory("storage").toFile(); Storage.rootsForTest = listOf(root); val case = "$given, mixed $mixed, again $again"
+            try {
+                server.games.removeAll { it.id == 24L }; server.saves.clear(); pspUnknown()
+                if (again) { pspHere(root, 3); engine.installedAtForTest = { 2_000 } } else { Engine.installedForTest = { listOf(app("ppsspp", "PPSSPP")) }; anew("ppsspp") }
+                // Picked, and the emulator has made nothing in it yet: nothing is known.
+                File(root, given).mkdirs(); engine.grantsForTest = { listOf(File(root, given).path) }; engine.sync()
+                assertTrue(engine.given("ppsspp").orEmpty().let { it.isEmpty() || "old" in it }, "$case: ${engine.given("ppsspp")}"); if (again) assertFalse(engine.calledSynced(pspStatus()), case)
+                val signs = shapes.getValue("ppsspp").first; signs.forEach { File(root, "$base/$it").mkdirs() }
+                // Another copy: folders of the same names right in the picked one, or a further "PSP" inside. The emulator uses neither.
+                if (mixed) signs.forEach { File(root, (if (base == given) "$given/PSP/" else "$given/") + it).mkdirs() }
+                if (again) { engine.sync(); repeat(2) { engine.sync() } } else foundAt("ppsspp")
+                assertEquals(File(root, "$base/SAVEDATA").invariantSeparatorsPath, engine.given("ppsspp")?.let { File(it).invariantSeparatorsPath }, case)
+                assertEquals("ppsspp", engine.ownerOf(File(root, "$base/SAVEDATA").path), case); if (base != given) assertNull(engine.ownerOf(File(root, "$given/other").path), case)
+                if (again) { assertTrue(File(root, "$base/SAVEDATA/ULUS10025SAVE000/DATA.BIN").isFile, "$case: the server's save is not there: " + soFar()); assertTrue(engine.calledSynced(pspStatus()), case) }
+            } finally { Storage.rootsForTest = null; engine.grantsForTest = null; engine.installedAtForTest = null }
+        }
+    }
+
+    @Test
+    fun `where an emulator's folders lie in a picked one is said once for each, and the others use the picked one itself`() {
+        fun home(id: String, picked: String) = FirstRun.of(id)!!.homeIn(picked)
+        for ((given, base) in picked) { assertEquals("/$base", home("ppsspp", "/$given")); assertEquals("/$given", home("azahar", "/$given")) }
+        val engineCode = File("src/main/kotlin/io/github/anakin06labs/pixelrelay/app/Engine.kt").readText()
+        assertFalse(Regex("grantedTo\\([^)]*\\)+\\.filter").containsMatchIn(engineCode), "a picked folder is judged in a second place")
     }
 
     @Test

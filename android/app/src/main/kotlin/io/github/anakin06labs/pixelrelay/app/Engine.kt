@@ -665,7 +665,7 @@ class Engine private constructor(private val context: Context) {
         granted = runCatching {
             installedHere().filter { it.emulator.id != RETROARCH }.flatMap { found ->
                 val first = FirstRun.of(found.emulator.id)?.takeIf { it.anywhere } ?: return@flatMap emptyList()
-                grantedTo(listOf(found.packageName)).filter { base -> first.signs.all { File(base, it).isDirectory } }.map { it to found.emulator.id }
+                grantedTo(listOf(found.packageName)).mapNotNull(first::madeIn).map { it to found.emulator.id }
             }.toMap()
         }.getOrDefault(granted)
     }
@@ -2195,7 +2195,7 @@ class Engine private constructor(private val context: Context) {
         }
         // The folder the user gave the emulator in Android's own picker is its folder: Android says so, and nothing that only looks
         // like one counts beside it (PR-FIND-1).
-        if (first.anywhere) grantedTo(packages).filter { base -> first.signs.all { File(base, it).isDirectory } }.singleOrNull()?.let { return first.savesIn(it) }
+        if (first.anywhere) grantedTo(packages).mapNotNull(first::madeIn).distinct().singleOrNull()?.let { return first.savesIn(it) }
         // A folder left from an earlier setup looks the same: the one in use is the one the emulator writes in as it is opened (PR-FIND-1).
         val used = bases.singleOrNull() ?: bases.takeIf { it.isNotEmpty() }?.map { base -> File(base).list().orEmpty().toSet() }?.reduce { one, other -> one intersect other }
             ?.let { common -> bases.filter { writtenSinceOpened(id, it, common) } }?.singleOrNull()
@@ -2251,7 +2251,7 @@ class Engine private constructor(private val context: Context) {
     private fun givenAfresh(id: String, found: InstalledEmulator?): String? {
         val first = FirstRun.of(id)?.takeIf { store.flag("again:$id") } ?: return null
         val packages = listOfNotNull(found?.packageName).ifEmpty { return null }
-        return grantedTo(packages).filter { base -> first.signs.all { File(base, it).isDirectory } }.singleOrNull()?.let(first::savesIn)
+        return grantedTo(packages).mapNotNull(first::madeIn).distinct().singleOrNull()?.let(first::savesIn)
     }
 
     /**

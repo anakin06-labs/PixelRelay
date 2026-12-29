@@ -371,10 +371,18 @@ class FirstRun(
     val signs: List<String>,
     /** True for one whose folder the user picks: it may be anywhere, and is known by [signs]. */
     val anywhere: Boolean = false,
+    /** The folder it makes in the one that is picked, and makes its folders in; empty for one that makes them right there. */
+    val inside: String = "",
     /** The memory card it makes as its first game starts, for one that keeps its saves on cards. */
     val card: String? = null,
 ) {
     fun savesIn(base: String) = if (saves.isEmpty()) base else "$base/$saves"
+    /** Where it makes its folders when the user picks this one: right in it, or in one of its own called [inside], unless the picked one is called so. */
+    fun homeIn(picked: String): String = picked.trimEnd('/').let { if (inside.isEmpty() || java.io.File(it).name.equals(inside, ignoreCase = true)) it else "$it/$inside" }
+
+    /** The one place where a folder that was picked is judged: where its own folders are, once the emulator has made them. Null before. */
+    fun madeIn(picked: String): String? = homeIn(picked).takeIf { base -> signs.all { java.io.File(base, it).isDirectory } }
+
 
     companion object {
         private val byFamily = mapOf(
@@ -384,7 +392,7 @@ class FirstRun(
             "gopher64" to FirstRun("files/data", "saves", emptyList()),
             "pokedaisy" to FirstRun("files", "saves", listOf("saves")),
             "peanuts" to FirstRun("files", "saves", listOf("saves")),
-            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true),
+            "ppsspp" to FirstRun("files/PSP", "SAVEDATA", listOf("SAVEDATA", "SYSTEM"), anywhere = true, inside = "PSP"),
             "azahar" to FirstRun("files", "sdmc", listOf("sdmc", "nand", "config"), anywhere = true),
         )
 

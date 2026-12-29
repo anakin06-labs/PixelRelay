@@ -90,8 +90,14 @@ class MirrorFolder(private val far: SaveTree, val dir: File, private val wanted:
         return written
     }
 
-    /** Whether the folder's file is still the one that was read. One that has come since and holds nothing is no save. */
-    private fun untouched(path: String, now: Long?, was: Long?): Boolean = now == was || (was == null && Suspicion.hasNoData(far.read(path)))
+    /**
+     * Whether the folder's file is still the one that was read. One that has come since and holds nothing is no save. One that is in no
+     * list and can be read all the same is there: its folder fell out of the look, and it is not written over (PR-SAFE-1).
+     */
+    private fun untouched(path: String, now: Long?, was: Long?): Boolean = when {
+        now == null && was == null -> runCatching { far.read(path) }.getOrNull()?.let { it.isEmpty() || Suspicion.hasNoData(it) } != false
+        else -> now == was || (was == null && Suspicion.hasNoData(far.read(path)))
+    }
 
     /**
      * Finishes a putting-back that was cut short. A file is put back only if the folder's own copy has not

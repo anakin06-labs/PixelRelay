@@ -545,7 +545,8 @@ none of its saves is lost. Installed again, it goes on where it was.
   answers. A kept version that the server cannot take, because another device saved meanwhile,
   or that looks wrong (PR-SAFE-3), stays on this device in the app. Lost is only a save that
   the app never got to read before, and one whose kept version is removed by Reset app before
-  the server is back.
+  the server is back. This holds for saves: of save states the app keeps no version of its own,
+  and one that had not reached the server goes with the emulator's storage.
 - **PR-MATCH-5.11** Where the emulator's sync was off, nothing goes up: its saves stay on
   the device, the app says so, and the card can be hidden like any other.
 - **PR-MATCH-5.12** A last save that waits for a choice, that cannot be read, that fails or

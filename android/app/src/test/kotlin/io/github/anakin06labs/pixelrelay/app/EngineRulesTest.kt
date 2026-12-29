@@ -2274,6 +2274,22 @@ class EngineRulesTest {
 
 
 
+    @Test
+    fun `while an emulator's own folder cannot be read, a folder goes back to RetroArch and nothing is let go of the emulator's own records`() {
+        val third = pokeAndRetroArch(); save(saves, "mGBA/Other.srm", 8); until("the other is in step") { lookNow(); server.saves.any { it.romId == 6L } && !engine.busy }
+        // The game that PokeDaisy has a save of too, and one it never had, both seen in RetroArch's folder. Its own folder is behind the unlock, and that is off now.
+        var open = true; inAppStorage { pokeFile.parentFile.takeIf { open } }; val own = engine.given("pokedaisy")!!
+        until("it is in step in its new place") { lookNow(); engine.ledger.look("pokedaisy:5")?.let { it.sourcePath != null && it.uploadedHash != null } == true && !engine.busy }; open = false
+        fun agreed() = engine.ledger.look("pokedaisy:5")!!.let { Triple(it.sourcePath, it.uploadedHash, it.syncedMd5) }
+        val before = agreed(); assertTrue(before.first != null && before.second != null, "$before")
+        writtenAt(File(third.parentFile, "Game.sav"), System.currentTimeMillis() - 100_000, 45); val stray = writtenAt(File(third.parentFile, "Other.sav"), System.currentTimeMillis() - 100_000, 44)
+        engine.ledger.capture("pokedaisy:6", stray, "Other.prsave"); engine.store.setText("homes:pokedaisy", third.parentFile.invariantSeparatorsPath); lookNow()
+        assertEquals(listOf(own), engine.homesOf("pokedaisy")); assertEquals(before, agreed(), "what was agreed of a save that could not be seen was let go of")
+        // Read again: the save that is there keeps all of it, and only the one that never was is let go of.
+        open = true; repeat(2) { lookNow() }; assertEquals(before, agreed()); assertEquals(null, engine.ledger.look("pokedaisy:6")?.sourcePath); assertEquals(listOf("pokedaisy:5" to GameState.IN_SYNC), ofPoke().map { it.key to it.state }, soFar())
+    }
+
+
     /** A save of each emulator as it lays it out, in a folder of its own. */
     private val layoutOfEach = mapOf(
         "ppsspp" to "ULUS10025DATA00/DATA.BIN", "azahar" to "Nintendo 3DS/${"0".repeat(32)}/${"0".repeat(32)}/title/00040000/000edf00/data/00000001/main",

@@ -158,6 +158,10 @@ internal class GameView(
 internal class Restoring {
     var running by mutableStateOf<String?>(null)
     var done by mutableStateOf<String?>(null)
+    /** The save that was in use as it began. */
+    var was: String? = null
+    /** The highlight still has to be brought to the save that was restored. */
+    var follow = false
 }
 
 /**
@@ -247,7 +251,7 @@ internal fun gameView(engine: Engine, key: String, emulator: String?): GameView?
  */
 internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restoring, view: GameView, row: HistoryRow) {
     val id = GamePage.rowId(row)
-    restoring.running = id
+    restoring.running = id; restoring.was = view.rows.orEmpty().firstOrNull { it.current }?.let(GamePage::rowId)
     scope.background {
         val began = System.currentTimeMillis()
         val end = runCatching { engine.restoreEnd(row) }.getOrElse { RestoreEnd.Failed(NotRestored.other("")) }
@@ -255,7 +259,7 @@ internal fun restoreNow(engine: Engine, scope: CoroutineScope, restoring: Restor
         Thread.sleep((1_200L - (System.currentTimeMillis() - began)).coerceIn(0, 1_200))
         val save = BottomCards.GameSave(view.title, row.name, row.status)
         when (end) {
-            RestoreEnd.Done -> restoring.done = id
+            RestoreEnd.Done -> { restoring.follow = true; restoring.done = id }
             RestoreEnd.GameOpen -> PageCards.gameOpen = save
             is RestoreEnd.Failed -> PageCards.failed(save.copy(why = end.why))
         }
@@ -351,6 +355,22 @@ internal fun SavesList(engine: Engine, scope: CoroutineScope, restoring: Restori
                 GamePage.rowId(now[at]).let { asked = it; place?.ask = it }
             }
         }
+    }
+    // One was just restored: the highlight stays on it, and it is brought whole into view. In use it may be known by another name, and stand elsewhere.
+    LaunchedEffect(view.key, restoring.done) {
+        val done = restoring.done?.takeIf { restoring.follow } ?: return@LaunchedEffect; var asked: String = done; var brought = false
+        kotlinx.coroutines.withTimeoutOrNull(FOLLOWED_MILLIS) {
+            androidx.compose.runtime.snapshotFlow { now.map { GamePage.rowId(it) to it.current } }.collect { all ->
+                val at = all.indexOfFirst { it.first == done }.takeIf { it >= 0 } ?: all.indexOfFirst { it.second && it.first != restoring.was }
+                // Moved on by the player: left alone. Off the saves altogether it was not left by them: its row went as the list was drawn anew.
+                val stands = place?.last?.value
+                if (at < 0 || stands != asked && stands != null && (brought || stands.startsWith("save:")) && all.any { it.first == asked }) return@collect
+                val room = list.layoutInfo; val there = room.visibleItemsInfo.firstOrNull { it.index == at }
+                if (there == null || there.offset < 0 || there.offset + there.size > room.viewportEndOffset - room.afterContentPadding) list.scrollToItem(at)
+                all[at].first.let { asked = it; brought = true; place?.ask = it }
+            }
+        }
+        restoring.follow = false
     }
     Box(modifier.fillMaxWidth().padding(top = 2.dp)) {
         UnderPieces(top = CardGap - 2.dp, bottom = foot) { padding ->

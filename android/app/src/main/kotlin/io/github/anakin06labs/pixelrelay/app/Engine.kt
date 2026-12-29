@@ -2827,6 +2827,9 @@ class Engine private constructor(private val context: Context) {
         return statuses to problem
     }
 
+    /** What came of a decision, with the game's file the save was known to be of: without it the save would stand apart from its game until the next look. */
+    private fun ofItsGame(done: GameStatus): GameStatus = state.value.statuses.firstOrNull { it.key == done.key && it.source == done.source }?.let { was -> done.copy(game = done.game ?: was.game, also = done.also.ifEmpty { was.also }) } ?: done
+
     /** Applies one of the user's decisions about a memory-card game. */
     fun decideCard(key: String, action: (CardSyncRunner, CardFile) -> GameStatus?) = atOnce {
         // Carried out by the emulator whose save it is, on the card that game's saves are on.
@@ -2834,7 +2837,7 @@ class Engine private constructor(private val context: Context) {
         val cards = cardsOf(emulator)?.takeIf { it.isNotEmpty() } ?: return@atOnce
         state.value = state.value.copy(running = true)
         val runner = runCatching { library.readyFor(roms().first); cardRunner(cardGames(), emulator.emulator.id) }.getOrNull() ?: run { state.value = state.value.copy(running = false); return@atOnce }
-        val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()
+        val result = runCatching { action(runner, runner.cardOf(key, cards)) }.getOrNull()?.let(::ofItsGame)
         publish(state.value.statuses.map { if (result != null && it.key == result.key) result else it }, state.value.problem, PRESSED)
     }
 
@@ -4256,7 +4259,7 @@ class Engine private constructor(private val context: Context) {
             }
             result = result?.let { level(source, stage, listOf(it)); if (it.state == GameState.FAILED) it else told(source, stage, it) }
             if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
-            publish(state.value.statuses.map { one -> result?.takeIf { one.key == it.key && one.source == source.id } ?: one }, state.value.problem, PRESSED)
+            publish(state.value.statuses.map { one -> result?.takeIf { one.key == it.key && one.source == source.id }?.let(::ofItsGame) ?: one }, state.value.problem, PRESSED)
             return@atOnce result
         }
         val root = savesRoot ?: return@atOnce null
@@ -4269,7 +4272,7 @@ class Engine private constructor(private val context: Context) {
                 activity.add("The action could not be completed (${plainly(it)}).")
                 Diag.error("decision", it)
                 Feedback.show(context, "The action could not be completed. Try again")
-            }.getOrNull()
+            }.getOrNull()?.let(::ofItsGame)
         if (result?.state == GameState.SENT) store.serverUrl?.let(Nudge::send)
         val statuses = state.value.statuses.map { if (result != null && it.key == result.key) result else it }
         publish(statuses, state.value.problem, PRESSED)

@@ -426,6 +426,8 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
 
     // The game the highlight is on, for the letter that is marked. Read by the letters alone.
     val standing = remember(tab, list, searchOpen) { mutableStateOf<String?>(null) }
+    // What is being restored of a game, or was: kept however often its details are drawn anew.
+    val restorings = remember { HashMap<String, Restoring>() }
     val letters = EmulatorPage.hasLetters(order, searchOpen)
     val toLetter: () -> Boolean = {
         val on = (standing.value ?: selected)?.let { key -> shown.firstOrNull { it.key == key } } ?: EmulatorPage.first(shown)
@@ -442,7 +444,7 @@ fun EmulatorScreen(engine: Engine, id: String, open: (String) -> Unit, back: () 
         else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 2.dp, end = LettersRoom)) {
             val high = maxHeight
             androidx.compose.runtime.key(tab, searchOpen, list, order, arrival) {
-                if (list) GamesList(engine, id, model!!, shown, twins, moves, selected, arrival, high, foot, free, roots, day, jump, toLetter, { selected = it; standing.value = it }, download, open)
+                if (list) GamesList(engine, id, model!!, shown, twins, moves, selected, arrival, high, foot, free, roots, day, jump, toLetter, { selected = it; standing.value = it }, download, restorings, open)
                 else GamesGrid(engine, model!!, shown, twins, moves, picked, foot, day, jump, toLetter, { standing.value = it }) { item ->
                     when (EmulatorPage.press(item, false, moves[item.key])) { EmulatorPage.Press.OPEN -> openGame(item); EmulatorPage.Press.TICK -> tick(item); else -> Unit }
                 }
@@ -687,7 +689,7 @@ private fun GamesList(
     engine: Engine, id: String, model: EmulatorModel, shown: List<EmulatorPage.Item>, twins: Set<String>, moves: Map<String, EmulatorPage.Moving>,
     selected: String?, arrival: Arrival?, high: Dp, foot: Dp, free: Long?, roots: List<java.io.File>, day: (Long) -> String,
     jump: androidx.compose.runtime.MutableState<String?>, toLetter: () -> Boolean,
-    select: (String) -> Unit, download: (List<EmulatorPage.Item>) -> Unit, open: (String) -> Unit,
+    select: (String) -> Unit, download: (List<EmulatorPage.Item>) -> Unit, restorings: HashMap<String, Restoring>, open: (String) -> Unit,
 ) {
     val place = LocalPlace.current
     val scope = rememberCoroutineScope()
@@ -795,7 +797,7 @@ private fun GamesList(
                             // "Download" goes, and the highlight stands on the game's row again.
                             place?.ask = "game:" + facts.item.key
                         }
-                        else if (view != null) DeviceDetails(engine, view, foot, open)
+                        else if (view != null) DeviceDetails(engine, view, restorings.getOrPut(view.key) { Restoring() }, foot, open)
                     }
                 }
             }
@@ -920,9 +922,8 @@ private fun ServerDetails(engine: Engine, model: EmulatorModel, facts: ServerFac
  * the bottom card.
  */
 @Composable
-private fun DeviceDetails(engine: Engine, view: GameView, foot: Dp, open: (String) -> Unit) {
+private fun DeviceDetails(engine: Engine, view: GameView, restoring: Restoring, foot: Dp, open: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    val restoring = remember(view.key) { Restoring() }
     val rows = view.rows.orEmpty()
     Column(Modifier.fillMaxSize()) {
         SideDetails(engine, view.entry, view.system, false, view.name, view.saidBeside(), view.about, view.ways, Sign.UNSUPPORTED.takeIf { view.unsupported }) {

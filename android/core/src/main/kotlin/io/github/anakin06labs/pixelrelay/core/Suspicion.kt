@@ -5,15 +5,15 @@ package io.github.anakin06labs.pixelrelay.core
  * file. They are first guesses, to be tuned on real saves.
  */
 data class SuspicionSettings(
-    /** A change is "rewritten" when at least this share of the save differs. */
+    /** A change is "rewritten" when at least this share of what the save held is gone or changed. */
     val rewrittenShare: Double = 0.9,
-    /** A save is "blank" when at least this share of it is 0x00 or 0xFF filler. */
+    /** A save is "blank" when at least this share of it is empty space. */
     val blankShare: Double = 0.98,
     /** A save "shrank" when it is smaller than this share of the previous size. */
     val shrinkShare: Double = 0.5,
     /**
-     * Saves holding fewer bytes of real data than this are not checked for rewriting: so little data
-     * changes wholesale in normal play.
+     * Saves that held fewer bytes of real data than this before are not checked for rewriting: so little data
+     * changes wholesale in normal play, and what was hardly there cannot be rewritten.
      */
     val minCheckedSize: Int = 512,
 )
@@ -66,7 +66,8 @@ object Suspicion {
             reasons += Suspect(Doubt.SMALLER, "the save shrank from ${previous.size} to ${new.size} bytes")
         }
         // Many real saves are mostly filler, so a wiped save is also caught when the previous one was sparse.
-        val wiped = hasNoData(new) && !hasNoData(previous)
+        // What was empty before, a stretch of filling left in it included, cannot be wiped.
+        val wiped = hasNoData(new) && !hasNoData(previous) && emptyIn(previous).any { !it }
         // Both are measured over the same stretch, the part where either holds data, so that empty space one of them
         // has at its end and the other has not counts for neither.
         val width = maxOf(dataEnd(previous), dataEnd(new))
@@ -78,7 +79,8 @@ object Suspicion {
         }
         // Measured over the bytes that hold data, not the whole file: a small save inside a large,
         // mostly empty file would otherwise never look rewritten.
-        val (share, dataBytes) = rewritten(before, after)
+        // Of what was there before alone: a save that grew, as every first real one does, has lost nothing.
+        val (share, dataBytes) = lost(before, after)
         if (dataBytes >= settings.minCheckedSize && share >= settings.rewrittenShare) {
             reasons += Suspect(Doubt.CHANGED, "${(share * 100).toInt()}% of the save's data changed in one step")
         }
@@ -104,15 +106,15 @@ object Suspicion {
      */
     private fun addedBehind(previous: ByteArray, new: ByteArray): Boolean =
         previous.size >= 512 && Integer.bitCount(previous.size) == 1 && new.size > previous.size + 64 &&
-            (previous.size until new.size).any { !isFiller(new[it]) } && previous.indices.all { previous[it] == new[it] }
+            emptyIn(new).let { empty -> (previous.size until new.size).any { !empty[it] } } && previous.indices.all { previous[it] == new[it] }
 
     /**
      * True when a save holds nothing but filler. Emulators create such files for games that were opened and
-     * never saved in. Sparse real saves (a few hundred bytes in 128 KB) are not counted.
+     * never saved in. Sparse real saves (a few hundred bytes in 128 KB) are not counted, however few their bytes are.
      */
-    fun hasNoData(data: ByteArray): Boolean = data.all { it == 0.toByte() || it == 0xFF.toByte() } ||
+    fun hasNoData(data: ByteArray): Boolean = onlyFiller(data) ||
         // A save of an emulator's own files is sent as one: it holds nothing when none of them does.
-        SaveBundle.isOne(data) && runCatching { SaveBundle.unpack(data).values.all { file -> file.all { it == 0.toByte() || it == 0xFF.toByte() } } }.getOrDefault(false)
+        SaveBundle.isOne(data) && runCatching { SaveBundle.unpack(data).values.all(::onlyFiller) }.getOrDefault(false)
 
     /** A save without the empty space at its end, of either kind. */
     fun withoutEnd(data: ByteArray): ByteArray {
@@ -123,10 +125,10 @@ object Suspicion {
 
     /** Where a save's data ends: what follows is one run of the same filler, up to the end of the file. */
     private fun dataEnd(data: ByteArray): Int {
-        val last = data.lastOrNull()?.takeIf(::isFiller) ?: return data.size
+        val last = data.lastOrNull() ?: return 0
         var end = data.size
         while (end > 0 && data[end - 1] == last) end--
-        return end
+        return if (isFiller(last) || last == fillOf(data) || isChip(data) && data.size - end >= STRETCH) end else data.size
     }
 
     /**
@@ -140,8 +142,9 @@ object Suspicion {
     }
 
     /** How much of the first [width] bytes is filler. Where the data is shorter than that, the rest counts as filler. */
-    fun blankShare(data: ByteArray, width: Int = data.size): Double =
-        1.0 - (0 until minOf(width, data.size)).count { !isFiller(data[it]) }.toDouble() / width
+    fun blankShare(data: ByteArray, width: Int = data.size): Double = emptyIn(data).let { empty ->
+        1.0 - (0 until minOf(width, data.size)).count { !empty[it] }.toDouble() / width
+    }
 
     /**
      * A save made of several files is compared file by file: each file is set beside the same file of
@@ -187,15 +190,32 @@ object Suspicion {
                 }
                 continue
             }
+            val emptyBefore = emptyIn(previous); val emptyNow = emptyIn(new)
             for (i in 0 until maxOf(previous.size, new.size)) {
                 val a = previous.getOrNull(i)
                 val b = new.getOrNull(i)
-                if ((a == null || isFiller(a)) && (b == null || isFiller(b))) continue
+                if ((a == null || emptyBefore[i]) && (b == null || emptyNow[i])) continue
                 data++
                 if (a != b) differing++
             }
         }
         return (if (data == 0) 0.0 else differing.toDouble() / data) to data
+    }
+
+    /**
+     * How much of the real data a save held before is gone or changed, and how many bytes of it there were. What is new in the later one counts
+     * for nothing here. Each file by itself, and read in the same ways as in [rewritten].
+     */
+    private fun lost(before: ByteArray, after: ByteArray): Pair<Double, Int> {
+        var data = 0
+        var gone = 0
+        for ((previous, new) in files(before, after)) {
+            if (isNoise(previous) && isNoise(new)) continue
+            if (!keepsPlaces(previous, new)) { val (changed, all) = moved(new, previous); data += all; gone += changed; continue }
+            val empty = emptyIn(previous)
+            for (i in previous.indices) if (!empty[i]) { data++; if (new.getOrNull(i) != previous[i]) gone++ }
+        }
+        return (if (data == 0) 0.0 else gone.toDouble() / data) to data
     }
 
     /** Each file of one save beside the same file of the other. A save that is one file is one pair. */
@@ -217,12 +237,13 @@ object Suspicion {
     private fun moved(previous: ByteArray, new: ByteArray): Pair<Int, Int> {
         fun run(data: ByteArray, at: Int): Int { var hash = 0; for (i in at until at + RUN) hash = hash * 31 + data[i]; return hash }
         val known = IntArray(maxOf(0, previous.size - RUN + 1)) { run(previous, it) }.also { it.sort() }
+        val empty = emptyIn(new)
         var all = 0
         var changed = 0
         var coveredTo = 0
         for (i in new.indices) {
             if (i + RUN <= new.size && known.binarySearch(run(new, i)) >= 0) coveredTo = i + RUN
-            if (isFiller(new[i])) continue
+            if (empty[i]) continue
             all++
             if (i >= coveredTo) changed++
         }
@@ -255,6 +276,45 @@ object Suspicion {
 
     private const val RUN = 8
     private const val NOISE = 0.975
+
+    /** How many equal bytes in a row are no data but a filling. */
+    private const val STRETCH = 64
+
+    /**
+     * The contents of a memory chip or a card, by its size: such a file is made whole at a game's first start, and filled with some value. A file
+     * that a game writes itself is only as large as what is in it, and every byte of it but 0x00 and 0xFF is data.
+     */
+    private fun isChip(data: ByteArray): Boolean = data.size >= 512 && Integer.bitCount(data.size) == 1
+
+    /** The byte such a file is filled with: the most frequent one, when it is at least half of it. */
+    private fun fillOf(data: ByteArray): Byte? {
+        if (!isChip(data)) return null
+        val counts = IntArray(256); for (byte in data) counts[byte.toInt() and 0xFF]++
+        val most = counts.indices.maxBy { counts[it] }
+        return most.toByte().takeIf { counts[most] * 2 >= data.size }
+    }
+
+    /** Where a file is empty: 0x00 and 0xFF, what it is filled with, and any long stretch of one value, as is left where a filling was cleared in part. */
+    private fun emptyIn(data: ByteArray): BooleanArray {
+        val fill = fillOf(data); val empty = BooleanArray(data.size) { isFiller(data[it]) || data[it] == fill }
+        if (!isChip(data)) return empty
+        var from = 0
+        while (from < data.size) {
+            var to = from + 1; while (to < data.size && data[to] == data[from]) to++
+            if (to - from >= STRETCH) empty.fill(true, from, to)
+            from = to
+        }
+        return empty
+    }
+
+    /**
+     * Nothing but filler: 0x00 and 0xFF, and beside them one other value at most, which fills at least half of the file. Fewer bytes of one value
+     * among zeros are data, however few or many: they can be a score.
+     */
+    private fun onlyFiller(data: ByteArray): Boolean {
+        val other = data.firstOrNull { !isFiller(it) } ?: return true
+        return data.all { isFiller(it) || it == other } && other == fillOf(data)
+    }
 
     private fun isFiller(byte: Byte) = byte == 0.toByte() || byte == 0xFF.toByte()
 }

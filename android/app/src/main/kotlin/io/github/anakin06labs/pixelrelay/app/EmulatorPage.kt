@@ -1,7 +1,8 @@
 package io.github.anakin06labs.pixelrelay.app
 
 import androidx.compose.ui.draw.drawWithContent
-import kotlinx.coroutines.flow.first
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onPlaced
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -567,8 +568,35 @@ private fun MarkLine(item: EmulatorPage.Item, line: EmulatorPage.Line, mark: Boo
 private fun spoken(item: EmulatorPage.Item, line: EmulatorPage.Line): String =
     listOfNotNull(item.name, item.sign?.spoken, line.text.ifEmpty { null }, if (line.bar != null) "Downloading" else null).joinToString(": ")
 
-/** The game the highlight is on its way to in the grid, by its place in the list, while its card is not made yet. */
-private class OnTheWay { var to: Int? = null; var job: kotlinx.coroutines.Job? = null }
+/** The cards of the grid that are made now, by game: what the highlight goes to by place. */
+private class Made(private val grid: androidx.compose.foundation.lazy.grid.LazyGridState) {
+    class Card { val focus = androidx.compose.ui.focus.FocusRequester(); var lies: androidx.compose.ui.layout.LayoutCoordinates? = null }
+    val cards = HashMap<String, Card>()
+
+    private fun take(key: String): Boolean = cards[key]?.takeIf { it.lies?.isAttached == true }?.let { runCatching { it.focus.requestFocus() }.isSuccess } == true
+
+    /**
+     * Puts the highlight on the card at [index] before this returns. For one that is not made yet the grid is moved there and back between
+     * two pictures, so that it is made: nothing of that is seen. What has the highlight stays made, and the grid then scrolls to it by itself.
+     */
+    fun goTo(key: String, index: Int): Boolean {
+        if (grid.layoutInfo.visibleItemsInfo.any { it.index == index } && take(key)) return true
+        var moved = 0f
+        try {
+            for (n in 1..MOST) {
+                val seen = grid.layoutInfo.visibleItemsInfo; val first = seen.firstOrNull() ?: return false; val last = seen.last()
+                if (index in first.index..last.index) return take(key)
+                // Rows are all of one height: how far it is follows from their number.
+                val across = seen.count { it.row == first.row }.coerceAtLeast(1); val pitch = first.size.height + grid.layoutInfo.mainAxisItemSpacing
+                val rows = if (index > last.index) index / across - last.index / across else index / across - first.index / across
+                val gone = grid.dispatchRawDelta(rows * pitch.toFloat()); moved += gone
+                if (gone == 0f) return take(key)
+            }
+            return false
+        } finally { if (moved != 0f) grid.dispatchRawDelta(-moved) }
+    }
+    private companion object { const val MOST = 6 }
+}
 
 /**
  * The grid view (PR-SCREEN-6): one card for each game. Five stand in a row on the wide screen and four on the nearly square
@@ -583,8 +611,7 @@ private fun GamesGrid(
     // Kept while a page opened from this one is on top: come back to, the grid is where it was left.
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val going = remember(shown) { OnTheWay() }
-    val halfCard = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.roundToPx() }
+    val made = remember(state) { Made(state) }
     val to = jump.value
     LaunchedEffect(to) { if (to != null) { shown.indexOfFirst { it.key == to }.let { if (it >= 0) state.scrollToItem(it) }; place?.ask = "game:$to"; jump.value = null } }
     // Moved by a finger there is no highlight: the letter goes with the first game that is shown (PR-SCREEN-5).
@@ -601,34 +628,14 @@ private fun GamesGrid(
                 GridCells.Fixed(across),
                 Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                     if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
-                        // To a card that is on the screen the highlight goes by itself. One that is not made yet, or that lies behind games missing on
-                        // the server, is gone to by its place in the list: whatever is made first as the list scrolls, the highlight stays in its column.
-                        // Pressed again before it is there, it goes on from where it was going (PR-SCREEN-5).
-                        val down = event.key == Key.DirectionDown; val at = going.to ?: shown.indexOfFirst { "game:" + it.key == place?.last?.value }
+                        // The card right above or below is gone to by its place in the list, made or not, and at once: however fast it is pressed, the
+                        // highlight stays in its column and is never left behind by the list. It goes over games missing on the server (PR-SCREEN-5).
+                        val down = event.key == Key.DirectionDown; val at = shown.indexOfFirst { "game:" + it.key == place?.last?.value }
                         if (at < 0) return@onPreviewKeyEvent false
-                        val next = if (down) at + across else at - across
-                        fun there(index: Int) = state.layoutInfo.let { info -> info.visibleItemsInfo.any { it.index == index } }
                         val over = EmulatorPage.over(shown.map { it.missing }, at, across, down)
-                        if (going.to == null && (over == null && shown.getOrNull(next)?.missing != true || over == next && there(next))) return@onPreviewKeyEvent false
-                        if (over != null && event.type == KeyEventType.KeyDown) {
-                            going.to = over
-                            if (going.job?.isActive != true) going.job = scope.launch {
-                                try {
-                                    while (true) {
-                                        val to = going.to ?: break; val from = shown.indexOfFirst { "game:" + it.key == place?.last?.value }.coerceAtLeast(0)
-                                        // The list scrolls only so far that the card left and the card gone to are both on the screen, where they fit; else to that card.
-                                        if (!there(to)) state.animateScrollToItem(minOf(from, to) / across * across, halfCard)
-                                        if (!there(to)) state.animateScrollToItem(to / across * across)
-                                        if (going.to != to) continue
-                                        val id = "game:" + (shown.getOrNull(to) ?: break).key; place?.ask = id
-                                        // Asked for, it is there within a few frames. One that does not come is not waited for.
-                                        kotlinx.coroutines.withTimeoutOrNull(300) { androidx.compose.runtime.snapshotFlow { place?.last?.value }.first { it == id } }
-                                        if (going.to == to) break
-                                    }
-                                } finally { going.to = null }
-                            }
-                        }
-                        return@onPreviewKeyEvent true
+                            // No game further on: it stays. So it does while the list is still on its way here, as nothing lies in its place before that.
+                            ?: return@onPreviewKeyEvent state.isScrollInProgress || shown.getOrNull(if (down) at + across else at - across)?.missing == true
+                        return@onPreviewKeyEvent event.type != KeyEventType.KeyDown || made.goTo(shown[over].key, over)
                     }
                     if (event.key != Key.DirectionRight) return@onPreviewKeyEvent false
                     // The last of its row that can be stood on: what is to the right of it are the letters.
@@ -640,7 +647,9 @@ private fun GamesGrid(
             ) {
                 items(shown, key = { it.key }) { item ->
                     val moving = moves[item.key]
-                    GameCard(engine, model.entry(item), item, EmulatorPage.line(item, item.name in twins, moving, day), if (EmulatorPage.tickable(item, moving)) item.key in picked else null, stand = { stand(item.key) }) { press(item) }
+                    val card = remember(item.key) { Made.Card() }.also { made.cards[item.key] = it }
+                    androidx.compose.runtime.DisposableEffect(card) { onDispose { made.cards.remove(item.key, card) } }
+                    GameCard(engine, model.entry(item), item, EmulatorPage.line(item, item.name in twins, moving, day), if (EmulatorPage.tickable(item, moving)) item.key in picked else null, made = Modifier.focusRequester(card.focus).onPlaced { card.lies = it }, stand = { stand(item.key) }) { press(item) }
                 }
             }
         }
@@ -654,7 +663,7 @@ private fun GamesGrid(
  * of that line: the highlight passes over it, and a tap on it does nothing.
  */
 @Composable
-internal fun GameCard(engine: Engine, entry: Entry?, item: EmulatorPage.Item, line: EmulatorPage.Line, ticked: Boolean?, id: String = "game:" + item.key, stand: () -> Unit = {}, onClick: () -> Unit) {
+internal fun GameCard(engine: Engine, entry: Entry?, item: EmulatorPage.Item, line: EmulatorPage.Line, ticked: Boolean?, id: String = "game:" + item.key, made: Modifier = Modifier, stand: () -> Unit = {}, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val picture = rememberPicture(engine, entry, item.system)
@@ -664,7 +673,7 @@ internal fun GameCard(engine: Engine, entry: Entry?, item: EmulatorPage.Item, li
     val corner = 14.dp
     Column(
         Modifier.fillMaxWidth().height(200.dp).then(if (item.missing) Modifier.graphicsLayer { alpha = 0.5f } else Modifier)
-            .then(if (item.missing) Modifier else Modifier.place(id).onFocusChanged { if (it.isFocused) stand() }.highlight(focused, corner))
+            .then(if (item.missing) Modifier else made.place(id).onFocusChanged { if (it.isFocused) stand() }.highlight(focused, corner))
             .pixelPanel(if (ticked == true) androidx.compose.ui.graphics.lerp(Px.Card, Px.Accent, if (Px.dark) 0.18f else 0.13f) else Px.Card, corner = corner)
             .semantics(mergeDescendants = true) { contentDescription = spoken(item, line) }
             .then(if (item.missing) Modifier else Modifier.clickable(interactionSource = source, indication = null, role = if (ticked != null) Role.Checkbox else Role.Button, onClick = onClick))

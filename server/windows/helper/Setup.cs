@@ -103,7 +103,8 @@ namespace PixelRelayHelper
 
     public interface ISetupPc
     {
-        Standing Look();
+        /// <summary>How the PC stands. With a folder, the server in it is the one that is meant.</summary>
+        Standing Look(string folder = null);
         /// <summary>What a folder would be as the server's, or for the first page with none chosen: where it is, or would be.</summary>
         Spot Spot(string folder);
         /// <summary>Does one part, and what is done already it passes over. It takes as long as it takes.</summary>
@@ -151,7 +152,7 @@ namespace PixelRelayHelper
             { Answer.RommSilent, new[] { "Server not responding", "First start may take longer", "Wait longer", "I can wait." } } };
 
         readonly object gate = new object(); readonly ISetupPc pc; At at = At.Looking; bool asking, thenClose, details, refusedRestart, refusedAllow, opened = true; DateTime began; Answer problem;
-        Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); Work now; readonly HashSet<Work> done = new HashSet<Work>();
+        Standing found = new Standing(); Spot spot = new Spot { Folder = "" }; Kept kept = new Kept(); bool wish = true; Work now; readonly HashSet<Work> done = new HashSet<Work>();
         Thread worker; bool stopping, closed; int turn; DateTime copied; readonly List<string> written = new List<string>();
 
         /// <summary>Told when the player leaves for the first page, closes the program, or goes on to copy games.</summary>
@@ -177,10 +178,13 @@ namespace PixelRelayHelper
             int mine; lock (gate) { mine = ++turn; at = At.Looking; asking = thenClose = details = refusedRestart = false; }
             Beside(delegate
             {
-                Standing all = pc.Look(); Kept before = pc.Remembered ?? new Kept(); if (all.Server != null && before.Folder == null) before.Folder = all.Server; Spot its = pc.Spot(before.Folder); bool go; if (all.Server != null) before.Handhelds = !all.OnlyHere;
+                Standing all = pc.Look(); Kept before = pc.Remembered ?? new Kept(); if (all.Server != null && before.Folder == null) before.Folder = all.Server; Spot its = pc.Spot(before.Folder); bool go;
                 lock (gate)
                 {
-                    if (mine != turn) return; found = all; kept = before; spot = its; kept.Folder = its.Folder; Settle(); go = kept.Begun && !(found.Runs && found.Account);
+                    if (mine != turn) return; found = all; kept = before; spot = its; kept.Folder = its.Folder;
+                    // What was chosen before a restart still holds. Else a server keeps the access it has, and a new one begins with the usual one.
+                    wish = !kept.Begun || Its || kept.Handhelds; if (!kept.Begun) Access0();
+                    Settle(); go = kept.Begun && !(found.Runs && found.Account);
                     at = found.Server != null && Same(found.Server, kept.Folder) ? At.Next : At.Folder;
                 }
                 if (go && all.Fit == Answer.Ok) Go();
@@ -189,6 +193,8 @@ namespace PixelRelayHelper
 
         // What is there is not done again.
         void Settle() { done.Clear(); if (found.Virtualization) done.Add(Work.Virtualization); if (Its && found.Runs) foreach (Work one in Enum.GetValues(typeof(Work))) done.Add(one); if (!Permits) done.Add(Work.Permission); }
+        /// <summary>Who can reach the server: for one that is there what its file says, for a new one what the player chose.</summary>
+        void Access0() { kept.Handhelds = Its ? !found.OnlyHere : wish; }
         /// <summary>Whether Windows has to be asked, by how the PC is and what the player chose.</summary>
         bool Permits { get { return found.AsksForFeatures || (found.AsksForNetwork && kept.Handhelds); } }
         bool Its { get { return found.Server != null && Same(found.Server, kept.Folder); } }
@@ -285,13 +291,13 @@ namespace PixelRelayHelper
                         else if (what == "Next") { if (found.Fit != Answer.Ok) { Fail(found.Fit); break; } at = Question() == null ? At.Next : At.Already; Settle(); }
                         break;
                     case At.Already:
-                        if (what == "Back") at = At.Folder; else if (what == "Use existing server") { kept.Folder = found.Server; Settle(); at = At.Next; } else if (what == Fresh) at = At.Next; else if (what == "Use existing Docker" || what == "Install Docker Desktop") { kept.OwnDocker = what != "Use existing Docker"; at = At.Next; }
+                        if (what == "Back") at = At.Folder; else if (what == "Use existing server") { kept.Folder = found.Server; Access0(); Settle(); at = At.Next; } else if (what == Fresh) { kept.Folder = spot.Folder; Access0(); Settle(); at = At.Next; } else if (what == "Use existing Docker" || what == "Install Docker Desktop") { kept.OwnDocker = what != "Use existing Docker"; at = At.Next; }
                         break;
                     case At.Next:
                         // Beside a server that runs no second one is offered.
                         if (what == "Back") { if (Its && found.Runs) after = Leaves; else at = At.Folder; } else if (what == "Options") at = At.Options; else if (what == Terms) kept.Agreed = !kept.Agreed; else if (what == "View") after = delegate { pc.Open(Thing.Terms); }; else if (what == Main) after = Go;
                         break;
-                    case At.Options: if (what == "Back") at = At.Next; else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == Access) { kept.Handhelds = !kept.Handhelds; Settle(); } break;
+                    case At.Options: if (what == "Back") at = At.Next; else if (what == "Start with Windows") kept.StartWithWindows = !kept.StartWithWindows; else if (what == Access) { kept.Handhelds = !kept.Handhelds; if (!Its) wish = kept.Handhelds; Settle(); } break;
                     // Windows' question cannot be taken back; a Yes that comes later changes nothing by itself.
                     case At.Permission: if (what == "Cancel") { stopping = true; at = At.Next; } break;
                     case At.Building: if (what == "Cancel") asking = true; else if (what == "Show Docker") after = delegate { pc.Open(Thing.Docker); }; break;
@@ -340,7 +346,12 @@ namespace PixelRelayHelper
         void Choose()
         {
             string chosen = Asks(); if (chosen == null) return; int mine; lock (gate) mine = ++turn;
-            Beside(delegate { Spot its = pc.Spot(chosen); lock (gate) if (mine == turn && at == At.Folder) { spot = its; kept.Folder = its.Folder; Settle(); } });
+            Beside(delegate
+            {
+                // A folder with a server in it is looked at like one that was found at the beginning.
+                Spot its = pc.Spot(chosen); Standing all = its.Is == SpotIs.Server ? pc.Look(its.Folder) : null;
+                lock (gate) { if (mine != turn || at != At.Folder) return; spot = its; kept.Folder = its.Folder; if (all != null) found = all; Access0(); Settle(); }
+            });
         }
 
         public void Dispose() { lock (gate) { closed = true; Monitor.PulseAll(gate); } }

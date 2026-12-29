@@ -35,7 +35,9 @@ class PcHelperTest {
     @Test fun `PixelRelay Helper never cuts a handheld's name`() = proved("A handheld's name is never cut")
     @Test fun `PixelRelay Helper - All is asked before anything is changed, and Docker's terms are not ticked beforehand`() = proved("The whole way, from the first page to the games", "The options say what they mean, and are kept", "The whole way, from a PC with nothing to a server with an account, through the restart")
     @Test fun `PixelRelay Helper - A folder the server cannot use is refused with its one reason`() = proved("The folder: what is wrong with it stands under it", "Where the server goes")
-    @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already")
+    @Test fun `PixelRelay Helper - A server that is there is used or left as it is`() = proved("A server that is there already", "A server that is there is started and left as it is", "What is on it already",
+        "A server for this PC alone, picked with Change, stays so", "A server for this PC alone, picked with Change, stays so, also one made by hand", "A server for this PC alone is opened when the player turns the switch on",
+        "A server that handhelds reach, picked beside a closed one, keeps its access too", "A new server beside a closed one begins with the usual access")
     @Test fun `PixelRelay Helper - Every known problem has its page, and trying again begins at the step where it stopped`() = proved("Every known problem has its page and its way on", "Something nobody thought of", "What Docker says when RomM does not come")
     @Test fun `PixelRelay Helper - A public network is changed only after Allow`() = proved("Handhelds cannot reach it yet", "With Windows, and the network at the end")
     @Test fun `PixelRelay Helper - The address is shown at the end and each time Set up server is chosen`() = proved("The whole way, from the first page to the games", "A server that is there already")

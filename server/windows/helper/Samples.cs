@@ -103,7 +103,7 @@ namespace PixelRelayHelper
         void Note(string what) { lock (Did) Did.Add(what); }
         public string All { get { lock (Did) return string.Join(" ", Did.ToArray()); } }
 
-        public Standing Look() { return There; }
+        public Standing Look(string folder = null) { return There; }
         public Spot Spot(string folder) { return Its ?? new Spot { Folder = folder ?? @"C:\RomM", Free = 420L << 30, Is = There.Server != null && There.Server == (folder ?? @"C:\RomM") ? SpotIs.Server : SpotIs.New }; }
         public Answer Do(Work work, Kept with, Action<string> write) { Note(work.ToString()); if (Holds == work) Free.WaitOne(); if (Writes != null) write(Writes); Answer said; return Says.TryGetValue(work, out said) ? said : Answer.Ok; }
         public Asking DockerAsks { get; set; }

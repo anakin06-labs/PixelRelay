@@ -18,8 +18,9 @@ sealed class MadeUpMachine : IMachine
     public List<string> Boxes = new List<string>(); public string Volumes = ""; public HashSet<int> Ports = new HashSet<int>(); public Dictionary<string, string> Pages = new Dictionary<string, string>(); public Firewall Wall = new Firewall(); public int Waited;
     public MadeUpMachine(string home) { this.home = home; Directory.CreateDirectory(home); Is = new Facts { Virtualizes = true, Allowed = true, Able = true, Features = true, Wsl = new Version(2, 6, 0), Started = 1000000000000, WindowsDrive = Path.Combine(home, "win"), OwnDrive = Path.Combine(home, "win") }; }
     public string RomM { get { return Path.Combine(home, "win", "RomM"); } }
+    public string Short(string what) { return what.Replace(home, "~"); }
     public string All { get { return string.Join(" | ", Did.ToArray()); } }
-    void Note(string what) { Did.Add(what.Replace(home, "~")); }
+    void Note(string what) { Did.Add(Short(what)); }
     void Mine(string path) { if (!(Path.GetFullPath(path) + "\\").StartsWith(home + "\\", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("outside of the test: " + path); }
 
     public Facts Facts() { return Is; } public Net Net() { return Way; } public Drive Drive(string path) { return Drives.Where(d => path.StartsWith(d.Key, StringComparison.OrdinalIgnoreCase)).Select(d => d.Value).FirstOrDefault() ?? Any; }

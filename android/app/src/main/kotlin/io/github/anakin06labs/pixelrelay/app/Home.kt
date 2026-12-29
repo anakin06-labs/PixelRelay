@@ -15,7 +15,7 @@ val SYNCED = setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED)
 enum class Choice { PUT_BACK, SEND, MINE, THEIRS }
 
 /** Carries out a decision, whichever kind of save it is about: a file, a game on a memory card, or one with no server. */
-fun Engine.choose(status: GameStatus, choice: Choice) {
+fun Engine.choose(status: GameStatus, choice: Choice, begun: () -> Unit = {}) = deciding(status, up = choice == Choice.MINE || choice == Choice.SEND, begun) {
     val key = status.key
     val card = Engine.onCard(status.platform)
     when {

@@ -21,6 +21,7 @@ data class Verdict(val stand: Stand, val because: Because)
 
 /** What is known of the emulator a save belongs to, and of the server, at this moment. */
 data class Known(
+    /** The games here are being compared with the server's at this moment. */ val comparing: Boolean = false,
     /** It is known where its emulator saves now. */ val placed: Boolean = true,
     /** Its emulator was seen to save where the app looks. */ val trusted: Boolean = true,
     /** Its folder is there and was read. */ val readable: Boolean = true,
@@ -54,7 +55,8 @@ object Standing {
         if (known.up != null) return moving(known, Because.UPLOADING)
         return when (state) {
             GameState.WAITING_FOR_EMULATOR -> Verdict(Stand.NEEDS, Because.NEWER)
-            GameState.WAITING_FOR_SERVER -> Verdict(Stand.MOVING, Because.UPLOADING)
+            // Not on its way: whose it is has to be known first. That takes a while with many games, and for some it is never known.
+            GameState.WAITING_FOR_SERVER -> if (!save.uncompared) Verdict(Stand.MOVING, Because.UPLOADING) else if (known.comparing) Verdict(Stand.MOVING, Because.WRITTEN) else Verdict(Stand.NOT_SYNCED, Because.HERE_ONLY)
             GameState.FAILED -> Verdict(Stand.NOT_SYNCED, Because.FAILED)
             // Not asked about in the last look: it is the save the two agreed on, and stays so until the break is said (PR-SYNC-4.1).
             else -> if (!known.trusted || save.seen == false) Verdict(Stand.NOT_SYNCED, Because.UNSEEN) else Verdict(Stand.SYNCED, Because.PROVEN)
@@ -143,6 +145,9 @@ class Calm(private val patience: Long = PATIENCE, private val stands: Long = STA
         one.verdict = wanted; one.since = now; one.over = false; one.again = false
         return wanted
     }
+
+    /** The player decided about a save: what comes of that is shown at once. */
+    @Synchronized fun pressed(key: String, so: Verdict) { shown[key] = Shown(so, clock()) }
 
     /** A try that failed is over: it counts as one of those that are made before it is said. True while another is to be made soon. */
     @Synchronized fun failed(key: String): Boolean = shown[key]?.let { ++it.tries < TRIES } ?: false

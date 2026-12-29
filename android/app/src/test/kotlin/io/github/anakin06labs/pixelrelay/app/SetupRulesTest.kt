@@ -253,14 +253,12 @@ class SetupRulesTest {
         for (phase in listOf(SavesStep.Phase.OPEN, SavesStep.Phase.NOT_REACHED, SavesStep.Phase.ENDED)) assertTrue(SavesStep.backLit(phase))
         val page = part("Setup.kt", "private fun SavesPage(")
         assertTrue("BackHandler(enabled = !SavesStep.backLit(phase)) { }" in page && "backLit = SavesStep.backLit(phase)" in page)
-        // The server is not reached during the sync: said, with no bar, and the main button is "Sync" again. The cards keep the marks
-        // they have, and the emulator that was in hand is dimmed with the ones not reached.
+        // The server is not reached: said, with no bar, and the main button is "Sync" again. Every card has the mark Home has for it.
         assertEquals(SavesStep.Phase.NOT_REACHED, SavesStep.phase(running = false, notReached = true, synced = false))
         assertEquals(Strip("Server not reached"), SavesStep.strip(SavesStep.Phase.NOT_REACHED, 4, "Azahar", 3, 4, 2, 1, 0)); assertEquals(Main("Sync", true), SavesStep.main(SavesStep.Phase.NOT_REACHED, 4))
         val stopped = SavesStep.cards(home, SavesStep.Phase.NOT_REACHED, inHand = "azahar", done = setOf("retroarch", "ppsspp"))
-        assertEquals(listOf(Sign.SYNCED, Sign.LOCKED, null, null), stopped.map { it.sign }); assertEquals(listOf(false, false, true, true), stopped.map { it.dim })
+        assertEquals(home.map { it.sign }, stopped.map { it.sign }); assertTrue(stopped.none { it.dim })
         assertEquals("I can't reach your server.", SavesStep.disko(SavesStep.Phase.NOT_REACHED, 4, 0, 0).second)
-        assertTrue(SavesStep.unreached(listOf(tileOf("x", "X", null, Engine.AWAY, true)))); assertFalse(SavesStep.unreached(listOf(tileOf("x", "X", Engine.Mark.SYNCED, "All synced", false))))
     }
 
     @Test

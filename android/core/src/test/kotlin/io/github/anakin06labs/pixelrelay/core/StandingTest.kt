@@ -16,7 +16,7 @@ class StandingTest {
         // Every state there is, under everything that can be known: "Synced" comes out only where the server's word is there and nothing speaks against it.
         val flags = listOf(true, false)
         for (state in GameState.entries) for (trusted in flags) for (readable in flags) for (away in flags) for (written in flags) for (up in listOf(null, true, false)) for (untold in flags) for (placed in flags) for (seen in listOf(null, false)) {
-            val known = Known(placed, trusted, readable, away, written, up); val so = Standing.of(save(state, untold, seen), known)
+            val known = Known(false, placed, trusted, readable, away, written, up); val so = Standing.of(save(state, untold, seen), known)
             val proven = state in setOf(GameState.IN_SYNC, GameState.SENT, GameState.RECEIVED) && placed && trusted && readable && !away && !written && up == null && seen == null
             assertEquals(proven, so?.stand == Stand.SYNCED, "$state $known untold=$untold seen=$seen: $so")
         }
@@ -134,6 +134,12 @@ class StandingTest {
         // Three tries that failed are said; gone and back, it has its tries again.
         calm.answered(); now += 5_000; calm.show("a", moving); repeat(3) { now += 3_000; calm.show("a", failed); calm.failed("a") }; assertEquals(failed, calm.show("a", failed))
         calm.keep(setOf("b")); assertEquals(moving, calm.show("a", failed)); now += 3_000; assertEquals(moving, calm.show("a", failed))
+    }
+
+    @Test
+    fun `a save whose game was not compared with the server's is on its way only while they are being compared`() {
+        val one = save(GameState.WAITING_FOR_SERVER).copy(uncompared = true)
+        assertEquals(Stand.MOVING, Standing.of(one, Known(comparing = true))!!.stand); assertEquals(Verdict(Stand.NOT_SYNCED, Because.HERE_ONLY), Standing.of(one, Known())); assertEquals(Stand.MOVING, Standing.of(save(GameState.WAITING_FOR_SERVER), Known())!!.stand)
     }
 
     @Test

@@ -145,7 +145,7 @@ class SyncService : Service() {
             engine.snapshot.collectLatest { snapshot ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(this@SyncService, snapshot))
                 // A save that needs a decision is a notification, unless Disko has it over its emulator (PR-DISKO-2).
-                Notes.decisions(this@SyncService, engine, snapshot.needUser, OpenDisko.shownOver)
+                Notes.decisions(this@SyncService, engine, snapshot.needUser.filterNot(engine::decided), OpenDisko.shownOver)
                 Notes.files(this@SyncService, snapshot.standing == LookEnd.NO_FILES)
                 // A save was still being written: look again once it has been left alone, without waiting for the next regular look.
                 if (snapshot.settling && !snapshot.running) request(engine.lookAgainMillis(), engine.leftWriting.ifEmpty { null } ?: engine.lastOnly)
@@ -459,7 +459,7 @@ class SyncService : Service() {
         fun startedSyncing(context: Context, ids: List<String>) { Notes.syncsNow(context, ids) }
 
         /** Disko has come over an emulator, or has gone: a decision he does not show is a notification, and one he shows is not (PR-DISKO-2). */
-        fun notes(context: Context) { val engine = Engine.get(context); Notes.decisions(context, engine, engine.snapshot.value.needUser, OpenDisko.shownOver) }
+        fun notes(context: Context) { val engine = Engine.get(context); Notes.decisions(context, engine, engine.toDecide(), OpenDisko.shownOver) }
 
         /** The one ongoing notification: silent, names the last save that moved, and offers Pause, or Resume while everything is paused. */
         fun notification(context: Context, snapshot: Snapshot): Notification =
